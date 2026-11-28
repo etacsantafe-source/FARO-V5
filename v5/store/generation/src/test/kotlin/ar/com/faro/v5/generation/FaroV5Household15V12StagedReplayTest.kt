@@ -464,5 +464,91 @@ class FaroV5Household15V12StagedReplayTest {
         assertEquals(f.origin, pointer.read())
     }
 
+    private fun selectArchiveSource(f: Fixture): Fixture = f.copy(
+        origin = checkNotNull(pointer.compareAndSet(f.origin.generationId, f.source.descriptor.generationId)),
+    )
+
+    private fun archiveV13(f: Fixture, sourceSequence: Long = f.origin.sequence): ByteArray =
+        crypto.sealWithHouseholdKitchen16(
+            FaroV5Household16Fbs2Snapshot(f.snapshot, sourceSequence, Household16KitchenBackupRows()), key,
+        )
+
+    private fun restoreV13(f: Fixture, archive: ByteArray, passphrase: CharArray = key) =
+        replay().restoreAuthenticatedV13Base(op, f.target, f.origin, archive, passphrase)
+
+    @Test
+    fun authenticatedV13RestoresOnlyTheSql15BaseAndPinsOriginalBytes() {
+        val f = selectArchiveSource(fixture())
+        val archive = archiveV13(f)
+        val sourceBytes = GenerationStoreFiles.WORKSPACE_V2.associateWith {
+            Files.readAllBytes(f.source.directory.resolve(it))
+        }
+        assertEquals(completed(f), restoreV13(f, archive))
+        assertEquals(15L, RealityHousehold11NeedsRowsPort.readTrustedSealedSchemaVersion(reality(f.target)))
+        assertEquals(listOf("consume", "consume-undo"),
+            RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageFifteen(reality(f.target)) {}
+                .consumptions.map { it.eventId })
+        FileRestoreArchiveIdentity(root).requireExistingPinnedArchive(op, f.target.descriptor.generationId, archive)
+        assertEquals(completed(f), restoreV13(f, archive))
+        assertEquals(FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT),
+            restore(f))
+        assertEquals(f.origin, pointer.read())
+        sourceBytes.forEach { (name, original) ->
+            assertArrayEquals(original, Files.readAllBytes(f.source.directory.resolve(name)))
+        }
+    }
+
+    @Test
+    fun v13RejectsWrongGenerationSequenceAndInvalidAuthenticationBeforeWriting() {
+        val f = fixture()
+        val initialVersion = RealityHousehold11NeedsRowsPort.readTrustedSealedSchemaVersion(reality(f.target))
+        val wrongGeneration = archiveV13(f)
+        assertEquals(FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT),
+            restoreV13(f, wrongGeneration))
+        val bound = selectArchiveSource(f)
+        val oldSequence = archiveV13(bound, f.origin.sequence)
+        assertEquals(FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT),
+            restoreV13(bound, oldSequence))
+        val valid = archiveV13(bound)
+        val modified = valid.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
+        for (result in listOf(restoreV13(bound, modified), restoreV13(bound, valid, "wrong passphrase".toCharArray()))) {
+            assertEquals(FiveStoreStagedRestoreBlock.INVALID_ARCHIVE, (result as FiveStoreStagedRestoreResult.Blocked).reason)
+        }
+        assertEquals(initialVersion, RealityHousehold11NeedsRowsPort.readTrustedSealedSchemaVersion(reality(f.target)))
+        assertThrows(IllegalStateException::class.java) {
+            FileRestoreArchiveIdentity(root).requireExistingPinnedArchive(op, f.target.descriptor.generationId, valid)
+        }
+        assertEquals(bound.origin, pointer.read())
+    }
+
+    @Test
+    fun v13ResumesAnInterruptedBaseOnlyWithOriginalCiphertext() {
+        val f = selectArchiveSource(fixture())
+        val archive = archiveV13(f)
+        assertThrows(Interruption::class.java) {
+            replay(after = {
+                if (it == Household15StagePhase.SQL15_STAGED_MIGRATED) throw Interruption()
+            }).restoreAuthenticatedV13Base(op, f.target, f.origin, archive, key)
+        }
+        assertEquals(FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT),
+            restoreV13(f, archiveV13(f)))
+        assertEquals(completed(f), restoreV13(f, archive))
+        assertEquals(f.origin, pointer.read())
+    }
+
+    @Test
+    fun v13RejectsSemanticDriftInAPinnedSql15Stage() {
+        val f = selectArchiveSource(fixture())
+        val archive = archiveV13(f)
+        assertEquals(completed(f), restoreV13(f, archive))
+        BundledSQLiteDriver().open(reality(f.target).toString()).use { db ->
+            db.execSQL("UPDATE finance_budget_limit SET limit_minor=200000")
+            db.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
+        }
+        assertEquals(FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.STAGED_RESTORE_FAILED),
+            restoreV13(f, archive))
+        assertEquals(f.origin, pointer.read())
+    }
+
     private class Interruption : Error()
 }

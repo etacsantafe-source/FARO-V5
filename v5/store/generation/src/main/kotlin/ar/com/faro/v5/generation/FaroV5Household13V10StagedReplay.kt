@@ -72,6 +72,25 @@ internal class AuthenticatedHousehold13RestoreArchive private constructor(
             }
         }
 
+        /** Derives the historical projection while keeping the original encrypted V13 pin. */
+        fun openV13Projection(
+            archive: ByteArray,
+            passphrase: CharArray,
+        ): FiveStoreAuthenticatedPayload<Pair<AuthenticatedHousehold13RestoreArchive, FaroV5Household16Fbs2Snapshot>> {
+            val crypto = FaroV5FiveStorePortableBackupCrypto()
+            require(crypto.admitsArchiveSize(archive.size)) { "FBS2v13 archive size invalid" }
+            val ciphertext = archive.copyOf()
+            return when (val opened = crypto.openWithHouseholdKitchen16(ciphertext, passphrase)) {
+                is FiveStoreAuthenticatedPayload.Opened -> FiveStoreAuthenticatedPayload.Opened(
+                    AuthenticatedHousehold13RestoreArchive(ciphertext, opened.payload.base.base.base) to opened.payload,
+                )
+                is FiveStoreAuthenticatedPayload.Rejected -> {
+                    ciphertext.fill(0)
+                    opened
+                }
+            }
+        }
+
         fun openV11Projection(
             archive: ByteArray,
             passphrase: CharArray,
