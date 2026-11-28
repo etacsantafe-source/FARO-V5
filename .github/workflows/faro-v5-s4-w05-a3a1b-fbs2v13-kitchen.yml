@@ -4,9 +4,9 @@ on:
   push:
     branches: [work/s3-night-20261102]
     paths:
-      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/store/generation/FaroV5Household16Fbs2Codec.kt
-      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/store/generation/FaroV5FiveStorePortableBackupCrypto.kt
-      - v5/store/generation/src/test/kotlin/ar/com/faro/v5/store/generation/FaroV5Household16Fbs2CodecTest.kt
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Fbs2Codec.kt
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5FiveStorePortableBackupCrypto.kt
+      - v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16Fbs2CodecTest.kt
       - .github/workflows/faro-v5-s4-w05-a3a1b-fbs2v13-kitchen.yml
 
 permissions:
