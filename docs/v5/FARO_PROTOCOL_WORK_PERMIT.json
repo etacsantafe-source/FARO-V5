@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C1_SQL16_SEALED_LEGACY_READBACK_DEV",
   "reviewed_head": "c961378886c581a6a78c5dda7315ae8697587206",
   "paths": [
@@ -66,19 +66,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C1_B7_PASS_20261128.md",
+          "blob_sha": "2ca91c9b81220f73e33a482ff3e5ee7e224bd9fd",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46199439076,
   "pre_audit_head": "c961378886c581a6a78c5dda7315ae8697587206",
   "last_code_review": {
-    "sha": "dfe4fe590ee29a8cd22aeb2183ddf66e90c87c32",
+    "sha": "14f2275d2a121f7230025f597affc629e74addc1",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C0_V13_AUTHENTICATED_BASE_REPLAY_DEV",
+    "unit_id": "S4_W05_A3A1C1_SQL16_SEALED_LEGACY_READBACK_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C0_B7_PASS_20261128.md",
-        "blob_sha": "31b8bba5746de20e51bdc69ead9a66198f1a996a",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C1_B7_PASS_20261128.md",
+        "blob_sha": "2ca91c9b81220f73e33a482ff3e5ee7e224bd9fd",
         "marker": "## B7"
       }
     ]
@@ -86,12 +95,17 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Explicit isolated SQL16 sealed readback of legacy projections.",
-  "next": "B6/B7 A3A1C1 con CI/JUnit originales. Filas Cocina y cutover esperan alcance propio.",
+  "next": "A3A1C2 filas Cocina SQL16 STAGED. Verificar guardia B1-B5 y emitir READY exact7. A3A1C global abierto.",
   "unit_scoped_restrictions": {
     "mode": "SEALED_SQL16_LEGACY_READ_ONLY",
     "cutover": false,
     "stock_apply": false,
     "android": false,
     "payments": false
-  }
+  },
+  "reason": "A3A1C1 B7 PASS scoped; permiso consumido.",
+  "last_ci_run_id": 46199714938,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46199714909,
+  "current_code_sha": "14f2275d2a121f7230025f597affc629e74addc1"
 }
