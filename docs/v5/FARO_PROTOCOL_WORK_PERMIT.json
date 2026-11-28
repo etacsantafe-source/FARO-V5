@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1A_KITCHEN_DEV",
   "reviewed_head": "98e3d133d5c624301e8a29a8603155be095916ec",
   "paths": [
@@ -60,19 +60,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1A_B7_PASS_20261128.md",
+          "blob_sha": "abea86d3edae4ba06ff453b3fef3c8e283cb44c9",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46195396085,
   "pre_audit_head": "98e3d133d5c624301e8a29a8603155be095916ec",
   "last_code_review": {
-    "sha": "c959aaa21e242b83eb1e1afe060ffef2367d3f3d",
+    "sha": "bc921e630e18e84531ad29f109a67472c67c9aa4",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A0_RECIPE_PREVIEW_DEV",
+    "unit_id": "S4_W05_A3A1A_KITCHEN_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A0_B7_PASS_20261128.md",
-        "blob_sha": "85434ffee74813868e6ecf37fe9833f9905c8c3f",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1A_B7_PASS_20261128.md",
+        "blob_sha": "abea86d3edae4ba06ff453b3fef3c8e283cb44c9",
         "marker": "## B7"
       }
     ]
@@ -80,7 +89,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "A3A0 PASS. SQL16 STAGED DDL + puerto de archivo aislado. Delta B1-B5 con guardia SUCCESS.",
-  "next": "Preflight exact4, B6 SQL16 STAGED, CI y B7. A3A1B requiere READY propio.",
+  "next": "A3A1B FBS2v13. Verificar guardia de delta y emitir READY exact4 incluido adaptador FAROBAK2.",
   "unit_scoped_restrictions": {
     "sql15_active": "PRESERVE",
     "sql16": "SEALED_STAGED_ONLY",
@@ -89,5 +98,10 @@
     "android": false,
     "g15": "NOT_RUN",
     "payments": false
-  }
+  },
+  "reason": "A3A1A B7 PASS scoped; permiso consumido.",
+  "last_ci_run_id": 46195940421,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46195940383,
+  "current_code_sha": "bc921e630e18e84531ad29f109a67472c67c9aa4"
 }
