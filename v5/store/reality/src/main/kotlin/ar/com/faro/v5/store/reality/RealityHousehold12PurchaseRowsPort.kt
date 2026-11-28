@@ -105,7 +105,8 @@ object RealityHousehold12PurchaseRowsPort {
     ): RealityHousehold12PurchaseReceiptRows {
         require(expectedVersion == 12 || expectedVersion == RealityHousehold13CompensationSchema.VERSION ||
             expectedVersion == RealityHousehold14ReservationSchema.VERSION ||
-            expectedVersion == RealityHousehold15ConsumptionSchema.VERSION)
+            expectedVersion == RealityHousehold15ConsumptionSchema.VERSION ||
+            expectedVersion == RealityHousehold16KitchenSchema.VERSION)
         checkStageSchema(db, expectedVersion)
         Household11ReceiptRowsSql.checkIntegrity(db)
         return readRows(db, enforceGross = expectedVersion == 12)

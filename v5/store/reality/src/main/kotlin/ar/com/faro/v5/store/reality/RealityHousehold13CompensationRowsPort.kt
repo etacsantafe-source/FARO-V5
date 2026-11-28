@@ -109,6 +109,11 @@ object RealityHousehold13CompensationRowsPort {
         return captureHistory(db, RealityHousehold15ConsumptionSchema.VERSION)
     }
 
+    internal fun captureHistoryOnSixteen(db: SQLiteConnection): RealityHousehold13CompensationRows {
+        RealityHousehold14ReservationSchema.requireDefinitionsOnSixteen(db)
+        return captureHistory(db, RealityHousehold16KitchenSchema.VERSION)
+    }
+
     private fun captureHistory(db: SQLiteConnection, expectedVersion: Int): RealityHousehold13CompensationRows {
         val historical = RealityHousehold12PurchaseRowsPort.readCurrentHouseholdRows(db, expectedVersion)
         RealityHousehold13CompensationSchema.requireDefinitions(db)

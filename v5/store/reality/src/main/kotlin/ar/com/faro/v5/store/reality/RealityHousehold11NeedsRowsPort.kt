@@ -47,6 +47,12 @@ object RealityHousehold11NeedsRowsPort {
     fun readTrustedSealedStageFifteen(file: Path): RealityHousehold10Rows =
         readTrustedSealedStage(file, 15)
 
+    /** Reads the unchanged Household10 projection on the sealed SQL16 stage. */
+    fun readTrustedSealedStageSixteen(file: Path, requireExclusiveStage: () -> Unit): RealityHousehold10Rows {
+        requireExclusiveStage()
+        return readTrustedSealedStage(file, RealityHousehold16KitchenSchema.VERSION).also { requireExclusiveStage() }
+    }
+
     private fun readTrustedSealedStage(file: Path, version: Int): RealityHousehold10Rows {
         val physical = Household11ReceiptRowsSql.checkFile(file)
         return BundledSQLiteDriver().open(
@@ -61,6 +67,9 @@ object RealityHousehold11NeedsRowsPort {
                     check(it.step() && it.getLong(0) == version.toLong() && !it.step()) { "Sealed needs require exact SQL version" }
                 }
                 Household11ReceiptRowsSql.checkTables(db)
+            }
+            if (version == RealityHousehold16KitchenSchema.VERSION) {
+                RealityHousehold16KitchenSchema.requireDefinitions(db)
             }
             Household11ReceiptRowsSql.checkIntegrity(db)
             db.prepare("PRAGMA table_list(household_need)").use { stmt ->

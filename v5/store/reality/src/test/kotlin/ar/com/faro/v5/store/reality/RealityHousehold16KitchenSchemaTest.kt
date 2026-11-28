@@ -174,6 +174,81 @@ class RealityHousehold16KitchenSchemaTest {
         }
     }
 
+    @Test
+    fun readsExactLegacyProjectionsFromPopulatedSealedSql16() {
+        val source = sealedFifteen()
+        val original = Files.readAllBytes(source)
+        val stage = Files.copy(source, root.resolve("readback.db"))
+        migrate(stage)
+        open(stage).use { it.seedRecipe() }
+        val beforeRead = Files.readAllBytes(stage)
+
+        assertEquals(RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageFifteen(source) {},
+            RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(stage) {})
+        assertEquals(RealityHousehold11NeedsRowsPort.readTrustedSealedStageFifteen(source),
+            RealityHousehold11NeedsRowsPort.readTrustedSealedStageSixteen(stage) {})
+        assertEquals(RealityFinance9SealedReadPort.readTrustedSealedStage15(source),
+            RealityFinance9SealedReadPort.readTrustedSealedStage16(stage) {})
+        assertEquals(16L, RealityHousehold11NeedsRowsPort.readTrustedSealedSchemaVersion(stage))
+        assertArrayEquals(beforeRead, Files.readAllBytes(stage))
+        assertArrayEquals(original, Files.readAllBytes(source))
+        assertTrue(Files.notExists(stage.resolveSibling(stage.fileName.toString() + "-wal")))
+        assertTrue(Files.notExists(stage.resolveSibling(stage.fileName.toString() + "-shm")))
+    }
+
+    @Test
+    fun keepsTheSql15AndSql16ReadEntrypointsVersionExact() {
+        val source = sealedFifteen()
+        val stage = Files.copy(source, root.resolve("readback.db"))
+        migrate(stage)
+        assertThrows(IllegalStateException::class.java) {
+            RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageFifteen(stage) {}
+        }
+        assertThrows(IllegalStateException::class.java) { RealityHousehold11NeedsRowsPort.readTrustedSealedStageFifteen(stage) }
+        assertThrows(IllegalStateException::class.java) { RealityFinance9SealedReadPort.readTrustedSealedStage15(stage) }
+        assertThrows(IllegalStateException::class.java) {
+            RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(source) {}
+        }
+        assertThrows(IllegalStateException::class.java) { RealityHousehold11NeedsRowsPort.readTrustedSealedStageSixteen(source) {} }
+        assertThrows(IllegalStateException::class.java) { RealityFinance9SealedReadPort.readTrustedSealedStage16(source) {} }
+    }
+
+    @Test
+    fun refusesLegacyReadbackThroughACorruptSql16KitchenSchema() {
+        val stage = sealedFifteen()
+        migrate(stage)
+        open(stage).use { it.execSQL("DROP TRIGGER household_kitchen_recipe_revision_delete_guard") }
+        assertThrows(IllegalStateException::class.java) {
+            RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(stage) {}
+        }
+        assertThrows(IllegalStateException::class.java) { RealityHousehold11NeedsRowsPort.readTrustedSealedStageSixteen(stage) {} }
+        assertThrows(IllegalStateException::class.java) { RealityFinance9SealedReadPort.readTrustedSealedStage16(stage) {} }
+    }
+
+    @Test
+    fun refusesRevokedLeasesAndUnsealedSql16AtReadback() {
+        val stage = sealedFifteen()
+        migrate(stage)
+        val readers: List<((() -> Unit) -> Any)> = listOf(
+            { lease -> RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(stage, lease) },
+            { lease -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageSixteen(stage, lease) },
+            { lease -> RealityFinance9SealedReadPort.readTrustedSealedStage16(stage, lease) },
+        )
+        for (read in readers) {
+            var checks = 0
+            val revoked = assertThrows(IllegalStateException::class.java) {
+                read { check(++checks == 1) { "revoked readback lease" } }
+            }
+            assertEquals("revoked readback lease", revoked.message)
+        }
+        val sidecar = Files.createFile(stage.resolveSibling(stage.fileName.toString() + "-wal"))
+        try {
+            for (read in readers) assertThrows(IllegalStateException::class.java) { read {} }
+        } finally {
+            Files.delete(sidecar)
+        }
+    }
+
     private fun withStage(block: SQLiteConnection.() -> Unit) {
         val file = sealedFifteen()
         migrate(file)

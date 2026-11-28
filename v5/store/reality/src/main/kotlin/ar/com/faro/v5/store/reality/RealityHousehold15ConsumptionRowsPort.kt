@@ -47,6 +47,20 @@ object RealityHousehold15ConsumptionRowsPort {
     fun captureTrustedSealedStageFifteen(
         file: Path,
         requireExclusiveStage: () -> Unit,
+    ): RealityHousehold15ConsumptionRows =
+        captureTrustedSealedStage(file, requireExclusiveStage, ::captureConnection)
+
+    /** Reads legacy stock on an inactive, sealed SQL16 stage through an exact version gate. */
+    fun captureTrustedSealedStageSixteen(
+        file: Path,
+        requireExclusiveStage: () -> Unit,
+    ): RealityHousehold15ConsumptionRows =
+        captureTrustedSealedStage(file, requireExclusiveStage, ::captureConnectionOnSixteen)
+
+    private fun captureTrustedSealedStage(
+        file: Path,
+        requireExclusiveStage: () -> Unit,
+        read: (SQLiteConnection) -> RealityHousehold15ConsumptionRows,
     ): RealityHousehold15ConsumptionRows {
         requireExclusiveStage()
         val path = sealedPath(file)
@@ -56,7 +70,7 @@ object RealityHousehold15ConsumptionRowsPort {
         ).use { db ->
             db.execSQL("PRAGMA foreign_keys = ON")
             db.transaction("BEGIN DEFERRED TRANSACTION") {
-                captureConnection(db).also { requireExclusiveStage() }
+                read(db).also { requireExclusiveStage() }
             }
         }
     }
@@ -111,11 +125,22 @@ object RealityHousehold15ConsumptionRowsPort {
 
     internal fun captureConnection(db: SQLiteConnection): RealityHousehold15ConsumptionRows {
         RealityHousehold15ConsumptionSchema.requireDefinitions(db)
+        return captureWithHistory(db, RealityHousehold14ReservationRowsPort.captureConnectionOnFifteen(db))
+    }
+
+    internal fun captureConnectionOnSixteen(db: SQLiteConnection): RealityHousehold15ConsumptionRows {
+        RealityHousehold15ConsumptionSchema.requireDefinitionsOnSixteen(db)
+        return captureWithHistory(db, RealityHousehold14ReservationRowsPort.captureConnectionOnSixteen(db))
+    }
+
+    private fun captureWithHistory(
+        db: SQLiteConnection,
+        historical: RealityHousehold14ReservationRows,
+    ): RealityHousehold15ConsumptionRows {
         db.prepare(
             "SELECT 1 FROM sqlite_schema AS s, pragma_foreign_key_list(s.name) AS fk " +
                 "WHERE s.type='table' AND fk.\"table\" COLLATE NOCASE = '$TABLE' LIMIT 1",
         ).use { check(!it.step()) { "SQL15 unexpected inbound foreign key" } }
-        val historical = RealityHousehold14ReservationRowsPort.captureConnectionOnFifteen(db)
         return RealityHousehold15ConsumptionRows(historical, readEvents(db)).also(::validate)
     }
 

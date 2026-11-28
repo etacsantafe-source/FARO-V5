@@ -96,6 +96,13 @@ internal object RealityHousehold14ReservationSchema {
         require(expectedVersion == VERSION || expectedVersion == RealityHousehold15ConsumptionSchema.VERSION) {
             "Reservation schema only accepts exact SQL14 or explicitly requested SQL15"
         }
+        requireDefinitionsForVersion(db, expectedVersion)
+    }
+
+    fun requireDefinitionsOnSixteen(db: SQLiteConnection) =
+        requireDefinitionsForVersion(db, RealityHousehold16KitchenSchema.VERSION)
+
+    private fun requireDefinitionsForVersion(db: SQLiteConnection, expectedVersion: Int) {
         db.prepare("PRAGMA user_version").use {
             check(it.step() && it.getLong(0) == expectedVersion.toLong()) {
                 "Reservation schema requires exact SQL$expectedVersion"

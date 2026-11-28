@@ -97,9 +97,16 @@ internal object RealityHousehold15ConsumptionSchema {
         }
     }
 
-    fun requireDefinitions(db: SQLiteConnection) {
+    fun requireDefinitions(db: SQLiteConnection) = requireDefinitionsForVersion(db, VERSION)
+
+    fun requireDefinitionsOnSixteen(db: SQLiteConnection) {
+        RealityHousehold16KitchenSchema.requireDefinitions(db)
+        requireDefinitionsForVersion(db, RealityHousehold16KitchenSchema.VERSION)
+    }
+
+    private fun requireDefinitionsForVersion(db: SQLiteConnection, expected: Int) {
         db.prepare("PRAGMA user_version").use {
-            check(it.step() && it.getLong(0) == VERSION.toLong()) { "Consumption schema requires SQL15" }
+            check(it.step() && it.getLong(0) == expected.toLong()) { "Consumption schema requires SQL$expected" }
         }
         val actual = db.prepare(
             "SELECT name,sql FROM sqlite_schema WHERE tbl_name = '$TABLE' AND sql IS NOT NULL",

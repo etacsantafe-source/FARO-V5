@@ -107,21 +107,30 @@ object RealityHousehold14ReservationRowsPort {
 
     internal fun captureConnection(db: SQLiteConnection): RealityHousehold14ReservationRows {
         val history = RealityHousehold13CompensationRowsPort.captureHistoryOnFourteen(db)
-        db.prepare(
-            "SELECT 1 FROM sqlite_schema AS s, pragma_foreign_key_list(s.name) AS fk " +
-                "WHERE s.type='table' AND fk.\"table\" COLLATE NOCASE = '$TABLE' LIMIT 1",
-        ).use { check(!it.step()) { "SQL14 reservation table has unexpected inbound foreign keys" } }
-        return RealityHousehold14ReservationRows(history, readRows(db)).also(::validateBalances)
+        return captureWithHistory(db, history, "SQL14")
     }
 
-    /** Historical SQL14 rows on a verified SQL15 STAGED connection; never used by the SQL14 API. */
+    /** Historical SQL14 rows on a verified SQL15 connection. */
     internal fun captureConnectionOnFifteen(db: SQLiteConnection): RealityHousehold14ReservationRows {
         RealityHousehold14ReservationSchema.requireDefinitions(db, RealityHousehold15ConsumptionSchema.VERSION)
-        val history = RealityHousehold13CompensationRowsPort.captureHistoryOnFifteen(db)
+        return captureWithHistory(db, RealityHousehold13CompensationRowsPort.captureHistoryOnFifteen(db), "SQL15")
+    }
+
+    /** Historical SQL14 rows on the explicit SQL16 read path. */
+    internal fun captureConnectionOnSixteen(db: SQLiteConnection): RealityHousehold14ReservationRows {
+        val history = RealityHousehold13CompensationRowsPort.captureHistoryOnSixteen(db)
+        return captureWithHistory(db, history, "SQL16")
+    }
+
+    private fun captureWithHistory(
+        db: SQLiteConnection,
+        history: RealityHousehold13CompensationRows,
+        schema: String,
+    ): RealityHousehold14ReservationRows {
         db.prepare(
             "SELECT 1 FROM sqlite_schema AS s, pragma_foreign_key_list(s.name) AS fk " +
                 "WHERE s.type='table' AND fk.\"table\" COLLATE NOCASE = '$TABLE' LIMIT 1",
-        ).use { check(!it.step()) { "SQL15 reservation table has unexpected inbound foreign keys" } }
+        ).use { check(!it.step()) { "$schema reservation table has unexpected inbound foreign keys" } }
         return RealityHousehold14ReservationRows(history, readRows(db)).also(::validateBalances)
     }
 

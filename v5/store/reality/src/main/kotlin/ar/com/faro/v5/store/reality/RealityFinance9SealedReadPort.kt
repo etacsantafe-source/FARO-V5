@@ -1,6 +1,7 @@
 package ar.com.faro.v5.store.reality
 
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
@@ -91,6 +92,13 @@ object RealityFinance9SealedReadPort {
     fun readTrustedSealedStage15(file: Path): RealityFinance9SealedSnapshot =
         read(Household11ReceiptRowsSql.checkFile(file), 15)
 
+    /** Reads the unchanged Finance9 data format from an inactive SQL16 stage. */
+    fun readTrustedSealedStage16(file: Path, requireExclusiveStage: () -> Unit): RealityFinance9SealedSnapshot {
+        requireExclusiveStage()
+        val physical = Household11ReceiptRowsSql.checkFile(file)
+        return read(physical, RealityHousehold16KitchenSchema.VERSION.toLong()).also { requireExclusiveStage() }
+    }
+
     private fun read(file: Path, expectedSchema: Long): RealityFinance9SealedSnapshot {
         val normalized = file.toAbsolutePath().normalize()
         check(!Files.isSymbolicLink(normalized) &&
@@ -110,6 +118,10 @@ object RealityFinance9SealedReadPort {
         ).use { db ->
             check(db.scalarLong("PRAGMA user_version") == expectedSchema) {
                 "Finance9 sealed reader requires the exact admitted schema"
+            }
+            if (expectedSchema == RealityHousehold16KitchenSchema.VERSION.toLong()) {
+                db.execSQL("PRAGMA foreign_keys=ON")
+                RealityHousehold16KitchenSchema.requireDefinitions(db)
             }
             check(db.prepare("PRAGMA quick_check").use { stmt ->
                 stmt.step() && stmt.getText(0) == "ok" && !stmt.step()
