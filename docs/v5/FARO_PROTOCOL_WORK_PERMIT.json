@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1B_KITCHEN_DEV",
   "reviewed_head": "08d06ab7a189fd92269639b29dd8d6c3b6b07057",
   "paths": [
@@ -60,19 +60,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1B_B7_PASS_20261128.md",
+          "blob_sha": "a3c7438f940e1a1b276e84753884f108a5df85cb",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46196322095,
   "pre_audit_head": "a328e272c7a2a540dcc285ac596c9e3cd0279863",
   "last_code_review": {
-    "sha": "08d06ab7a189fd92269639b29dd8d6c3b6b07057",
-    "result": "RED_FIX",
+    "sha": "2f3a41bcae3fc7f5dd35badb4707333ed82698dc",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1B_KITCHEN_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1B_B7_RED_FIX_CI_PATHS_20261128.md",
-        "blob_sha": "790bfc523ed6f33f0acc3a3f16f0a99a6f5e39a4",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1B_B7_PASS_20261128.md",
+        "blob_sha": "a3c7438f940e1a1b276e84753884f108a5df85cb",
         "marker": "## B7"
       }
     ]
@@ -80,7 +89,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "A3A1B RED_FIX for CI path filters only; within exact4.",
-  "next": "Correct the three Kotlin push filters in the same permitted workflow.",
+  "next": "A3A1C requiere cerrar el delta de arquitectura para replay sellado, lectores explícitos SQL16 y cutover con prueba de origen COMMITTED real. Después permiso exacto y guardia.",
   "unit_scoped_restrictions": {
     "mode": "AUTHENTICATED_CODEC_ONLY",
     "sealed_replay": false,
@@ -90,8 +99,9 @@
     "g15": "NOT_RUN",
     "payments": false
   },
-  "last_ci_run_id": null,
-  "last_ci_conclusion": "NOT_TRIGGERED_WRONG_PATH_FILTER",
-  "last_guard_run_id": 46197335143,
-  "current_code_sha": "08d06ab7a189fd92269639b29dd8d6c3b6b07057"
+  "last_ci_run_id": 46197524680,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46197524665,
+  "current_code_sha": "2f3a41bcae3fc7f5dd35badb4707333ed82698dc",
+  "reason": "A3A1B B7 PASS scoped; permiso consumido."
 }
