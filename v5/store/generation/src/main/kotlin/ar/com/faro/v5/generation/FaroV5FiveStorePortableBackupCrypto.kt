@@ -132,6 +132,18 @@ class FaroV5FiveStorePortableBackupCrypto(
     ): FiveStoreAuthenticatedPayload<FaroV5Household15Fbs2Snapshot> =
         openPayload(archive, passphrase, FaroV5Household15Fbs2Codec::decode)
 
+    /** V13 uses the existing five-store envelope. Opening does not authorize replay. */
+    internal fun sealWithHouseholdKitchen16(
+        snapshot: FaroV5Household16Fbs2Snapshot,
+        passphrase: CharArray,
+    ): ByteArray = sealPayload(passphrase) { FaroV5Household16Fbs2Codec.encode(snapshot) }
+
+    internal fun openWithHouseholdKitchen16(
+        archive: ByteArray,
+        passphrase: CharArray,
+    ): FiveStoreAuthenticatedPayload<FaroV5Household16Fbs2Snapshot> =
+        openPayload(archive, passphrase, FaroV5Household16Fbs2Codec::decode)
+
     private fun sealPayload(passphrase: CharArray, encode: () -> ByteArray): ByteArray {
         requirePassphrase(passphrase)
         val plaintext = encode()
