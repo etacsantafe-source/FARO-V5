@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_DEV",
   "reviewed_head": "244b5c422694bda5d99227f529b356890b45f6de",
   "paths": [
@@ -62,36 +62,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "DONE_VERIFIED",
+    "B7": "PASS_SCOPED_DEV_XML19_OF_19"
   },
   "pre_audit_guard_run_id": 46179422405,
   "pre_audit_head": "89d430435a6557874385384ccb1d28fb67245b28",
   "last_code_review": {
-    "sha": "b23c34bb825c486c4097b8565121ead38361ce30",
-    "result": "RED_FIX",
+    "sha": "96428c435787d2423b670c6dab36b370397e1a76",
+    "result": "PASS",
     "unit_id": "S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2E0_B7_RED_FIX_KOTLIN_SMARTCAST_20261128.md",
-        "blob_sha": "9f009d09def830e83ae90bd01dcd6c574ef81786",
+        "path": "docs/v5/FARO_S4_W05_A2E0_B7_PASS_SQL15_RESERVATION_20261128.md",
+        "blob_sha": "df9158ff27cb13825269e8fe5e2fefc8f6f145b7",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Preaudit B1-B5 stays certified. B7 RED_FIX evidence required by fail-closed protocol before repair.",
-  "next": "Fix only nullable reservationRef local stability in SQL15 reservation writer, then run new CI and B7. No PASS yet.",
-  "reason": "A2E0 same-unit RED_FIX after Kotlin SMARTCAST_IMPOSSIBLE on approved path; no tests passed.",
-  "current_code_sha": "b23c34bb825c486c4097b8565121ead38361ce30",
-  "last_ci_run_id": 46180594369,
-  "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46180021435,
+  "why": "No further code allowed for A2E0 without a new independently preaudited permit. RED_FIX superseded by PASS code.",
+  "next": "W05-A2E global inventory acceptance own B1-B5 recheck and new exact2 permit; A2D unchanged; no stock real/productive/payments.",
+  "reason": "A2E0 B7 PASS scoped DEV 19/19 XML, true SQL15 reserve/release after live consumption, APK DEV verified; permit consumed.",
+  "current_code_sha": "96428c435787d2423b670c6dab36b370397e1a76",
+  "last_ci_run_id": 46181129281,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46181129320,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
-  "b7_document_guard_run_id": 46118226021,
-  "b7_document_guard_conclusion": "success",
+  "b7_document_guard_run_id": null,
+  "b7_document_guard_conclusion": "NOT_VERIFIED",
   "a2e0_scope_review": {
     "verified_from_source": true,
     "documented_ledger_review": "SQL15 consumption validator sorts reservations/consumptions by global revision; allows interleaving with balance invariants.",
