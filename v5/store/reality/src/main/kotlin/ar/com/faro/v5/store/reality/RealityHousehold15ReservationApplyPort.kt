@@ -76,6 +76,7 @@ internal class RealityHousehold15ReservationSqlWriter(
     /** No independent SQL BEGIN/COMMIT; caller owns RealityTransactionScope. */
     fun apply(review: HouseholdStockReservationReview, recordedAtMs: Long): Boolean {
         val request = review.request
+        val reservationRef = request.reservationRef
         if (!valid(principal) || !valid(request.stockItem) || !valid(request.intentKey) ||
             !request.context.isolatedDev || !request.context.foreground ||
             request.context.hostEpoch <= 0L || request.context.principal != principal ||
@@ -83,7 +84,7 @@ internal class RealityHousehold15ReservationSqlWriter(
             request.quantity.unit.name !in UNITS ||
             request.quantity.thousandths !in 1L..Int.MAX_VALUE.toLong() ||
             recordedAtMs < 0L ||
-            (request.reservationRef != null && !valid(request.reservationRef)) ||
+            (reservationRef != null && !valid(reservationRef)) ||
             HouseholdStockReservationReview.decode(review.payload) != review) return false
         val before = RealityHousehold15ConsumptionRowsPort.captureConnection(db)
         val old = before.historical
