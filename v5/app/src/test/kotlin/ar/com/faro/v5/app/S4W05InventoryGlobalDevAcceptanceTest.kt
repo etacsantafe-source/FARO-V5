@@ -424,7 +424,7 @@ class S4W05InventoryGlobalDevAcceptanceTest {
             { 9_000L },
         ).use { host ->
             assertTrue(runBlocking {
-                host.chatSelection.createAndSelect(chat, 1L, IdempotencyKey("select-reservation15"))
+                host.chatSelection.select(chat, IdempotencyKey("global-select-consumption15"))
             } is ConversationSelectionResult.Saved)
             val pending = checkNotNull(host.submit(
                 chat, consumptionId, "yerba", qty(1_000L), "purchase",
