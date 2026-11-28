@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C0_V13_AUTHENTICATED_BASE_REPLAY_DEV",
   "reviewed_head": "6eb4c46d7b9709fb44a678de5bb117129dceca32",
   "paths": [
@@ -60,19 +60,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C0_B7_PASS_20261128.md",
+          "blob_sha": "31b8bba5746de20e51bdc69ead9a66198f1a996a",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46198792928,
   "pre_audit_head": "6eb4c46d7b9709fb44a678de5bb117129dceca32",
   "last_code_review": {
-    "sha": "2f3a41bcae3fc7f5dd35badb4707333ed82698dc",
+    "sha": "dfe4fe590ee29a8cd22aeb2183ddf66e90c87c32",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1B_KITCHEN_DEV",
+    "unit_id": "S4_W05_A3A1C0_V13_AUTHENTICATED_BASE_REPLAY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1B_B7_PASS_20261128.md",
-        "blob_sha": "a3c7438f940e1a1b276e84753884f108a5df85cb",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C0_B7_PASS_20261128.md",
+        "blob_sha": "31b8bba5746de20e51bdc69ead9a66198f1a996a",
         "marker": "## B7"
       }
     ]
@@ -80,12 +89,17 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Bounded V13 bridge, only original encrypted archive to sealed SQL15 base.",
-  "next": "B6/B7 A3A1C0 con CI JVM y XML originales. SQL16 y cutover esperan permisos propios.",
+  "next": "A3A1C1 lectura sellada SQL16 de proyecciones existentes, guardia y READY exact10. A3A1C global abierto.",
   "unit_scoped_restrictions": {
     "mode": "STAGED_BASE_REPLAY_ONLY",
     "cutover": false,
     "stock_apply": false,
     "android": false,
     "payments": false
-  }
+  },
+  "reason": "A3A1C0 B7 PASS scoped; permiso consumido.",
+  "last_ci_run_id": 46199028874,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46199028779,
+  "current_code_sha": "dfe4fe590ee29a8cd22aeb2183ddf66e90c87c32"
 }
