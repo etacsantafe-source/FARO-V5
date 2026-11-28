@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.CHAT.A2E.GLOBAL.PERMIT.20261128",
   "token_hash": "7df4a9c4b20c2b6df2aa4c2e3e1ca0f1b77e694e2b1d37e8c580ee582d053f64",
-  "target_head": "e34d8c149ffb88a3eb6491ab658180fcf1b42c00",
+  "target_head": "d588cfa94b34eb66869f9a39040f48adb18d38b8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 2236,
-  "timestamp": 1795892955
+  "epoch": 2237,
+  "timestamp": 1795892956
 }
