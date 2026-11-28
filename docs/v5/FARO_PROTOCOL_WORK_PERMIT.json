@@ -1,31 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
-  "reviewed_head": "c1ec59949672daee42e14e06d3ec248dea04a81d",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A0_RECIPE_PREVIEW_DEV",
+  "reviewed_head": "d0ee3f97362b5d6ccb3dd8c95a8093c018423185",
   "paths": [
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05InventoryGlobalDevAcceptanceTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a2e-global-inventory-acceptance.yml",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15PreCutoverReadback.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15Evidence2DevJournaledCutover.kt"
+    "v5/owner/household/src/main/kotlin/ar/com/faro/v5/owner/household/api/HouseholdRecipePreview.kt",
+    "v5/owner/household/src/test/kotlin/ar/com/faro/v5/owner/household/api/HouseholdRecipePreviewTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a0-recipe-preview.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
-          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
-          "marker": "## B1"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
-          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
-          "marker": "## B1"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
-          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
+          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
           "marker": "## B1"
         }
       ]
@@ -34,18 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
-          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
-          "marker": "## B2"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
-          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
-          "marker": "## B2"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
-          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
+          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
           "marker": "## B2"
         }
       ]
@@ -54,18 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
-          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
-          "marker": "## B3"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
-          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
-          "marker": "## B3"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
-          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
+          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
           "marker": "## B3"
         }
       ]
@@ -74,18 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
-          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
-          "marker": "## B4"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
-          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
-          "marker": "## B4"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
-          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
+          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
           "marker": "## B4"
         }
       ]
@@ -94,27 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
-          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
-          "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
-          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
-          "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
-          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
+          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "DONE_VERIFIED",
-    "B7": "PASS_SCOPED_DEV_XML83_OF_83"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46181837839,
-  "pre_audit_head": "c1ec59949672daee42e14e06d3ec248dea04a81d",
+  "pre_audit_guard_run_id": 46194108722,
+  "pre_audit_head": "d0ee3f97362b5d6ccb3dd8c95a8093c018423185",
   "last_code_review": {
     "sha": "6b4fcbadf179b04a7d9b97ca5f84dfed11950eb3",
     "result": "PASS",
@@ -129,43 +78,16 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Global inventory end-to-end requires separate exact2 acceptance test and CI, not inherited A2E0/A2D2 tests.",
-  "next": "W05-A2 DEV closed; next W05-A3 planning under a separate B1-B5 and READY. Productive V2/stock/payments/Auto/Night OFF.",
-  "reason": "A2E RED_FIX6 B7 PASS: 83 original unique XML PASS, Android API35 font200, isolated APK SHA256 independently logged; exact4 permit consumed.",
-  "current_code_sha": "6b4fcbadf179b04a7d9b97ca5f84dfed11950eb3",
-  "last_ci_run_id": 46190187384,
-  "last_ci_conclusion": "success",
-  "last_guard_run_id": 46190187209,
-  "last_guard_conclusion": "success",
-  "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
-  "b7_document_guard_run_id": 46184034801,
-  "b7_document_guard_conclusion": "FAIL_PRE_DISPOSITION_EXPECTED_RED_FIX",
-  "a2e0_scope_review": {
-    "verified_from_source": true,
-    "documented_ledger_review": "SQL15 consumption validator sorts reservations/consumptions by global revision; allows interleaving with balance invariants.",
-    "active_writer_gap": "RealityStore only allows SQL14 reservation writer; must add distinct SQL15 flag with separate lease/transaction fence.",
-    "schema_reuse": "Existing SQL14 reservation schema is required as-is on SQL15, no migration DDL.",
-    "prereq_guard_runs": [
-      46179422405,
-      46179450419
-    ],
-    "prohibited": "No direct SQL14 host on SQL15, no production, stock real, background auto, payments, G15.",
-    "no_unlisted_paths": true
-  },
-  "global_acceptance": {
-    "status": "B7_PASS_GLOBAL_DEV_XML83_ANDROID35_APK",
-    "require_exact2": true,
-    "original_guard_run_id": 46158762294,
-    "delta_guard_run_id": 46181837839,
-    "predecessor": "S4_W05_A2E0_B7_PASS",
-    "last_test_sha": "6b4fcbadf179b04a7d9b97ca5f84dfed11950eb3",
-    "ci_run_id": 46190187384,
-    "guard_run_id": 46190187209,
-    "original_xml_cases": 83,
-    "physical_g15": "NOT_RUN",
-    "original_xml_cases_passed": 82,
-    "original_xml_cases_expected": 83,
-    "apk_sha256": "eed7a408a385cc1c70576477013037b7b2a6175d3ae483652f76e1bec61cc8a4",
-    "artifact_id": 15281831310
+  "why": "A3A0 is preview-only first A3 unit; B1-B5 documentary guard 46194108722 SUCCESS. Exact three functional paths only; no kitchen SQL16, Apply, stock, production or G15.",
+  "next": "Work B6/B7 A3A0; then STOP to prepare individual A3A1A READY after A3A0 B7. Other nine A3 audits are documentary, not ready.",
+  "unit_scoped_restrictions": {
+    "owner": "household",
+    "mode": "READ_ONLY_PURE_PREVIEW_DEV",
+    "sql16": "NOT_AUTHORIZED",
+    "stock_apply": "NOT_AUTHORIZED",
+    "receipt": "NOT_AUTHORIZED",
+    "android": "NOT_AUTHORIZED",
+    "g15": "NOT_RUN",
+    "payments": false
   }
 }
