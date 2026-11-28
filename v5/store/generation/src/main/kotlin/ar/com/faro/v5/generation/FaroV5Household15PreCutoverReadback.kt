@@ -1,5 +1,6 @@
 package ar.com.faro.v5.generation
 
+import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileRestoreArchiveIdentity
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
@@ -26,6 +27,7 @@ internal class FaroV5Household15PreCutoverReadback(
     storageRoot: Path,
     private val quiescence: MaterialWriteQuiescencePort,
     private val assertExclusiveClosedDevHost: () -> Unit,
+    private val planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
 ) {
     internal data class EvidenceOnly(
         val sourceGenerationId: StorageGenerationId,
@@ -37,9 +39,11 @@ internal class FaroV5Household15PreCutoverReadback(
     private val files = FaroV5Household12PurchaseSql12Port(root, assertExclusiveClosedDevHost)
     private val pin = FileRestoreArchiveIdentity(root)
     private val crypto = FaroV5FiveStorePortableBackupCrypto()
-    private val mapper = FaroV5Household15V12StagedReplay(root, quiescence, assertExclusiveClosedDevHost)
+    private val mapper = FaroV5Household15V12StagedReplay(
+        root, quiescence, assertExclusiveClosedDevHost, planVerifier = planVerifier,
+    )
     private val semantic = FaroV5Household13V10StagedReplay(
-        root, quiescence, assertExclusiveClosedDevHost,
+        root, quiescence, assertExclusiveClosedDevHost, planVerifier = planVerifier,
     )
 
     fun verifyOnly(

@@ -4,6 +4,7 @@ package ar.com.faro.v5.app
 import ar.com.faro.v5.generation.*
 import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
 import ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog
+import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
 import ar.com.faro.v5.owner.household.api.*
 import kotlinx.coroutines.runBlocking
 
@@ -169,7 +170,7 @@ class S4W05InventoryGlobalDevAcceptanceTest {
             emptyList(),
         )
         val bytes12 = crypto.sealWithHouseholdPurchases12(initialSql12, key)
-        val priorReplay = FaroV5Household12V9StagedReplay(root, gate, {})
+        val priorReplay = FaroV5Household12V9StagedReplay(root, gate, {}, planVerifier = CanonicalPreparedPlanEnvelopeVerifier)
         assertEquals(FiveStoreStagedRestoreResult.StagedVerified(dest.descriptor.generationId.value),
             priorReplay.restoreAuthenticatedV9(precursorOperation, dest, origin, bytes12, key))
         FaroV5Household12Evidence2DevJournaledCutover.acquire(root, writeGate, { true }).use { prior ->
@@ -239,7 +240,7 @@ class S4W05InventoryGlobalDevAcceptanceTest {
             Files.copy(liveSource12.directory.resolve(name), copy12.directory.resolve(name))
         }
         FaroV5GenerationStoreGraph.requireSealedHousehold12ArchiveStage(copy12, true)
-        val authenticated12 = FaroV5Household12V9StagedReplay(root, gate, {})
+        val authenticated12 = FaroV5Household12V9StagedReplay(root, gate, {}, planVerifier = CanonicalPreparedPlanEnvelopeVerifier)
             .captureAuthenticated(
                 MaintenanceOperationId("w05-a2e-live-sql12-capture"), copy12, selected12,
                 true, BackupSetId("w05-a2e-live-sql12-backup"), "5.0-dev", 12_000L, key,
@@ -271,10 +272,10 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         val op13 = MaintenanceOperationId("w05-a2b0c1-sql13-restore")
         val historical = FaroV5Household13Fbs2Snapshot(liveSql12.base, liveSql12.purchases, emptyList())
         val v10 = crypto.sealWithHouseholdCompensation13(historical, key)
-        val replay13 = FaroV5Household13V10StagedReplay(root, gate, {})
+        val replay13 = FaroV5Household13V10StagedReplay(root, gate, {}, planVerifier = CanonicalPreparedPlanEnvelopeVerifier)
         assertEquals(FiveStoreStagedRestoreResult.StagedVerified(target13.descriptor.generationId.value),
             replay13.restoreAuthenticatedV10(op13, target13, selected12, v10, key))
-        FaroV5Household13Evidence2DevJournaledCutover.acquire(root, writeGate, { true }).use { owner ->
+        FaroV5Household13Evidence2DevJournaledCutover.acquire(root, writeGate, { true }, planVerifier = CanonicalPreparedPlanEnvelopeVerifier).use { owner ->
             assertEquals(FaroV5Household13Evidence2DevJournaledCutover.Status.AWAITING_FOREGROUND,
                 owner.authorize(op13, target13, selected12, v10, key) { true }.status)
             assertEquals(FaroV5Household13Evidence2DevJournaledCutover.Status.ACTIVE_THIRTEEN,
@@ -286,8 +287,8 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         val payload = FaroV5Household14Fbs2Snapshot(historical, emptyList())
         val v11 = crypto.sealWithHouseholdReservations14(payload, key)
         assertEquals(FiveStoreStagedRestoreResult.StagedVerified(target14.descriptor.generationId.value),
-            FaroV5Household14V11StagedReplay(root, gate, {}).restoreAuthenticatedV11(op14, target14, selected13, v11, key))
-        FaroV5Household14Evidence2DevJournaledCutover.acquire(root, writeGate, { true }).use { previous ->
+            FaroV5Household14V11StagedReplay(root, gate, {}, planVerifier = CanonicalPreparedPlanEnvelopeVerifier).restoreAuthenticatedV11(op14, target14, selected13, v11, key))
+        FaroV5Household14Evidence2DevJournaledCutover.acquire(root, writeGate, { true }, planVerifier = CanonicalPreparedPlanEnvelopeVerifier).use { previous ->
             assertEquals(FaroV5Household14Evidence2DevJournaledCutover.Status.AWAITING_FOREGROUND,
                 previous.authorize(op14, target14, selected13, v11, key) { true }.status)
             assertEquals(FaroV5Household14Evidence2DevJournaledCutover.Status.ACTIVE_FOURTEEN,
@@ -339,9 +340,9 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         val v12 = crypto.sealWithHouseholdConsumption15(modern, key)
         val target15 = target(selected14, evidence2, "w05-a2c0c2-sql15-target")
         assertEquals(FiveStoreStagedRestoreResult.StagedVerified(target15.descriptor.generationId.value),
-            FaroV5Household15V12StagedReplay(root, gate, {}).restoreAuthenticatedV12(
+            FaroV5Household15V12StagedReplay(root, gate, {}, planVerifier = CanonicalPreparedPlanEnvelopeVerifier).restoreAuthenticatedV12(
                 op, target15, selected14, v12, key))
-        val evidence = FaroV5Household15PreCutoverReadback(root, gate, {}).verifyOnly(
+        val evidence = FaroV5Household15PreCutoverReadback(root, gate, {}, planVerifier = CanonicalPreparedPlanEnvelopeVerifier).verifyOnly(
             op, target15, selected14, v12, key)
         assertEquals(selected14.generationId, evidence.sourceGenerationId)
         return Fixture(selected14, target15, modern, v12)
@@ -359,7 +360,8 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         healthy: () -> Boolean = { true },
         prepared: () -> Unit = {},
     ) = FaroV5Household15Evidence2DevJournaledCutover.acquire(
-        root, writeGate, { true }, fault, healthy, afterSwitchPrepared = prepared,
+        root, writeGate, { true }, fault, healthy, planVerifier = CanonicalPreparedPlanEnvelopeVerifier,
+        afterSwitchPrepared = prepared,
     )
 
     private fun authorize(owner: FaroV5Household15Evidence2DevJournaledCutover, f: Fixture) =

@@ -164,7 +164,7 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
         origin: ActiveGenerationPointer,
         archive: ByteArray,
         passphrase: CharArray,
-    ): StorageGenerationId = FaroV5Household15PreCutoverReadback(root, quiescence, ::requireLive)
+    ): StorageGenerationId = FaroV5Household15PreCutoverReadback(root, quiescence, ::requireLive, planVerifier = planVerifier)
         .verifyOnly(op, target, origin, archive, passphrase)
         .also { evidence ->
             check(evidence.sourceGenerationId == origin.generationId) {
