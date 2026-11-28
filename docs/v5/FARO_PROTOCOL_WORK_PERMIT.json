@@ -89,13 +89,13 @@
   "pre_audit_guard_run_id": 46181837839,
   "pre_audit_head": "8658a8c9fded6575c727dd46b83b8377ddcf55c7",
   "last_code_review": {
-    "sha": "9b8e8ffcbafb8c470bc9bb407748bd9609aacfe1",
+    "sha": "3087a514283b940044a858176ff0decb1f016cd1",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_RED_FIX_WORKSPACE_SELECT_20261128.md",
-        "blob_sha": "c92983a374eb68aebe72bce8c75fa95b4cfb8baf",
+        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_RED_FIX2_ASOF_CLOCK_20261128.md",
+        "blob_sha": "2427432d39a3c33d2c8339c42aaec78644f21e00",
         "marker": "## B7"
       }
     ]
@@ -103,12 +103,12 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Global inventory end-to-end requires separate exact2 acceptance test and CI, not inherited A2E0/A2D2 tests.",
-  "next": "B7 RED_FIX documentation published; current code 9b8e8ff has failure at global test line 426 (duplicate createAndSelect on existing chat); fix only existing A2E test via select(chat, fresh key), run exact-scope gate and independent CI. No production or G15.",
+  "next": "B7 RED_FIX2: change only final read-host asOf clock 100L to 100_000L in global test after prior 65/66 CI; re-run same SHA CI, original XML, APK and emulator. Keep A2E global OPEN pending full proof.",
   "reason": "W05-A2E original B1-B5 guard 46158762294 SUCCESS, supplemental after A2E0 B7 guard 46181837839 SUCCESS, A2E0 B7 predecessor PASS.",
-  "current_code_sha": "9b8e8ffcbafb8c470bc9bb407748bd9609aacfe1",
-  "last_ci_run_id": 46183131671,
+  "current_code_sha": "3087a514283b940044a858176ff0decb1f016cd1",
+  "last_ci_run_id": 46184249877,
   "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46183131604,
+  "last_guard_run_id": 46184249873,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
   "b7_document_guard_run_id": 46184034801,
