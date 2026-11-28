@@ -2,10 +2,12 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
-  "reviewed_head": "e34d8c149ffb88a3eb6491ab658180fcf1b42c00",
+  "reviewed_head": "c1ec59949672daee42e14e06d3ec248dea04a81d",
   "paths": [
     "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05InventoryGlobalDevAcceptanceTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a2e-global-inventory-acceptance.yml"
+    ".github/workflows/faro-v5-s4-w05-a2e-global-inventory-acceptance.yml",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15PreCutoverReadback.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15Evidence2DevJournaledCutover.kt"
   ],
   "stages": {
     "B1": {
@@ -19,6 +21,11 @@
         {
           "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
           "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
+          "marker": "## B1"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
+          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
           "marker": "## B1"
         }
       ]
@@ -35,6 +42,11 @@
           "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
           "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
           "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
+          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
+          "marker": "## B2"
         }
       ]
     },
@@ -49,6 +61,11 @@
         {
           "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
           "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
+          "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
+          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
           "marker": "## B3"
         }
       ]
@@ -65,6 +82,11 @@
           "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
           "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
           "marker": "## B4"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
+          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
+          "marker": "## B4"
         }
       ]
     },
@@ -80,6 +102,11 @@
           "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
           "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
           "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_PLAN_VERIFIER_DELTA_B1_B5_20261128.md",
+          "blob_sha": "1aa4f23bf33b31a517d7d9eec4dbb6baa419c495",
+          "marker": "## B5"
         }
       ]
     },
@@ -87,15 +114,15 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "pre_audit_guard_run_id": 46181837839,
-  "pre_audit_head": "8658a8c9fded6575c727dd46b83b8377ddcf55c7",
+  "pre_audit_head": "c1ec59949672daee42e14e06d3ec248dea04a81d",
   "last_code_review": {
-    "sha": "bbe099955cd6c25d8ce37a7ce2a5fb99a19fc86e",
+    "sha": "7cd89f8bf645ad633cf3ad6e54833454ffb4bfb2",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2E_B7_RED_FIX5_KOTLIN_ASSERT_SYNTAX_20261128.md",
-        "blob_sha": "6f12409b9d5f1af3ec2503e598abab24375b8209",
+        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_RED_FIX6_TRUSTED_PLAN_VERIFIER_20261128.md",
+        "blob_sha": "adbfd30d9f0ade1b383e6ce220b1d85c8d2bb828",
         "marker": "## B7"
       }
     ]
@@ -103,12 +130,12 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Global inventory end-to-end requires separate exact2 acceptance test and CI, not inherited A2E0/A2D2 tests.",
-  "next": "B7 RED_FIX5: Kotlin syntax missing close parenthesis of purchase assertInstanceOf in A2E test at line209; exact1 fix then CI 83 XML and Android API35 APK.",
-  "reason": "W05-A2E original B1-B5 guard 46158762294 SUCCESS, supplemental after A2E0 B7 guard 46181837839 SUCCESS, A2E0 B7 predecessor PASS.",
-  "current_code_sha": "bbe099955cd6c25d8ce37a7ce2a5fb99a19fc86e",
-  "last_ci_run_id": 46188338562,
+  "next": "After documentation-only guard SUCCESS, run B6 exact4 fix and CI 83 original XML + API35 + isolated APK; then B7 final.",
+  "reason": "W05-A2E RED_FIX6: 82/83 JVM; real COMMITTED Workspace FBS2v9 export needs explicit trusted planVerifier; extend exact4 for existing TEST/workflow and SQL15 readback/cutover forwarding without relaxing default deny-all.",
+  "current_code_sha": "7cd89f8bf645ad633cf3ad6e54833454ffb4bfb2",
+  "last_ci_run_id": 46188896211,
   "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46188338573,
+  "last_guard_run_id": 46188896201,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
   "b7_document_guard_run_id": 46184034801,
@@ -126,15 +153,17 @@
     "no_unlisted_paths": true
   },
   "global_acceptance": {
-    "status": "B7_RED_FIX_COVERAGE_GAP_CI67_67_PASS",
+    "status": "B7_RED_FIX6_TRUSTED_VERIFIER_PENDING",
     "require_exact2": true,
     "original_guard_run_id": 46158762294,
     "delta_guard_run_id": 46181837839,
     "predecessor": "S4_W05_A2E0_B7_PASS",
-    "last_test_sha": "5044e9f5935259076b5851f316519c3ce4e7d5e8",
-    "ci_run_id": 46184966800,
+    "last_test_sha": "7cd89f8bf645ad633cf3ad6e54833454ffb4bfb2",
+    "ci_run_id": 46188896211,
     "guard_run_id": 46184966826,
     "original_xml_cases": 67,
-    "physical_g15": "NOT_RUN"
+    "physical_g15": "NOT_RUN",
+    "original_xml_cases_passed": 82,
+    "original_xml_cases_expected": 83
   }
 }
