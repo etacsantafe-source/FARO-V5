@@ -205,7 +205,7 @@ class S4W05InventoryGlobalDevAcceptanceTest {
             org.junit.jupiter.api.Assertions.assertInstanceOf(
                 ReviewedConversationApplyResult.Committed::class.java,
                 host.executeAfterExplicitConfirmation(approveAny(host.reviewDecisions, pending).context()),
-            
+            )
         }
         val receiveCommitted: ReviewedConversationApplyResult.Committed = S4W05StockReceiveDevApplyHost(
             root, selected12, writeGate, catalog, "local-human", 11L,
