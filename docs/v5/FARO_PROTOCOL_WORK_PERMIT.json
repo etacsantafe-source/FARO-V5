@@ -89,13 +89,13 @@
   "pre_audit_guard_run_id": 46181837839,
   "pre_audit_head": "8658a8c9fded6575c727dd46b83b8377ddcf55c7",
   "last_code_review": {
-    "sha": "3e169a850a101f10e075f46485bbba51e200b80e",
+    "sha": "4133791a40afce99619ffe8aa9c6776939b9760b",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_RED_FIX3_REAL_APPLY_REPLAY_20261128.md",
-        "blob_sha": "9047adecdc9ddb3a5ddec5e58e3fa971e344e8d4",
+        "path": "docs/v5/FARO_S4_W05_A2E_B7_RED_FIX4_KOTLIN_GENERIC_20261128.md",
+        "blob_sha": "b9ecb9d549fcbc59b2c448ed5fae6f926bb9aeef",
         "marker": "## B7"
       }
     ]
@@ -103,12 +103,12 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Global inventory end-to-end requires separate exact2 acceptance test and CI, not inherited A2E0/A2D2 tests.",
-  "next": "B7 RED_FIX3: first SQL12 purchase Apply was COMMITTED; remove only artificial second purchase/receipt executeAfterExplicitConfirmation in A2E test. Add same-SHA ManualPurchaseDevApplyHostTest 8 and StockReceiveDevApplyHostTest 8 to A2E workflow, XML expected 83, then run independent CI and guard.",
+  "next": "B7 RED_FIX4: Kotlin cannot infer use<T,R> R in purchase host, test line196. Add explicit result type ReviewedConversationApplyResult.Committed to purchaseCommitted and receiveCommitted, test exact1 only; then rerun same-SHA CI expecting original XML83, Android API35 and APK.",
   "reason": "W05-A2E original B1-B5 guard 46158762294 SUCCESS, supplemental after A2E0 B7 guard 46181837839 SUCCESS, A2E0 B7 predecessor PASS.",
-  "current_code_sha": "3e169a850a101f10e075f46485bbba51e200b80e",
-  "last_ci_run_id": 46186926381,
+  "current_code_sha": "4133791a40afce99619ffe8aa9c6776939b9760b",
+  "last_ci_run_id": 46187686207,
   "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46186926389,
+  "last_guard_run_id": 46187686191,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
   "b7_document_guard_run_id": 46184034801,
