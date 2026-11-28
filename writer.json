@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "FARO.CHAT.W05.A2E.REDFIX2.CODE.20261128",
-  "token_hash": "e47b2b81250e5d1fd9c711afb6785b082e4266eb8fe190c4be4b0d9d81c31834",
-  "target_head": "a11fc14f1628cc92560ae27208d62127528c28b4",
+  "status": "HELD",
+  "owner": "FARO.CHAT.W05.A2E.GLOBAL.CHECKPOINT.20261128",
+  "token_hash": "c003ce81fa94af22878225b1eb4fada3939725348e5e888b2a81dcd9be4e4dbd",
+  "target_head": "5044e9f5935259076b5851f316519c3ce4e7d5e8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 2244,
-  "timestamp": 1795896621
+  "epoch": 2245,
+  "timestamp": 1795897386
 }
