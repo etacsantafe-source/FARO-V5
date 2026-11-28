@@ -1,23 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_DEV",
-  "reviewed_head": "244b5c422694bda5d99227f529b356890b45f6de",
+  "status": "READY",
+  "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
+  "reviewed_head": "e34d8c149ffb88a3eb6491ab658180fcf1b42c00",
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold15ReservationApplyPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W05StockReservation15DevApplyHost.kt",
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockReservation15DevApplyHostTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a2e0-sql15-reservation.yml"
+    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05InventoryGlobalDevAcceptanceTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a2e-global-inventory-acceptance.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
-          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
+          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
+          "marker": "## B1"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
+          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
           "marker": "## B1"
         }
       ]
@@ -26,8 +27,13 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
-          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
+          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
+          "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
+          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
           "marker": "## B2"
         }
       ]
@@ -36,8 +42,13 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
-          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
+          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
+          "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
+          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
           "marker": "## B3"
         }
       ]
@@ -46,8 +57,13 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
-          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
+          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
+          "marker": "## B4"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
+          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
           "marker": "## B4"
         }
       ]
@@ -56,17 +72,22 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
-          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE_B1_B5_20261128.md",
+          "blob_sha": "e0bfcb0609478eb0db7b86ffb701be1f8f892233",
+          "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B1_B5_DELTA_AFTER_A2E0_20261128.md",
+          "blob_sha": "3a0ee6aae8d4d79e4c924ac5cbbed8d8ab6845a2",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "DONE_VERIFIED",
-    "B7": "PASS_SCOPED_DEV_XML19_OF_19"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46179422405,
-  "pre_audit_head": "89d430435a6557874385384ccb1d28fb67245b28",
+  "pre_audit_guard_run_id": 46181837839,
+  "pre_audit_head": "8658a8c9fded6575c727dd46b83b8377ddcf55c7",
   "last_code_review": {
     "sha": "96428c435787d2423b670c6dab36b370397e1a76",
     "result": "PASS",
@@ -81,13 +102,13 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "No further code allowed for A2E0 without a new independently preaudited permit. RED_FIX superseded by PASS code.",
-  "next": "W05-A2E global inventory acceptance own B1-B5 recheck and new exact2 permit; A2D unchanged; no stock real/productive/payments.",
-  "reason": "A2E0 B7 PASS scoped DEV 19/19 XML, true SQL15 reserve/release after live consumption, APK DEV verified; permit consumed.",
+  "why": "Global inventory end-to-end requires separate exact2 acceptance test and CI, not inherited A2E0/A2D2 tests.",
+  "next": "B6 exact2 one new global test + one workflow, no more paths. Real SQL14/15 cutover and 10/7/3 reserve/consume/Undo/release UI; B7 only after original same-SHA XML/APK/guard. No G15/production.",
+  "reason": "W05-A2E original B1-B5 guard 46158762294 SUCCESS, supplemental after A2E0 B7 guard 46181837839 SUCCESS, A2E0 B7 predecessor PASS.",
   "current_code_sha": "96428c435787d2423b670c6dab36b370397e1a76",
   "last_ci_run_id": 46181129281,
   "last_ci_conclusion": "success",
-  "last_guard_run_id": 46181129320,
+  "last_guard_run_id": 46181864711,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
   "b7_document_guard_run_id": null,
@@ -103,5 +124,12 @@
     ],
     "prohibited": "No direct SQL14 host on SQL15, no production, stock real, background auto, payments, G15.",
     "no_unlisted_paths": true
+  },
+  "global_acceptance": {
+    "status": "B6_NOT_RUN",
+    "require_exact2": true,
+    "original_guard_run_id": 46158762294,
+    "delta_guard_run_id": 46181837839,
+    "predecessor": "S4_W05_A2E0_B7_PASS"
   }
 }
