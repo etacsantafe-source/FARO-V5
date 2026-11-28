@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
   "reviewed_head": "c1ec59949672daee42e14e06d3ec248dea04a81d",
   "paths": [
@@ -110,19 +110,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "DONE_VERIFIED",
+    "B7": "PASS_SCOPED_DEV_XML83_OF_83"
   },
   "pre_audit_guard_run_id": 46181837839,
   "pre_audit_head": "c1ec59949672daee42e14e06d3ec248dea04a81d",
   "last_code_review": {
-    "sha": "7cd89f8bf645ad633cf3ad6e54833454ffb4bfb2",
-    "result": "RED_FIX",
+    "sha": "6b4fcbadf179b04a7d9b97ca5f84dfed11950eb3",
+    "result": "PASS",
     "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_RED_FIX6_TRUSTED_PLAN_VERIFIER_20261128.md",
-        "blob_sha": "adbfd30d9f0ade1b383e6ce220b1d85c8d2bb828",
+        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_PASS_20261128.md",
+        "blob_sha": "a971a0294d6121fa603831c9ec25c7db5fb10dec",
         "marker": "## B7"
       }
     ]
@@ -130,12 +130,12 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Global inventory end-to-end requires separate exact2 acceptance test and CI, not inherited A2E0/A2D2 tests.",
-  "next": "After documentation-only guard SUCCESS, run B6 exact4 fix and CI 83 original XML + API35 + isolated APK; then B7 final.",
-  "reason": "W05-A2E RED_FIX6: 82/83 JVM; real COMMITTED Workspace FBS2v9 export needs explicit trusted planVerifier; extend exact4 for existing TEST/workflow and SQL15 readback/cutover forwarding without relaxing default deny-all.",
-  "current_code_sha": "7cd89f8bf645ad633cf3ad6e54833454ffb4bfb2",
-  "last_ci_run_id": 46188896211,
-  "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46188896201,
+  "next": "W05-A2 DEV closed; next W05-A3 planning under a separate B1-B5 and READY. Productive V2/stock/payments/Auto/Night OFF.",
+  "reason": "A2E RED_FIX6 B7 PASS: 83 original unique XML PASS, Android API35 font200, isolated APK SHA256 independently logged; exact4 permit consumed.",
+  "current_code_sha": "6b4fcbadf179b04a7d9b97ca5f84dfed11950eb3",
+  "last_ci_run_id": 46190187384,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46190187209,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
   "b7_document_guard_run_id": 46184034801,
@@ -153,17 +153,19 @@
     "no_unlisted_paths": true
   },
   "global_acceptance": {
-    "status": "B7_RED_FIX6_TRUSTED_VERIFIER_PENDING",
+    "status": "B7_PASS_GLOBAL_DEV_XML83_ANDROID35_APK",
     "require_exact2": true,
     "original_guard_run_id": 46158762294,
     "delta_guard_run_id": 46181837839,
     "predecessor": "S4_W05_A2E0_B7_PASS",
-    "last_test_sha": "7cd89f8bf645ad633cf3ad6e54833454ffb4bfb2",
-    "ci_run_id": 46188896211,
-    "guard_run_id": 46184966826,
-    "original_xml_cases": 67,
+    "last_test_sha": "6b4fcbadf179b04a7d9b97ca5f84dfed11950eb3",
+    "ci_run_id": 46190187384,
+    "guard_run_id": 46190187209,
+    "original_xml_cases": 83,
     "physical_g15": "NOT_RUN",
     "original_xml_cases_passed": 82,
-    "original_xml_cases_expected": 83
+    "original_xml_cases_expected": 83,
+    "apk_sha256": "eed7a408a385cc1c70576477013037b7b2a6175d3ae483652f76e1bec61cc8a4",
+    "artifact_id": 15281831310
   }
 }
