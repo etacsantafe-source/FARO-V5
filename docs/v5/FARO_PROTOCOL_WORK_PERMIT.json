@@ -89,13 +89,13 @@
   "pre_audit_guard_run_id": 46181837839,
   "pre_audit_head": "8658a8c9fded6575c727dd46b83b8377ddcf55c7",
   "last_code_review": {
-    "sha": "3087a514283b940044a858176ff0decb1f016cd1",
+    "sha": "5044e9f5935259076b5851f316519c3ce4e7d5e8",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_RED_FIX2_ASOF_CLOCK_20261128.md",
-        "blob_sha": "2427432d39a3c33d2c8339c42aaec78644f21e00",
+        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_SCOPED_XML67_COVERAGE_GAP_20261128.md",
+        "blob_sha": "ac31c766d3bb13b289c56fb4b41272c6a2a97715",
         "marker": "## B7"
       }
     ]
@@ -103,12 +103,12 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Global inventory end-to-end requires separate exact2 acceptance test and CI, not inherited A2E0/A2D2 tests.",
-  "next": "B7 RED_FIX2: change only final read-host asOf clock 100L to 100_000L in global test after prior 65/66 CI; re-run same SHA CI, original XML, APK and emulator. Keep A2E global OPEN pending full proof.",
+  "next": "A2E scoped CI 67/67 green + Android API35 APK SHA verified, but B7 global RED_FIX COV gap: purchase10/receive7 initial data from authenticated historical fixture instead of live Review/Apply. Continue only same-unit exact2 test/CI after B7 scoped doc/permit guard; no production.",
   "reason": "W05-A2E original B1-B5 guard 46158762294 SUCCESS, supplemental after A2E0 B7 guard 46181837839 SUCCESS, A2E0 B7 predecessor PASS.",
-  "current_code_sha": "3087a514283b940044a858176ff0decb1f016cd1",
-  "last_ci_run_id": 46184249877,
-  "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46184249873,
+  "current_code_sha": "5044e9f5935259076b5851f316519c3ce4e7d5e8",
+  "last_ci_run_id": 46184966800,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46184966826,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
   "b7_document_guard_run_id": 46184034801,
@@ -126,10 +126,15 @@
     "no_unlisted_paths": true
   },
   "global_acceptance": {
-    "status": "B6_NOT_RUN",
+    "status": "B7_RED_FIX_COVERAGE_GAP_CI67_67_PASS",
     "require_exact2": true,
     "original_guard_run_id": 46158762294,
     "delta_guard_run_id": 46181837839,
-    "predecessor": "S4_W05_A2E0_B7_PASS"
+    "predecessor": "S4_W05_A2E0_B7_PASS",
+    "last_test_sha": "5044e9f5935259076b5851f316519c3ce4e7d5e8",
+    "ci_run_id": 46184966800,
+    "guard_run_id": 46184966826,
+    "original_xml_cases": 67,
+    "physical_g15": "NOT_RUN"
   }
 }
