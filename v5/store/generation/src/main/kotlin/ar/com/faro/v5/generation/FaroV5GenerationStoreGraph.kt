@@ -1800,7 +1800,11 @@ class FaroV5GenerationStoreGraph private constructor(
             if (financeStage9 && !activeGeneration) {
                 val reality = normalized.resolve(GenerationStoreFiles.REALITY)
                 when {
-                    householdStage16 -> RealityFinance9SealedReadPort.readTrustedSealedStage16(reality)
+                    householdStage16 -> RealityFinance9SealedReadPort.readTrustedSealedStage16(reality) {
+                        check(checkNotNull(auxiliaryReceiptFence).invoke()) {
+                            "SQL16 sealed five-store origin changed during Finance9 read"
+                        }
+                    }
                     householdStage15 -> RealityFinance9SealedReadPort.readTrustedSealedStage15(reality)
                     householdStage14 -> RealityFinance9SealedReadPort.readTrustedSealedStage14(reality)
                     householdStage13 -> RealityFinance9SealedReadPort.readTrustedSealedStage13(reality)

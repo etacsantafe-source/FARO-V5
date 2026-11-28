@@ -443,13 +443,17 @@ internal class FaroV5Household13V10StagedReplay(
             )
         }
         val finance = when {
-            stageSixteen -> RealityFinance9SealedReadPort.readTrustedSealedStage16(reality)
+            stageSixteen -> RealityFinance9SealedReadPort.readTrustedSealedStage16(reality) {
+                rows.requireLogicalStage(stage, origin)
+            }
             stageFifteen -> RealityFinance9SealedReadPort.readTrustedSealedStage15(reality)
             stageFourteen -> RealityFinance9SealedReadPort.readTrustedSealedStage14(reality)
             else -> RealityFinance9SealedReadPort.readTrustedSealedStage13(reality)
         }
         val needs = when {
-            stageSixteen -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageSixteen(reality)
+            stageSixteen -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageSixteen(reality) {
+                rows.requireLogicalStage(stage, origin)
+            }
             stageFifteen -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageFifteen(reality)
             stageFourteen -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageFourteen(reality)
             else -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageThirteen(reality)
