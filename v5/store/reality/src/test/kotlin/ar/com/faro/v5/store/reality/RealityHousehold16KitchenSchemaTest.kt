@@ -1,0 +1,241 @@
+package ar.com.faro.v5.store.reality
+
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteException
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import java.nio.file.Files
+import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+class RealityHousehold16KitchenSchemaTest {
+    @TempDir lateinit var root: Path
+
+    @Test
+    fun migratesOnlyTheReplicaAndPreservesStockHistoryAndReceipts() {
+        val source = sealedFifteen()
+        val original = Files.readAllBytes(source)
+        val oldSchema = open(source).use { it.existingSchema() }
+        val target = Files.copy(source, root.resolve("copy.db"))
+        migrate(target)
+        open(target).use {
+            assertEquals(16L, it.scalar("PRAGMA user_version"))
+            assertEquals(oldSchema, it.existingSchema())
+            assertEquals(1L, it.scalar("SELECT count(*) FROM execution_receipt"))
+            assertEquals(1L, it.scalar("SELECT count(*) FROM household_stock_receipt"))
+            assertEquals(1000L, it.scalar("SELECT quantity_thousandths FROM household_stock_consumption_event"))
+            assertEquals(500L, it.scalar("SELECT amount_minor FROM finance_account_opening"))
+            RealityHousehold16KitchenSchema.requireEmptyStage(it)
+        }
+        assertArrayEquals(original, Files.readAllBytes(source))
+    }
+
+    @Test
+    fun typedIngredientsRejectUnknownUnitAndNonpositiveOrFractionalQuantities() {
+        withStage {
+            seedRecipe()
+            for (invalid in listOf("'CUP',1000", "'GRAM',0", "'GRAM',1.5", "'GRAM',2147483648")) {
+                rejects("INSERT INTO household_kitchen_recipe_ingredient VALUES ('r1','human','SAVE',0,'item',$invalid,NULL)")
+            }
+            execSQL("INSERT INTO household_kitchen_recipe_ingredient VALUES ('r1','human','SAVE',0,'item','GRAM',10,NULL)")
+            assertEquals(10L, scalar("SELECT quantity_thousandths FROM household_kitchen_recipe_ingredient"))
+        }
+    }
+
+    @Test
+    fun rejectsRepeatedEventRevisionAndCommitEvenViaReplace() {
+        withStage {
+            seedRecipe()
+            rejects(recipeSql("r1", 2, "tx-other"))
+            rejects(recipeSql("different", 1, "tx-other"))
+            rejects(recipeSql("different", 2, "tx-r1"))
+            rejects(recipeSql("different", 1, "tx-other").replace("INSERT", "INSERT OR REPLACE"))
+            assertEquals(1L, scalar("SELECT count(*) FROM household_kitchen_recipe_revision"))
+        }
+    }
+
+    @Test
+    fun refusesCrossPrincipalOrMissingRecipeReferences() {
+        withStage {
+            seedRecipe()
+            for ((recipe, principal) in listOf("r1" to "other", "missing" to "human")) {
+                rejects("INSERT INTO household_kitchen_recipe_ingredient VALUES ('$recipe','$principal','SAVE',0,'item','UNIT',1000,NULL)")
+                rejects("INSERT INTO household_kitchen_meal_event VALUES ('m1','meal','$principal',1,'PLAN','$recipe','SAVE',1000,2,'fixture')")
+            }
+        }
+    }
+
+    @Test
+    fun rejectsChangingOrDeletingKitchenHistory() {
+        withStage {
+            seedRecipe()
+            rejects("UPDATE household_kitchen_recipe_revision SET title='Changed'")
+            rejects("DELETE FROM household_kitchen_recipe_revision")
+            assertEquals(1L, scalar("SELECT count(*) FROM household_kitchen_recipe_revision"))
+        }
+    }
+
+    @Test
+    fun rejectsUnverifiedStockEventsAndLeftoversWithoutPreparation() {
+        withStage {
+            seedRecipe()
+            syntheticCommit("tx-prep")
+            execSQL("INSERT INTO household_kitchen_preparation_event VALUES ('p1','human','PREPARED','r1','SAVE',NULL,'PLAN',NULL,'PREPARED',2,'tx-prep')")
+            rejects("INSERT INTO household_kitchen_preparation_consumption VALUES ('missing','p1','human','PREPARED')")
+            rejects("INSERT INTO household_kitchen_prepared_food_event VALUES ('left','missing','human','PREPARED','CONFIRM_LEFTOVER',NULL,'UNIT',1000,1,'fixture')")
+            execSQL("INSERT INTO household_kitchen_preparation_consumption VALUES ('consume','p1','human','PREPARED')")
+            assertEquals(1L, scalar("SELECT count(*) FROM household_kitchen_preparation_consumption"))
+        }
+    }
+
+    @Test
+    fun defersReceiptReferenceUntilCommitAndRejectsMissingReceipt() {
+        withStage {
+            execSQL("BEGIN IMMEDIATE")
+            execSQL(recipeSql("missing-receipt", 1, "missing"))
+            rejects("COMMIT")
+            execSQL("ROLLBACK")
+            assertEquals(0L, scalar("SELECT count(*) FROM household_kitchen_recipe_revision"))
+            execSQL("BEGIN IMMEDIATE")
+            execSQL(recipeSql("paired-receipt", 1, "paired"))
+            syntheticCommit("paired")
+            execSQL("COMMIT")
+            assertEquals(1L, scalar("SELECT count(*) FROM household_kitchen_recipe_revision"))
+        }
+    }
+
+    @Test
+    fun kitchenDefinitionsHaveNoMoneyOrPurchaseMutation() {
+        withStage {
+            val violations = scalar(
+                "SELECT count(*) FROM sqlite_schema WHERE name GLOB 'household_kitchen_*' " +
+                    "AND (lower(sql) LIKE '%finance_%' OR lower(sql) LIKE '%payment%')",
+            )
+            assertEquals(0L, violations)
+            assertEquals(500L, scalar("SELECT amount_minor FROM finance_account_opening"))
+        }
+    }
+
+    @Test
+    fun rejectsCorruptAliasedSidecarAndWrongVersionInputs() {
+        val source = sealedFifteen()
+        val alias = Files.createSymbolicLink(root.resolve("alias.db"), source)
+        assertThrows(IllegalStateException::class.java) { migrate(alias) }
+        val sidecar = Files.createFile(root.resolve("stage.db-wal"))
+        assertThrows(IllegalStateException::class.java) { migrate(source) }
+        Files.delete(sidecar)
+        val corrupt = Files.writeString(root.resolve("corrupt.db"), "not sqlite")
+        assertThrows(SQLiteException::class.java) { migrate(corrupt) }
+        open(source).use { it.execSQL("PRAGMA user_version = 14") }
+        assertThrows(IllegalStateException::class.java) { migrate(source) }
+    }
+
+    @Test
+    fun allowsAnIdempotentReopenOfTheEmptyStagedSchema() {
+        val file = sealedFifteen()
+        migrate(file)
+        val bytes = Files.readAllBytes(file)
+        migrate(file)
+        assertArrayEquals(bytes, Files.readAllBytes(file))
+    }
+
+    @Test
+    fun detectsTamperingAndComputesStableSchemaFingerprint() {
+        val file = sealedFifteen()
+        migrate(file)
+        val fingerprint = open(file).use(RealityHousehold16KitchenSchema::schemaFingerprint)
+        assertTrue(fingerprint.matches(Regex("[a-f0-9]{64}")))
+        open(file).use {
+            assertEquals(fingerprint, RealityHousehold16KitchenSchema.schemaFingerprint(it))
+            it.execSQL("DROP TRIGGER household_kitchen_recipe_revision_delete_guard")
+        }
+        assertThrows(IllegalStateException::class.java) { migrate(file) }
+    }
+
+    @Test
+    fun rollsBackDefinitionsAndVersionWhenStageLeaseIsRevoked() {
+        val file = sealedFifteen()
+        var checks = 0
+        val revoked = assertThrows(IllegalStateException::class.java) {
+            RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(file) {
+                check(++checks == 1) { "revoked lease" }
+            }
+        }
+        assertEquals("revoked lease", revoked.message)
+        open(file).use {
+            assertEquals(15L, it.scalar("PRAGMA user_version"))
+            assertEquals(0L, it.scalar("SELECT count(*) FROM sqlite_schema WHERE name GLOB 'household_kitchen_*'"))
+            assertEquals(1L, it.scalar("SELECT count(*) FROM household_stock_consumption_event"))
+        }
+    }
+
+    private fun withStage(block: SQLiteConnection.() -> Unit) {
+        val file = sealedFifteen()
+        migrate(file)
+        open(file).use(block)
+    }
+
+    private fun migrate(file: Path) {
+        RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(file) {}
+    }
+
+    private fun sealedFifteen(): Path {
+        val file = root.resolve("stage.db")
+        RealityStore(file.toString(), planningStage8 = true).close()
+        open(file).use { db ->
+            db.execSQL("INSERT INTO finance_account VALUES ('acct','Efectivo','ARS','CASH')")
+            db.execSQL("INSERT INTO finance_account_opening VALUES ('acct','opening',500)")
+            RealityFinance9Schema.installOnStagedEightConnection(db, "w05-a3a1a", "a".repeat(64), 1L)
+            RealityHousehold10Schema.installOnStagedNineConnection(db)
+            RealityHousehold11ReceiptSchema.installOnStagedTenConnection(db)
+            RealityHousehold12PurchaseSchema.installOnStagedElevenConnection(db)
+            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('purchase','item',10000,'UNIT','human',1,'MANUAL_EXPLICIT',1)")
+            db.execSQL("INSERT INTO household_stock_receipt VALUES ('r7','i7','purchase','item',7000,'UNIT',0,20,1)")
+            db.execSQL("UPDATE household_stock_receipt_state SET revision=1")
+            RealityHousehold13CompensationSchema.installOnStagedTwelveConnection(db) {}
+            RealityHousehold14ReservationSchema.installOnStagedThirteenConnection(db) {}
+            RealityHousehold15ConsumptionSchema.installOnStagedFourteenConnection(db) {}
+            db.execSQL("INSERT INTO household_stock_consumption_event VALUES ('consume','consume-key','CONSUME','consume','item','UNIT',1000,'human','purchase',NULL,50,60,2)")
+            db.syntheticCommit("fixture")
+            assertEquals(0L, db.scalar("PRAGMA wal_checkpoint(TRUNCATE)"))
+        }
+        return file
+    }
+
+    private fun open(file: Path): SQLiteConnection =
+        BundledSQLiteDriver().open(file.toString()).also { it.execSQL("PRAGMA foreign_keys=ON") }
+
+    /** Synthetic rows for testing SQL constraints only. No claim of a runtime Apply. */
+    private fun SQLiteConnection.syntheticCommit(id: String) {
+        execSQL("INSERT INTO apply_attempt VALUES ('$id','fingerprint-$id','COMMITTED')")
+        execSQL("INSERT INTO execution_receipt VALUES ('receipt-$id','$id','fingerprint-$id',1)")
+    }
+
+    private fun SQLiteConnection.seedRecipe() {
+        syntheticCommit("tx-r1")
+        execSQL(recipeSql("r1", 1, "tx-r1"))
+    }
+
+    private fun recipeSql(id: String, revision: Int, transaction: String) =
+        "INSERT INTO household_kitchen_recipe_revision VALUES ('$id','recipe','human',$revision,'SAVE','Soup',2,'$transaction')"
+
+    private fun SQLiteConnection.rejects(sql: String) {
+        assertThrows(SQLiteException::class.java) { execSQL(sql) }
+    }
+
+    private fun SQLiteConnection.scalar(sql: String): Long = prepare(sql).use {
+        check(it.step())
+        it.getLong(0)
+    }
+
+    private fun SQLiteConnection.existingSchema(): Map<String, String> = prepare(
+        "SELECT name, sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT GLOB 'household_kitchen_*'",
+    ).use { rows ->
+        buildMap { while (rows.step()) put(rows.getText(0), rows.getText(1)) }
+    }
+}
