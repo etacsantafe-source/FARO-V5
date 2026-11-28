@@ -89,13 +89,13 @@
   "pre_audit_guard_run_id": 46181837839,
   "pre_audit_head": "8658a8c9fded6575c727dd46b83b8377ddcf55c7",
   "last_code_review": {
-    "sha": "4133791a40afce99619ffe8aa9c6776939b9760b",
+    "sha": "bbe099955cd6c25d8ce37a7ce2a5fb99a19fc86e",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2E_B7_RED_FIX4_KOTLIN_GENERIC_20261128.md",
-        "blob_sha": "b9ecb9d549fcbc59b2c448ed5fae6f926bb9aeef",
+        "path": "docs/v5/FARO_S4_W05_A2E_B7_RED_FIX5_KOTLIN_ASSERT_SYNTAX_20261128.md",
+        "blob_sha": "6f12409b9d5f1af3ec2503e598abab24375b8209",
         "marker": "## B7"
       }
     ]
@@ -103,12 +103,12 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Global inventory end-to-end requires separate exact2 acceptance test and CI, not inherited A2E0/A2D2 tests.",
-  "next": "B7 RED_FIX4: Kotlin cannot infer use<T,R> R in purchase host, test line196. Add explicit result type ReviewedConversationApplyResult.Committed to purchaseCommitted and receiveCommitted, test exact1 only; then rerun same-SHA CI expecting original XML83, Android API35 and APK.",
+  "next": "B7 RED_FIX5: Kotlin syntax missing close parenthesis of purchase assertInstanceOf in A2E test at line209; exact1 fix then CI 83 XML and Android API35 APK.",
   "reason": "W05-A2E original B1-B5 guard 46158762294 SUCCESS, supplemental after A2E0 B7 guard 46181837839 SUCCESS, A2E0 B7 predecessor PASS.",
-  "current_code_sha": "4133791a40afce99619ffe8aa9c6776939b9760b",
-  "last_ci_run_id": 46187686207,
+  "current_code_sha": "bbe099955cd6c25d8ce37a7ce2a5fb99a19fc86e",
+  "last_ci_run_id": 46188338562,
   "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46187686191,
+  "last_guard_run_id": 46188338573,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
   "b7_document_guard_run_id": 46184034801,
