@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3A1B_KITCHEN_DEV",
-  "reviewed_head": "a328e272c7a2a540dcc285ac596c9e3cd0279863",
+  "reviewed_head": "385123f22ce3aa67f7c357856860c8a551b99d47",
   "paths": [
     "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Fbs2Codec.kt",
     "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16Fbs2CodecTest.kt",
@@ -66,21 +66,21 @@
   "pre_audit_guard_run_id": 46196322095,
   "pre_audit_head": "a328e272c7a2a540dcc285ac596c9e3cd0279863",
   "last_code_review": {
-    "sha": "bc921e630e18e84531ad29f109a67472c67c9aa4",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1A_KITCHEN_DEV",
+    "sha": "385123f22ce3aa67f7c357856860c8a551b99d47",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3A1B_KITCHEN_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1A_B7_PASS_20261128.md",
-        "blob_sha": "abea86d3edae4ba06ff453b3fef3c8e283cb44c9",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1B_B7_RED_FIX_IMPORT_20261128.md",
+        "blob_sha": "b46f7ab2116b11665cb7090d69dcc78f6f63b327",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "A3A1A B7 PASS. Delta FBS2v13 B1-B5 guard SUCCESS. Canonical typed snapshot and FAROBAK2 adapters only.",
-  "next": "A3A1B B6/B7 FBS2v13 codec, confirm guard and preflight exact4. Replay, cutover and SQL writes require A3A1C READY.",
+  "why": "A3A1B RED_FIX import-only; bounded to the prior exact4.",
+  "next": "Add the missing GenerationStoreFiles import to test and run directed CI.",
   "unit_scoped_restrictions": {
     "mode": "AUTHENTICATED_CODEC_ONLY",
     "sealed_replay": false,
@@ -89,5 +89,9 @@
     "android": false,
     "g15": "NOT_RUN",
     "payments": false
-  }
+  },
+  "last_ci_run_id": 46196834001,
+  "last_ci_conclusion": "failure",
+  "last_guard_run_id": 46196833968,
+  "current_code_sha": "385123f22ce3aa67f7c357856860c8a551b99d47"
 }
