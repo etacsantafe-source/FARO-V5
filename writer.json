@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.CHAT.W05.A2E.B1B5.VERIFIER.DELTA.20261128",
   "token_hash": "c32f56ff88155c10a0bc5c06ebcc16c43c397c4299c637a0d9beaca3b7fe5295",
   "target_head": "7cd89f8bf645ad633cf3ad6e54833454ffb4bfb2",
   "target_branch": "work/s3-night-20261102",
   "epoch": 2253,
-  "timestamp": 1795899768
+  "timestamp": 1795899812
 }
