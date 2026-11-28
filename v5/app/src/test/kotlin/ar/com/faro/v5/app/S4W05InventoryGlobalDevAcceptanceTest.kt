@@ -156,22 +156,19 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         }
         val openedBase = if (evidence2) crypto.openWithHouseholdEvidence2(archivedBase, key)
             else crypto.openWithHousehold(archivedBase, key)
-        val snapshotV7 = when (val result = openedBase) {
+        val initialSnapshotV7 = when (val result = openedBase) {
             is FiveStoreAuthenticatedPayload.Opened -> result.payload
             is FiveStoreAuthenticatedPayload.Rejected -> error(result.reason)
         }
-        // 10 purchased, exactly 7 received; authenticated historical fixture.
-        val receipt = Household11ReceiptBackupSection(1L, listOf(
-            Household11ReceiptBackupRow("receipt-1", "intent-1", "purchase",
-                "yerba", 7_000, "UNIT", 0L, 3_000L, 1L),
-        ))
-        val payload12 = FaroV5Household12Fbs2Snapshot(
-            FaroV5Household11Fbs2Snapshot(snapshotV7, receipt),
-            listOf(Household12PurchaseBackupRow(
-                "purchase", "yerba", 10_000, "UNIT", "local-human", 3_000, "MANUAL_EXPLICIT", 1,
-            )),
+        // The first authenticated SQL12 import is deliberately empty: purchased
+        // and received stock must originate from real foreground Review/Apply.
+        val initialSql12 = FaroV5Household12Fbs2Snapshot(
+            FaroV5Household11Fbs2Snapshot(
+                initialSnapshotV7, Household11ReceiptBackupSection(0L, emptyList()),
+            ),
+            emptyList(),
         )
-        val bytes12 = crypto.sealWithHouseholdPurchases12(payload12, key)
+        val bytes12 = crypto.sealWithHouseholdPurchases12(initialSql12, key)
         val priorReplay = FaroV5Household12V9StagedReplay(root, gate, {})
         assertEquals(FiveStoreStagedRestoreResult.StagedVerified(dest.descriptor.generationId.value),
             priorReplay.restoreAuthenticatedV9(precursorOperation, dest, origin, bytes12, key))
@@ -187,11 +184,95 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         }
         val selected12 = checkNotNull(pointer.read())
         check(FaroV5Household12Evidence2DevJournaledCutover.hasCompletedSelection(root, selected12))
+
+        // A2E B7 coverage fix: genuine purchase10 and receipt7, both committed
+        // through existing DEV Apply hosts on the SAME active SQL12 generation.
+        val purchaseCommitted = S4W05ManualPurchaseDevApplyHost(
+            root, selected12, writeGate, catalog, "local-human", "global-purchase-epoch",
+            { "global-purchase-epoch" }, { true }, { true },
+            { actor, operation, ref -> actor == "local-human" &&
+                operation == HouseholdManualPurchaseReview.OPERATION && ref == "purchase" },
+            { 3_000L },
+        ).use { host ->
+            assertTrue(runBlocking {
+                host.chatSelection.createAndSelect(
+                    chat, 1L, IdempotencyKey("global-create-sql12-purchase-chat"),
+                )
+            } is ConversationSelectionResult.Saved)
+            val pending = checkNotNull(host.submit(
+                chat, "global-live-purchase-ten", "purchase", "yerba", qty(10_000L),
+            ))
+            org.junit.jupiter.api.Assertions.assertInstanceOf(
+                ReviewedConversationApplyResult.Committed::class.java,
+                host.executeAfterExplicitConfirmation(approveAny(host.reviewDecisions, pending).context()),
+            ).also { committed ->
+                assertEquals(committed, host.executeAfterExplicitConfirmation(committed.review.context()))
+            }
+        }
+        val receiveCommitted = S4W05StockReceiveDevApplyHost(
+            root, selected12, writeGate, catalog, "local-human", 11L,
+            { 11L }, { true }, { true },
+            { actor, operation, ref -> actor == "local-human" &&
+                operation == HouseholdStockReceiveReview.OPERATION && ref == "purchase" },
+            { 5_000L },
+        ).use { host ->
+            assertEquals(10_000L, checkNotNull(host.position("purchase")).pendingThousandths)
+            val pending = checkNotNull(host.submit(
+                chat, "global-live-receipt-seven", "purchase", "yerba", qty(7_000L),
+            ))
+            org.junit.jupiter.api.Assertions.assertInstanceOf(
+                ReviewedConversationApplyResult.Committed::class.java,
+                host.executeAfterExplicitConfirmation(approveAny(host.reviewDecisions, pending).context()),
+            ).also { committed ->
+                assertEquals(3_000L, checkNotNull(host.position("purchase")).pendingThousandths)
+                assertEquals(committed, host.executeAfterExplicitConfirmation(committed.review.context()))
+            }
+        }
+        assertFalse(purchaseCommitted.receipt == receiveCommitted.receipt)
+
+        // Real SQL12 snapshot is captured from its CLOSED, sealed five-store
+        // owner; never reconstruct purchases or receipts as synthetic FBS2 rows.
+        val liveSource12 = FileStorageGenerationLayout(root).requireStaged(selected12.generationId)
+        FaroV5GenerationStoreGraph.requireSealedHousehold12ArchiveStage(liveSource12, true)
+        val copy12 = FileStorageGenerationLayout(root).stageWorkspaceV2(
+            StorageGenerationDescriptor(StorageGenerationId("w05-a2e-live-sql12-copy"),
+                "w05-a2e-authenticated-live-copy", 12_000L),
+        )
+        GenerationStoreFiles.WORKSPACE_V2.forEach { name ->
+            Files.copy(liveSource12.directory.resolve(name), copy12.directory.resolve(name))
+        }
+        FaroV5GenerationStoreGraph.requireSealedHousehold12ArchiveStage(copy12, true)
+        val authenticated12 = FaroV5Household12V9StagedReplay(root, gate, {})
+            .captureAuthenticated(
+                MaintenanceOperationId("w05-a2e-live-sql12-capture"), copy12, selected12,
+                true, BackupSetId("w05-a2e-live-sql12-backup"), "5.0-dev", 12_000L, key,
+            )
+        val liveSql12 = when (val opened = crypto.openWithHouseholdPurchases12(authenticated12, key)) {
+            is FiveStoreAuthenticatedPayload.Opened -> opened.payload
+            is FiveStoreAuthenticatedPayload.Rejected -> error(opened.reason)
+        }
+        val livePurchase = liveSql12.purchases.single()
+        val liveReceipt = liveSql12.base.receipts.receipts.single()
+        assertEquals("purchase", livePurchase.purchaseRef)
+        assertEquals("yerba", livePurchase.stockItemRef)
+        assertEquals("local-human", livePurchase.confirmedBy)
+        assertEquals("MANUAL_EXPLICIT", livePurchase.provenance)
+        assertEquals(10_000, livePurchase.quantityThousandths)
+        assertEquals("purchase", liveReceipt.purchaseRef)
+        assertEquals("yerba", liveReceipt.stockItemRef)
+        assertEquals(7_000, liveReceipt.quantityThousandths)
+        assertEquals(1L, liveSql12.base.receipts.revision)
+        val committedInWorkspace = liveSql12.base.base.base.base.workspace.planReviews.filter {
+            it.conversationId == chat && it.state == ConversationPlanReviewState.COMMITTED
+        }
+        assertEquals(2, committedInWorkspace.size)
+        assertTrue(committedInWorkspace.all {
+            !it.transactionId.isNullOrBlank() && !it.receiptId.isNullOrBlank()
+        })
+        val snapshotV7 = liveSql12.base.base
         val target13 = target(selected12, evidence2, "w05-a2b0c1-sql13-target")
         val op13 = MaintenanceOperationId("w05-a2b0c1-sql13-restore")
-        val historical = FaroV5Household13Fbs2Snapshot(
-            FaroV5Household11Fbs2Snapshot(snapshotV7, receipt), payload12.purchases, emptyList(),
-        )
+        val historical = FaroV5Household13Fbs2Snapshot(liveSql12.base, liveSql12.purchases, emptyList())
         val v10 = crypto.sealWithHouseholdCompensation13(historical, key)
         val replay13 = FaroV5Household13V10StagedReplay(root, gate, {})
         assertEquals(FiveStoreStagedRestoreResult.StagedVerified(target13.descriptor.generationId.value),
@@ -320,7 +401,7 @@ class S4W05InventoryGlobalDevAcceptanceTest {
 
     private fun select(host: S4W05StockReservation15DevApplyHost) {
         assertTrue(runBlocking {
-            host.chatSelection.createAndSelect(chat, 1L, IdempotencyKey("select-reservation15"))
+            host.chatSelection.select(chat, IdempotencyKey("global-select-existing-sql15"))
         } is ConversationSelectionResult.Saved)
     }
 
@@ -393,7 +474,8 @@ class S4W05InventoryGlobalDevAcceptanceTest {
     @Test
     fun authenticatedTenSevenThreeThenRealSql15ReserveConsumeUndoReleaseToUi() {
         // REAL SQL12->13->14->15 journaled cutovers: no installed COMPLETED fixture.
-        // Authenticated purchase and receipt baseline is historical fixture, not Apply.
+        // Purchase10/receive7 ran through real SQL12 Apply; sealed five-store capture
+        // retains COMMITTED Workspace receipts through genuine SQL12->15 cutovers.
         val selected = prepareSelection()
         val receiptMovement = setOf(FaroV5StockUiMovement.RECEIPT)
         assertFrame(7_000L, 0L, 0L, 3_000L, receiptMovement)
