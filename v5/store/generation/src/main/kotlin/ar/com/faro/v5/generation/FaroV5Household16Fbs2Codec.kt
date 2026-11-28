@@ -9,59 +9,23 @@ import ar.com.faro.v5.owner.household.api.HouseholdRecipeIngredient
 import ar.com.faro.v5.owner.household.api.HouseholdRecipeSourceRef
 import ar.com.faro.v5.owner.household.api.HouseholdRecipeStockItemRef
 import ar.com.faro.v5.owner.household.api.preview
+import ar.com.faro.v5.store.reality.Household16KitchenBackupRows
+import ar.com.faro.v5.store.reality.KitchenConsumptionLink
+import ar.com.faro.v5.store.reality.KitchenFoodChange
+import ar.com.faro.v5.store.reality.KitchenIngredientRow
+import ar.com.faro.v5.store.reality.KitchenMealChange
+import ar.com.faro.v5.store.reality.KitchenMealRow
+import ar.com.faro.v5.store.reality.KitchenPreparationChange
+import ar.com.faro.v5.store.reality.KitchenPreparationRow
+import ar.com.faro.v5.store.reality.KitchenPreparedFoodRow
+import ar.com.faro.v5.store.reality.KitchenRecipeChange
+import ar.com.faro.v5.store.reality.KitchenRecipeRow
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
 import java.security.MessageDigest
-
-internal enum class KitchenRecipeChange { SAVE, DELETE }
-internal enum class KitchenMealChange { PLAN, CANCEL }
-internal enum class KitchenPreparationChange { PREPARED, UNDO }
-internal enum class KitchenFoodChange { CONFIRM_LEFTOVER, USE, UNDO }
-
-internal data class KitchenRecipeRow(
-    val eventRef: String, val recipeRef: String, val principal: String, val revision: Long,
-    val type: KitchenRecipeChange, val title: String?, val baseServings: Int?, val transactionRef: String,
-)
-
-internal data class KitchenIngredientRow(
-    val recipeEventRef: String, val principal: String, val line: Int, val stockItemRef: String,
-    val unit: HouseholdNeedUnit, val thousandths: Int, val sourceRef: String?,
-)
-
-internal data class KitchenMealRow(
-    val eventRef: String, val mealRef: String, val principal: String, val revision: Long,
-    val type: KitchenMealChange, val recipeEventRef: String, val day: Long, val servings: Int,
-    val transactionRef: String,
-)
-
-internal data class KitchenPreparationRow(
-    val eventRef: String, val principal: String, val type: KitchenPreparationChange,
-    val recipeEventRef: String, val mealEventRef: String?, val originRef: String?,
-    val servings: Int, val transactionRef: String,
-)
-
-internal data class KitchenConsumptionLink(
-    val stockEventRef: String, val preparationEventRef: String, val principal: String,
-    val type: KitchenPreparationChange,
-)
-
-internal data class KitchenPreparedFoodRow(
-    val eventRef: String, val preparationEventRef: String, val principal: String,
-    val type: KitchenFoodChange, val originRef: String?, val unit: HouseholdNeedUnit,
-    val thousandths: Int, val revision: Long, val transactionRef: String,
-)
-
-internal data class Household16KitchenBackupRows(
-    val recipes: List<KitchenRecipeRow> = emptyList(),
-    val ingredients: List<KitchenIngredientRow> = emptyList(),
-    val meals: List<KitchenMealRow> = emptyList(),
-    val preparations: List<KitchenPreparationRow> = emptyList(),
-    val consumptionLinks: List<KitchenConsumptionLink> = emptyList(),
-    val preparedFood: List<KitchenPreparedFoodRow> = emptyList(),
-)
 
 internal data class FaroV5Household16Fbs2Snapshot(
     val base: FaroV5Household15Fbs2Snapshot,

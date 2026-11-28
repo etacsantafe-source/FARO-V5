@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit.UNIT
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -248,6 +249,108 @@ class RealityHousehold16KitchenSchemaTest {
             Files.delete(sidecar)
         }
     }
+
+    @Test
+    fun restoresSixKitchenTablesAtomicallyAndRetriesByEquality() {
+        val stage = stagedKitchenWithReceipts()
+        val rows = kitchenRows()
+        val stock = RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(stage) {}
+        val port = RealityHousehold16KitchenRowsPort
+
+        assertEquals(RealityHousehold16KitchenRestoreDisposition.INSTALLED,
+            port.restoreOrVerifyTrustedSealedStageSixteen(stage, rows) {})
+        val beforeRetry = Files.readAllBytes(stage)
+        assertEquals(rows, port.captureTrustedSealedStageSixteen(stage) {})
+        assertEquals(RealityHousehold16KitchenRestoreDisposition.ALREADY_PRESENT,
+            port.restoreOrVerifyTrustedSealedStageSixteen(stage, rows) {})
+        assertEquals(stock, RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(stage) {})
+        assertArrayEquals(beforeRetry, Files.readAllBytes(stage))
+        open(stage).use { assertEquals(5L, it.scalar("SELECT count(*) FROM execution_receipt")) }
+    }
+
+    @Test
+    fun rollsBackAllSectionsIfAKitchenReceiptIsMissingOrNotCommitted() {
+        val stage = stagedKitchenWithReceipts()
+        val rows = kitchenRows()
+        val port = RealityHousehold16KitchenRowsPort
+
+        val noReceipt = rows.copy(preparedFood = rows.preparedFood.map { it.copy(transactionRef = "missing") })
+        assertThrows(IllegalStateException::class.java) {
+            port.restoreOrVerifyTrustedSealedStageSixteen(stage, noReceipt) {}
+        }
+        open(stage).use { it.execSQL("UPDATE apply_attempt SET state='PREPARED' WHERE transaction_id='food-tx'") }
+        assertThrows(IllegalStateException::class.java) {
+            port.restoreOrVerifyTrustedSealedStageSixteen(stage, rows) {}
+        }
+        assertEquals(Household16KitchenBackupRows(), port.captureTrustedSealedStageSixteen(stage) {})
+    }
+
+    @Test
+    fun rejectsDifferentOrPartialKitchenWithoutMaterializingTheRemainingRows() {
+        val stage = stagedKitchenWithReceipts()
+        open(stage).use { it.seedRecipe() }
+        val port = RealityHousehold16KitchenRowsPort
+        val partial = port.captureTrustedSealedStageSixteen(stage) {}
+        assertEquals(1, partial.recipes.size)
+        assertThrows(IllegalStateException::class.java) {
+            port.restoreOrVerifyTrustedSealedStageSixteen(stage, kitchenRows()) {}
+        }
+        assertEquals(partial, port.captureTrustedSealedStageSixteen(stage) {})
+    }
+
+    @Test
+    fun revokingStageLeaseBeforeCommitRollsBackEveryKitchenTable() {
+        val stage = stagedKitchenWithReceipts()
+        val port = RealityHousehold16KitchenRowsPort
+        var calls = 0
+        val failure = assertThrows(IllegalStateException::class.java) {
+            port.restoreOrVerifyTrustedSealedStageSixteen(stage, kitchenRows()) {
+                check(++calls < 3) { "lease revoked before kitchen commit" }
+            }
+        }
+        assertEquals("lease revoked before kitchen commit", failure.message)
+        assertEquals(Household16KitchenBackupRows(), port.captureTrustedSealedStageSixteen(stage) {})
+    }
+
+    @Test
+    fun rejectsAnInventedStockEventAndDoesNotAdmitSql15ThroughTheKitchenPort() {
+        val stage = stagedKitchenWithReceipts()
+        val port = RealityHousehold16KitchenRowsPort
+        val rows = kitchenRows()
+        val invented = rows.copy(consumptionLinks = rows.consumptionLinks.map { it.copy(stockEventRef = "unknown") })
+        assertThrows(SQLiteException::class.java) {
+            port.restoreOrVerifyTrustedSealedStageSixteen(stage, invented) {}
+        }
+        assertEquals(Household16KitchenBackupRows(), port.captureTrustedSealedStageSixteen(stage) {})
+        val oldFile = open(root.resolve("wrong-version.db")).use { db ->
+            db.execSQL("PRAGMA user_version=15")
+            root.resolve("wrong-version.db")
+        }
+        assertThrows(IllegalStateException::class.java) { port.captureTrustedSealedStageSixteen(oldFile) {} }
+    }
+
+    private fun stagedKitchenWithReceipts(): Path {
+        val file = sealedFifteen()
+        migrate(file)
+        open(file).use { db ->
+            for (transaction in listOf("recipe-tx", "meal-tx", "prep-tx", "food-tx")) db.syntheticCommit(transaction)
+            assertEquals(0L, db.scalar("PRAGMA wal_checkpoint(TRUNCATE)"))
+        }
+        return file
+    }
+
+    private fun kitchenRows() = Household16KitchenBackupRows(
+        recipes = listOf(KitchenRecipeRow("r", "recipe", "human", 1, KitchenRecipeChange.SAVE, "Soup", 2, "recipe-tx")),
+        ingredients = listOf(KitchenIngredientRow("r", "human", 0, "item", UNIT, 1000, "purchase")),
+        meals = listOf(KitchenMealRow("m", "meal", "human", 1, KitchenMealChange.PLAN, "r", 0, 2, "meal-tx")),
+        preparations = listOf(KitchenPreparationRow(
+            "p", "human", KitchenPreparationChange.PREPARED, "r", "m", null, 2, "prep-tx",
+        )),
+        consumptionLinks = listOf(KitchenConsumptionLink("consume", "p", "human", KitchenPreparationChange.PREPARED)),
+        preparedFood = listOf(KitchenPreparedFoodRow(
+            "food", "p", "human", KitchenFoodChange.CONFIRM_LEFTOVER, null, UNIT, 500, 1, "food-tx",
+        )),
+    )
 
     private fun withStage(block: SQLiteConnection.() -> Unit) {
         val file = sealedFifteen()

@@ -12,6 +12,17 @@ import ar.com.faro.v5.maintenance.MaterialWriteGateQuiescence
 import ar.com.faro.v5.maintenance.StorageGenerationDescriptor
 import ar.com.faro.v5.maintenance.StorageGenerationId
 import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit.UNIT
+import ar.com.faro.v5.store.reality.Household16KitchenBackupRows
+import ar.com.faro.v5.store.reality.KitchenConsumptionLink
+import ar.com.faro.v5.store.reality.KitchenFoodChange
+import ar.com.faro.v5.store.reality.KitchenIngredientRow
+import ar.com.faro.v5.store.reality.KitchenMealChange
+import ar.com.faro.v5.store.reality.KitchenMealRow
+import ar.com.faro.v5.store.reality.KitchenPreparationChange
+import ar.com.faro.v5.store.reality.KitchenPreparationRow
+import ar.com.faro.v5.store.reality.KitchenPreparedFoodRow
+import ar.com.faro.v5.store.reality.KitchenRecipeChange
+import ar.com.faro.v5.store.reality.KitchenRecipeRow
 import java.nio.ByteBuffer
 import java.nio.file.Path
 import java.security.MessageDigest
