@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A0_RECIPE_PREVIEW_DEV",
   "reviewed_head": "d0ee3f97362b5d6ccb3dd8c95a8093c018423185",
   "paths": [
@@ -59,19 +59,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B7_PASS_20261128.md",
+          "blob_sha": "85434ffee74813868e6ecf37fe9833f9905c8c3f",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46194108722,
   "pre_audit_head": "d0ee3f97362b5d6ccb3dd8c95a8093c018423185",
   "last_code_review": {
-    "sha": "6b4fcbadf179b04a7d9b97ca5f84dfed11950eb3",
+    "sha": "c959aaa21e242b83eb1e1afe060ffef2367d3f3d",
     "result": "PASS",
-    "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
+    "unit_id": "S4_W05_A3A0_RECIPE_PREVIEW_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_PASS_20261128.md",
-        "blob_sha": "a971a0294d6121fa603831c9ec25c7db5fb10dec",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A0_B7_PASS_20261128.md",
+        "blob_sha": "85434ffee74813868e6ecf37fe9833f9905c8c3f",
         "marker": "## B7"
       }
     ]
@@ -79,7 +88,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "A3A0 is preview-only first A3 unit; B1-B5 documentary guard 46194108722 SUCCESS. Exact three functional paths only; no kitchen SQL16, Apply, stock, production or G15.",
-  "next": "Work B6/B7 A3A0; then STOP to prepare individual A3A1A READY after A3A0 B7. Other nine A3 audits are documentary, not ready.",
+  "next": "A3A1A SQL16 STAGED delta B1-B5; esperar guardia documental antes de READY exact4.",
   "unit_scoped_restrictions": {
     "owner": "household",
     "mode": "READ_ONLY_PURE_PREVIEW_DEV",
@@ -89,5 +98,10 @@
     "android": "NOT_AUTHORIZED",
     "g15": "NOT_RUN",
     "payments": false
-  }
+  },
+  "reason": "A3A0 B7 PASS scoped; permiso consumido.",
+  "last_ci_run_id": 46195029822,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46195029792,
+  "current_code_sha": "c959aaa21e242b83eb1e1afe060ffef2367d3f3d"
 }
