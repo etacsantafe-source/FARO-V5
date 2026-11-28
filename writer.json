@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.CHAT.W05.A2E.RED_FIX6.20261128",
   "token_hash": "9b407fe8ab15c3d6ce741f812a09c5b0d521db3a515e4643db068a4ea6f30837",
   "target_head": "c1ec59949672daee42e14e06d3ec248dea04a81d",
