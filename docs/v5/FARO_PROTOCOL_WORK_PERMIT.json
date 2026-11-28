@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C3A_SQL16_KITCHEN_RESUME_EQUIVALENCE_DEV",
-  "reviewed_head": "a3e86ed1302e857a31e7a5f5f335e322b0511549",
+  "reviewed_head": "d781147558b025fcd4bfe55fb1f723c26d5ed05f",
   "paths": [
     "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16StagedFilePort.kt",
     "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenSchemaTest.kt",
@@ -59,19 +59,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3A_B7_PASS_20261128.md",
+          "blob_sha": "286780d48682e9999c2b922b4fac9d9ebc96bfb7",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46201917932,
   "pre_audit_head": "a3e86ed1302e857a31e7a5f5f335e322b0511549",
   "last_code_review": {
-    "sha": "a4bee1b4c653f9b784e6aa5b6955c135a982130c",
+    "sha": "d781147558b025fcd4bfe55fb1f723c26d5ed05f",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C2_SQL16_KITCHEN_STAGED_ROWS_DEV",
+    "unit_id": "S4_W05_A3A1C3A_SQL16_KITCHEN_RESUME_EQUIVALENCE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C2_B7_PASS_20261128.md",
-        "blob_sha": "d0cbc4d12a805abaf78be4563bf6243e5a55da3e",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3A_B7_PASS_20261128.md",
+        "blob_sha": "286780d48682e9999c2b922b4fac9d9ebc96bfb7",
         "marker": "## B7"
       }
     ]
@@ -79,12 +88,17 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "SQL16 staged resume only when all six Kitchen rows exactly match original authenticated expectation, no mutation.",
-  "next": "B6/B7 A3A1C3A exact3. Full V13 to SQL16 replay remains C3B and has no code permit.",
+  "next": "A3A1C3B authenticated V13→SQL16 replay preaudit, no READY or code yet.",
   "unit_scoped_restrictions": {
     "mode": "SEALED_SQL16_POPULATED_RESUME_EQUIVALENCE_ONLY",
     "cutover": false,
     "stock_apply": false,
     "android": false,
     "payments": false
-  }
+  },
+  "reason": "A3A1C3A B7 PASS exact3 DEV; permit consumed.",
+  "last_ci_run_id": 46202154626,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46202154553,
+  "current_code_sha": "d781147558b025fcd4bfe55fb1f723c26d5ed05f"
 }
