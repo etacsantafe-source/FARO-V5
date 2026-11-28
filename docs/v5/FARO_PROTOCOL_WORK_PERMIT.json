@@ -68,26 +68,26 @@
   "pre_audit_guard_run_id": 46179422405,
   "pre_audit_head": "89d430435a6557874385384ccb1d28fb67245b28",
   "last_code_review": {
-    "sha": "c7b256257a3a4901f225a30677c13d0925eabfff",
-    "result": "PASS",
-    "unit_id": "S4_W05_A2D2_GLOBAL_STOCK_READ_ACCEPTANCE_DEV",
+    "sha": "b23c34bb825c486c4097b8565121ead38361ce30",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2D2_B7_PASS_20261128.md",
-        "blob_sha": "96283043b2b0e6e3eef489f28dcabf8d2851f345",
+        "path": "docs/v5/FARO_S4_W05_A2E0_B7_RED_FIX_KOTLIN_SMARTCAST_20261128.md",
+        "blob_sha": "9f009d09def830e83ae90bd01dcd6c574ef81786",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "A2D2 B7 PASS + A2E0 B1-B5 guarded 46179422405 SUCCESS; SQL15 LIVE reserve/release gap requires independent DEV delta, not A2E global.",
-  "next": "B6 only after separate permit checkpoint guard SUCCESS and all modified paths preflight on exact parent. After own CI/XML B7, consume permit BLOCKED; then separately A2E global.",
-  "reason": "Scoped A2E0 READY exact6, schema15 existing, no new SQL16 or FBS2 revision, cannot reuse A2D2 permissions.",
-  "current_code_sha": "c7b256257a3a4901f225a30677c13d0925eabfff",
-  "last_ci_run_id": 46118973625,
-  "last_ci_conclusion": "success",
-  "last_guard_run_id": 46179450419,
+  "why": "Preaudit B1-B5 stays certified. B7 RED_FIX evidence required by fail-closed protocol before repair.",
+  "next": "Fix only nullable reservationRef local stability in SQL15 reservation writer, then run new CI and B7. No PASS yet.",
+  "reason": "A2E0 same-unit RED_FIX after Kotlin SMARTCAST_IMPOSSIBLE on approved path; no tests passed.",
+  "current_code_sha": "b23c34bb825c486c4097b8565121ead38361ce30",
+  "last_ci_run_id": 46180594369,
+  "last_ci_conclusion": "failure",
+  "last_guard_run_id": 46180021435,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
   "b7_document_guard_run_id": 46118226021,
