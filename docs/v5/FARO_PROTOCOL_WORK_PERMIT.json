@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C2_SQL16_KITCHEN_STAGED_ROWS_DEV",
-  "reviewed_head": "731340b3a98e1d0c19c8a8dac2580633d85707c5",
+  "reviewed_head": "a4bee1b4c653f9b784e6aa5b6955c135a982130c",
   "paths": [
     "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenRows.kt",
     "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenRowsPort.kt",
@@ -63,19 +63,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C2_B7_PASS_20261128.md",
+          "blob_sha": "d0cbc4d12a805abaf78be4563bf6243e5a55da3e",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46200090047,
   "pre_audit_head": "731340b3a98e1d0c19c8a8dac2580633d85707c5",
   "last_code_review": {
-    "sha": "14f2275d2a121f7230025f597affc629e74addc1",
+    "sha": "a4bee1b4c653f9b784e6aa5b6955c135a982130c",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C1_SQL16_SEALED_LEGACY_READBACK_DEV",
+    "unit_id": "S4_W05_A3A1C2_SQL16_KITCHEN_STAGED_ROWS_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C1_B7_PASS_20261128.md",
-        "blob_sha": "2ca91c9b81220f73e33a482ff3e5ee7e224bd9fd",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C2_B7_PASS_20261128.md",
+        "blob_sha": "d0cbc4d12a805abaf78be4563bf6243e5a55da3e",
         "marker": "## B7"
       }
     ]
@@ -83,12 +92,17 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Typed six-section SQL16 staged Kitchen rows, preserve V13 codec bytes and SQL15 history.",
-  "next": "B6/B7 A3A1C2 con puerto SQL16 STAGED y CI/JUnit. Replay integrado y cutover requieren sus propios permisos.",
+  "next": "A3A1C3 integración replay/readback y posterior cutover SQL16: revalidar B1-B5, guardia documental y emitir READY propio; sin código todavía.",
   "unit_scoped_restrictions": {
     "mode": "SEALED_SQL16_KITCHEN_STAGED_ROWS",
     "cutover": false,
     "stock_apply": false,
     "android": false,
     "payments": false
-  }
+  },
+  "reason": "A3A1C2 B7 PASS scoped DEV; permiso consumido.",
+  "last_ci_run_id": 46200452673,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46200452504,
+  "current_code_sha": "a4bee1b4c653f9b784e6aa5b6955c135a982130c"
 }
