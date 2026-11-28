@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3A1B_KITCHEN_DEV",
-  "reviewed_head": "385123f22ce3aa67f7c357856860c8a551b99d47",
+  "reviewed_head": "08d06ab7a189fd92269639b29dd8d6c3b6b07057",
   "paths": [
     "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Fbs2Codec.kt",
     "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16Fbs2CodecTest.kt",
@@ -66,21 +66,21 @@
   "pre_audit_guard_run_id": 46196322095,
   "pre_audit_head": "a328e272c7a2a540dcc285ac596c9e3cd0279863",
   "last_code_review": {
-    "sha": "385123f22ce3aa67f7c357856860c8a551b99d47",
+    "sha": "08d06ab7a189fd92269639b29dd8d6c3b6b07057",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3A1B_KITCHEN_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1B_B7_RED_FIX_IMPORT_20261128.md",
-        "blob_sha": "b46f7ab2116b11665cb7090d69dcc78f6f63b327",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1B_B7_RED_FIX_CI_PATHS_20261128.md",
+        "blob_sha": "790bfc523ed6f33f0acc3a3f16f0a99a6f5e39a4",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "A3A1B RED_FIX import-only; bounded to the prior exact4.",
-  "next": "Add the missing GenerationStoreFiles import to test and run directed CI.",
+  "why": "A3A1B RED_FIX for CI path filters only; within exact4.",
+  "next": "Correct the three Kotlin push filters in the same permitted workflow.",
   "unit_scoped_restrictions": {
     "mode": "AUTHENTICATED_CODEC_ONLY",
     "sealed_replay": false,
@@ -90,8 +90,8 @@
     "g15": "NOT_RUN",
     "payments": false
   },
-  "last_ci_run_id": 46196834001,
-  "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46196833968,
-  "current_code_sha": "385123f22ce3aa67f7c357856860c8a551b99d47"
+  "last_ci_run_id": null,
+  "last_ci_conclusion": "NOT_TRIGGERED_WRONG_PATH_FILTER",
+  "last_guard_run_id": 46197335143,
+  "current_code_sha": "08d06ab7a189fd92269639b29dd8d6c3b6b07057"
 }
