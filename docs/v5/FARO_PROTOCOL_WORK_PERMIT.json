@@ -1,20 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A0_RECIPE_PREVIEW_DEV",
-  "reviewed_head": "d0ee3f97362b5d6ccb3dd8c95a8093c018423185",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1A_KITCHEN_DEV",
+  "reviewed_head": "98e3d133d5c624301e8a29a8603155be095916ec",
   "paths": [
-    "v5/owner/household/src/main/kotlin/ar/com/faro/v5/owner/household/api/HouseholdRecipePreview.kt",
-    "v5/owner/household/src/test/kotlin/ar/com/faro/v5/owner/household/api/HouseholdRecipePreviewTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a0-recipe-preview.yml"
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenSchema.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenSchemaTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1a-sql16-kitchen-schema.yml",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16StagedFilePort.kt"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
-          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1A_B1_B5_20261128.md",
+          "blob_sha": "1b02c7f849fa98224bcfd0ec52b5b2904635ff53",
           "marker": "## B1"
         }
       ]
@@ -23,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
-          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1A_B1_B5_20261128.md",
+          "blob_sha": "1b02c7f849fa98224bcfd0ec52b5b2904635ff53",
           "marker": "## B2"
         }
       ]
@@ -33,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
-          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1A_B1_B5_20261128.md",
+          "blob_sha": "1b02c7f849fa98224bcfd0ec52b5b2904635ff53",
           "marker": "## B3"
         }
       ]
@@ -43,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
-          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1A_B1_B5_20261128.md",
+          "blob_sha": "1b02c7f849fa98224bcfd0ec52b5b2904635ff53",
           "marker": "## B4"
         }
       ]
@@ -53,26 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B1_B5_20261128.md",
-          "blob_sha": "3383fc9903973d8c06618328d118fbfdd2423e04",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1A_B1_B5_20261128.md",
+          "blob_sha": "1b02c7f849fa98224bcfd0ec52b5b2904635ff53",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A0_B7_PASS_20261128.md",
-          "blob_sha": "85434ffee74813868e6ecf37fe9833f9905c8c3f",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46194108722,
-  "pre_audit_head": "d0ee3f97362b5d6ccb3dd8c95a8093c018423185",
+  "pre_audit_guard_run_id": 46195396085,
+  "pre_audit_head": "98e3d133d5c624301e8a29a8603155be095916ec",
   "last_code_review": {
     "sha": "c959aaa21e242b83eb1e1afe060ffef2367d3f3d",
     "result": "PASS",
@@ -87,21 +79,15 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "A3A0 is preview-only first A3 unit; B1-B5 documentary guard 46194108722 SUCCESS. Exact three functional paths only; no kitchen SQL16, Apply, stock, production or G15.",
-  "next": "A3A1A SQL16 STAGED delta B1-B5; esperar guardia documental antes de READY exact4.",
+  "why": "A3A0 PASS. SQL16 STAGED DDL + puerto de archivo aislado. Delta B1-B5 con guardia SUCCESS.",
+  "next": "Preflight exact4, B6 SQL16 STAGED, CI y B7. A3A1B requiere READY propio.",
   "unit_scoped_restrictions": {
-    "owner": "household",
-    "mode": "READ_ONLY_PURE_PREVIEW_DEV",
-    "sql16": "NOT_AUTHORIZED",
-    "stock_apply": "NOT_AUTHORIZED",
-    "receipt": "NOT_AUTHORIZED",
-    "android": "NOT_AUTHORIZED",
+    "sql15_active": "PRESERVE",
+    "sql16": "SEALED_STAGED_ONLY",
+    "cutover": false,
+    "stock_apply": false,
+    "android": false,
     "g15": "NOT_RUN",
     "payments": false
-  },
-  "reason": "A3A0 B7 PASS scoped; permiso consumido.",
-  "last_ci_run_id": 46195029822,
-  "last_ci_conclusion": "success",
-  "last_guard_run_id": 46195029792,
-  "current_code_sha": "c959aaa21e242b83eb1e1afe060ffef2367d3f3d"
+  }
 }
