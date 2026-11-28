@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "FARO.CHAT.W05.A2E.B7.CHECKPOINT.20261128",
-  "token_hash": "c5c886f960d4c1ed58172c0d58f15d78cb726864b545174b381537994de86a22",
-  "target_head": "6b4fcbadf179b04a7d9b97ca5f84dfed11950eb3",
+  "status": "HELD",
+  "owner": "FARO.CHAT.W05.A3.PREWORK.20261128",
+  "token_hash": "79f4090378f407707bf40c297af40a967df40f4f7cf40dbc7ff412757ef410e2",
+  "target_head": "1edf98852e3e53920cbe3c79a9ab059b294171cf",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 2256,
-  "timestamp": 1795901220
+  "epoch": 2257,
+  "timestamp": 1795902889
 }
