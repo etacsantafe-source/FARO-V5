@@ -147,6 +147,8 @@ class RealityStore(
     private val householdActive14DevReadOnly: (() -> Boolean)? = null,
     /** Isolated DEV only; no shipping writer. */
     private val householdStockReservationWritableDev: Boolean = false,
+    /** Separate SQL15 DEV-only reservation owner, never inherited from SQL14 or consumption. */
+    private val householdStockReservation15WritableDev: Boolean = false,
     /** Explicit SQL15 DEV-only flag; never opened by shipping roots. */
     private val householdStockConsumptionWritableDev: Boolean = false,
     /** Isolated SQL15 Undo-only admission; never inherited from consumption. */
@@ -171,7 +173,8 @@ class RealityStore(
             !householdStage12ReadOnly && !householdStage13ReadOnly && !householdStage14ReadOnly &&
             !householdNeedsWritableDev && !household12WritableDev &&
             !householdStockCompensationWritableDev && !householdStockReservationWritableDev &&
-            !householdStockConsumptionWritableDev && !householdStockConsumptionUndoWritableDev
+            !householdStockReservation15WritableDev && !householdStockConsumptionWritableDev &&
+            !householdStockConsumptionUndoWritableDev
         )) { "Reality15 STAGED semantic snapshot requires sealed read-only admission" }
         check(householdActive15DevReadOnly == null || (
             planningStage8 && !financeStage9 && !financeActive9 && materialWriteGate != null &&
@@ -183,14 +186,21 @@ class RealityStore(
                 !household12WritableDev && !householdStockCompensationWritableDev &&
                 !householdStockReservationWritableDev
         )) { "SQL15 ACTIVE DEV requires explicit DEV admission" }
+        check(!householdStockReservation15WritableDev || (householdActive15DevReadOnly != null &&
+            materialWriteGate != null && !householdStockReservationWritableDev &&
+            !householdStockConsumptionWritableDev && !householdStockConsumptionUndoWritableDev &&
+            !householdStockCompensationWritableDev && !household12WritableDev)) {
+            "SQL15 reservation writer requires a distinct ACTIVE15 DEV admission"
+        }
         check(!householdStockConsumptionWritableDev || (householdActive15DevReadOnly != null &&
             materialWriteGate != null && !householdStockReservationWritableDev &&
+            !householdStockReservation15WritableDev &&
             !householdStockCompensationWritableDev && !household12WritableDev)) {
             "SQL15 consumption writer needs exclusive ACTIVE15 DEV admission"
         }
         check(!householdStockConsumptionUndoWritableDev || (householdActive15DevReadOnly != null &&
             materialWriteGate != null && !householdStockConsumptionWritableDev &&
-            !householdStockReservationWritableDev && !householdStockCompensationWritableDev &&
+            !householdStockReservationWritableDev && !householdStockReservation15WritableDev && !householdStockCompensationWritableDev &&
             !household12WritableDev)) {
             "SQL15 Undo requires exclusive ACTIVE15 DEV admission"
         }
@@ -246,7 +256,8 @@ class RealityStore(
         } else if (householdActive15DevReadOnly != null) {
             checkNotNull(materialWriteGate).withMaterialWrite {
                 check(householdActive15DevReadOnly.invoke()) { "SQL15 ACTIVE DEV selection changed" }
-                if (householdStockConsumptionWritableDev || householdStockConsumptionUndoWritableDev)
+                if (householdStockReservation15WritableDev || householdStockConsumptionWritableDev ||
+                    householdStockConsumptionUndoWritableDev)
                     BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
                 else openHouseholdActiveRead(Path.of(fileName))
             }
@@ -964,6 +975,35 @@ class RealityStore(
         check(householdStockReservationWritableDev)
         val fence = checkNotNull(householdActive14DevReadOnly)
         val writer = RealityHousehold14ReservationSqlWriter(connection, principal, generation)
+        return object : RealityHousehold14ReservationApplyPort {
+            override fun position(stockItemRef: String, unit: String): RealityHousehold14ReservationPosition? =
+                withMaterialAdmission { synchronized(lock) {
+                    checkOpen()
+                    check(fence())
+                    val result = writer.position(stockItemRef, unit)
+                    check(fence())
+                    result
+                } }
+
+            override fun apply(
+                review: ar.com.faro.v5.owner.household.api.HouseholdStockReservationReview,
+                recordedAtMs: Long, scope: RealityTransactionScope,
+            ): Boolean = synchronized(lock) {
+                checkOpen()
+                requireActiveScope(scope)
+                check(activeApplyScope === scope && fence())
+                writer.apply(review, recordedAtMs)
+            }
+        }
+    }
+
+    /** SQL15 reservation/release DEV: distinct transactional lease, no consumption or Undo grant. */
+    fun household15ReservationForTrustedDev(
+        principal: String, generation: HouseholdReviewGeneration,
+    ): RealityHousehold14ReservationApplyPort {
+        check(householdStockReservation15WritableDev)
+        val fence = checkNotNull(householdActive15DevReadOnly)
+        val writer = RealityHousehold15ReservationSqlWriter(connection, principal, generation)
         return object : RealityHousehold14ReservationApplyPort {
             override fun position(stockItemRef: String, unit: String): RealityHousehold14ReservationPosition? =
                 withMaterialAdmission { synchronized(lock) {
@@ -1949,7 +1989,8 @@ class RealityStore(
             }
         }
         if (householdActive15DevReadOnly != null) {
-            check((householdStockConsumptionWritableDev || householdStockConsumptionUndoWritableDev) && householdActive15DevReadOnly.invoke()) {
+            check((householdStockReservation15WritableDev || householdStockConsumptionWritableDev ||
+                householdStockConsumptionUndoWritableDev) && householdActive15DevReadOnly.invoke()) {
                 "SQL15 ACTIVE DEV has no default Apply authority"
             }
         }
