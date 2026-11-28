@@ -329,6 +329,56 @@ class RealityHousehold16KitchenSchemaTest {
         assertThrows(IllegalStateException::class.java) { port.captureTrustedSealedStageSixteen(oldFile) {} }
     }
 
+    @Test
+    fun populatedSql16ResumeRequiresExactSixSectionsWithoutRewriting() {
+        val stage = stagedKitchenWithReceipts()
+        val rows = kitchenRows()
+        RealityHousehold16KitchenRowsPort.restoreOrVerifyTrustedSealedStageSixteen(stage, rows) {}
+        val before = Files.readAllBytes(stage)
+        val stock = RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(stage) {}
+
+        assertThrows(IllegalStateException::class.java) { migrate(stage) }
+        RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(stage, rows) {}
+        assertArrayEquals(before, Files.readAllBytes(stage))
+        assertEquals(stock, RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(stage) {})
+        assertEquals(rows, RealityHousehold16KitchenRowsPort.captureTrustedSealedStageSixteen(stage) {})
+    }
+
+    @Test
+    fun populatedSql16ResumeRejectsDifferentOrIncompleteRowsWithoutRepair() {
+        val stage = stagedKitchenWithReceipts()
+        val rows = kitchenRows()
+        RealityHousehold16KitchenRowsPort.restoreOrVerifyTrustedSealedStageSixteen(stage, rows) {}
+        val before = Files.readAllBytes(stage)
+        for (different in listOf(Household16KitchenBackupRows(), rows.copy(meals = emptyList()))) {
+            assertThrows(IllegalStateException::class.java) {
+                RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(stage, different) {}
+            }
+            assertArrayEquals(before, Files.readAllBytes(stage))
+        }
+        assertEquals(rows, RealityHousehold16KitchenRowsPort.captureTrustedSealedStageSixteen(stage) {})
+    }
+
+    @Test
+    fun populatedSql16ResumeRejectsRevokedLeaseAndNonCommittedReceipt() {
+        val stage = stagedKitchenWithReceipts()
+        val rows = kitchenRows()
+        RealityHousehold16KitchenRowsPort.restoreOrVerifyTrustedSealedStageSixteen(stage, rows) {}
+        val before = Files.readAllBytes(stage)
+        var calls = 0
+        assertThrows(IllegalStateException::class.java) {
+            RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(stage, rows) {
+                check(++calls < 3) { "SQL16 resume lease revoked" }
+            }
+        }
+        assertArrayEquals(before, Files.readAllBytes(stage))
+        open(stage).use { it.execSQL("UPDATE apply_attempt SET state='PREPARED' WHERE transaction_id='food-tx'") }
+        assertThrows(IllegalStateException::class.java) {
+            RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(stage, rows) {}
+        }
+        open(stage).use { assertEquals(1L, it.scalar("SELECT count(*) FROM household_kitchen_prepared_food_event")) }
+    }
+
     private fun stagedKitchenWithReceipts(): Path {
         val file = sealedFifteen()
         migrate(file)
