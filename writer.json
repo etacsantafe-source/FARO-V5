@@ -1,10 +1,1 @@
-{
-  "schema": 1,
-  "status": "RELEASED",
-  "owner": "FARO.CHAT.W05.A3.SWEEP_CORRECTION.20261128",
-  "token_hash": "ed315f63ec315dd0ef316289ee3160f6f13165aff031641cf33168d5f2316742",
-  "target_head": "31ece62de12aed7b28b1097d5c7cc585c32c2f63",
-  "target_branch": "work/s3-night-20261102",
-  "epoch": 2259,
-  "timestamp": 1795903142
-}
+{"schema":1,"status":"HELD","owner":"FARO.WORK.W05.A3A0.20261128","token_hash":"6f111eae3b340af4e4911a0d556ba2b1d979f77e1beff2cb15540955885ad5eb","target_branch":"work/s3-night-20261102","target_head":"31ece62de12aed7b28b1097d5c7cc585c32c2f63","epoch":2260,"timestamp":1795903481}
