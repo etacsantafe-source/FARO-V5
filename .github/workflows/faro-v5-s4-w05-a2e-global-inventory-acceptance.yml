@@ -67,6 +67,8 @@ jobs:
             :surface:testDebugUnitTest \
             --tests ar.com.faro.v5.surface.FaroV5StockReadSurfaceContractTest \
             :app:testV2CoreDevUnitTest \
+            --tests ar.com.faro.v5.app.S4W05ManualPurchaseDevApplyHostTest \
+            --tests ar.com.faro.v5.app.S4W05StockReceiveDevApplyHostTest \
             --tests ar.com.faro.v5.app.S4W05StockReadDevBindingTest \
             --tests ar.com.faro.v5.app.S4W05StockConsumptionDevApplyHostTest \
             --tests ar.com.faro.v5.app.S4W05StockConsumptionUndoDevApplyHostTest \
@@ -111,7 +113,7 @@ jobs:
               Path('v5/app/build/test-results/testV2CoreDevUnitTest'),
               Path('v5/app/build/outputs/androidTest-results'),
           ]
-          expected = {'FaroV5Household15StockPositionProjectionTest': 7, 'FaroV5Household15DevStockReadHostTest': 6, 'FaroV5Household15Evidence2DevJournaledCutoverTest': 9, 'FaroV5Household15V12StagedReplayTest': 15, 'FaroV5StockReadSurfaceContractTest': 5, 'S4W05StockReadDevBindingTest': 3, 'S4W05StockConsumptionDevApplyHostTest': 5, 'S4W05StockConsumptionUndoDevApplyHostTest': 8, 'S4W05StockReservationGlobalDevAcceptanceTest': 2, 'S4W05StockReadGlobalDevAcceptanceTest': 1, 'S4W05StockReservation15DevApplyHostTest': 4, 'S4W05InventoryGlobalDevAcceptanceTest': 1, 'S4W05StockReadAccessibilityAndroidTest': 1}
+          expected = {'FaroV5Household15StockPositionProjectionTest': 7, 'FaroV5Household15DevStockReadHostTest': 6, 'FaroV5Household15Evidence2DevJournaledCutoverTest': 9, 'FaroV5Household15V12StagedReplayTest': 15, 'FaroV5StockReadSurfaceContractTest': 5, 'S4W05StockReadDevBindingTest': 3, 'S4W05StockConsumptionDevApplyHostTest': 5, 'S4W05StockConsumptionUndoDevApplyHostTest': 8, 'S4W05StockReservationGlobalDevAcceptanceTest': 2, 'S4W05StockReadGlobalDevAcceptanceTest': 1, 'S4W05StockReservation15DevApplyHostTest': 4, 'S4W05ManualPurchaseDevApplyHostTest': 8, 'S4W05StockReceiveDevApplyHostTest': 8, 'S4W05InventoryGlobalDevAcceptanceTest': 1, 'S4W05StockReadAccessibilityAndroidTest': 1}
           cases = set()
           totals = {}
           for path in (file for root in roots for file in root.rglob('TEST-*.xml')):
