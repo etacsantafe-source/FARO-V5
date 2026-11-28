@@ -1,20 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C3A_SQL16_KITCHEN_RESUME_EQUIVALENCE_DEV",
-  "reviewed_head": "d781147558b025fcd4bfe55fb1f723c26d5ed05f",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_DEV",
+  "reviewed_head": "19ee5355f008b8b31aaa71666e8e4bb1ac85a847",
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16StagedFilePort.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenSchemaTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c3a-sql16-resume-equivalence.yml"
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household13V10StagedReplay.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16SealedFiveStoreReadbackTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c3b0-sql16-five-store-readback.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3A_SQL16_RESUME_EQUIVALENCE_B1_B5_20261128.md",
-          "blob_sha": "9460af580cc0962957c7f4ceba04d6ba80a69eac",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
+          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
           "marker": "## B1"
         }
       ]
@@ -23,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3A_SQL16_RESUME_EQUIVALENCE_B1_B5_20261128.md",
-          "blob_sha": "9460af580cc0962957c7f4ceba04d6ba80a69eac",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
+          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
           "marker": "## B2"
         }
       ]
@@ -33,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3A_SQL16_RESUME_EQUIVALENCE_B1_B5_20261128.md",
-          "blob_sha": "9460af580cc0962957c7f4ceba04d6ba80a69eac",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
+          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
           "marker": "## B3"
         }
       ]
@@ -43,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3A_SQL16_RESUME_EQUIVALENCE_B1_B5_20261128.md",
-          "blob_sha": "9460af580cc0962957c7f4ceba04d6ba80a69eac",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
+          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
           "marker": "## B4"
         }
       ]
@@ -53,26 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3A_SQL16_RESUME_EQUIVALENCE_B1_B5_20261128.md",
-          "blob_sha": "9460af580cc0962957c7f4ceba04d6ba80a69eac",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
+          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3A_B7_PASS_20261128.md",
-          "blob_sha": "286780d48682e9999c2b922b4fac9d9ebc96bfb7",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46201917932,
-  "pre_audit_head": "a3e86ed1302e857a31e7a5f5f335e322b0511549",
+  "pre_audit_guard_run_id": 46202587502,
+  "pre_audit_head": "8658a7792177902ae6a86e2aec5a326d024af0e2",
   "last_code_review": {
     "sha": "d781147558b025fcd4bfe55fb1f723c26d5ed05f",
     "result": "PASS",
@@ -87,18 +80,20 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "SQL16 staged resume only when all six Kitchen rows exactly match original authenticated expectation, no mutation.",
-  "next": "A3A1C3B authenticated V13→SQL16 replay preaudit, no READY or code yet.",
+  "why": "SQL16 STAGED immutable five-store sealed readback only; C3A B7 PASS reused; no V13 replay/cutover/Apply",
+  "next": "A3A1C3B0 B6 exact5, CI and B7 independently. Guard confirmed for B1-B5; stop if any extra route needed.",
   "unit_scoped_restrictions": {
-    "mode": "SEALED_SQL16_POPULATED_RESUME_EQUIVALENCE_ONLY",
+    "mode": "SQL16_SEALED_FIVE_STORE_READBACK_ONLY",
     "cutover": false,
     "stock_apply": false,
     "android": false,
-    "payments": false
+    "payments": false,
+    "auto_night": false,
+    "productive_v2": false
   },
-  "reason": "A3A1C3A B7 PASS exact3 DEV; permit consumed.",
+  "reason": "Bounded five-route B6 permission following revalidated B1-B5 and guard 46202587502 SUCCESS; no functional CI yet.",
   "last_ci_run_id": 46202154626,
   "last_ci_conclusion": "success",
-  "last_guard_run_id": 46202154553,
+  "last_guard_run_id": 46202587502,
   "current_code_sha": "d781147558b025fcd4bfe55fb1f723c26d5ed05f"
 }
