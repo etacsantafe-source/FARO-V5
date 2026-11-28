@@ -471,7 +471,7 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         val grant = FaroV5StockReadGrant("local-human", 10)
         var current: FaroV5StockReadGrant? = grant
         val readHost = FaroV5Household15DevStockReadHost(
-            root, selected, writeGate, grant, { current }, { 100L },
+            root, selected, writeGate, grant, { current }, { 100_000L },
         )
         val verified = org.junit.jupiter.api.Assertions.assertInstanceOf(
             FaroV5StockReadResult.Verified::class.java, readHost.read(),
