@@ -1,19 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A2D2_GLOBAL_STOCK_READ_ACCEPTANCE_DEV",
-  "reviewed_head": "86680d6e3947cf1331938a6e679303b6e442bb78",
+  "status": "READY",
+  "unit_id": "S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_DEV",
+  "reviewed_head": "244b5c422694bda5d99227f529b356890b45f6de",
   "paths": [
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockReadGlobalDevAcceptanceTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a2d2-global-read-acceptance.yml"
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold15ReservationApplyPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W05StockReservation15DevApplyHost.kt",
+    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockReservation15DevApplyHostTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a2e0-sql15-reservation.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2D2_GLOBAL_STOCK_READ_ACCEPTANCE_B1_B5_20261127.md",
-          "blob_sha": "f5d1272b5f6fd37b9af35024caf9d616fdc167e2",
+          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
+          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
           "marker": "## B1"
         }
       ]
@@ -22,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2D2_GLOBAL_STOCK_READ_ACCEPTANCE_B1_B5_20261127.md",
-          "blob_sha": "f5d1272b5f6fd37b9af35024caf9d616fdc167e2",
+          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
+          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
           "marker": "## B2"
         }
       ]
@@ -32,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2D2_GLOBAL_STOCK_READ_ACCEPTANCE_B1_B5_20261127.md",
-          "blob_sha": "f5d1272b5f6fd37b9af35024caf9d616fdc167e2",
+          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
+          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
           "marker": "## B3"
         }
       ]
@@ -42,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2D2_GLOBAL_STOCK_READ_ACCEPTANCE_B1_B5_20261127.md",
-          "blob_sha": "f5d1272b5f6fd37b9af35024caf9d616fdc167e2",
+          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
+          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
           "marker": "## B4"
         }
       ]
@@ -52,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A2D2_GLOBAL_STOCK_READ_ACCEPTANCE_B1_B5_20261127.md",
-          "blob_sha": "f5d1272b5f6fd37b9af35024caf9d616fdc167e2",
+          "path": "docs/v5/FARO_S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_B1_B5_20261128.md",
+          "blob_sha": "af236fe0e064157591bf22a5459d4201d9f8400c",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "DONE_VERIFIED",
-    "B7": "PASS_SCOPED_DEV_XML62_OF_62"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46050775042,
-  "pre_audit_head": "5b3059f3b06062b8313ea132cf55c877c2d8cd48",
+  "pre_audit_guard_run_id": 46179422405,
+  "pre_audit_head": "89d430435a6557874385384ccb1d28fb67245b28",
   "last_code_review": {
     "sha": "c7b256257a3a4901f225a30677c13d0925eabfff",
     "result": "PASS",
@@ -77,15 +81,27 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "A2D1B B7 PASS; A2D2 scope exact2 preaudited.",
-  "next": "W05-A2E pending own per-unit preaudit and authorization. A2D CLOSED DEV 5/5.",
-  "reason": "Reuse existing A2D2 B1–B5 after verified predecessor B7.",
+  "why": "A2D2 B7 PASS + A2E0 B1-B5 guarded 46179422405 SUCCESS; SQL15 LIVE reserve/release gap requires independent DEV delta, not A2E global.",
+  "next": "B6 only after separate permit checkpoint guard SUCCESS and all modified paths preflight on exact parent. After own CI/XML B7, consume permit BLOCKED; then separately A2E global.",
+  "reason": "Scoped A2E0 READY exact6, schema15 existing, no new SQL16 or FBS2 revision, cannot reuse A2D2 permissions.",
   "current_code_sha": "c7b256257a3a4901f225a30677c13d0925eabfff",
   "last_ci_run_id": 46118973625,
   "last_ci_conclusion": "success",
-  "last_guard_run_id": 46118973629,
+  "last_guard_run_id": 46179450419,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
   "b7_document_guard_run_id": 46118226021,
-  "b7_document_guard_conclusion": "success"
+  "b7_document_guard_conclusion": "success",
+  "a2e0_scope_review": {
+    "verified_from_source": true,
+    "documented_ledger_review": "SQL15 consumption validator sorts reservations/consumptions by global revision; allows interleaving with balance invariants.",
+    "active_writer_gap": "RealityStore only allows SQL14 reservation writer; must add distinct SQL15 flag with separate lease/transaction fence.",
+    "schema_reuse": "Existing SQL14 reservation schema is required as-is on SQL15, no migration DDL.",
+    "prereq_guard_runs": [
+      46179422405,
+      46179450419
+    ],
+    "prohibited": "No direct SQL14 host on SQL15, no production, stock real, background auto, payments, G15.",
+    "no_unlisted_paths": true
+  }
 }
