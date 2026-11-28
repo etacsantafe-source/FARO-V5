@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.CHAT.W05.A2E.REDFIX4.CODE.20261128",
   "token_hash": "c342789d26216dffe5d66d764b4eda67de02eb587189c353f2f315f6cda9f02a",
   "target_head": "f5f3a947cb1b8c2d046f300aa277addd1caa95b6",
   "target_branch": "work/s3-night-20261102",
   "epoch": 2250,
-  "timestamp": 1795898907
+  "timestamp": 1795898931
 }
