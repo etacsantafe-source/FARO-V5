@@ -89,13 +89,13 @@
   "pre_audit_guard_run_id": 46181837839,
   "pre_audit_head": "8658a8c9fded6575c727dd46b83b8377ddcf55c7",
   "last_code_review": {
-    "sha": "96428c435787d2423b670c6dab36b370397e1a76",
-    "result": "PASS",
-    "unit_id": "S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_DEV",
+    "sha": "9b8e8ffcbafb8c470bc9bb407748bd9609aacfe1",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A2E_GLOBAL_INVENTORY_DEV_ACCEPTANCE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A2E0_B7_PASS_SQL15_RESERVATION_20261128.md",
-        "blob_sha": "df9158ff27cb13825269e8fe5e2fefc8f6f145b7",
+        "path": "docs/v5/FARO_S4_W05_A2E_GLOBAL_B7_RED_FIX_WORKSPACE_SELECT_20261128.md",
+        "blob_sha": "c92983a374eb68aebe72bce8c75fa95b4cfb8baf",
         "marker": "## B7"
       }
     ]
@@ -103,16 +103,16 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Global inventory end-to-end requires separate exact2 acceptance test and CI, not inherited A2E0/A2D2 tests.",
-  "next": "B6 exact2 one new global test + one workflow, no more paths. Real SQL14/15 cutover and 10/7/3 reserve/consume/Undo/release UI; B7 only after original same-SHA XML/APK/guard. No G15/production.",
+  "next": "B7 RED_FIX documentation published; current code 9b8e8ff has failure at global test line 426 (duplicate createAndSelect on existing chat); fix only existing A2E test via select(chat, fresh key), run exact-scope gate and independent CI. No production or G15.",
   "reason": "W05-A2E original B1-B5 guard 46158762294 SUCCESS, supplemental after A2E0 B7 guard 46181837839 SUCCESS, A2E0 B7 predecessor PASS.",
-  "current_code_sha": "96428c435787d2423b670c6dab36b370397e1a76",
-  "last_ci_run_id": 46181129281,
-  "last_ci_conclusion": "success",
-  "last_guard_run_id": 46181864711,
+  "current_code_sha": "9b8e8ffcbafb8c470bc9bb407748bd9609aacfe1",
+  "last_ci_run_id": 46183131671,
+  "last_ci_conclusion": "failure",
+  "last_guard_run_id": 46183131604,
   "last_guard_conclusion": "success",
   "last_guard_diagnosis": "A2C1 global single workflow B6 340e0898 guard 45982428504 SUCCESS, CI 45982428740 SUCCESS, original XML56, isolated V2CoreDev APK, ZIP artifact 15190402388.",
-  "b7_document_guard_run_id": null,
-  "b7_document_guard_conclusion": "NOT_VERIFIED",
+  "b7_document_guard_run_id": 46184034801,
+  "b7_document_guard_conclusion": "FAIL_PRE_DISPOSITION_EXPECTED_RED_FIX",
   "a2e0_scope_review": {
     "verified_from_source": true,
     "documented_ledger_review": "SQL15 consumption validator sorts reservations/consumptions by global revision; allows interleaving with balance invariants.",
