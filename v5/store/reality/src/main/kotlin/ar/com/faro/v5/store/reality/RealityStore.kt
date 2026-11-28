@@ -142,6 +142,8 @@ class RealityStore(
     private val householdStage14ReadOnly: Boolean = false,
     /** Exact SQL15 sealed archive capture only; no writes or ACTIVE owner. */
     private val householdStage15ReadOnly: Boolean = false,
+    /** Exact SQL16 STAGED read-only profile. Never an ACTIVE or Apply admission. */
+    private val householdStage16ReadOnly: Boolean = false,
     /** Separate WAL-aware one-shot SQL15 DEV host read. Never supplies Apply. */
     private val householdActive15DevReadOnly: (() -> Boolean)? = null,
     private val householdActive14DevReadOnly: (() -> Boolean)? = null,
@@ -170,12 +172,23 @@ class RealityStore(
             materialWriteGate == null && householdActive10Dev == null &&
             householdActive12DevReadOnly == null && householdActive13DevReadOnly == null &&
             householdActive14DevReadOnly == null && householdActive15DevReadOnly == null && !householdStage10ReadOnly &&
-            !householdStage12ReadOnly && !householdStage13ReadOnly && !householdStage14ReadOnly &&
+            !householdStage12ReadOnly && !householdStage13ReadOnly && !householdStage14ReadOnly && !householdStage16ReadOnly &&
             !householdNeedsWritableDev && !household12WritableDev &&
             !householdStockCompensationWritableDev && !householdStockReservationWritableDev &&
             !householdStockReservation15WritableDev && !householdStockConsumptionWritableDev &&
             !householdStockConsumptionUndoWritableDev
         )) { "Reality15 STAGED semantic snapshot requires sealed read-only admission" }
+        check(!householdStage16ReadOnly || (
+            planningStage8 && !financeStage9 && !financeActive9 &&
+            materialWriteGate == null && householdActive10Dev == null &&
+            householdActive12DevReadOnly == null && householdActive13DevReadOnly == null &&
+            householdActive14DevReadOnly == null && householdActive15DevReadOnly == null && !householdStage10ReadOnly &&
+            !householdStage12ReadOnly && !householdStage13ReadOnly && !householdStage14ReadOnly && !householdStage15ReadOnly &&
+            !householdNeedsWritableDev && !household12WritableDev &&
+            !householdStockCompensationWritableDev && !householdStockReservationWritableDev &&
+            !householdStockReservation15WritableDev && !householdStockConsumptionWritableDev &&
+            !householdStockConsumptionUndoWritableDev
+        )) { "Reality16 STAGED semantic snapshot requires sealed read-only admission" }
         check(householdActive15DevReadOnly == null || (
             planningStage8 && !financeStage9 && !financeActive9 && materialWriteGate != null &&
                 !householdStage15ReadOnly && !householdStage14ReadOnly &&
@@ -246,7 +259,7 @@ class RealityStore(
                 materialWriteGate != null
         )) { "Reality12 ACTIVE read requires its own admitted DEV mode" }
         if (householdStage10ReadOnly || householdStage12ReadOnly || householdStage13ReadOnly || householdStage14ReadOnly ||
-            householdStage15ReadOnly) {
+            householdStage15ReadOnly || householdStage16ReadOnly) {
             check(planningStage8 && !financeStage9 && !financeActive9 && materialWriteGate == null)
             val file = Household10RowsSql.checkFile(Path.of(fileName))
             BundledSQLiteDriver().open(
@@ -799,7 +812,7 @@ class RealityStore(
             withMaterialAdmission {
                 synchronized(lock) {
                     if (householdStage10ReadOnly || householdStage12ReadOnly || householdStage13ReadOnly || householdStage14ReadOnly ||
-                        householdStage15ReadOnly || householdActive15DevReadOnly != null ||
+                        householdStage15ReadOnly || householdStage16ReadOnly || householdActive15DevReadOnly != null ||
                         householdActive14DevReadOnly != null ||
                         (householdActive13DevReadOnly != null && !householdStockCompensationWritableDev) ||
                         (householdActive12DevReadOnly != null && !household12WritableDev) ||
@@ -840,6 +853,11 @@ class RealityStore(
                         householdStage14ReadOnly -> {
                             RealityHousehold14ReservationRowsPort.captureConnection(connection)
                             validateExistingFinanceLayout(14)
+                        }
+                        householdStage16ReadOnly -> {
+                            RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection)
+                            RealityHousehold16KitchenSchema.requireDefinitions(connection)
+                            validateExistingFinanceLayout(16)
                         }
                         householdStage15ReadOnly -> {
                             RealityHousehold15ConsumptionRowsPort.captureConnection(connection)
@@ -2710,7 +2728,8 @@ class RealityStore(
                 ((householdStage12ReadOnly || householdActive12DevReadOnly != null) && readSchemaVersion() == 12) ||
                 ((householdStage13ReadOnly || householdActive13DevReadOnly != null) && readSchemaVersion() == 13) ||
                 ((householdStage14ReadOnly || householdActive14DevReadOnly != null) && readSchemaVersion() == 14) ||
-                ((householdStage15ReadOnly || householdActive15DevReadOnly != null) && readSchemaVersion() == 15)
+                ((householdStage15ReadOnly || householdActive15DevReadOnly != null) && readSchemaVersion() == 15) ||
+                (householdStage16ReadOnly && readSchemaVersion() == 16)
         )
 
     private fun createPlanningStage8Tables() {

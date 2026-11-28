@@ -31,6 +31,7 @@ import ar.com.faro.v5.store.reality.RealityHousehold13CompensationRows
 import ar.com.faro.v5.store.reality.RealityHousehold13CompensationRow
 import ar.com.faro.v5.store.reality.RealityHousehold14ReservationRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold15ConsumptionRowsPort
+import ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold12PurchaseReceiptRows
 import ar.com.faro.v5.store.reality.RealityHousehold12PurchaseRow
 import ar.com.faro.v5.store.reality.RealityHousehold11ReceiptRows
@@ -393,12 +394,19 @@ internal class FaroV5Household13V10StagedReplay(
         expected: FaroV5Household13Fbs2Snapshot,
         stageFourteen: Boolean = false,
         stageFifteen: Boolean = false,
+        stageSixteen: Boolean = false,
     ): FaroV5Household13Fbs2Snapshot {
-        check(!(stageFourteen && stageFifteen)) { "Historical SQL14/SQL15 capture modes are exclusive" }
+        check(listOf(stageFourteen, stageFifteen, stageSixteen).count { it } <= 1) {
+            "Historical SQL14/SQL15/SQL16 capture modes are exclusive"
+        }
         val manifest = manifest(expected)
         val evidenceSchema = expected.base.base.base.base.fourStore.commercialEvidence.schemaVersion
-        return capture(operationId, stage, origin, evidenceSchema == 2, manifest.backupSetId, manifest.productVersion,
-            manifest.createdAtEpochMillis, manifest, stageFourteen, stageFifteen)
+        val observed = capture(operationId, stage, origin, evidenceSchema == 2, manifest.backupSetId, manifest.productVersion,
+            manifest.createdAtEpochMillis, manifest, stageFourteen, stageFifteen, stageSixteen)
+        if (stageSixteen) check(observed == expected) {
+            "SQL16 five-store base readback differs from authenticated V13 source"
+        }
+        return observed
     }
 
     internal fun capture(
@@ -412,11 +420,16 @@ internal class FaroV5Household13V10StagedReplay(
         sourceManifest: BackupSetManifest? = null,
         stageFourteen: Boolean = false,
         stageFifteen: Boolean = false,
+        stageSixteen: Boolean = false,
     ): FaroV5Household13Fbs2Snapshot {
-        check(!(stageFourteen && stageFifteen)) { "SQL14 and SQL15 sealed history owners are exclusive" }
+        check(listOf(stageFourteen, stageFifteen, stageSixteen).count { it } <= 1) {
+            "SQL14/SQL15/SQL16 sealed history owners are exclusive"
+        }
         val reality = rows.requireSealedStage(stage, origin)
         val before = fingerprints(stage)
         val archiveGraph = when {
+            stageSixteen ->
+                FaroV5GenerationStoreGraph.openValidatedHousehold16ArchiveStage(stage, origin, evidence2, planVerifier)
             stageFifteen ->
                 FaroV5GenerationStoreGraph.openValidatedHousehold15ArchiveStage(stage, origin, evidence2, planVerifier)
             stageFourteen ->
@@ -430,16 +443,24 @@ internal class FaroV5Household13V10StagedReplay(
             )
         }
         val finance = when {
+            stageSixteen -> RealityFinance9SealedReadPort.readTrustedSealedStage16(reality)
             stageFifteen -> RealityFinance9SealedReadPort.readTrustedSealedStage15(reality)
             stageFourteen -> RealityFinance9SealedReadPort.readTrustedSealedStage14(reality)
             else -> RealityFinance9SealedReadPort.readTrustedSealedStage13(reality)
         }
         val needs = when {
+            stageSixteen -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageSixteen(reality)
             stageFifteen -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageFifteen(reality)
             stageFourteen -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageFourteen(reality)
             else -> RealityHousehold11NeedsRowsPort.readTrustedSealedStageThirteen(reality)
         }
+        if (stageSixteen) RealityHousehold16KitchenRowsPort.captureTrustedSealedStageSixteen(reality) {
+            rows.requireLogicalStage(stage, origin)
+        }
         val observed = when {
+            stageSixteen -> RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(reality) {
+                rows.requireLogicalStage(stage, origin)
+            }.historical.historical
             stageFifteen -> RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageFifteen(reality) {
                 rows.requireLogicalStage(stage, origin)
             }.historical.historical
@@ -448,7 +469,7 @@ internal class FaroV5Household13V10StagedReplay(
             }.historical
             else -> RealityHousehold13CompensationRowsPort.captureTrustedSealedStageThirteen(reality)
         }
-        check(fingerprints(stage) == before) { "Reality12 capture changed sealed stores" }
+        check(fingerprints(stage) == before) { "Sealed five-store capture changed bytes" }
         rows.requireSealedStage(stage, origin)
         val fourStore = sourceManifest?.let { base.fourStore.copy(manifest = it) } ?: base.fourStore
         val stores = base.copy(fourStore = fourStore, finance9 = Finance9SectionSnapshot(

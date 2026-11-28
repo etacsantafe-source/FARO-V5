@@ -35,6 +35,7 @@ import ar.com.faro.v5.store.reality.RealityHousehold10SealedRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold12PurchaseRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold13CompensationRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold15ConsumptionRowsPort
+import ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold15ConsumptionRows
 import ar.com.faro.v5.store.reality.ActiveSqlitePreflight
 import ar.com.faro.v5.store.reality.RealityHousehold10Rows
@@ -1292,6 +1293,17 @@ class FaroV5GenerationStoreGraph private constructor(
             }
         }
 
+        /** W05-A3A1C3B0: exact SQL16 SEALED five-store observation; no Apply/cutover. */
+        internal fun openValidatedHousehold16ArchiveStage(
+            staged: StagedStorageGeneration,
+            expectedActive: ActiveGenerationPointer,
+            evidence2: Boolean,
+            planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+        ): FaroV5GenerationStoreGraph = openFinance9ArchiveStage(
+            staged, expectedActive, auxiliary4 = true, planVerifier = planVerifier,
+            commercialEvidence2StagedDev = evidence2, householdStage16 = true,
+        )
+
         /** SQL15 SEALED five-store semantic capture only: no ACTIVE/Apply admission. */
         internal fun openValidatedHousehold15ArchiveStage(
             staged: StagedStorageGeneration,
@@ -1403,6 +1415,9 @@ class FaroV5GenerationStoreGraph private constructor(
             commercialEvidence2StagedDev = evidence2, householdStage12 = true,
         )
 
+        internal fun requireSealedHousehold16ArchiveStage(staged: StagedStorageGeneration, evidence2: Boolean) =
+            requireSealedHouseholdArchiveStage(staged, evidence2, householdStage16 = true)
+
         internal fun requireSealedHousehold15ArchiveStage(staged: StagedStorageGeneration, evidence2: Boolean) =
             requireSealedHouseholdArchiveStage(staged, evidence2, householdStage15 = true)
 
@@ -1429,8 +1444,9 @@ class FaroV5GenerationStoreGraph private constructor(
             householdStage13: Boolean = false,
             householdStage14: Boolean = false,
             householdStage15: Boolean = false,
+            householdStage16: Boolean = false,
         ) {
-            check(listOf(householdStage12, householdStage13, householdStage14, householdStage15).count { it } <= 1)
+            check(listOf(householdStage12, householdStage13, householdStage14, householdStage15, householdStage16).count { it } <= 1)
             check(ExistingGenerationFormatReader.requireAndRead(staged) == GenerationStoreFormat.WORKSPACE_V2)
             val directory = staged.directory.toAbsolutePath().normalize()
             check(directory.toRealPath() == directory)
@@ -1458,12 +1474,18 @@ class FaroV5GenerationStoreGraph private constructor(
             }
             requireStrictV2StoreSchemas(
                 directory, activeGeneration = false, planningStage8 = true,
-                financeStage9 = true, auxiliary4 = true, householdStage10 = !householdStage12 && !householdStage13 && !householdStage14 && !householdStage15,
+                financeStage9 = true, auxiliary4 = true, householdStage10 = !householdStage12 && !householdStage13 && !householdStage14 && !householdStage15 && !householdStage16,
                 commercialEvidence2StagedDev = typedEvidence2,
                 householdStage12 = householdStage12, householdStage13 = householdStage13,
                 householdStage14 = householdStage14, householdStage15 = householdStage15,
+                householdStage16 = householdStage16,
             )
             val reality = directory.resolve(GenerationStoreFiles.REALITY)
+            if (householdStage16) {
+                RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(reality) {}
+                RealityHousehold16KitchenRowsPort.captureTrustedSealedStageSixteen(reality) {}
+                return
+            }
             if (householdStage15) {
                 RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageFifteen(reality) {}
                 return
@@ -1508,8 +1530,9 @@ class FaroV5GenerationStoreGraph private constructor(
             householdStage13: Boolean = false,
             householdStage14: Boolean = false,
             householdStage15: Boolean = false,
+            householdStage16: Boolean = false,
         ): FaroV5GenerationStoreGraph {
-            check(listOf(householdStage12, householdStage13, householdStage14, householdStage15).count { it } <= 1)
+            check(listOf(householdStage12, householdStage13, householdStage14, householdStage15, householdStage16).count { it } <= 1)
             val generationsDir = staged.directory.toAbsolutePath().normalize().parent
             check(generationsDir.fileName.toString() == "generations") {
                 "Finance9 requires canonical staged generation directory"
@@ -1538,6 +1561,9 @@ class FaroV5GenerationStoreGraph private constructor(
             if (householdStage15) {
                 requireSealedHousehold15ArchiveStage(staged, commercialEvidence2StagedDev)
             }
+            if (householdStage16) {
+                requireSealedHousehold16ArchiveStage(staged, commercialEvidence2StagedDev)
+            }
             val receiptFence: (() -> Boolean)? =
                 if (auxiliary4) ({ pointer.read() == expectedActive }) else null
             val graph = openValidatedV2Internal(
@@ -1549,6 +1575,7 @@ class FaroV5GenerationStoreGraph private constructor(
                 householdStage12 = householdStage12,
                 householdStage13 = householdStage13,
                 householdStage14 = householdStage14, householdStage15 = householdStage15,
+                householdStage16 = householdStage16,
             )
             try {
                 check(pointer.read() == expectedActive) {
@@ -1580,6 +1607,7 @@ class FaroV5GenerationStoreGraph private constructor(
             householdStage13: Boolean = false,
             householdStage14: Boolean = false,
             householdStage15: Boolean = false,
+            householdStage16: Boolean = false,
             householdActive13Dev: Boolean = false,
             householdActive12Dev: Boolean = false,
             householdPurchaseWritableDev: Boolean = false,
@@ -1646,6 +1674,17 @@ class FaroV5GenerationStoreGraph private constructor(
             check(!householdStage14 || (!activeGeneration && !householdActive14Dev && !householdActive13Dev && !householdActive12Dev &&
                 !householdStage13 && !householdStage12 && !householdStage10 && !householdActive10Dev &&
                 !householdStage15 && financeStage9 && auxiliaryReceiptFence != null && materialWriteGate == null))
+            check(!householdStage16 || (!activeGeneration && !householdStage15 &&
+                !householdActive15Dev && !householdActive14Dev && !householdActive13Dev &&
+                !householdActive12Dev && !householdStage14 && !householdStage13 &&
+                !householdStage12 && !householdStage10 && !householdActive10Dev &&
+                !householdNeedsWritableDev && !householdPurchaseWritableDev &&
+                !householdStockReceiveWritableDev && !householdStockCompensationWritableDev &&
+                !householdStockReservationWritableDev && !householdStockReservation15WritableDev &&
+                !householdStockConsumptionWritableDev && !householdStockConsumptionUndoWritableDev &&
+                financeStage9 && auxiliaryReceiptFence != null && materialWriteGate == null)) {
+                "SQL16 semantic stage is isolated READ_ONLY"
+            }
             check(!householdStage15 || (!activeGeneration && !householdActive14Dev && !householdActive13Dev &&
                 !householdActive12Dev && !householdStage14 && !householdStage13 &&
                 !householdStage12 && !householdStage10 && !householdActive10Dev &&
@@ -1730,7 +1769,8 @@ class FaroV5GenerationStoreGraph private constructor(
                 householdStage12 = householdStage12 || householdActive12Dev,
                 householdStage13 = householdStage13 || householdActive13Dev,
                 householdStage14 = householdStage14 || householdActive14Dev,
-                householdStage15 = householdStage15, householdActive15Dev = householdActive15Dev,
+                householdStage15 = householdStage15, householdStage16 = householdStage16,
+                householdActive15Dev = householdActive15Dev,
             )
             if (householdActive10Dev || householdActive12Dev || householdActive13Dev || householdActive14Dev || householdActive15Dev) {
                 val fence = checkNotNull(auxiliaryReceiptFence)
@@ -1760,6 +1800,7 @@ class FaroV5GenerationStoreGraph private constructor(
             if (financeStage9 && !activeGeneration) {
                 val reality = normalized.resolve(GenerationStoreFiles.REALITY)
                 when {
+                    householdStage16 -> RealityFinance9SealedReadPort.readTrustedSealedStage16(reality)
                     householdStage15 -> RealityFinance9SealedReadPort.readTrustedSealedStage15(reality)
                     householdStage14 -> RealityFinance9SealedReadPort.readTrustedSealedStage14(reality)
                     householdStage13 -> RealityFinance9SealedReadPort.readTrustedSealedStage13(reality)
@@ -1784,7 +1825,7 @@ class FaroV5GenerationStoreGraph private constructor(
                     normalized, staged.descriptor.generationId.value, workspace,
                     materialWriteGate, planningStage8,
                     financeStage9 = financeStage9 && !activeGeneration && !householdStage10 &&
-                        !householdStage12 && !householdStage13 && !householdStage14 && !householdStage15,
+                        !householdStage12 && !householdStage13 && !householdStage14 && !householdStage15 && !householdStage16,
                     financeActive9 = financeStage9 && activeGeneration && !householdActive10Dev && !householdActive12Dev && !householdActive13Dev && !householdActive14Dev && !householdActive15Dev,
                     auxiliaryReceiptFence = auxiliaryReceiptFence,
                     householdStage10 = householdStage10,
@@ -1795,6 +1836,7 @@ class FaroV5GenerationStoreGraph private constructor(
                     householdStage12 = householdStage12,
                     householdStage13 = householdStage13,
                     householdStage14 = householdStage14, householdStage15 = householdStage15,
+                    householdStage16 = householdStage16,
                     householdActive13Dev = householdActive13Dev,
                     householdActive12Dev = householdActive12Dev,
                     householdPurchaseWritableDev = householdPurchaseWritableDev,
@@ -1837,10 +1879,14 @@ class FaroV5GenerationStoreGraph private constructor(
             householdStage13: Boolean = false,
             householdStage14: Boolean = false,
             householdStage15: Boolean = false,
+            householdStage16: Boolean = false,
             householdActive15Dev: Boolean = false,
         ) {
             check(!householdStage15 || !activeGeneration) {
                 "SQL15 full semantic stage profile must never be ACTIVE"
+            }
+            check(!householdStage16 || !activeGeneration) {
+                "SQL16 semantic stage profile must never be ACTIVE"
             }
             check(!commercialEvidence2ActiveDev ||
                 (activeGeneration && (householdStage10 || householdStage12 || householdStage13 || householdStage14 || householdActive15Dev))) {
@@ -1869,6 +1915,7 @@ class FaroV5GenerationStoreGraph private constructor(
                 check(planningStage8) { "Finance9 requires Planning owner schema" }
                 StagedSqlitePreflight.Schema(
                     GenerationStoreFiles.REALITY, when {
+                        householdStage16 -> 16
                         householdStage15 || householdActive15Dev -> 15
                         householdStage14 -> 14
                         householdStage13 -> 13
@@ -1885,14 +1932,19 @@ class FaroV5GenerationStoreGraph private constructor(
                         "finance_plan_item_payment", "finance_budget_limit",
                         "finance_schema_migration_audit",
                     ) + when {
-                        householdStage15 || householdActive15Dev || householdStage14 || householdStage13 ->
+                        householdStage16 || householdStage15 || householdActive15Dev || householdStage14 || householdStage13 ->
                             listOf("household_need_state", "household_need",
                                 "household_stock_receipt_state", "household_stock_receipt",
                                 "household_confirmed_purchase", "household_stock_compensation") +
-                                (if (householdStage14 || householdStage15 || householdActive15Dev) listOf("household_stock_reservation_event")
+                                (if (householdStage14 || householdStage15 || householdStage16 || householdActive15Dev) listOf("household_stock_reservation_event")
                                  else emptyList()) +
-                                (if (householdStage15 || householdActive15Dev) listOf("household_stock_consumption_event")
-                                 else emptyList())
+                                (if (householdStage15 || householdStage16 || householdActive15Dev) listOf("household_stock_consumption_event")
+                                 else emptyList()) +
+                                (if (householdStage16) listOf(
+                                    "household_kitchen_recipe_revision", "household_kitchen_recipe_ingredient",
+                                    "household_kitchen_meal_event", "household_kitchen_preparation_event",
+                                    "household_kitchen_preparation_consumption", "household_kitchen_prepared_food_event",
+                                ) else emptyList())
                         householdStage12 -> listOf("household_need_state", "household_need",
                             "household_stock_receipt_state", "household_stock_receipt", "household_confirmed_purchase")
                         householdStage10 -> listOf("household_need_state", "household_need")
@@ -1997,6 +2049,7 @@ class FaroV5GenerationStoreGraph private constructor(
             householdStage13: Boolean = false,
             householdStage14: Boolean = false,
             householdStage15: Boolean = false,
+            householdStage16: Boolean = false,
             householdActive13Dev: Boolean = false,
             householdActive12Dev: Boolean = false,
             householdPurchaseWritableDev: Boolean = false,
@@ -2029,6 +2082,7 @@ class FaroV5GenerationStoreGraph private constructor(
                         householdStage13ReadOnly = householdStage13,
                         householdStage14ReadOnly = householdStage14,
                         householdStage15ReadOnly = householdStage15,
+                        householdStage16ReadOnly = householdStage16,
                         householdActive13DevReadOnly = if (householdActive13Dev) checkNotNull(auxiliaryReceiptFence) else null,
                         householdActive12DevReadOnly = if (householdActive12Dev) checkNotNull(auxiliaryReceiptFence) else null,
                         householdPurchaseWritableDev = householdPurchaseWritableDev,
