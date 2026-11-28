@@ -187,7 +187,7 @@ class S4W05InventoryGlobalDevAcceptanceTest {
 
         // A2E B7 coverage fix: genuine purchase10 and receipt7, both committed
         // through existing DEV Apply hosts on the SAME active SQL12 generation.
-        val purchaseCommitted = S4W05ManualPurchaseDevApplyHost(
+        val purchaseCommitted: ReviewedConversationApplyResult.Committed = S4W05ManualPurchaseDevApplyHost(
             root, selected12, writeGate, catalog, "local-human", "global-purchase-epoch",
             { "global-purchase-epoch" }, { true }, { true },
             { actor, operation, ref -> actor == "local-human" &&
@@ -207,7 +207,7 @@ class S4W05InventoryGlobalDevAcceptanceTest {
                 host.executeAfterExplicitConfirmation(approveAny(host.reviewDecisions, pending).context()),
             
         }
-        val receiveCommitted = S4W05StockReceiveDevApplyHost(
+        val receiveCommitted: ReviewedConversationApplyResult.Committed = S4W05StockReceiveDevApplyHost(
             root, selected12, writeGate, catalog, "local-human", 11L,
             { 11L }, { true }, { true },
             { actor, operation, ref -> actor == "local-human" &&
