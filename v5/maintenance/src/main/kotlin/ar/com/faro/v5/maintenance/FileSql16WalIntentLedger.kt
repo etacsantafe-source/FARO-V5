@@ -82,6 +82,44 @@ class FileSql16WalIntentLedger private constructor(
         Outcome(Status.INTENT_ONLY, selectedSql15)
     }
 
+    /**
+     * S0B1A: the ONLY physical inspection window on the canonical SQL16 files.
+     * Unlike INTENT preparation this scope borrows an existing pinned receipt.
+     * Every boundary rechecks J1, SQL15 full pointer, five main hashes and
+     * empty-only WAL metadata under the same root lease and material gate.
+     *
+     * The callback can only return observed data. This function NEVER creates
+     * a VERIFIED receipt, an activation token or a generation switch.
+     */
+    fun <T> observeCanonicalUnderIntent(
+        operation: MaintenanceOperationId,
+        selectedSql15: ActiveGenerationPointer,
+        stageSql16: StagedStorageGeneration,
+        observation: (fence: () -> Unit) -> T,
+    ): T = guarded {
+        val durable = checkNotNull(records.readLatest(prefix(operation))) {
+            "SQL16 physical read requires an existing durable INTENT"
+        }
+        check(durable.sequence == 1L) { "SQL16 physical read refuses another INTENT sequence" }
+        val pinned = requireBacking(operation, selectedSql15, stageSql16,
+            allowEmptySidecars = true)
+        check(decode(durable.bytes) == pinned) { "SQL16 physical read INTENT changed" }
+        val fence: () -> Unit = {
+            check(requireBacking(operation, selectedSql15, stageSql16,
+                allowEmptySidecars = true) == pinned) {
+                "SQL16 physical read lost its original sealed identity"
+            }
+            val latest = checkNotNull(records.readLatest(prefix(operation)))
+            check(latest.sequence == 1L && decode(latest.bytes) == pinned) {
+                "SQL16 physical read durable INTENT was replaced"
+            }
+        }
+        fence()
+        val observed = observation(fence)
+        fence()
+        observed
+    }
+
     /** Restart/inspection only. Missing INTENT must not be manufactured. */
     fun inspectIntent(
         operation: MaintenanceOperationId,

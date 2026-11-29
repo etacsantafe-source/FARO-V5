@@ -1300,6 +1300,50 @@ class FaroV5GenerationStoreGraph private constructor(
         }
 
         /**
+         * S0B1A: physical read of the SAME original five SQL16 files, performed
+         * strictly under S0B0's one durable INTENT, root lease and material gate.
+         * No copy, immutable=1, VERIFIED receipt, preSwitch port or ACTIVE graph.
+         */
+        internal fun inspectSql16CanonicalUnderWalIntentDevReadOnly(
+            storageRoot: Path,
+            selectedSql15: ActiveGenerationPointer,
+            stage16: StagedStorageGeneration,
+            operation: MaintenanceOperationId,
+            materialWriteGate: ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate,
+            ownerAdmission: () -> Boolean,
+        ): Household16KitchenBackupRows =
+            ar.com.faro.v5.maintenance.FileSql16WalIntentLedger.acquire(
+                storageRoot, materialWriteGate, ownerAdmission,
+            ).use { intent ->
+                check(intent.prepareIntent(operation, selectedSql15, stage16).status ==
+                    ar.com.faro.v5.maintenance.FileSql16WalIntentLedger.Status.INTENT_ONLY)
+                intent.observeCanonicalUnderIntent(operation, selectedSql15, stage16) { fence ->
+                    fence()
+                    val root = storageRoot.toRealPath()
+                    val canonical = FileStorageGenerationLayout(root)
+                        .requireStaged(stage16.descriptor.generationId)
+                    val directory = canonical.directory.toAbsolutePath().normalize()
+                    check(canonical == stage16 &&
+                        directory.parent == root.resolve("generations") &&
+                        directory.toRealPath() == directory &&
+                        ExistingGenerationFormatReader.requireAndRead(canonical) ==
+                            GenerationStoreFormat.WORKSPACE_V2) {
+                        "S0B1A requires the original J1 SQL16 canonical generation"
+                    }
+                    fence()
+                    requireStrictV2StoreSchemas(
+                        directory, activeGeneration = false, planningStage8 = true,
+                        financeStage9 = true, auxiliary4 = true, householdStage16 = true,
+                        commercialEvidence2StagedDev = true, walAwareCandidate16 = true,
+                    )
+                    fence()
+                    RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(
+                        directory.resolve(GenerationStoreFiles.REALITY),
+                    ) { fence() }.also { fence() }
+                }
+            }
+
+        /**
          * C4J2R: probe the SQL16 candidate before any switch while SQL15 stays
          * selected. This is NOT an SQL16 ACTIVE graph, admission port, or
          * recovery operation. One-shot WAL-aware checks under the root lease.
