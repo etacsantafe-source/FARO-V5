@@ -1,21 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2R_SQL16_WAL_AWARE_READINESS_DEV",
-  "reviewed_head": "9c00b82e3d20ad488bcd72da070f79518892accd",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S0A_SQL16_CANONICAL_RO_WAL_FIXTURE_DEV",
+  "reviewed_head": "b52febbddf4e7f8f1368a496b6f9261b7ef47b96",
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenRowsPort.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16WalReadinessTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2r-wal-readiness.yml"
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16CanonicalWalProbeTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0a-canonical-wal-probe.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
-          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
+          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
           "marker": "## B1"
         }
       ]
@@ -24,18 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
-          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
-          "marker": "## B2"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
-          "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
-          "marker": "## B2"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX2_POSIX_PERMISSIONS_TYPE_20261129.md",
-          "blob_sha": "c2250795599a108950a5ecda87451941cda3b664",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
+          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
           "marker": "## B2"
         }
       ]
@@ -44,18 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
-          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
-          "marker": "## B3"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
-          "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
-          "marker": "## B3"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX2_POSIX_PERMISSIONS_TYPE_20261129.md",
-          "blob_sha": "c2250795599a108950a5ecda87451941cda3b664",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
+          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
           "marker": "## B3"
         }
       ]
@@ -64,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
-          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
+          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
           "marker": "## B4"
         }
       ]
@@ -74,36 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
-          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
-          "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
-          "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
-          "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX2_POSIX_PERMISSIONS_TYPE_20261129.md",
-          "blob_sha": "c2250795599a108950a5ecda87451941cda3b664",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
+          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_PASS_WAL_READINESS_XML5_20261129.md",
-          "blob_sha": "a9f91af53a227023f0631c7dc8137997fb34a177",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46214298849,
-  "pre_audit_head": "9c00b82e3d20ad488bcd72da070f79518892accd",
+  "pre_audit_guard_run_id": 46265395640,
+  "pre_audit_head": "b52febbddf4e7f8f1368a496b6f9261b7ef47b96",
   "last_code_review": {
     "sha": "6ce4b8f2ef9a66535ae22f18e235808494ade38d",
     "result": "PASS",
@@ -118,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C4J2R B7 PASS scoped DEV WAL-aware private scratch candidate SQL16 readiness only; pointer remains SQL15, no cutover or ACTIVE admission.",
-  "next": "C4J2S independent B1-B5 for real preSwitch host admission, durable journaled switch/recovery/rollback. No inherited READY, no SQL16 ACTIVE.",
+  "why": "S0A test-only real canonical SQL16 WAL feasibility under isolated J1 fixture. No production code, ticket/journal change or pointer switch.",
+  "next": "Implement exact2 test and workflow, CI XML exact, B7 scoped; S0 durable admission and S1 switch still blocked.",
   "unit_scoped_restrictions": {
-    "mode": "SQL16_WAL_AWARE_CANDIDATE_READINESS_DEV_ONLY",
+    "mode": "SQL16_CANONICAL_WAL_FIXTURE_TEST_ONLY",
     "sql16_active": false,
     "pointer_switch": false,
     "cutover": false,
@@ -133,9 +92,5 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "Code 6ce4b8f2 B7 PASS 5/5 original XML; run 46259822160 SUCCESS, guard 46259821986 SUCCESS. Previous RED_FIXs resolved. READY consumed.",
-  "last_ci_run_id": 46259822160,
-  "last_ci_conclusion": "success_original_junit_xml5_of5",
-  "last_guard_run_id": 46259821986,
-  "current_code_sha": "2b4fef300e3d1c292d50316c9bfc2c6d5584cc57"
+  "reason": "S0A B1-B5 original document blob 63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22 guard 46265395640 SUCCESS. READY exact2 only, no S0 integration implementation."
 }
