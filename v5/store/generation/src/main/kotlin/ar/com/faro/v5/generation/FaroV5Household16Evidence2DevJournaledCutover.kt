@@ -1,0 +1,345 @@
+package ar.com.faro.v5.generation
+
+import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.maintenance.ActiveGenerationPointer
+import ar.com.faro.v5.maintenance.BootstrapJournalEntry
+import ar.com.faro.v5.maintenance.BootstrapPhase
+import ar.com.faro.v5.maintenance.BootstrapTransitionPolicy
+import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
+import ar.com.faro.v5.maintenance.FileBootstrapJournal
+import ar.com.faro.v5.maintenance.FileGenerationReplayFence
+import ar.com.faro.v5.maintenance.FileStorageGenerationLayout
+import ar.com.faro.v5.maintenance.MaintenanceOperationId
+import ar.com.faro.v5.maintenance.MaintenanceOperationKind
+import ar.com.faro.v5.maintenance.MaterialWriteGateQuiescence
+import ar.com.faro.v5.maintenance.StagedStorageGeneration
+import ar.com.faro.v5.maintenance.StorageGenerationId
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.nio.channels.FileChannel
+import java.nio.channels.FileLock
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardOpenOption.CREATE
+import java.nio.file.StandardOpenOption.READ
+import java.nio.file.StandardOpenOption.WRITE
+import java.security.MessageDigest
+
+/**
+ * C4J1: bounded DEV authority for a durable SQL16 ticket and journal VALIDATED only.
+ *
+ * No start, active-generation switch, rollback, SQL16 ACTIVE read host or Apply port exists.
+ * C4J2 needs an independent B1-B5/B6/B7 permit before any pointer mutation.
+ */
+internal class FaroV5Household16Evidence2DevJournaledCutover private constructor(
+    private val root: Path,
+    private val gate: SingleProcessMaterialWriteGate,
+    private val channel: FileChannel,
+    private val lease: FileLock,
+    private val closedDevHost: () -> Boolean,
+    private val planVerifier: PreparedPlanEnvelopeVerificationPort,
+    private val afterTicketPublished: () -> Unit,
+    private val afterJournalCreated: () -> Unit,
+) : AutoCloseable {
+    enum class Status { VALIDATED_ONLY, NO_TICKET, BLOCKED }
+    data class Outcome(val status: Status, val origin: ActiveGenerationPointer?)
+
+    private data class Ticket(
+        val operation: MaintenanceOperationId,
+        val origin: ActiveGenerationPointer,
+        val target: StorageGenerationId,
+        val source: StorageGenerationId,
+        val archiveHash: String,
+        val sourceHash: String,
+        val targetHash: String,
+        val priorTicketHash: String,
+        val priorOperation: MaintenanceOperationId,
+    ) {
+        init {
+            require(origin.generationId != target && source == origin.generationId)
+            require(listOf(archiveHash, sourceHash, targetHash, priorTicketHash).all {
+                it.matches(Regex("[0-9a-f]{64}"))
+            })
+        }
+    }
+
+    private val pointer = FileActiveGenerationPointer(root)
+    private val layout = FileStorageGenerationLayout(root)
+    private val journal = FileBootstrapJournal(root)
+    private val quiescence = MaterialWriteGateQuiescence(gate)
+    private val verifier = FaroV5Household16PreCutoverReadback(
+        root, quiescence, ::requireLive, planVerifier = planVerifier,
+    )
+
+    /**
+     * Accept only the same ORIGINAL authenticated V13 envelope pinned during
+     * C3B1 replay, a real SQL15 COMPLETED predecessor and SEALED SQL16 stage.
+     * A success means the journal is VALIDATED, never an ACTIVE SQL16 generation.
+     */
+    fun authorize(
+        operation: MaintenanceOperationId,
+        target: StagedStorageGeneration,
+        origin: ActiveGenerationPointer,
+        archive: ByteArray,
+        passphrase: CharArray,
+        confirmForeground: () -> Boolean,
+    ): Outcome = guarded {
+        check(confirmForeground() && pointer.read() == origin &&
+            layout.requireStaged(target.descriptor.generationId) == target)
+        val frozen = archive.copyOf()
+        try {
+            val expected = buildTicket(operation, target, origin, frozen, passphrase)
+            check(confirmForeground())
+            val existing = readTicket(root)
+            if (existing == null) {
+                check(journal.pending().isEmpty() && journal.read(operation) == null)
+                check(confirmForeground() && pointer.read() == origin)
+                publishTicket(root, expected)
+                afterTicketPublished()
+            } else {
+                check(existing == expected) { "SQL16 PREPARED ticket identity is immutable" }
+            }
+            check(readTicket(root) == expected && confirmForeground())
+            advanceValidated(expected, target, frozen, passphrase, confirmForeground)
+            check(pointer.read() == origin && confirmForeground())
+            Outcome(Status.VALIDATED_ONLY, origin)
+        } finally {
+            frozen.fill(0)
+        }
+    }
+
+    /** Reopen only an already VALIDATED same-operation ticket with unchanged inputs. */
+    fun inspectPrepared(
+        operation: MaintenanceOperationId,
+        target: StagedStorageGeneration,
+        origin: ActiveGenerationPointer,
+        archive: ByteArray,
+        passphrase: CharArray,
+    ): Outcome = guarded {
+        val ticket = readTicket(root) ?: return@guarded Outcome(Status.NO_TICKET, null)
+        check(ticket.operation == operation && ticket.origin == origin &&
+            ticket.target == target.descriptor.generationId)
+        val frozen = archive.copyOf()
+        try {
+            check(buildTicket(operation, target, origin, frozen, passphrase) == ticket)
+            requireBacking(ticket, target, frozen, passphrase)
+            val entry = checkNotNull(journal.read(operation))
+            check(entry.phase == BootstrapPhase.VALIDATED && !entry.materialWritesAccepted)
+            Outcome(Status.VALIDATED_ONLY, origin)
+        } finally {
+            frozen.fill(0)
+        }
+    }
+
+    private fun buildTicket(
+        operation: MaintenanceOperationId,
+        target: StagedStorageGeneration,
+        origin: ActiveGenerationPointer,
+        frozen: ByteArray,
+        passphrase: CharArray,
+    ): Ticket {
+        requireLive()
+        check(frozen.isNotEmpty() && pointer.read() == origin &&
+            target == layout.requireStaged(target.descriptor.generationId))
+        val predecessor = checkNotNull(
+            FaroV5Household15Evidence2DevJournaledCutover.attestCompletedPredecessorForSuccessor(
+                root, origin, operation,
+            ),
+        ) { "SQL16 requires the real SQL15 COMPLETED predecessor" }
+        val evidence = verifier.verifyOnly(operation, target, origin, frozen, passphrase)
+        check(evidence.sourceGenerationId == origin.generationId &&
+            evidence.stageGenerationId == target.descriptor.generationId &&
+            evidence.authenticatedArchiveSha256 == hash(frozen))
+        val sourceStage = layout.requireStaged(origin.generationId)
+        val sourceHash = FaroV5Household13Evidence2DevJournaledCutover.fingerprint(sourceStage, true)
+        val targetHash = FaroV5Household13Evidence2DevJournaledCutover.fingerprint(target, false)
+        check(pointer.read() == origin && predecessor.selected == origin)
+        return Ticket(operation, origin, target.descriptor.generationId, evidence.sourceGenerationId,
+            evidence.authenticatedArchiveSha256, sourceHash, targetHash,
+            predecessor.ticketSha256, predecessor.completedOperation)
+    }
+
+    private fun requireBacking(
+        ticket: Ticket,
+        target: StagedStorageGeneration,
+        frozen: ByteArray,
+        passphrase: CharArray,
+    ) {
+        requireLive()
+        check(pointer.read() == ticket.origin && target == layout.requireStaged(ticket.target) &&
+            ticket.source == ticket.origin.generationId &&
+            hash(frozen) == ticket.archiveHash && readTicket(root) == ticket)
+        check(journal.pending().all { it.operationId == ticket.operation })
+        check(!FileGenerationReplayFence(root).isInstalled(RESTORE, ticket.target)) {
+            "VALIDATED-only cannot attest a previously ACTIVE SQL16 target"
+        }
+        val original = checkNotNull(
+            FaroV5Household15Evidence2DevJournaledCutover.attestCompletedPredecessorForSuccessor(
+                root, ticket.origin, ticket.operation,
+            ),
+        )
+        check(original.ticketSha256 == ticket.priorTicketHash &&
+            original.completedOperation == ticket.priorOperation)
+        val entry = journal.read(ticket.operation)
+        if (entry != null) {
+            check(entry.kind == RESTORE && entry.previousGenerationId == ticket.source &&
+                entry.targetGenerationId == ticket.target && !entry.materialWritesAccepted &&
+                entry.phase in setOf(
+                    BootstrapPhase.PREPARING, BootstrapPhase.STAGED, BootstrapPhase.VALIDATED,
+                ))
+        }
+        val evidence = verifier.verifyOnly(ticket.operation, target, ticket.origin, frozen, passphrase)
+        check(evidence.authenticatedArchiveSha256 == ticket.archiveHash)
+        check(FaroV5Household13Evidence2DevJournaledCutover.fingerprint(
+            layout.requireStaged(ticket.source), true,
+        ) == ticket.sourceHash)
+        check(FaroV5Household13Evidence2DevJournaledCutover.fingerprint(target, false) == ticket.targetHash)
+        check(pointer.read() == ticket.origin && journal.read(ticket.operation) == entry &&
+            readTicket(root) == ticket)
+        requireLive()
+    }
+
+    private fun advanceValidated(
+        ticket: Ticket,
+        target: StagedStorageGeneration,
+        archive: ByteArray,
+        passphrase: CharArray,
+        foreground: () -> Boolean,
+    ) {
+        requireBacking(ticket, target, archive, passphrase)
+        var current = journal.read(ticket.operation)
+        if (current == null) {
+            check(foreground() && journal.pending().isEmpty())
+            current = BootstrapJournalEntry(
+                ticket.operation, RESTORE, ticket.origin.generationId, ticket.target,
+                BootstrapPhase.PREPARING,
+            )
+            journal.create(current)
+            afterJournalCreated()
+        }
+        for ((from, to) in listOf(
+            BootstrapPhase.PREPARING to BootstrapPhase.STAGED,
+            BootstrapPhase.STAGED to BootstrapPhase.VALIDATED,
+        )) {
+            if (current.phase == from) {
+                check(foreground())
+                requireBacking(ticket, target, archive, passphrase)
+                val updated = BootstrapTransitionPolicy.transition(current, to)
+                check(journal.compareAndSet(current, updated))
+                current = updated
+            }
+        }
+        check(current.phase == BootstrapPhase.VALIDATED && !current.materialWritesAccepted)
+        requireBacking(ticket, target, archive, passphrase)
+    }
+
+    private fun guarded(block: () -> Outcome): Outcome = try {
+        gate.withQuiescedMaterialWrites {
+            requireLive()
+            block()
+        }
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+        Outcome(Status.BLOCKED, null)
+    } catch (_: Exception) {
+        Outcome(Status.BLOCKED, null)
+    }
+
+    private fun requireLive() = check(
+        channel.isOpen && lease.isValid && closedDevHost(),
+    ) { "C4J1 requires the one exclusive closed DEV host" }
+
+    override fun close() = gate.withQuiescedMaterialWrites { channel.close() }
+
+    companion object {
+        private val RESTORE = MaintenanceOperationKind.RESTORE
+        private const val VERSION = "FARO_SQL16_EVIDENCE2_PREPARED_V1"
+        private fun ticketPath(root: Path) = root.resolve("bootstrap/sql16-evidence2-cutover.ticket")
+
+        fun acquire(
+            storageRoot: Path,
+            gate: SingleProcessMaterialWriteGate,
+            closedDevHost: () -> Boolean,
+            planVerifier: PreparedPlanEnvelopeVerificationPort,
+            afterTicketPublished: () -> Unit = {},
+            afterJournalCreated: () -> Unit = {},
+        ): FaroV5Household16Evidence2DevJournaledCutover {
+            check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) && closedDevHost())
+            val root = storageRoot.toRealPath()
+            val lockPath = root.resolve("finance9-dev-root.lock")
+            val channel = FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS)
+            try {
+                check(singleLink(lockPath))
+                val lease = checkNotNull(channel.tryLock())
+                return FaroV5Household16Evidence2DevJournaledCutover(
+                    root, gate, channel, lease, closedDevHost,
+                    planVerifier, afterTicketPublished, afterJournalCreated,
+                )
+            } catch (failure: Throwable) {
+                channel.close()
+                throw failure
+            }
+        }
+
+        private fun singleLink(path: Path): Boolean =
+            Files.isRegularFile(path, NOFOLLOW_LINKS) &&
+                (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L
+
+        private fun publishTicket(root: Path, ticket: Ticket) {
+            val file = ticketPath(root)
+            check(file.parent.toRealPath() == file.parent && Files.notExists(file, NOFOLLOW_LINKS))
+            val out = ByteArrayOutputStream()
+            DataOutputStream(out).use { data ->
+                data.writeUTF(VERSION)
+                data.writeUTF(ticket.operation.value)
+                data.writeLong(ticket.origin.sequence)
+                data.writeUTF(ticket.origin.generationId.value)
+                data.writeUTF(ticket.target.value)
+                data.writeUTF(ticket.source.value)
+                data.writeUTF(ticket.archiveHash)
+                data.writeUTF(ticket.sourceHash)
+                data.writeUTF(ticket.targetHash)
+                data.writeUTF(ticket.priorTicketHash)
+                data.writeUTF(ticket.priorOperation.value)
+            }
+            val payload = out.toByteArray()
+            val tmp = Files.createTempFile(file.parent, ".sql16-ticket-", ".tmp")
+            try {
+                Files.write(tmp, payload + sha(payload), WRITE, NOFOLLOW_LINKS)
+                FileChannel.open(tmp, WRITE, NOFOLLOW_LINKS).use { it.force(true) }
+                Files.move(tmp, file, ATOMIC_MOVE)
+                FileChannel.open(file.parent, READ, NOFOLLOW_LINKS).use { it.force(true) }
+                check(readTicket(root) == ticket)
+            } finally {
+                Files.deleteIfExists(tmp)
+            }
+        }
+
+        private fun readTicket(root: Path): Ticket? {
+            val file = ticketPath(root)
+            if (Files.notExists(file, NOFOLLOW_LINKS)) return null
+            check(singleLink(file) && file.parent.toRealPath() == file.parent)
+            val bytes = Files.newInputStream(file, NOFOLLOW_LINKS).use { it.readNBytes(4097) }
+            check(bytes.size in 65..4096)
+            val payload = bytes.copyOfRange(0, bytes.size - 32)
+            check(MessageDigest.isEqual(sha(payload), bytes.copyOfRange(payload.size, bytes.size)))
+            return DataInputStream(ByteArrayInputStream(payload)).use { input ->
+                check(input.readUTF() == VERSION)
+                val op = MaintenanceOperationId(input.readUTF())
+                val origin = ActiveGenerationPointer(input.readLong(), StorageGenerationId(input.readUTF()))
+                Ticket(op, origin, StorageGenerationId(input.readUTF()), StorageGenerationId(input.readUTF()),
+                    input.readUTF(), input.readUTF(), input.readUTF(), input.readUTF(),
+                    MaintenanceOperationId(input.readUTF())).also { check(input.available() == 0) }
+            }
+        }
+
+        private fun sha(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
+        private fun hash(bytes: ByteArray): String =
+            sha(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+}
