@@ -1,20 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J1_SQL16_TICKET_VALIDATED_ONLY_DEV",
-  "reviewed_head": "3a1da98065c9e9a2b3d604523c3777eb8464aa0f",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2R_SQL16_WAL_AWARE_READINESS_DEV",
+  "reviewed_head": "9c00b82e3d20ad488bcd72da070f79518892accd",
   "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16TicketJournalPrepareTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j1-sql16-ticket-validated.yml"
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenRowsPort.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16WalReadinessTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2r-wal-readiness.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_REVALIDATED_SQL16_TICKET_JOURNAL_B1_B5_20261128.md",
-          "blob_sha": "18f6326152c3f5244055676c5af4bc97278cd3ec",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
+          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
           "marker": "## B1"
         }
       ]
@@ -23,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_REVALIDATED_SQL16_TICKET_JOURNAL_B1_B5_20261128.md",
-          "blob_sha": "18f6326152c3f5244055676c5af4bc97278cd3ec",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
+          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
           "marker": "## B2"
         }
       ]
@@ -33,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_REVALIDATED_SQL16_TICKET_JOURNAL_B1_B5_20261128.md",
-          "blob_sha": "18f6326152c3f5244055676c5af4bc97278cd3ec",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
+          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
           "marker": "## B3"
         }
       ]
@@ -43,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_REVALIDATED_SQL16_TICKET_JOURNAL_B1_B5_20261128.md",
-          "blob_sha": "18f6326152c3f5244055676c5af4bc97278cd3ec",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
+          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
           "marker": "## B4"
         }
       ]
@@ -53,26 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_REVALIDATED_SQL16_TICKET_JOURNAL_B1_B5_20261128.md",
-          "blob_sha": "18f6326152c3f5244055676c5af4bc97278cd3ec",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
+          "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_B7_PASS_XML8_SQL16_VALIDATED_20261128.md",
-          "blob_sha": "b4ddfe3fe25f46247a357f55f29764555101c52e",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46212805593,
-  "pre_audit_head": "3a1da98065c9e9a2b3d604523c3777eb8464aa0f",
+  "pre_audit_guard_run_id": 46214298849,
+  "pre_audit_head": "9c00b82e3d20ad488bcd72da070f79518892accd",
   "last_code_review": {
     "sha": "2b4fef300e3d1c292d50316c9bfc2c6d5584cc57",
     "result": "PASS",
@@ -87,21 +79,24 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C4J1 SQL16 STAGED authenticated original V13 ticket journal VALIDATED only; no ACTIVE switch/recovery/Apply",
-  "next": "C4J2 independent B1-B5 active SQL16 read-only preSwitch host and journaled cutover/recovery; no READY or ACTIVE until new guard. V2/pagos/stock real OFF.",
+  "why": "Only C4J2R SQL16 WAL-aware read-only candidate readiness under selected SQL15, no switch; grounded C4J1 B7 XML8",
+  "next": "Only exact4 B6 C4J2R, preflight and directed JVM original XML, then B7 independent; C4J2S needs new B1-B5/permit; no SQL16 ACTIVE or cutover.",
   "unit_scoped_restrictions": {
-    "sql16_ticket_journal_prepared_only": true,
+    "mode": "SQL16_WAL_AWARE_CANDIDATE_READINESS_DEV_ONLY",
     "sql16_active": false,
+    "pointer_switch": false,
     "cutover": false,
+    "rollback": false,
+    "sql16_write": false,
     "stock_real": false,
     "payments": false,
     "productive_v2": false,
     "auto_night": false,
     "g15": false
   },
-  "reason": "C4J1 B7 PASS original XML8, ticket/journal SQL16 VALIDATED only; permission consumed. ACTIVE/cutover not authorized.",
+  "reason": "C4J1 B7 PASS XML8 code 2b4fef30; C4J2R B1-B5 doc 9a78d781d1b4148fccd3a5c3a3e33d832722ff89 guard 46214298849 SUCCESS, READY only exact4.",
   "last_ci_run_id": 46213754188,
   "last_ci_conclusion": "success",
-  "last_guard_run_id": 46213754329,
+  "last_guard_run_id": 46214298849,
   "current_code_sha": "2b4fef300e3d1c292d50316c9bfc2c6d5584cc57"
 }
