@@ -138,6 +138,10 @@ object RealityHousehold16KitchenRowsPort {
         return Household11ReceiptRowsSql.checkFile(file)
     }
 
+    /** SQL16 ACTIVE-compatible DEV reader; caller owns the SQLite transaction and lease. */
+    internal fun captureConnectionForActiveReadOnly(db: SQLiteConnection): Household16KitchenBackupRows =
+        capture(db)
+
     private fun capture(db: SQLiteConnection): Household16KitchenBackupRows {
         RealityHousehold16KitchenSchema.requireDefinitions(db)
         db.prepare("PRAGMA foreign_key_check").use { check(!it.step()) { "SQL16 Kitchen foreign-key failure" } }

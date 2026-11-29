@@ -1460,6 +1460,71 @@ class FaroV5GenerationStoreGraph private constructor(
                 }
             }
 
+        /** S0B1C1: one-lease SQL16 ACTIVE-compatible WAL reader verification, DEV-only. */
+        internal enum class Sql16ActiveCompatibleReadStatus {
+            ACTIVE_COMPATIBLE_READ_DRY_RUN_DEV_ONLY,
+        }
+
+        internal fun inspectSql16ActiveCompatibleReaderDryRunDevOnly(
+            storageRoot: Path,
+            selectedSql15: ActiveGenerationPointer,
+            stage16: StagedStorageGeneration,
+            operation: MaintenanceOperationId,
+            materialWriteGate: ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate,
+            ownerAdmission: () -> Boolean,
+            beforeActiveRead: () -> Unit = {},
+            afterActiveRead: () -> Unit = {},
+        ): Sql16ActiveCompatibleReadStatus =
+            ar.com.faro.v5.maintenance.FileSql16WalIntentLedger.acquire(
+                storageRoot, materialWriteGate, ownerAdmission,
+            ).use { ledger ->
+                ledger.observeCanonicalUnderIntent(operation, selectedSql15, stage16) { fence ->
+                    val root = storageRoot.toRealPath()
+                    fence()
+                    check(FileSql16WalPhysicalVerificationReceiptDev.inspectOnly(
+                        root, operation, selectedSql15, stage16, fence,
+                    ) == FileSql16WalPhysicalVerificationReceiptDev.Status.PHYSICAL_VERIFIED_DEV_ONLY) {
+                        "SQL16 ACTIVE-compatible dry-run requires original durable receipt"
+                    }
+                    // Reopen all five ORIGINAL canonical SQLite databases without
+                    // immutable=1; keep SQL15 as the unchanged selected pointer.
+                    val canonicalRows = captureCanonicalSql16OriginalUnderIntentOnly(
+                        storageRoot, stage16, fence,
+                    )
+                    beforeActiveRead()
+                    fence()
+                    val canonical = FileStorageGenerationLayout(root)
+                        .requireStaged(stage16.descriptor.generationId)
+                    check(canonical == stage16 && canonical.directory.toRealPath() ==
+                        stage16.directory.toAbsolutePath().normalize()) {
+                        "SQL16 ACTIVE-compatible dry-run path changed"
+                    }
+                    val leased: () -> Boolean = {
+                        runCatching { fence() }.isSuccess
+                    }
+                    val activeRead = RealityStore(
+                        canonical.directory.resolve(GenerationStoreFiles.REALITY).toString(),
+                        planningStage8 = true,
+                        materialWriteGate = materialWriteGate,
+                        householdActive16DevReadOnly = leased,
+                    ).use { reality ->
+                        reality.snapshotActiveHousehold16KitchenForTrustedHost()
+                    }
+                    check(activeRead == canonicalRows) {
+                        "SQL16 ACTIVE-compatible snapshot differs from original physical Kitchen rows"
+                    }
+                    afterActiveRead()
+                    fence()
+                    check(FileSql16WalPhysicalVerificationReceiptDev.inspectOnly(
+                        root, operation, selectedSql15, stage16, fence,
+                    ) == FileSql16WalPhysicalVerificationReceiptDev.Status.PHYSICAL_VERIFIED_DEV_ONLY) {
+                        "SQL16 ACTIVE-compatible dry-run lost its original receipt"
+                    }
+                    fence()
+                    Sql16ActiveCompatibleReadStatus.ACTIVE_COMPATIBLE_READ_DRY_RUN_DEV_ONLY
+                }
+            }
+
         /**
          * C4J2R: probe the SQL16 candidate before any switch while SQL15 stays
          * selected. This is NOT an SQL16 ACTIVE graph, admission port, or

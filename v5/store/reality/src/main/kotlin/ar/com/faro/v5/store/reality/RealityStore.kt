@@ -144,6 +144,8 @@ class RealityStore(
     private val householdStage15ReadOnly: Boolean = false,
     /** Exact SQL16 STAGED read-only profile. Never an ACTIVE or Apply admission. */
     private val householdStage16ReadOnly: Boolean = false,
+    /** SQL16 WAL-aware DEV host read: no immutable URI, no stock writer or Apply grant. */
+    private val householdActive16DevReadOnly: (() -> Boolean)? = null,
     /** Separate WAL-aware one-shot SQL15 DEV host read. Never supplies Apply. */
     private val householdActive15DevReadOnly: (() -> Boolean)? = null,
     private val householdActive14DevReadOnly: (() -> Boolean)? = null,
@@ -189,6 +191,18 @@ class RealityStore(
             !householdStockReservation15WritableDev && !householdStockConsumptionWritableDev &&
             !householdStockConsumptionUndoWritableDev
         )) { "Reality16 STAGED semantic snapshot requires sealed read-only admission" }
+        check(householdActive16DevReadOnly == null || (
+            planningStage8 && !financeStage9 && !financeActive9 && materialWriteGate != null &&
+            !householdStage16ReadOnly && !householdStage15ReadOnly &&
+            !householdStage14ReadOnly && !householdStage13ReadOnly &&
+            !householdStage12ReadOnly && !householdStage10ReadOnly &&
+            householdActive15DevReadOnly == null && householdActive14DevReadOnly == null &&
+            householdActive13DevReadOnly == null && householdActive12DevReadOnly == null &&
+            householdActive10Dev == null && !householdNeedsWritableDev &&
+            !household12WritableDev && !householdStockCompensationWritableDev &&
+            !householdStockReservationWritableDev && !householdStockReservation15WritableDev &&
+            !householdStockConsumptionWritableDev && !householdStockConsumptionUndoWritableDev
+        )) { "SQL16 ACTIVE-compatible DEV reader requires exclusive READ_ONLY profile" }
         check(householdActive15DevReadOnly == null || (
             planningStage8 && !financeStage9 && !financeActive9 && materialWriteGate != null &&
                 !householdStage15ReadOnly && !householdStage14ReadOnly &&
@@ -266,6 +280,13 @@ class RealityStore(
                 file.toUri().toString() + "?mode=ro&immutable=1",
                 SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
             )
+        } else if (householdActive16DevReadOnly != null) {
+            checkNotNull(materialWriteGate).withMaterialWrite {
+                check(householdActive16DevReadOnly.invoke()) {
+                    "SQL16 ACTIVE-compatible DEV reader lost its owner or lease"
+                }
+                openHouseholdActiveRead(Path.of(fileName))
+            }
         } else if (householdActive15DevReadOnly != null) {
             checkNotNull(materialWriteGate).withMaterialWrite {
                 check(householdActive15DevReadOnly.invoke()) { "SQL15 ACTIVE DEV selection changed" }
@@ -812,7 +833,8 @@ class RealityStore(
             withMaterialAdmission {
                 synchronized(lock) {
                     if (householdStage10ReadOnly || householdStage12ReadOnly || householdStage13ReadOnly || householdStage14ReadOnly ||
-                        householdStage15ReadOnly || householdStage16ReadOnly || householdActive15DevReadOnly != null ||
+                        householdStage15ReadOnly || householdStage16ReadOnly ||
+                        householdActive16DevReadOnly != null || householdActive15DevReadOnly != null ||
                         householdActive14DevReadOnly != null ||
                         (householdActive13DevReadOnly != null && !householdStockCompensationWritableDev) ||
                         (householdActive12DevReadOnly != null && !household12WritableDev) ||
@@ -822,6 +844,16 @@ class RealityStore(
                         configure(fileName)
                     }
                     when {
+                        householdActive16DevReadOnly != null -> {
+                            check(householdActive16DevReadOnly.invoke())
+                            connection.execSQL("PRAGMA query_only = ON")
+                            RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection)
+                            RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(connection)
+                            validateExistingFinanceLayout(16)
+                            check(householdActive16DevReadOnly.invoke()) {
+                                "SQL16 ACTIVE-compatible DEV reader owner changed during construction"
+                            }
+                        }
                         householdActive15DevReadOnly != null -> {
                             check(householdActive15DevReadOnly.invoke())
                             RealityHousehold15ConsumptionRowsPort.captureConnection(connection)
@@ -1103,6 +1135,29 @@ class RealityStore(
             }
         }
     }
+
+    /**
+     * One-shot SQL16 WAL-aware DEV-only Kitchen snapshot on the SAME read-only
+     * connection, under an external full-pointer/lease fence. This function
+     * does not certify selected ACTIVE16 or expose any mutation capability.
+     */
+    fun snapshotActiveHousehold16KitchenForTrustedHost(): Household16KitchenBackupRows =
+        withMaterialAdmission { synchronized(lock) {
+            checkOpen()
+            val fence = checkNotNull(householdActive16DevReadOnly) {
+                "SQL16 ACTIVE-compatible reader profile not admitted"
+            }
+            check(fence()) { "SQL16 ACTIVE-compatible reader owner revoked" }
+            connection.execSQL("BEGIN DEFERRED TRANSACTION")
+            try {
+                val snapshot = RealityHousehold16KitchenRowsPort
+                    .captureConnectionForActiveReadOnly(connection)
+                check(fence()) { "SQL16 ACTIVE-compatible reader lost its full-pointer lease" }
+                snapshot
+            } finally {
+                connection.execSQL("ROLLBACK TRANSACTION")
+            }
+        } }
 
     /** One-shot SQL15 ACTIVE snapshot; read alone never grants Apply. */
     fun snapshotActiveHousehold15RowsForTrustedHost(): RealityHousehold15ConsumptionRows =
@@ -2729,7 +2784,8 @@ class RealityStore(
                 ((householdStage13ReadOnly || householdActive13DevReadOnly != null) && readSchemaVersion() == 13) ||
                 ((householdStage14ReadOnly || householdActive14DevReadOnly != null) && readSchemaVersion() == 14) ||
                 ((householdStage15ReadOnly || householdActive15DevReadOnly != null) && readSchemaVersion() == 15) ||
-                (householdStage16ReadOnly && readSchemaVersion() == 16)
+                ((householdStage16ReadOnly || householdActive16DevReadOnly != null) &&
+                    readSchemaVersion() == 16)
         )
 
     private fun createPlanningStage8Tables() {
