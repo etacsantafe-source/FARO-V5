@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV",
   "reviewed_head": "c62920086cb357b70c40a185a162b3f7fafe9211",
   "paths": [
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_B7_PASS_BORROWED_ROOT_PRE_XML26_20261129.md",
+          "blob_sha": "6690136a6fc77001a08c979e9d92bfc1f3b65065",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46321055669,
   "pre_audit_head": "1bca03f89e60847c9095da916a39589aca3382b7",
   "last_code_review": {
-    "sha": "c62920086cb357b70c40a185a162b3f7fafe9211",
-    "result": "RED_FIX",
+    "sha": "8085ff15e17d8e84a454393b17e791ef19bce502",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_B7_RED_FIX2_WAL_SEALED_BOUNDARY_20261129.md",
-        "blob_sha": "801c4edaa654648c5408234662b3ec4012a01a94",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_B7_PASS_BORROWED_ROOT_PRE_XML26_20261129.md",
+        "blob_sha": "6690136a6fc77001a08c979e9d92bfc1f3b65065",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "RED_FIX2 WAL-aware PRE witness: sealed pre-cutover validator incompatible with physical WAL sidecars; 22/26 original XML 4 expected positive BLOCKED.",
-  "next": "B6 RED_FIX2 exact2 after doc guard success; 14 new + 12 C1 original XML, guard and B7. S0B1C2C POST separate.",
+  "why": "S0B1C2B borrowed PRE_ROOT witness scoped DEV B7 PASS original XML 26/26. READY consumed; S0B1C2C POST distinct NO READY.",
+  "next": "S0B1C2C fresh B1-B5 POST_POINTER runtime SQL16 full pointer witness, separate permission. NO inherited READY; S0B1C2 global NO GO.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_BORROWED_PRE_POINTER_WITNESS_DEV_ONLY",
     "sql16_active": false,
@@ -93,5 +102,9 @@
     "g15": false,
     "pre_switch_admission": false
   },
-  "reason": "B7 RED_FIX2 exact code SHA c6292008, guard marker fixed after run46322750279 failure, original XML artifact15334995456; scoped repair exact2."
+  "reason": "CI46323053187 SUCCESS original XML 14+12, artifact15335002242; guard code46323053165 SUCCESS; B7 doc proof exact SHA, no SQL16 ACTIVE.",
+  "current_code_sha": "8085ff15e17d8e84a454393b17e791ef19bce502",
+  "last_ci_run_id": 46323053187,
+  "last_ci_conclusion": "success_original_junit_xml26_of26",
+  "last_guard_run_id": 46323053165
 }
