@@ -27,6 +27,11 @@
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
           "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
           "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
+          "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
+          "marker": "## B2"
         }
       ]
     },
@@ -36,6 +41,11 @@
         {
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
           "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
+          "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
+          "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
           "marker": "## B3"
         }
       ]
@@ -57,30 +67,44 @@
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_WAL_ACTIVE_READINESS_B1_B5_20261128.md",
           "blob_sha": "9a78d781d1b4148fccd3a5c3a3e33d832722ff89",
           "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
+          "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
+          "marker": "## B5"
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_CI_4_OF_5_PASS_REDFIX_REQUIRED",
+    "B7": {
+      "status": "RED_FIX",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
+          "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46214298849,
   "pre_audit_head": "9c00b82e3d20ad488bcd72da070f79518892accd",
   "last_code_review": {
-    "sha": "2b4fef300e3d1c292d50316c9bfc2c6d5584cc57",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J1_SQL16_TICKET_VALIDATED_ONLY_DEV",
+    "sha": "1cc0791680972da0521c4384f4229c6d24894876",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3A1C4J2R_SQL16_WAL_AWARE_READINESS_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_B7_PASS_XML8_SQL16_VALIDATED_20261128.md",
-        "blob_sha": "b4ddfe3fe25f46247a357f55f29764555101c52e",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
+        "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Only C4J2R SQL16 WAL-aware read-only candidate readiness under selected SQL15, no switch; grounded C4J1 B7 XML8",
-  "next": "Only exact4 B6 C4J2R, preflight and directed JVM original XML, then B7 independent; C4J2S needs new B1-B5/permit; no SQL16 ACTIVE or cutover.",
+  "why": "RED_FIX1: WAL-aware SQLite must not create source-stage sidecars; probe private bounded scratch snapshot under same root lease only, no SQL16 ACTIVE/cutover.",
+  "next": "After doc guard, correct Graph+workflow only under current READY and exact preflight, rerun JVM exact5 original XML, then B7. C4J2S separately.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_WAL_AWARE_CANDIDATE_READINESS_DEV_ONLY",
     "sql16_active": false,
@@ -94,9 +118,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "C4J1 B7 PASS XML8 code 2b4fef30; C4J2R B1-B5 doc 9a78d781d1b4148fccd3a5c3a3e33d832722ff89 guard 46214298849 SUCCESS, READY only exact4.",
-  "last_ci_run_id": 46213754188,
-  "last_ci_conclusion": "success",
-  "last_guard_run_id": 46214298849,
+  "reason": "C4J2R B6 exact4 code 1cc07916 guard 46258811682 SUCCESS, CI 46258811666 failure 4/5 only source sidecars; RED_FIX1 documentary delta approved scope Graph+workflow unchanged original test.",
+  "last_ci_run_id": 46258811666,
+  "last_ci_conclusion": "failure_4_of_5_sidecars",
+  "last_guard_run_id": 46258811682,
   "current_code_sha": "2b4fef300e3d1c292d50316c9bfc2c6d5584cc57"
 }
