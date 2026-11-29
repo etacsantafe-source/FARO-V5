@@ -46,7 +46,7 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
     private val afterTicketPublished: () -> Unit,
     private val afterJournalCreated: () -> Unit,
 ) : AutoCloseable {
-    enum class Status { VALIDATED_ONLY, NO_TICKET, BLOCKED }
+    enum class Status { VALIDATED_ONLY, POST_OBSERVED_DEV_ONLY, NO_TICKET, BLOCKED }
     data class Outcome(val status: Status, val origin: ActiveGenerationPointer?)
 
     private data class Ticket(
@@ -218,6 +218,95 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
             check(confirmForeground() && pointer.read() == origin &&
                 journal.read(operation) == pending)
             Outcome(Status.VALIDATED_ONLY, origin)
+        } finally {
+            frozen.fill(0)
+        }
+    }
+
+    /**
+     * S0B1C2C: observe a *different*, POST_POINTER SQL16 runtime witness.
+     * The real C4J1 root FileLock and material gate remain owned here.
+     * No switch/rollback, journal transition, token, write, or Apply capability.
+     * Pointer CAS exists only in this unit's isolated JVM test fixture.
+     */
+    fun inspectBorrowedRootPostPointerDevOnly(
+        operation: MaintenanceOperationId,
+        target: StagedStorageGeneration,
+        origin: ActiveGenerationPointer,
+        archive: ByteArray,
+        passphrase: CharArray,
+        confirmForeground: () -> Boolean,
+        beforeActiveRead: () -> Unit = {},
+        afterActiveRead: () -> Unit = {},
+    ): Outcome = guarded {
+        val frozen = archive.copyOf()
+        try {
+            requireLive()
+            check(confirmForeground())
+            val ticket = checkNotNull(readTicket(root)) {
+                "S0B1C2C POST requires original C4J1 ticket"
+            }
+            check(ticket.operation == operation && ticket.origin == origin &&
+                ticket.source == origin.generationId &&
+                ticket.target == target.descriptor.generationId &&
+                hash(frozen) == ticket.archiveHash &&
+                target == layout.requireStaged(target.descriptor.generationId)) {
+                "S0B1C2C POST ticket, archive or stage mismatch"
+            }
+            val source = when (
+                val opened = AuthenticatedHousehold13RestoreArchive.openV13Projection(
+                    frozen, passphrase,
+                )
+            ) {
+                is FiveStoreAuthenticatedPayload.Opened -> opened.payload.second
+                is FiveStoreAuthenticatedPayload.Rejected ->
+                    error("S0B1C2C POST requires original authenticated V13")
+            }
+            check(source.matchesSource(origin)) {
+                "S0B1C2C POST authenticated source does not match SQL15 origin"
+            }
+            val selected = checkNotNull(pointer.read())
+            val pending = checkNotNull(journal.read(operation))
+            check(Sql16PreSwitchPhasePolicyDev.classify(
+                pending, operation, origin, target.descriptor.generationId,
+                selected, FileGenerationReplayFence(root).isInstalled(
+                    RESTORE, target.descriptor.generationId,
+                ),
+            ) == Sql16PreSwitchPhasePolicyDev.Decision
+                .POST_POINTER_RUNTIME_WITNESS_REQUIRED) {
+                "S0B1C2C POST requires exact operation, phase and SQL16 full pointer"
+            }
+            check(journal.pending().all { it.operationId == operation })
+            val fence: () -> Unit = {
+                requireLive()
+                check(confirmForeground() && pointer.read() == selected &&
+                    journal.read(operation) == pending &&
+                    readTicket(root) == ticket &&
+                    target == layout.requireStaged(target.descriptor.generationId) &&
+                    journal.pending().all { it.operationId == operation } &&
+                    Sql16PreSwitchPhasePolicyDev.classify(
+                        journal.read(operation), operation, origin,
+                        target.descriptor.generationId, pointer.read(),
+                        FileGenerationReplayFence(root).isInstalled(
+                            RESTORE, target.descriptor.generationId,
+                        ),
+                    ) == Sql16PreSwitchPhasePolicyDev.Decision
+                        .POST_POINTER_RUNTIME_WITNESS_REQUIRED) {
+                    "S0B1C2C POST lost lease, foreground, journal or full pointer"
+                }
+            }
+            fence()
+            check(FaroV5GenerationStoreGraph
+                .inspectSql16ActiveCompatibleReaderPostPointerBorrowedDevOnly(
+                    root, origin, target, operation, gate, fence,
+                    beforeActiveRead, afterActiveRead,
+                ) == FaroV5GenerationStoreGraph.Companion
+                    .Sql16ActiveCompatibleReadStatus
+                    .ACTIVE_COMPATIBLE_READ_DRY_RUN_DEV_ONLY)
+            fence()
+            // Do not publish a persistent POST receipt: this is one
+            // bounded observation, not GenerationPreSwitchAdmissionPort.
+            Outcome(Status.POST_OBSERVED_DEV_ONLY, origin)
         } finally {
             frozen.fill(0)
         }

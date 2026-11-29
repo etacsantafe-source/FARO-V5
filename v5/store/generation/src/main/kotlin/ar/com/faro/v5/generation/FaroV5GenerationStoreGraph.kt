@@ -1511,6 +1511,26 @@ class FaroV5GenerationStoreGraph private constructor(
                 beforeActiveRead, afterActiveRead,
             )
 
+        /**
+         * S0B1C2C: the only caller is the C4J1 POST method, which owns
+         * the original root lease and supplies a fresh phase/full-pointer
+         * fence. This internal helper never switches or opens a writer.
+         */
+        internal fun inspectSql16ActiveCompatibleReaderPostPointerBorrowedDevOnly(
+            storageRoot: Path,
+            selectedSql15: ActiveGenerationPointer,
+            stage16: StagedStorageGeneration,
+            operation: MaintenanceOperationId,
+            materialWriteGate: ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate,
+            postFence: () -> Unit,
+            beforeActiveRead: () -> Unit = {},
+            afterActiveRead: () -> Unit = {},
+        ): Sql16ActiveCompatibleReadStatus =
+            inspectSql16ActiveCompatibleReaderWithFenceDevOnly(
+                storageRoot, selectedSql15, stage16, operation, materialWriteGate,
+                postFence, beforeActiveRead, afterActiveRead,
+            )
+
         /** Shared exact C1 physical/ACTIVE-compatible read; only the fence differs. */
         private fun inspectSql16ActiveCompatibleReaderWithFenceDevOnly(
             storageRoot: Path,
