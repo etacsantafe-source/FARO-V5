@@ -69,7 +69,7 @@ jobs:
           base=Path('v5/store/generation/build/test-results/test')
           for name,count in (
               ('FaroV5Household16SealedFiveStoreReadbackTest',4),
-              ('FaroV5Household15V12StagedReplayTest',15),
+              ('FaroV5Household15V12StagedReplayTest',19),
           ):
               matches=list(base.glob(f'TEST-*{name}.xml'))
               assert len(matches)==1, (name,matches)
