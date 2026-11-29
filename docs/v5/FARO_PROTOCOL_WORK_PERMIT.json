@@ -67,13 +67,13 @@
   "pre_audit_guard_run_id": 46202587502,
   "pre_audit_head": "8658a7792177902ae6a86e2aec5a326d024af0e2",
   "last_code_review": {
-    "sha": "58c0b54273b65a04ec3bb858c6f1fc6f9f819a25",
+    "sha": "fd3b451d15d5c3936768e478a391d9fdcba9ab60",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_B7_RED_FIX_COMPILER_20261128.md",
-        "blob_sha": "7811bb8892f893c76dd657055434bf9bda81235c",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_B7_RED_FIX_XML_COUNT_20261128.md",
+        "blob_sha": "9c77ae5c6770890f3a3007ad07bf698a20171bfc",
         "marker": "## B7"
       }
     ]
@@ -81,7 +81,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "SQL16 STAGED immutable five-store sealed readback only; C3A B7 PASS reused; no V13 replay/cutover/Apply",
-  "next": "A3A1C3B0 RED_FIX code on Graph/Replay/workflow, CI and B7; no A3A1C3B1 yet.",
+  "next": "A3A1C3B0 RED_FIX2 only workflow expected 15→19; rerun exact SHA CI and final B7.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_SEALED_FIVE_STORE_READBACK_ONLY",
     "cutover": false,
@@ -91,9 +91,9 @@
     "auto_night": false,
     "productive_v2": false
   },
-  "reason": "B7 RED_FIX for SQL16 requireExclusiveStage missing compiler callbacks. Same-unit READY exact5 retained; no tests executed.",
-  "last_ci_run_id": 46203520780,
-  "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46203521448,
-  "current_code_sha": "58c0b54273b65a04ec3bb858c6f1fc6f9f819a25"
+  "reason": "B7 RED_FIX2: JUnit XML verifier expected15 but source suite 19 PASS; adjust workflow count only, same-unit READY exact5.",
+  "last_ci_run_id": 46204043444,
+  "last_ci_conclusion": "failure_xml_expected_15_observed_19",
+  "last_guard_run_id": 46204043468,
+  "current_code_sha": "fd3b451d15d5c3936768e478a391d9fdcba9ab60"
 }
