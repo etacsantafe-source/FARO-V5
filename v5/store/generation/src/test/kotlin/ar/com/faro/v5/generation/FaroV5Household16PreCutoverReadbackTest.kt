@@ -338,10 +338,25 @@ class FaroV5Household16PreCutoverReadbackTest {
         val archive = archived(f)
         assertEquals(verified(f), result(f, archive))
         BundledSQLiteDriver().open(reality(f.target).toString()).use { db ->
-            db.execSQL(
-                "UPDATE household_kitchen_recipe_revision SET title='Nueva receta' " +
-                    "WHERE event_ref='recipe-event'"
-            )
+            // Adversarial fixture only: SQL16 normally prohibits UPDATE via its
+            // append-only trigger. Temporarily remove and restore that SAME
+            // trigger DDL to simulate external corruption, not a legal Apply.
+            val guard = db.prepare(
+                "SELECT sql FROM sqlite_master WHERE type='trigger' " +
+                    "AND name='household_kitchen_recipe_revision_update_guard'"
+            ).use {
+                check(it.step())
+                it.getText(0)
+            }
+            db.execSQL("DROP TRIGGER household_kitchen_recipe_revision_update_guard")
+            try {
+                db.execSQL(
+                    "UPDATE household_kitchen_recipe_revision SET title='Nueva receta' " +
+                        "WHERE event_ref='recipe-event'"
+                )
+            } finally {
+                db.execSQL(guard)
+            }
             db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use {
                 check(it.step() && it.getLong(0) == 0L)
             }
