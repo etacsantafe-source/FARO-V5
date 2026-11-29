@@ -2,10 +2,9 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3A1C4J2S0B0_SQL16_WAL_INTENT_LEDGER_DEV",
-  "reviewed_head": "cb26d60b7aae963848d501611aa5f40e268959de",
+  "reviewed_head": "856926590e335997e4b2c9a1d2fbdc0093af152d",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16WalIntentLedgerTest.kt",
     ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b0-wal-intent.yml"
   ],
   "stages": {
@@ -26,6 +25,11 @@
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B1_B5_20261129.md",
           "blob_sha": "ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8",
           "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX1_SINGLE_COMPANION_20261129.md",
+          "blob_sha": "8389596eb1f070b19446ffe4250524ac7776921d",
+          "marker": "## B2"
         }
       ]
     },
@@ -35,6 +39,11 @@
         {
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B1_B5_20261129.md",
           "blob_sha": "ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8",
+          "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX1_SINGLE_COMPANION_20261129.md",
+          "blob_sha": "8389596eb1f070b19446ffe4250524ac7776921d",
           "marker": "## B3"
         }
       ]
@@ -56,6 +65,11 @@
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B1_B5_20261129.md",
           "blob_sha": "ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8",
           "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX1_SINGLE_COMPANION_20261129.md",
+          "blob_sha": "8389596eb1f070b19446ffe4250524ac7776921d",
+          "marker": "## B5"
         }
       ]
     },
@@ -63,23 +77,23 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "pre_audit_guard_run_id": 46279962829,
-  "pre_audit_head": "cb26d60b7aae963848d501611aa5f40e268959de",
+  "pre_audit_head": "856926590e335997e4b2c9a1d2fbdc0093af152d",
   "last_code_review": {
-    "sha": "9c84cbabb9ac703e94340a9983d1eae951471296",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S0A_SQL16_CANONICAL_RO_WAL_FIXTURE_DEV",
+    "sha": "856926590e335997e4b2c9a1d2fbdc0093af152d",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3A1C4J2S0B0_SQL16_WAL_INTENT_LEDGER_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B7_PASS_20261129.md",
-        "blob_sha": "e7474ed335fadb14d12d7fbfad48672785383f72",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX1_SINGLE_COMPANION_20261129.md",
+        "blob_sha": "8389596eb1f070b19446ffe4250524ac7776921d",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0B0 ONLY durable SQL16 WAL INTENT ledger bound to J1 identity; no WAL physical preSwitch admission, no VERIFIED phase and no SQL16 ACTIVE.",
-  "next": "Implement exact3 ledger and tests, original JUnit XML and guard; consume READY after B7, then independently preaudit S0B1 real physical host.",
+  "why": "Fix only same S0B0 Kotlin companion duplicate and RED_FIX workflow exact2, no S0B1 host/SQL16 ACTIVE.",
+  "next": "Publish same-unit two-file RED_FIX then CI original XML8; if success B7 scoped, consume permit.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_WAL_INTENT_LEDGER_DEV_ONLY",
     "sql16_active": false,
@@ -93,5 +107,8 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "B1-B5 original SHA ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8, guard 46279962829 SUCCESS; READY exact3 S0B0 only."
+  "reason": "S0B0 B7 RED_FIX1 at code SHA 856926590e335997e4b2c9a1d2fbdc0093af152d original JVM CI 46280262717 FAILED compiler companion redeclaration; READY refreshed exact2 for same unit only.",
+  "last_ci_run_id": 46280262717,
+  "last_ci_conclusion": "failure_maintenance_compileKotlin_companion_redeclaration_no_xml",
+  "last_guard_run_id": 46280262639
 }
