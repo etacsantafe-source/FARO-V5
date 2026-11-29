@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S0B1A_SQL16_PHYSICAL_READ_UNDER_INTENT_DEV",
   "reviewed_head": "c2f45c04885d558c7df0030af6845142baa1d6ef",
   "paths": [
@@ -60,27 +60,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1A_PHYSICAL_READ_UNDER_INTENT_B7_PASS_XML8_20261129.md",
+          "blob_sha": "efd2362bbceff61780dd1d8045fcac42c74e1071",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46292530084,
   "pre_audit_head": "c2f45c04885d558c7df0030af6845142baa1d6ef",
   "last_code_review": {
-    "sha": "7c503e26cfcb233f4fb545b8f399de4af8f17f5a",
+    "sha": "c9766a82e58707cccff14d24a3ba235f39e658de",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S0B0_SQL16_WAL_INTENT_LEDGER_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S0B1A_SQL16_PHYSICAL_READ_UNDER_INTENT_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B7_PASS_XML8_20261129.md",
-        "blob_sha": "6128ebd94dcecb2a18a121cf60c967e348ce0f5f",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1A_PHYSICAL_READ_UNDER_INTENT_B7_PASS_XML8_20261129.md",
+        "blob_sha": "efd2362bbceff61780dd1d8045fcac42c74e1071",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0B1A only: five physical SQL16 canonical WAL-aware read under one existing durable INTENT and lease; no durable VERIFIED receipt.",
-  "next": "Implement exact4 and B7 scoped physical read only. S0B1B durable VERIFIED receipt and S1 switch separate, NOT READY.",
+  "why": "S0B1A B7 PASS scoped 8/8 physical original canonical five SQL16 READONLY under INTENT; no durable VERIFIED admission.",
+  "next": "S0B1B new B1-B5 for durable PHYSICAL_VERIFIED receipt after actual WAL-aware five-store read; no inherited READY; SQL16 ACTIVE OFF.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_PHYSICAL_READ_INTENT_TEST_ONLY",
     "sql16_active": false,
@@ -94,5 +103,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "B1-B5 doc blob 961cac45039cc91ea440f2b0fc6fc71e3b4be574 guard 46292530084 SUCCESS; READY only exact4 S0B1A."
+  "reason": "B7 S0B1A PASS original XML 8/8 CI46292825180 artifact15323026703 and guard46292825164 SUCCESS; consume exact4 READY.",
+  "current_code_sha": "c9766a82e58707cccff14d24a3ba235f39e658de",
+  "last_ci_run_id": 46292825180,
+  "last_ci_conclusion": "success_original_junit_xml8_of8",
+  "last_guard_run_id": 46292825164
 }
