@@ -267,16 +267,14 @@ class FileSql16WalIntentLedger private constructor(
 
     override fun close() = gate.withQuiescedMaterialWrites { channel.close() }
 
-    private companion object {
+    companion object {
         fun sha(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
         fun hex(bytes: ByteArray): String =
             bytes.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
         fun singleLink(file: Path): Boolean =
             Files.isRegularFile(file, NOFOLLOW_LINKS) &&
                 (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L
-    }
 
-    companion object {
         fun acquire(
             storageRoot: Path,
             gate: SingleProcessMaterialWriteGate,

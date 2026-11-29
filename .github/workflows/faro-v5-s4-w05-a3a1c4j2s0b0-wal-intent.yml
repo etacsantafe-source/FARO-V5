@@ -28,8 +28,10 @@ jobs:
           unit=S4_W05_A3A1C4J2S0B0_SQL16_WAL_INTENT_LEDGER_DEV
           test "$(git show HEAD^:$permit | jq -r '.status')" = READY
           test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
-          test "$(git show HEAD^:$permit | jq -r '.paths | length')" -eq 3
-          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 3
+          test "$(git show HEAD^:$permit | jq -r '.last_code_review.result')" = RED_FIX
+          test "$(git show HEAD^:$permit | jq -r '.last_code_review.sha')" = 856926590e335997e4b2c9a1d2fbdc0093af152d
+          test "$(git show HEAD^:$permit | jq -r '.paths | length')" -eq 2
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 2
           while IFS= read -r file; do
             git show HEAD^:$permit | jq -er --arg file "$file" '.paths | index($file) != null' >/dev/null
           done < <(git diff --name-only HEAD^ HEAD)
