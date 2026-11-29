@@ -161,7 +161,27 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
             }
             check(ticket.operation == operation && ticket.origin == origin &&
                 ticket.target == target.descriptor.generationId)
-            requireBacking(ticket, target, frozen, passphrase)
+            // The original SEALED verifier is valid at ticket creation only:
+            // after S0B1B physical WAL reads, harmless -shm/-wal metadata can
+            // exist. Authenticate the original V13 in memory, then rely on the
+            // borrowed ledger + physical receipt for full WAL-aware identity.
+            check(ticket.source == origin.generationId &&
+                hash(frozen) == ticket.archiveHash &&
+                target == layout.requireStaged(target.descriptor.generationId)) {
+                "S0B1C2B original envelope or stage differs from J1"
+            }
+            val authenticatedSource = when (
+                val opened = AuthenticatedHousehold13RestoreArchive.openV13Projection(
+                    frozen, passphrase,
+                )
+            ) {
+                is FiveStoreAuthenticatedPayload.Opened -> opened.payload.second
+                is FiveStoreAuthenticatedPayload.Rejected ->
+                    error("S0B1C2B requires authentic original V13 envelope")
+            }
+            check(authenticatedSource.matchesSource(origin)) {
+                "S0B1C2B authenticated source does not match SQL15 full pointer"
+            }
             val pending = checkNotNull(journal.read(operation))
             val decision = Sql16PreSwitchPhasePolicyDev.classify(
                 pending, operation, origin, target.descriptor.generationId,
@@ -189,7 +209,12 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
                     check(confirmForeground() && pointer.read() == origin &&
                         journal.read(operation) == pending)
                 }
-            requireBacking(ticket, target, frozen, passphrase)
+            // Do not retry the pre-WAL SEALED validator. The inner ledger
+            // fenced original ticket, predecessor, INTENT, all five DB hashes,
+            // while Graph re-opened the canonical WAL-aware C1 read profile.
+            check(readTicket(root) == ticket && hash(frozen) == ticket.archiveHash) {
+                "S0B1C2B original ticket or archive changed after observation"
+            }
             check(confirmForeground() && pointer.read() == origin &&
                 journal.read(operation) == pending)
             Outcome(Status.VALIDATED_ONLY, origin)

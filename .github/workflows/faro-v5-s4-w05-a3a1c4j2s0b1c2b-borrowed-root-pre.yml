@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact five READY parent paths
+      - name: Verify RED_FIX2 exact two-path parent permit and protocol
         shell: bash
         run: |
           set -euo pipefail
