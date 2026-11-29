@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C3B2_V13_SQL16_AUTHENTICATED_PRECUTOVER_READBACK_DEV",
   "reviewed_head": "edcda7173df101cbe94140781c8557867260a980",
   "paths": [
@@ -59,19 +59,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B2_B7_PASS_20261128.md",
+          "blob_sha": "a8029d608f156ec5db18df99ac3c7cca2cd06834",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46206941653,
   "pre_audit_head": "edcda7173df101cbe94140781c8557867260a980",
   "last_code_review": {
-    "sha": "51ff623eacd100597d996dbf98d1da0c2a20011a",
-    "result": "RED_FIX",
+    "sha": "7faae8fdcf1305c17185a666b30aa3d2b59a80a9",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C3B2_V13_SQL16_AUTHENTICATED_PRECUTOVER_READBACK_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B2_B7_RED_FIX1_KITCHEN_APPEND_ONLY_FIXTURE_20261128.md",
-        "blob_sha": "6874980a3310309dc0d90fd85a58d5b6dac0feec",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B2_B7_PASS_20261128.md",
+        "blob_sha": "a8029d608f156ec5db18df99ac3c7cca2cd06834",
         "marker": "## B7"
       }
     ]
@@ -79,7 +88,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Exact3 SQL16 INACTIVE authenticated original V13 observational precutover readback; previous B1 B7 provenance kept",
-  "next": "RED_FIX C3B2 test file only, CI original 9/9, B7 final audit. No ACTIVE/cutover.",
+  "next": "W05 A3A1C4 B1-B5 delta based on certified C3B2, real COMMITTED Apply provenance, SQL16 journal/cutover; new separate READY only after guards.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_INACTIVE_V13_AUTHENTICATED_READ_ONLY",
     "cutover": false,
@@ -89,9 +98,9 @@
     "auto_night": false,
     "productive_v2": false
   },
-  "reason": "A3A1C3B2 B7 RED_FIX1: 8/9 JVM PASS, kitchenDrift test SQL16 append-only UPDATE fixture blocked; test-only fixture delta required",
-  "last_ci_run_id": 46207297881,
-  "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46207297814,
-  "current_code_sha": "51ff623eacd100597d996dbf98d1da0c2a20011a"
+  "reason": "A3A1C3B2 B7 PASS DEV read-only original V13 SQL16 STAGED, JUnit XML 9/9 exact SHA, 0 failures/errors/skips, permit consumed. SQL16 ACTIVE/cutover and real stock/payments still blocked.",
+  "last_ci_run_id": 46207786723,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46207786769,
+  "current_code_sha": "7faae8fdcf1305c17185a666b30aa3d2b59a80a9"
 }
