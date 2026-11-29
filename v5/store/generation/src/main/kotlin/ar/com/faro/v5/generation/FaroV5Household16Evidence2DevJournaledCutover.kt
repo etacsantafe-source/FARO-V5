@@ -136,6 +136,68 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
         }
     }
 
+
+    /**
+     * S0B1C2B: inspect PRE_POINTER under THIS C4J1 owner's live root lease.
+     * A successful return remains VALIDATED_ONLY; it is NOT a persistent
+     * admission or an ACTIVE16 permission. The observation scope expires
+     * before return and no pointer/journal transition occurs.
+     */
+    fun inspectBorrowedRootPrePointerDevOnly(
+        operation: MaintenanceOperationId,
+        target: StagedStorageGeneration,
+        origin: ActiveGenerationPointer,
+        archive: ByteArray,
+        passphrase: CharArray,
+        confirmForeground: () -> Boolean,
+        beforeActiveRead: () -> Unit = {},
+        afterActiveRead: () -> Unit = {},
+    ): Outcome = guarded {
+        val frozen = archive.copyOf()
+        try {
+            check(confirmForeground() && pointer.read() == origin)
+            val ticket = checkNotNull(readTicket(root)) {
+                "S0B1C2B PRE requires original C4J1 ticket"
+            }
+            check(ticket.operation == operation && ticket.origin == origin &&
+                ticket.target == target.descriptor.generationId)
+            requireBacking(ticket, target, frozen, passphrase)
+            val pending = checkNotNull(journal.read(operation))
+            val decision = Sql16PreSwitchPhasePolicyDev.classify(
+                pending, operation, origin, target.descriptor.generationId,
+                pointer.read(), FileGenerationReplayFence(root).isInstalled(
+                    RESTORE, target.descriptor.generationId,
+                ),
+            )
+            check(decision ==
+                Sql16PreSwitchPhasePolicyDev.Decision.PRE_POINTER_INSPECTION_REQUIRED &&
+                pending.phase == BootstrapPhase.VALIDATED) {
+                "S0B1C2B PRE witness requires original VALIDATED journal"
+            }
+            ar.com.faro.v5.maintenance.FileSql16WalIntentLedger
+                .observeCanonicalWithBorrowedRootLeaseDevOnly(
+                    root, gate, channel, lease, closedDevHost, operation, origin, target,
+                ) { scoped ->
+                    scoped.requireFresh(root, operation, origin, target.descriptor.generationId)
+                    check(confirmForeground())
+                    check(FaroV5GenerationStoreGraph.inspectSql16ActiveCompatibleReaderBorrowedDevOnly(
+                        root, origin, target, operation, gate, scoped, confirmForeground,
+                        beforeActiveRead, afterActiveRead,
+                    ) == FaroV5GenerationStoreGraph.Sql16ActiveCompatibleReadStatus
+                        .ACTIVE_COMPATIBLE_READ_DRY_RUN_DEV_ONLY)
+                    scoped.requireFresh(root, operation, origin, target.descriptor.generationId)
+                    check(confirmForeground() && pointer.read() == origin &&
+                        journal.read(operation) == pending)
+                }
+            requireBacking(ticket, target, frozen, passphrase)
+            check(confirmForeground() && pointer.read() == origin &&
+                journal.read(operation) == pending)
+            Outcome(Status.VALIDATED_ONLY, origin)
+        } finally {
+            frozen.fill(0)
+        }
+    }
+
     private fun buildTicket(
         operation: MaintenanceOperationId,
         target: StagedStorageGeneration,

@@ -15,6 +15,7 @@ import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * S0B0 DEV only: durable INTENT that documents permission to *attempt* a
@@ -36,6 +37,38 @@ class FileSql16WalIntentLedger private constructor(
 ) : AutoCloseable {
     enum class Status { INTENT_ONLY }
     data class Outcome(val status: Status, val pinnedSql15: ActiveGenerationPointer)
+
+    /**
+     * S0B1C2B: non-serializable PRE-pointer observation capability.
+     * Only maintenance can construct it and only while the original owner
+     * continues holding the same root OS FileLock and material gate.
+     */
+    class BorrowedOriginalIntentScopeDev internal constructor(
+        private val canonicalRoot: Path,
+        private val operation: MaintenanceOperationId,
+        private val origin: ActiveGenerationPointer,
+        private val target: StorageGenerationId,
+        private val live: AtomicBoolean,
+        private val originalFence: () -> Unit,
+    ) {
+        fun requireFresh(
+            root: Path,
+            expectedOperation: MaintenanceOperationId,
+            expectedOrigin: ActiveGenerationPointer,
+            expectedTarget: StorageGenerationId,
+        ) {
+            check(live.get()) { "S0B1C2B PRE scope expired" }
+            check(root == canonicalRoot && root.toRealPath() == canonicalRoot &&
+                expectedOperation == operation && expectedOrigin == origin &&
+                expectedTarget == target) {
+                "S0B1C2B PRE witness scope identity changed"
+            }
+            originalFence()
+            check(live.get()) { "S0B1C2B PRE scope expired during read" }
+        }
+
+        internal fun expire() { live.set(false) }
+    }
 
     private data class Ticket(
         val operation: MaintenanceOperationId,
@@ -312,6 +345,74 @@ class FileSql16WalIntentLedger private constructor(
         fun singleLink(file: Path): Boolean =
             Files.isRegularFile(file, NOFOLLOW_LINKS) &&
                 (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L
+
+
+        /**
+         * Borrow the *existing* C4J1 root owner; never tryLock again and never
+         * close its channel. No durable witness, stage mutation or switch.
+         * The callback cannot use its scoped capability after return/crash.
+         */
+        fun <T> observeCanonicalWithBorrowedRootLeaseDevOnly(
+            storageRoot: Path,
+            gate: SingleProcessMaterialWriteGate,
+            ownerChannel: FileChannel,
+            ownerLease: FileLock,
+            closedDevHost: () -> Boolean,
+            operation: MaintenanceOperationId,
+            selectedSql15: ActiveGenerationPointer,
+            stageSql16: StagedStorageGeneration,
+            observation: (BorrowedOriginalIntentScopeDev) -> T,
+        ): T {
+            check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) &&
+                !Files.isSymbolicLink(storageRoot) && closedDevHost())
+            val root = storageRoot.toRealPath()
+            val lockFile = root.resolve("finance9-dev-root.lock")
+            check(singleLink(lockFile) && ownerChannel.isOpen && ownerLease.isValid &&
+                ownerLease.channel() === ownerChannel) {
+                "S0B1C2B PRE requires an actual live root owner"
+            }
+            // Java FileLock is JVM-wide non-reentrant. Require a genuine
+            // collision on the canonical root path in THIS process. A lease
+            // of an unrelated file must not impersonate the C4J1 root owner.
+            val sameJvmRootLockPresent = FileChannel.open(
+                lockFile, WRITE, NOFOLLOW_LINKS,
+            ).use { probe ->
+                try {
+                    val unexpected = probe.tryLock()
+                    unexpected?.release()
+                    false
+                } catch (_: OverlappingFileLockException) {
+                    true
+                }
+            }
+            check(sameJvmRootLockPresent) {
+                "S0B1C2B PRE cannot borrow a lock belonging to another path"
+            }
+            // Borrowed Ledger is a stack-local view. NEVER call close(): the
+            // original C4J1 owner alone releases the FileChannel.
+            val borrowed = FileSql16WalIntentLedger(
+                root, gate, ownerChannel, ownerLease, closedDevHost, {},
+            )
+            return borrowed.observeCanonicalUnderIntent(
+                operation, selectedSql15, stageSql16,
+            ) { originalFence ->
+                val alive = AtomicBoolean(true)
+                val scope = BorrowedOriginalIntentScopeDev(
+                    root, operation, selectedSql15, stageSql16.descriptor.generationId,
+                    alive, originalFence,
+                )
+                try {
+                    scope.requireFresh(root, operation, selectedSql15,
+                        stageSql16.descriptor.generationId)
+                    observation(scope).also {
+                        scope.requireFresh(root, operation, selectedSql15,
+                            stageSql16.descriptor.generationId)
+                    }
+                } finally {
+                    scope.expire()
+                }
+            }
+        }
 
         fun acquire(
             storageRoot: Path,

@@ -1,0 +1,100 @@
+name: FARO V5 W05-A3A1C4J2S0B1C2B borrowed SQL16 PRE root lease DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt
+      - v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16BorrowedRootPrePointerWitnessTest.kt
+      - .github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c2b-borrowed-root-pre.yml
+
+permissions:
+  contents: read
+
+jobs:
+  s0b1c2b-borrowed-root-pre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact five READY parent paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 5
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 5
+          while IFS= read -r path; do
+            git show HEAD^:$permit | jq -er --arg path "$path" '.paths | index($path) != null' >/dev/null
+          done < <(git diff --name-only HEAD^ HEAD)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
+            --path v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt \
+            --path v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt \
+            --path v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt \
+            --path v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16BorrowedRootPrePointerWitnessTest.kt \
+            --path .github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c2b-borrowed-root-pre.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Install Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: JVM exact new witness 14 and certified C1 regression 12
+        working-directory: v5
+        run: >
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :store:generation:test
+          --tests ar.com.faro.v5.generation.FaroV5Household16BorrowedRootPrePointerWitnessTest
+          --tests ar.com.faro.v5.generation.FaroV5Household16ActiveCompatibleReaderTest
+      - name: Verify ORIGINAL JUnit XML 14 plus 12, all clean
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          base=Path("v5/store/generation/build/test-results/test")
+          suites={
+             "FaroV5Household16BorrowedRootPrePointerWitnessTest":(14,"c4j2s0b1c2b"),
+             "FaroV5Household16ActiveCompatibleReaderTest":(12,"c4j2s0b1c1")
+          }
+          for name,(expected,prefix) in suites.items():
+              paths=list(base.glob("TEST-*"+name+".xml"))
+              assert len(paths)==1,(name,paths)
+              suite=ElementTree.parse(paths[0]).getroot()
+              counts=tuple(int(suite.attrib[k]) for k in ("tests","failures","errors","skipped"))
+              assert counts==(expected,0,0,0),(name,counts)
+              cases=[case.attrib["name"] for case in suite.findall("testcase")]
+              assert len(cases)==expected and len(set(cases))==expected and all(n.startswith(prefix) for n in cases),(name,cases)
+              print("S0B1C2B_ORIGINAL_XML_PASS",name,counts)
+          PY
+      - name: Preserve both original JUnit XML suites
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w05-a3a1c4j2s0b1c2b-borrowed-root-pre-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household16BorrowedRootPrePointerWitnessTest.xml
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household16ActiveCompatibleReaderTest.xml
