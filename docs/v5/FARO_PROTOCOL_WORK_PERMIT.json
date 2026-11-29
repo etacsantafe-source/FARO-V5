@@ -1,20 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S0B1C2A_SQL16_PHASE_CLASSIFIER_DEV",
-  "reviewed_head": "df9a9e85d4ae8b4816478b579c4ad36d40cc628f",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV",
+  "reviewed_head": "1bca03f89e60847c9095da916a39589aca3382b7",
   "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/Sql16PreSwitchPhasePolicyDev.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/Sql16PreSwitchPhasePolicyDevTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c2a-phase-policy.yml"
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16BorrowedRootPrePointerWitnessTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c2b-borrowed-root-pre.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2A_PHASE_POLICY_B1_B5_20261129.md",
-          "blob_sha": "ee074bb27e06eb1c002e65b24072fb3250c236bc",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_BORROWED_ROOT_PRE_POINTER_WITNESS_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "08ed268907be37c64c80187d13c2cd2cafbe4db0",
           "marker": "## B1"
         }
       ]
@@ -23,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2A_PHASE_POLICY_B1_B5_20261129.md",
-          "blob_sha": "ee074bb27e06eb1c002e65b24072fb3250c236bc",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_BORROWED_ROOT_PRE_POINTER_WITNESS_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "08ed268907be37c64c80187d13c2cd2cafbe4db0",
           "marker": "## B2"
         }
       ]
@@ -33,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2A_PHASE_POLICY_B1_B5_20261129.md",
-          "blob_sha": "ee074bb27e06eb1c002e65b24072fb3250c236bc",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_BORROWED_ROOT_PRE_POINTER_WITNESS_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "08ed268907be37c64c80187d13c2cd2cafbe4db0",
           "marker": "## B3"
         }
       ]
@@ -43,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2A_PHASE_POLICY_B1_B5_20261129.md",
-          "blob_sha": "ee074bb27e06eb1c002e65b24072fb3250c236bc",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_BORROWED_ROOT_PRE_POINTER_WITNESS_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "08ed268907be37c64c80187d13c2cd2cafbe4db0",
           "marker": "## B4"
         }
       ]
@@ -53,26 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2A_PHASE_POLICY_B1_B5_20261129.md",
-          "blob_sha": "ee074bb27e06eb1c002e65b24072fb3250c236bc",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_BORROWED_ROOT_PRE_POINTER_WITNESS_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "08ed268907be37c64c80187d13c2cd2cafbe4db0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2A_PHASE_POLICY_B7_PASS_XML16_20261129.md",
-          "blob_sha": "d32b30b07ad2f55253c9105bb99a2e07643da717",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46318329477,
-  "pre_audit_head": "df9a9e85d4ae8b4816478b579c4ad36d40cc628f",
+  "pre_audit_guard_run_id": 46321055669,
+  "pre_audit_head": "1bca03f89e60847c9095da916a39589aca3382b7",
   "last_code_review": {
     "sha": "5c6e6b3eacf3f781bb351f9e7be8236a21816834",
     "result": "PASS",
@@ -87,10 +80,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0B1C2A phase classifier pure DEV-only 16/16 original XML; no admitted SQL16, no pointer CAS, no activation.",
-  "next": "S0B1C2B fresh B1-B5 for borrowed root lease PRE_POINTER physical witness. S0B1C2C POST_POINTER witness separate. No inherited READY; S1 OFF.",
+  "why": "S0B1C2B new lease-borrowed PRE_POINTER information-only DEV witness; exact5; no pointer switch or activation. B1-B5 guard SUCCESS on reviewed SHA.",
+  "next": "B6 exact5 + new original JUnit XML and C1 regression; B7 verification before subsequent writes. S0B1C2C POST separated and S1 OFF.",
   "unit_scoped_restrictions": {
-    "mode": "SQL16_PHASE_POLICY_DEV_ONLY",
+    "mode": "SQL16_BORROWED_PRE_POINTER_WITNESS_DEV_ONLY",
     "sql16_active": false,
     "pointer_switch": false,
     "cutover": false,
@@ -103,9 +96,5 @@
     "g15": false,
     "pre_switch_admission": false
   },
-  "reason": "S0B1C2A B7 directed CI46318610472 XML16/16 original artifact15332384713; code guard46318610270 SUCCESS, consume READY exact3.",
-  "current_code_sha": "5c6e6b3eacf3f781bb351f9e7be8236a21816834",
-  "last_ci_run_id": 46318610472,
-  "last_ci_conclusion": "success_original_junit_xml16_of16",
-  "last_guard_run_id": 46318610270
+  "reason": "Guard 46321055669 SUCCESS on B1–B5 reaudited exact5 doc SHA 08ed268907be37c64c80187d13c2cd2cafbe4db0. READY authorizes only B6 DEV pre-switch witness."
 }
