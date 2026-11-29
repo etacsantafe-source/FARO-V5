@@ -212,15 +212,15 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
         foreground: () -> Boolean,
     ) {
         requireBacking(ticket, target, archive, passphrase)
-        var current = journal.read(ticket.operation)
-        if (current == null) {
+        var current: BootstrapJournalEntry = journal.read(ticket.operation) ?: run {
             check(foreground() && journal.pending().isEmpty())
-            current = BootstrapJournalEntry(
+            BootstrapJournalEntry(
                 ticket.operation, RESTORE, ticket.origin.generationId, ticket.target,
                 BootstrapPhase.PREPARING,
-            )
-            journal.create(current)
-            afterJournalCreated()
+            ).also {
+                journal.create(it)
+                afterJournalCreated()
+            }
         }
         for ((from, to) in listOf(
             BootstrapPhase.PREPARING to BootstrapPhase.STAGED,
