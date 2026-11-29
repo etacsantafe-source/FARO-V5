@@ -1412,6 +1412,55 @@ class FaroV5GenerationStoreGraph private constructor(
             }
 
         /**
+         * S0B1C0: verify the ORIGINAL S0B1B receipt, read all five canonical
+         * SQL16 SQLite stores + Kitchen again, then verify the same receipt,
+         * under ONE pinned J1/INTENT/root lease. This result is DEV-only.
+         *
+         * It is deliberately NOT a GenerationPreSwitchAdmissionPort, ACTIVE16
+         * runtime, switch token or permission for a new authority. The two
+         * optional hooks are only for negative crash/owner-revocation tests.
+         */
+        internal enum class Sql16OperationBoundDryRunStatus {
+            OPERATION_BOUND_DRY_RUN_DEV_ONLY,
+        }
+
+        internal fun inspectSql16OperationBoundDryRunDevOnly(
+            storageRoot: Path,
+            selectedSql15: ActiveGenerationPointer,
+            stage16: StagedStorageGeneration,
+            operation: MaintenanceOperationId,
+            materialWriteGate: ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate,
+            ownerAdmission: () -> Boolean,
+            beforePhysicalRead: () -> Unit = {},
+            afterPhysicalRead: () -> Unit = {},
+        ): Sql16OperationBoundDryRunStatus =
+            ar.com.faro.v5.maintenance.FileSql16WalIntentLedger.acquire(
+                storageRoot, materialWriteGate, ownerAdmission,
+            ).use { intent ->
+                intent.observeCanonicalUnderIntent(operation, selectedSql15, stage16) { fence ->
+                    val root = storageRoot.toRealPath()
+                    fence()
+                    check(FileSql16WalPhysicalVerificationReceiptDev.inspectOnly(
+                        root, operation, selectedSql15, stage16, fence,
+                    ) == FileSql16WalPhysicalVerificationReceiptDev.Status.PHYSICAL_VERIFIED_DEV_ONLY) {
+                        "SQL16 dry-run requires the original durable S0B1B physical receipt"
+                    }
+                    beforePhysicalRead()
+                    fence()
+                    captureCanonicalSql16OriginalUnderIntentOnly(storageRoot, stage16, fence)
+                    afterPhysicalRead()
+                    fence()
+                    check(FileSql16WalPhysicalVerificationReceiptDev.inspectOnly(
+                        root, operation, selectedSql15, stage16, fence,
+                    ) == FileSql16WalPhysicalVerificationReceiptDev.Status.PHYSICAL_VERIFIED_DEV_ONLY) {
+                        "SQL16 dry-run lost its unchanged original physical receipt"
+                    }
+                    fence()
+                    Sql16OperationBoundDryRunStatus.OPERATION_BOUND_DRY_RUN_DEV_ONLY
+                }
+            }
+
+        /**
          * C4J2R: probe the SQL16 candidate before any switch while SQL15 stays
          * selected. This is NOT an SQL16 ACTIVE graph, admission port, or
          * recovery operation. One-shot WAL-aware checks under the root lease.
