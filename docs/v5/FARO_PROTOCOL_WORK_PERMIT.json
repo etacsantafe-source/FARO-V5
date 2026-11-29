@@ -1,21 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C3B1_V13_SQL16_AUTHENTICATED_STAGED_REPLAY_DEV",
-  "reviewed_head": "dce8400f37828a5c010549963869f2f86f6b6b1f",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C3B2_V13_SQL16_AUTHENTICATED_PRECUTOVER_READBACK_DEV",
+  "reviewed_head": "edcda7173df101cbe94140781c8557867260a980",
   "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplay.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15V12StagedReplay.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c3b1-v13-sql16-staged-replay.yml"
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16PreCutoverReadback.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16PreCutoverReadbackTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c3b2-v13-sql16-precutover-readback.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
-          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B2_V13_SQL16_AUTHENTICATED_PRECUTOVER_READBACK_B1_B5_20261128.md",
+          "blob_sha": "1afd6d3780daff41684f0369b247032df598391f",
           "marker": "## B1"
         }
       ]
@@ -24,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
-          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B2_V13_SQL16_AUTHENTICATED_PRECUTOVER_READBACK_B1_B5_20261128.md",
+          "blob_sha": "1afd6d3780daff41684f0369b247032df598391f",
           "marker": "## B2"
         }
       ]
@@ -34,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
-          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B2_V13_SQL16_AUTHENTICATED_PRECUTOVER_READBACK_B1_B5_20261128.md",
+          "blob_sha": "1afd6d3780daff41684f0369b247032df598391f",
           "marker": "## B3"
         }
       ]
@@ -44,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
-          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B2_V13_SQL16_AUTHENTICATED_PRECUTOVER_READBACK_B1_B5_20261128.md",
+          "blob_sha": "1afd6d3780daff41684f0369b247032df598391f",
           "marker": "## B4"
         }
       ]
@@ -54,26 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
-          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B2_V13_SQL16_AUTHENTICATED_PRECUTOVER_READBACK_B1_B5_20261128.md",
+          "blob_sha": "1afd6d3780daff41684f0369b247032df598391f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_B7_PASS_20261128.md",
-          "blob_sha": "15119f3f0c7ba29a3447fff2ba6e631d07431fae",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46205269219,
-  "pre_audit_head": "dce8400f37828a5c010549963869f2f86f6b6b1f",
+  "pre_audit_guard_run_id": 46206941653,
+  "pre_audit_head": "edcda7173df101cbe94140781c8557867260a980",
   "last_code_review": {
     "sha": "47d5ccad398ac66befeb623b610c9f8b2a137c54",
     "result": "PASS",
@@ -88,10 +78,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Exact4 V13 original authenticated → SQL16 STAGED-only replay; reuse C3A and C3B0 B7, no ACTIVE/cutover",
-  "next": "C3B2/C4 B1-B5 delta for authenticated readback, journal and cutover; cannot start with consumed C3B1 permission.",
+  "why": "Exact3 SQL16 INACTIVE authenticated original V13 observational precutover readback; previous B1 B7 provenance kept",
+  "next": "Verify new READY guard and exact3 preflight; then B6 JVM XML, scoped B7, no SQL16 ACTIVE or journal selection",
   "unit_scoped_restrictions": {
-    "mode": "SQL16_INACTIVE_AUTHENTICATED_V13_STAGED_REPLAY_ONLY",
+    "mode": "SQL16_INACTIVE_V13_AUTHENTICATED_READ_ONLY",
     "cutover": false,
     "stock_apply": false,
     "android": false,
@@ -99,7 +89,7 @@
     "auto_night": false,
     "productive_v2": false
   },
-  "reason": "A3A1C3B1 B7 PASS scoped STAGED DEV 33/33 original JUnit XML, permit consumed; ACTIVE SQL16/cutover/Apply forbidden.",
+  "reason": "B1-B5 new C3B2 documented on edcda717, guard 46206941653 SUCCESS; C3B1 code 47d5ccad B7 PASS 33/33; READY applies only to three C3B2 files",
   "last_ci_run_id": 46206038000,
   "last_ci_conclusion": "success",
   "last_guard_run_id": 46206037882,
