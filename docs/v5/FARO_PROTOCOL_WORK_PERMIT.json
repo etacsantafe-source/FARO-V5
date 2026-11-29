@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C3B1_V13_SQL16_AUTHENTICATED_STAGED_REPLAY_DEV",
   "reviewed_head": "dce8400f37828a5c010549963869f2f86f6b6b1f",
   "paths": [
@@ -60,19 +60,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_B7_PASS_20261128.md",
+          "blob_sha": "15119f3f0c7ba29a3447fff2ba6e631d07431fae",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46205269219,
   "pre_audit_head": "dce8400f37828a5c010549963869f2f86f6b6b1f",
   "last_code_review": {
-    "sha": "c87c0c94fa2aec53c7e72392206fd7b4ff6dd46c",
+    "sha": "47d5ccad398ac66befeb623b610c9f8b2a137c54",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_DEV",
+    "unit_id": "S4_W05_A3A1C3B1_V13_SQL16_AUTHENTICATED_STAGED_REPLAY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_B7_PASS_20261128.md",
-        "blob_sha": "9fc355a067581eb0f224b5e32d7ba3dc2e3a588a",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_B7_PASS_20261128.md",
+        "blob_sha": "15119f3f0c7ba29a3447fff2ba6e631d07431fae",
         "marker": "## B7"
       }
     ]
@@ -80,7 +89,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Exact4 V13 original authenticated → SQL16 STAGED-only replay; reuse C3A and C3B0 B7, no ACTIVE/cutover",
-  "next": "Reconfirm READY preflight guard SUCCESS on corrected checkpoint before B6 exact4; never repeat B0.",
+  "next": "C3B2/C4 B1-B5 delta for authenticated readback, journal and cutover; cannot start with consumed C3B1 permission.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_INACTIVE_AUTHENTICATED_V13_STAGED_REPLAY_ONLY",
     "cutover": false,
@@ -90,9 +99,9 @@
     "auto_night": false,
     "productive_v2": false
   },
-  "reason": "A3A1C3B1 READY exact4 after B1-B5 guard 46205269219 SUCCESS; B0 last_code_review PASS retained for protocol preflight; previous guard 46205361504 failed due null historical review, corrected in this documentary commit.",
-  "last_ci_run_id": null,
-  "last_ci_conclusion": null,
-  "last_guard_run_id": 46205269219,
-  "current_code_sha": null
+  "reason": "A3A1C3B1 B7 PASS scoped STAGED DEV 33/33 original JUnit XML, permit consumed; ACTIVE SQL16/cutover/Apply forbidden.",
+  "last_ci_run_id": 46206038000,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46206037882,
+  "current_code_sha": "47d5ccad398ac66befeb623b610c9f8b2a137c54"
 }
