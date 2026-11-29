@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV",
-  "reviewed_head": "7f40af94306facdf3fed9b7e0a6877202290360b",
+  "reviewed_head": "c62920086cb357b70c40a185a162b3f7fafe9211",
   "paths": [
     "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt",
     ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c2b-borrowed-root-pre.yml"
@@ -64,21 +64,21 @@
   "pre_audit_guard_run_id": 46321055669,
   "pre_audit_head": "1bca03f89e60847c9095da916a39589aca3382b7",
   "last_code_review": {
-    "sha": "7f40af94306facdf3fed9b7e0a6877202290360b",
+    "sha": "c62920086cb357b70c40a185a162b3f7fafe9211",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_B7_RED_FIX1_COMPANION_ENUM_20261129.md",
-        "blob_sha": "2049e5c79f8957ef8e43633c49588dca2f82c0e5",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_B7_RED_FIX2_WAL_SEALED_BOUNDARY_20261129.md",
+        "blob_sha": "4eb747efad9f568ac2a0632a55e6c9b4da21264a",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "RED_FIX1 exact two-path compiler enum Companion; CI46321458768 FAILURE no XML; guard46321458767 SUCCESS.",
-  "next": "B6 RED_FIX1 fix enum Companion and workflow exact2, CI 14+12 original XML, B7 independent.",
+  "why": "RED_FIX2 WAL-aware PRE witness: sealed pre-cutover validator incompatible with physical WAL sidecars; 22/26 original XML 4 expected positive BLOCKED.",
+  "next": "B6 RED_FIX2 exact2 after doc guard success; 14 new + 12 C1 original XML, guard and B7. S0B1C2C POST separate.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_BORROWED_PRE_POINTER_WITNESS_DEV_ONLY",
     "sql16_active": false,
@@ -93,5 +93,5 @@
     "g15": false,
     "pre_switch_admission": false
   },
-  "reason": "B7 RED_FIX1 exact code SHA via original compiler logs, allow scoped repair same unit, no authority extension."
+  "reason": "B7 RED_FIX2 exact SHA c6292008, original CI46321961143 artifact15334995456; same unit exact2 bounded repair."
 }
