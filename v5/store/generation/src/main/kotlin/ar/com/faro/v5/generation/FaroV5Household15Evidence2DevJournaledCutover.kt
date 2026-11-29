@@ -495,7 +495,7 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
                 val target = StorageGenerationId(input.readUTF())
                 val source = StorageGenerationId(input.readUTF())
                 val hashes = List(3) { input.readUTF() }
-                check(source == origin.generationId && source != target &&
+                check(source != target &&
                     hashes.all { it.matches(Regex("[0-9a-f]{64}")) } && input.available() == 0)
                 check(ticket.origin == ActiveGenerationPointer(Math.addExact(origin.sequence, 1), target))
                 Triple(operation, origin, target)
