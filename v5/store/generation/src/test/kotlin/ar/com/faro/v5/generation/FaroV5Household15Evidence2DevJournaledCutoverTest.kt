@@ -496,5 +496,106 @@ class FaroV5Household15Evidence2DevJournaledCutoverTest {
         return expected
     }
 
+
+    private fun completeSql15ForC4J0(): ActiveGenerationPointer {
+        val f = fixture()
+        owner().use {
+            assertEquals(awaitForeground, authorize(it, f).status)
+            assertEquals(active, start(it, f).status)
+        }
+        return checkNotNull(pointer.read())
+    }
+
+    private val successorC4J0 get() = MaintenanceOperationId("w05-a3a1c4j0-sql16-successor")
+    private fun predecessorWitness(
+        selected: ActiveGenerationPointer,
+        successor: MaintenanceOperationId = successorC4J0,
+    ) = FaroV5Household15Evidence2DevJournaledCutover.attestCompletedPredecessorForSuccessor(
+        root, selected, successor,
+    )
+
+    @Test
+    fun c4j0RealCompletedSql15SurvivesItsExactPendingSuccessorOnly() {
+        val selected = completeSql15ForC4J0()
+        val first = checkNotNull(predecessorWitness(selected))
+        assertEquals(selected, first.selected)
+        assertTrue(FaroV5Household15Evidence2DevJournaledCutover.hasCompletedSelection(root, selected))
+        val next = BootstrapJournalEntry(
+            successorC4J0, MaintenanceOperationKind.RESTORE, selected.generationId,
+            StorageGenerationId("c4j0-sql16-next"), BootstrapPhase.PREPARING,
+        )
+        journal.create(next)
+        assertFalse(FaroV5Household15Evidence2DevJournaledCutover.hasCompletedSelection(root, selected))
+        assertEquals(first, predecessorWitness(selected))
+        val staged = BootstrapTransitionPolicy.transition(next, BootstrapPhase.STAGED)
+        assertTrue(journal.compareAndSet(next, staged))
+        assertEquals(first, predecessorWitness(selected))
+        val validated = BootstrapTransitionPolicy.transition(staged, BootstrapPhase.VALIDATED)
+        assertTrue(journal.compareAndSet(staged, validated))
+        assertEquals(first, predecessorWitness(selected))
+        assertNull(predecessorWitness(selected, MaintenanceOperationId("other-successor")))
+        assertEquals(selected, pointer.read())
+        assertFalse(Files.exists(root.resolve("bootstrap/sql16-evidence2-cutover.ticket")))
+    }
+
+    @Test
+    fun c4j0ForeignPendingJournalIsNeverAccepted() {
+        val selected = completeSql15ForC4J0()
+        assertTrue(predecessorWitness(selected) != null)
+        journal.create(BootstrapJournalEntry(
+            MaintenanceOperationId("c4j0-foreign"), MaintenanceOperationKind.RESTORE,
+            selected.generationId, StorageGenerationId("foreign-dest"), BootstrapPhase.PREPARING,
+        ))
+        assertNull(predecessorWitness(selected))
+        assertEquals(selected, pointer.read())
+    }
+
+    @Test
+    fun c4j0FakeSuccessorOriginIsNotAValidSql15Lineage() {
+        val selected = completeSql15ForC4J0()
+        journal.create(BootstrapJournalEntry(
+            successorC4J0, MaintenanceOperationKind.RESTORE,
+            StorageGenerationId("wrong-origin"), StorageGenerationId("next-dest"),
+            BootstrapPhase.PREPARING,
+        ))
+        assertNull(predecessorWitness(selected))
+        assertEquals(selected, pointer.read())
+    }
+
+    @Test
+    fun c4j0TamperedSql15OrPreviousSql14TicketFailsClosed() {
+        val selected = completeSql15ForC4J0()
+        val first = checkNotNull(predecessorWitness(selected))
+        val sql15 = root.resolve("bootstrap/sql15-evidence2-cutover.ticket")
+        val original = Files.readAllBytes(sql15)
+        Files.write(sql15, original.copyOf().also {
+            it[it.lastIndex] = (it.last().toInt() xor 1).toByte()
+        })
+        assertNull(predecessorWitness(selected))
+        Files.write(sql15, original)
+        assertEquals(first, predecessorWitness(selected))
+        val sql14 = root.resolve("bootstrap/sql14-evidence2-cutover.ticket")
+        val older = Files.readAllBytes(sql14)
+        Files.write(sql14, older.copyOf().also {
+            it[it.lastIndex] = (it.last().toInt() xor 1).toByte()
+        })
+        assertNull(predecessorWitness(selected))
+    }
+
+    @Test
+    fun c4j0FullPointerAbaNeverPassesOriginalSelection() {
+        val selected = completeSql15ForC4J0()
+        assertTrue(predecessorWitness(selected) != null)
+        val different = checkNotNull(pointer.compareAndSet(
+            selected.generationId, StorageGenerationId("c4j0-aba-other"),
+        ))
+        val aba = checkNotNull(pointer.compareAndSet(
+            different.generationId, selected.generationId,
+        ))
+        assertFalse(aba == selected)
+        assertNull(predecessorWitness(selected))
+        assertNull(predecessorWitness(aba))
+    }
+
     private class InterruptedFixture : Error()
 }

@@ -413,6 +413,120 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
                 true
             }.getOrDefault(false)
 
+
+        /** Internal read-only witness: SQL15 COMPLETED historical ticket with at most the exact
+         * successor journal pending. The legacy hasCompletedSelection stays strict.
+         * This cannot mint a ticket, Apply, switch or enable SQL16 ACTIVE.
+         */
+        internal data class CompletedSql15PredecessorEvidence(
+            val origin: ActiveGenerationPointer,
+            val selected: ActiveGenerationPointer,
+            val completedOperation: MaintenanceOperationId,
+            val ticketSha256: String,
+            val previousTicketSha256: String,
+        )
+
+        internal fun attestCompletedPredecessorForSuccessor(
+            storageRoot: Path,
+            selectedSql15: ActiveGenerationPointer,
+            successorOperation: MaintenanceOperationId,
+        ): CompletedSql15PredecessorEvidence? = runCatching {
+            check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
+            val root = storageRoot.toRealPath()
+            check(root == storageRoot.toAbsolutePath().normalize())
+            val ticket = checkNotNull(readTicket(root))
+            check(ticket.selected == selectedSql15 && ticket.operation != successorOperation)
+            val journal = FileBootstrapJournal(root)
+            val completed = checkNotNull(journal.read(ticket.operation))
+            val fence = FileGenerationReplayFence(root)
+            check(completed.kind == RESTORE &&
+                completed.previousGenerationId == ticket.origin.generationId &&
+                completed.targetGenerationId == ticket.target &&
+                completed.phase == BootstrapPhase.COMPLETED && completed.materialWritesAccepted &&
+                fence.isInstalled(RESTORE, ticket.target) &&
+                !fence.isInstalled(MaintenanceOperationKind.MIGRATION, ticket.target))
+            check(journal.pending().all { it.operationId == successorOperation })
+            val nextEntry = journal.read(successorOperation)
+            val actual = FileActiveGenerationPointer(root).read()
+            val allowed = if (nextEntry == null) {
+                actual == selectedSql15
+            } else {
+                check(nextEntry.kind == RESTORE &&
+                    nextEntry.previousGenerationId == ticket.target &&
+                    nextEntry.targetGenerationId != ticket.target)
+                val switched = ActiveGenerationPointer(
+                    Math.addExact(selectedSql15.sequence, 1), nextEntry.targetGenerationId,
+                )
+                val rolledBack = ActiveGenerationPointer(
+                    Math.addExact(selectedSql15.sequence, 2), ticket.target,
+                )
+                when (nextEntry.phase) {
+                    BootstrapPhase.PREPARING, BootstrapPhase.STAGED,
+                    BootstrapPhase.VALIDATED, BootstrapPhase.ABORTED_PRE_SWITCH ->
+                        actual == selectedSql15 && !nextEntry.materialWritesAccepted
+                    BootstrapPhase.SWITCH_PREPARED ->
+                        (actual == selectedSql15 || actual == switched) && !nextEntry.materialWritesAccepted
+                    BootstrapPhase.SWITCHED, BootstrapPhase.HEALTH_VERIFIED,
+                    BootstrapPhase.CLEANUP_PENDING ->
+                        actual == switched && !nextEntry.materialWritesAccepted
+                    BootstrapPhase.COMPLETED ->
+                        actual == switched && nextEntry.materialWritesAccepted
+                    BootstrapPhase.ROLLBACK_PREPARED ->
+                        (actual == switched || actual == rolledBack) && !nextEntry.materialWritesAccepted
+                    BootstrapPhase.ROLLED_BACK_POST_SWITCH, BootstrapPhase.ROLLBACK_VERIFIED ->
+                        actual == rolledBack && !nextEntry.materialWritesAccepted
+                }
+            }
+            check(allowed)
+            requireHealthyGeneration(
+                FileStorageGenerationLayout(root).requireStaged(ticket.target), realityVersion = 15,
+            )
+            // Reattest the PREVIOUS original SQL14 ticket, its journal and replay fence.
+            val priorPath = root.resolve("bootstrap/sql14-evidence2-cutover.ticket")
+            check(singleLink(priorPath) && priorPath.parent.toRealPath() == priorPath.parent)
+            val priorBytes = Files.newInputStream(priorPath, NOFOLLOW_LINKS).use { it.readNBytes(4097) }
+            check(priorBytes.size in 65..4096 && hash(priorBytes) == ticket.priorTicketHash)
+            val payload = priorBytes.copyOfRange(0, priorBytes.size - 32)
+            check(MessageDigest.isEqual(sha(payload), priorBytes.copyOfRange(payload.size, priorBytes.size)))
+            val prior = DataInputStream(ByteArrayInputStream(payload)).use { input ->
+                check(input.readUTF() == "FARO_SQL14_EVIDENCE2_CUTOVER_V1")
+                val operation = MaintenanceOperationId(input.readUTF())
+                val origin = ActiveGenerationPointer(input.readLong(), StorageGenerationId(input.readUTF()))
+                val target = StorageGenerationId(input.readUTF())
+                val source = StorageGenerationId(input.readUTF())
+                val hashes = List(3) { input.readUTF() }
+                check(source == origin.generationId && source != target &&
+                    hashes.all { it.matches(Regex("[0-9a-f]{64}")) } && input.available() == 0)
+                check(ticket.origin == ActiveGenerationPointer(Math.addExact(origin.sequence, 1), target))
+                Triple(operation, origin, target)
+            }
+            check(prior.first == ticket.priorOperation)
+            val priorJournal = checkNotNull(journal.read(prior.first))
+            check(priorJournal.kind == RESTORE &&
+                priorJournal.previousGenerationId == prior.second.generationId &&
+                priorJournal.targetGenerationId == prior.third &&
+                priorJournal.phase == BootstrapPhase.COMPLETED && priorJournal.materialWritesAccepted &&
+                fence.isInstalled(RESTORE, prior.third) &&
+                !fence.isInstalled(MaintenanceOperationKind.MIGRATION, prior.third))
+            val ticketFile = ticketPath(root)
+            check(singleLink(ticketFile))
+            val ticketBytes = Files.newInputStream(ticketFile, NOFOLLOW_LINKS).use { it.readNBytes(4097) }
+            check(ticketBytes.size in 65..4096)
+            // Reread the mutable witnesses to reject races during preflight.
+            check(readTicket(root) == ticket &&
+                journal.read(ticket.operation) == completed &&
+                journal.read(prior.first) == priorJournal &&
+                journal.read(successorOperation) == nextEntry &&
+                journal.pending().all { it.operationId == successorOperation } &&
+                FileActiveGenerationPointer(root).read() == actual &&
+                Files.newInputStream(priorPath, NOFOLLOW_LINKS).use {
+                    hash(it.readNBytes(4097))
+                } == ticket.priorTicketHash)
+            CompletedSql15PredecessorEvidence(
+                ticket.origin, selectedSql15, ticket.operation, hash(ticketBytes), ticket.priorTicketHash,
+            )
+        }.getOrNull()
+
         private fun checkCompleted(root: Path, ticket: Ticket) {
             val journal = FileBootstrapJournal(root)
             val entry = checkNotNull(journal.read(ticket.operation))
