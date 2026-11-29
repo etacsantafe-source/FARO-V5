@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S0B1C2A_SQL16_PHASE_CLASSIFIER_DEV",
   "reviewed_head": "df9a9e85d4ae8b4816478b579c4ad36d40cc628f",
   "paths": [
@@ -59,27 +59,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2A_PHASE_POLICY_B7_PASS_XML16_20261129.md",
+          "blob_sha": "d32b30b07ad2f55253c9105bb99a2e07643da717",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46318329477,
   "pre_audit_head": "df9a9e85d4ae8b4816478b579c4ad36d40cc628f",
   "last_code_review": {
-    "sha": "1ecc69b869c2bf63cfc3bec7cfca6c39c97ce3a1",
+    "sha": "5c6e6b3eacf3f781bb351f9e7be8236a21816834",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S0B1C1_SQL16_ACTIVE_COMPAT_READ_PROFILE_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S0B1C2A_SQL16_PHASE_CLASSIFIER_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C1_ACTIVE_COMPATIBLE_READER_B7_PASS_XML12_20261129.md",
-        "blob_sha": "027c5dd38e654c6ce79fa7ca8fae94cff41cebe9",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2A_PHASE_POLICY_B7_PASS_XML16_20261129.md",
+        "blob_sha": "d32b30b07ad2f55253c9105bb99a2e07643da717",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0B1C2A pure phase full-sequence classifier DEV_ONLY, independent B1-B5 guard SUCCESS, no preSwitch bool or pointer change.",
-  "next": "B6 exact3 new code/test/workflow JVM XML16 and B7. Subsequent S0B1C2B/C witness phases separate. S1/SQL16 ACTIVE OFF.",
+  "why": "S0B1C2A phase classifier pure DEV-only 16/16 original XML; no admitted SQL16, no pointer CAS, no activation.",
+  "next": "S0B1C2B fresh B1-B5 for borrowed root lease PRE_POINTER physical witness. S0B1C2C POST_POINTER witness separate. No inherited READY; S1 OFF.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_PHASE_POLICY_DEV_ONLY",
     "sql16_active": false,
@@ -94,5 +103,9 @@
     "g15": false,
     "pre_switch_admission": false
   },
-  "reason": "Fresh S0B1C2A B1-B5 document guard46318329477 SUCCESS authorizes only 3 new code paths and no activation."
+  "reason": "S0B1C2A B7 directed CI46318610472 XML16/16 original artifact15332384713; code guard46318610270 SUCCESS, consume READY exact3.",
+  "current_code_sha": "5c6e6b3eacf3f781bb351f9e7be8236a21816834",
+  "last_ci_run_id": 46318610472,
+  "last_ci_conclusion": "success_original_junit_xml16_of16",
+  "last_guard_run_id": 46318610270
 }
