@@ -1374,7 +1374,7 @@ class FaroV5GenerationStoreGraph private constructor(
                     .fingerprint(canonical, false)
                 val probe = Files.createTempDirectory(
                     root, ".c4j2r-sql16-read-probe-",
-                    java.nio.file.attribute.PosixFilePermissions.asFileAttribute("rwx------"),
+                    java.nio.file.attribute.PosixFilePermissions.asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")),
                 )
                 try {
                     for (name in GenerationStoreFiles.WORKSPACE_V2) {

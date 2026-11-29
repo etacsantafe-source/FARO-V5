@@ -32,7 +32,7 @@ jobs:
           test "$(git show HEAD^:$permit | jq -r '.paths | length')" -eq 4
           changed="$(git diff --name-only --no-renames HEAD^ HEAD)"
           test "$(git show HEAD^:$permit | jq -r '.last_code_review.result')" = RED_FIX
-          test "$(git show HEAD^:$permit | jq -r '.last_code_review.sha')" = 1cc0791680972da0521c4384f4229c6d24894876
+          test "$(git show HEAD^:$permit | jq -r '.last_code_review.sha')" = 727dbeb9c43b4248a5a6ca89256156e03281784b
           test "$(printf '%s\n' "$changed" | wc -l)" -eq 2
           while IFS= read -r file; do
             git show HEAD^:$permit | jq -er --arg file "$file" '.paths | index($file) != null' >/dev/null
