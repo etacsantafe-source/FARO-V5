@@ -2,12 +2,9 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV",
-  "reviewed_head": "1bca03f89e60847c9095da916a39589aca3382b7",
+  "reviewed_head": "7f40af94306facdf3fed9b7e0a6877202290360b",
   "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt",
     "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16BorrowedRootPrePointerWitnessTest.kt",
     ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c2b-borrowed-root-pre.yml"
   ],
   "stages": {
@@ -67,21 +64,21 @@
   "pre_audit_guard_run_id": 46321055669,
   "pre_audit_head": "1bca03f89e60847c9095da916a39589aca3382b7",
   "last_code_review": {
-    "sha": "5c6e6b3eacf3f781bb351f9e7be8236a21816834",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S0B1C2A_SQL16_PHASE_CLASSIFIER_DEV",
+    "sha": "7f40af94306facdf3fed9b7e0a6877202290360b",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2A_PHASE_POLICY_B7_PASS_XML16_20261129.md",
-        "blob_sha": "d32b30b07ad2f55253c9105bb99a2e07643da717",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_B7_RED_FIX1_COMPANION_ENUM_20261129.md",
+        "blob_sha": "2049e5c79f8957ef8e43633c49588dca2f82c0e5",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0B1C2B new lease-borrowed PRE_POINTER information-only DEV witness; exact5; no pointer switch or activation. B1-B5 guard SUCCESS on reviewed SHA.",
-  "next": "B6 exact5 + new original JUnit XML and C1 regression; B7 verification before subsequent writes. S0B1C2C POST separated and S1 OFF.",
+  "why": "RED_FIX1 exact two-path compiler enum Companion; CI46321458768 FAILURE no XML; guard46321458767 SUCCESS.",
+  "next": "B6 RED_FIX1 fix enum Companion and workflow exact2, CI 14+12 original XML, B7 independent.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_BORROWED_PRE_POINTER_WITNESS_DEV_ONLY",
     "sql16_active": false,
@@ -96,5 +93,5 @@
     "g15": false,
     "pre_switch_admission": false
   },
-  "reason": "Guard 46321055669 SUCCESS on B1–B5 reaudited exact5 doc SHA 08ed268907be37c64c80187d13c2cd2cafbe4db0. READY authorizes only B6 DEV pre-switch witness."
+  "reason": "B7 RED_FIX1 exact code SHA via original compiler logs, allow scoped repair same unit, no authority extension."
 }
