@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_DEV",
   "reviewed_head": "19ee5355f008b8b31aaa71666e8e4bb1ac85a847",
   "paths": [
@@ -61,19 +61,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_B7_PASS_20261128.md",
+          "blob_sha": "9fc355a067581eb0f224b5e32d7ba3dc2e3a588a",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46202587502,
   "pre_audit_head": "8658a7792177902ae6a86e2aec5a326d024af0e2",
   "last_code_review": {
-    "sha": "fd3b451d15d5c3936768e478a391d9fdcba9ab60",
-    "result": "RED_FIX",
+    "sha": "c87c0c94fa2aec53c7e72392206fd7b4ff6dd46c",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_B7_RED_FIX_XML_COUNT_20261128.md",
-        "blob_sha": "9c77ae5c6770890f3a3007ad07bf698a20171bfc",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_B7_PASS_20261128.md",
+        "blob_sha": "9fc355a067581eb0f224b5e32d7ba3dc2e3a588a",
         "marker": "## B7"
       }
     ]
@@ -81,7 +90,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "SQL16 STAGED immutable five-store sealed readback only; C3A B7 PASS reused; no V13 replay/cutover/Apply",
-  "next": "A3A1C3B0 RED_FIX2 only workflow expected 15→19; rerun exact SHA CI and final B7.",
+  "next": "A3A1C3B1 authenticated V13→SQL16 replay B1–B5 delta, no READY/B6 yet.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_SEALED_FIVE_STORE_READBACK_ONLY",
     "cutover": false,
@@ -91,9 +100,9 @@
     "auto_night": false,
     "productive_v2": false
   },
-  "reason": "B7 RED_FIX2: JUnit XML verifier expected15 but source suite 19 PASS; adjust workflow count only, same-unit READY exact5.",
-  "last_ci_run_id": 46204043444,
-  "last_ci_conclusion": "failure_xml_expected_15_observed_19",
-  "last_guard_run_id": 46204043468,
-  "current_code_sha": "fd3b451d15d5c3936768e478a391d9fdcba9ab60"
+  "reason": "A3A1C3B0 B7 PASS scoped DEV, JUnit XML23 original verified; permit consumed. No cutover.",
+  "last_ci_run_id": 46204555878,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46204555893,
+  "current_code_sha": "c87c0c94fa2aec53c7e72392206fd7b4ff6dd46c"
 }
