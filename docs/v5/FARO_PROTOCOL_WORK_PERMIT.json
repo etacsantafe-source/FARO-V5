@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S0A_SQL16_CANONICAL_RO_WAL_FIXTURE_DEV",
   "reviewed_head": "b52febbddf4e7f8f1368a496b6f9261b7ef47b96",
   "paths": [
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B7_PASS_20261129.md",
+          "blob_sha": "e7474ed335fadb14d12d7fbfad48672785383f72",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46265395640,
   "pre_audit_head": "b52febbddf4e7f8f1368a496b6f9261b7ef47b96",
   "last_code_review": {
-    "sha": "6ce4b8f2ef9a66535ae22f18e235808494ade38d",
+    "sha": "9c84cbabb9ac703e94340a9983d1eae951471296",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2R_SQL16_WAL_AWARE_READINESS_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S0A_SQL16_CANONICAL_RO_WAL_FIXTURE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_PASS_WAL_READINESS_XML5_20261129.md",
-        "blob_sha": "a9f91af53a227023f0631c7dc8137997fb34a177",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B7_PASS_20261129.md",
+        "blob_sha": "e7474ed335fadb14d12d7fbfad48672785383f72",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0A test-only real canonical SQL16 WAL feasibility under isolated J1 fixture. No production code, ticket/journal change or pointer switch.",
-  "next": "Implement exact2 test and workflow, CI XML exact, B7 scoped; S0 durable admission and S1 switch still blocked.",
+  "why": "S0A canonical WAL driver fixture proved isolated physical read sidecar effect but no durable WAL admission; S0B required for runtime, S1 OFF.",
+  "next": "C4J2S0B independent preaudit for a durable WAL-phase-aware preSwitch receipt/crash recovery; no READY inherited from S0A.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_CANONICAL_WAL_FIXTURE_TEST_ONLY",
     "sql16_active": false,
@@ -92,5 +101,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "S0A B1-B5 original document blob 63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22 guard 46265395640 SUCCESS. READY exact2 only, no S0 integration implementation."
+  "reason": "S0A B7 PASS scoped TEST-ONLY, original XML3/3 artifact 15311603894, CI 46265674673 and code guard 46265674561 SUCCESS; READY consumed.",
+  "current_code_sha": "9c84cbabb9ac703e94340a9983d1eae951471296",
+  "last_ci_run_id": 46265674673,
+  "last_ci_conclusion": "success_original_junit_xml3_of3",
+  "last_guard_run_id": 46265674561
 }
