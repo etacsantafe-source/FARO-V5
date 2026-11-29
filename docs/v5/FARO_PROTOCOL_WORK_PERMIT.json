@@ -32,6 +32,11 @@
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
           "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
           "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX2_POSIX_PERMISSIONS_TYPE_20261129.md",
+          "blob_sha": "c2250795599a108950a5ecda87451941cda3b664",
+          "marker": "## B2"
         }
       ]
     },
@@ -46,6 +51,11 @@
         {
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
           "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
+          "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX2_POSIX_PERMISSIONS_TYPE_20261129.md",
+          "blob_sha": "c2250795599a108950a5ecda87451941cda3b664",
           "marker": "## B3"
         }
       ]
@@ -72,6 +82,11 @@
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
           "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
           "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX2_POSIX_PERMISSIONS_TYPE_20261129.md",
+          "blob_sha": "c2250795599a108950a5ecda87451941cda3b664",
+          "marker": "## B5"
         }
       ]
     },
@@ -81,13 +96,13 @@
   "pre_audit_guard_run_id": 46214298849,
   "pre_audit_head": "9c00b82e3d20ad488bcd72da070f79518892accd",
   "last_code_review": {
-    "sha": "1cc0791680972da0521c4384f4229c6d24894876",
+    "sha": "727dbeb9c43b4248a5a6ca89256156e03281784b",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3A1C4J2R_SQL16_WAL_AWARE_READINESS_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX1_WAL_READ_SIDECARS_20261129.md",
-        "blob_sha": "d22ee97cb1ea7e41e67e447dfbbcd2f259f93a3f",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX2_POSIX_PERMISSIONS_TYPE_20261129.md",
+        "blob_sha": "c2250795599a108950a5ecda87451941cda3b664",
         "marker": "## B7"
       }
     ]
@@ -95,7 +110,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "RED_FIX1: WAL-aware SQLite must not create source-stage sidecars; probe private bounded scratch snapshot under same root lease only, no SQL16 ACTIVE/cutover.",
-  "next": "Preflight doc guard must PASS, then single RED_FIX B6 correction exact2 Graph+workflow; original test/Reality unchanged.",
+  "next": "Guard documentation then exact2 Kotlin PosixFilePermissions.fromString+asFileAttribute and workflow predecessor SHA; rerun exact5 directed JVM and original XML. B7 remains OPEN.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_WAL_AWARE_CANDIDATE_READINESS_DEV_ONLY",
     "sql16_active": false,
@@ -109,9 +124,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "C4J2R B6 exact4 code 1cc07916 guard 46258811682 SUCCESS, CI 46258811666 failure 4/5 only source sidecars; RED_FIX1 documentary delta approved scope Graph+workflow unchanged original test. | RESTORED exact protocol shape B6 READY_TO_IMPLEMENT and B7 PENDING_FINAL_AUDIT after failing guard 46259145458.",
-  "last_ci_run_id": 46258811666,
-  "last_ci_conclusion": "failure_4_of_5_sidecars",
-  "last_guard_run_id": 46259145458,
+  "reason": "C4J2R RED_FIX2: code 727dbeb9 guard 46259422514 success, CI 46259422299 FAILURE Kotlin PosixFilePermissions arg (0/5 tests); exact2 correction Graph+workflow.",
+  "last_ci_run_id": 46259422299,
+  "last_ci_conclusion": "failure_compile_0_of_5_posix_argument_type",
+  "last_guard_run_id": 46259422514,
   "current_code_sha": "2b4fef300e3d1c292d50316c9bfc2c6d5584cc57"
 }
