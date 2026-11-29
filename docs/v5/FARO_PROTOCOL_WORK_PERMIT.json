@@ -70,7 +70,7 @@
     "evidence": [
       {
         "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_B7_RED_FIX2_WAL_SEALED_BOUNDARY_20261129.md",
-        "blob_sha": "4eb747efad9f568ac2a0632a55e6c9b4da21264a",
+        "blob_sha": "801c4edaa654648c5408234662b3ec4012a01a94",
         "marker": "## B7"
       }
     ]
@@ -93,5 +93,5 @@
     "g15": false,
     "pre_switch_admission": false
   },
-  "reason": "B7 RED_FIX2 exact SHA c6292008, original CI46321961143 artifact15334995456; same unit exact2 bounded repair."
+  "reason": "B7 RED_FIX2 exact code SHA c6292008, guard marker fixed after run46322750279 failure, original XML artifact15334995456; scoped repair exact2."
 }

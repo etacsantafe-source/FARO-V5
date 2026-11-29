@@ -29,4 +29,6 @@ No editar tests certificados, ledger, Graph, pointer, bootstrap journal, otros m
 ## B5 — comprobación adversarial y disposición
 Rechazar operación ajena, V13 incorrecto/passphrase incorrecta, origen ABA `generationId+sequence`, ticket/INTENT/recibo foráneos, WAL con frames materiales o journal, root/lease falso, callback/foreground revocados, stop/crash y reutilización de un scope expirado. Exigir 14/14 de la nueva suite + 12/12 regresión C1 por XML originales, guard exacto SHA, ausencia de mutación pointer y journal. Cada apertura/cierre físico queda en el mismo root lease prestado.
 
+## B7 — disposición independiente de RED_FIX2
+
 **Disposición:** B7 RED_FIX2 del código `c62920086cb357b70c40a185a162b3f7fafe9211`; habilitar B6 de reparación del mismo `S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV` con permiso nuevo **READY exact2** sólo tras guardia documental SUCCESS. No certificar PASS hasta CI real. Si el resultado muestra una falla diferente, documentar RED_FIX3 antes de volver a escribir.
