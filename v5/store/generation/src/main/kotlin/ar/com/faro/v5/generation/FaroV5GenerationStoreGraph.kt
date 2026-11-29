@@ -1318,28 +1318,96 @@ class FaroV5GenerationStoreGraph private constructor(
                 check(intent.prepareIntent(operation, selectedSql15, stage16).status ==
                     ar.com.faro.v5.maintenance.FileSql16WalIntentLedger.Status.INTENT_ONLY)
                 intent.observeCanonicalUnderIntent(operation, selectedSql15, stage16) { fence ->
+                    captureCanonicalSql16OriginalUnderIntentOnly(storageRoot, stage16, fence)
+                }
+            }
+
+        /** Shared exact S0B1A five-store canonical physical read, with fenced Kitchen 6 sections. */
+        private fun captureCanonicalSql16OriginalUnderIntentOnly(
+            storageRoot: Path,
+            stage16: StagedStorageGeneration,
+            fence: () -> Unit,
+        ): Household16KitchenBackupRows {
+            fence()
+            val root = storageRoot.toRealPath()
+            val canonical = FileStorageGenerationLayout(root)
+                .requireStaged(stage16.descriptor.generationId)
+            val directory = canonical.directory.toAbsolutePath().normalize()
+            check(canonical == stage16 &&
+                directory.parent == root.resolve("generations") &&
+                directory.toRealPath() == directory &&
+                ExistingGenerationFormatReader.requireAndRead(canonical) ==
+                    GenerationStoreFormat.WORKSPACE_V2) {
+                "S0B1A/B requires original J1 SQL16 canonical generation"
+            }
+            fence()
+            requireStrictV2StoreSchemas(
+                directory, activeGeneration = false, planningStage8 = true,
+                financeStage9 = true, auxiliary4 = true, householdStage16 = true,
+                commercialEvidence2StagedDev = true, walAwareCandidate16 = true,
+            )
+            fence()
+            return RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(
+                directory.resolve(GenerationStoreFiles.REALITY),
+            ) { fence() }.also { fence() }
+        }
+
+        /**
+         * S0B1B DEV: ONLY this fixed code path may publish a durable receipt.
+         * It always runs the real complete five-store read plus Kitchen before
+         * recording the immutable witness under the SAME ledger root lease.
+         * Crash hooks are solely for negative tests; they cannot bypass reads.
+         * This never creates a preSwitchAdmissionPort or ACTIVE SQL16 graph.
+         */
+        internal fun verifySql16CanonicalPhysicalDevOnly(
+            storageRoot: Path,
+            selectedSql15: ActiveGenerationPointer,
+            stage16: StagedStorageGeneration,
+            operation: MaintenanceOperationId,
+            materialWriteGate: ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate,
+            ownerAdmission: () -> Boolean,
+            beforeReceiptPublication: () -> Unit = {},
+            afterReceiptPublication: () -> Unit = {},
+        ): FileSql16WalPhysicalVerificationReceiptDev.Status =
+            ar.com.faro.v5.maintenance.FileSql16WalIntentLedger.acquire(
+                storageRoot, materialWriteGate, ownerAdmission,
+            ).use { intent ->
+                check(intent.prepareIntent(operation, selectedSql15, stage16).status ==
+                    ar.com.faro.v5.maintenance.FileSql16WalIntentLedger.Status.INTENT_ONLY)
+                intent.observeCanonicalUnderIntent(operation, selectedSql15, stage16) { fence ->
+                    captureCanonicalSql16OriginalUnderIntentOnly(storageRoot, stage16, fence)
                     fence()
-                    val root = storageRoot.toRealPath()
-                    val canonical = FileStorageGenerationLayout(root)
-                        .requireStaged(stage16.descriptor.generationId)
-                    val directory = canonical.directory.toAbsolutePath().normalize()
-                    check(canonical == stage16 &&
-                        directory.parent == root.resolve("generations") &&
-                        directory.toRealPath() == directory &&
-                        ExistingGenerationFormatReader.requireAndRead(canonical) ==
-                            GenerationStoreFormat.WORKSPACE_V2) {
-                        "S0B1A requires the original J1 SQL16 canonical generation"
+                    beforeReceiptPublication()
+                    fence()
+                    FileSql16WalPhysicalVerificationReceiptDev.publishOrVerify(
+                        storageRoot.toRealPath(), operation, selectedSql15, stage16, fence,
+                    ).also {
+                        afterReceiptPublication()
+                        fence()
                     }
-                    fence()
-                    requireStrictV2StoreSchemas(
-                        directory, activeGeneration = false, planningStage8 = true,
-                        financeStage9 = true, auxiliary4 = true, householdStage16 = true,
-                        commercialEvidence2StagedDev = true, walAwareCandidate16 = true,
+                }
+            }
+
+        /**
+         * S0B1B restart read. It NEVER creates INTENT or receipt, never opens
+         * SQLite, never infers verification from a callback or from a filename.
+         * A missing receipt is null; malformed/stale/mutated state fails closed.
+         */
+        internal fun inspectSql16CanonicalPhysicalReceiptDevOnly(
+            storageRoot: Path,
+            selectedSql15: ActiveGenerationPointer,
+            stage16: StagedStorageGeneration,
+            operation: MaintenanceOperationId,
+            materialWriteGate: ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate,
+            ownerAdmission: () -> Boolean,
+        ): FileSql16WalPhysicalVerificationReceiptDev.Status? =
+            ar.com.faro.v5.maintenance.FileSql16WalIntentLedger.acquire(
+                storageRoot, materialWriteGate, ownerAdmission,
+            ).use { intent ->
+                intent.observeCanonicalUnderIntent(operation, selectedSql15, stage16) { fence ->
+                    FileSql16WalPhysicalVerificationReceiptDev.inspectOnly(
+                        storageRoot.toRealPath(), operation, selectedSql15, stage16, fence,
                     )
-                    fence()
-                    RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(
-                        directory.resolve(GenerationStoreFiles.REALITY),
-                    ) { fence() }.also { fence() }
                 }
             }
 
