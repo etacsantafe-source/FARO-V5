@@ -65,13 +65,13 @@
   "pre_audit_guard_run_id": 46212805593,
   "pre_audit_head": "3a1da98065c9e9a2b3d604523c3777eb8464aa0f",
   "last_code_review": {
-    "sha": "22321fbb79f20d83a5dfa79d782efa2e956ebfac",
+    "sha": "4b6e5628212afdc645a9569d5b7d98870c16c58a",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3A1C4J1_SQL16_TICKET_VALIDATED_ONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_B7_RED_FIX1_NULLABLE_JOURNAL_20261128.md",
-        "blob_sha": "cadd0bfe5ad32436b0afa43b6cba6c768f61da71",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_B7_RED_FIX2_TEST_VERIFIER_IMPORT_20261128.md",
+        "blob_sha": "271d4cbe727bfc53f91d91a591d2b3e9d75bc5b7",
         "marker": "## B7"
       }
     ]
@@ -79,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "C4J1 SQL16 STAGED authenticated original V13 ticket journal VALIDATED only; no ACTIVE switch/recovery/Apply",
-  "next": "C4J1 RED_FIX1 advanceValidated nonnullable elvis, then directed 8 JVM and original XML, C4J2 ACTIVE still blocked.",
+  "next": "RED_FIX2 only test Kotlin add kernel.runtime verifier import, rerun directed XML8. No SQL16 ACTIVE.",
   "unit_scoped_restrictions": {
     "sql16_ticket_journal_prepared_only": true,
     "sql16_active": false,
@@ -90,9 +90,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "C4J1 B7 RED_FIX1: compiler UNSAFE_CALL journal nullable line 229, CI 46213085945 failed before any tests (XML NOT_RUN); correction same-unit one production file only.",
-  "last_ci_run_id": 46213085945,
+  "reason": "C4J1 B7 RED_FIX2 compileTestKotlin unresolved CanonicalPreparedPlanEnvelopeVerifier (missing import). No tests/ XML; same unit exact3.",
+  "last_ci_run_id": 46213436337,
   "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46213085924,
-  "current_code_sha": "22321fbb79f20d83a5dfa79d782efa2e956ebfac"
+  "last_guard_run_id": 46213436409,
+  "current_code_sha": "4b6e5628212afdc645a9569d5b7d98870c16c58a"
 }
