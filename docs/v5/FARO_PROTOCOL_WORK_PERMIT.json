@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J1_SQL16_TICKET_VALIDATED_ONLY_DEV",
   "reviewed_head": "3a1da98065c9e9a2b3d604523c3777eb8464aa0f",
   "paths": [
@@ -59,19 +59,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_B7_PASS_XML8_SQL16_VALIDATED_20261128.md",
+          "blob_sha": "b4ddfe3fe25f46247a357f55f29764555101c52e",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46212805593,
   "pre_audit_head": "3a1da98065c9e9a2b3d604523c3777eb8464aa0f",
   "last_code_review": {
-    "sha": "4b6e5628212afdc645a9569d5b7d98870c16c58a",
-    "result": "RED_FIX",
+    "sha": "2b4fef300e3d1c292d50316c9bfc2c6d5584cc57",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4J1_SQL16_TICKET_VALIDATED_ONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_B7_RED_FIX2_TEST_VERIFIER_IMPORT_20261128.md",
-        "blob_sha": "271d4cbe727bfc53f91d91a591d2b3e9d75bc5b7",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_B7_PASS_XML8_SQL16_VALIDATED_20261128.md",
+        "blob_sha": "b4ddfe3fe25f46247a357f55f29764555101c52e",
         "marker": "## B7"
       }
     ]
@@ -79,7 +88,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "C4J1 SQL16 STAGED authenticated original V13 ticket journal VALIDATED only; no ACTIVE switch/recovery/Apply",
-  "next": "RED_FIX2 only test Kotlin add kernel.runtime verifier import, rerun directed XML8. No SQL16 ACTIVE.",
+  "next": "C4J2 independent B1-B5 active SQL16 read-only preSwitch host and journaled cutover/recovery; no READY or ACTIVE until new guard. V2/pagos/stock real OFF.",
   "unit_scoped_restrictions": {
     "sql16_ticket_journal_prepared_only": true,
     "sql16_active": false,
@@ -90,9 +99,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "C4J1 B7 RED_FIX2 compileTestKotlin unresolved CanonicalPreparedPlanEnvelopeVerifier (missing import). No tests/ XML; same unit exact3.",
-  "last_ci_run_id": 46213436337,
-  "last_ci_conclusion": "failure",
-  "last_guard_run_id": 46213436409,
-  "current_code_sha": "4b6e5628212afdc645a9569d5b7d98870c16c58a"
+  "reason": "C4J1 B7 PASS original XML8, ticket/journal SQL16 VALIDATED only; permission consumed. ACTIVE/cutover not authorized.",
+  "last_ci_run_id": 46213754188,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46213754329,
+  "current_code_sha": "2b4fef300e3d1c292d50316c9bfc2c6d5584cc57"
 }
