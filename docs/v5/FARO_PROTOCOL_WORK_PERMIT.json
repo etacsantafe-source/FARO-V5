@@ -65,13 +65,13 @@
   "pre_audit_guard_run_id": 46206941653,
   "pre_audit_head": "edcda7173df101cbe94140781c8557867260a980",
   "last_code_review": {
-    "sha": "47d5ccad398ac66befeb623b610c9f8b2a137c54",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1C3B1_V13_SQL16_AUTHENTICATED_STAGED_REPLAY_DEV",
+    "sha": "51ff623eacd100597d996dbf98d1da0c2a20011a",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3A1C3B2_V13_SQL16_AUTHENTICATED_PRECUTOVER_READBACK_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_B7_PASS_20261128.md",
-        "blob_sha": "15119f3f0c7ba29a3447fff2ba6e631d07431fae",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B2_B7_RED_FIX1_KITCHEN_APPEND_ONLY_FIXTURE_20261128.md",
+        "blob_sha": "6874980a3310309dc0d90fd85a58d5b6dac0feec",
         "marker": "## B7"
       }
     ]
@@ -79,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Exact3 SQL16 INACTIVE authenticated original V13 observational precutover readback; previous B1 B7 provenance kept",
-  "next": "Verify new READY guard and exact3 preflight; then B6 JVM XML, scoped B7, no SQL16 ACTIVE or journal selection",
+  "next": "RED_FIX C3B2 test file only, CI original 9/9, B7 final audit. No ACTIVE/cutover.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_INACTIVE_V13_AUTHENTICATED_READ_ONLY",
     "cutover": false,
@@ -89,9 +89,9 @@
     "auto_night": false,
     "productive_v2": false
   },
-  "reason": "B1-B5 new C3B2 documented on edcda717, guard 46206941653 SUCCESS; C3B1 code 47d5ccad B7 PASS 33/33; READY applies only to three C3B2 files",
-  "last_ci_run_id": 46206038000,
-  "last_ci_conclusion": "success",
-  "last_guard_run_id": 46206037882,
-  "current_code_sha": "47d5ccad398ac66befeb623b610c9f8b2a137c54"
+  "reason": "A3A1C3B2 B7 RED_FIX1: 8/9 JVM PASS, kitchenDrift test SQL16 append-only UPDATE fixture blocked; test-only fixture delta required",
+  "last_ci_run_id": 46207297881,
+  "last_ci_conclusion": "failure",
+  "last_guard_run_id": 46207297814,
+  "current_code_sha": "51ff623eacd100597d996dbf98d1da0c2a20011a"
 }
