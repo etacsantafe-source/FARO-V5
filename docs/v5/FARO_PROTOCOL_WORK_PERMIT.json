@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S0B0_SQL16_WAL_INTENT_LEDGER_DEV",
   "reviewed_head": "2926584ddb367763d213d14a43f4e4a05daf6f8e",
   "paths": [
@@ -87,27 +87,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B7_PASS_XML8_20261129.md",
+          "blob_sha": "6128ebd94dcecb2a18a121cf60c967e348ce0f5f",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46279962829,
   "pre_audit_head": "2926584ddb367763d213d14a43f4e4a05daf6f8e",
   "last_code_review": {
-    "sha": "2926584ddb367763d213d14a43f4e4a05daf6f8e",
-    "result": "RED_FIX",
+    "sha": "7c503e26cfcb233f4fb545b8f399de4af8f17f5a",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4J2S0B0_SQL16_WAL_INTENT_LEDGER_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX2_WORKFLOW_SCOPE_20261129.md",
-        "blob_sha": "154003f64cadf13cd44a06d95a2273fbc3fc0179",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B7_PASS_XML8_20261129.md",
+        "blob_sha": "6128ebd94dcecb2a18a121cf60c967e348ce0f5f",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Only scope check error; no S0B1, SQL16 ACTIVE, functional Kotlin or test changes.",
-  "next": "Fix workflow preflight --path and exact1, CI original XML8, guard, then B7 scoped.",
+  "why": "S0B0 B7 PASS scoped durable WAL INTENT_ONLY ledger; not verified physical SQL16 host or switch.",
+  "next": "S0B1 new B1-B5 for real preSwitch SQL16 physical WAL read and durable VERIFIED receipt; no inherited READY.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_WAL_INTENT_LEDGER_DEV_ONLY",
     "sql16_active": false,
@@ -121,8 +130,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "S0B0 RED_FIX2: CI 46280665739 RED preflight extra test path not in READY exact2. READY renewed exact1 same unit workflow only.",
-  "last_ci_run_id": 46280665739,
-  "last_ci_conclusion": "failure_protocol_preflight_scope_no_xml",
-  "last_guard_run_id": 46280665764
+  "reason": "Code 7c503e26cfcb233f4fb545b8f399de4af8f17f5a XML8/8 original artifact 15318277137, CI 46280939179 SUCCESS, guard 46280939198 SUCCESS; S0B0 READY consumed.",
+  "last_ci_run_id": 46280939179,
+  "last_ci_conclusion": "success_original_junit_xml8_of8",
+  "last_guard_run_id": 46280939198,
+  "current_code_sha": "7c503e26cfcb233f4fb545b8f399de4af8f17f5a"
 }
