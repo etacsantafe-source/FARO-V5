@@ -65,11 +65,22 @@
   },
   "pre_audit_guard_run_id": 46205269219,
   "pre_audit_head": "dce8400f37828a5c010549963869f2f86f6b6b1f",
-  "last_code_review": null,
+  "last_code_review": {
+    "sha": "c87c0c94fa2aec53c7e72392206fd7b4ff6dd46c",
+    "result": "PASS",
+    "unit_id": "S4_W05_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_DEV",
+    "evidence": [
+      {
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_B7_PASS_20261128.md",
+        "blob_sha": "9fc355a067581eb0f224b5e32d7ba3dc2e3a588a",
+        "marker": "## B7"
+      }
+    ]
+  },
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Exact4 V13 original authenticated → SQL16 STAGED-only replay; reuse C3A and C3B0 B7, no ACTIVE/cutover",
-  "next": "A3A1C3B1 B6 exact4 under CAS, compile/JUnit XML + B7; no A3A1C3B2 or cutover.",
+  "next": "Reconfirm READY preflight guard SUCCESS on corrected checkpoint before B6 exact4; never repeat B0.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_INACTIVE_AUTHENTICATED_V13_STAGED_REPLAY_ONLY",
     "cutover": false,
@@ -79,7 +90,7 @@
     "auto_night": false,
     "productive_v2": false
   },
-  "reason": "Independent B1–B5 documentary evidence verified by SHA and guard 46205269219 SUCCESS, READY exact4 B6 only; do not use for cutover.",
+  "reason": "A3A1C3B1 READY exact4 after B1-B5 guard 46205269219 SUCCESS; B0 last_code_review PASS retained for protocol preflight; previous guard 46205361504 failed due null historical review, corrected in this documentary commit.",
   "last_ci_run_id": null,
   "last_ci_conclusion": null,
   "last_guard_run_id": 46205269219,
