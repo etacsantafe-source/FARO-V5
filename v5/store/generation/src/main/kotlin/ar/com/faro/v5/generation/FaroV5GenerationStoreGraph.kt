@@ -13,6 +13,11 @@ import ar.com.faro.v5.kernel.contracts.PreparedOperation
 import ar.com.faro.v5.kernel.contracts.OperationContractDescriptor
 import ar.com.faro.v5.evidence.WebEvidenceStore
 import ar.com.faro.v5.maintenance.ExistingGenerationFormatReader
+import ar.com.faro.v5.maintenance.FileBootstrapJournal
+import ar.com.faro.v5.maintenance.FileGenerationReplayFence
+import ar.com.faro.v5.maintenance.BootstrapPhase
+import ar.com.faro.v5.maintenance.MaintenanceOperationId
+import ar.com.faro.v5.maintenance.MaintenanceOperationKind
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
 import ar.com.faro.v5.maintenance.GenerationStoreFormat
 import ar.com.faro.v5.maintenance.StagedStorageGeneration
@@ -36,6 +41,7 @@ import ar.com.faro.v5.store.reality.RealityHousehold12PurchaseRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold13CompensationRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold15ConsumptionRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort
+import ar.com.faro.v5.store.reality.Household16KitchenBackupRows
 import ar.com.faro.v5.store.reality.RealityHousehold15ConsumptionRows
 import ar.com.faro.v5.store.reality.ActiveSqlitePreflight
 import ar.com.faro.v5.store.reality.RealityHousehold10Rows
@@ -1293,6 +1299,86 @@ class FaroV5GenerationStoreGraph private constructor(
             }
         }
 
+        /**
+         * C4J2R: probe the SQL16 candidate before any switch while SQL15 stays
+         * selected. This is NOT an SQL16 ACTIVE graph, admission port, or
+         * recovery operation. One-shot WAL-aware checks under the root lease.
+         */
+        internal fun inspectSql16CandidateReadinessDevReadOnly(
+            storageRoot: Path,
+            selectedSql15: ActiveGenerationPointer,
+            stage16: StagedStorageGeneration,
+            operation: MaintenanceOperationId,
+            materialWriteGate: MaterialWriteGate,
+            ownerAdmission: () -> Boolean,
+        ): Household16KitchenBackupRows = materialWriteGate.withMaterialWrite {
+            check(selectedSql15.sequence > 0L && Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
+            val root = storageRoot.toRealPath()
+            val lockPath = root.resolve("finance9-dev-root.lock")
+            val channel = FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS)
+            try {
+                check((Files.getAttribute(lockPath, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+                val lease = try {
+                    checkNotNull(channel.tryLock()) { "SQL16 candidate root lease occupied" }
+                } catch (occupied: OverlappingFileLockException) {
+                    throw IllegalStateException("SQL16 candidate root lease occupied", occupied)
+                }
+                val pointer = FileActiveGenerationPointer(root)
+                val journal = FileBootstrapJournal(root)
+                val targetId = stage16.descriptor.generationId
+                val fence: () -> Boolean = {
+                    val entry = journal.read(operation)
+                    lease.isValid && ownerAdmission() && pointer.read() == selectedSql15 &&
+                        entry != null && entry.kind == MaintenanceOperationKind.RESTORE &&
+                        entry.phase == BootstrapPhase.VALIDATED && !entry.materialWritesAccepted &&
+                        entry.previousGenerationId == selectedSql15.generationId &&
+                        entry.targetGenerationId == targetId &&
+                        !FileGenerationReplayFence(root).isInstalled(MaintenanceOperationKind.RESTORE, targetId)
+                }
+                check(fence() && selectedSql15.generationId != targetId)
+                check(FaroV5Household15Evidence2DevJournaledCutover
+                    .attestCompletedPredecessorForSuccessor(root, selectedSql15, operation) != null) {
+                    "SQL16 candidate lacks certified SQL15 COMPLETED predecessor"
+                }
+                val ticket = root.resolve("bootstrap/sql16-evidence2-cutover.ticket")
+                check(Files.isRegularFile(ticket, NOFOLLOW_LINKS) &&
+                    !Files.isSymbolicLink(ticket) &&
+                    (Files.getAttribute(ticket, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
+                    "SQL16 candidate requires a durable validated J1 ticket"
+                }
+                val canonical = FileStorageGenerationLayout(root).requireStaged(targetId)
+                val directory = canonical.directory.toAbsolutePath().normalize()
+                check(canonical == stage16 && directory.parent == root.resolve("generations") &&
+                    directory.toRealPath() == directory &&
+                    ExistingGenerationFormatReader.requireAndRead(canonical) ==
+                        GenerationStoreFormat.WORKSPACE_V2) {
+                    "SQL16 candidate descriptor, format or path changed"
+                }
+                for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                    val file = directory.resolve(name)
+                    check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
+                        (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
+                        "SQL16 candidate requires five unaliased stores"
+                    }
+                }
+                // Preserve the SQL16 stage-only / ACTIVE-ban contract. Reuse the
+                // exact five-store profiles with an ACTIVE-style SQLite reader,
+                // without exposing any writable ACTIVE graph/port.
+                requireStrictV2StoreSchemas(
+                    directory, activeGeneration = false, planningStage8 = true,
+                    financeStage9 = true, auxiliary4 = true, householdStage16 = true,
+                    commercialEvidence2StagedDev = true, walAwareCandidate16 = true,
+                )
+                check(fence()) { "SQL16 candidate lost its SQL15 pointer or owner" }
+                RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(
+                    directory.resolve(GenerationStoreFiles.REALITY),
+                ) { check(fence()) { "SQL16 WAL read lost its root lease, journal or pointer" } }
+                    .also { check(fence()) { "SQL16 candidate changed during inspection" } }
+            } finally {
+                channel.close()
+            }
+        }
+
         /** W05-A3A1C3B0: exact SQL16 SEALED five-store observation; no Apply/cutover. */
         internal fun openValidatedHousehold16ArchiveStage(
             staged: StagedStorageGeneration,
@@ -1885,7 +1971,13 @@ class FaroV5GenerationStoreGraph private constructor(
             householdStage15: Boolean = false,
             householdStage16: Boolean = false,
             householdActive15Dev: Boolean = false,
+            walAwareCandidate16: Boolean = false,
         ) {
+            check(!walAwareCandidate16 || (!activeGeneration && householdStage16 &&
+                financeStage9 && planningStage8 && auxiliary4 && commercialEvidence2StagedDev &&
+                !commercialEvidence2ActiveDev && !householdActive15Dev)) {
+                "SQL16 WAL-aware candidate inspection is not ACTIVE admission"
+            }
             check(!householdStage15 || !activeGeneration) {
                 "SQL15 full semantic stage profile must never be ACTIVE"
             }
@@ -2017,7 +2109,7 @@ class FaroV5GenerationStoreGraph private constructor(
                     "workspace_plan_review",
                 )),
             )
-            if (activeGeneration) ActiveSqlitePreflight.requireAll(directory, schemas)
+            if (activeGeneration || walAwareCandidate16) ActiveSqlitePreflight.requireAll(directory, schemas)
             else StagedSqlitePreflight.requireAll(directory, schemas)
         }
 

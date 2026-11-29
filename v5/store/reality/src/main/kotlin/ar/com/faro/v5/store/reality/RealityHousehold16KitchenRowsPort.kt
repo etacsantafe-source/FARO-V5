@@ -10,6 +10,8 @@ import androidx.sqlite.driver.bundled.SQLITE_OPEN_URI
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit
 import java.nio.file.Path
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 
 enum class RealityHousehold16KitchenRestoreDisposition { INSTALLED, ALREADY_PRESENT }
 
@@ -37,6 +39,49 @@ object RealityHousehold16KitchenRowsPort {
             db.execSQL("PRAGMA foreign_keys=ON")
             db.transaction("BEGIN DEFERRED") {
                 capture(db).also { requireExclusiveStage() }
+            }
+        }
+    }
+
+    /**
+     * C4J2R: borrowed, read-only WAL-aware candidate inspection. Unlike the
+     * sealed archive reader above this NEVER passes immutable=1, since a live
+     * selected generation could have committed WAL frames. No connection,
+     * write capability or Kitchen apply authority escapes this call.
+     */
+    fun captureCandidateWalAwareReadOnly(
+        file: Path,
+        assertLeasedAndPinned: () -> Unit,
+    ): Household16KitchenBackupRows {
+        assertLeasedAndPinned()
+        val path = file.toAbsolutePath().normalize()
+        check(path == file.toAbsolutePath() && Files.isRegularFile(path, NOFOLLOW_LINKS) &&
+            !Files.isSymbolicLink(path) &&
+            (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
+            "SQL16 candidate requires an unaliased single-link Reality file"
+        }
+        for (suffix in listOf("-wal", "-shm", "-journal")) {
+            val sidecar = path.resolveSibling(path.fileName.toString() + suffix)
+            check(Files.notExists(sidecar, NOFOLLOW_LINKS) ||
+                (Files.isRegularFile(sidecar, NOFOLLOW_LINKS) && !Files.isSymbolicLink(sidecar) &&
+                    (Files.getAttribute(sidecar, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)) {
+                "SQL16 candidate rejects a linked or non-regular SQLite sidecar"
+            }
+        }
+        return BundledSQLiteDriver().open(
+            path.toString(), SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW,
+        ).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("PRAGMA query_only=ON")
+            db.transaction("BEGIN DEFERRED") {
+                assertLeasedAndPinned()
+                check(db.prepare("PRAGMA user_version").use {
+                    it.step() && it.getLong(0) == 16L
+                }) { "SQL16 candidate requires exact schema16" }
+                check(db.prepare("PRAGMA quick_check").use {
+                    it.step() && it.getText(0) == "ok" && !it.step()
+                }) { "SQL16 candidate integrity check failed" }
+                capture(db).also { assertLeasedAndPinned() }
             }
         }
     }
