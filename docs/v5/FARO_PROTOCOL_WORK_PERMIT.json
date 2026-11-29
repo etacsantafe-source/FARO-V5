@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S0B1C1_SQL16_ACTIVE_COMPAT_READ_PROFILE_DEV",
   "reviewed_head": "f7dbbc48d4b7b0b68b06a9e43aafb642b0950951",
   "paths": [
@@ -61,27 +61,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C1_ACTIVE_COMPATIBLE_READER_B7_PASS_XML12_20261129.md",
+          "blob_sha": "027c5dd38e654c6ce79fa7ca8fae94cff41cebe9",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46316934696,
   "pre_audit_head": "f7dbbc48d4b7b0b68b06a9e43aafb642b0950951",
   "last_code_review": {
-    "sha": "bd04d1d14229643dbd1b5a56cf40e175be5ad6a6",
+    "sha": "1ecc69b869c2bf63cfc3bec7cfca6c39c97ce3a1",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S0B1C0_SQL16_OPERATION_BOUND_ADMISSION_DRYRUN_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S0B1C1_SQL16_ACTIVE_COMPAT_READ_PROFILE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C0_OPERATION_BOUND_DRYRUN_B7_PASS_XML12_20261129.md",
-        "blob_sha": "713274a0b6cfa3aedb93a76f426998a0bf95c436",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C1_ACTIVE_COMPATIBLE_READER_B7_PASS_XML12_20261129.md",
+        "blob_sha": "027c5dd38e654c6ce79fa7ca8fae94cff41cebe9",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0B1C1 one-lease SQL16 ACTIVE-compatible WAL READONLY host profile, no pointer/CAS/preSwitch port, independent B1-B5 guard SUCCESS.",
-  "next": "B6 exact5 directed XML12 and B7 independent; S0B1C2 operation-bound preSwitch port later. S1 switch and SQL16 selected OFF.",
+  "why": "S0B1C1 ACTIVE-compatible SQL16 READONLY profile JVM 12/12 PASS DEV only; not actual selected ACTIVE16 nor permission for preSwitch port.",
+  "next": "S0B1C2 fresh B1-B5 for operation-bound preSwitch admission/recovery; no inherited READY; S1 switch OFF.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_ACTIVE_COMPAT_READ_PROFILE_DEV_ONLY",
     "sql16_active": false,
@@ -95,5 +104,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "Fresh S0B1C1 B1-B5 document guard46316934696 SUCCESS, authorizes only exact5 code paths after independent READY guard."
+  "reason": "B7 CI46317223224 SUCCESS JUnit XML12/12 artifact15332497327; code guard46317222968 SUCCESS; consume READY exact5; intermediate checkpoint guard46317467761 failure expected until B7.",
+  "current_code_sha": "1ecc69b869c2bf63cfc3bec7cfca6c39c97ce3a1",
+  "last_ci_run_id": 46317223224,
+  "last_ci_conclusion": "success_original_junit_xml12_of12",
+  "last_guard_run_id": 46317222968
 }
