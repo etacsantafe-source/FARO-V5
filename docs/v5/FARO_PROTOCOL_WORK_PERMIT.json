@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S0B1C2C_SQL16_POST_POINTER_RUNTIME_WITNESS_DEV",
   "reviewed_head": "58bcf2d57f21293898a2a9450c8e46375e4fae2f",
   "paths": [
@@ -60,29 +60,38 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2C_B7_PASS_POST_POINTER_XML58_20261129.md",
+          "blob_sha": "5f3c0773ee93b2d9540f01255566c8a2b2ed51c2",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46324501625,
   "pre_audit_head": "58bcf2d57f21293898a2a9450c8e46375e4fae2f",
   "last_code_review": {
-    "sha": "8085ff15e17d8e84a454393b17e791ef19bce502",
+    "sha": "d9331a8787c703d81d419b6c229083fdec7c25d9",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S0B1C2C_SQL16_POST_POINTER_RUNTIME_WITNESS_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2B_B7_PASS_BORROWED_ROOT_PRE_XML26_20261129.md",
-        "blob_sha": "6690136a6fc77001a08c979e9d92bfc1f3b65065",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C2C_B7_PASS_POST_POINTER_XML58_20261129.md",
+        "blob_sha": "5f3c0773ee93b2d9540f01255566c8a2b2ed51c2",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0B1C2C POST_POINTER DEV B1-B5 reaudited exact4, guard46324501625 SUCCESS. Test-only pointer CAS in TempDir; NO product switch or material write.",
-  "next": "Run B6 scoped exact4 and B7 original XML; stop on any failure. S1/SQL16 ACTIVE NO-GO.",
+  "why": "S0B1C2C post-pointer DEV physical witness B7 PASS exact 58/58 original XML. READY consumed; no SQL16 ACTIVE/S1 authorization.",
+  "next": "S0B1C2 global/S1 phase-aware full-pointer switch-recovery B1-B5 independent, no inherited READY; W05-A3 still OPEN.",
   "unit_scoped_restrictions": {
-    "mode": "SQL16_POST_POINTER_RUNTIME_WITNESS_DEV_ONLY",
+    "mode": "SQL16_POST_POINTER_RUNTIME_WITNESS_DEV_ONLY_B7_PASS_NO_NEW_PERMISSION",
     "sql16_active": false,
     "pointer_switch": false,
     "cutover": false,
@@ -97,9 +106,9 @@
     "pre_switch_admission": false,
     "test_only_pointer_cas": true
   },
-  "reason": "GO only to attempt read-only post witness and fixture pointer CAS inside isolated JVM TempDir test; fresh scope, no inherited PRE permit.",
-  "current_code_sha": "8085ff15e17d8e84a454393b17e791ef19bce502",
-  "last_ci_run_id": 46323053187,
-  "last_ci_conclusion": "POST_NOT_RUN",
-  "last_guard_run_id": 46324501625
+  "reason": "CI46324791359 SUCCESS original XML 16+14+12+16=58/58, job141540965287, artifact15335706666, guard46324791175 SUCCESS, code d9331a87.",
+  "current_code_sha": "d9331a8787c703d81d419b6c229083fdec7c25d9",
+  "last_ci_run_id": 46324791359,
+  "last_ci_conclusion": "success_original_junit_xml58_of58",
+  "last_guard_run_id": 46324791175
 }
