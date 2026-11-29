@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2R_SQL16_WAL_AWARE_READINESS_DEV",
   "reviewed_head": "9c00b82e3d20ad488bcd72da070f79518892accd",
   "paths": [
@@ -90,27 +90,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_PASS_WAL_READINESS_XML5_20261129.md",
+          "blob_sha": "a9f91af53a227023f0631c7dc8137997fb34a177",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46214298849,
   "pre_audit_head": "9c00b82e3d20ad488bcd72da070f79518892accd",
   "last_code_review": {
-    "sha": "727dbeb9c43b4248a5a6ca89256156e03281784b",
-    "result": "RED_FIX",
+    "sha": "6ce4b8f2ef9a66535ae22f18e235808494ade38d",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4J2R_SQL16_WAL_AWARE_READINESS_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_RED_FIX2_POSIX_PERMISSIONS_TYPE_20261129.md",
-        "blob_sha": "c2250795599a108950a5ecda87451941cda3b664",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2R_B7_PASS_WAL_READINESS_XML5_20261129.md",
+        "blob_sha": "a9f91af53a227023f0631c7dc8137997fb34a177",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "RED_FIX1: WAL-aware SQLite must not create source-stage sidecars; probe private bounded scratch snapshot under same root lease only, no SQL16 ACTIVE/cutover.",
-  "next": "Guard documentation then exact2 Kotlin PosixFilePermissions.fromString+asFileAttribute and workflow predecessor SHA; rerun exact5 directed JVM and original XML. B7 remains OPEN.",
+  "why": "C4J2R B7 PASS scoped DEV WAL-aware private scratch candidate SQL16 readiness only; pointer remains SQL15, no cutover or ACTIVE admission.",
+  "next": "C4J2S independent B1-B5 for real preSwitch host admission, durable journaled switch/recovery/rollback. No inherited READY, no SQL16 ACTIVE.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_WAL_AWARE_CANDIDATE_READINESS_DEV_ONLY",
     "sql16_active": false,
@@ -124,9 +133,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "C4J2R RED_FIX2: code 727dbeb9 guard 46259422514 success, CI 46259422299 FAILURE Kotlin PosixFilePermissions arg (0/5 tests); exact2 correction Graph+workflow.",
-  "last_ci_run_id": 46259422299,
-  "last_ci_conclusion": "failure_compile_0_of_5_posix_argument_type",
-  "last_guard_run_id": 46259422514,
+  "reason": "Code 6ce4b8f2 B7 PASS 5/5 original XML; run 46259822160 SUCCESS, guard 46259821986 SUCCESS. Previous RED_FIXs resolved. READY consumed.",
+  "last_ci_run_id": 46259822160,
+  "last_ci_conclusion": "success_original_junit_xml5_of5",
+  "last_guard_run_id": 46259821986,
   "current_code_sha": "2b4fef300e3d1c292d50316c9bfc2c6d5584cc57"
 }
