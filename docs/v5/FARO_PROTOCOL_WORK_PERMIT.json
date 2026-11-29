@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4P_REAL_COMMITTED_V13_SQL16_STAGED_LINEAGE_DEV",
   "reviewed_head": "d93484eb55975b31c86ecb4d765a5f3bdfe11221",
   "paths": [
@@ -58,19 +58,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4P_B7_PASS_REAL_APPLY_V13_LINEAGE_20261128.md",
+          "blob_sha": "b5eca671ee35427955192db1e301d6976de66e83",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46209736025,
   "pre_audit_head": "d93484eb55975b31c86ecb4d765a5f3bdfe11221",
   "last_code_review": {
-    "sha": "6db6e797d7379a7932c7ba7639b98cb53d98250b",
-    "result": "RED_FIX",
+    "sha": "9fa17df9dd03d0d12764ce9121a2bf9b02b5971d",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4P_REAL_COMMITTED_V13_SQL16_STAGED_LINEAGE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4P_B7_RED_FIX1_GRADLE_FLAG_20261128.md",
-        "blob_sha": "f1163d06ffe1200a28d418f0990d0d8e642d9dc9",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4P_B7_PASS_REAL_APPLY_V13_LINEAGE_20261128.md",
+        "blob_sha": "b5eca671ee35427955192db1e301d6976de66e83",
         "marker": "## B7"
       }
     ]
@@ -78,7 +87,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "C4P exact2 test-only evidence of genuine SQL15 committed Review/Apply lineage into original V13 and SQL16 INACTIVE. No Kotlin production changes.",
-  "next": "Correct solely C4P workflow adding -PfaroW05AndroidTest=true; then directed JVM+original XML; C4J still BLOCKED.",
+  "next": "A3A1C4J SQL16 Evidence2 journal/cutover requires own HEAD-delta B1-B5, independent documentation guard and separate READY. SQL16 ACTIVE remains OFF.",
   "unit_scoped_restrictions": {
     "mode": "REAL_APPLY_LINEAGE_TEST_ONLY",
     "cutover": false,
@@ -89,9 +98,9 @@
     "auto_night": false,
     "only_test_and_workflow": true
   },
-  "reason": "B6 C4P preflight SUCCESS, Gradle variant task absent because C4P workflow omitted -PfaroW05AndroidTest=true; tests NOT_RUN. RED_FIX1 workflow only.",
-  "last_ci_run_id": 46210034346,
-  "last_ci_conclusion": "failure_no_gradle_test_task_not_run",
-  "last_guard_run_id": 46210034260,
-  "current_code_sha": "6db6e797d7379a7932c7ba7639b98cb53d98250b"
+  "reason": "C4P B7 PASS DEV real Apply review purchase/receive V13 SQL16 STAGED provenance, JUnit 2/2, READY consumed. C4J no permission.",
+  "last_ci_run_id": 46210262254,
+  "last_ci_conclusion": "success",
+  "last_guard_run_id": 46210262223,
+  "current_code_sha": "9fa17df9dd03d0d12764ce9121a2bf9b02b5971d"
 }
