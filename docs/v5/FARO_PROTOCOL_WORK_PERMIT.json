@@ -1,19 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S0A_SQL16_CANONICAL_RO_WAL_FIXTURE_DEV",
-  "reviewed_head": "b52febbddf4e7f8f1368a496b6f9261b7ef47b96",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S0B0_SQL16_WAL_INTENT_LEDGER_DEV",
+  "reviewed_head": "cb26d60b7aae963848d501611aa5f40e268959de",
   "paths": [
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16CanonicalWalProbeTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0a-canonical-wal-probe.yml"
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16WalIntentLedgerTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b0-wal-intent.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
-          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B1_B5_20261129.md",
+          "blob_sha": "ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8",
           "marker": "## B1"
         }
       ]
@@ -22,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
-          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B1_B5_20261129.md",
+          "blob_sha": "ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8",
           "marker": "## B2"
         }
       ]
@@ -32,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
-          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B1_B5_20261129.md",
+          "blob_sha": "ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8",
           "marker": "## B3"
         }
       ]
@@ -42,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
-          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B1_B5_20261129.md",
+          "blob_sha": "ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8",
           "marker": "## B4"
         }
       ]
@@ -52,26 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B1_B5_20261129.md",
-          "blob_sha": "63a6b242103cc6ee69a49b0e0e80aa0cebcf5a22",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_WAL_INTENT_LEDGER_B1_B5_20261129.md",
+          "blob_sha": "ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0A_CANONICAL_WAL_FIXTURE_B7_PASS_20261129.md",
-          "blob_sha": "e7474ed335fadb14d12d7fbfad48672785383f72",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46265395640,
-  "pre_audit_head": "b52febbddf4e7f8f1368a496b6f9261b7ef47b96",
+  "pre_audit_guard_run_id": 46279962829,
+  "pre_audit_head": "cb26d60b7aae963848d501611aa5f40e268959de",
   "last_code_review": {
     "sha": "9c84cbabb9ac703e94340a9983d1eae951471296",
     "result": "PASS",
@@ -86,10 +78,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0A canonical WAL driver fixture proved isolated physical read sidecar effect but no durable WAL admission; S0B required for runtime, S1 OFF.",
-  "next": "C4J2S0B independent preaudit for a durable WAL-phase-aware preSwitch receipt/crash recovery; no READY inherited from S0A.",
+  "why": "S0B0 ONLY durable SQL16 WAL INTENT ledger bound to J1 identity; no WAL physical preSwitch admission, no VERIFIED phase and no SQL16 ACTIVE.",
+  "next": "Implement exact3 ledger and tests, original JUnit XML and guard; consume READY after B7, then independently preaudit S0B1 real physical host.",
   "unit_scoped_restrictions": {
-    "mode": "SQL16_CANONICAL_WAL_FIXTURE_TEST_ONLY",
+    "mode": "SQL16_WAL_INTENT_LEDGER_DEV_ONLY",
     "sql16_active": false,
     "pointer_switch": false,
     "cutover": false,
@@ -101,9 +93,5 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "S0A B7 PASS scoped TEST-ONLY, original XML3/3 artifact 15311603894, CI 46265674673 and code guard 46265674561 SUCCESS; READY consumed.",
-  "current_code_sha": "9c84cbabb9ac703e94340a9983d1eae951471296",
-  "last_ci_run_id": 46265674673,
-  "last_ci_conclusion": "success_original_junit_xml3_of3",
-  "last_guard_run_id": 46265674561
+  "reason": "B1-B5 original SHA ac2c9aa03b59ea7b8bbf641860147122ab9c3ad8, guard 46279962829 SUCCESS; READY exact3 S0B0 only."
 }
