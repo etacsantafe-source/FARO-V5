@@ -1,22 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_DEV",
-  "reviewed_head": "19ee5355f008b8b31aaa71666e8e4bb1ac85a847",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C3B1_V13_SQL16_AUTHENTICATED_STAGED_REPLAY_DEV",
+  "reviewed_head": "dce8400f37828a5c010549963869f2f86f6b6b1f",
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household13V10StagedReplay.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16SealedFiveStoreReadbackTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c3b0-sql16-five-store-readback.yml"
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplay.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15V12StagedReplay.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c3b1-v13-sql16-staged-replay.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
-          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
+          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
           "marker": "## B1"
         }
       ]
@@ -25,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
-          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
+          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
           "marker": "## B2"
         }
       ]
@@ -35,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
-          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
+          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
           "marker": "## B3"
         }
       ]
@@ -45,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
-          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
+          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
           "marker": "## B4"
         }
       ]
@@ -55,44 +54,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_B1_B5_20261128.md",
-          "blob_sha": "68cbc5d33322488eb683139640998447b172c5d9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B1_V13_SQL16_STAGED_REPLAY_B1_B5_20261128.md",
+          "blob_sha": "d4cd843098dba7b5775ef9d2805ebf0eac574949",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_B7_PASS_20261128.md",
-          "blob_sha": "9fc355a067581eb0f224b5e32d7ba3dc2e3a588a",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46202587502,
-  "pre_audit_head": "8658a7792177902ae6a86e2aec5a326d024af0e2",
-  "last_code_review": {
-    "sha": "c87c0c94fa2aec53c7e72392206fd7b4ff6dd46c",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_DEV",
-    "evidence": [
-      {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C3B0_B7_PASS_20261128.md",
-        "blob_sha": "9fc355a067581eb0f224b5e32d7ba3dc2e3a588a",
-        "marker": "## B7"
-      }
-    ]
-  },
+  "pre_audit_guard_run_id": 46205269219,
+  "pre_audit_head": "dce8400f37828a5c010549963869f2f86f6b6b1f",
+  "last_code_review": null,
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "SQL16 STAGED immutable five-store sealed readback only; C3A B7 PASS reused; no V13 replay/cutover/Apply",
-  "next": "A3A1C3B1 authenticated V13→SQL16 replay B1–B5 delta, no READY/B6 yet.",
+  "why": "Exact4 V13 original authenticated → SQL16 STAGED-only replay; reuse C3A and C3B0 B7, no ACTIVE/cutover",
+  "next": "A3A1C3B1 B6 exact4 under CAS, compile/JUnit XML + B7; no A3A1C3B2 or cutover.",
   "unit_scoped_restrictions": {
-    "mode": "SQL16_SEALED_FIVE_STORE_READBACK_ONLY",
+    "mode": "SQL16_INACTIVE_AUTHENTICATED_V13_STAGED_REPLAY_ONLY",
     "cutover": false,
     "stock_apply": false,
     "android": false,
@@ -100,9 +79,9 @@
     "auto_night": false,
     "productive_v2": false
   },
-  "reason": "A3A1C3B0 B7 PASS scoped DEV, JUnit XML23 original verified; permit consumed. No cutover.",
-  "last_ci_run_id": 46204555878,
-  "last_ci_conclusion": "success",
-  "last_guard_run_id": 46204555893,
-  "current_code_sha": "c87c0c94fa2aec53c7e72392206fd7b4ff6dd46c"
+  "reason": "Independent B1–B5 documentary evidence verified by SHA and guard 46205269219 SUCCESS, READY exact4 B6 only; do not use for cutover.",
+  "last_ci_run_id": null,
+  "last_ci_conclusion": null,
+  "last_guard_run_id": 46205269219,
+  "current_code_sha": null
 }
