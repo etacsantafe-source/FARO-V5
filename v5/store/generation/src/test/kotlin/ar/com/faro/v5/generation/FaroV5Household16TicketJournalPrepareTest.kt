@@ -4,6 +4,7 @@ package ar.com.faro.v5.generation
 
 import ar.com.faro.v5.evidence.*
 import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.auxiliary.AuxiliaryBackupPort
 import ar.com.faro.v5.store.auxiliary.AuxiliaryBackupSnapshot
