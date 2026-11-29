@@ -30,16 +30,13 @@ jobs:
           unit=S4_W05_A3A1C4J2S0B1C2B_SQL16_BORROWED_ROOT_PRE_POINTER_WITNESS_DEV
           test "$(git show HEAD^:$permit | jq -r '.status')" = READY
           test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
-          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 5
-          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 5
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 2
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 2
           while IFS= read -r path; do
             git show HEAD^:$permit | jq -er --arg path "$path" '.paths | index($path) != null' >/dev/null
           done < <(git diff --name-only HEAD^ HEAD)
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
-            --path v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt \
             --path v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt \
-            --path v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt \
-            --path v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16BorrowedRootPrePointerWitnessTest.kt \
             --path .github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c2b-borrowed-root-pre.yml
       - uses: actions/setup-java@v4
         with:

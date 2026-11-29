@@ -183,7 +183,7 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
                     check(FaroV5GenerationStoreGraph.inspectSql16ActiveCompatibleReaderBorrowedDevOnly(
                         root, origin, target, operation, gate, scoped, confirmForeground,
                         beforeActiveRead, afterActiveRead,
-                    ) == FaroV5GenerationStoreGraph.Sql16ActiveCompatibleReadStatus
+                    ) == FaroV5GenerationStoreGraph.Companion.Sql16ActiveCompatibleReadStatus
                         .ACTIVE_COMPATIBLE_READ_DRY_RUN_DEV_ONLY)
                     scoped.requireFresh(root, operation, origin, target.descriptor.generationId)
                     check(confirmForeground() && pointer.read() == origin &&
