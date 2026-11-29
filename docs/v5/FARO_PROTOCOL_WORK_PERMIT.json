@@ -2,9 +2,8 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3A1C4J2S0B0_SQL16_WAL_INTENT_LEDGER_DEV",
-  "reviewed_head": "856926590e335997e4b2c9a1d2fbdc0093af152d",
+  "reviewed_head": "2926584ddb367763d213d14a43f4e4a05daf6f8e",
   "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt",
     ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b0-wal-intent.yml"
   ],
   "stages": {
@@ -30,6 +29,11 @@
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX1_SINGLE_COMPANION_20261129.md",
           "blob_sha": "8389596eb1f070b19446ffe4250524ac7776921d",
           "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX2_WORKFLOW_SCOPE_20261129.md",
+          "blob_sha": "154003f64cadf13cd44a06d95a2273fbc3fc0179",
+          "marker": "## B2"
         }
       ]
     },
@@ -44,6 +48,11 @@
         {
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX1_SINGLE_COMPANION_20261129.md",
           "blob_sha": "8389596eb1f070b19446ffe4250524ac7776921d",
+          "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX2_WORKFLOW_SCOPE_20261129.md",
+          "blob_sha": "154003f64cadf13cd44a06d95a2273fbc3fc0179",
           "marker": "## B3"
         }
       ]
@@ -70,6 +79,11 @@
           "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX1_SINGLE_COMPANION_20261129.md",
           "blob_sha": "8389596eb1f070b19446ffe4250524ac7776921d",
           "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX2_WORKFLOW_SCOPE_20261129.md",
+          "blob_sha": "154003f64cadf13cd44a06d95a2273fbc3fc0179",
+          "marker": "## B5"
         }
       ]
     },
@@ -77,23 +91,23 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "pre_audit_guard_run_id": 46279962829,
-  "pre_audit_head": "856926590e335997e4b2c9a1d2fbdc0093af152d",
+  "pre_audit_head": "2926584ddb367763d213d14a43f4e4a05daf6f8e",
   "last_code_review": {
-    "sha": "856926590e335997e4b2c9a1d2fbdc0093af152d",
+    "sha": "2926584ddb367763d213d14a43f4e4a05daf6f8e",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3A1C4J2S0B0_SQL16_WAL_INTENT_LEDGER_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX1_SINGLE_COMPANION_20261129.md",
-        "blob_sha": "8389596eb1f070b19446ffe4250524ac7776921d",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B0_B7_RED_FIX2_WORKFLOW_SCOPE_20261129.md",
+        "blob_sha": "154003f64cadf13cd44a06d95a2273fbc3fc0179",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Fix only same S0B0 Kotlin companion duplicate and RED_FIX workflow exact2, no S0B1 host/SQL16 ACTIVE.",
-  "next": "Publish same-unit two-file RED_FIX then CI original XML8; if success B7 scoped, consume permit.",
+  "why": "Only scope check error; no S0B1, SQL16 ACTIVE, functional Kotlin or test changes.",
+  "next": "Fix workflow preflight --path and exact1, CI original XML8, guard, then B7 scoped.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_WAL_INTENT_LEDGER_DEV_ONLY",
     "sql16_active": false,
@@ -107,8 +121,8 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "S0B0 B7 RED_FIX1 at code SHA 856926590e335997e4b2c9a1d2fbdc0093af152d original JVM CI 46280262717 FAILED compiler companion redeclaration; READY refreshed exact2 for same unit only.",
-  "last_ci_run_id": 46280262717,
-  "last_ci_conclusion": "failure_maintenance_compileKotlin_companion_redeclaration_no_xml",
-  "last_guard_run_id": 46280262639
+  "reason": "S0B0 RED_FIX2: CI 46280665739 RED preflight extra test path not in READY exact2. READY renewed exact1 same unit workflow only.",
+  "last_ci_run_id": 46280665739,
+  "last_ci_conclusion": "failure_protocol_preflight_scope_no_xml",
+  "last_guard_run_id": 46280665764
 }
