@@ -65,13 +65,13 @@
   "pre_audit_guard_run_id": 46212805593,
   "pre_audit_head": "3a1da98065c9e9a2b3d604523c3777eb8464aa0f",
   "last_code_review": {
-    "sha": "13fee385a404934f52454114775e55bbb1a6ed7e",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J0_SQL15_COMPLETED_PREDECESSOR_DEV",
+    "sha": "22321fbb79f20d83a5dfa79d782efa2e956ebfac",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3A1C4J1_SQL16_TICKET_VALIDATED_ONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J0_B7_PASS_XML14_20261128.md",
-        "blob_sha": "a95a636097cd5a22cd861d2b46c57d9b046336f9",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J1_B7_RED_FIX1_NULLABLE_JOURNAL_20261128.md",
+        "blob_sha": "cadd0bfe5ad32436b0afa43b6cba6c768f61da71",
         "marker": "## B7"
       }
     ]
@@ -79,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "C4J1 SQL16 STAGED authenticated original V13 ticket journal VALIDATED only; no ACTIVE switch/recovery/Apply",
-  "next": "Only exact3 B6 C4J1, directed JVM XML, B7 disposition. C4J2 active/read-host requires independent preaudit.",
+  "next": "C4J1 RED_FIX1 advanceValidated nonnullable elvis, then directed 8 JVM and original XML, C4J2 ACTIVE still blocked.",
   "unit_scoped_restrictions": {
     "sql16_ticket_journal_prepared_only": true,
     "sql16_active": false,
@@ -90,9 +90,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "C4J0 XML14 B7 PASS SHA 13fee385, final 46212365006 SUCCESS; C4J1 fresh B1-B5 doc guard 46212805593 SUCCESS.",
-  "last_ci_run_id": 46211900894,
-  "last_ci_conclusion": "success",
-  "last_guard_run_id": 46211900854,
-  "current_code_sha": "13fee385a404934f52454114775e55bbb1a6ed7e"
+  "reason": "C4J1 B7 RED_FIX1: compiler UNSAFE_CALL journal nullable line 229, CI 46213085945 failed before any tests (XML NOT_RUN); correction same-unit one production file only.",
+  "last_ci_run_id": 46213085945,
+  "last_ci_conclusion": "failure",
+  "last_guard_run_id": 46213085924,
+  "current_code_sha": "22321fbb79f20d83a5dfa79d782efa2e956ebfac"
 }
