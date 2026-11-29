@@ -1354,26 +1354,64 @@ class FaroV5GenerationStoreGraph private constructor(
                         GenerationStoreFormat.WORKSPACE_V2) {
                     "SQL16 candidate descriptor, format or path changed"
                 }
+                // J1 authenticates a SEALED nonactive candidate. Opening its
+                // WAL-mode databases even READONLY may create -wal/-shm metadata.
+                // Such writes are forbidden on this sealed source; probe an
+                // isolated byte-for-byte scratch copy under the SAME root lease.
                 for (name in GenerationStoreFiles.WORKSPACE_V2) {
                     val file = directory.resolve(name)
                     check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
                         (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
                         "SQL16 candidate requires five unaliased stores"
                     }
+                    for (suffix in listOf("-wal", "-shm", "-journal")) {
+                        check(Files.notExists(directory.resolve(name + suffix), NOFOLLOW_LINKS)) {
+                            "SQL16 SEALED candidate cannot have an original SQLite sidecar"
+                        }
+                    }
                 }
-                // Preserve the SQL16 stage-only / ACTIVE-ban contract. Reuse the
-                // exact five-store profiles with an ACTIVE-style SQLite reader,
-                // without exposing any writable ACTIVE graph/port.
-                requireStrictV2StoreSchemas(
-                    directory, activeGeneration = false, planningStage8 = true,
-                    financeStage9 = true, auxiliary4 = true, householdStage16 = true,
-                    commercialEvidence2StagedDev = true, walAwareCandidate16 = true,
+                val sealedFingerprint = FaroV5Household13Evidence2DevJournaledCutover
+                    .fingerprint(canonical, false)
+                val probe = Files.createTempDirectory(
+                    root, ".c4j2r-sql16-read-probe-",
+                    java.nio.file.attribute.PosixFilePermissions.asFileAttribute("rwx------"),
                 )
-                check(fence()) { "SQL16 candidate lost its SQL15 pointer or owner" }
-                RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(
-                    directory.resolve(GenerationStoreFiles.REALITY),
-                ) { check(fence()) { "SQL16 WAL read lost its root lease, journal or pointer" } }
-                    .also { check(fence()) { "SQL16 candidate changed during inspection" } }
+                try {
+                    for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                        check(fence()) { "SQL16 candidate owner revoked during bounded copy" }
+                        Files.copy(directory.resolve(name), probe.resolve(name), NOFOLLOW_LINKS)
+                    }
+                    check(fence() && sealedFingerprint ==
+                        FaroV5Household13Evidence2DevJournaledCutover.fingerprint(canonical, false)) {
+                        "SQL16 source changed during scratch snapshot"
+                    }
+                    // The copied five-store set alone is opened WAL-aware (never
+                    // immutable=1). This is NOT certification of a selected
+                    // ACTIVE SQL16 host: C4J2S must prove that separately.
+                    requireStrictV2StoreSchemas(
+                        probe, activeGeneration = false, planningStage8 = true,
+                        financeStage9 = true, auxiliary4 = true, householdStage16 = true,
+                        commercialEvidence2StagedDev = true, walAwareCandidate16 = true,
+                    )
+                    check(fence()) { "SQL16 candidate lost its SQL15 pointer or owner" }
+                    RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(
+                        probe.resolve(GenerationStoreFiles.REALITY),
+                    ) { check(fence()) { "SQL16 probe lost its lease, journal or pointer" } }
+                        .also {
+                            check(fence() && sealedFingerprint ==
+                                FaroV5Household13Evidence2DevJournaledCutover.fingerprint(canonical, false)) {
+                                "SQL16 candidate changed during bounded WAL-aware inspection"
+                            }
+                        }
+                } finally {
+                    // Only the private diagnostic directory is disposable.
+                    // NEVER remove a sidecar from the source generation.
+                    Files.walk(probe).use { entries ->
+                        entries.sorted(java.util.Comparator.reverseOrder()).forEach {
+                            Files.deleteIfExists(it)
+                        }
+                    }
+                }
             } finally {
                 channel.close()
             }
