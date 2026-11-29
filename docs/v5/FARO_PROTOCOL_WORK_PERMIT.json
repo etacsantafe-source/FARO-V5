@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S0B1C0_SQL16_OPERATION_BOUND_ADMISSION_DRYRUN_DEV",
   "reviewed_head": "6758865cb1538a87dad0636f08d6aeed701e119d",
   "paths": [
@@ -59,27 +59,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C0_OPERATION_BOUND_DRYRUN_B7_PASS_XML12_20261129.md",
+          "blob_sha": "713274a0b6cfa3aedb93a76f426998a0bf95c436",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46305955151,
   "pre_audit_head": "6758865cb1538a87dad0636f08d6aeed701e119d",
   "last_code_review": {
-    "sha": "36e4daa212d4f3b8a0ef19de15ccada17d8171ba",
+    "sha": "bd04d1d14229643dbd1b5a56cf40e175be5ad6a6",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S0B1B_SQL16_DURABLE_PHYSICAL_VERIFIED_RECEIPT_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S0B1C0_SQL16_OPERATION_BOUND_ADMISSION_DRYRUN_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1B_DURABLE_PHYSICAL_VERIFIED_B7_PASS_XML14_20261129.md",
-        "blob_sha": "ebca66204d85bf9f7bd3b8419aeb7ae87cedea64",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1C0_OPERATION_BOUND_DRYRUN_B7_PASS_XML12_20261129.md",
+        "blob_sha": "713274a0b6cfa3aedb93a76f426998a0bf95c436",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0B1C0 bounded DEV-only operation-bound receipt recheck + fresh 5 physical SQLite/Kitchen reads under ONE pinned lease, no activation, no pointer CAS. Existing B1-B5 doc guard SUCCESS.",
-  "next": "Run exact3 B6 directed JVM XML12; B7 independent. S0B1C main ACTIVE16 admission and S1 remain NO-GO.",
+  "why": "S0B1C0 dry-run operation-bound 12/12 original XML PASS only; no SQL16 ACTIVE, no true preSwitch port.",
+  "next": "S0B1C1 fresh B1-B5 ACTIVE16 WAL-aware read-only host profile; no inherited READY. S0B1C activation and S1 switch OFF.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_OPERATION_BOUND_DRYRUN_DEV_ONLY",
     "sql16_active": false,
@@ -93,5 +102,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "New independent unit preaudit B1-B5 guard46305955151 SUCCESS; B6 ONLY exact3, no inherited S0B1B permission."
+  "reason": "B7 directed CI46306269123 XML12/12 artifact15328066365, guard46306269058 SUCCESS; consume READY exact3.",
+  "current_code_sha": "bd04d1d14229643dbd1b5a56cf40e175be5ad6a6",
+  "last_ci_run_id": 46306269123,
+  "last_ci_conclusion": "success_original_junit_xml12_of12",
+  "last_guard_run_id": 46306269058
 }
