@@ -90,21 +90,38 @@ internal class FaroV5Household15V12StagedReplay(
                 FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.INVALID_ARCHIVE, opened.reason)
             is FiveStoreAuthenticatedPayload.Opened -> {
                 val (projection, snapshot) = opened.payload
-                if (!snapshot.matchesSource(origin)) {
-                    return@restoreUnderLease blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT)
-                }
-                val result = restoreVerified(operation, stage, origin, projection, snapshot.base)
-                if (result is FiveStoreStagedRestoreResult.StagedVerified) {
-                    // A matching pin on a resumed stage does not prove that its stores still match the archive.
-                    val expected = snapshot.base.base.base
-                    val observed = semanticReadback.observeForVerification(
-                        operation, stage, origin, expected, stageFifteen = true,
-                    )
-                    check(observed == expected) { "V13 SQL15 base readback differs from the authenticated stores" }
-                }
-                result
+                restoreVerifiedV13BaseUnderLease(operation, stage, origin, projection, snapshot)
             }
         }
+    }
+
+    /**
+     * B1: scoped composition seam for the ALREADY AUTHENTICATED V13 projection.
+     * This method does not open/reseal V13 or acquire a second lease; its caller
+     * must own the one quiescence lease for the whole SQL15→SQL16 staged replay.
+     */
+    internal fun restoreVerifiedV13BaseUnderLease(
+        operation: MaintenanceOperationId,
+        stage: StagedStorageGeneration,
+        origin: ActiveGenerationPointer,
+        authenticated: AuthenticatedHousehold13RestoreArchive,
+        snapshot: FaroV5Household16Fbs2Snapshot,
+    ): FiveStoreStagedRestoreResult {
+        if (!snapshot.matchesSource(origin)) {
+            return blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT)
+        }
+        val result = restoreVerified(operation, stage, origin, authenticated, snapshot.base)
+        if (result is FiveStoreStagedRestoreResult.StagedVerified) {
+            // Compare all five stores, not only the SQL15 consumption suffix.
+            val expected = snapshot.base.base.base
+            val observed = semanticReadback.observeForVerification(
+                operation, stage, origin, expected, stageFifteen = true,
+            )
+            check(observed == expected) {
+                "V13 SQL15 base readback differs from the authenticated stores"
+            }
+        }
+        return result
     }
 
     private fun restoreVerified(
