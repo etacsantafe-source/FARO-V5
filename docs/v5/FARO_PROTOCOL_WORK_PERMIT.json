@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S0B1B_SQL16_DURABLE_PHYSICAL_VERIFIED_RECEIPT_DEV",
   "reviewed_head": "761cad7d8971e6ba4e856bfd212117ca5fe57f68",
   "paths": [
@@ -60,27 +60,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1B_DURABLE_PHYSICAL_VERIFIED_B7_PASS_XML14_20261129.md",
+          "blob_sha": "ebca66204d85bf9f7bd3b8419aeb7ae87cedea64",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46295027010,
   "pre_audit_head": "761cad7d8971e6ba4e856bfd212117ca5fe57f68",
   "last_code_review": {
-    "sha": "c9766a82e58707cccff14d24a3ba235f39e658de",
+    "sha": "36e4daa212d4f3b8a0ef19de15ccada17d8171ba",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S0B1A_SQL16_PHYSICAL_READ_UNDER_INTENT_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S0B1B_SQL16_DURABLE_PHYSICAL_VERIFIED_RECEIPT_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1A_PHYSICAL_READ_UNDER_INTENT_B7_PASS_XML8_20261129.md",
-        "blob_sha": "efd2362bbceff61780dd1d8045fcac42c74e1071",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S0B1B_DURABLE_PHYSICAL_VERIFIED_B7_PASS_XML14_20261129.md",
+        "blob_sha": "ebca66204d85bf9f7bd3b8419aeb7ae87cedea64",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S0B1B only: publish durable PHYSICAL_VERIFIED_DEV_ONLY receipt after actual five canonical SQL16 opens under same INTENT lease. Not SWITCH_READY.",
-  "next": "B6 exact4 and original JUnit XML 12 tests; B7 if success; S1 ACTIVE/cutover remains OFF.",
+  "why": "S0B1B B7 PASS scoped 14/14 verified durable physical SQL16 five-store read receipt DEV-only; no ACTIVE/preSwitch authority.",
+  "next": "S0B1C fresh B1-B5 preSwitch/lease/recovery admission; no inherited READY; S1 switch OFF.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_PHYSICAL_VERIFIED_RECEIPT_DEV_ONLY",
     "sql16_active": false,
@@ -94,5 +103,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "B1-B5 blob 4aa0b48d5646ecff487a390bd1db67baddb8de4b and independent guard 46295027010 SUCCESS, READY exact4 S0B1B only."
+  "reason": "B7 original XML 14/14 CI46295408942 artifact15324485441 guard46295408871 SUCCESS; consume READY exact4.",
+  "current_code_sha": "36e4daa212d4f3b8a0ef19de15ccada17d8171ba",
+  "last_ci_run_id": 46295408942,
+  "last_ci_conclusion": "success_original_junit_xml14_of14",
+  "last_guard_run_id": 46295408871
 }
