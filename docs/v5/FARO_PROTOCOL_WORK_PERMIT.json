@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B0_LEGACY_FULL_POINTER_CAS_CHARACTERIZATION_DEV",
   "reviewed_head": "197855e66d35f744f37d3a4d23847bc8243765a3",
   "paths": [
@@ -58,29 +58,38 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "CHARACTERIZATION_IMPLEMENTED_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B0_B7_PASS_CHARACTERIZATION_XML23_20261129.md",
+          "blob_sha": "58013fb308c96eaca816481726018001c55669bd",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46336636480,
   "pre_audit_head": "197855e66d35f744f37d3a4d23847bc8243765a3",
   "last_code_review": {
-    "sha": "a8ff520fbebe3d716401e83600ebad20030c4915",
+    "sha": "c62d2b1c405da6dcc3b3b0f8b1e67d20824db762",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1A_SQL16_FULL_POINTER_RECOVERY_POLICY_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B0_LEGACY_FULL_POINTER_CAS_CHARACTERIZATION_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_B7_PASS_FULL_POINTER_XML56_20261129.md",
-        "blob_sha": "5b9c173dba5b3b3691e9dc0c2335d1e0f9332ee4",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B0_B7_PASS_CHARACTERIZATION_XML23_20261129.md",
+        "blob_sha": "58013fb308c96eaca816481726018001c55669bd",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1B0 test-only reproduction of legacy ID-only ABA and advisory FileLock bypass; no production source changes. S1B global NO-GO.",
-  "next": "B6 exact2 tests+workflow then CI original XML 12+5+6; B7 only characterization. S1B1/2 no READY.",
+  "why": "S1B0 characterization B7 PASS DEV XML23/23. Legacy ABA and root-lock bypass were REPRODUCED, not fixed; real S1B B5 NO-GO. READY consumed.",
+  "next": "S1B1 new B1-B5 for genuine full-pointer CAS root owner and cooperative writers. No inherited READY; SQL16 ACTIVE OFF.",
   "unit_scoped_restrictions": {
-    "mode": "S1B0_LEGACY_CAS_PHYSICAL_CHARACTERIZATION_TEMP_DIR_ONLY",
+    "mode": "S1B0_CHARACTERIZATION_B7_PASS_S1B_REAL_NO_GO",
     "test_only_pointer_cas": true,
     "source_code_changes": false,
     "sql16_active": false,
@@ -95,8 +104,8 @@
     "g15": false
   },
   "reason": "RED_FIX1 compile resolved. Guard46331469302 SUCCESS, JVM 40+16 originals zero failures; artifact15338361309, code a8ff520f.",
-  "current_code_sha": "a8ff520fbebe3d716401e83600ebad20030c4915",
-  "last_ci_run_id": 46331469346,
-  "last_ci_conclusion": "success_original_junit_xml56_of56",
-  "last_guard_run_id": 46336636480
+  "current_code_sha": "c62d2b1c405da6dcc3b3b0f8b1e67d20824db762",
+  "last_ci_run_id": 46336934544,
+  "last_ci_conclusion": "success_original_junit_xml23_of23_legacy_gap_reproduced",
+  "last_guard_run_id": 46336934407
 }
