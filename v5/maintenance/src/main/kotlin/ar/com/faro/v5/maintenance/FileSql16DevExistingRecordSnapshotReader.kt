@@ -22,6 +22,41 @@ import java.nio.file.attribute.BasicFileAttributes
 internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
     enum class Area { ACTIVE, JOURNAL, INTENTS, REPLAY_FENCES, GENERATION }
 
+    /** Inert record observation, NOT a PRE/POST, legacy admission or activation. */
+    internal data class ObservedDevWorkspaceV2FormatMarker(
+        val generationId: StorageGenerationId,
+    )
+
+    /**
+     * RAW `generation-format` is not a V5 envelope. Accept only the original
+     * immutable V2 marker (seq 1) bound to the existing immutable descriptor.
+     * Missing marker is UNKNOWN, not "legacy V1 is safe". DEV Linux/JDK21 only.
+     * No authority, lease, FileLock, mkdir, CAS or SQLite is returned.
+     */
+    fun readWorkspaceV2MarkerDevOnly(
+        descriptor: StorageGenerationDescriptor,
+    ): ObservedDevWorkspaceV2FormatMarker? {
+        val generation = descriptor.generationId
+        val raw = readLatestInternal(
+            Area.GENERATION, ExistingGenerationFormatReader.RECORD_PREFIX,
+            generation, requireEnvelope = false,
+        ) ?: return null
+        check(raw.sequence == 1L) {
+            "B3B1B0 raw generation format marker must be immutable at sequence one"
+        }
+        val durableDescriptor = checkNotNull(readLatest(
+            Area.GENERATION, "descriptor", generation,
+        )) { "B3B1B0 raw marker has no immutable existing descriptor" }
+        check(durableDescriptor.sequence == 1L) {
+            "B3B1B0 existing generation descriptor must have sequence one"
+        }
+        val stored = StorageGenerationDescriptorCodec.decode(durableDescriptor.bytes)
+        check(stored == descriptor && GenerationFormatMarkerCodec.matches(raw.bytes, stored)) {
+            "B3B1B0 raw marker does not match immutable V5 descriptor or format"
+        }
+        return ObservedDevWorkspaceV2FormatMarker(generation)
+    }
+
     private val canonicalRoot = root.toAbsolutePath().normalize()
     private val rootKeyAtCreation = requireRootIdentity()
 
@@ -29,7 +64,20 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         area: Area,
         prefix: String,
         generationId: StorageGenerationId? = null,
+    ): DurableRecord? = readLatestInternal(
+        area, prefix, generationId, requireEnvelope = true,
+    )
+
+    private fun readLatestInternal(
+        area: Area,
+        prefix: String,
+        generationId: StorageGenerationId?,
+        requireEnvelope: Boolean,
     ): DurableRecord? {
+        check(requireEnvelope || (area == Area.GENERATION &&
+            prefix == ExistingGenerationFormatReader.RECORD_PREFIX)) {
+            "B3B1B0 only the immutable generation-format may bypass V5 envelope"
+        }
         require(prefix.matches(Regex("[a-z0-9-]{1,96}"))) {
             "B3B0 record prefix must be canonical"
         }
@@ -67,7 +115,7 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
             }
             anchored.newDirectoryStream(Path.of(parentName), NOFOLLOW_LINKS).use { parent ->
                 parent.newDirectoryStream(Path.of(leafName), NOFOLLOW_LINKS).use { records ->
-                    readRelative(records, absoluteDirectory, prefix)
+                    readRelative(records, absoluteDirectory, prefix, requireEnvelope)
                 }
             }
         }
@@ -81,6 +129,7 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         records: SecureDirectoryStream<Path>,
         absoluteDirectory: Path,
         prefix: String,
+        requireEnvelope: Boolean,
     ): DurableRecord? {
         var greatest = 0L
         var latestName: String? = null
@@ -125,8 +174,10 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
             after.size() == bytes.size.toLong()) {
             "B3B0 record descriptor identity or size changed"
         }
-        // Validate the original V5 envelope; phase/operation semantics are B3B1.
-        MaintenanceRecordEnvelope.decode(bytes)
+        // Existing V5 envelopes remain mandatory for every prior reader.
+        // Only the private generation-format path is original RAW bytes, and
+        // readWorkspaceV2MarkerDevOnly immediately validates its exact codec.
+        if (requireEnvelope) MaintenanceRecordEnvelope.decode(bytes)
         return DurableRecord(greatest, bytes)
     }
 
