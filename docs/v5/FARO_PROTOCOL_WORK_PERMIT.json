@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV",
   "reviewed_head": "cad9c6c0e8598c8dfc2d82e8ef9e09b03f00e811",
   "paths": [
@@ -60,30 +60,39 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3A_CODE_CI_XML14_PASS_ROUTING_RED_FIX1_GUARD_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_PASS_EXISTING_OWNER_TREE_LINUX_XML14_20261130.md",
+          "blob_sha": "243950d0667a40a2b3a38922424ab76e275c08cb",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46450327002,
   "pre_audit_head": "cad9c6c0e8598c8dfc2d82e8ef9e09b03f00e811",
   "last_code_review": {
-    "sha": "3ff8cd03856d2c66c173cd550aaf6c0db325d2a4",
-    "result": "RED_FIX",
+    "sha": "131d240fdad75b4e598cd2f226653463862dfc9a",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_RED_FIX1_LEGACY_WORKFLOW_UNIT_ROUTING_20261130.md",
-        "blob_sha": "e7da8a52ed760f8c247335f5cbbba9f18babf6d6",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_PASS_EXISTING_OWNER_TREE_LINUX_XML14_20261130.md",
+        "blob_sha": "243950d0667a40a2b3a38922424ab76e275c08cb",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3A RED_FIX1 workflow routing only, 1 changed old D2A workflow path within exact4 scope; no change source/tests, original CI 14/14 certified and guard passing",
-  "next": "Workflow-only RED_FIX1 B6 exact1, verify D2A job skip and seven-block guard, B7 final PASS scoped B3A",
+  "why": "B3A ready consumed/BLOCKED after verified code CI and workflow routing RED_FIX1. PRE/POST C4J1/SQL16 ACTIVE not authorized.",
+  "next": "D2B0B3B typed all-records PRE/POST reader delta B1-B5; no READY. Keep SQL16 ACTIVE V2 OFF.",
   "unit_scoped_restrictions": {
     "mode": "LINUX_JDK21_EXISTING_OWNER_READ_TREE_ONLY",
-    "source_code_changes": true,
+    "source_code_changes": false,
     "pointer_switch_productive": false,
     "sql16_active": false,
     "journal_mutation": false,
@@ -96,9 +105,9 @@
     "prepost_authority": false,
     "owner_borrowed_lease": false
   },
-  "reason": "B5 conditional GO on GitHub Actions job unit routing; D2A old job only when FARO-UNIT D2A; all other units protocol guard + owner unit-specific CI",
-  "current_code_sha": "1de8e37996a6662922d0f311804a5c9771176431",
+  "reason": "B3A B7 PASS scoped Linux/JDK21 DEV 9 new +5 D2A regression original XML; legacy D2A workflow skipped for B3A, no false red.",
+  "current_code_sha": "131d240fdad75b4e598cd2f226653463862dfc9a",
   "last_ci_run_id": 46449647012,
-  "last_ci_conclusion": "B3A_SUCCESS_XML14_LEGACY_D2A_CI_FAILURE_ROUTING_RED_FIX1",
-  "last_guard_run_id": 46446858471
+  "last_ci_conclusion": "B3A_CODE_SHA_3FF8_SUCCESS_ORIGINAL_XML14_AND_WORKFLOW_FIX_SHA_131D_GUARD_SUCCESS",
+  "last_guard_run_id": 46450855740
 }
