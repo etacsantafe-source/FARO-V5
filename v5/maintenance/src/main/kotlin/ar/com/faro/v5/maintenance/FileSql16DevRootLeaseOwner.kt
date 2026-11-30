@@ -6,6 +6,9 @@ import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import java.nio.file.OpenOption
+import java.nio.file.SecureDirectoryStream
+import java.nio.file.attribute.BasicFileAttributeView
 import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
@@ -94,10 +97,82 @@ class FileSql16DevRootLeaseOwner private constructor(
          * FileChannel, ownership Boolean or a general-purpose mutate callback.
          * Caller-supplied closedDevHost is NOT a security proof.
          */
+
+        /**
+         * D2B0B3A DEV Linux only: capture the SAME owner, but without CREATE.
+         *
+         * All known root-level PRE/POST directories, the existing immutable
+         * ticket pathname and the root lock must preexist. This performs
+         * structural checks only: it DOES NOT authenticate record contents,
+         * WAL, phases, permissions for switch, or any PRE/POST capability.
+         */
+        fun acquireExistingReadTreeDevOnly(
+            storageRoot: Path,
+            gate: SingleProcessMaterialWriteGate,
+            closedDevHost: () -> Boolean,
+        ): FileSql16DevRootLeaseOwner =
+            acquireInternal(storageRoot, gate, closedDevHost, existingTreeOnly = true)
+
+        /** Legacy owner behavior preserved for already certified D2A callers. */
         fun acquire(
             storageRoot: Path,
             gate: SingleProcessMaterialWriteGate,
             closedDevHost: () -> Boolean,
+        ): FileSql16DevRootLeaseOwner =
+            acquireInternal(storageRoot, gate, closedDevHost, existingTreeOnly = false)
+
+        private fun requireExistingReadTree(root: Path, rootKey: Any) {
+            Files.newDirectoryStream(root).use { opened ->
+                check(opened is SecureDirectoryStream<*>) {
+                    "D2B0B3A requires SecureDirectoryStream; no Path fallback"
+                }
+                @Suppress("UNCHECKED_CAST")
+                val anchored = opened as SecureDirectoryStream<Path>
+                val descriptor = checkNotNull(
+                    anchored.getFileAttributeView(BasicFileAttributeView::class.java)
+                ).readAttributes()
+                check(descriptor.isDirectory && descriptor.fileKey() == rootKey) {
+                    "D2B0B3A root descriptor identity changed"
+                }
+                anchored.newDirectoryStream(Path.of("generations"), NOFOLLOW_LINKS).use { }
+                anchored.newDirectoryStream(Path.of("bootstrap"), NOFOLLOW_LINKS).use { bootstrap ->
+                    for (name in listOf(
+                        "active", "journal", "sql16-wal-intents", "replay-fences",
+                    )) {
+                        bootstrap.newDirectoryStream(Path.of(name), NOFOLLOW_LINKS).use { }
+                    }
+                    val ticket = checkNotNull(
+                        bootstrap.getFileAttributeView(
+                            Path.of("sql16-evidence2-cutover.ticket"),
+                            BasicFileAttributeView::class.java, NOFOLLOW_LINKS,
+                        )
+                    ).readAttributes()
+                    check(ticket.isRegularFile && !ticket.isSymbolicLink &&
+                        ticket.size() in 65L..4096L && ticket.fileKey() != null) {
+                        "D2B0B3A requires bounded existing J1 ticket file"
+                    }
+                }
+                val lock = checkNotNull(
+                    anchored.getFileAttributeView(
+                        Path.of(ROOT_LOCK_FILE), BasicFileAttributeView::class.java,
+                        NOFOLLOW_LINKS,
+                    )
+                ).readAttributes()
+                check(lock.isRegularFile && !lock.isSymbolicLink &&
+                    lock.size() == 0L && lock.fileKey() != null) {
+                    "D2B0B3A root lock must already exist and be empty"
+                }
+            }
+            check(requireFileKey(root) == rootKey) {
+                "D2B0B3A root pathname changed after descriptor inspection"
+            }
+        }
+
+        private fun acquireInternal(
+            storageRoot: Path,
+            gate: SingleProcessMaterialWriteGate,
+            closedDevHost: () -> Boolean,
+            existingTreeOnly: Boolean,
         ): FileSql16DevRootLeaseOwner = gate.withQuiescedMaterialWrites {
             check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) &&
                 !Files.isSymbolicLink(storageRoot) && closedDevHost()) {
@@ -105,10 +180,15 @@ class FileSql16DevRootLeaseOwner private constructor(
             }
             val root = storageRoot.toRealPath()
             check(Files.isDirectory(root, NOFOLLOW_LINKS) &&
-                !Files.isSymbolicLink(root) && root.toRealPath() == root)
+                !Files.isSymbolicLink(root) && root.toRealPath() == root &&
+                storageRoot.toAbsolutePath().normalize() == root)
             val rootKey = requireFileKey(root)
+            if (existingTreeOnly) requireExistingReadTree(root, rootKey)
             val lockPath = root.resolve(ROOT_LOCK_FILE)
-            val channel = FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS)
+            val options: Set<OpenOption> =
+                if (existingTreeOnly) setOf(WRITE, NOFOLLOW_LINKS)
+                else setOf(CREATE, WRITE, NOFOLLOW_LINKS)
+            val channel = FileChannel.open(lockPath, options)
             try {
                 check(Files.isRegularFile(lockPath, NOFOLLOW_LINKS) &&
                     !Files.isSymbolicLink(lockPath) &&
@@ -129,5 +209,6 @@ class FileSql16DevRootLeaseOwner private constructor(
                 throw failure
             }
         }
+
     }
 }

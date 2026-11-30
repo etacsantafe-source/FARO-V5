@@ -1,0 +1,105 @@
+name: FARO V5 S1B1D2B0B3A preexisting owner tree Linux DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ExistingOwnerReadTreeT2Test.kt
+      - .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3a-existing-owner-tree.yml
+
+permissions:
+  contents: read
+
+jobs:
+  existing-owner-read-tree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require parent READY exact three paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 3
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 3
+          while IFS= read -r changed; do
+            git show HEAD^:$permit | jq -er --arg path "$changed" '.paths | index($path) != null' >/dev/null
+          done < <(git diff --name-only HEAD^ HEAD)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
+            --path v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt \
+            --path v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ExistingOwnerReadTreeT2Test.kt \
+            --path .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3a-existing-owner-tree.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Run nine NEW owner existing-tree tests plus five impacted D2A regression tests
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :maintenance:test
+          --tests ar.com.faro.v5.maintenance.Sql16ExistingOwnerReadTreeT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16DevRootLeaseOwnerT2Test
+      - name: Verify two original JUnit XMLs and exact 9 plus 5 cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          folder=Path('v5/maintenance/build/test-results/test')
+          names={
+            'Sql16ExistingOwnerReadTreeT2Test':{
+              'b3aExistingCanonicalTreeReadOwnerNoNewEntries()',
+              'b3aMissingLockNeverCreated()',
+              'b3aMissingReplayDirectoryNeverCreated()',
+              'b3aMissingJournalDirectoryNeverCreated()',
+              'b3aMissingIntentDirectoryNeverCreated()',
+              'b3aSymlinkBootstrapRejectedWithoutTargetMutation()',
+              'b3aSymlinkReplayDirectoryRejectedWithoutTargetMutation()',
+              'b3aMissingOriginalTicketNeverCreated()',
+              'b3aRootRenameInvalidatesOwnerWithoutRepair()',
+            },
+            'Sql16DevRootLeaseOwnerT2Test':{
+              's1b1d2aSecondOwnerDeniedAndRootReacquirableOnlyAfterClose()',
+              's1b1d2aRenamedRootLockPermanentlyPoisonsOriginalOwner()',
+              's1b1d2aHardlinkIncreaseOfNlinkPermanentlyPoisonsOriginalOwner()',
+              's1b1d2aDevHostRevocationPermanentlyPoisonsOriginalOwner()',
+              's1b1d2aSymlinkRootAndSymlinkRootLockFailBeforeAcquisition()',
+            },
+          }
+          total=0
+          for klass,expected in names.items():
+              paths=list(folder.glob(f'TEST-*{klass}.xml'))
+              assert len(paths)==1,(klass,paths)
+              suite=ET.parse(paths[0]).getroot()
+              n=len(expected)
+              counts=tuple(int(suite.attrib[k]) for k in ('tests','failures','errors','skipped'))
+              assert counts==(n,0,0,0),(klass,counts)
+              actual={t.attrib['name'] for t in suite.findall('testcase')}
+              assert actual==expected,(klass,actual,expected)
+              total+=n
+          assert total==14,total
+          print('B3A_OWNER_EXISTING_TREE_ORIGINAL_XML_9_NEW_PLUS_5_REGRESSION_PASS')
+          PY
+      - name: Upload both original JUnit XML even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-b3a-existing-owner-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/maintenance/build/test-results/test/TEST-*Sql16ExistingOwnerReadTreeT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevRootLeaseOwnerT2Test.xml
