@@ -13,6 +13,9 @@ permissions:
 
 jobs:
   b3b0-existing-snapshot:
+    # Routing only: do not fail another unit merely for reusing this shared source.
+    # For genuine B3B0 commits, the original exact-READY preflight stays mandatory.
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C4J2S1B1D2B0B3B0_EXISTING_RECORD_SNAPSHOT_DEV')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
