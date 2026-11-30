@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2A_REPLAY_FENCE_PATH_EFFECTS_TEST_DEV",
   "reviewed_head": "d6685659b3a09f9530ea076e933d8a242967328b",
   "paths": [
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "THREE_TEST_ONLY_JVM_REPLAY_PATH_EFFECTS_CI_SUCCESS_XML3_ORIGINAL",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2A_B7_PASS_REPLAY_PATH_XML3_UNSAFE_ANCESTOR_20261130.md",
+          "blob_sha": "a96a616e24dec90b19f1500f61ac6c7eeaaff1b7",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46428572551,
   "pre_audit_head": "d6685659b3a09f9530ea076e933d8a242967328b",
   "last_code_review": {
-    "sha": "b5682a9583efd1cd082dc61c3c4f64bae2489ab6",
+    "sha": "8d637e7043b328495334f8e97352cada4d795620",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B1_PREEXISTING_TREE_TEST_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2A_REPLAY_FENCE_PATH_EFFECTS_TEST_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B1_B7_PASS_PREEXISTING_READ_TREE_XML3_20261130.md",
-        "blob_sha": "35ec90effac61d0501e44d7c33658a5b702caf3a",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2A_B7_PASS_REPLAY_PATH_XML3_UNSAFE_ANCESTOR_20261130.md",
+        "blob_sha": "a96a616e24dec90b19f1500f61ac6c7eeaaff1b7",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "D2B0B2A test-only replay-fences missing / preexisting / symlink-ancestor three new JVM JUnit5 tests; no src/main.",
-  "next": "B6 exact2 tests/workflow only; CI/XML3 B7 consumed. D2B0B2B functional no-go.",
+  "why": "D2B0B2A B7 PASS observation 3/3 XML confirms replay-fences mkdir and symlink ancestor traversal; production NO-GO",
+  "next": "D2B0B2B B1-B5: safe open existing filesystem/no symlink ancestor; typed PRE/POST no raw lease, no READY functional yet",
   "unit_scoped_restrictions": {
     "mode": "D2B0B2A_REPLAY_FENCE_EFFECTS_TEST_ONLY",
     "test_only": true,
@@ -95,8 +104,8 @@
     "g15": false
   },
   "reason": "D2B0B1 B1-B5 reviewed at c31ab056 and guard 46426670186 SUCCESS; GO for exactly 3 new Linux/JUnit5 observations on disposable @TempDir.",
-  "current_code_sha": "b5682a9583efd1cd082dc61c3c4f64bae2489ab6",
-  "last_ci_run_id": 46427098108,
-  "last_ci_conclusion": "PENDING_D2B0B2A_XML3",
-  "last_guard_run_id": 46428572551
+  "current_code_sha": "8d637e7043b328495334f8e97352cada4d795620",
+  "last_ci_run_id": 46428962350,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML3_WITH_UNSAFE_BOOTSTRAP_ANCESTOR_ALIAS",
+  "last_guard_run_id": 46428963176
 }
