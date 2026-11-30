@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DEV",
   "reviewed_head": "53ad5dbfae1809b2739ef667eb0dffc10f797f28",
   "paths": [
@@ -59,30 +59,39 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "RED_FIX1_CORRECTED_CI_SUCCESS_XML11_ORIGINAL_LINUX_DEV",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_B7_PASS_LINUX_EXISTING_REPLAY_XML11_20261130.md",
+          "blob_sha": "3a6b9f5ab7958659dc6ad4862a7860714d42133b",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46445398790,
   "pre_audit_head": "b71adabe761a5538a584c61e15fbcb5353932ac3",
   "last_code_review": {
-    "sha": "53ad5dbfae1809b2739ef667eb0dffc10f797f28",
-    "result": "RED_FIX",
+    "sha": "1de8e37996a6662922d0f311804a5c9771176431",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_B7_RED_FIX1_PREFIX_INTERPOLATION_20261130.md",
-        "blob_sha": "217e2c9b5ca52e72e228c6435703419bbe441d14",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_B7_PASS_LINUX_EXISTING_REPLAY_XML11_20261130.md",
+        "blob_sha": "3a6b9f5ab7958659dc6ad4862a7860714d42133b",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "D2B0B2B2 B1-B5 differential valid; RED_FIX1 limited to original source+workflow; no PRE/POST",
-  "next": "RED_FIX1 code B6 2 of 3 permitted paths after doc guard, CI exact11 original XML, B7",
+  "why": "D2B0B2B2 B7 PASS scoped 11/11 original Linux/JDK21; READY consumed/BLOCKED. No PRE/POST, Android, CAS, SQL16 ACTIVE, V2 productive.",
+  "next": "D2B0B3 differential B1-B5 typed owner-bound PRE/POST reader integration; no ready functional permit",
   "unit_scoped_restrictions": {
     "mode": "LINUX_JDK21_SDS_DEV_REPLAY_READER_ONLY",
-    "source_code_changes": true,
+    "source_code_changes": false,
     "pointer_switch_productive": false,
     "sql16_active": false,
     "journal_mutation": false,
@@ -94,9 +103,9 @@
     "g15": false,
     "prepost_authority": false
   },
-  "reason": "B7 RED_FIX1 in same unit; correct literal prefix and subset-of-exact3-path workflow; Linux DEV only",
-  "current_code_sha": "471a98d16b92ad70ca978fff9e0cbabbdbddf222",
-  "last_ci_run_id": 46446002213,
-  "last_ci_conclusion": "FAILURE_11_TESTS_5_FAILED_RED_FIX1",
-  "last_guard_run_id": 46440088659
+  "reason": "B7 PASS scoped after original CI 46446858432 XML11/11, guard 46446858471 SUCCESS; next D2B0B3 needs own B1-B5 and permission.",
+  "current_code_sha": "1de8e37996a6662922d0f311804a5c9771176431",
+  "last_ci_run_id": 46446858432,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML11_LINUX_DEV_ONLY",
+  "last_guard_run_id": 46446858471
 }
