@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1A_TYPED_CORE_RECORDS_DEV",
   "reviewed_head": "5139d428d64bb5914cfaae38d8bf0e9e47a5ff45",
   "paths": [
@@ -59,27 +59,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3B1A_CODE_CI_ORIGINAL_XML14_PASS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1A_B7_PASS_TYPED_CORE_RECORDS_XML14_20261130.md",
+          "blob_sha": "35ae46b385e7df6977bc277c3da28bb553484e06",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46461306133,
   "pre_audit_head": "5139d428d64bb5914cfaae38d8bf0e9e47a5ff45",
   "last_code_review": {
-    "sha": "6beb4387f462d461e79db19bc28c9cfcbfeda962",
+    "sha": "76f8652ee979e987a741ea78b4e2218f2bcf94ae",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B0_EXISTING_RECORD_SNAPSHOT_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1A_TYPED_CORE_RECORDS_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3B0_B7_PASS_EXISTING_RECORD_SNAPSHOT_XML14_20261130.md",
-        "blob_sha": "866e604d3712a2e0dc96a316b0d9dfa3641185b8",
+        "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1A_B7_PASS_TYPED_CORE_RECORDS_XML14_20261130.md",
+        "blob_sha": "35ae46b385e7df6977bc277c3da28bb553484e06",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3B1A isolated DEV typed core reader, only three new files: FULL pointer, single requested operation journal, generation descriptor. No entire journal/ticket/INTENT, no PREPOST.",
-  "next": "Execute only B3B1A B6 after exact preflight, JDK21 CI original XML, B7 then consume; B3B1B new separate B1-B5 and permit.",
+  "why": "Completed typed full pointer, one journal operation and generation descriptor ONLY; no PREPOST or SQL16 ACTIVE.",
+  "next": "B3B1B B1-B5 differential for remaining raw marker, J1 ticket, INTENT and full journal inventory. No B6.",
   "unit_scoped_restrictions": {
     "mode": "LINUX_JDK21_TYPED_CORE_RECORDS_READ_ONLY",
     "source_code_changes": true,
@@ -95,9 +104,9 @@
     "prepost_authority": false,
     "owner_borrowed_lease": false
   },
-  "reason": "B5 isolated GO conditional, docs guard 46461306133 SUCCESS. B3B1 global NO-GO.",
-  "current_code_sha": "6beb4387f462d461e79db19bc28c9cfcbfeda962",
-  "last_ci_run_id": 46456014584,
+  "reason": "B3B1A B7 PASS DEV Linux/JDK21 14/14 XML original; permit consumed. Next B3B1B NO READY.",
+  "current_code_sha": "76f8652ee979e987a741ea78b4e2218f2bcf94ae",
+  "last_ci_run_id": 46461936403,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML14",
-  "last_guard_run_id": 46461306133
+  "last_guard_run_id": 46461935931
 }
