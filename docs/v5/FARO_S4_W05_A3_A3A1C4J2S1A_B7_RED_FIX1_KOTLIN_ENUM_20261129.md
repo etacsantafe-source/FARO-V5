@@ -29,3 +29,8 @@ Mantener sin cambios el archivo principal Sql16FullPointerRecoveryPolicyDev.kt, 
 
 Conservar negative matrix de replay fence después del runtime HEALTH_VERIFIED, full pointer ABA, rollback source N+2, overflow, foreign operation y fases no permitidas. Rechazar cualquier commit que toque fichero fuera de las dos rutas, que suprima una prueba o que declare PASS sin original XML parseado. No usar una aprobación anterior: exigir guard de este RED_FIX documental, nuevo permiso READY exact2, preflight parent y guard código por SHA.
 **B5 GO sólo para intentar B6 de reparación de las dos rutas tras guard documental SUCCESS y READY independiente.** Si la CI resultante falla por otra causa, documentar RED_FIX2 antes de otro cambio funcional; S1A B7 permanece abierto.
+
+
+## B7 — disposición formal RED_FIX1
+
+B7 es RED_FIX, no PASS: el test Kotlin no compiló en CI46330800609. La única reparación admitida es eliminar la línea sin uso que trata Decision como expresión y adaptar el workflow de preflight exact3 a exact2. La nueva CI debe verificar los 40 tests nuevos y los 16 de S0A por XML originales antes de declarar PASS. S1B-E siguen sin READY.
