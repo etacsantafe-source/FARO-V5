@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B0_EXISTING_RECORD_SNAPSHOT_DEV",
   "reviewed_head": "2133fa984dd33deac24d172050f5a11e7bf9463e",
   "paths": [
@@ -59,27 +59,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3B0_CODE_CI_ORIGINAL_XML14_PASS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3B0_B7_PASS_EXISTING_RECORD_SNAPSHOT_XML14_20261130.md",
+          "blob_sha": "866e604d3712a2e0dc96a316b0d9dfa3641185b8",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46455373689,
   "pre_audit_head": "2133fa984dd33deac24d172050f5a11e7bf9463e",
   "last_code_review": {
-    "sha": "131d240fdad75b4e598cd2f226653463862dfc9a",
+    "sha": "6beb4387f462d461e79db19bc28c9cfcbfeda962",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B0_EXISTING_RECORD_SNAPSHOT_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_PASS_EXISTING_OWNER_TREE_LINUX_XML14_20261130.md",
-        "blob_sha": "243950d0667a40a2b3a38922424ab76e275c08cb",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3B0_B7_PASS_EXISTING_RECORD_SNAPSHOT_XML14_20261130.md",
+        "blob_sha": "866e604d3712a2e0dc96a316b0d9dfa3641185b8",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Only B3B0 record snapshot Linux/JDK21 DEV without create/mkdir, mutation or authority; B3B1/B3B2/C4J1/SQL16 ACTIVE blocked.",
-  "next": "B3B0 B6 three exact routes only, then original XML and independent B7; consume READY. No other unit inherits permit.",
+  "why": "B3B0 scoped test-only snapshot completed, no PRE/POST or SQL16 ACTIVE.",
+  "next": "B3B1 typed record and immutable ticket/INTENT B1-B5 delta, no READY, B6 not run.",
   "unit_scoped_restrictions": {
     "mode": "LINUX_JDK21_EXISTING_RECORD_SNAPSHOT_ONLY",
     "source_code_changes": true,
@@ -95,9 +104,9 @@
     "prepost_authority": false,
     "owner_borrowed_lease": false
   },
-  "reason": "Document guard 46455373689 SUCCESS for blob 1f6636b2740043cb4fd3c1e141865a3596395191, B5 B3B0 conditional only.",
-  "current_code_sha": "131d240fdad75b4e598cd2f226653463862dfc9a",
-  "last_ci_run_id": 46449647012,
-  "last_ci_conclusion": "B3A_CODE_SHA_3FF8_SUCCESS_ORIGINAL_XML14_AND_WORKFLOW_FIX_SHA_131D_GUARD_SUCCESS",
-  "last_guard_run_id": 46455373689
+  "reason": "B3B0 B7 PASS Linux JDK21 DEV XML14/14 CI 46456014584, permit consumed. B3B1 requires fresh B1-B5 and READY.",
+  "current_code_sha": "6beb4387f462d461e79db19bc28c9cfcbfeda962",
+  "last_ci_run_id": 46456014584,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML14",
+  "last_guard_run_id": 46456014253
 }
