@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3A1C4J2S1A_SQL16_FULL_POINTER_RECOVERY_POLICY_DEV",
-  "reviewed_head": "f09b18a41e35f7fb64abef41af2cab7f01e9ed22",
+  "reviewed_head": "05f7e6b48286250d771caef5fa20a7efdb929396",
   "paths": [
     "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/Sql16FullPointerRecoveryPolicyDev.kt",
     "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/Sql16FullPointerRecoveryPolicyDevTest.kt",
@@ -13,8 +13,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_FULL_POINTER_RECOVERY_POLICY_B1_B5_20261129.md",
-          "blob_sha": "7a1f06b172fc5256b01d4c4268da802bacf5d508",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_REPLAY_FENCE_RECOVERY_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "4529717b3dc9b7c418a71769cbc5c71dd45e99e0",
           "marker": "## B1"
         }
       ]
@@ -23,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_FULL_POINTER_RECOVERY_POLICY_B1_B5_20261129.md",
-          "blob_sha": "7a1f06b172fc5256b01d4c4268da802bacf5d508",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_REPLAY_FENCE_RECOVERY_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "4529717b3dc9b7c418a71769cbc5c71dd45e99e0",
           "marker": "## B2"
         }
       ]
@@ -33,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_FULL_POINTER_RECOVERY_POLICY_B1_B5_20261129.md",
-          "blob_sha": "7a1f06b172fc5256b01d4c4268da802bacf5d508",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_REPLAY_FENCE_RECOVERY_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "4529717b3dc9b7c418a71769cbc5c71dd45e99e0",
           "marker": "## B3"
         }
       ]
@@ -43,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_FULL_POINTER_RECOVERY_POLICY_B1_B5_20261129.md",
-          "blob_sha": "7a1f06b172fc5256b01d4c4268da802bacf5d508",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_REPLAY_FENCE_RECOVERY_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "4529717b3dc9b7c418a71769cbc5c71dd45e99e0",
           "marker": "## B4"
         }
       ]
@@ -53,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_FULL_POINTER_RECOVERY_POLICY_B1_B5_20261129.md",
-          "blob_sha": "7a1f06b172fc5256b01d4c4268da802bacf5d508",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_REPLAY_FENCE_RECOVERY_REAUDIT_B1_B5_20261129.md",
+          "blob_sha": "4529717b3dc9b7c418a71769cbc5c71dd45e99e0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "NOT_READY_CORRECTIVE_B5_GUARD_PENDING",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46330293527,
-  "pre_audit_head": "f09b18a41e35f7fb64abef41af2cab7f01e9ed22",
+  "pre_audit_guard_run_id": 46330530796,
+  "pre_audit_head": "05f7e6b48286250d771caef5fa20a7efdb929396",
   "last_code_review": {
     "sha": "d9331a8787c703d81d419b6c229083fdec7c25d9",
     "result": "PASS",
@@ -78,8 +78,8 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1A initial B5 superseded by replay fence crash window; corrective B1-B5 document published, independent guard pending.",
-  "next": "Confirm corrected B1-B5 guard then publish new READY exact3; no B6 on superseded audit",
+  "why": "Corrected S1A read-only full pointer recovery policy incl replay fence before material writes. Scope exact3; no SQL16 activation.",
+  "next": "B6 exact3 policy and tests >=24, CI exact XML, then B7. S1B-E NO READY.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_S1A_FULL_POINTER_RECOVERY_POLICY_READ_ONLY",
     "sql16_active": false,
@@ -99,5 +99,5 @@
   "current_code_sha": "d9331a8787c703d81d419b6c229083fdec7c25d9",
   "last_ci_run_id": 46324791359,
   "last_ci_conclusion": "success_original_junit_xml58_of58",
-  "last_guard_run_id": 46330293527
+  "last_guard_run_id": 46330530796
 }
