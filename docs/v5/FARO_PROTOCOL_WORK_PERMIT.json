@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B1_SECURE_DIRECTORY_STREAM_TEST_DEV",
   "reviewed_head": "129e071d29e772bbf4c3c38739711a7a9fe33276",
   "paths": [
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "TEST_ONLY_JVM_LINUX_SDS_CI_SUCCESS_XML4_ORIGINAL",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B1_B7_PASS_LINUX_SDS_XML4_20261130.md",
+          "blob_sha": "c4eee3b87f23edae67c8825922860e542cd9feef",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46439481245,
   "pre_audit_head": "129e071d29e772bbf4c3c38739711a7a9fe33276",
   "last_code_review": {
-    "sha": "8d637e7043b328495334f8e97352cada4d795620",
+    "sha": "471a98d16b92ad70ca978fff9e0cbabbdbddf222",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2A_REPLAY_FENCE_PATH_EFFECTS_TEST_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B1_SECURE_DIRECTORY_STREAM_TEST_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2A_B7_PASS_REPLAY_PATH_XML3_UNSAFE_ANCESTOR_20261130.md",
-        "blob_sha": "a96a616e24dec90b19f1500f61ac6c7eeaaff1b7",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B1_B7_PASS_LINUX_SDS_XML4_20261130.md",
+        "blob_sha": "c4eee3b87f23edae67c8825922860e542cd9feef",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "D2B0B2B1 guard 46439481245 SUCCESS; B5 GO conditional test-only exactly 4 synthetic JUnit tests Linux JDK21 and workflow, no src/main.",
-  "next": "B6 exact2 new SDS test/workflow then CI original XML4, B7 independent; D2B0B2B functional NO-GO.",
+  "why": "D2B0B2B1 B7 PASS scoped 4/4 XML original; no new code authorized; D2B0B2B2 next B1-B5; functional NO-GO.",
+  "next": "D2B0B2B2 B1-B5 safe replay reader DEV; SQL16 ACTIVE, C4J1 functional NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "SDS_LINUX_JDK21_TEST_ONLY",
     "test_only": true,
@@ -94,8 +103,8 @@
     "g15": false
   },
   "reason": "B5 conditional GO test-only four novel descriptor-anchoring observations; external JDK/Android docs evaluated; functional NO-GO.",
-  "current_code_sha": "8d637e7043b328495334f8e97352cada4d795620",
-  "last_ci_run_id": 46428962350,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML3_WITH_UNSAFE_BOOTSTRAP_ANCESTOR_ALIAS",
-  "last_guard_run_id": 46429446425
+  "current_code_sha": "471a98d16b92ad70ca978fff9e0cbabbdbddf222",
+  "last_ci_run_id": 46440088943,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML4_LINUX_SDS_DESCRIPTOR_ONLY",
+  "last_guard_run_id": 46440088659
 }
