@@ -87,7 +87,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "D2B0B1 B7 PASS DEV test-only original XML3 (preexisting constructors + test-only preflight); READY consumed. Functional PRE/POST bridge, requireBacking replay-fences, C4J1, SQL16 ACTIVE NO-GO.",
-  "next": "D2B0B2 B1-B5 audit requireBacking/replay-fences side effects and typed PRE/POST; NO-GO functional, separate permit only after preaudit.",
+  "next": "D2B0B2 B1-B5 read-only requireBacking replay-fences, typed PRE/POST; no READY, no functional code.",
   "unit_scoped_restrictions": {
     "mode": "D2B0B1_PREEXISTING_TREE_TEST_ONLY",
     "test_only": true,
@@ -108,5 +108,5 @@
   "current_code_sha": "b5682a9583efd1cd082dc61c3c4f64bae2489ab6",
   "last_ci_run_id": 46427098108,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML3_PREEXISTING_TREE_TEST_ONLY",
-  "last_guard_run_id": 46427097996
+  "last_guard_run_id": 46427617746
 }
