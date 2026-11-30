@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0A_READONLY_INITIALIZER_EFFECTS_TEST_DEV",
   "reviewed_head": "76a3a2c9ab2c40ae56e5bfac64a0888173442089",
   "paths": [
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "THREE_NEW_JVM_TEST_ONLY_CASES_CI_SUCCESS_ORIGINAL_XML_3_OF_3",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_B7_PASS_CONSTRUCTOR_SIDE_EFFECTS_XML3_20261130.md",
+          "blob_sha": "1a2e58fa700302ddeb962b816e637909f90871f3",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46419166901,
   "pre_audit_head": "76a3a2c9ab2c40ae56e5bfac64a0888173442089",
   "last_code_review": {
-    "sha": "1edb27a3ae08c3d3277852ba31da4d1a17031586",
+    "sha": "3fa9de8b23e973053432bcee02dbc1fdfa4d10d9",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2A_MAINTENANCE_ROOT_OWNER_FOUNDATION_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0A_READONLY_INITIALIZER_EFFECTS_TEST_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_PASS_DORMANT_ROOT_OWNER_XML5_20261130.md",
-        "blob_sha": "a455057d89be9261f70294ee234a1a06a62d5cd8",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_B7_PASS_CONSTRUCTOR_SIDE_EFFECTS_XML3_20261130.md",
+        "blob_sha": "1a2e58fa700302ddeb962b816e637909f90871f3",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1B1D2B0A scoped B1-B5 GO test-only 3 JUnit filesystem-init observations; bridge S1B1D2B0 remains NO-GO.",
-  "next": "B6 exact2 new test and workflow, Linux JUnit original XML3 then B7 characterization; no src/main, C4J1, SQL16 ACTIVE.",
+  "why": "D2B0A B7 PASS test-only XML3 original: pointer/ledger constructors create bootstrap dirs, owner root lock does not; bridge D2B0 NO-GO, READY consumed.",
+  "next": "D2B0B B1-B5 typed PRE/POST no raw lease and no hidden mkdir, separate permit before code. C4J1/S1B2 NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "S1B1D2B0A_TEST_ONLY_INITIALIZER_EFFECTS",
     "test_only": true,
@@ -95,8 +104,8 @@
     "g15": false
   },
   "reason": "RED_FIX1 compile resolved. Guard46331469302 SUCCESS, JVM 40+16 originals zero failures; artifact15338361309, code a8ff520f.",
-  "current_code_sha": "1edb27a3ae08c3d3277852ba31da4d1a17031586",
-  "last_ci_run_id": 46416706825,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML5_5_DORMANT_DEV_OWNER_ONLY",
-  "last_guard_run_id": 46419166901
+  "current_code_sha": "3fa9de8b23e973053432bcee02dbc1fdfa4d10d9",
+  "last_ci_run_id": 46419631043,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML3_PHYSICAL_INIT_EFFECTS_ONLY",
+  "last_guard_run_id": 46419631026
 }
