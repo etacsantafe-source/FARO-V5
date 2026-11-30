@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B0_WORKFLOW_ROUTE_FIX_DEV",
   "reviewed_head": "533d8b35e4d15e6430c4490b91af410597fd766d",
   "paths": [
@@ -57,19 +57,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3B0_CI_ROUTING_SKIPPED_EXPECTED_GUARD_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3B0_WORKFLOW_ROUTING_FIX_B7_PASS_20261130.md",
+          "blob_sha": "cfbc73a67b22286dea08b4f915ac143d3b61a3d8",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46519384716,
   "pre_audit_head": "533d8b35e4d15e6430c4490b91af410597fd766d",
   "last_code_review": {
-    "sha": "a2e934387242aefff03fef99a691f8a8db520d69",
+    "sha": "844053f9f09a3a813ab7a6cc00dc2d196bd37cf8",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B0_RAW_WORKSPACE_V2_FORMAT_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B0_WORKFLOW_ROUTE_FIX_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B0_B7_PASS_RAW_FORMAT_XML40_20261130.md",
-        "blob_sha": "08e82cf4ed5dc3d0916c74940d0ec1ceaf1aecbb",
+        "path": "docs/v5/FARO_S4_W05_A3_B3B0_WORKFLOW_ROUTING_FIX_B7_PASS_20261130.md",
+        "blob_sha": "cfbc73a67b22286dea08b4f915ac143d3b61a3d8",
         "marker": "## B7"
       }
     ]
@@ -77,7 +86,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "One-line job-level unit routing condition on already-certified B3B0 workflow; preflight exact3 remains untouched, no Kotlin tests rerun.",
-  "next": "B6 only workflow single-line job if contains FARO-UNIT B3B0, run job SKIPPED, guard SUCCESS, B7 consume. No PREPOST/SQL16 ACTIVE.",
+  "next": "B3B1B1 ticket J1+INTENT B1-B5 only; no READY inherited.",
   "unit_scoped_restrictions": {
     "mode": "WORKFLOW_ROUTING_ONLY",
     "functional_code": false,
@@ -89,9 +98,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B5 GO exact1 conditional, legacy triggered 46518576076 was false-red; doc guard 46519384716 SUCCESS.",
-  "current_code_sha": "a2e934387242aefff03fef99a691f8a8db520d69",
-  "last_ci_run_id": 46518576490,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML40",
-  "last_guard_run_id": 46519384716
+  "reason": "B3B0 routing fix B7 PASS scoped: own workflow/job expected SKIPPED, global guard SUCCESS; original XML40 remains B3B1B0 proof.",
+  "current_code_sha": "844053f9f09a3a813ab7a6cc00dc2d196bd37cf8",
+  "last_ci_run_id": 46519836887,
+  "last_ci_conclusion": "EXPECTED_SKIPPED",
+  "last_guard_run_id": 46519836932
 }
