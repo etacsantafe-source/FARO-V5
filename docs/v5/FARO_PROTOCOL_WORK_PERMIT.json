@@ -87,7 +87,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "D2B0B2A B7 PASS observation 3/3 XML confirms replay-fences mkdir and symlink ancestor traversal; production NO-GO",
-  "next": "D2B0B2B B1-B5: safe open existing filesystem/no symlink ancestor; typed PRE/POST no raw lease, no READY functional yet",
+  "next": "D2B0B2B B1-B5 safe preflight/no-mkdir/no-ancestor-symlink, typed PRE/POST no raw lease; no READY functional.",
   "unit_scoped_restrictions": {
     "mode": "D2B0B2A_REPLAY_FENCE_EFFECTS_TEST_ONLY",
     "test_only": true,
@@ -107,5 +107,5 @@
   "current_code_sha": "8d637e7043b328495334f8e97352cada4d795620",
   "last_ci_run_id": 46428962350,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML3_WITH_UNSAFE_BOOTSTRAP_ANCESTOR_ALIAS",
-  "last_guard_run_id": 46428963176
+  "last_guard_run_id": 46429446425
 }
