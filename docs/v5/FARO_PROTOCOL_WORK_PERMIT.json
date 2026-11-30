@@ -1,20 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV",
-  "reviewed_head": "49b2e6ad7a8a2ba0a6d1c8770872478b1724f990",
+  "reviewed_head": "cad9c6c0e8598c8dfc2d82e8ef9e09b03f00e811",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ExistingOwnerReadTreeT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3a-existing-owner-tree.yml"
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3a-existing-owner-tree.yml",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2a-root-owner-foundation.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
-          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_RED_FIX1_LEGACY_WORKFLOW_UNIT_ROUTING_20261130.md",
+          "blob_sha": "e7da8a52ed760f8c247335f5cbbba9f18babf6d6",
           "marker": "## B1"
         }
       ]
@@ -23,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
-          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_RED_FIX1_LEGACY_WORKFLOW_UNIT_ROUTING_20261130.md",
+          "blob_sha": "e7da8a52ed760f8c247335f5cbbba9f18babf6d6",
           "marker": "## B2"
         }
       ]
@@ -33,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
-          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_RED_FIX1_LEGACY_WORKFLOW_UNIT_ROUTING_20261130.md",
+          "blob_sha": "e7da8a52ed760f8c247335f5cbbba9f18babf6d6",
           "marker": "## B3"
         }
       ]
@@ -43,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
-          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_RED_FIX1_LEGACY_WORKFLOW_UNIT_ROUTING_20261130.md",
+          "blob_sha": "e7da8a52ed760f8c247335f5cbbba9f18babf6d6",
           "marker": "## B4"
         }
       ]
@@ -53,26 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
-          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_RED_FIX1_LEGACY_WORKFLOW_UNIT_ROUTING_20261130.md",
+          "blob_sha": "e7da8a52ed760f8c247335f5cbbba9f18babf6d6",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3A_14_OF14_PASS_BUT_LEGACY_D2A_ROUTING_FALSE_RED",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_RED_FIX1_LEGACY_WORKFLOW_UNIT_ROUTING_20261130.md",
-          "blob_sha": "e7da8a52ed760f8c247335f5cbbba9f18babf6d6",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46449040925,
-  "pre_audit_head": "49b2e6ad7a8a2ba0a6d1c8770872478b1724f990",
+  "pre_audit_guard_run_id": 46450327002,
+  "pre_audit_head": "cad9c6c0e8598c8dfc2d82e8ef9e09b03f00e811",
   "last_code_review": {
     "sha": "3ff8cd03856d2c66c173cd550aaf6c0db325d2a4",
     "result": "RED_FIX",
@@ -87,8 +79,8 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3A source/test CI SUCCESS XML14, global guard SUCCESS, legacy D2A auto-run false-red; permit BLOCKED until new exact4 approval",
-  "next": "B3A document guard then exact4 READY workflow routing RED_FIX1, no owner source or tests changed",
+  "why": "B3A RED_FIX1 workflow routing only, 1 changed old D2A workflow path within exact4 scope; no change source/tests, original CI 14/14 certified and guard passing",
+  "next": "Workflow-only RED_FIX1 B6 exact1, verify D2A job skip and seven-block guard, B7 final PASS scoped B3A",
   "unit_scoped_restrictions": {
     "mode": "LINUX_JDK21_EXISTING_OWNER_READ_TREE_ONLY",
     "source_code_changes": true,
@@ -104,7 +96,7 @@
     "prepost_authority": false,
     "owner_borrowed_lease": false
   },
-  "reason": "B7 RED_FIX1 same B3A unit: unrelated legacy D2A workflow demands old READY exact1 on shared owner change; fix routing only after document guard",
+  "reason": "B5 conditional GO on GitHub Actions job unit routing; D2A old job only when FARO-UNIT D2A; all other units protocol guard + owner unit-specific CI",
   "current_code_sha": "1de8e37996a6662922d0f311804a5c9771176431",
   "last_ci_run_id": 46449647012,
   "last_ci_conclusion": "B3A_SUCCESS_XML14_LEGACY_D2A_CI_FAILURE_ROUTING_RED_FIX1",
