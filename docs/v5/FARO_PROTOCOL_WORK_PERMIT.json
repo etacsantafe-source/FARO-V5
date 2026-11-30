@@ -1,19 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PHYSICAL_PROBE_DEV",
-  "reviewed_head": "e64ce8f200f6a068dfd9cb5668c101bb6fadc769",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2A_MAINTENANCE_ROOT_OWNER_FOUNDATION_DEV",
+  "reviewed_head": "bf015b0f27634d3fdbee306b94fe198915232c28",
   "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16RootLeaseIdentityProbeT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d1-lease-identity.yml"
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevRootLeaseOwnerT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2a-root-owner-foundation.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
-          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_ROOT_OWNER_FOUNDATION_B1_B5_20261130.md",
+          "blob_sha": "ef8bd6644af3b246b2c0e5a8711f8095cfa88970",
           "marker": "## B1"
         }
       ]
@@ -22,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
-          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_ROOT_OWNER_FOUNDATION_B1_B5_20261130.md",
+          "blob_sha": "ef8bd6644af3b246b2c0e5a8711f8095cfa88970",
           "marker": "## B2"
         }
       ]
@@ -32,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
-          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_ROOT_OWNER_FOUNDATION_B1_B5_20261130.md",
+          "blob_sha": "ef8bd6644af3b246b2c0e5a8711f8095cfa88970",
           "marker": "## B3"
         }
       ]
@@ -42,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
-          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_ROOT_OWNER_FOUNDATION_B1_B5_20261130.md",
+          "blob_sha": "ef8bd6644af3b246b2c0e5a8711f8095cfa88970",
           "marker": "## B4"
         }
       ]
@@ -52,26 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
-          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_ROOT_OWNER_FOUNDATION_B1_B5_20261130.md",
+          "blob_sha": "ef8bd6644af3b246b2c0e5a8711f8095cfa88970",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "TEST_ONLY_PHYSICAL_PROBE_IMPLEMENTED_CI_SUCCESS_ORIGINAL_XML_4_OF_4",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_B7_PASS_ROOT_LEASE_XML4_20261130.md",
-          "blob_sha": "1ba91c366a3be5867aafaa175a47b50e234dff92",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46413473091,
-  "pre_audit_head": "e64ce8f200f6a068dfd9cb5668c101bb6fadc769",
+  "pre_audit_guard_run_id": 46415711356,
+  "pre_audit_head": "bf015b0f27634d3fdbee306b94fe198915232c28",
   "last_code_review": {
     "sha": "999774299a05ecb4de23ea1671fd4a7d7341cf7c",
     "result": "PASS",
@@ -86,12 +78,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1B1D1 B7 PASS XML4 characterization ONLY, collage lease path replacement and independent gate observed, root-owned CAS NOT secured, READY consumed.",
-  "next": "S1B1D2 B1-B5 audit owner Maintenance <-> C4J1 and legitimate root-lock identity before any src/main; S1B2 writers remaining; SQL16 ACTIVE OFF.",
+  "why": "S1B1D2A documented B1-B5 scoped GO: dormant DEV-only Maintenance root owner with NO publication, exactly NEW src/main+test+workflow, 5 original JVM cases.",
+  "next": "B6 exact3, CI original XML5 and independent B7. DO NOT wire into C4J1 or pointer; S1B1D2 full CAS and S1B2 remain NO-GO.",
   "unit_scoped_restrictions": {
-    "mode": "S1B1D1_TEST_ONLY_ROOT_LEASE_IDENTITY_CHARACTERIZATION",
-    "test_only_pointer_cas": true,
-    "source_code_changes": false,
+    "mode": "S1B1D2A_DEV_ONLY_DORMANT_ROOT_OWNER_FOUNDATION",
+    "test_only_pointer_cas": false,
+    "source_code_changes": true,
     "sql16_active": false,
     "pointer_switch_productive": false,
     "rollback": false,
@@ -107,5 +99,5 @@
   "current_code_sha": "999774299a05ecb4de23ea1671fd4a7d7341cf7c",
   "last_ci_run_id": 46413903146,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_4_OF_4_CHARACTERIZATION_ONLY",
-  "last_guard_run_id": 46413902978
+  "last_guard_run_id": 46415711356
 }
