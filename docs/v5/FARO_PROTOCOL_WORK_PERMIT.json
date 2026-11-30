@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1C_ROOT_CAS_FS_CONCURRENCY_PROBE_DEV",
-  "reviewed_head": "75b66fa877fd9c24f826b995104d7e32e2af1546",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PHYSICAL_PROBE_DEV",
+  "reviewed_head": "e64ce8f200f6a068dfd9cb5668c101bb6fadc769",
   "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16RootCasFilesystemProbeT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1c-fs-probe.yml"
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16RootLeaseIdentityProbeT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d1-lease-identity.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
-          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
+          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
           "marker": "## B1"
         }
       ]
@@ -22,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
-          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
+          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
           "marker": "## B2"
         }
       ]
@@ -32,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
-          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
+          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
           "marker": "## B3"
         }
       ]
@@ -42,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
-          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
+          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
           "marker": "## B4"
         }
       ]
@@ -52,26 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
-          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PROBE_B1_B5_20261130.md",
+          "blob_sha": "e1883eaf6413079ac62d7cd32ac40f179cb8d598",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "CHARACTERIZATION_IMPLEMENTED_CI_SUCCESS_ORIGINAL_XML_5_OF_5",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_B7_PASS_FILESYSTEM_PROBE_XML5_20261130.md",
-          "blob_sha": "9aa14c27da67303ee674938c0c397e3a2497b0ff",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46406598350,
-  "pre_audit_head": "75b66fa877fd9c24f826b995104d7e32e2af1546",
+  "pre_audit_guard_run_id": 46413473091,
+  "pre_audit_head": "e64ce8f200f6a068dfd9cb5668c101bb6fadc769",
   "last_code_review": {
     "sha": "46bca5488f9054ee5cab726d0888dee5c9c4a1c1",
     "result": "PASS",
@@ -86,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1B1C physical provider characterization TEST_ONLY B7 PASS XML5/5; ATOMIC_MOVE replacement observed; S1B1 real CAS NO-GO; READY consumed.",
-  "next": "S1B1D B1-B5 root-owned DEV API design ONLY then separate S1B2 legacy writers convergence. No inherited READY; SQL16 ACTIVE and productive V2 OFF.",
+  "why": "S1B1D1 B1-B5 guarded; four new physical Linux root lease identity tests ONLY, S1B1D actual CAS NO-GO.",
+  "next": "B6 exact two new test and workflow paths, original XML 4/4, B7 characterization only. Never src/main or SQL16 ACTIVE.",
   "unit_scoped_restrictions": {
-    "mode": "S1B1C_TEST_ONLY_FS_CONCURRENCY_CHARACTERIZATION",
+    "mode": "S1B1D1_TEST_ONLY_ROOT_LEASE_IDENTITY_CHARACTERIZATION",
     "test_only_pointer_cas": true,
     "source_code_changes": false,
     "sql16_active": false,
@@ -107,5 +98,5 @@
   "current_code_sha": "46bca5488f9054ee5cab726d0888dee5c9c4a1c1",
   "last_ci_run_id": 46408196222,
   "last_ci_conclusion": "success_original_junit_xml_5_of_5_characterization_only",
-  "last_guard_run_id": 46408196014
+  "last_guard_run_id": 46413473091
 }
