@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DEV",
-  "reviewed_head": "b71adabe761a5538a584c61e15fbcb5353932ac3",
+  "reviewed_head": "53ad5dbfae1809b2739ef667eb0dffc10f797f28",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileGenerationReplayFenceDevExistingTreeReader.kt",
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ReplayFenceExistingTreeReaderT2Test.kt",
@@ -65,21 +65,21 @@
   "pre_audit_guard_run_id": 46445398790,
   "pre_audit_head": "b71adabe761a5538a584c61e15fbcb5353932ac3",
   "last_code_review": {
-    "sha": "471a98d16b92ad70ca978fff9e0cbabbdbddf222",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B1_SECURE_DIRECTORY_STREAM_TEST_DEV",
+    "sha": "53ad5dbfae1809b2739ef667eb0dffc10f797f28",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B1_B7_PASS_LINUX_SDS_XML4_20261130.md",
-        "blob_sha": "c4eee3b87f23edae67c8825922860e542cd9feef",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_B7_RED_FIX1_PREFIX_INTERPOLATION_20261130.md",
+        "blob_sha": "217e2c9b5ca52e72e228c6435703419bbe441d14",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "D2B0B2B2 B5 GO condicional: sólo lector replay-fence DEV Linux SDS fail-closed, 3 rutas; PRE/CAS/SQL16 ACTIVE NO-GO",
-  "next": "D2B0B2B2 code B6 exact3 with preflight then B7 XML original; no PRE/POST C4J1",
+  "why": "D2B0B2B2 B1-B5 differential valid; RED_FIX1 limited to original source+workflow; no PRE/POST",
+  "next": "RED_FIX1 code B6 2 of 3 permitted paths after doc guard, CI exact11 original XML, B7",
   "unit_scoped_restrictions": {
     "mode": "LINUX_JDK21_SDS_DEV_REPLAY_READER_ONLY",
     "source_code_changes": true,
@@ -94,9 +94,9 @@
     "g15": false,
     "prepost_authority": false
   },
-  "reason": "D2B0B2B2 B5 conditional GO verified against HEAD b71adabe, Linux SDS only and independent DEV reader, no fallbacks",
+  "reason": "B7 RED_FIX1 in same unit; correct literal prefix and subset-of-exact3-path workflow; Linux DEV only",
   "current_code_sha": "471a98d16b92ad70ca978fff9e0cbabbdbddf222",
-  "last_ci_run_id": 46440088943,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML4_LINUX_SDS_DESCRIPTOR_ONLY",
+  "last_ci_run_id": 46446002213,
+  "last_ci_conclusion": "FAILURE_11_TESTS_5_FAILED_RED_FIX1",
   "last_guard_run_id": 46440088659
 }
