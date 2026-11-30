@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2A_MAINTENANCE_ROOT_OWNER_FOUNDATION_DEV",
   "reviewed_head": "9ebb118efabe2963803d609f308a5cdb911781df",
   "paths": [
@@ -57,27 +57,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "DORMANT_OWNER_IMPLEMENTED_CI_SUCCESS_ORIGINAL_XML_5_OF_5",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_PASS_DORMANT_ROOT_OWNER_XML5_20261130.md",
+          "blob_sha": "a455057d89be9261f70294ee234a1a06a62d5cd8",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46416182468,
   "pre_audit_head": "9ebb118efabe2963803d609f308a5cdb911781df",
   "last_code_review": {
-    "sha": "9ebb118efabe2963803d609f308a5cdb911781df",
-    "result": "RED_FIX",
+    "sha": "1edb27a3ae08c3d3277852ba31da4d1a17031586",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4J2S1B1D2A_MAINTENANCE_ROOT_OWNER_FOUNDATION_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_RED_FIX1_CI_PREFLIGHT_GREP_20261130.md",
-        "blob_sha": "bf6ee997522a50cd15e3de0409d045c7e7509dcf",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_PASS_DORMANT_ROOT_OWNER_XML5_20261130.md",
+        "blob_sha": "a455057d89be9261f70294ee234a1a06a62d5cd8",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1B1D2A RED_FIX1 CI false-positive generic grep compareAndSet matched AtomicBoolean.close; original JVM tests NOT_RUN. Scoped one-workflow correction.",
-  "next": "Guard RED_FIX docs, READY exact1 workflow, guard READY, B6 fix workflow then original JVM XML5 and B7; no source/test modification.",
+  "why": "S1B1D2A dormant root lease owner B7 PASS XML5 original artifact15377116631; prior RED_FIX1 workflow-only resolved. No CAS, C4J1, Android, SQL16 ACTIVE.",
+  "next": "S1B1D2B B1-B5 audit minimal Maintenance root owner integration C4J1, NO source READY until spec and tests. S1B2 ID-only writers NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "S1B1D2A_RED_FIX1_WORKFLOW_ONLY",
     "source_code_changes": false,
@@ -93,8 +102,8 @@
     "g15": false
   },
   "reason": "RED_FIX1 compile resolved. Guard46331469302 SUCCESS, JVM 40+16 originals zero failures; artifact15338361309, code a8ff520f.",
-  "current_code_sha": "999774299a05ecb4de23ea1671fd4a7d7341cf7c",
-  "last_ci_run_id": 46416182707,
-  "last_ci_conclusion": "FAIL_PRETEST_WORKFLOW_GREP_ATOMIC_BOOLEAN_COMPARE_AND_SET",
-  "last_guard_run_id": 46416182468
+  "current_code_sha": "1edb27a3ae08c3d3277852ba31da4d1a17031586",
+  "last_ci_run_id": 46416706825,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML5_5_DORMANT_DEV_OWNER_ONLY",
+  "last_guard_run_id": 46416706833
 }
