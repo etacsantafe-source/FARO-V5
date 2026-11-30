@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B0_LEGACY_FULL_POINTER_CAS_CHARACTERIZATION_DEV",
-  "reviewed_head": "197855e66d35f744f37d3a4d23847bc8243765a3",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1C_ROOT_CAS_FS_CONCURRENCY_PROBE_DEV",
+  "reviewed_head": "75b66fa877fd9c24f826b995104d7e32e2af1546",
   "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16LegacyPointerCasCharacterizationT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b0-cas-characterization.yml"
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16RootCasFilesystemProbeT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1c-fs-probe.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B0_LEGACY_CAS_CHARACTERIZATION_B1_B5_20261129.md",
-          "blob_sha": "38a75a0b30246f532959fb7f2cf2d2e5aefbead9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
+          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
           "marker": "## B1"
         }
       ]
@@ -22,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B0_LEGACY_CAS_CHARACTERIZATION_B1_B5_20261129.md",
-          "blob_sha": "38a75a0b30246f532959fb7f2cf2d2e5aefbead9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
+          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
           "marker": "## B2"
         }
       ]
@@ -32,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B0_LEGACY_CAS_CHARACTERIZATION_B1_B5_20261129.md",
-          "blob_sha": "38a75a0b30246f532959fb7f2cf2d2e5aefbead9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
+          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
           "marker": "## B3"
         }
       ]
@@ -42,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B0_LEGACY_CAS_CHARACTERIZATION_B1_B5_20261129.md",
-          "blob_sha": "38a75a0b30246f532959fb7f2cf2d2e5aefbead9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
+          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
           "marker": "## B4"
         }
       ]
@@ -52,26 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B0_LEGACY_CAS_CHARACTERIZATION_B1_B5_20261129.md",
-          "blob_sha": "38a75a0b30246f532959fb7f2cf2d2e5aefbead9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_FILESYSTEM_PROBE_B1_B5_20261130.md",
+          "blob_sha": "d0ce6b161be28e4dbac23fede4fa04c41e956481",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "CHARACTERIZATION_IMPLEMENTED_CI_SUCCESS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B0_B7_PASS_CHARACTERIZATION_XML23_20261129.md",
-          "blob_sha": "58013fb308c96eaca816481726018001c55669bd",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46336636480,
-  "pre_audit_head": "197855e66d35f744f37d3a4d23847bc8243765a3",
+  "pre_audit_guard_run_id": 46406598350,
+  "pre_audit_head": "75b66fa877fd9c24f826b995104d7e32e2af1546",
   "last_code_review": {
     "sha": "c62d2b1c405da6dcc3b3b0f8b1e67d20824db762",
     "result": "PASS",
@@ -86,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1B0 characterization B7 PASS DEV XML23/23. Legacy ABA and root-lock bypass were REPRODUCED, not fixed; real S1B B5 NO-GO. READY consumed.",
-  "next": "S1B1 new B1-B5 for genuine full-pointer CAS root owner and cooperative writers. No inherited READY; SQL16 ACTIVE OFF.",
+  "why": "S1B1C B1-B5 grounded; physical Linux filesystem/interprocess probe of legacy risks ONLY. S1B1 actual full-pointer CAS NO-GO. No source code, Android or SQL16 ACTIVE.",
+  "next": "B6 exact2 NEW test+workflow, run JDK21 5 new original JUnit XML, B7 independent characterization only; S1B1D/S1B2 remain blocked.",
   "unit_scoped_restrictions": {
-    "mode": "S1B0_CHARACTERIZATION_B7_PASS_S1B_REAL_NO_GO",
+    "mode": "S1B1C_TEST_ONLY_FS_CONCURRENCY_CHARACTERIZATION",
     "test_only_pointer_cas": true,
     "source_code_changes": false,
     "sql16_active": false,
@@ -107,5 +98,5 @@
   "current_code_sha": "c62d2b1c405da6dcc3b3b0f8b1e67d20824db762",
   "last_ci_run_id": 46336934544,
   "last_ci_conclusion": "success_original_junit_xml23_of23_legacy_gap_reproduced",
-  "last_guard_run_id": 46336934407
+  "last_guard_run_id": 46406598350
 }
