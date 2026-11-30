@@ -1,0 +1,181 @@
+package ar.com.faro.v5.maintenance
+
+import java.nio.ByteBuffer
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.OpenOption
+import java.nio.file.Path
+import java.nio.file.SecureDirectoryStream
+import java.nio.file.StandardOpenOption.READ
+import java.nio.file.attribute.BasicFileAttributeView
+import java.nio.file.attribute.BasicFileAttributes
+
+/**
+ * B3B0 Linux/JDK21 DEV ONLY. Reads preexisting durable envelopes without CREATE,
+ * mkdir, FileLock acquisition or an owner/activation capability. It is NOT a
+ * PRE/POST authority and is deliberately disconnected from C4J1/ledger.
+ *
+ * Descriptor-relative lookup rejects symlink traversal and unbounded records.
+ * Supplemental pathname/nlink checks do not establish an ABA-proof namespace:
+ * callers MUST NOT use a returned record as an Apply, CAS or SQL16 admission.
+ */
+internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
+    enum class Area { ACTIVE, JOURNAL, INTENTS, REPLAY_FENCES, GENERATION }
+
+    private val canonicalRoot = root.toAbsolutePath().normalize()
+    private val rootKeyAtCreation = requireRootIdentity()
+
+    fun readLatest(
+        area: Area,
+        prefix: String,
+        generationId: StorageGenerationId? = null,
+    ): DurableRecord? {
+        require(prefix.matches(Regex("[a-z0-9-]{1,96}"))) {
+            "B3B0 record prefix must be canonical"
+        }
+        require((area == Area.GENERATION) == (generationId != null)) {
+            "B3B0 generation id must be supplied only for generation records"
+        }
+        check(requireRootIdentity() == rootKeyAtCreation) {
+            "B3B0 root pathname changed before record read"
+        }
+
+        val parentName = if (area == Area.GENERATION) "generations" else "bootstrap"
+        val leafName = when (area) {
+            Area.ACTIVE -> "active"
+            Area.JOURNAL -> "journal"
+            Area.INTENTS -> "sql16-wal-intents"
+            Area.REPLAY_FENCES -> "replay-fences"
+            Area.GENERATION ->
+                "generation-" + MaintenancePathIdentity.sha256Hex(
+                    checkNotNull(generationId).value
+                )
+        }
+        val absoluteDirectory = canonicalRoot.resolve(parentName).resolve(leafName)
+
+        val answer = Files.newDirectoryStream(canonicalRoot).use { opened ->
+            check(opened is SecureDirectoryStream<*>) {
+                "B3B0 requires SecureDirectoryStream; no Path fallback"
+            }
+            @Suppress("UNCHECKED_CAST")
+            val anchored = opened as SecureDirectoryStream<Path>
+            val descriptor = checkNotNull(
+                anchored.getFileAttributeView(BasicFileAttributeView::class.java)
+            ).readAttributes()
+            check(descriptor.isDirectory && descriptor.fileKey() == rootKeyAtCreation) {
+                "B3B0 rooted descriptor identity mismatch"
+            }
+            anchored.newDirectoryStream(Path.of(parentName), NOFOLLOW_LINKS).use { parent ->
+                parent.newDirectoryStream(Path.of(leafName), NOFOLLOW_LINKS).use { records ->
+                    readRelative(records, absoluteDirectory, prefix)
+                }
+            }
+        }
+        check(requireRootIdentity() == rootKeyAtCreation) {
+            "B3B0 root pathname changed after record read"
+        }
+        return answer
+    }
+
+    private fun readRelative(
+        records: SecureDirectoryStream<Path>,
+        absoluteDirectory: Path,
+        prefix: String,
+    ): DurableRecord? {
+        var greatest = 0L
+        var latestName: String? = null
+        for (entry in records) {
+            val name = entry.fileName.toString()
+            if (!name.startsWith(prefix + "-") || !name.endsWith(".bin")) continue
+            val digits = name.removePrefix(prefix + "-").removeSuffix(".bin")
+            check(digits.length == SEQUENCE_WIDTH && digits.all(Char::isDigit)) {
+                "B3B0 malformed sequence filename"
+            }
+            val sequence = digits.toLongOrNull()
+            check(sequence != null && sequence > 0L) {
+                "B3B0 sequence must be positive and bounded"
+            }
+            if (sequence > greatest) {
+                greatest = sequence
+                latestName = name
+            }
+        }
+        val selected = latestName ?: return null
+        val relative = Path.of(selected)
+        val absolute = absoluteDirectory.resolve(selected)
+        val before = requireRecordIdentity(records, relative, absolute)
+        val bytes = records.newByteChannel(
+            relative, setOf<OpenOption>(READ, NOFOLLOW_LINKS)
+        ).use { channel ->
+            val buffer = ByteBuffer.allocate(MAX_RECORD_BYTES + 1)
+            while (buffer.hasRemaining()) {
+                val count = channel.read(buffer)
+                if (count < 0) break
+                check(count > 0) { "B3B0 record read made no progress" }
+            }
+            check(buffer.position() in 1..MAX_RECORD_BYTES) {
+                "B3B0 record exceeds durable byte bound"
+            }
+            buffer.flip()
+            ByteArray(buffer.remaining()).also(buffer::get)
+        }
+        val after = requireRecordIdentity(records, relative, absolute)
+        check(before.fileKey() == after.fileKey() &&
+            before.size() == after.size() &&
+            after.size() == bytes.size.toLong()) {
+            "B3B0 record descriptor identity or size changed"
+        }
+        // Validate the original V5 envelope; phase/operation semantics are B3B1.
+        MaintenanceRecordEnvelope.decode(bytes)
+        return DurableRecord(greatest, bytes)
+    }
+
+    private fun requireRecordIdentity(
+        records: SecureDirectoryStream<Path>,
+        relative: Path,
+        absolute: Path,
+    ): BasicFileAttributes {
+        check(requireRootIdentity() == rootKeyAtCreation) {
+            "B3B0 root replaced during record read"
+        }
+        val descriptor = checkNotNull(
+            records.getFileAttributeView(
+                relative, BasicFileAttributeView::class.java, NOFOLLOW_LINKS
+            )
+        ).readAttributes()
+        check(descriptor.isRegularFile && !descriptor.isSymbolicLink &&
+            descriptor.fileKey() != null &&
+            descriptor.size() in 1L..MAX_RECORD_BYTES.toLong()) {
+            "B3B0 record must be bounded regular non-symlink file"
+        }
+        val byPath = Files.readAttributes(
+            absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+        )
+        val nlink = (Files.getAttribute(
+            absolute, "unix:nlink", NOFOLLOW_LINKS
+        ) as Number).toLong()
+        check(byPath.isRegularFile && !byPath.isSymbolicLink &&
+            byPath.fileKey() == descriptor.fileKey() && nlink == 1L) {
+            "B3B0 record alias, hardlink or descriptor mismatch"
+        }
+        return descriptor
+    }
+
+    private fun requireRootIdentity(): Any {
+        val attributes = Files.readAttributes(
+            canonicalRoot, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+        )
+        check(attributes.isDirectory && !attributes.isSymbolicLink &&
+            canonicalRoot.toRealPath() == canonicalRoot) {
+            "B3B0 canonical existing non-symlink root required"
+        }
+        return checkNotNull(attributes.fileKey()) {
+            "B3B0 requires root fileKey for DEV observation"
+        }
+    }
+
+    private companion object {
+        const val MAX_RECORD_BYTES = 64 * 1024
+        const val SEQUENCE_WIDTH = 20
+    }
+}
