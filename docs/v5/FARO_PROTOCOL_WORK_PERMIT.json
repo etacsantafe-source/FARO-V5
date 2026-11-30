@@ -1,18 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2A_MAINTENANCE_ROOT_OWNER_FOUNDATION_DEV",
-  "reviewed_head": "9ebb118efabe2963803d609f308a5cdb911781df",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0A_READONLY_INITIALIZER_EFFECTS_TEST_DEV",
+  "reviewed_head": "76a3a2c9ab2c40ae56e5bfac64a0888173442089",
   "paths": [
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2a-root-owner-foundation.yml"
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ReadonlyConstructorEffectsProbeT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0a-readonly-init.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_RED_FIX1_CI_PREFLIGHT_GREP_20261130.md",
-          "blob_sha": "bf6ee997522a50cd15e3de0409d045c7e7509dcf",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
+          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
           "marker": "## B1"
         }
       ]
@@ -21,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_RED_FIX1_CI_PREFLIGHT_GREP_20261130.md",
-          "blob_sha": "bf6ee997522a50cd15e3de0409d045c7e7509dcf",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
+          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
           "marker": "## B2"
         }
       ]
@@ -31,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_RED_FIX1_CI_PREFLIGHT_GREP_20261130.md",
-          "blob_sha": "bf6ee997522a50cd15e3de0409d045c7e7509dcf",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
+          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
           "marker": "## B3"
         }
       ]
@@ -41,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_RED_FIX1_CI_PREFLIGHT_GREP_20261130.md",
-          "blob_sha": "bf6ee997522a50cd15e3de0409d045c7e7509dcf",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
+          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
           "marker": "## B4"
         }
       ]
@@ -51,26 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_RED_FIX1_CI_PREFLIGHT_GREP_20261130.md",
-          "blob_sha": "bf6ee997522a50cd15e3de0409d045c7e7509dcf",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
+          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "DORMANT_OWNER_IMPLEMENTED_CI_SUCCESS_ORIGINAL_XML_5_OF_5",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2A_B7_PASS_DORMANT_ROOT_OWNER_XML5_20261130.md",
-          "blob_sha": "a455057d89be9261f70294ee234a1a06a62d5cd8",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46416182468,
-  "pre_audit_head": "9ebb118efabe2963803d609f308a5cdb911781df",
+  "pre_audit_guard_run_id": 46419166901,
+  "pre_audit_head": "76a3a2c9ab2c40ae56e5bfac64a0888173442089",
   "last_code_review": {
     "sha": "1edb27a3ae08c3d3277852ba31da4d1a17031586",
     "result": "PASS",
@@ -85,19 +77,20 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1B1D2A dormant root lease owner B7 PASS XML5 original artifact15377116631; prior RED_FIX1 workflow-only resolved. No CAS, C4J1, Android, SQL16 ACTIVE.",
-  "next": "S1B1D2B B1-B5 audit minimal Maintenance root owner integration C4J1, NO source READY until spec and tests. S1B2 ID-only writers NO-GO.",
+  "why": "S1B1D2B0A scoped B1-B5 GO test-only 3 JUnit filesystem-init observations; bridge S1B1D2B0 remains NO-GO.",
+  "next": "B6 exact2 new test and workflow, Linux JUnit original XML3 then B7 characterization; no src/main, C4J1, SQL16 ACTIVE.",
   "unit_scoped_restrictions": {
-    "mode": "S1B1D2A_RED_FIX1_WORKFLOW_ONLY",
+    "mode": "S1B1D2B0A_TEST_ONLY_INITIALIZER_EFFECTS",
+    "test_only": true,
     "source_code_changes": false,
-    "workflow_changes": true,
-    "sql16_active": false,
     "pointer_switch_productive": false,
+    "sql16_active": false,
+    "rollback": false,
     "journal_mutation": false,
     "material_writes": false,
-    "productive_v2": false,
     "payments": false,
     "stock_real": false,
+    "productive_v2": false,
     "auto_night": false,
     "g15": false
   },
@@ -105,5 +98,5 @@
   "current_code_sha": "1edb27a3ae08c3d3277852ba31da4d1a17031586",
   "last_ci_run_id": 46416706825,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML5_5_DORMANT_DEV_OWNER_ONLY",
-  "last_guard_run_id": 46416706833
+  "last_guard_run_id": 46419166901
 }
