@@ -1,20 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B0_EXISTING_RECORD_SNAPSHOT_DEV",
-  "reviewed_head": "2133fa984dd33deac24d172050f5a11e7bf9463e",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1A_TYPED_CORE_RECORDS_DEV",
+  "reviewed_head": "5139d428d64bb5914cfaae38d8bf0e9e47a5ff45",
   "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevExistingRecordSnapshotT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b0-existing-record-snapshot.yml"
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevTypedCoreRecordsReader.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevTypedCoreRecordsT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b1a-typed-core-records.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3B_TYPED_ALL_RECORDS_READER_B1_B5_20261130.md",
-          "blob_sha": "1f6636b2740043cb4fd3c1e141865a3596395191",
+          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1A_TYPED_CORE_RECORDS_DELTA_B1_B5_20261130.md",
+          "blob_sha": "6d0e532c48d07cbd6128946d0224aa0a710fc29c",
           "marker": "## B1"
         }
       ]
@@ -23,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3B_TYPED_ALL_RECORDS_READER_B1_B5_20261130.md",
-          "blob_sha": "1f6636b2740043cb4fd3c1e141865a3596395191",
+          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1A_TYPED_CORE_RECORDS_DELTA_B1_B5_20261130.md",
+          "blob_sha": "6d0e532c48d07cbd6128946d0224aa0a710fc29c",
           "marker": "## B2"
         }
       ]
@@ -33,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3B_TYPED_ALL_RECORDS_READER_B1_B5_20261130.md",
-          "blob_sha": "1f6636b2740043cb4fd3c1e141865a3596395191",
+          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1A_TYPED_CORE_RECORDS_DELTA_B1_B5_20261130.md",
+          "blob_sha": "6d0e532c48d07cbd6128946d0224aa0a710fc29c",
           "marker": "## B3"
         }
       ]
@@ -43,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3B_TYPED_ALL_RECORDS_READER_B1_B5_20261130.md",
-          "blob_sha": "1f6636b2740043cb4fd3c1e141865a3596395191",
+          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1A_TYPED_CORE_RECORDS_DELTA_B1_B5_20261130.md",
+          "blob_sha": "6d0e532c48d07cbd6128946d0224aa0a710fc29c",
           "marker": "## B4"
         }
       ]
@@ -53,26 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3B_TYPED_ALL_RECORDS_READER_B1_B5_20261130.md",
-          "blob_sha": "1f6636b2740043cb4fd3c1e141865a3596395191",
+          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1A_TYPED_CORE_RECORDS_DELTA_B1_B5_20261130.md",
+          "blob_sha": "6d0e532c48d07cbd6128946d0224aa0a710fc29c",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3B0_CODE_CI_ORIGINAL_XML14_PASS",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3B0_B7_PASS_EXISTING_RECORD_SNAPSHOT_XML14_20261130.md",
-          "blob_sha": "866e604d3712a2e0dc96a316b0d9dfa3641185b8",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46455373689,
-  "pre_audit_head": "2133fa984dd33deac24d172050f5a11e7bf9463e",
+  "pre_audit_guard_run_id": 46461306133,
+  "pre_audit_head": "5139d428d64bb5914cfaae38d8bf0e9e47a5ff45",
   "last_code_review": {
     "sha": "6beb4387f462d461e79db19bc28c9cfcbfeda962",
     "result": "PASS",
@@ -87,10 +78,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3B0 scoped test-only snapshot completed, no PRE/POST or SQL16 ACTIVE.",
-  "next": "B3B1 typed record and immutable ticket/INTENT B1-B5 delta, no READY, B6 not run.",
+  "why": "B3B1A isolated DEV typed core reader, only three new files: FULL pointer, single requested operation journal, generation descriptor. No entire journal/ticket/INTENT, no PREPOST.",
+  "next": "Execute only B3B1A B6 after exact preflight, JDK21 CI original XML, B7 then consume; B3B1B new separate B1-B5 and permit.",
   "unit_scoped_restrictions": {
-    "mode": "LINUX_JDK21_EXISTING_RECORD_SNAPSHOT_ONLY",
+    "mode": "LINUX_JDK21_TYPED_CORE_RECORDS_READ_ONLY",
     "source_code_changes": true,
     "pointer_switch_productive": false,
     "sql16_active": false,
@@ -104,9 +95,9 @@
     "prepost_authority": false,
     "owner_borrowed_lease": false
   },
-  "reason": "B3B0 B7 PASS Linux JDK21 DEV XML14/14 CI 46456014584, permit consumed. B3B1 requires fresh B1-B5 and READY.",
+  "reason": "B5 isolated GO conditional, docs guard 46461306133 SUCCESS. B3B1 global NO-GO.",
   "current_code_sha": "6beb4387f462d461e79db19bc28c9cfcbfeda962",
   "last_ci_run_id": 46456014584,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML14",
-  "last_guard_run_id": 46456014253
+  "last_guard_run_id": 46461306133
 }
