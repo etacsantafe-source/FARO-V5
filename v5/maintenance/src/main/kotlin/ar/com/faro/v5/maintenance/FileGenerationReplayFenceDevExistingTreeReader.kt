@@ -82,11 +82,11 @@ internal class FileGenerationReplayFenceDevExistingTreeReader(root: Path) {
         generationId: StorageGenerationId,
     ): Boolean {
         val prefix = "fence-" + MaintenancePathIdentity.sha256Hex(generationId.value)
-        val recordName = "$"+"prefix-"+ "00000000000000000001.bin"
+        val recordName = prefix + "-00000000000000000001.bin"
         var found = false
         for (entry in fences) {
             val name = entry.fileName.toString()
-            if (!name.startsWith("$"+"prefix-") || !name.endsWith(".bin")) continue
+            if (!name.startsWith(prefix + "-") || !name.endsWith(".bin")) continue
             check(name == recordName && !found) {
                 "D2B0B2B2 unexpected replay-fence record sequence or filename"
             }

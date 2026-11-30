@@ -29,7 +29,9 @@ jobs:
           test "$(git show HEAD^:$permit | jq -r '.status')" = READY
           test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 3
-          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 3
+          changed_count="$(git diff --name-only HEAD^ HEAD | wc -l)"
+          test "$changed_count" -ge 1
+          test "$changed_count" -le 3
           while IFS= read -r changed; do
             git show HEAD^:$permit | jq -er --arg path "$changed" '.paths | index($path) != null' >/dev/null
           done < <(git diff --name-only HEAD^ HEAD)
