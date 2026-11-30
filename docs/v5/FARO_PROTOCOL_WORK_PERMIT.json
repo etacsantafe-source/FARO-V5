@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B0_RAW_WORKSPACE_V2_FORMAT_DEV",
   "reviewed_head": "ac84619296b0d98a6b47f815d2d2112b76001ec8",
   "paths": [
@@ -59,19 +59,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3B1B0_CI_XML40_PASS_WITH_LEGACY_ROUTE_RED",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B0_B7_PASS_RAW_FORMAT_XML40_20261130.md",
+          "blob_sha": "08e82cf4ed5dc3d0916c74940d0ec1ceaf1aecbb",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46518055300,
   "pre_audit_head": "ac84619296b0d98a6b47f815d2d2112b76001ec8",
   "last_code_review": {
-    "sha": "76f8652ee979e987a741ea78b4e2218f2bcf94ae",
+    "sha": "a2e934387242aefff03fef99a691f8a8db520d69",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1A_TYPED_CORE_RECORDS_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B0_RAW_WORKSPACE_V2_FORMAT_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1A_B7_PASS_TYPED_CORE_RECORDS_XML14_20261130.md",
-        "blob_sha": "35ae46b385e7df6977bc277c3da28bb553484e06",
+        "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B0_B7_PASS_RAW_FORMAT_XML40_20261130.md",
+        "blob_sha": "08e82cf4ed5dc3d0916c74940d0ec1ceaf1aecbb",
         "marker": "## B7"
       }
     ]
@@ -79,7 +88,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "B3B1B0 RAW V2 generation-format marker only; three approved files, read-only DEV JDK21/Linux, 12 NEW + B3B0 B3B1A regression 28 expected.",
-  "next": "B6 exact3 and regression 40 XML original, B7 then consume; ticket INTENT journal all operations not enabled.",
+  "next": "Open B3B0 ROUTE_FIX B1-B5 + READY own workflow before B3B1B1; no READY inherited.",
   "unit_scoped_restrictions": {
     "mode": "LINUX_JDK21_RAW_WORKSPACE_FORMAT_READ_ONLY",
     "sql16_active": false,
@@ -92,9 +101,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "B5 GO conditional after doc guard 46518055300 SUCCESS. B3B1B global NO-GO.",
-  "current_code_sha": "76f8652ee979e987a741ea78b4e2218f2bcf94ae",
-  "last_ci_run_id": 46461936403,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML14",
-  "last_guard_run_id": 46518055300
+  "reason": "B3B1B0 scoped B7 PASS original XML40; unrelated B3B0 workflow 46518576076 RED due stale unit-scoping, requires standalone routing FIX.",
+  "current_code_sha": "a2e934387242aefff03fef99a691f8a8db520d69",
+  "last_ci_run_id": 46518576490,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML40",
+  "last_guard_run_id": 46518576142
 }
