@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B1_PREEXISTING_TREE_TEST_DEV",
   "reviewed_head": "c31ab056036d62a4807534576287ed0f36cc1b45",
   "paths": [
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "THREE_NEW_TEST_ONLY_JVM_CASES_CI_SUCCESS_ORIGINAL_XML_3_OF_3",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B1_B7_PASS_PREEXISTING_READ_TREE_XML3_20261130.md",
+          "blob_sha": "35ec90effac61d0501e44d7c33658a5b702caf3a",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46426670186,
   "pre_audit_head": "c31ab056036d62a4807534576287ed0f36cc1b45",
   "last_code_review": {
-    "sha": "3fa9de8b23e973053432bcee02dbc1fdfa4d10d9",
+    "sha": "b5682a9583efd1cd082dc61c3c4f64bae2489ab6",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0A_READONLY_INITIALIZER_EFFECTS_TEST_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B1_PREEXISTING_TREE_TEST_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_B7_PASS_CONSTRUCTOR_SIDE_EFFECTS_XML3_20261130.md",
-        "blob_sha": "1a2e58fa700302ddeb962b816e637909f90871f3",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B1_B7_PASS_PREEXISTING_READ_TREE_XML3_20261130.md",
+        "blob_sha": "35ec90effac61d0501e44d7c33658a5b702caf3a",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "D2B0B1 test-only: preexisting canonical filesystem tree and test-only preflight, 3 new JUnit original cases; no src/main, C4J1/CAS/SQL16 ACTIVE NO-GO.",
-  "next": "B6 two exact new paths, CI original XML3, B7/consumption; no product write/SQL16 migration.",
+  "why": "D2B0B1 B7 PASS DEV test-only original XML3 (preexisting constructors + test-only preflight); READY consumed. Functional PRE/POST bridge, requireBacking replay-fences, C4J1, SQL16 ACTIVE NO-GO.",
+  "next": "D2B0B2 B1-B5 audit requireBacking/replay-fences side effects and typed PRE/POST; NO-GO functional, separate permit only after preaudit.",
   "unit_scoped_restrictions": {
     "mode": "D2B0B1_PREEXISTING_TREE_TEST_ONLY",
     "test_only": true,
@@ -96,8 +105,8 @@
     "g15": false
   },
   "reason": "D2B0B1 B1-B5 reviewed at c31ab056 and guard 46426670186 SUCCESS; GO for exactly 3 new Linux/JUnit5 observations on disposable @TempDir.",
-  "current_code_sha": "3fa9de8b23e973053432bcee02dbc1fdfa4d10d9",
-  "last_ci_run_id": 46419631043,
-  "last_ci_conclusion": "PENDING_D2B0B1_XML3",
-  "last_guard_run_id": 46426670186
+  "current_code_sha": "b5682a9583efd1cd082dc61c3c4f64bae2489ab6",
+  "last_ci_run_id": 46427098108,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML3_PREEXISTING_TREE_TEST_ONLY",
+  "last_guard_run_id": 46427097996
 }
