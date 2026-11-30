@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2A_REPLAY_FENCE_PATH_EFFECTS_TEST_DEV",
-  "reviewed_head": "d6685659b3a09f9530ea076e933d8a242967328b",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B1_SECURE_DIRECTORY_STREAM_TEST_DEV",
+  "reviewed_head": "129e071d29e772bbf4c3c38739711a7a9fe33276",
   "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ReplayFencePathEffectsT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b2a-replay-path-effects.yml"
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16SecureDirectoryStreamAnchoringT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b2b1-sds-test.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2A_REPLAY_FENCE_PATH_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4fe0882ac4b785278260f3d0cbb7adacd00a75cb",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B1_SDS_TEST_B1_B5_20261130.md",
+          "blob_sha": "d15b422d79b57f317f72da67ce794c805fd92c2b",
           "marker": "## B1"
         }
       ]
@@ -22,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2A_REPLAY_FENCE_PATH_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4fe0882ac4b785278260f3d0cbb7adacd00a75cb",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B1_SDS_TEST_B1_B5_20261130.md",
+          "blob_sha": "d15b422d79b57f317f72da67ce794c805fd92c2b",
           "marker": "## B2"
         }
       ]
@@ -32,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2A_REPLAY_FENCE_PATH_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4fe0882ac4b785278260f3d0cbb7adacd00a75cb",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B1_SDS_TEST_B1_B5_20261130.md",
+          "blob_sha": "d15b422d79b57f317f72da67ce794c805fd92c2b",
           "marker": "## B3"
         }
       ]
@@ -42,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2A_REPLAY_FENCE_PATH_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4fe0882ac4b785278260f3d0cbb7adacd00a75cb",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B1_SDS_TEST_B1_B5_20261130.md",
+          "blob_sha": "d15b422d79b57f317f72da67ce794c805fd92c2b",
           "marker": "## B4"
         }
       ]
@@ -52,26 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2A_REPLAY_FENCE_PATH_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4fe0882ac4b785278260f3d0cbb7adacd00a75cb",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B1_SDS_TEST_B1_B5_20261130.md",
+          "blob_sha": "d15b422d79b57f317f72da67ce794c805fd92c2b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "THREE_TEST_ONLY_JVM_REPLAY_PATH_EFFECTS_CI_SUCCESS_XML3_ORIGINAL",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2A_B7_PASS_REPLAY_PATH_XML3_UNSAFE_ANCESTOR_20261130.md",
-          "blob_sha": "a96a616e24dec90b19f1500f61ac6c7eeaaff1b7",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46428572551,
-  "pre_audit_head": "d6685659b3a09f9530ea076e933d8a242967328b",
+  "pre_audit_guard_run_id": 46439481245,
+  "pre_audit_head": "129e071d29e772bbf4c3c38739711a7a9fe33276",
   "last_code_review": {
     "sha": "8d637e7043b328495334f8e97352cada4d795620",
     "result": "PASS",
@@ -86,15 +77,14 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "D2B0B2A B7 PASS observation 3/3 XML confirms replay-fences mkdir and symlink ancestor traversal; production NO-GO",
-  "next": "D2B0B2B B1-B5 safe preflight/no-mkdir/no-ancestor-symlink, typed PRE/POST no raw lease; no READY functional.",
+  "why": "D2B0B2B1 guard 46439481245 SUCCESS; B5 GO conditional test-only exactly 4 synthetic JUnit tests Linux JDK21 and workflow, no src/main.",
+  "next": "B6 exact2 new SDS test/workflow then CI original XML4, B7 independent; D2B0B2B functional NO-GO.",
   "unit_scoped_restrictions": {
-    "mode": "D2B0B2A_REPLAY_FENCE_EFFECTS_TEST_ONLY",
+    "mode": "SDS_LINUX_JDK21_TEST_ONLY",
     "test_only": true,
     "source_code_changes": false,
     "pointer_switch_productive": false,
     "sql16_active": false,
-    "rollback": false,
     "journal_mutation": false,
     "material_writes": false,
     "productive_v2": false,
@@ -103,7 +93,7 @@
     "payments": false,
     "g15": false
   },
-  "reason": "D2B0B1 B1-B5 reviewed at c31ab056 and guard 46426670186 SUCCESS; GO for exactly 3 new Linux/JUnit5 observations on disposable @TempDir.",
+  "reason": "B5 conditional GO test-only four novel descriptor-anchoring observations; external JDK/Android docs evaluated; functional NO-GO.",
   "current_code_sha": "8d637e7043b328495334f8e97352cada4d795620",
   "last_ci_run_id": 46428962350,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML3_WITH_UNSAFE_BOOTSTRAP_ANCESTOR_ALIAS",
