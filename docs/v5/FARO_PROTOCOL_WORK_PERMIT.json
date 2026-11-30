@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PHYSICAL_PROBE_DEV",
   "reviewed_head": "e64ce8f200f6a068dfd9cb5668c101bb6fadc769",
   "paths": [
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "TEST_ONLY_PHYSICAL_PROBE_IMPLEMENTED_CI_SUCCESS_ORIGINAL_XML_4_OF_4",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_B7_PASS_ROOT_LEASE_XML4_20261130.md",
+          "blob_sha": "1ba91c366a3be5867aafaa175a47b50e234dff92",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46413473091,
   "pre_audit_head": "e64ce8f200f6a068dfd9cb5668c101bb6fadc769",
   "last_code_review": {
-    "sha": "46bca5488f9054ee5cab726d0888dee5c9c4a1c1",
+    "sha": "999774299a05ecb4de23ea1671fd4a7d7341cf7c",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1C_ROOT_CAS_FS_CONCURRENCY_PROBE_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D1_ROOT_LEASE_IDENTITY_PHYSICAL_PROBE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_B7_PASS_FILESYSTEM_PROBE_XML5_20261130.md",
-        "blob_sha": "9aa14c27da67303ee674938c0c397e3a2497b0ff",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D1_B7_PASS_ROOT_LEASE_XML4_20261130.md",
+        "blob_sha": "1ba91c366a3be5867aafaa175a47b50e234dff92",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1B1D1 B1-B5 guarded; four new physical Linux root lease identity tests ONLY, S1B1D actual CAS NO-GO.",
-  "next": "B6 exact two new test and workflow paths, original XML 4/4, B7 characterization only. Never src/main or SQL16 ACTIVE.",
+  "why": "S1B1D1 B7 PASS XML4 characterization ONLY, collage lease path replacement and independent gate observed, root-owned CAS NOT secured, READY consumed.",
+  "next": "S1B1D2 B1-B5 audit owner Maintenance <-> C4J1 and legitimate root-lock identity before any src/main; S1B2 writers remaining; SQL16 ACTIVE OFF.",
   "unit_scoped_restrictions": {
     "mode": "S1B1D1_TEST_ONLY_ROOT_LEASE_IDENTITY_CHARACTERIZATION",
     "test_only_pointer_cas": true,
@@ -95,8 +104,8 @@
     "g15": false
   },
   "reason": "RED_FIX1 compile resolved. Guard46331469302 SUCCESS, JVM 40+16 originals zero failures; artifact15338361309, code a8ff520f.",
-  "current_code_sha": "46bca5488f9054ee5cab726d0888dee5c9c4a1c1",
-  "last_ci_run_id": 46408196222,
-  "last_ci_conclusion": "success_original_junit_xml_5_of_5_characterization_only",
-  "last_guard_run_id": 46413473091
+  "current_code_sha": "999774299a05ecb4de23ea1671fd4a7d7341cf7c",
+  "last_ci_run_id": 46413903146,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_4_OF_4_CHARACTERIZATION_ONLY",
+  "last_guard_run_id": 46413902978
 }
