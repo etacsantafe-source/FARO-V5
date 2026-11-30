@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0A_READONLY_INITIALIZER_EFFECTS_TEST_DEV",
-  "reviewed_head": "76a3a2c9ab2c40ae56e5bfac64a0888173442089",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B1_PREEXISTING_TREE_TEST_DEV",
+  "reviewed_head": "c31ab056036d62a4807534576287ed0f36cc1b45",
   "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ReadonlyConstructorEffectsProbeT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0a-readonly-init.yml"
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16PreexistingReadonlyTreeProbeT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b1-preexisting-tree.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B1_PREEXISTING_READ_TREE_B1_B5_20261130.md",
+          "blob_sha": "ce78c3784abe17157265123a6a0cfe69b8f35e36",
           "marker": "## B1"
         }
       ]
@@ -22,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B1_PREEXISTING_READ_TREE_B1_B5_20261130.md",
+          "blob_sha": "ce78c3784abe17157265123a6a0cfe69b8f35e36",
           "marker": "## B2"
         }
       ]
@@ -32,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B1_PREEXISTING_READ_TREE_B1_B5_20261130.md",
+          "blob_sha": "ce78c3784abe17157265123a6a0cfe69b8f35e36",
           "marker": "## B3"
         }
       ]
@@ -42,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B1_PREEXISTING_READ_TREE_B1_B5_20261130.md",
+          "blob_sha": "ce78c3784abe17157265123a6a0cfe69b8f35e36",
           "marker": "## B4"
         }
       ]
@@ -52,26 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_CONSTRUCTOR_READ_SIDE_EFFECTS_B1_B5_20261130.md",
-          "blob_sha": "4f7a85ffa56c2c6d66ae0cc51a2ea84e3d5541c9",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B1_PREEXISTING_READ_TREE_B1_B5_20261130.md",
+          "blob_sha": "ce78c3784abe17157265123a6a0cfe69b8f35e36",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "THREE_NEW_JVM_TEST_ONLY_CASES_CI_SUCCESS_ORIGINAL_XML_3_OF_3",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0A_B7_PASS_CONSTRUCTOR_SIDE_EFFECTS_XML3_20261130.md",
-          "blob_sha": "1a2e58fa700302ddeb962b816e637909f90871f3",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46419166901,
-  "pre_audit_head": "76a3a2c9ab2c40ae56e5bfac64a0888173442089",
+  "pre_audit_guard_run_id": 46426670186,
+  "pre_audit_head": "c31ab056036d62a4807534576287ed0f36cc1b45",
   "last_code_review": {
     "sha": "3fa9de8b23e973053432bcee02dbc1fdfa4d10d9",
     "result": "PASS",
@@ -86,12 +77,13 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "D2B0A B7 PASS test-only XML3 original: pointer/ledger constructors create bootstrap dirs, owner root lock does not; bridge D2B0 NO-GO, READY consumed.",
-  "next": "D2B0B B1-B5 typed PRE/POST no raw lease and no hidden mkdir, separate permit before code. C4J1/S1B2 NO-GO.",
+  "why": "D2B0B1 test-only: preexisting canonical filesystem tree and test-only preflight, 3 new JUnit original cases; no src/main, C4J1/CAS/SQL16 ACTIVE NO-GO.",
+  "next": "B6 two exact new paths, CI original XML3, B7/consumption; no product write/SQL16 migration.",
   "unit_scoped_restrictions": {
-    "mode": "S1B1D2B0A_TEST_ONLY_INITIALIZER_EFFECTS",
+    "mode": "D2B0B1_PREEXISTING_TREE_TEST_ONLY",
     "test_only": true,
     "source_code_changes": false,
+    "legacy_code_changes": false,
     "pointer_switch_productive": false,
     "sql16_active": false,
     "rollback": false,
@@ -103,9 +95,9 @@
     "auto_night": false,
     "g15": false
   },
-  "reason": "RED_FIX1 compile resolved. Guard46331469302 SUCCESS, JVM 40+16 originals zero failures; artifact15338361309, code a8ff520f.",
+  "reason": "D2B0B1 B1-B5 reviewed at c31ab056 and guard 46426670186 SUCCESS; GO for exactly 3 new Linux/JUnit5 observations on disposable @TempDir.",
   "current_code_sha": "3fa9de8b23e973053432bcee02dbc1fdfa4d10d9",
   "last_ci_run_id": 46419631043,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML3_PHYSICAL_INIT_EFFECTS_ONLY",
-  "last_guard_run_id": 46419631026
+  "last_ci_conclusion": "PENDING_D2B0B1_XML3",
+  "last_guard_run_id": 46426670186
 }
