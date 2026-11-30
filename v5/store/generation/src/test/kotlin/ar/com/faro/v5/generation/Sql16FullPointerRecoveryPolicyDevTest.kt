@@ -17,7 +17,6 @@ class Sql16FullPointerRecoveryPolicyDevTest {
     private val origin = ActiveGenerationPointer(101L, source)
     private val switched = ActiveGenerationPointer(102L, target)
     private val returned = ActiveGenerationPointer(103L, source)
-    private val d = Sql16FullPointerRecoveryPolicyDev.Decision
 
     private fun classify(
         phase: BootstrapPhase = BootstrapPhase.VALIDATED,
