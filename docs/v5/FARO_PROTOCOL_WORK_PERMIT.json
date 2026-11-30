@@ -1,20 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DEV",
-  "reviewed_head": "53ad5dbfae1809b2739ef667eb0dffc10f797f28",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV",
+  "reviewed_head": "49b2e6ad7a8a2ba0a6d1c8770872478b1724f990",
   "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileGenerationReplayFenceDevExistingTreeReader.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ReplayFenceExistingTreeReaderT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b2b2-existing-reader.yml"
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ExistingOwnerReadTreeT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3a-existing-owner-tree.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DELTA_B1_B5_20261130.md",
-          "blob_sha": "9e57972b67f347d99f3dbd65d725c85ebd01e608",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
+          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
           "marker": "## B1"
         }
       ]
@@ -23,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DELTA_B1_B5_20261130.md",
-          "blob_sha": "9e57972b67f347d99f3dbd65d725c85ebd01e608",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
+          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
           "marker": "## B2"
         }
       ]
@@ -33,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DELTA_B1_B5_20261130.md",
-          "blob_sha": "9e57972b67f347d99f3dbd65d725c85ebd01e608",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
+          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
           "marker": "## B3"
         }
       ]
@@ -43,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DELTA_B1_B5_20261130.md",
-          "blob_sha": "9e57972b67f347d99f3dbd65d725c85ebd01e608",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
+          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
           "marker": "## B4"
         }
       ]
@@ -53,26 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DELTA_B1_B5_20261130.md",
-          "blob_sha": "9e57972b67f347d99f3dbd65d725c85ebd01e608",
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3_UNIFIED_DELTA_B1_B5_20261130.md",
+          "blob_sha": "a643c19d96e15c71a669b34755326548d245a13f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "RED_FIX1_CORRECTED_CI_SUCCESS_XML11_ORIGINAL_LINUX_DEV",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_B7_PASS_LINUX_EXISTING_REPLAY_XML11_20261130.md",
-          "blob_sha": "3a6b9f5ab7958659dc6ad4862a7860714d42133b",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46445398790,
-  "pre_audit_head": "b71adabe761a5538a584c61e15fbcb5353932ac3",
+  "pre_audit_guard_run_id": 46449040925,
+  "pre_audit_head": "49b2e6ad7a8a2ba0a6d1c8770872478b1724f990",
   "last_code_review": {
     "sha": "1de8e37996a6662922d0f311804a5c9771176431",
     "result": "PASS",
@@ -87,11 +78,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "D2B0B2B2 B7 PASS scoped 11/11 original Linux/JDK21; READY consumed/BLOCKED. No PRE/POST, Android, CAS, SQL16 ACTIVE, V2 productive.",
-  "next": "D2B0B3 differential B1-B5 typed owner-bound PRE/POST reader integration; no ready functional permit",
+  "why": "B3A conditional GO only Maintenance owner existing-tree DEV Linux/JDK21, 3 exact paths; real PRE/POST C4J1 and SQL16 ACTIVE NO-GO.",
+  "next": "B3A B6 exact3, CI original XML 14 (9+5), B7; then B3B typed record read B1-B5",
   "unit_scoped_restrictions": {
-    "mode": "LINUX_JDK21_SDS_DEV_REPLAY_READER_ONLY",
-    "source_code_changes": false,
+    "mode": "LINUX_JDK21_EXISTING_OWNER_READ_TREE_ONLY",
+    "source_code_changes": true,
     "pointer_switch_productive": false,
     "sql16_active": false,
     "journal_mutation": false,
@@ -101,9 +92,10 @@
     "stock_real": false,
     "payments": false,
     "g15": false,
-    "prepost_authority": false
+    "prepost_authority": false,
+    "owner_borrowed_lease": false
   },
-  "reason": "B7 PASS scoped after original CI 46446858432 XML11/11, guard 46446858471 SUCCESS; next D2B0B3 needs own B1-B5 and permission.",
+  "reason": "B3A owner acquisition without CREATE on pre-existing full tree; 9 novel +5 changed-source regression original XML; permission only Linux DEV",
   "current_code_sha": "1de8e37996a6662922d0f311804a5c9771176431",
   "last_ci_run_id": 46446858432,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML11_LINUX_DEV_ONLY",
