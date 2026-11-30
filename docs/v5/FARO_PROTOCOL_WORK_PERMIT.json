@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1A_SQL16_FULL_POINTER_RECOVERY_POLICY_DEV",
   "reviewed_head": "f09b18a41e35f7fb64abef41af2cab7f01e9ed22",
   "paths": [
@@ -59,7 +59,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "NOT_READY_CORRECTIVE_B5_GUARD_PENDING",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "pre_audit_guard_run_id": 46330293527,
@@ -78,8 +78,8 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1A full-pointer recovery phase policy DEV only. No mutation, CAS, write authority or activation.",
-  "next": "B6 exact3 pure policy + 20+ tests original JUnit XML, then B7; S1B-E NO READY",
+  "why": "S1A initial B5 superseded by replay fence crash window; corrective B1-B5 document published, independent guard pending.",
+  "next": "Confirm corrected B1-B5 guard then publish new READY exact3; no B6 on superseded audit",
   "unit_scoped_restrictions": {
     "mode": "SQL16_S1A_FULL_POINTER_RECOVERY_POLICY_READ_ONLY",
     "sql16_active": false,
@@ -99,5 +99,5 @@
   "current_code_sha": "d9331a8787c703d81d419b6c229083fdec7c25d9",
   "last_ci_run_id": 46324791359,
   "last_ci_conclusion": "success_original_junit_xml58_of58",
-  "last_guard_run_id": 46324791175
+  "last_guard_run_id": 46330293527
 }
