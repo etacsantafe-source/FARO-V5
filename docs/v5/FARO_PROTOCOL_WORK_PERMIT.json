@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV",
   "reviewed_head": "49b2e6ad7a8a2ba0a6d1c8770872478b1724f990",
   "paths": [
@@ -59,27 +59,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3A_14_OF14_PASS_BUT_LEGACY_D2A_ROUTING_FALSE_RED",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_RED_FIX1_LEGACY_WORKFLOW_UNIT_ROUTING_20261130.md",
+          "blob_sha": "e7da8a52ed760f8c247335f5cbbba9f18babf6d6",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46449040925,
   "pre_audit_head": "49b2e6ad7a8a2ba0a6d1c8770872478b1724f990",
   "last_code_review": {
-    "sha": "1de8e37996a6662922d0f311804a5c9771176431",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B2B2_EXISTING_TREE_REPLAY_READER_DEV",
+    "sha": "3ff8cd03856d2c66c173cd550aaf6c0db325d2a4",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B2B2_B7_PASS_LINUX_EXISTING_REPLAY_XML11_20261130.md",
-        "blob_sha": "3a6b9f5ab7958659dc6ad4862a7860714d42133b",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1D2B0B3A_B7_RED_FIX1_LEGACY_WORKFLOW_UNIT_ROUTING_20261130.md",
+        "blob_sha": "e7da8a52ed760f8c247335f5cbbba9f18babf6d6",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3A conditional GO only Maintenance owner existing-tree DEV Linux/JDK21, 3 exact paths; real PRE/POST C4J1 and SQL16 ACTIVE NO-GO.",
-  "next": "B3A B6 exact3, CI original XML 14 (9+5), B7; then B3B typed record read B1-B5",
+  "why": "B3A source/test CI SUCCESS XML14, global guard SUCCESS, legacy D2A auto-run false-red; permit BLOCKED until new exact4 approval",
+  "next": "B3A document guard then exact4 READY workflow routing RED_FIX1, no owner source or tests changed",
   "unit_scoped_restrictions": {
     "mode": "LINUX_JDK21_EXISTING_OWNER_READ_TREE_ONLY",
     "source_code_changes": true,
@@ -95,9 +104,9 @@
     "prepost_authority": false,
     "owner_borrowed_lease": false
   },
-  "reason": "B3A owner acquisition without CREATE on pre-existing full tree; 9 novel +5 changed-source regression original XML; permission only Linux DEV",
+  "reason": "B7 RED_FIX1 same B3A unit: unrelated legacy D2A workflow demands old READY exact1 on shared owner change; fix routing only after document guard",
   "current_code_sha": "1de8e37996a6662922d0f311804a5c9771176431",
-  "last_ci_run_id": 46446858432,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML11_LINUX_DEV_ONLY",
+  "last_ci_run_id": 46449647012,
+  "last_ci_conclusion": "B3A_SUCCESS_XML14_LEGACY_D2A_CI_FAILURE_ROUTING_RED_FIX1",
   "last_guard_run_id": 46446858471
 }
