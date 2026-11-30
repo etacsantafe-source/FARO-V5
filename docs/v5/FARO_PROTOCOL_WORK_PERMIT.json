@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1A_SQL16_FULL_POINTER_RECOVERY_POLICY_DEV",
   "reviewed_head": "fc27cd7daa599a42dc8bb608f631d55fb31092b2",
   "paths": [
@@ -58,29 +58,38 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_AND_CI_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_B7_PASS_FULL_POINTER_XML56_20261129.md",
+          "blob_sha": "5b9c173dba5b3b3691e9dc0c2335d1e0f9332ee4",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46331225214,
   "pre_audit_head": "fc27cd7daa599a42dc8bb608f631d55fb31092b2",
   "last_code_review": {
-    "sha": "989d70897141a973a50261fe6f17422fb3a7319b",
-    "result": "RED_FIX",
+    "sha": "a8ff520fbebe3d716401e83600ebad20030c4915",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4J2S1A_SQL16_FULL_POINTER_RECOVERY_POLICY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_B7_RED_FIX1_KOTLIN_ENUM_20261129.md",
-        "blob_sha": "26d7fe64fb595152c7c551f38128018173a202cc",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1A_B7_PASS_FULL_POINTER_XML56_20261129.md",
+        "blob_sha": "5b9c173dba5b3b3691e9dc0c2335d1e0f9332ee4",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1A RED_FIX1 compiler NO_COMPANION_OBJECT, same unit, exact2 test and workflow only. Previous code B7 RED_FIX verified.",
-  "next": "Delete one unused enum expression; adjust workflow exact2; rerun 40+16 original XML. No production/SQL16 ACTIVE.",
+  "why": "S1A full pointer recovery policy B7 PASS DEV original XML56/56 CI46331469346. READY consumed; S1B-E NO GO.",
+  "next": "S1B separate B1-B5 exact full pointer CAS under one genuine root owner; no inherited READY, no SQL16 ACTIVE.",
   "unit_scoped_restrictions": {
-    "mode": "SQL16_S1A_FULL_POINTER_RECOVERY_POLICY_READ_ONLY",
+    "mode": "SQL16_S1A_FULL_POINTER_RECOVERY_POLICY_READ_ONLY_B7_PASS",
     "sql16_active": false,
     "pointer_switch": false,
     "journal_mutation": false,
@@ -94,9 +103,9 @@
     "g15": false,
     "pre_switch_admission": false
   },
-  "reason": "CI46324791359 SUCCESS original XML 16+14+12+16=58/58, job141540965287, artifact15335706666, guard46324791175 SUCCESS, code d9331a87.",
-  "current_code_sha": "989d70897141a973a50261fe6f17422fb3a7319b",
-  "last_ci_run_id": 46330800609,
-  "last_ci_conclusion": "failure_compiler_no_xml",
-  "last_guard_run_id": 46330800525
+  "reason": "RED_FIX1 compile resolved. Guard46331469302 SUCCESS, JVM 40+16 originals zero failures; artifact15338361309, code a8ff520f.",
+  "current_code_sha": "a8ff520fbebe3d716401e83600ebad20030c4915",
+  "last_ci_run_id": 46331469346,
+  "last_ci_conclusion": "success_original_junit_xml56_of56",
+  "last_guard_run_id": 46331469302
 }
