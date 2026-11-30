@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1C_ROOT_CAS_FS_CONCURRENCY_PROBE_DEV",
   "reviewed_head": "75b66fa877fd9c24f826b995104d7e32e2af1546",
   "paths": [
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "CHARACTERIZATION_IMPLEMENTED_CI_SUCCESS_ORIGINAL_XML_5_OF_5",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_B7_PASS_FILESYSTEM_PROBE_XML5_20261130.md",
+          "blob_sha": "9aa14c27da67303ee674938c0c397e3a2497b0ff",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46406598350,
   "pre_audit_head": "75b66fa877fd9c24f826b995104d7e32e2af1546",
   "last_code_review": {
-    "sha": "c62d2b1c405da6dcc3b3b0f8b1e67d20824db762",
+    "sha": "46bca5488f9054ee5cab726d0888dee5c9c4a1c1",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B0_LEGACY_FULL_POINTER_CAS_CHARACTERIZATION_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1C_ROOT_CAS_FS_CONCURRENCY_PROBE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B0_B7_PASS_CHARACTERIZATION_XML23_20261129.md",
-        "blob_sha": "58013fb308c96eaca816481726018001c55669bd",
+        "path": "docs/v5/FARO_S4_W05_A3_A3A1C4J2S1B1C_B7_PASS_FILESYSTEM_PROBE_XML5_20261130.md",
+        "blob_sha": "9aa14c27da67303ee674938c0c397e3a2497b0ff",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "S1B1C B1-B5 grounded; physical Linux filesystem/interprocess probe of legacy risks ONLY. S1B1 actual full-pointer CAS NO-GO. No source code, Android or SQL16 ACTIVE.",
-  "next": "B6 exact2 NEW test+workflow, run JDK21 5 new original JUnit XML, B7 independent characterization only; S1B1D/S1B2 remain blocked.",
+  "why": "S1B1C physical provider characterization TEST_ONLY B7 PASS XML5/5; ATOMIC_MOVE replacement observed; S1B1 real CAS NO-GO; READY consumed.",
+  "next": "S1B1D B1-B5 root-owned DEV API design ONLY then separate S1B2 legacy writers convergence. No inherited READY; SQL16 ACTIVE and productive V2 OFF.",
   "unit_scoped_restrictions": {
     "mode": "S1B1C_TEST_ONLY_FS_CONCURRENCY_CHARACTERIZATION",
     "test_only_pointer_cas": true,
@@ -95,8 +104,8 @@
     "g15": false
   },
   "reason": "RED_FIX1 compile resolved. Guard46331469302 SUCCESS, JVM 40+16 originals zero failures; artifact15338361309, code a8ff520f.",
-  "current_code_sha": "c62d2b1c405da6dcc3b3b0f8b1e67d20824db762",
-  "last_ci_run_id": 46336934544,
-  "last_ci_conclusion": "success_original_junit_xml23_of23_legacy_gap_reproduced",
-  "last_guard_run_id": 46406598350
+  "current_code_sha": "46bca5488f9054ee5cab726d0888dee5c9c4a1c1",
+  "last_ci_run_id": 46408196222,
+  "last_ci_conclusion": "success_original_junit_xml_5_of_5_characterization_only",
+  "last_guard_run_id": 46408196014
 }
