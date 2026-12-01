@@ -783,4 +783,144 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+
+    private fun b3c3bBindOriginalTargetDigest(f: Fixture): String {
+        val target = f.root.resolve("generations").resolve(
+            "generation-" + MaintenancePathIdentity.sha256Hex(f.ticket.target.value)
+        )
+        val combined = MessageDigest.getInstance("SHA-256")
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            combined.update(digest(Files.readAllBytes(target.resolve(name))))
+        }
+        val expected = hex(combined.digest())
+        val original = f.ticket.copy(targetHash = expected)
+        val raw = ticketBytes(original)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(original, hex(digest(raw)))
+        ))
+        return expected
+    }
+
+    @Test fun b3c3bFiveOriginalDbDigestMatchesTicketAndDoesNotMutateTree() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        val expected = b3c3bBindOriginalTargetDigest(f)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            assertEquals(expected, observed.sha256)
+            assertEquals(f.ticket.target, observed.targetGenerationId)
+            assertEquals(f.ticket.operation, observed.operationId)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3bSameSizeModifiedBytesDoNotPassOriginalDigest() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        Files.write(target.resolve("reality.db"), byteArrayOf(3, 2, 1))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3bCoherentJ1IntentWithWrongTargetHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        val changed = f.ticket.copy(targetHash = "0".repeat(64))
+        val raw = ticketBytes(changed)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(changed, hex(digest(raw)))
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3bMissingOriginalDbRejectedWithoutCreatingIt() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        Files.delete(target.resolve("workspace.db"))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3bSymlinkOriginalDbRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        Files.delete(target.resolve("workspace.db"))
+        Files.createSymbolicLink(target.resolve("workspace.db"), Path.of("reality.db"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3bMaterialWalSidecarRejectedBeforeHash() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        Files.write(target.resolve("reality.db-wal"), ByteArray(33))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3bClosedHostFailsAndPoisonsOwner() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3bForeignOperationCannotBorrowHash() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(
+                    MaintenanceOperationId("another-operation-b3c3b")
+                )
+            }
+        }
+    }
+
 }

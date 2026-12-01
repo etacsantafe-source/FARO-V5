@@ -1,6 +1,8 @@
 package ar.com.faro.v5.maintenance
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import java.nio.ByteBuffer
+import java.security.MessageDigest
 import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
 import java.nio.file.Files
@@ -332,8 +334,152 @@ class FileSql16DevRootLeaseOwner private constructor(
     }
 
 
+    /**
+     * B3C3B Linux/JDK21 DEV: hash original SQL16 target DB bytes under this same
+     * owner, comparing exactly the J1+INTENT authenticated five-member digest.
+     * Inert observation only; not SQLite/WAL, source, PRE/POST, CAS or Apply.
+     * Advisory locks cannot prevent noncooperating concurrent writers.
+     */
+    data class ObservedDevOriginalTargetFingerprint(
+        val operationId: MaintenanceOperationId,
+        val targetGenerationId: StorageGenerationId,
+        val sha256: String,
+    )
+
+    fun observeOriginalTargetFingerprintDevOnly(
+        operationId: MaintenanceOperationId,
+    ): ObservedDevOriginalTargetFingerprint = gate.withQuiescedMaterialWrites {
+        assertFilesystemLeaseLiveDevOnly()
+        val phaseBefore = observeOriginalOperationPointerPhaseFenceDevOnly(operationId)
+        val profileBefore = observeOriginalWalFileProfileDevOnly(operationId)
+        val ticketReader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
+        val ticketBefore = checkNotNull(
+            ticketReader.readOriginalJ1TicketAndIntentDevOnly(operationId)
+        ) { "B3C3B original J1 and INTENT required" }
+        val phase = phaseBefore.pointerPhase.operationPhase
+        check(ticketBefore.operation == operationId &&
+            ticketBefore.origin == phase.origin &&
+            ticketBefore.target == phase.targetGenerationId &&
+            ticketBefore.ticketSha256 == phase.ticketSha256 &&
+            ticketBefore.targetHash.matches(Regex("[0-9a-f]{64}")) &&
+            profileBefore.operationId == operationId &&
+            profileBefore.targetGenerationId == ticketBefore.target) {
+            "B3C3B target hash must be bound to original owner operation and ticket"
+        }
+
+        val generationsPath = canonicalRoot.resolve("generations")
+        val targetName = "generation-" +
+            MaintenancePathIdentity.sha256Hex(ticketBefore.target.value)
+        val targetPath = generationsPath.resolve(targetName)
+        val combined = MessageDigest.getInstance("SHA-256")
+
+        fun checkDirectory(
+            descriptor: SecureDirectoryStream<Path>,
+            absolute: Path,
+        ) {
+            val anchored = checkNotNull(
+                descriptor.getFileAttributeView(BasicFileAttributeView::class.java)
+            ).readAttributes()
+            val byPath = Files.readAttributes(
+                absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS,
+            )
+            check(anchored.isDirectory && anchored.fileKey() != null &&
+                byPath.isDirectory && !byPath.isSymbolicLink &&
+                anchored.fileKey() == byPath.fileKey() &&
+                absolute.toRealPath() == absolute) {
+                "B3C3B generation path differs from anchored descriptor"
+            }
+        }
+
+        Files.newDirectoryStream(canonicalRoot).use { opened ->
+            check(opened is SecureDirectoryStream<*>) {
+                "B3C3B requires Linux SecureDirectoryStream, no Path fallback"
+            }
+            @Suppress("UNCHECKED_CAST")
+            val root = opened as SecureDirectoryStream<Path>
+            checkDirectory(root, canonicalRoot)
+            root.newDirectoryStream(Path.of("generations"), NOFOLLOW_LINKS).use { generations ->
+                checkDirectory(generations, generationsPath)
+                generations.newDirectoryStream(Path.of(targetName), NOFOLLOW_LINKS).use { target ->
+                    checkDirectory(target, targetPath)
+                    for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                        val item = profileBefore.files.single { it.name == name }
+                        val relative = Path.of(name)
+                        val absolute = targetPath.resolve(relative)
+                        val before = checkNotNull(target.getFileAttributeView(
+                            relative, BasicFileAttributeView::class.java, NOFOLLOW_LINKS,
+                        )).readAttributes()
+                        val byPath = Files.readAttributes(
+                            absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS,
+                        )
+                        check(before.isRegularFile && !before.isSymbolicLink &&
+                            before.fileKey() != null && byPath.isRegularFile &&
+                            !byPath.isSymbolicLink &&
+                            before.fileKey() == byPath.fileKey() &&
+                            requireSingleLink(absolute) && before.size() == item.mainBytes &&
+                            before.size() in 1L..MAX_DEV_FINGERPRINT_DB_BYTES) {
+                            "B3C3B original DB identity, bounds or size mismatch"
+                        }
+                        val member = MessageDigest.getInstance("SHA-256")
+                        val count = target.newByteChannel(
+                            relative, setOf<OpenOption>(
+                                java.nio.file.StandardOpenOption.READ, NOFOLLOW_LINKS
+                            )
+                        ).use { file ->
+                            val buffer = ByteBuffer.allocate(8192)
+                            var total = 0L
+                            while (true) {
+                                buffer.clear()
+                                val n = file.read(buffer)
+                                if (n < 0) break
+                                check(n > 0) { "B3C3B original DB read stalled" }
+                                total = Math.addExact(total, n.toLong())
+                                check(total <= MAX_DEV_FINGERPRINT_DB_BYTES) {
+                                    "B3C3B original DB exceeds bounded DEV reader"
+                                }
+                                buffer.flip()
+                                member.update(buffer)
+                            }
+                            total
+                        }
+                        val after = checkNotNull(target.getFileAttributeView(
+                            relative, BasicFileAttributeView::class.java, NOFOLLOW_LINKS
+                        )).readAttributes()
+                        val pathAfter = Files.readAttributes(
+                            absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+                        )
+                        check(before.fileKey() == after.fileKey() &&
+                            before.size() == after.size() && after.size() == count &&
+                            pathAfter.fileKey() == after.fileKey() &&
+                            requireSingleLink(absolute)) {
+                            "B3C3B original DB replaced or resized during observation"
+                        }
+                        combined.update(member.digest())
+                    }
+                    checkDirectory(target, targetPath)
+                }
+            }
+        }
+        val calculated = combined.digest().joinToString("") {
+            (it.toInt() and 255).toString(16).padStart(2, '0')
+        }
+        check(calculated == ticketBefore.targetHash) {
+            "B3C3B five original target DB SHA256 differs from J1+INTENT"
+        }
+        check(ticketReader.readOriginalJ1TicketAndIntentDevOnly(operationId) == ticketBefore &&
+            observeOriginalOperationPointerPhaseFenceDevOnly(operationId) == phaseBefore &&
+            observeOriginalWalFileProfileDevOnly(operationId) == profileBefore) {
+            "B3C3B original ticket, phase, fence, pointer or WAL profile changed"
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        ObservedDevOriginalTargetFingerprint(operationId, ticketBefore.target, calculated)
+    }
+
+
+
     companion object {
         private const val ROOT_LOCK_FILE = "finance9-dev-root.lock"
+        private const val MAX_DEV_FINGERPRINT_DB_BYTES = 64L * 1024L * 1024L
 
         private fun requireFileKey(path: Path): Any =
             checkNotNull(Files.readAttributes(
