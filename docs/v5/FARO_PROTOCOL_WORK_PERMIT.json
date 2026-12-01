@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_WORKFLOW_ROUTE_FIX_DEV",
-  "reviewed_head": "362acde578ae071734e97a2a02e3f52d8b25759b",
+  "reviewed_head": "14d6f0f5a826bdb072f20859a04110fad192d339",
   "paths": [
     ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3a-existing-owner-tree.yml"
   ],
@@ -57,30 +57,39 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3A_ROUTE_FIX_CI_SUCCESS_JOB_SKIPPED_EXPECTED",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3A_LEGACY_OWNER_WORKFLOW_ROUTE_FIX_B7_PASS_20261130.md",
+          "blob_sha": "348b5020328663c147ba0f988461719ffc23b1cf",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46557307799,
   "pre_audit_head": "362acde578ae071734e97a2a02e3f52d8b25759b",
   "last_code_review": {
-    "sha": "3372c0c716a836939350336a30b30fb8c71e8397",
+    "sha": "14d6f0f5a826bdb072f20859a04110fad192d339",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B2_OWNER_OPERATION_PHASE_READONLY_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_WORKFLOW_ROUTE_FIX_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3B2_OWNER_OPERATION_PHASE_B7_PASS_XML30_20261130.md",
-        "blob_sha": "a08141ef07e68bc2097adc9f1f268f2cacba660a",
+        "path": "docs/v5/FARO_S4_W05_A3_B3A_LEGACY_OWNER_WORKFLOW_ROUTE_FIX_B7_PASS_20261130.md",
+        "blob_sha": "348b5020328663c147ba0f988461719ffc23b1cf",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Correct B3A workflow false-red routing, one job-level if only, after B3B2 B7 PASS and B1-B5 guard 46557307799 SUCCESS.",
-  "next": "B3A workflow route-fix B6 exact one YAML line after READY guard SUCCESS, verify historical job SKIPPED and protocol guard SUCCESS; no JVM replay.",
+  "why": "READY route-fix consumed after one-line B6 and original CI evidence.",
+  "next": "B3C PRE/POST real B1-B5 differential; NO READY. SQL16 ACTIVE NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "LEGACY_CI_UNIT_ROUTING_FIX_ONLY",
-    "functional_code": true,
+    "functional_code": false,
     "sql16_active": false,
     "productive_v2": false,
     "owner": false,
@@ -89,9 +98,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B5 GO conditional one workflow ONLY. Historical JUnit owner tests were not run in false-red 46556542175; B3B2 own original 30 XML certified.",
-  "current_code_sha": "3372c0c716a836939350336a30b30fb8c71e8397",
-  "last_ci_run_id": 46556542214,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_30",
-  "last_guard_run_id": 46556542132
+  "reason": "Scoped routing B7 PASS: one YAML job if; historical job SKIPPED 46557675165 expected, protocol guard 46557675140 SUCCESS; no new JVM tests.",
+  "current_code_sha": "14d6f0f5a826bdb072f20859a04110fad192d339",
+  "last_ci_run_id": 46557675165,
+  "last_ci_conclusion": "SKIPPED_EXPECTED_ROUTING_NO_JVM",
+  "last_guard_run_id": 46557675140
 }
