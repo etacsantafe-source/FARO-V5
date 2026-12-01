@@ -1,19 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_ONLY",
-  "reviewed_head": "1d89699f6385d3f293facd2874544420dcca04d1",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_TEST_ONLY",
+  "reviewed_head": "eef76da35b77a855e178313c579801ff29c10131",
   "paths": [
-    "scripts/v5/test_b3c3c1c1c1_multiwriter_quiescence_guard.py",
-    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1c1-multiwriter-quiescence-test.yml"
+    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c2-g1a-packaged-manifest.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_B1_B5_20261201.md",
+          "blob_sha": "c6a0e68d03b36267f394763313de7f4d106a46bd",
           "marker": "## B1"
         }
       ]
@@ -22,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_B1_B5_20261201.md",
+          "blob_sha": "c6a0e68d03b36267f394763313de7f4d106a46bd",
           "marker": "## B2"
         }
       ]
@@ -32,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_B1_B5_20261201.md",
+          "blob_sha": "c6a0e68d03b36267f394763313de7f4d106a46bd",
           "marker": "## B3"
         }
       ]
@@ -42,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_B1_B5_20261201.md",
+          "blob_sha": "c6a0e68d03b36267f394763313de7f4d106a46bd",
           "marker": "## B4"
         }
       ]
@@ -52,26 +51,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_B1_B5_20261201.md",
+          "blob_sha": "c6a0e68d03b36267f394763313de7f4d106a46bd",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3C3C1C1C1_CI_SUCCESS_ORIGINAL_XML7_7",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_B7_PASS_XML7_20261201.md",
-          "blob_sha": "45ff015b9e04a73ee201e397c5af270894c3f7d4",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46723692404,
-  "pre_audit_head": "cd58933ead5bf9694f49d84a42573394b868db71",
+  "pre_audit_guard_run_id": 46728875637,
+  "pre_audit_head": "eef76da35b77a855e178313c579801ff29c10131",
   "last_code_review": {
     "sha": "1d89699f6385d3f293facd2874544420dcca04d1",
     "result": "PASS",
@@ -86,11 +76,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C1C1C1 multiwriter TEST_ONLY B7 PASS original independent ZIP/XML7; READY consumed; runtime owner NO-GO",
-  "next": "C1C1C2 G1 original app writer inventory READ_ONLY, B5 owner NO-GO",
+  "why": "G1A exact1 packaged V2CoreDev manifest inspection only; no runtime owner",
+  "next": "B6 only manifest CI; verify original manifest, inventory and XML",
   "unit_scoped_restrictions": {
-    "mode": "MULTIWRITER_QUIESCENCE_TEST_ONLY",
-    "functional_code": true,
+    "mode": "PACKAGED_MANIFEST_TEST_ONLY",
+    "functional_code": false,
     "sql16_active": false,
     "productive_v2": false,
     "owner": false,
@@ -99,7 +89,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Synthetic ten-writer ACK protocol does not provide real uncooperative exclusion",
+  "reason": "CI-only exact1, no SQLite or Android runtime activation",
   "current_code_sha": "1d89699f6385d3f293facd2874544420dcca04d1",
   "last_ci_run_id": 46724786784,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
