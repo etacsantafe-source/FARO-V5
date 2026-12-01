@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   existing-owner-read-tree:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
