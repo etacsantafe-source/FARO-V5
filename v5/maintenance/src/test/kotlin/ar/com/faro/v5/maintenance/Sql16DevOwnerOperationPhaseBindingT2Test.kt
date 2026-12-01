@@ -923,4 +923,164 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+
+    private fun b3c3c0PriorJournalFile(f: Fixture): Path =
+        f.root.resolve("bootstrap/journal/journal-" +
+            MaintenancePathIdentity.sha256Hex(f.ticket.priorOperation.value) +
+            "-00000000000000000001.bin")
+
+    private fun b3c3c0PrepareOriginalSource(f: Fixture): Path {
+        b3c3aCreateFiveMainFiles(f)
+        val targetHash = b3c3bBindOriginalTargetDigest(f)
+        val source = Files.createDirectory(
+            f.root.resolve("generations").resolve(
+                "generation-" + MaintenancePathIdentity.sha256Hex(f.ticket.source.value)
+            )
+        )
+        val compound = MessageDigest.getInstance("SHA-256")
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            val data = byteArrayOf(4, 5, 6)
+            Files.write(source.resolve(name), data)
+            compound.update(digest(data))
+        }
+        val sourceHash = hex(compound.digest())
+        val ticket = f.ticket.copy(sourceHash = sourceHash, targetHash = targetHash)
+        val raw = ticketBytes(ticket)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(ticket, hex(digest(raw)))
+        ))
+        Files.write(b3c3c0PriorJournalFile(f), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                f.ticket.priorOperation, MaintenanceOperationKind.RESTORE,
+                StorageGenerationId("sql14-previous"), f.ticket.source,
+                BootstrapPhase.COMPLETED, materialWritesAccepted = true
+            )
+        ))
+        return source
+    }
+
+    @Test fun b3c3c0OriginalSourceDigestMatchesAndTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        val original = Sql16OriginalTicketIntentCodec.decodeTicket(
+            Files.readAllBytes(f.ticketFile)
+        ).first
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            assertEquals(original.sourceHash, observed.sha256)
+            assertEquals(f.ticket.source, observed.sourceGenerationId)
+            assertEquals(f.ticket.operation, observed.operationId)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c0SameSizeCorruptedSourceBytesFailClosed() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val source = b3c3c0PrepareOriginalSource(f)
+        Files.write(source.resolve("reality.db"), byteArrayOf(6, 5, 4))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c0CoherentJ1IntentWithWrongSourceHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        val old = Sql16OriginalTicketIntentCodec.decodeTicket(
+            Files.readAllBytes(f.ticketFile)
+        ).first
+        val changed = old.copy(sourceHash = "0".repeat(64))
+        val raw = ticketBytes(changed)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(changed, hex(digest(raw)))
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c0MissingCompletedPriorJournalRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        Files.delete(b3c3c0PriorJournalFile(f))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c0PriorJournalWithoutAcceptedWritesRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        Files.write(b3c3c0PriorJournalFile(f), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                f.ticket.priorOperation, MaintenanceOperationKind.RESTORE,
+                StorageGenerationId("sql14-previous"), f.ticket.source,
+                BootstrapPhase.COMPLETED, materialWritesAccepted = false
+            )
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c0MissingSourceDatabaseRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val source = b3c3c0PrepareOriginalSource(f)
+        Files.delete(source.resolve("workspace.db"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c0MaterialSourceWalSidecarRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val source = b3c3c0PrepareOriginalSource(f)
+        Files.write(source.resolve("reality.db-wal"), ByteArray(33))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c0RevokedHostPoisonsSourceObserver() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
 }

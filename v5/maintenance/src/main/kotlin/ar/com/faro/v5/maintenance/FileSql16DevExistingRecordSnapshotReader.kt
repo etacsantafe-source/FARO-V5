@@ -65,6 +65,8 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         val target: StorageGenerationId,
         val ticketSha256: String,
         val targetHash: String = "",
+        val sourceHash: String = "",
+        val priorOperation: MaintenanceOperationId? = null,
     )
 
     /**
@@ -95,6 +97,7 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         }
         return ObservedDevJ1TicketIntent(
             operation, ticket.origin, ticket.target, ticketHash, ticket.targetHash,
+            ticket.sourceHash, ticket.priorOperation,
         )
     }
 

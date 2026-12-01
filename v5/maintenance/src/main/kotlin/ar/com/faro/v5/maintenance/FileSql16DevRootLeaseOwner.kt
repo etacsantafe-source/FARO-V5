@@ -477,6 +477,198 @@ class FileSql16DevRootLeaseOwner private constructor(
 
 
 
+    /**
+     * B3C3C0: only an inert hash observation of existing SQL15 source DB files
+     * under this exact cooperative owner, with prior completed journal shape.
+     * Not a historical SQL15 ticket/fence witness, SQLite WAL PRE/POST, CAS,
+     * Apply or permission to activate SQL16.
+     */
+    data class ObservedDevOriginalSourceFingerprint(
+        val operationId: MaintenanceOperationId,
+        val sourceGenerationId: StorageGenerationId,
+        val sha256: String,
+    )
+
+    fun observeOriginalSourceFingerprintDevOnly(
+        operationId: MaintenanceOperationId,
+    ): ObservedDevOriginalSourceFingerprint = gate.withQuiescedMaterialWrites {
+        assertFilesystemLeaseLiveDevOnly()
+        val before = observeOriginalOperationPointerPhaseFenceDevOnly(operationId)
+        val operation = before.pointerPhase.operationPhase
+        check(operation.phase == BootstrapPhase.VALIDATED &&
+            !operation.materialWritesAccepted &&
+            before.pointerPhase.selected == operation.origin &&
+            before.replayFence == OriginalDevReplayFenceState.ABSENT) {
+            "B3C3C0 requires original VALIDATED SQL15 origin under same owner"
+        }
+        val targetBefore = observeOriginalTargetFingerprintDevOnly(operationId)
+        val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
+        val ticketBefore = checkNotNull(
+            reader.readOriginalJ1TicketAndIntentDevOnly(operationId)
+        ) { "B3C3C0 original J1 ticket and INTENT missing" }
+        val priorOp = checkNotNull(ticketBefore.priorOperation) {
+            "B3C3C0 prior SQL15 operation identity required"
+        }
+        check(ticketBefore.operation == operationId &&
+            ticketBefore.origin == operation.origin &&
+            ticketBefore.target == targetBefore.targetGenerationId &&
+            ticketBefore.ticketSha256 == operation.ticketSha256 &&
+            ticketBefore.sourceHash.matches(Regex("[0-9a-f]{64}")) &&
+            priorOp != operationId) {
+            "B3C3C0 J1 source hash, origin or predecessor invalid"
+        }
+        val prior = checkNotNull(
+            reader.readAllLatestJournalsDevOnly().singleOrNull {
+                it.entry.operationId == priorOp
+            }
+        ) { "B3C3C0 original prior SQL15 journal required" }
+        check(prior.sequence > 0L &&
+            prior.entry.kind == MaintenanceOperationKind.RESTORE &&
+            prior.entry.phase == BootstrapPhase.COMPLETED &&
+            prior.entry.materialWritesAccepted &&
+            prior.entry.targetGenerationId == operation.origin.generationId &&
+            prior.entry.previousGenerationId != operation.origin.generationId) {
+            "B3C3C0 prior source journal not RESTORE COMPLETED with accepted writes"
+        }
+
+        val generationsPath = canonicalRoot.resolve("generations")
+        val sourceName = "generation-" +
+            MaintenancePathIdentity.sha256Hex(operation.origin.generationId.value)
+        val sourcePath = generationsPath.resolve(sourceName)
+
+        fun requireDirectoryBound(
+            descriptor: SecureDirectoryStream<Path>,
+            absolute: Path,
+        ) {
+            val anchored = checkNotNull(
+                descriptor.getFileAttributeView(BasicFileAttributeView::class.java)
+            ).readAttributes()
+            val byPath = Files.readAttributes(
+                absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+            )
+            check(anchored.isDirectory && anchored.fileKey() != null &&
+                byPath.isDirectory && !byPath.isSymbolicLink &&
+                anchored.fileKey() == byPath.fileKey() &&
+                absolute.toRealPath() == absolute) {
+                "B3C3C0 source path differs from anchored descriptor"
+            }
+        }
+
+        val combined = MessageDigest.getInstance("SHA-256")
+        Files.newDirectoryStream(canonicalRoot).use { opened ->
+            check(opened is SecureDirectoryStream<*>) {
+                "B3C3C0 requires SecureDirectoryStream, no Path fallback"
+            }
+            @Suppress("UNCHECKED_CAST")
+            val root = opened as SecureDirectoryStream<Path>
+            requireDirectoryBound(root, canonicalRoot)
+            root.newDirectoryStream(Path.of("generations"), NOFOLLOW_LINKS).use { gens ->
+                requireDirectoryBound(gens, generationsPath)
+                gens.newDirectoryStream(Path.of(sourceName), NOFOLLOW_LINKS).use { source ->
+                    requireDirectoryBound(source, sourcePath)
+                    for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                        check(Files.notExists(
+                            sourcePath.resolve(name + "-journal"), NOFOLLOW_LINKS
+                        )) { "B3C3C0 refuses source rollback journal" }
+                        for (suffix in listOf("-wal", "-shm")) {
+                            val relative = Path.of(name + suffix)
+                            val absolute = sourcePath.resolve(relative)
+                            if (Files.notExists(absolute, NOFOLLOW_LINKS)) continue
+                            val att = checkNotNull(source.getFileAttributeView(
+                                relative, BasicFileAttributeView::class.java, NOFOLLOW_LINKS
+                            )).readAttributes()
+                            val path = Files.readAttributes(
+                                absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+                            )
+                            val max = if (suffix == "-wal") 32L else 1024L * 1024L
+                            check(att.isRegularFile && !att.isSymbolicLink &&
+                                att.fileKey() != null && path.isRegularFile &&
+                                !path.isSymbolicLink &&
+                                path.fileKey() == att.fileKey() &&
+                                requireSingleLink(absolute) &&
+                                att.size() in 0L..max) {
+                                "B3C3C0 source material sidecar or alias rejected"
+                            }
+                        }
+                        val relative = Path.of(name)
+                        val absolute = sourcePath.resolve(relative)
+                        val beforeAttr = checkNotNull(source.getFileAttributeView(
+                            relative, BasicFileAttributeView::class.java, NOFOLLOW_LINKS
+                        )).readAttributes()
+                        val byPath = Files.readAttributes(
+                            absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+                        )
+                        check(beforeAttr.isRegularFile && !beforeAttr.isSymbolicLink &&
+                            beforeAttr.fileKey() != null && byPath.isRegularFile &&
+                            !byPath.isSymbolicLink &&
+                            beforeAttr.fileKey() == byPath.fileKey() &&
+                            requireSingleLink(absolute) &&
+                            beforeAttr.size() in 1L..MAX_DEV_FINGERPRINT_DB_BYTES) {
+                            "B3C3C0 original source DB identity/size invalid"
+                        }
+                        val member = MessageDigest.getInstance("SHA-256")
+                        val total = source.newByteChannel(
+                            relative, setOf<OpenOption>(
+                                java.nio.file.StandardOpenOption.READ, NOFOLLOW_LINKS
+                            )
+                        ).use { file ->
+                            val buffer = ByteBuffer.allocate(8192)
+                            var count = 0L
+                            while (true) {
+                                buffer.clear()
+                                val n = file.read(buffer)
+                                if (n < 0) break
+                                check(n > 0) { "B3C3C0 DB source reader stalled" }
+                                count = Math.addExact(count, n.toLong())
+                                check(count <= MAX_DEV_FINGERPRINT_DB_BYTES) {
+                                    "B3C3C0 original SQL15 source DB exceeds DEV bound"
+                                }
+                                buffer.flip()
+                                member.update(buffer)
+                            }
+                            count
+                        }
+                        val afterAttr = checkNotNull(source.getFileAttributeView(
+                            relative, BasicFileAttributeView::class.java, NOFOLLOW_LINKS
+                        )).readAttributes()
+                        val afterPath = Files.readAttributes(
+                            absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+                        )
+                        check(beforeAttr.fileKey() == afterAttr.fileKey() &&
+                            beforeAttr.size() == afterAttr.size() &&
+                            afterAttr.size() == total &&
+                            afterPath.fileKey() == afterAttr.fileKey() &&
+                            requireSingleLink(absolute)) {
+                            "B3C3C0 source DB changed in bounded observation"
+                        }
+                        combined.update(member.digest())
+                    }
+                    requireDirectoryBound(source, sourcePath)
+                }
+            }
+        }
+        val calculated = combined.digest().joinToString("") {
+            (it.toInt() and 255).toString(16).padStart(2, '0')
+        }
+        check(calculated == ticketBefore.sourceHash) {
+            "B3C3C0 five SQL15 source DB hashes differ from original J1+INTENT"
+        }
+        check(reader.readOriginalJ1TicketAndIntentDevOnly(operationId) == ticketBefore &&
+            reader.readAllLatestJournalsDevOnly().singleOrNull {
+                it.entry.operationId == priorOp
+            } == prior &&
+            observeOriginalOperationPointerPhaseFenceDevOnly(operationId) == before &&
+            observeOriginalTargetFingerprintDevOnly(operationId) == targetBefore) {
+            "B3C3C0 prior journal, J1, owner, pointer, fence or target changed"
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        ObservedDevOriginalSourceFingerprint(
+            operationId, operation.origin.generationId, calculated
+        )
+    }
+
+
+
     companion object {
         private const val ROOT_LOCK_FILE = "finance9-dev-root.lock"
         private const val MAX_DEV_FINGERPRINT_DB_BYTES = 64L * 1024L * 1024L
