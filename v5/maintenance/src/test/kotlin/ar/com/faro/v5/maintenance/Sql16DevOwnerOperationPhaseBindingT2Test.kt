@@ -1099,6 +1099,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     /** Only a synthetic original-ticket/fence fixture; NOT real SQLite15 admission. */
     private fun b3c3c1aHistoricalSql15Ticket(
         f: Fixture, target: StorageGenerationId = f.ticket.source,
+        sql14PriorHash: String = "d".repeat(64),
     ): Path {
         b3c3c0PrepareOriginalSource(f)
         val sql14 = StorageGenerationId("sql14-previous")
@@ -1113,7 +1114,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 out.writeUTF("a".repeat(64))
                 out.writeUTF("b".repeat(64))
                 out.writeUTF("c".repeat(64))
-                out.writeUTF("d".repeat(64))
+                out.writeUTF(sql14PriorHash)
                 out.writeUTF("sql14-prior")
             }
             b.toByteArray()
@@ -1211,6 +1212,215 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         owner(f).use { owned ->
             assertThrows(Exception::class.java) {
                 owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+
+    private fun b3c3c1bOriginalSql14JournalFile(
+        f: Fixture,
+        operation: MaintenanceOperationId = MaintenanceOperationId("sql14-prior"),
+    ): Path = f.root.resolve("bootstrap/journal/journal-" +
+        MaintenancePathIdentity.sha256Hex(operation.value) +
+        "-00000000000000000001.bin")
+
+    /** Mutating fixture setup ONLY, never inside observed Maintenance owner. */
+    private fun b3c3c1bOriginalSql14Ticket(
+        f: Fixture,
+        operation: MaintenanceOperationId = MaintenanceOperationId("sql14-prior"),
+        target: StorageGenerationId = StorageGenerationId("sql14-previous"),
+    ): Path {
+        val sql13 = StorageGenerationId("sql13-previous")
+        val origin = ActiveGenerationPointer(f.ticket.origin.sequence - 2L, sql13)
+        val payload = ByteArrayOutputStream().use { b ->
+            DataOutputStream(b).use { out ->
+                out.writeUTF("FARO_SQL14_EVIDENCE2_CUTOVER_V1")
+                out.writeUTF(operation.value)
+                out.writeLong(origin.sequence)
+                out.writeUTF(origin.generationId.value)
+                out.writeUTF(target.value)
+                out.writeUTF(sql13.value)
+                out.writeUTF("a".repeat(64))
+                out.writeUTF("b".repeat(64))
+                out.writeUTF("c".repeat(64))
+            }
+            b.toByteArray()
+        }
+        val raw = payload + digest(payload)
+        val path = f.root.resolve("bootstrap/sql14-evidence2-cutover.ticket")
+        Files.write(path, raw)
+        b3c3c1aHistoricalSql15Ticket(f, sql14PriorHash = hex(digest(raw)))
+        Files.write(b3c3c1bOriginalSql14JournalFile(f, operation), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                operation, MaintenanceOperationKind.RESTORE, sql13, target,
+                BootstrapPhase.COMPLETED, materialWritesAccepted = true,
+            )
+        ))
+        installOriginalFence(f, generation = target)
+        return path
+    }
+
+    @Test fun b3c3c1bOriginalSql14TicketFenceTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val ticket = b3c3c1bOriginalSql14Ticket(f)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalSql14PredecessorTicketFenceDevOnly(
+                f.ticket.operation,
+            )
+            assertEquals(MaintenanceOperationId("sql14-prior"), observed.completedSql14Operation)
+            assertEquals(StorageGenerationId("sql14-previous"), observed.selectedSql14.generationId)
+            assertEquals(f.ticket.origin, observed.selectedSql15)
+            assertEquals(hex(digest(Files.readAllBytes(ticket))), observed.originalSql14TicketSha256)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c1bMissingOriginalSql14TicketRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        Files.delete(b3c3c1bOriginalSql14Ticket(f))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14ChecksumCorruptionRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = b3c3c1bOriginalSql14Ticket(f)
+        val raw = Files.readAllBytes(file)
+        raw[raw.lastIndex] = (raw.last().toInt() xor 1).toByte()
+        Files.write(file, raw)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bCoherentSql14PayloadWithChangedHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = b3c3c1bOriginalSql14Ticket(f)
+        val raw = Files.readAllBytes(file)
+        val payload = raw.copyOfRange(0, raw.size - 32)
+        payload[payload.lastIndex] = 'd'.code.toByte()
+        Files.write(file, payload + digest(payload))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14OperationMismatchRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f, operation = MaintenanceOperationId("foreign-prior"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14TargetMismatchRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f, target = StorageGenerationId("foreign-sql14"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14JournalMissingRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        Files.delete(b3c3c1bOriginalSql14JournalFile(f))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14JournalWithoutAcceptanceRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        Files.write(b3c3c1bOriginalSql14JournalFile(f), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                MaintenanceOperationId("sql14-prior"), MaintenanceOperationKind.RESTORE,
+                StorageGenerationId("sql13-previous"), StorageGenerationId("sql14-previous"),
+                BootstrapPhase.COMPLETED, materialWritesAccepted = false,
+            )
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14JournalWrongPhaseRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        Files.write(b3c3c1bOriginalSql14JournalFile(f), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                MaintenanceOperationId("sql14-prior"), MaintenanceOperationKind.RESTORE,
+                StorageGenerationId("sql13-previous"), StorageGenerationId("sql14-previous"),
+                BootstrapPhase.VALIDATED, materialWritesAccepted = false,
+            )
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14RestoreFenceMissingRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        Files.delete(originalFenceFile(f, StorageGenerationId("sql14-previous")))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14MigrationFenceRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        val target = StorageGenerationId("sql14-previous")
+        Files.delete(originalFenceFile(f, target))
+        installOriginalFence(f, MaintenanceOperationKind.MIGRATION, target)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14TicketHardlinkRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = b3c3c1bOriginalSql14Ticket(f)
+        Files.createLink(sandbox.resolve("sql14-ticket-linked"), file)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
             }
         }
     }

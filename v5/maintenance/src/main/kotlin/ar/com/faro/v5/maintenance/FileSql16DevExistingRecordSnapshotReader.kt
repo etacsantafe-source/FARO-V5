@@ -155,12 +155,59 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         }
     }
 
+
+    /** Historical SQL14 original ticket; a hash is NOT an admission credential. */
+    internal data class ObservedDevOriginalSql14Ticket(
+        val operation: MaintenanceOperationId,
+        val origin: ActiveGenerationPointer,
+        val target: StorageGenerationId,
+        val source: StorageGenerationId,
+        val ticketSha256: String,
+    ) {
+        val selectedSql14: ActiveGenerationPointer
+            get() = ActiveGenerationPointer(Math.addExact(origin.sequence, 1L), target)
+    }
+
+    /** B3C3C1B: read original SQL14 bytes under existing rooted SDS, never CREATE. */
+    fun readOriginalSql14TicketDevOnly(): ObservedDevOriginalSql14Ticket? {
+        val bytes = readOriginalJ1TicketBytesDevOnly(
+            "sql14-evidence2-cutover.ticket",
+        ) ?: return null
+        val payload = bytes.copyOfRange(0, bytes.size - 32)
+        check(MessageDigest.isEqual(
+            MessageDigest.getInstance("SHA-256").digest(payload),
+            bytes.copyOfRange(payload.size, bytes.size),
+        )) { "B3C3C1B original SQL14 ticket checksum invalid" }
+        val ticketHash = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+        return DataInputStream(ByteArrayInputStream(payload)).use { input ->
+            check(input.readUTF() == "FARO_SQL14_EVIDENCE2_CUTOVER_V1") {
+                "B3C3C1B original SQL14 ticket version invalid"
+            }
+            val operation = MaintenanceOperationId(input.readUTF())
+            val origin = ActiveGenerationPointer(
+                input.readLong(), StorageGenerationId(input.readUTF()),
+            )
+            val target = StorageGenerationId(input.readUTF())
+            val source = StorageGenerationId(input.readUTF())
+            val hashes = List(3) { input.readUTF() }
+            check(input.available() == 0 && source == origin.generationId &&
+                source != target && hashes.all { it.matches(Regex("[0-9a-f]{64}")) }) {
+                "B3C3C1B original SQL14 ticket fields invalid"
+            }
+            ObservedDevOriginalSql14Ticket(
+                operation, origin, target, source, ticketHash,
+            )
+        }
+    }
+
     /** Read exact literal bootstrap ticket relative to opened SDS descriptors. */
     private fun readOriginalJ1TicketBytesDevOnly(
         ticketName: String = "sql16-evidence2-cutover.ticket",
     ): ByteArray? {
         check(ticketName == "sql16-evidence2-cutover.ticket" ||
-            ticketName == "sql15-evidence2-cutover.ticket") {
+            ticketName == "sql15-evidence2-cutover.ticket" ||
+            ticketName == "sql14-evidence2-cutover.ticket") {
             "B3C3C1A only literal original SQL15/16 ticket names permitted"
         }
         check(requireRootIdentity() == rootKeyAtCreation) {

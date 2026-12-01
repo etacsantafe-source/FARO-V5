@@ -731,6 +731,71 @@ class FileSql16DevRootLeaseOwner private constructor(
         )
     }
 
+
+    /** Inert original SQL14 chain witness: never grants C4J1, PRE/POST, SQL or Apply. */
+    data class ObservedDevOriginalSql14Predecessor(
+        val successorOperation: MaintenanceOperationId,
+        val completedSql15Operation: MaintenanceOperationId,
+        val completedSql14Operation: MaintenanceOperationId,
+        val selectedSql14: ActiveGenerationPointer,
+        val selectedSql15: ActiveGenerationPointer,
+        val originalSql14TicketSha256: String,
+    )
+
+    fun observeOriginalSql14PredecessorTicketFenceDevOnly(
+        successorOperation: MaintenanceOperationId,
+    ): ObservedDevOriginalSql14Predecessor = gate.withQuiescedMaterialWrites {
+        assertFilesystemLeaseLiveDevOnly()
+        val sql15ProofBefore = observeOriginalSql15PredecessorTicketFenceDevOnly(successorOperation)
+        val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
+        val sql15 = checkNotNull(reader.readOriginalSql15TicketDevOnly()) {
+            "B3C3C1B original SQL15 predecessor missing"
+        }
+        val sql14 = checkNotNull(reader.readOriginalSql14TicketDevOnly()) {
+            "B3C3C1B original historical SQL14 ticket missing"
+        }
+        val journal = checkNotNull(reader.readAllLatestJournalsDevOnly()
+            .singleOrNull { it.entry.operationId == sql14.operation }) {
+            "B3C3C1B original SQL14 journal missing"
+        }
+        val requiredFence = GenerationReplayFenceRecord(
+            MaintenanceOperationKind.RESTORE, sql14.target,
+        )
+        val fenceReader = FileGenerationReplayFenceDevExistingTreeReader(canonicalRoot)
+        check(sql15.operation == sql15ProofBefore.completedSql15Operation &&
+            sql15.selectedSql15 == sql15ProofBefore.selectedSql15 &&
+            sql14.operation == sql15.priorOperation &&
+            sql14.operation != successorOperation &&
+            sql14.operation != sql15.operation &&
+            sql14.ticketSha256 == sql15.priorTicketHash &&
+            sql14.selectedSql14 == sql15.origin &&
+            sql14.target == sql15.source &&
+            sql14.source == sql14.origin.generationId &&
+            journal.entry.kind == MaintenanceOperationKind.RESTORE &&
+            journal.entry.phase == BootstrapPhase.COMPLETED &&
+            journal.entry.materialWritesAccepted &&
+            journal.entry.previousGenerationId == sql14.origin.generationId &&
+            journal.entry.targetGenerationId == sql14.target &&
+            fenceReader.readOriginalRecordDevOnly(sql14.target) == requiredFence) {
+            "B3C3C1B SQL14 ticket, SQL15 prior hash, journal or replay fence mismatch"
+        }
+        check(reader.readOriginalSql14TicketDevOnly() == sql14 &&
+            reader.readOriginalSql15TicketDevOnly() == sql15 &&
+            reader.readAllLatestJournalsDevOnly().singleOrNull {
+                it.entry.operationId == sql14.operation
+            } == journal &&
+            fenceReader.readOriginalRecordDevOnly(sql14.target) == requiredFence &&
+            observeOriginalSql15PredecessorTicketFenceDevOnly(successorOperation) ==
+                sql15ProofBefore) {
+            "B3C3C1B predecessor or owner changed during observation"
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        ObservedDevOriginalSql14Predecessor(
+            successorOperation, sql15.operation, sql14.operation,
+            sql14.selectedSql14, sql15.selectedSql15, sql14.ticketSha256,
+        )
+    }
+
     companion object {
         private const val ROOT_LOCK_FILE = "finance9-dev-root.lock"
         private const val MAX_DEV_FINGERPRINT_DB_BYTES = 64L * 1024L * 1024L
