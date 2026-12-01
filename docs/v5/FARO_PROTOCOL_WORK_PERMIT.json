@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3A_OWNER_WAL_FILE_PROFILE_READONLY_DEV",
-  "reviewed_head": "bd7194ebf1d2be9bcb1bdf4472f74f60dde70980",
+  "reviewed_head": "88b21fdca5aad654b00aa4eef1fb8011d137cf24",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
@@ -59,27 +59,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C3A_CI_SUCCESS_ORIGINAL_XML_49",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B7_PASS_XML49_20261201.md",
+          "blob_sha": "5a54d98ea79908a10f83b522ee07421ecf5a6376",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46570998115,
   "pre_audit_head": "bd7194ebf1d2be9bcb1bdf4472f74f60dde70980",
   "last_code_review": {
-    "sha": "04f51875a123eaf9977f12e0f773013e35a6f346",
+    "sha": "88b21fdca5aad654b00aa4eef1fb8011d137cf24",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C2_OWNER_PHASE_RECOVERY_DIAG_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3A_OWNER_WAL_FILE_PROFILE_READONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C2_OWNER_PHASE_RECOVERY_DIAG_B7_PASS_XML76_20261130.md",
-        "blob_sha": "a92b9de07f9bb6d6040f687fd0e3ff112f71af16",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B7_PASS_XML49_20261201.md",
+        "blob_sha": "5a54d98ea79908a10f83b522ee07421ecf5a6376",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3C3A B1–B5 documentary guard SUCCESS; exact3 bounded WAL five-file profile, structural DEV only, no PRE/POST authority.",
-  "next": "B3C3A B6 exact3 only if READY guard SUCCESS; CI original XML 49/49; SQL16 ACTIVE NO-GO.",
+  "why": "B3C3A exact3 consumed after original XML49/49 independently hashed and guard B6 SUCCESS; no PREPOST or SQL16 ACTIVE.",
+  "next": "D2B0 original five-store hashes plus no-mkdir physical WAL owner bridge B1-B5 differential, NO READY, SQL16 ACTIVE NO-GO",
   "unit_scoped_restrictions": {
     "mode": "INERT_OWNER_BOUND_WAL_FILE_PROFILE_DEV_LINUX",
     "functional_code": true,
@@ -91,9 +100,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B5 conditional GO for structural five-store names/sizes/sidecars under existing owner only; no SQLite WAL read, PREPOST, cutover or CAS.",
-  "current_code_sha": "04f51875a123eaf9977f12e0f773013e35a6f346",
-  "last_ci_run_id": 46563093380,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_76",
-  "last_guard_run_id": 46563093372
+  "reason": "B3C3A B7 PASS scoped structural owner-bound WAL file profile, no SQLite physical witness, C4J1 migration or CAS.",
+  "current_code_sha": "88b21fdca5aad654b00aa4eef1fb8011d137cf24",
+  "last_ci_run_id": 46571435269,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_49",
+  "last_guard_run_id": 46571435123
 }
