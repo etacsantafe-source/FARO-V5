@@ -1,20 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3A_OWNER_WAL_FILE_PROFILE_READONLY_DEV",
-  "reviewed_head": "88b21fdca5aad654b00aa4eef1fb8011d137cf24",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3B_ORIGINAL_TARGET_SHA256_READONLY_DEV",
+  "reviewed_head": "f76cbebfa9bc6f3b60b051a9c5018ac1699f6482",
   "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-b3c3a-owner-wal-file-profile.yml"
+    ".github/workflows/faro-v5-s4-w05-a3-b3c3b-original-target-sha256.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
-          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3B_TARGET_ORIGINAL_FIVE_SHA_B1_B5_20261201.md",
+          "blob_sha": "0fcfef428ff6de591ded97ad8b239d999dfcd2a3",
           "marker": "## B1"
         }
       ]
@@ -23,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
-          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3B_TARGET_ORIGINAL_FIVE_SHA_B1_B5_20261201.md",
+          "blob_sha": "0fcfef428ff6de591ded97ad8b239d999dfcd2a3",
           "marker": "## B2"
         }
       ]
@@ -33,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
-          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3B_TARGET_ORIGINAL_FIVE_SHA_B1_B5_20261201.md",
+          "blob_sha": "0fcfef428ff6de591ded97ad8b239d999dfcd2a3",
           "marker": "## B3"
         }
       ]
@@ -43,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
-          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3B_TARGET_ORIGINAL_FIVE_SHA_B1_B5_20261201.md",
+          "blob_sha": "0fcfef428ff6de591ded97ad8b239d999dfcd2a3",
           "marker": "## B4"
         }
       ]
@@ -53,26 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
-          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3B_TARGET_ORIGINAL_FIVE_SHA_B1_B5_20261201.md",
+          "blob_sha": "0fcfef428ff6de591ded97ad8b239d999dfcd2a3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3C3A_CI_SUCCESS_ORIGINAL_XML_49",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B7_PASS_XML49_20261201.md",
-          "blob_sha": "5a54d98ea79908a10f83b522ee07421ecf5a6376",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46570998115,
-  "pre_audit_head": "bd7194ebf1d2be9bcb1bdf4472f74f60dde70980",
+  "pre_audit_guard_run_id": 46572331120,
+  "pre_audit_head": "f76cbebfa9bc6f3b60b051a9c5018ac1699f6482",
   "last_code_review": {
     "sha": "88b21fdca5aad654b00aa4eef1fb8011d137cf24",
     "result": "PASS",
@@ -87,10 +79,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3C3A exact3 consumed after original XML49/49 independently hashed and guard B6 SUCCESS; no PREPOST or SQL16 ACTIVE.",
-  "next": "D2B0 original five-store hashes plus no-mkdir physical WAL owner bridge B1-B5 differential, NO READY, SQL16 ACTIVE NO-GO",
+  "why": "B3C3B conditional GO exact4 target five original DB hashes with existing J1+INTENT under owner, no PREPOST/SQLite.",
+  "next": "B3C3B B6 exact4 after READY guard SUCCESS, CI original 57/57 (8 new+49 impacted), then B7; SQL16 ACTIVE NO-GO.",
   "unit_scoped_restrictions": {
-    "mode": "INERT_OWNER_BOUND_WAL_FILE_PROFILE_DEV_LINUX",
+    "mode": "INERT_TARGET_SHA256_OWNER_BOUND_READONLY_DEV",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
@@ -100,7 +92,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3C3A B7 PASS scoped structural owner-bound WAL file profile, no SQLite physical witness, C4J1 migration or CAS.",
+  "reason": "B5 GO limited to inert target fingerprint, not WAL physical/SQLite, C4J1, CAS or production.",
   "current_code_sha": "88b21fdca5aad654b00aa4eef1fb8011d137cf24",
   "last_ci_run_id": 46571435269,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_49",
