@@ -1,20 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C0_OWNER_BOUND_POINTER_PHASE_READONLY_DEV",
-  "reviewed_head": "73a9e3dc9c9d7106f778973a4639130826a71d08",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C1_OWNER_BOUND_ORIGINAL_FENCE_READONLY_DEV",
+  "reviewed_head": "612d4f87b82eb10813688faaee0c9bb7142b1c6d",
   "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileGenerationReplayFenceDevExistingTreeReader.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3c0-owner-bound-pointer-phase.yml"
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b2b2-existing-reader.yml",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3c1-original-fence-owner-readonly.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C0_OWNER_BOUND_FULL_POINTER_PHASE_B1_B5_20261130.md",
-          "blob_sha": "26ed33ec7c15a043b8753b6daae6f7fa7a50d0d1",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C1_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_B1_B5_20261130.md",
+          "blob_sha": "f40ac58070661b581d24274fea0d0cfa2c8994b3",
           "marker": "## B1"
         }
       ]
@@ -23,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C0_OWNER_BOUND_FULL_POINTER_PHASE_B1_B5_20261130.md",
-          "blob_sha": "26ed33ec7c15a043b8753b6daae6f7fa7a50d0d1",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C1_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_B1_B5_20261130.md",
+          "blob_sha": "f40ac58070661b581d24274fea0d0cfa2c8994b3",
           "marker": "## B2"
         }
       ]
@@ -33,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C0_OWNER_BOUND_FULL_POINTER_PHASE_B1_B5_20261130.md",
-          "blob_sha": "26ed33ec7c15a043b8753b6daae6f7fa7a50d0d1",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C1_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_B1_B5_20261130.md",
+          "blob_sha": "f40ac58070661b581d24274fea0d0cfa2c8994b3",
           "marker": "## B3"
         }
       ]
@@ -43,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C0_OWNER_BOUND_FULL_POINTER_PHASE_B1_B5_20261130.md",
-          "blob_sha": "26ed33ec7c15a043b8753b6daae6f7fa7a50d0d1",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C1_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_B1_B5_20261130.md",
+          "blob_sha": "f40ac58070661b581d24274fea0d0cfa2c8994b3",
           "marker": "## B4"
         }
       ]
@@ -53,26 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C0_OWNER_BOUND_FULL_POINTER_PHASE_B1_B5_20261130.md",
-          "blob_sha": "26ed33ec7c15a043b8753b6daae6f7fa7a50d0d1",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C1_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_B1_B5_20261130.md",
+          "blob_sha": "f40ac58070661b581d24274fea0d0cfa2c8994b3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3C0_CI_SUCCESS_ORIGINAL_XML_42",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C0_OWNER_BOUND_FULL_POINTER_PHASE_B7_PASS_XML42_20261130.md",
-          "blob_sha": "f79853329e4e3699901f4c58f2f44abe70065454",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46559007059,
-  "pre_audit_head": "6286843d690b18ee2945447dd38481dd0dbaa3bd",
+  "pre_audit_guard_run_id": 46560930519,
+  "pre_audit_head": "612d4f87b82eb10813688faaee0c9bb7142b1c6d",
   "last_code_review": {
     "sha": "73a9e3dc9c9d7106f778973a4639130826a71d08",
     "result": "PASS",
@@ -87,11 +80,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3C0 READY consumed on verified original XML42, scope limited to structural pointer/phase observation.",
-  "next": "B3C1 replay-fence ORIGINAL SDS non-mutant read B1-B5 differential; no READY. SQL16 ACTIVE NO-GO.",
+  "why": "Distinguish absent from conflicting original replay-fence, fail closed, exact5 only, historical workflow routing fix one line.",
+  "next": "B3C1 B6 exact5 after READY guard SUCCESS, preflight HEAD^ and 12 new + 53 affected original XML=65/65. SQL16 ACTIVE NO-GO.",
   "unit_scoped_restrictions": {
-    "mode": "INERT_OWNER_BOUND_FULL_POINTER_PHASE_READONLY_DEV",
-    "functional_code": false,
+    "mode": "INERT_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_READONLY_DEV",
+    "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
     "owner": false,
@@ -100,7 +93,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3C0 B7 PASS scoped original 42/42 XML; three exact paths; no PRE/POST auth, replay fence or SQL16 ACTIVE; next B3C1 separate audit.",
+  "reason": "B3C1 differential B5 GO conditional: reuse original existing-tree replay-fence decoder typed and bind to same owner, no PRE/POST authority or SQL16 ACTIVE.",
   "current_code_sha": "73a9e3dc9c9d7106f778973a4639130826a71d08",
   "last_ci_run_id": 46559450783,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_42",
