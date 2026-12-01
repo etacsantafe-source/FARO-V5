@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C1A_HISTORICAL_SQL15_TICKET_FENCE_READONLY_DEV",
-  "reviewed_head": "a43de0caaaeb1b041483a3c0dc308e7331b8cbad",
+  "reviewed_head": "a7c93b628ffc45f0f8fcb1d3dc50160d4ec5e251",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
@@ -15,7 +15,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "794bc38015571ef891c69bdabf988387e3e57474",
+          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
           "marker": "## B1"
         }
       ]
@@ -25,7 +25,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "794bc38015571ef891c69bdabf988387e3e57474",
+          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
           "marker": "## B2"
         }
       ]
@@ -35,7 +35,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "794bc38015571ef891c69bdabf988387e3e57474",
+          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
           "marker": "## B3"
         }
       ]
@@ -45,7 +45,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "794bc38015571ef891c69bdabf988387e3e57474",
+          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
           "marker": "## B4"
         }
       ]
@@ -55,7 +55,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "794bc38015571ef891c69bdabf988387e3e57474",
+          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
           "marker": "## B5"
         }
       ]
@@ -64,7 +64,7 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "pre_audit_guard_run_id": 46676647283,
-  "pre_audit_head": "a43de0caaaeb1b041483a3c0dc308e7331b8cbad",
+  "pre_audit_head": "a7c93b628ffc45f0f8fcb1d3dc50160d4ec5e251",
   "last_code_review": {
     "sha": "a45ffc98e63152367782ea0517e7bec2c4e604ad",
     "result": "PASS",
@@ -79,7 +79,7 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3C3C1A original SQL15 ticket and prior RESTORE fence owner-bound inert observation only.",
+  "why": "Corrected verified SQL15 original ticket codec constant, exact4 preaudit B1-B5, revalidated evidence blob. B5 GO only inert owner-bound ticket/fence.",
   "next": "Exact4 B6/B7 after READY guard and preflight; B3C3C1 physical WAL and D2B1 remain NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "ORIGINAL_SQL15_TICKET_FENCE_READONLY_DEV",
