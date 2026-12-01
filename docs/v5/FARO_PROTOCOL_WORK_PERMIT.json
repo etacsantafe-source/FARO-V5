@@ -57,27 +57,27 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_CI_SUCCESS_B7_PENDING",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_CI_SUCCESS",
+    "B7": "PASS_SCOPED_PACKAGED_MANIFEST_XML4"
   },
   "pre_audit_guard_run_id": 46728875637,
   "pre_audit_head": "eef76da35b77a855e178313c579801ff29c10131",
   "last_code_review": {
-    "sha": "1d89699f6385d3f293facd2874544420dcca04d1",
+    "sha": "cf3a962a3110d56f09322f7a881f91b4a080361f",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_ONLY",
+    "unit_id": "S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_B7_PASS_XML7_20261201.md",
-        "blob_sha": "45ff015b9e04a73ee201e397c5af270894c3f7d4",
+        "path": "docs/v5/FARO_S4_W05_A3_G1A_B7_PASS_AND_P1_INTEGRAL_MATRIX_20261201.md",
+        "blob_sha": "8d99f6de092f038f73891dc90fd0c6e2a7eb0a61",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "G1A code and CI SUCCESS; B7 original artifact audit pending; no new code",
-  "next": "Verify G1A original artifact 15532232428 and document B7 before package P1 READY",
+  "why": "G1A B7 PASS scoped; permit consumed; P1 G1B NO-GO until full inventory and exact paths",
+  "next": "P1 G1B integrated five-store writer inventory and grouped real exclusion test design; no READY",
   "unit_scoped_restrictions": {
     "mode": "PACKAGED_MANIFEST_TEST_ONLY",
     "functional_code": false,
@@ -90,16 +90,8 @@
     "stock_real": false
   },
   "reason": "CI-only exact1, no SQLite or Android runtime activation",
-  "current_code_sha": "1d89699f6385d3f293facd2874544420dcca04d1",
-  "last_ci_run_id": 46724786784,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
-  "last_guard_run_id": 46724786492,
-  "pending_final_audit": {
-    "unit_id": "S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_TEST_ONLY",
-    "code_sha": "cf3a962a3110d56f09322f7a881f91b4a080361f",
-    "ci_run_id": 46729539685,
-    "guard_run_id": 46729539622,
-    "artifact_id": 15532232428,
-    "status": "PENDING_ORIGINAL_ARTIFACT_AUDIT"
-  }
+  "current_code_sha": "cf3a962a3110d56f09322f7a881f91b4a080361f",
+  "last_ci_run_id": 46729539685,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML4_OF4",
+  "last_guard_run_id": 46729539622
 }
