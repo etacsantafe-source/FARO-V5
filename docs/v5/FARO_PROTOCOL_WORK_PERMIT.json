@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C1A_HISTORICAL_SQL15_TICKET_FENCE_READONLY_DEV",
-  "reviewed_head": "a7c93b628ffc45f0f8fcb1d3dc50160d4ec5e251",
+  "reviewed_head": "958060324a166d1be84d3009ffce5fa9a808f028",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
@@ -60,27 +60,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C3C1A_CI_SUCCESS_ORIGINAL_XML72_72",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B7_PASS_XML72_20261201.md",
+          "blob_sha": "62c9ac0e1bd49eb0ffecb01e154e7cb08355ff6a",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46676647283,
   "pre_audit_head": "a7c93b628ffc45f0f8fcb1d3dc50160d4ec5e251",
   "last_code_review": {
-    "sha": "a45ffc98e63152367782ea0517e7bec2c4e604ad",
+    "sha": "958060324a166d1be84d3009ffce5fa9a808f028",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C0_ORIGINAL_SOURCE_SHA256_READONLY_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C1A_HISTORICAL_SQL15_TICKET_FENCE_READONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C0_ORIGINAL_SQL15_SOURCE_B7_PASS_XML65_20261201.md",
-        "blob_sha": "0aef1e3d35328b7897d1a8288cca439fad9f2c2e",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B7_PASS_XML72_20261201.md",
+        "blob_sha": "62c9ac0e1bd49eb0ffecb01e154e7cb08355ff6a",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Corrected verified SQL15 original ticket codec constant, exact4 preaudit B1-B5, revalidated evidence blob. B5 GO only inert owner-bound ticket/fence.",
-  "next": "Exact4 B6/B7 after READY guard and preflight; B3C3C1 physical WAL and D2B1 remain NO-GO.",
+  "why": "B3C3C1A original historical ticket and RESTORE fence B7 PASS XML72; READY consumed, no physical WAL or PREPOST.",
+  "next": "B3C3C1B historical SQL14 predecessor, B3C3C1C source+target physical WAL; B5 global NO-GO",
   "unit_scoped_restrictions": {
     "mode": "ORIGINAL_SQL15_TICKET_FENCE_READONLY_DEV",
     "functional_code": true,
@@ -93,8 +102,8 @@
     "stock_real": false
   },
   "reason": "Inert historical SQL15 ticket/fence, seven directed tests; no CAS/PRE/POST/SQL16 active.",
-  "current_code_sha": "a45ffc98e63152367782ea0517e7bec2c4e604ad",
-  "last_ci_run_id": 46573752519,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_65",
-  "last_guard_run_id": 46573752546
+  "current_code_sha": "958060324a166d1be84d3009ffce5fa9a808f028",
+  "last_ci_run_id": 46678591593,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML72",
+  "last_guard_run_id": 46678591179
 }
