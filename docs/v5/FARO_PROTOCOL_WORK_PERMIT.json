@@ -1,18 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
-  "reviewed_head": "7d4f8d2057a0cc9523ae4f22ac60e10ae2d29f55",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_ONLY",
+  "reviewed_head": "cd58933ead5bf9694f49d84a42573394b868db71",
   "paths": [
-    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1c0-cross-db-epoch-test.yml"
+    "scripts/v5/test_b3c3c1c1c1_multiwriter_quiescence_guard.py",
+    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1c1-multiwriter-quiescence-test.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX2_WORKFLOW_PREFLIGHT_20261201.md",
-          "blob_sha": "41a184a8526509ba803f3f00149b24aa52e4f677",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
           "marker": "## B1"
         }
       ]
@@ -21,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX2_WORKFLOW_PREFLIGHT_20261201.md",
-          "blob_sha": "41a184a8526509ba803f3f00149b24aa52e4f677",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
           "marker": "## B2"
         }
       ]
@@ -31,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX2_WORKFLOW_PREFLIGHT_20261201.md",
-          "blob_sha": "41a184a8526509ba803f3f00149b24aa52e4f677",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
           "marker": "## B3"
         }
       ]
@@ -41,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX2_WORKFLOW_PREFLIGHT_20261201.md",
-          "blob_sha": "41a184a8526509ba803f3f00149b24aa52e4f677",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
           "marker": "## B4"
         }
       ]
@@ -51,26 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX2_WORKFLOW_PREFLIGHT_20261201.md",
-          "blob_sha": "41a184a8526509ba803f3f00149b24aa52e4f677",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "3509a18a8c64be9eb70e2eeda7aa2979ebcf2897",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "C1C1C0_CI_SUCCESS_ORIGINAL_XML6_OF6",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_B7_PASS_XML6_20261201.md",
-          "blob_sha": "a689e43b597634e43e1b6a1d78747ce2fa034283",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46722423410,
-  "pre_audit_head": "7d4f8d2057a0cc9523ae4f22ac60e10ae2d29f55",
+  "pre_audit_guard_run_id": 46723692404,
+  "pre_audit_head": "cd58933ead5bf9694f49d84a42573394b868db71",
   "last_code_review": {
     "sha": "501e0c4247434b2e4a7ce6472cd45304118c58b1",
     "result": "PASS",
@@ -85,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C1C1C0 B7 PASS TEST_ONLY only; owner physical still NO-GO",
-  "next": "C1C1C1 quiescence TEST_ONLY B1-B5 only, no Maintenance ACTIVE",
+  "why": "C1C1C1 conditional GO exact2 new LAB test and workflow after B1-B5 documentary guard",
+  "next": "B6 exact2 seven test-only subprocess multicooperator cases, original XML7 + guard, B7; no runtime owner",
   "unit_scoped_restrictions": {
-    "mode": "CROSS_DB_EPOCH_REDFIX2_WORKFLOW_TEST_ONLY",
+    "mode": "MULTIWRITER_QUIESCENCE_TEST_ONLY",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
@@ -98,9 +90,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Conditional GO only synthetic offline epochs; external uncooperative writers not coordinated",
+  "reason": "Synthetic ten-writer ACK protocol does not provide real uncooperative exclusion",
   "current_code_sha": "501e0c4247434b2e4a7ce6472cd45304118c58b1",
   "last_ci_run_id": 46722926750,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML6_OF6",
-  "last_guard_run_id": 46722926745
+  "last_guard_run_id": 46723692404
 }
