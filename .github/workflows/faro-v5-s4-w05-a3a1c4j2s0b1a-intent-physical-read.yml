@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   canonical-sql16-read-under-intent:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C4J2S0B1A_SQL16_PHYSICAL_READ_UNDER_INTENT_DEV')
     runs-on: ubuntu-latest
     timeout-minutes: 65
     steps:
