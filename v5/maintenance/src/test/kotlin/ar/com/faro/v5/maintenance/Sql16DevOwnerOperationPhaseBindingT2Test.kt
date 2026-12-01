@@ -1083,4 +1083,136 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+
+    private fun b3c3c1aRebindJ1PriorHash(f: Fixture, hash: String) {
+        val old = Sql16OriginalTicketIntentCodec.decodeTicket(
+            Files.readAllBytes(f.ticketFile),
+        ).first
+        val next = old.copy(priorTicketHash = hash)
+        val raw = ticketBytes(next)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(next, hex(digest(raw))),
+        ))
+    }
+
+    /** Only a synthetic original-ticket/fence fixture; NOT real SQLite15 admission. */
+    private fun b3c3c1aHistoricalSql15Ticket(
+        f: Fixture, target: StorageGenerationId = f.ticket.source,
+    ): Path {
+        b3c3c0PrepareOriginalSource(f)
+        val sql14 = StorageGenerationId("sql14-previous")
+        val payload = ByteArrayOutputStream().use { b ->
+            DataOutputStream(b).use { out ->
+                out.writeUTF("FARO_SQL15_EVIDENCE2_CUTOVER_V1")
+                out.writeUTF(f.ticket.priorOperation.value)
+                out.writeLong(f.ticket.origin.sequence - 1L)
+                out.writeUTF(sql14.value)
+                out.writeUTF(target.value)
+                out.writeUTF(sql14.value)
+                out.writeUTF("a".repeat(64))
+                out.writeUTF("b".repeat(64))
+                out.writeUTF("c".repeat(64))
+                out.writeUTF("d".repeat(64))
+                out.writeUTF("sql14-prior")
+            }
+            b.toByteArray()
+        }
+        val raw = payload + digest(payload)
+        val path = f.root.resolve("bootstrap/sql15-evidence2-cutover.ticket")
+        Files.write(path, raw)
+        b3c3c1aRebindJ1PriorHash(f, hex(digest(raw)))
+        installOriginalFence(f, generation = f.ticket.source)
+        return path
+    }
+
+    @Test fun b3c3c1aOriginalHistoricalTicketFenceTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val ticket = b3c3c1aHistoricalSql15Ticket(f)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalSql15PredecessorTicketFenceDevOnly(
+                f.ticket.operation,
+            )
+            assertEquals(f.ticket.origin, observed.selectedSql15)
+            assertEquals(f.ticket.priorOperation, observed.completedSql15Operation)
+            assertEquals(hex(digest(Files.readAllBytes(ticket))), observed.originalSql15TicketSha256)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c1aMissingOriginalSql15TicketRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        Files.delete(b3c3c1aHistoricalSql15Ticket(f))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aTicketChecksumCorruptionRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val path = b3c3c1aHistoricalSql15Ticket(f)
+        val bytes = Files.readAllBytes(path)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(path, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aCoherentIntentWrongPriorHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1aHistoricalSql15Ticket(f)
+        b3c3c1aRebindJ1PriorHash(f, "0".repeat(64))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aMissingPriorRestoreFenceRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1aHistoricalSql15Ticket(f)
+        Files.delete(originalFenceFile(f, f.ticket.source))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aMigrationFenceCannotImpersonateRestore() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1aHistoricalSql15Ticket(f)
+        Files.delete(originalFenceFile(f, f.ticket.source))
+        installOriginalFence(f, MaintenanceOperationKind.MIGRATION, f.ticket.source)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aWrongHistoricalSql15TargetWithCoherentHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1aHistoricalSql15Ticket(f, StorageGenerationId("foreign-sql15"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
 }

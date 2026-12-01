@@ -1,5 +1,8 @@
 package ar.com.faro.v5.maintenance
 
+import java.io.ByteArrayInputStream
+import java.io.DataInputStream
+import java.security.MessageDigest
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -67,6 +70,7 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         val targetHash: String = "",
         val sourceHash: String = "",
         val priorOperation: MaintenanceOperationId? = null,
+        val priorTicketHash: String = "",
     )
 
     /**
@@ -97,12 +101,68 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         }
         return ObservedDevJ1TicketIntent(
             operation, ticket.origin, ticket.target, ticketHash, ticket.targetHash,
-            ticket.sourceHash, ticket.priorOperation,
+            ticket.sourceHash, ticket.priorOperation, ticket.priorTicketHash,
         )
     }
 
+
+    /** Inert original SQL15 predecessor; not a historical-chain admission. */
+    internal data class ObservedDevOriginalSql15Ticket(
+        val operation: MaintenanceOperationId,
+        val origin: ActiveGenerationPointer,
+        val target: StorageGenerationId,
+        val source: StorageGenerationId,
+        val priorOperation: MaintenanceOperationId,
+        val ticketSha256: String,
+        val priorTicketHash: String,
+    ) {
+        val selectedSql15: ActiveGenerationPointer
+            get() = ActiveGenerationPointer(Math.addExact(origin.sequence, 1L), target)
+    }
+
+    /** Descriptor-anchored, bounded, no CREATE/no Path fallback, DEV only. */
+    fun readOriginalSql15TicketDevOnly(): ObservedDevOriginalSql15Ticket? {
+        val bytes = readOriginalJ1TicketBytesDevOnly(
+            "sql15-evidence2-cutover.ticket",
+        ) ?: return null
+        val payload = bytes.copyOfRange(0, bytes.size - 32)
+        check(MessageDigest.isEqual(
+            MessageDigest.getInstance("SHA-256").digest(payload),
+            bytes.copyOfRange(payload.size, bytes.size),
+        )) { "B3C3C1A original SQL15 ticket checksum invalid" }
+        val ticketHash = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+        return DataInputStream(ByteArrayInputStream(payload)).use { input ->
+            check(input.readUTF() == "FARO_SQL15_EVIDENCE2_CUTOVER_V1") {
+                "B3C3C1A original SQL15 ticket version invalid"
+            }
+            val operation = MaintenanceOperationId(input.readUTF())
+            val origin = ActiveGenerationPointer(
+                input.readLong(), StorageGenerationId(input.readUTF()),
+            )
+            val target = StorageGenerationId(input.readUTF())
+            val source = StorageGenerationId(input.readUTF())
+            val hashes = List(4) { input.readUTF() }
+            val priorOperation = MaintenanceOperationId(input.readUTF())
+            check(input.available() == 0 && source == origin.generationId &&
+                source != target && priorOperation != operation &&
+                hashes.all { it.matches(Regex("[0-9a-f]{64}")) }) {
+                "B3C3C1A original SQL15 ticket fields invalid"
+            }
+            ObservedDevOriginalSql15Ticket(
+                operation, origin, target, source, priorOperation, ticketHash, hashes[3],
+            )
+        }
+    }
+
     /** Read exact literal bootstrap ticket relative to opened SDS descriptors. */
-    private fun readOriginalJ1TicketBytesDevOnly(): ByteArray? {
+    private fun readOriginalJ1TicketBytesDevOnly(
+        ticketName: String = "sql16-evidence2-cutover.ticket",
+    ): ByteArray? {
+        check(ticketName == "sql16-evidence2-cutover.ticket" ||
+            ticketName == "sql15-evidence2-cutover.ticket") {
+            "B3C3C1A only literal original SQL15/16 ticket names permitted"
+        }
         check(requireRootIdentity() == rootKeyAtCreation) {
             "B3B1B1 root changed before ticket observation"
         }
@@ -125,7 +185,7 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
                     !byPath.isSymbolicLink) {
                     "B3B1B1 bootstrap directory identity mismatch"
                 }
-                val name = Path.of("sql16-evidence2-cutover.ticket")
+                val name = Path.of(ticketName)
                 val view = bootstrap.getFileAttributeView(
                     name, BasicFileAttributeView::class.java, NOFOLLOW_LINKS
                 )
