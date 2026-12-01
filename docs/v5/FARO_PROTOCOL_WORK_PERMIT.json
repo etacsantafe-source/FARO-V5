@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C1_OWNER_BOUND_ORIGINAL_FENCE_READONLY_DEV",
-  "reviewed_head": "612d4f87b82eb10813688faaee0c9bb7142b1c6d",
+  "reviewed_head": "326f373644ce893f53e22e4738eae38da7f0a355",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileGenerationReplayFenceDevExistingTreeReader.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
@@ -61,30 +61,39 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C1_CI_SUCCESS_ORIGINAL_XML_65",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C1_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_B7_PASS_XML65_20261130.md",
+          "blob_sha": "58e6ccb729780f1461edcfc707e2b54998b2244a",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46560930519,
   "pre_audit_head": "612d4f87b82eb10813688faaee0c9bb7142b1c6d",
   "last_code_review": {
-    "sha": "73a9e3dc9c9d7106f778973a4639130826a71d08",
+    "sha": "326f373644ce893f53e22e4738eae38da7f0a355",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C0_OWNER_BOUND_POINTER_PHASE_READONLY_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C1_OWNER_BOUND_ORIGINAL_FENCE_READONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C0_OWNER_BOUND_FULL_POINTER_PHASE_B7_PASS_XML42_20261130.md",
-        "blob_sha": "f79853329e4e3699901f4c58f2f44abe70065454",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C1_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_B7_PASS_XML65_20261130.md",
+        "blob_sha": "58e6ccb729780f1461edcfc707e2b54998b2244a",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Distinguish absent from conflicting original replay-fence, fail closed, exact5 only, historical workflow routing fix one line.",
-  "next": "B3C1 B6 exact5 after READY guard SUCCESS, preflight HEAD^ and 12 new + 53 affected original XML=65/65. SQL16 ACTIVE NO-GO.",
+  "why": "B3C1 READY consumed after original XML65, guard and exactly five paths verified.",
+  "next": "B3C2 phase/recovery diagnostic classification B1-B5 differential, reuse pure generation policies. No READY. SQL16 ACTIVE NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "INERT_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_READONLY_DEV",
-    "functional_code": true,
+    "functional_code": false,
     "sql16_active": false,
     "productive_v2": false,
     "owner": false,
@@ -93,9 +102,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3C1 differential B5 GO conditional: reuse original existing-tree replay-fence decoder typed and bind to same owner, no PRE/POST authority or SQL16 ACTIVE.",
-  "current_code_sha": "73a9e3dc9c9d7106f778973a4639130826a71d08",
-  "last_ci_run_id": 46559450783,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_42",
-  "last_guard_run_id": 46559450586
+  "reason": "B3C1 B7 PASS scoped 65/65 original XML, conflict typed vs missing under same owner; no PRE/POST authority or SQL16 ACTIVE. Next B3C2 differential audit.",
+  "current_code_sha": "326f373644ce893f53e22e4738eae38da7f0a355",
+  "last_ci_run_id": 46561436714,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_65",
+  "last_guard_run_id": 46561436667
 }
