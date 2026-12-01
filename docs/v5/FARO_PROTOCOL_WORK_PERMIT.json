@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_TEST_ONLY",
   "reviewed_head": "eef76da35b77a855e178313c579801ff29c10131",
   "paths": [
@@ -57,7 +57,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_CI_SUCCESS_B7_PENDING",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "pre_audit_guard_run_id": 46728875637,
@@ -76,8 +76,8 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "G1A exact1 packaged V2CoreDev manifest inspection only; no runtime owner",
-  "next": "B6 only manifest CI; verify original manifest, inventory and XML",
+  "why": "G1A code and CI SUCCESS; B7 original artifact audit pending; no new code",
+  "next": "Verify G1A original artifact 15532232428 and document B7 before package P1 READY",
   "unit_scoped_restrictions": {
     "mode": "PACKAGED_MANIFEST_TEST_ONLY",
     "functional_code": false,
@@ -93,5 +93,13 @@
   "current_code_sha": "1d89699f6385d3f293facd2874544420dcca04d1",
   "last_ci_run_id": 46724786784,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
-  "last_guard_run_id": 46724786492
+  "last_guard_run_id": 46724786492,
+  "pending_final_audit": {
+    "unit_id": "S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_TEST_ONLY",
+    "code_sha": "cf3a962a3110d56f09322f7a881f91b4a080361f",
+    "ci_run_id": 46729539685,
+    "guard_run_id": 46729539622,
+    "artifact_id": 15532232428,
+    "status": "PENDING_ORIGINAL_ARTIFACT_AUDIT"
+  }
 }

@@ -2,6 +2,9 @@
 
 **LEER ANTES DE PROGRAMAR.** La IA piensa; FARO ejecuta. La autoridad vigente es el HEAD real de `etacsantafe-source/FARO-V5`, rama `work/s3-night-20261102`, más el puntero `docs/v5/FARO_CONTINUITY_POINTER.json`. No usar como estado actual C138 o snapshot de 2026-10-30. El repositorio V5 es PÚBLICO desde 2026-10-31; **no cambiar visibilidad** ni tocar `main` o V4.4.
 
+## 2026-12-01 — Producción por paquetes integrales (piloto A3)
+Mandato humano aprobado: aplicar `docs/v5/FARO_PACKAGE_PRODUCTION_PILOT_V1_20261201.md` una vez que su guardia documental sea SUCCESS. Unidad = paquete coherente y verificable, máximo 20 rutas exactas sin glob; B1–B5 integrales con referencias y deltas; consolidar B7 anterior + B1–B5 siguiente cuando corresponda; READY separado tras guardia, B6 un commit funcional por paquete, B7 con originales y pruebas de cada subcaso. Mantener guardia, CAS por HEAD, liberación antes de CI y permisos/negativas intactos. No subdividir por trámite, no inventar permisos ni saltar dependencias. Esta regla metodológica prevalece sobre instrucciones históricas de granularidad, no sobre STOP, evidencias o restricciones. G1A B7 pendiente de originales, luego P1. No activar SQL16 ni producción/Auto/Noche.
+
 ## Regla que no se puede omitir en ningún chat: siete bloques + guardia
 1. Leer puntero, `docs/v5/FARO_V2_PROTOCOL_RESTITUTION_AND_RETRO_AUDIT_20261104.md`, `docs/v5/FARO_V2_PROTOCOL_RETRO_AUDIT_20261104.json`, `docs/v5/FARO_PROTOCOL_WORK_PERMIT.json`.
 2. Ejecutar por unidad B1 evidencia → B2 comparación V4.4 y reutilización → B3 investigación de alternativas → B4 unificación → B5 auditoría adversarial **ANTES** de escribir → B6 implementar+CI → B7 auditoría final. Omitir únicamente bloques con evidencia vigente de la misma unidad y SHA, no inventar PASS.
