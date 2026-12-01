@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
   "reviewed_head": "43c06c6fbbc5df01be7a7b0c0ae936260e65f224",
   "paths": [
@@ -57,27 +57,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "RED_FIX_REQUIRED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 46721453099,
   "pre_audit_head": "43c06c6fbbc5df01be7a7b0c0ae936260e65f224",
   "last_code_review": {
-    "sha": "74982e3301d3f4e2859b95aa58a293a8ead29f2c",
+    "sha": "a712a983f517ed78677c5dca2c4d1aad1b776435",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX1_FIXTURE_CLEANUP_20261201.md",
-        "blob_sha": "1d2d15884d362c3dcbe2263d7e0302d7e5ad24c4",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX2_WORKFLOW_PREFLIGHT_20261201.md",
+        "blob_sha": "41a184a8526509ba803f3f00149b24aa52e4f677",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Same-unit RED_FIX1 only one test fixture cleanup method binding",
-  "next": "B6 exact1 add close_writers inherited binding; rerun original CI6/XML, B7",
+  "why": "B7 RED_FIX2 workflow hardcoded PASS and exact2; replace with permission-scoped dynamic check",
+  "next": "guard and exact1 workflow READY only after doc",
   "unit_scoped_restrictions": {
     "mode": "CROSS_DB_EPOCH_REDFIX1_TEST_ONLY",
     "functional_code": true,
