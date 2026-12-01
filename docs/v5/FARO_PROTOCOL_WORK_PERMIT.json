@@ -1,20 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B2_OWNER_OPERATION_PHASE_READONLY_DEV",
-  "reviewed_head": "3372c0c716a836939350336a30b30fb8c71e8397",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_WORKFLOW_ROUTE_FIX_DEV",
+  "reviewed_head": "362acde578ae071734e97a2a02e3f52d8b25759b",
   "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b2-owner-phase-readonly.yml"
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3a-existing-owner-tree.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3B2_OPERATION_PHASE_OWNER_READONLY_DELTA_B1_B5_20261130.md",
-          "blob_sha": "003b7fd301575f4d0b373d1e47d8df0bca3a21d3",
+          "path": "docs/v5/FARO_S4_W05_A3_B3A_LEGACY_OWNER_WORKFLOW_ROUTE_FIX_B1_B5_20261130.md",
+          "blob_sha": "5620ed00fa20ea20838744e5c5f19922770da12d",
           "marker": "## B1"
         }
       ]
@@ -23,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3B2_OPERATION_PHASE_OWNER_READONLY_DELTA_B1_B5_20261130.md",
-          "blob_sha": "003b7fd301575f4d0b373d1e47d8df0bca3a21d3",
+          "path": "docs/v5/FARO_S4_W05_A3_B3A_LEGACY_OWNER_WORKFLOW_ROUTE_FIX_B1_B5_20261130.md",
+          "blob_sha": "5620ed00fa20ea20838744e5c5f19922770da12d",
           "marker": "## B2"
         }
       ]
@@ -33,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3B2_OPERATION_PHASE_OWNER_READONLY_DELTA_B1_B5_20261130.md",
-          "blob_sha": "003b7fd301575f4d0b373d1e47d8df0bca3a21d3",
+          "path": "docs/v5/FARO_S4_W05_A3_B3A_LEGACY_OWNER_WORKFLOW_ROUTE_FIX_B1_B5_20261130.md",
+          "blob_sha": "5620ed00fa20ea20838744e5c5f19922770da12d",
           "marker": "## B3"
         }
       ]
@@ -43,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3B2_OPERATION_PHASE_OWNER_READONLY_DELTA_B1_B5_20261130.md",
-          "blob_sha": "003b7fd301575f4d0b373d1e47d8df0bca3a21d3",
+          "path": "docs/v5/FARO_S4_W05_A3_B3A_LEGACY_OWNER_WORKFLOW_ROUTE_FIX_B1_B5_20261130.md",
+          "blob_sha": "5620ed00fa20ea20838744e5c5f19922770da12d",
           "marker": "## B4"
         }
       ]
@@ -53,26 +51,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3B2_OPERATION_PHASE_OWNER_READONLY_DELTA_B1_B5_20261130.md",
-          "blob_sha": "003b7fd301575f4d0b373d1e47d8df0bca3a21d3",
+          "path": "docs/v5/FARO_S4_W05_A3_B3A_LEGACY_OWNER_WORKFLOW_ROUTE_FIX_B1_B5_20261130.md",
+          "blob_sha": "5620ed00fa20ea20838744e5c5f19922770da12d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3B2_CI_SUCCESS_ORIGINAL_XML_30",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3B2_OWNER_OPERATION_PHASE_B7_PASS_XML30_20261130.md",
-          "blob_sha": "a08141ef07e68bc2097adc9f1f268f2cacba660a",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46555912629,
-  "pre_audit_head": "0c58b1ce5f66f3663291d1521410784014aeed01",
+  "pre_audit_guard_run_id": 46557307799,
+  "pre_audit_head": "362acde578ae071734e97a2a02e3f52d8b25759b",
   "last_code_review": {
     "sha": "3372c0c716a836939350336a30b30fb8c71e8397",
     "result": "PASS",
@@ -87,11 +76,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3B2 READY consumed after verified B7; separate route-fix unit needed for old B3A workflow run 46556542175 failure before tests.",
-  "next": "B3A legacy workflow routing fix B1-B5 exact one workflow; guard/READY before code. SQL16 ACTIVE NO-GO.",
+  "why": "Correct B3A workflow false-red routing, one job-level if only, after B3B2 B7 PASS and B1-B5 guard 46557307799 SUCCESS.",
+  "next": "B3A workflow route-fix B6 exact one YAML line after READY guard SUCCESS, verify historical job SKIPPED and protocol guard SUCCESS; no JVM replay.",
   "unit_scoped_restrictions": {
-    "mode": "INERT_OWNER_BOUND_OPERATION_PHASE_READONLY_DEV",
-    "functional_code": false,
+    "mode": "LEGACY_CI_UNIT_ROUTING_FIX_ONLY",
+    "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
     "owner": false,
@@ -100,7 +89,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3B2 B7 PASS scoped Linux/JDK21 original 30/30, CI 46556542214 success, guard 46556542132 success. Legacy B3A workflow red due routing only; fix separately.",
+  "reason": "B5 GO conditional one workflow ONLY. Historical JUnit owner tests were not run in false-red 46556542175; B3B2 own original 30 XML certified.",
   "current_code_sha": "3372c0c716a836939350336a30b30fb8c71e8397",
   "last_ci_run_id": 46556542214,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_30",
