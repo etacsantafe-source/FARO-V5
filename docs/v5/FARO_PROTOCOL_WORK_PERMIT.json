@@ -90,7 +90,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "One original J1 ticket+INTENT codec shared with Ledger, anchored SDS read-only. B3B0/B3B1B0 and three legacy Ledger workflows routed and B7 closed.",
-  "next": "B3B1B2 ALL bootstrap journal operations B1-B5 differential and independent READY; B3B1B global NO-GO.",
+  "next": "B3B1B2 guard B1-B5 differential doc then READY exact3; B6/B7 if green.",
   "unit_scoped_restrictions": {
     "mode": "INERT_TICKET_INTENT_READONLY_DEV",
     "functional_code": true,
@@ -102,7 +102,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3B1B1 J1 ticket+INTENT DEV read-only B7 PASS scoped 88/88 original XML + guard SUCCESS; no activation or owner authority.",
+  "reason": "B3B1B2 preaudit doc published only, no functional READY; B3B1B1 previous B7 retained.",
   "current_code_sha": "952169f65806350fb1bb3c6e15e9887f951d6c90",
   "last_ci_run_id": 46549461929,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_88",
