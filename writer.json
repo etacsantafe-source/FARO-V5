@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.CHAT.W05.A3.B3C3C1C1C1.READY.20261201",
   "token_hash": "eab9f8d7db100a4dd3066fa0ab5d18ca0b2870028590ef29d6993c5d04bfbc96",
-  "target_head": "cd58933ead5bf9694f49d84a42573394b868db71",
+  "target_head": "ff81df171d5b569ae2c8f97074428452601cc49a",
   "target_branch": "work/s3-night-20261102",
   "epoch": 2626,
-  "timestamp": 1796152411
+  "timestamp": 1796152447
 }
