@@ -1,20 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C2_OWNER_PHASE_RECOVERY_DIAG_DEV",
-  "reviewed_head": "04f51875a123eaf9977f12e0f773013e35a6f346",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3A_OWNER_WAL_FILE_PROFILE_READONLY_DEV",
+  "reviewed_head": "bd7194ebf1d2be9bcb1bdf4472f74f60dde70980",
   "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/Sql16OwnerBoundPhaseDiagnosticDev.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/Sql16OwnerBoundPhaseDiagnosticDevTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-b3c2-owner-phase-diagnostic.yml"
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-b3c3a-owner-wal-file-profile.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C2_OWNER_PHASE_RECOVERY_DIAGNOSTIC_B1_B5_20261130.md",
-          "blob_sha": "d1c13df9a8764af374330cd109c829cd6251ff9c",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
+          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
           "marker": "## B1"
         }
       ]
@@ -23,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C2_OWNER_PHASE_RECOVERY_DIAGNOSTIC_B1_B5_20261130.md",
-          "blob_sha": "d1c13df9a8764af374330cd109c829cd6251ff9c",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
+          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
           "marker": "## B2"
         }
       ]
@@ -33,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C2_OWNER_PHASE_RECOVERY_DIAGNOSTIC_B1_B5_20261130.md",
-          "blob_sha": "d1c13df9a8764af374330cd109c829cd6251ff9c",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
+          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
           "marker": "## B3"
         }
       ]
@@ -43,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C2_OWNER_PHASE_RECOVERY_DIAGNOSTIC_B1_B5_20261130.md",
-          "blob_sha": "d1c13df9a8764af374330cd109c829cd6251ff9c",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
+          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
           "marker": "## B4"
         }
       ]
@@ -53,26 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C2_OWNER_PHASE_RECOVERY_DIAGNOSTIC_B1_B5_20261130.md",
-          "blob_sha": "d1c13df9a8764af374330cd109c829cd6251ff9c",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B1_B5_20261201.md",
+          "blob_sha": "8412df3e7a8822b7dbfb162593c9b0c279d25621",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3C2_CI_SUCCESS_ORIGINAL_XML_76",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C2_OWNER_PHASE_RECOVERY_DIAG_B7_PASS_XML76_20261130.md",
-          "blob_sha": "a92b9de07f9bb6d6040f687fd0e3ff112f71af16",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46562625398,
-  "pre_audit_head": "bd317e009728960586deb6c40ed55bfec9781937",
+  "pre_audit_guard_run_id": 46570998115,
+  "pre_audit_head": "bd7194ebf1d2be9bcb1bdf4472f74f60dde70980",
   "last_code_review": {
     "sha": "04f51875a123eaf9977f12e0f773013e35a6f346",
     "result": "PASS",
@@ -87,11 +78,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3C2 exact3 consumed after original XML76 and guard success; overall SQL16 remains NO-GO.",
-  "next": "B3C3 real PRE/POST and D2B1 C4J1 single-owner dependency: B1-B5 differential, NO READY, SQL16 ACTIVE NO-GO.",
+  "why": "B3C3A B1–B5 documentary guard SUCCESS; exact3 bounded WAL five-file profile, structural DEV only, no PRE/POST authority.",
+  "next": "B3C3A B6 exact3 only if READY guard SUCCESS; CI original XML 49/49; SQL16 ACTIVE NO-GO.",
   "unit_scoped_restrictions": {
-    "mode": "INERT_OWNER_BOUND_PHASE_RECOVERY_DIAGNOSTIC_DEV",
-    "functional_code": false,
+    "mode": "INERT_OWNER_BOUND_WAL_FILE_PROFILE_DEV_LINUX",
+    "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
     "owner": false,
@@ -100,7 +91,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3C2 B7 PASS scoped 76/76 original XML, pure diagnostic; no PREPOST authority, rollback or SQL16 ACTIVE. NEXT B3C3 B1-B5.",
+  "reason": "B5 conditional GO for structural five-store names/sizes/sidecars under existing owner only; no SQLite WAL read, PREPOST, cutover or CAS.",
   "current_code_sha": "04f51875a123eaf9977f12e0f773013e35a6f346",
   "last_ci_run_id": 46563093380,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_76",
