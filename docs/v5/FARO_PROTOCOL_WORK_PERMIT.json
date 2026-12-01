@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3B_ORIGINAL_TARGET_SHA256_READONLY_DEV",
-  "reviewed_head": "f76cbebfa9bc6f3b60b051a9c5018ac1699f6482",
+  "reviewed_head": "cb85136bf0e5cf3335c4f372b821166ace8a15fd",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
@@ -60,27 +60,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C3B_CI_SUCCESS_ORIGINAL_XML_57",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3B_TARGET_SHA256_B7_PASS_XML57_20261201.md",
+          "blob_sha": "ad2aff9308a01c8ab5cf534d8e7073dec806f49e",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46572331120,
   "pre_audit_head": "f76cbebfa9bc6f3b60b051a9c5018ac1699f6482",
   "last_code_review": {
-    "sha": "88b21fdca5aad654b00aa4eef1fb8011d137cf24",
+    "sha": "cb85136bf0e5cf3335c4f372b821166ace8a15fd",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3A_OWNER_WAL_FILE_PROFILE_READONLY_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3B_ORIGINAL_TARGET_SHA256_READONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3A_OWNER_WAL_FILE_PROFILE_B7_PASS_XML49_20261201.md",
-        "blob_sha": "5a54d98ea79908a10f83b522ee07421ecf5a6376",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3B_TARGET_SHA256_B7_PASS_XML57_20261201.md",
+        "blob_sha": "ad2aff9308a01c8ab5cf534d8e7073dec806f49e",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3C3B conditional GO exact4 target five original DB hashes with existing J1+INTENT under owner, no PREPOST/SQLite.",
-  "next": "B3C3B B6 exact4 after READY guard SUCCESS, CI original 57/57 (8 new+49 impacted), then B7; SQL16 ACTIVE NO-GO.",
+  "why": "B3C3B exact4 consumed after CI JVM original XML57/57 independently SHA-verified, B6 guard SUCCESS; no PRE/POST or SQLite WAL.",
+  "next": "B3C3C0 source original five DB SHA B1-B5 differential, no inherited READY; D2B1 C4J1 still NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "INERT_TARGET_SHA256_OWNER_BOUND_READONLY_DEV",
     "functional_code": true,
@@ -92,9 +101,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B5 GO limited to inert target fingerprint, not WAL physical/SQLite, C4J1, CAS or production.",
-  "current_code_sha": "88b21fdca5aad654b00aa4eef1fb8011d137cf24",
-  "last_ci_run_id": 46571435269,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_49",
-  "last_guard_run_id": 46571435123
+  "reason": "B3C3B B7 scoped target SHA256 under owner, source hash and physical WAL pending.",
+  "current_code_sha": "cb85136bf0e5cf3335c4f372b821166ace8a15fd",
+  "last_ci_run_id": 46572731085,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_57",
+  "last_guard_run_id": 46572731237
 }
