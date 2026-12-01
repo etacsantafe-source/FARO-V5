@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C2_OWNER_PHASE_RECOVERY_DIAG_DEV",
-  "reviewed_head": "bd317e009728960586deb6c40ed55bfec9781937",
+  "reviewed_head": "04f51875a123eaf9977f12e0f773013e35a6f346",
   "paths": [
     "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/Sql16OwnerBoundPhaseDiagnosticDev.kt",
     "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/Sql16OwnerBoundPhaseDiagnosticDevTest.kt",
@@ -59,30 +59,39 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C2_CI_SUCCESS_ORIGINAL_XML_76",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C2_OWNER_PHASE_RECOVERY_DIAG_B7_PASS_XML76_20261130.md",
+          "blob_sha": "a92b9de07f9bb6d6040f687fd0e3ff112f71af16",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46562625398,
   "pre_audit_head": "bd317e009728960586deb6c40ed55bfec9781937",
   "last_code_review": {
-    "sha": "326f373644ce893f53e22e4738eae38da7f0a355",
+    "sha": "04f51875a123eaf9977f12e0f773013e35a6f346",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C1_OWNER_BOUND_ORIGINAL_FENCE_READONLY_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C2_OWNER_PHASE_RECOVERY_DIAG_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C1_OWNER_BOUND_ORIGINAL_REPLAY_FENCE_B7_PASS_XML65_20261130.md",
-        "blob_sha": "58e6ccb729780f1461edcfc707e2b54998b2244a",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C2_OWNER_PHASE_RECOVERY_DIAG_B7_PASS_XML76_20261130.md",
+        "blob_sha": "a92b9de07f9bb6d6040f687fd0e3ff112f71af16",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B5 conditional GO exact3 NEW paths after documentary guard SUCCESS; diagnostic STOP on synthetic invalid observations.",
-  "next": "B3C2 B6 exact3 after READY guard SUCCESS, Gradle 20 new plus 56 original policy regression XML76/76. SQL16 ACTIVE NO-GO.",
+  "why": "B3C2 exact3 consumed after original XML76 and guard success; overall SQL16 remains NO-GO.",
+  "next": "B3C3 real PRE/POST and D2B1 C4J1 single-owner dependency: B1-B5 differential, NO READY, SQL16 ACTIVE NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "INERT_OWNER_BOUND_PHASE_RECOVERY_DIAGNOSTIC_DEV",
-    "functional_code": true,
+    "functional_code": false,
     "sql16_active": false,
     "productive_v2": false,
     "owner": false,
@@ -91,9 +100,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3C2 diagnostic-only generation adapter, reuse phase and recovery policies, no owner acquisition or PREPOST/SQL16 authority.",
-  "current_code_sha": "326f373644ce893f53e22e4738eae38da7f0a355",
-  "last_ci_run_id": 46561436714,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_65",
-  "last_guard_run_id": 46561436667
+  "reason": "B3C2 B7 PASS scoped 76/76 original XML, pure diagnostic; no PREPOST authority, rollback or SQL16 ACTIVE. NEXT B3C3 B1-B5.",
+  "current_code_sha": "04f51875a123eaf9977f12e0f773013e35a6f346",
+  "last_ci_run_id": 46563093380,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_76",
+  "last_guard_run_id": 46563093372
 }
