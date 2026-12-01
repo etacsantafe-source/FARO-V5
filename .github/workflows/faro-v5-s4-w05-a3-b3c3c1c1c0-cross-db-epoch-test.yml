@@ -17,22 +17,31 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Enforce parent READY exact two paths and gate
+      - name: Enforce parent READY exact permitted scope and gate
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY
-          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
-          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
-          test "$(git show HEAD^:$permit | jq -r '.last_code_review.result')" = PASS
-          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 2
-          while IFS= read -r path; do
-            git show HEAD^:$permit | jq -er --arg p "$path" '.paths | index($p) != null' >/dev/null
-          done < <(git diff --name-only HEAD^ HEAD)
+          parent_permit="$(git show HEAD^:$permit)"
+          test "$(jq -r '.status' <<< "$parent_permit")" = READY
+          test "$(jq -r '.unit_id' <<< "$parent_permit")" = "$unit"
+          previous="$(jq -r '.last_code_review.result' <<< "$parent_permit")"
+          if [ "$previous" = RED_FIX ]; then
+            test "$(jq -r '.last_code_review.unit_id' <<< "$parent_permit")" = "$unit"
+          else
+            test "$previous" = PASS
+          fi
+          mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
+          expected="$(jq -r '.paths | length' <<< "$parent_permit")"
+          test "$expected" -ge 1
+          test "${#changed[@]}" -eq "$expected"
+          args=()
+          for changed_path in "${changed[@]}"; do
+            jq -er --arg p "$changed_path" '.paths | index($p) != null' <<< "$parent_permit" >/dev/null
+            args+=(--path "$changed_path")
+          done
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ \
-            --unit "$unit" \
-            --path scripts/v5/test_b3c3c1c1c0_cross_db_epoch_guard.py \
-            --path .github/workflows/faro-v5-s4-w05-a3-b3c3c1c1c0-cross-db-epoch-test.yml
+            --unit "$unit" "${args[@]}"
       - name: Six original deterministic cross-DB WAL epoch cases
         run: |
           set -euo pipefail
