@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
   "reviewed_head": "7d4f8d2057a0cc9523ae4f22ac60e10ae2d29f55",
   "paths": [
@@ -57,27 +57,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "C1C1C0_CI_SUCCESS_ORIGINAL_XML6_OF6",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_B7_PASS_XML6_20261201.md",
+          "blob_sha": "a689e43b597634e43e1b6a1d78747ce2fa034283",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46722423410,
   "pre_audit_head": "7d4f8d2057a0cc9523ae4f22ac60e10ae2d29f55",
   "last_code_review": {
-    "sha": "a712a983f517ed78677c5dca2c4d1aad1b776435",
-    "result": "RED_FIX",
+    "sha": "501e0c4247434b2e4a7ce6472cd45304118c58b1",
+    "result": "PASS",
     "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX2_WORKFLOW_PREFLIGHT_20261201.md",
-        "blob_sha": "41a184a8526509ba803f3f00149b24aa52e4f677",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_B7_PASS_XML6_20261201.md",
+        "blob_sha": "a689e43b597634e43e1b6a1d78747ce2fa034283",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Same-unit RED_FIX2 only one workflow preflight fix",
-  "next": "B6 exact1 workflow parent cardinality and prior RED_FIX check; run CI6/XML B7",
+  "why": "C1C1C0 B7 PASS TEST_ONLY only; owner physical still NO-GO",
+  "next": "C1C1C1 quiescence TEST_ONLY B1-B5 only, no Maintenance ACTIVE",
   "unit_scoped_restrictions": {
     "mode": "CROSS_DB_EPOCH_REDFIX2_WORKFLOW_TEST_ONLY",
     "functional_code": true,
@@ -90,8 +99,8 @@
     "stock_real": false
   },
   "reason": "Conditional GO only synthetic offline epochs; external uncooperative writers not coordinated",
-  "current_code_sha": "e1aa51a89ec959ca125ec327548e9807ac54ad70",
-  "last_ci_run_id": 46719636452,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
-  "last_guard_run_id": 46722423410
+  "current_code_sha": "501e0c4247434b2e4a7ce6472cd45304118c58b1",
+  "last_ci_run_id": 46722926750,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML6_OF6",
+  "last_guard_run_id": 46722926745
 }
