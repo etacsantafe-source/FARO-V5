@@ -125,6 +125,45 @@ class FileSql16DevRootLeaseOwner private constructor(
         )
     }
 
+
+    /**
+     * B3C0 Linux/JDK21 DEV: owner-bound observation of ONE original operation,
+     * its phase and a full selected active pointer. No PRE/POST classification,
+     * replay-fence assertion, switch/rollback authority, CAS or Apply grant.
+     * Matching two reads cannot make an atomic snapshot against an external
+     * writer that disregards our advisory FileLock.
+     */
+    data class ObservedDevOwnerPointerPhase(
+        val operationPhase: ObservedDevOwnerOperationPhase,
+        val selected: ActiveGenerationPointer,
+    )
+
+    fun observeOriginalOperationPointerPhaseDevOnly(
+        operationId: MaintenanceOperationId,
+    ): ObservedDevOwnerPointerPhase = gate.withQuiescedMaterialWrites {
+        assertFilesystemLeaseLiveDevOnly()
+        val reader = FileSql16DevTypedCoreRecordsReader(canonicalRoot)
+        val selectedBefore = checkNotNull(reader.readPointerFull()) {
+            "B3C0 requires original existing selected full pointer"
+        }
+        val boundPhase = observeOriginalOperationPhaseDevOnly(operationId)
+        val possibleTarget = ActiveGenerationPointer(
+            Math.addExact(boundPhase.origin.sequence, 1L),
+            boundPhase.targetGenerationId,
+        )
+        check(selectedBefore == boundPhase.origin || selectedBefore == possibleTarget) {
+            "B3C0 selected pointer is neither exact origin nor N+1 target"
+        }
+        val selectedAfter = checkNotNull(reader.readPointerFull()) {
+            "B3C0 selected full pointer vanished during observation"
+        }
+        check(selectedAfter == selectedBefore) {
+            "B3C0 selected pointer changed during owner observation"
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        ObservedDevOwnerPointerPhase(boundPhase, selectedBefore)
+    }
+
     companion object {
         private const val ROOT_LOCK_FILE = "finance9-dev-root.lock"
 

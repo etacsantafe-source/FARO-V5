@@ -316,4 +316,157 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             }
         }
     }
+
+    private fun writeSelected(
+        f: Fixture,
+        pointer: ActiveGenerationPointer,
+        nameSequence: Long = pointer.sequence,
+    ): Path = Files.write(
+        f.root.resolve("bootstrap/active/active-" +
+            nameSequence.toString().padStart(20, '0') + ".bin"),
+        ActiveGenerationPointerCodec.encode(pointer),
+    )
+
+    @Test fun b3c0OriginFullPointerBoundToSameOwnerAndTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            assertEquals(f.ticket.origin, result.selected)
+            assertEquals(f.ticket.origin, result.operationPhase.origin)
+            assertEquals(BootstrapPhase.VALIDATED, result.operationPhase.phase)
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c0TargetPlusOneFullPointerObservedWithoutActivation() {
+        val f = fixture(phase = BootstrapPhase.SWITCHED)
+        val target = ActiveGenerationPointer(32L, f.ticket.target)
+        writeSelected(f, f.ticket.origin)
+        writeSelected(f, target)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            assertEquals(target, observed.selected)
+            assertEquals(BootstrapPhase.SWITCHED, observed.operationPhase.phase)
+            assertFalse(observed.operationPhase.materialWritesAccepted)
+        }
+    }
+
+    @Test fun b3c0ForeignGenerationCannotMasqueradeAsSelectedPointer() {
+        val f = fixture()
+        writeSelected(f, ActiveGenerationPointer(31L, StorageGenerationId("foreign")))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0SameIdSequencePlusTwoABARejected() {
+        val f = fixture()
+        writeSelected(f, ActiveGenerationPointer(33L, f.ticket.origin.generationId))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0MissingPointerFailsClosedWithoutCreatingRecords() {
+        val f = fixture()
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+            assertEquals(before, tree(f.root))
+        }
+    }
+
+    @Test fun b3c0CorruptActivePointerEnvelopeFailsClosed() {
+        val f = fixture()
+        val file = writeSelected(f, f.ticket.origin)
+        val bytes = Files.readAllBytes(file)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(file, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0PointerFilenameSequenceMismatchFailsClosed() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin, nameSequence = 32L)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0ActivePointerSymlinkFailsClosed() {
+        val f = fixture()
+        val file = writeSelected(f, f.ticket.origin)
+        val outside = sandbox.resolve("pointer-outside")
+        Files.move(file, outside)
+        Files.createSymbolicLink(file, outside)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0ActivePointerHardlinkFailsClosed() {
+        val f = fixture()
+        val file = writeSelected(f, f.ticket.origin)
+        Files.createLink(sandbox.resolve("pointer-hardlink"), file)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0ClosedOwnerCannotObservePointer() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val closed = owner(f)
+        closed.close()
+        assertThrows(Exception::class.java) {
+            closed.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+        }
+    }
+
+    @Test fun b3c0HostRevocationPoisonsOwnerBeforePointerObservation() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0RootReplacementRejectedUnderOldLease() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        owner(f).use { owned ->
+            Files.move(f.root, sandbox.resolve("moved-b3c0-root"))
+            Files.createDirectory(f.root)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
 }
