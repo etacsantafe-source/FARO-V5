@@ -1,1 +1,1 @@
-{"schema":1,"status":"HELD","owner":"FARO.CHAT.W05.A3.B3C3B.B7.20261201","token_hash":"dc54ce07c697a0ed83e1f27b583bb6fd421ccf13ad9bccdf3c17b11e81a55046","target_head":"cb85136bf0e5cf3335c4f372b821166ace8a15fd","target_branch":"work/s3-night-20261102","epoch":2567,"timestamp":1796097808}
+{"schema":1,"status":"RELEASED","owner":"FARO.CHAT.W05.A3.B3C3B.B7.20261201","token_hash":"dc54ce07c697a0ed83e1f27b583bb6fd421ccf13ad9bccdf3c17b11e81a55046","target_head":"cb85136bf0e5cf3335c4f372b821166ace8a15fd","target_branch":"work/s3-night-20261102","epoch":2567,"timestamp":1796097859}
