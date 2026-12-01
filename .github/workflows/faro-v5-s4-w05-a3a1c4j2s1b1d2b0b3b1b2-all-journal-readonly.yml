@@ -1,0 +1,103 @@
+name: FARO V5 B3B1B2 all journal operations readonly Linux DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevAllJournalOperationsReadOnlyT2Test.kt
+      - .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b1b2-all-journal-readonly.yml
+
+permissions:
+  contents: read
+
+jobs:
+  b3b1b2-all-journal-snapshot:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C4J2S1B1D2B0B3B1B2_ALL_JOURNALS_READONLY_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Enforce parent READY exact3 and complete preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3A1C4J2S1B1D2B0B3B1B2_ALL_JOURNALS_READONLY_DEV
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 3
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 3
+          while IFS= read -r changed; do
+            git show HEAD^:$permit | jq -er --arg path "$changed" '.paths | index($path) != null' >/dev/null
+          done < <(git diff --name-only HEAD^ HEAD)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
+            --path v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt \
+            --path v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevAllJournalOperationsReadOnlyT2Test.kt \
+            --path .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b1b2-all-journal-readonly.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Execute 21 new and 58 impacted maintenance tests
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :maintenance:test
+          --tests ar.com.faro.v5.maintenance.Sql16DevAllJournalOperationsReadOnlyT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16DevExistingRecordSnapshotT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16DevTypedCoreRecordsT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16DevRawWorkspaceFormatMarkerT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16DevJ1TicketIntentReadOnlyT2Test
+      - name: Verify all 79 original XML tests no failures skipped or missing classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          directory = Path('v5/maintenance/build/test-results/test')
+          expected = {
+              'Sql16DevAllJournalOperationsReadOnlyT2Test': 21,
+              'Sql16DevExistingRecordSnapshotT2Test': 14,
+              'Sql16DevTypedCoreRecordsT2Test': 14,
+              'Sql16DevRawWorkspaceFormatMarkerT2Test': 12,
+              'Sql16DevJ1TicketIntentReadOnlyT2Test': 18,
+          }
+          total = 0
+          for cls, expected_count in expected.items():
+              files = list(directory.glob('TEST-*' + cls + '.xml'))
+              assert len(files) == 1, (cls, files)
+              suite = ET.parse(files[0]).getroot()
+              actual = tuple(int(suite.attrib[k]) for k in
+                  ('tests', 'failures', 'errors', 'skipped'))
+              assert actual == (expected_count, 0, 0, 0), (cls, actual)
+              cases = suite.findall('testcase')
+              assert len(cases) == expected_count, (cls, len(cases))
+              if cls == 'Sql16DevAllJournalOperationsReadOnlyT2Test':
+                  names = [case.attrib['name'] for case in cases]
+                  assert len(set(names)) == 21 and all(
+                      name.startswith('b3b1b2') for name in names), names
+              total += expected_count
+          assert total == 79, total
+          print('B3B1B2_ORIGINAL_XML_21_NEW_58_IMPACTED_PASS_79_OF_79')
+          PY
+      - name: Upload original JUnit XML even on red
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-b3b1b2-all-journal-original-xml-79
+          if-no-files-found: warn
+          path: |
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevAllJournalOperationsReadOnlyT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevExistingRecordSnapshotT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevTypedCoreRecordsT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevRawWorkspaceFormatMarkerT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevJ1TicketIntentReadOnlyT2Test.xml

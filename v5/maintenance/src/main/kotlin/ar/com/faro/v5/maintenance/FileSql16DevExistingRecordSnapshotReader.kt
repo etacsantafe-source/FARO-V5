@@ -171,6 +171,103 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         return result
     }
 
+    /**
+     * B3B1B2 DEV/Linux/JDK21: read latest durable journal for EVERY operation.
+     * Includes terminal operations omitted by FileBootstrapJournal.pending().
+     * This is an inert observation, NOT a full historical-chain audit, owner
+     * permission, PRE/POST witness or permission to switch SQL16 ACTIVE.
+     * Existing root/bootstrap/journal are mandatory: no mkdir or CREATE.
+     */
+    fun readAllLatestJournalsDevOnly(): List<PersistedBootstrapJournal> {
+        check(requireRootIdentity() == rootKeyAtCreation) {
+            "B3B1B2 root changed before all-journal scan"
+        }
+        val bootstrapPath = canonicalRoot.resolve("bootstrap")
+        val journalPath = bootstrapPath.resolve("journal")
+        val result = Files.newDirectoryStream(canonicalRoot).use { opened ->
+            check(opened is SecureDirectoryStream<*>) {
+                "B3B1B2 requires SecureDirectoryStream; no Path fallback"
+            }
+            @Suppress("UNCHECKED_CAST")
+            val root = opened as SecureDirectoryStream<Path>
+            val rootAttrs = checkNotNull(
+                root.getFileAttributeView(BasicFileAttributeView::class.java)
+            ).readAttributes()
+            check(rootAttrs.isDirectory && rootAttrs.fileKey() == rootKeyAtCreation) {
+                "B3B1B2 root descriptor mismatch"
+            }
+            root.newDirectoryStream(Path.of("bootstrap"), NOFOLLOW_LINKS).use { bootstrap ->
+                requireObservedDirectoryIdentity(bootstrap, bootstrapPath)
+                bootstrap.newDirectoryStream(Path.of("journal"), NOFOLLOW_LINKS).use { journal ->
+                    requireObservedDirectoryIdentity(journal, journalPath)
+                    val prefixes = linkedSetOf<String>()
+                    var entryCount = 0
+                    for (entry in journal) {
+                        entryCount = Math.addExact(entryCount, 1)
+                        check(entryCount <= MAX_JOURNAL_FILES) {
+                            "B3B1B2 journal scan exceeds bound"
+                        }
+                        val name = entry.fileName.toString()
+                        val parsed = checkNotNull(JOURNAL_FILE.matchEntire(name)) {
+                            "B3B1B2 noncanonical or pending journal filename"
+                        }
+                        val sequence = parsed.groupValues[2].toLongOrNull()
+                        check(sequence != null && sequence > 0L) {
+                            "B3B1B2 journal filename sequence invalid"
+                        }
+                        // Check even older files for path/alias/size before
+                        // selecting the latest; payload history is not attested.
+                        requireRecordIdentity(journal, Path.of(name), journalPath.resolve(name))
+                        prefixes.add(parsed.groupValues[1])
+                    }
+                    val observed = prefixes.map { prefix ->
+                        val durable = checkNotNull(readRelative(
+                            journal, journalPath, prefix, requireEnvelope = true
+                        )) { "B3B1B2 journal disappeared during observation" }
+                        val persisted = BootstrapJournalCodec.decode(durable.bytes)
+                        check(persisted.sequence == durable.sequence &&
+                            "journal-" + MaintenancePathIdentity.sha256Hex(
+                                persisted.entry.operationId.value
+                            ) == prefix) {
+                            "B3B1B2 persisted journal sequence or operation/path hash mismatch"
+                        }
+                        persisted
+                    }
+                    check(observed.map { it.entry.operationId }.toSet().size == observed.size) {
+                        "B3B1B2 duplicated operation identity"
+                    }
+                    requireObservedDirectoryIdentity(journal, journalPath)
+                    observed.sortedBy { it.entry.operationId.value }
+                }
+            }
+        }
+        check(requireRootIdentity() == rootKeyAtCreation) {
+            "B3B1B2 root changed after all-journal scan"
+        }
+        return result
+    }
+
+    private fun requireObservedDirectoryIdentity(
+        directory: SecureDirectoryStream<Path>,
+        absolute: Path,
+    ) {
+        check(requireRootIdentity() == rootKeyAtCreation) {
+            "B3B1B2 root changed during directory observation"
+        }
+        val descriptor = checkNotNull(
+            directory.getFileAttributeView(BasicFileAttributeView::class.java)
+        ).readAttributes()
+        val pathAttrs = Files.readAttributes(
+            absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+        )
+        check(descriptor.isDirectory && descriptor.fileKey() != null &&
+            pathAttrs.isDirectory && !pathAttrs.isSymbolicLink &&
+            pathAttrs.fileKey() == descriptor.fileKey() &&
+            absolute.toRealPath() == absolute) {
+            "B3B1B2 bootstrap/journal directory identity mismatch"
+        }
+    }
+
     private val canonicalRoot = root.toAbsolutePath().normalize()
     private val rootKeyAtCreation = requireRootIdentity()
 
@@ -342,5 +439,8 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
     private companion object {
         const val MAX_RECORD_BYTES = 64 * 1024
         const val SEQUENCE_WIDTH = 20
+        const val MAX_JOURNAL_FILES = 4096
+        val JOURNAL_FILE = Regex("^(journal-[0-9a-f]{64})-([0-9]{20})\\.bin$")
+
     }
 }
