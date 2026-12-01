@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_ONLY",
-  "reviewed_head": "6fb24bfef7a2f80366269872c2c7f30f63b34b94",
+  "reviewed_head": "e1aa51a89ec959ca125ec327548e9807ac54ad70",
   "paths": [
     "scripts/v5/test_b3c3c1c1b_identity_journal_guard.py",
     ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1b-identity-journal-test.yml"
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C3C1C1B_CI_SUCCESS_ORIGINAL_XML8_OF8",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_B7_PASS_XML8_20261201.md",
+          "blob_sha": "36bfbbef41498a5660a70dc4a1e732f5e4407d59",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46718817263,
   "pre_audit_head": "6fb24bfef7a2f80366269872c2c7f30f63b34b94",
   "last_code_review": {
-    "sha": "2d362aa80f5e0e1284ea3b542b379d91f354e331",
+    "sha": "e1aa51a89ec959ca125ec327548e9807ac54ad70",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_TEST_ONLY",
+    "unit_id": "S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_B7_PASS_XML5_20261201.md",
-        "blob_sha": "8aae541316461a301582518d083c56ecf15f2957",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_B7_PASS_XML8_20261201.md",
+        "blob_sha": "36bfbbef41498a5660a70dc4a1e732f5e4407d59",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C1C1B identity/rollback journal experimental exact2 TEST_ONLY; B5 conditional GO only sandbox",
-  "next": "B6 exact2 Python WAL identity + journal 8 tests original XML, B7; owner remains NO-GO",
+  "why": "C1C1B TEST_ONLY B7 PASS original ZIP/XML8, READY consumed; owner physical NO-GO",
+  "next": "B3C3C1C1C quiescence/atomic source-target WAL B1-B5 NO-GO, no code READY",
   "unit_scoped_restrictions": {
     "mode": "IDENTITY_JOURNAL_TEST_ONLY",
     "functional_code": true,
@@ -91,8 +100,8 @@
     "stock_real": false
   },
   "reason": "Only offline sandbox, not atomic against uncooperative writers",
-  "current_code_sha": "2d362aa80f5e0e1284ea3b542b379d91f354e331",
-  "last_ci_run_id": 46696748558,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML5_OF5",
-  "last_guard_run_id": 46696748399
+  "current_code_sha": "e1aa51a89ec959ca125ec327548e9807ac54ad70",
+  "last_ci_run_id": 46719636452,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
+  "last_guard_run_id": 46719636239
 }
