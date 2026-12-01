@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B2_ALL_JOURNALS_READONLY_DEV",
-  "reviewed_head": "417a97d972018fe74e9676e85115eac80b844187",
+  "reviewed_head": "cc85ecf652f0c58bb5e9d579050685ca956a6ad1",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevAllJournalOperationsReadOnlyT2Test.kt",
@@ -13,8 +13,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B2_ALL_JOURNAL_OPERATIONS_READONLY_B1_B5_20261130.md",
-          "blob_sha": "75a4e88d93bbb41d335d01b7f0f4354ed29211b0",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNAL_ITERATOR_B7_RED_FIX_B1_B5_20261130.md",
+          "blob_sha": "2a3b1d773e0e260d2e33aa050f547e244bcae420",
           "marker": "## B1"
         }
       ]
@@ -23,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B2_ALL_JOURNAL_OPERATIONS_READONLY_B1_B5_20261130.md",
-          "blob_sha": "75a4e88d93bbb41d335d01b7f0f4354ed29211b0",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNAL_ITERATOR_B7_RED_FIX_B1_B5_20261130.md",
+          "blob_sha": "2a3b1d773e0e260d2e33aa050f547e244bcae420",
           "marker": "## B2"
         }
       ]
@@ -33,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B2_ALL_JOURNAL_OPERATIONS_READONLY_B1_B5_20261130.md",
-          "blob_sha": "75a4e88d93bbb41d335d01b7f0f4354ed29211b0",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNAL_ITERATOR_B7_RED_FIX_B1_B5_20261130.md",
+          "blob_sha": "2a3b1d773e0e260d2e33aa050f547e244bcae420",
           "marker": "## B3"
         }
       ]
@@ -43,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B2_ALL_JOURNAL_OPERATIONS_READONLY_B1_B5_20261130.md",
-          "blob_sha": "75a4e88d93bbb41d335d01b7f0f4354ed29211b0",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNAL_ITERATOR_B7_RED_FIX_B1_B5_20261130.md",
+          "blob_sha": "2a3b1d773e0e260d2e33aa050f547e244bcae420",
           "marker": "## B4"
         }
       ]
@@ -53,26 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B2_ALL_JOURNAL_OPERATIONS_READONLY_B1_B5_20261130.md",
-          "blob_sha": "75a4e88d93bbb41d335d01b7f0f4354ed29211b0",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNAL_ITERATOR_B7_RED_FIX_B1_B5_20261130.md",
+          "blob_sha": "2a3b1d773e0e260d2e33aa050f547e244bcae420",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3B1B2_CI_RED_77_PASS_2_FAILED_ITERATOR",
-    "B7": {
-      "status": "RED_FIX",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNAL_ITERATOR_B7_RED_FIX_B1_B5_20261130.md",
-          "blob_sha": "2a3b1d773e0e260d2e33aa050f547e244bcae420",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46552538831,
-  "pre_audit_head": "417a97d972018fe74e9676e85115eac80b844187",
+  "pre_audit_guard_run_id": 46553528104,
+  "pre_audit_head": "cc85ecf652f0c58bb5e9d579050685ca956a6ad1",
   "last_code_review": {
     "sha": "e2cc7ce2907a80cc4b4f1a83a026e3309cd47452",
     "result": "RED_FIX",
@@ -87,8 +78,8 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "All latest journal operations, including terminal, read from existing SDS. No owner/CAS/SQL16 activation.",
-  "next": "New guard for RED_FIX doc, READY exact3 same unit with B1-B5 doc, B6 fresh descriptor and XML80, B7.",
+  "why": "Reopen SDS journal by prefix; fix Iterator already obtained. Add 22nd test and XML80 for 22 new+58 impacted; no more paths.",
+  "next": "B3B1B2 RED_FIX B6 exact3 after READY guard, run 80 original XML, B7; no SQL16 ACTIVE.",
   "unit_scoped_restrictions": {
     "mode": "INERT_ALL_LATEST_JOURNALS_READONLY_DEV",
     "functional_code": true,
@@ -100,7 +91,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3B1B2 B7 RED_FIX: same SDS stream cannot be iterated twice, verified original XML 2 failed, 77 passed.",
+  "reason": "B3B1B2 RED_FIX reopens exact3 after independent B7 RED_FIX and B1-B5 root cause, guard 46553528104 SUCCESS.",
   "current_code_sha": "e2cc7ce2907a80cc4b4f1a83a026e3309cd47452",
   "last_ci_run_id": 46553074354,
   "last_ci_conclusion": "FAILURE_77_PASS_2_ITERATOR",
