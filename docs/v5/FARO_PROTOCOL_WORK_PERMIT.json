@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_TEST_ONLY",
-  "reviewed_head": "6cab749794fd76000eb5c1af9052e4624637def1",
+  "reviewed_head": "2d362aa80f5e0e1284ea3b542b379d91f354e331",
   "paths": [
     "scripts/v5/test_b3c3c1c1a_interprocess_wal_race.py",
     ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1a-interprocess-wal-test.yml"
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C3C1C1A_CI_SUCCESS_ORIGINAL_XML5_5",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_B7_PASS_XML5_20261201.md",
+          "blob_sha": "8aae541316461a301582518d083c56ecf15f2957",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46696142014,
   "pre_audit_head": "6cab749794fd76000eb5c1af9052e4624637def1",
   "last_code_review": {
-    "sha": "d733b4f0bf8bc9088153f53c51d73d03af4992eb",
+    "sha": "2d362aa80f5e0e1284ea3b542b379d91f354e331",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_B3C3C1C0_WAL_SANDBOX_TEST_ONLY",
+    "unit_id": "S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C0_WAL_SANDBOX_B7_PASS_XML8_20261201.md",
-        "blob_sha": "7ab0bc9bd7898aa9244ae271a2d7aacda949b11a",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_B7_PASS_XML5_20261201.md",
+        "blob_sha": "8aae541316461a301582518d083c56ecf15f2957",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C1C1A exact2 interprocess WAL negative tests; B5 conditional GO TEST_ONLY and owner/global NO-GO",
-  "next": "B6 exact2 Python subprocess 5 tests XML original + B7. Owner unsafe until inode ABA and rollback journal corrected, no C4J1",
+  "why": "C1C1A interprocess sandbox B7 PASS original XML5; two confirmed owner blockers (inode ABA and unexpected -journal); READY consumed",
+  "next": "B3C3C1C1B B1-B5 differential ownership/identity/journal research only; no code READY. C1C1 runtime, D2B1/C4J1 remain NO-GO",
   "unit_scoped_restrictions": {
     "mode": "INTERPROCESS_WAL_TEST_ONLY",
     "functional_code": true,
@@ -90,9 +99,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Only test-only subprocess sandbox and workflow, with intentional gap demonstrations",
-  "current_code_sha": "d733b4f0bf8bc9088153f53c51d73d03af4992eb",
-  "last_ci_run_id": 46695118142,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
-  "last_guard_run_id": 46695117918
+  "reason": "Interprocess experiment TEST_ONLY with intentionally exposed blind spots; no SQLite owner or SQL16 ACTIVE admission",
+  "current_code_sha": "2d362aa80f5e0e1284ea3b542b379d91f354e331",
+  "last_ci_run_id": 46696748558,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML5_OF5",
+  "last_guard_run_id": 46696748399
 }
