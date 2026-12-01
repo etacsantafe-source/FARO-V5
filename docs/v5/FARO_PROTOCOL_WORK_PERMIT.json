@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_ONLY",
-  "reviewed_head": "cd58933ead5bf9694f49d84a42573394b868db71",
+  "reviewed_head": "1d89699f6385d3f293facd2874544420dcca04d1",
   "paths": [
     "scripts/v5/test_b3c3c1c1c1_multiwriter_quiescence_guard.py",
     ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1c1-multiwriter-quiescence-test.yml"
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C3C1C1C1_CI_SUCCESS_ORIGINAL_XML7_7",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_B7_PASS_XML7_20261201.md",
+          "blob_sha": "45ff015b9e04a73ee201e397c5af270894c3f7d4",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46723692404,
   "pre_audit_head": "cd58933ead5bf9694f49d84a42573394b868db71",
   "last_code_review": {
-    "sha": "501e0c4247434b2e4a7ce6472cd45304118c58b1",
+    "sha": "1d89699f6385d3f293facd2874544420dcca04d1",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
+    "unit_id": "S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_B7_PASS_XML6_20261201.md",
-        "blob_sha": "a689e43b597634e43e1b6a1d78747ce2fa034283",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C1_MULTIWRITER_QUIESCENCE_B7_PASS_XML7_20261201.md",
+        "blob_sha": "45ff015b9e04a73ee201e397c5af270894c3f7d4",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C1C1C1 conditional GO exact2 new LAB test and workflow after B1-B5 documentary guard",
-  "next": "B6 exact2 seven test-only subprocess multicooperator cases, original XML7 + guard, B7; no runtime owner",
+  "why": "C1C1C1 multiwriter TEST_ONLY B7 PASS original independent ZIP/XML7; READY consumed; runtime owner NO-GO",
+  "next": "C1C1C2 G1 original app writer inventory READ_ONLY, B5 owner NO-GO",
   "unit_scoped_restrictions": {
     "mode": "MULTIWRITER_QUIESCENCE_TEST_ONLY",
     "functional_code": true,
@@ -91,8 +100,8 @@
     "stock_real": false
   },
   "reason": "Synthetic ten-writer ACK protocol does not provide real uncooperative exclusion",
-  "current_code_sha": "501e0c4247434b2e4a7ce6472cd45304118c58b1",
-  "last_ci_run_id": 46722926750,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML6_OF6",
-  "last_guard_run_id": 46723692404
+  "current_code_sha": "1d89699f6385d3f293facd2874544420dcca04d1",
+  "last_ci_run_id": 46724786784,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
+  "last_guard_run_id": 46724786492
 }
