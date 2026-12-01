@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_DEV",
   "reviewed_head": "09ec462c175d6f23213ebdb618e29c449baa207c",
   "paths": [
@@ -61,19 +61,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3B1B1_CI_SUCCESS_ORIGINAL_XML_88",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_B7_PASS_20261130.md",
+          "blob_sha": "7d73dd4f1110902e8f4ae5bef41931f2e00d9cf3",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46543940949,
   "pre_audit_head": "56dd058361bdedb4dea953bf228d30b6ac2ca9c7",
   "last_code_review": {
-    "sha": "71fbd9bec25d785beb51dd5a6612851e9b16062f",
+    "sha": "952169f65806350fb1bb3c6e15e9887f951d6c90",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B1_LEGACY_LEDGER_ROUTE3_FIX_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3B1B1_LEGACY_LEDGER_WORKFLOW_ROUTE3_B7_PASS_20261130.md",
-        "blob_sha": "56c053194250a9f37d4336f0a2a1925f4a08ce9c",
+        "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_B7_PASS_20261130.md",
+        "blob_sha": "7d73dd4f1110902e8f4ae5bef41931f2e00d9cf3",
         "marker": "## B7"
       }
     ]
@@ -81,7 +90,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "One original J1 ticket+INTENT codec shared with Ledger, anchored SDS read-only. B3B0/B3B1B0 and three legacy Ledger workflows routed and B7 closed.",
-  "next": "B3B1B1 B6 exact5 after renewed guard, CI maintenance + impacted generation tests, original XML B7. B3B1B2 all-journal next.",
+  "next": "B3B1B2 ALL bootstrap journal operations B1-B5 differential and independent READY; B3B1B global NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "INERT_TICKET_INTENT_READONLY_DEV",
     "functional_code": true,
@@ -93,9 +102,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Original differential B1-B5 source blob unchanged, guarded; no B3B1B1 B6 yet, CI routing dependencies independently closed B7.",
-  "current_code_sha": "71fbd9bec25d785beb51dd5a6612851e9b16062f",
-  "last_ci_run_id": 46548646987,
-  "last_ci_conclusion": "EXPECTED_SKIPPED_3_OF_3",
-  "last_guard_run_id": 46548836403
+  "reason": "B3B1B1 J1 ticket+INTENT DEV read-only B7 PASS scoped 88/88 original XML + guard SUCCESS; no activation or owner authority.",
+  "current_code_sha": "952169f65806350fb1bb3c6e15e9887f951d6c90",
+  "last_ci_run_id": 46549461929,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_88",
+  "last_guard_run_id": 46549461711
 }

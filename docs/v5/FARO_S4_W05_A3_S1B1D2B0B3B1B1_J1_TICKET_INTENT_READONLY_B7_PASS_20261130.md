@@ -1,0 +1,19 @@
+# FARO V5 — W05-A3 / B3B1B1 J1 ticket + original INTENT — B7 PASS scoped
+
+Fecha local 2026-11-30; rama `work/s3-night-20261102`. Unidad `S4_W05_A3A1C4J2S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_DEV`.
+**B7 PASS SOLO lector DEV Linux/JDK21 no mutante de ticket J1 + INTENT original.** NO es certificación de PRE/POST owner, escaneo completo de journals, CAS, SQL16 ACTIVE, SQLite/WAL en G15, Apply, pagos o V2 productiva.
+
+## B7 — decisión, diff y pruebas verificadas
+1. B1–B5 diferencial documentado en `FARO_S4_W05_A3_S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_B1_B5_20261130.md`, blob `1ea431cbcd560596107d654d20d3b0324b710c50`; guard `46543940949` SUCCESS. Rutas de enrutamiento histórico B3B0, B3B1B0 y S0B0/S0B1A/S0B1C2B corregidas en unidades propias y B7 PASS (el routing de tres ledger cerró en checkpoint `09ec462c175d6f23213ebdb618e29c449baa207c`, guard `46548836403` SUCCESS). Ninguna prueba anterior se repitió sin un cambio impactante.
+2. Permiso individual **READY exact5** renovado en `4e1128b4966333e4484228b8abb49e7b4439c84f`, guard READY `46549010791` SUCCESS. Se verificó estado READY, FARO-UNIT exacto, cinco rutas, B1–B5 y HEAD parent antes de B6.
+3. B6 SHA `952169f65806350fb1bb3c6e15e9887f951d6c90` con FARO-UNIT correcto. `fetch_commit` verificó **exactamente cinco rutas**: `Sql16OriginalTicketIntentCodec.kt` nuevo, `FileSql16WalIntentLedger.kt` reutiliza los decodificadores y el codificador original, `FileSql16DevExistingRecordSnapshotReader.kt` usa SDS anclado al directorio bootstrap para ticket fijo y lectura enveloped original de INTENT, `Sql16DevJ1TicketIntentReadOnlyT2Test.kt` 18 nuevos, workflow propio Linux JDK21 para 88 XML. Sin cambios en C4J1, puntero, journals, root lease, Apply, DBs, main ni V4.4.
+4. Guardia funcional `46549461711` **completed SUCCESS** para SHA B6.
+5. CI funcional `46549461929` **completed SUCCESS**, job `142308728729` SUCCESS, preflight parent PASS. Gradle `:maintenance:test` SUCCESS: **18 NEW + 40 regresiones impactadas** (B3B0 14, B3B1A 14, B3B1B0 12). Gradle `:store:generation:test` SUCCESS: **30 regresiones** de Ledger INTENT (8), WAL physical read (8), borrowed root PRE (14). El verificador leyó exactamente siete XML JUnit originales y comprobó **88/88 tests, 0 failures, 0 errors, 0 skipped**, 18 métodos B3B1B1 distintos. Log: `B3B1B1_ORIGINAL_XML_18_NEW_70_IMPACTED_PASS`. El test original y sus regresiones no equivalen a nuevas pruebas Android.
+6. Artefacto original `faro-b3b1b1-j1-intent-original-xml-88`, ID `15441415268`, digest ZIP `sha256:3cfa65f86b724ddcbb422d833a83372356d5ffa4e0d9f3bd35660edd114e30bc`, 6086 bytes, no expirado. **El hash es ZIP**, no de cada XML.
+7. Writer liberado a **RELEASED época 2530** antes de CI. Este B7 consume READY→BLOCKED con `last_code_review=PASS` para SHA B6, exige writer RELEASED época **2531** y guard documental final SUCCESS en checkpoint de cierre. No conservar HELD durante CI.
+
+## Límites y seguridad
+La observación SDS abre solo árbol preexistente con `NOFOLLOW_LINKS`, fileKey/nlink y tamaño acotado, no invoca constructores de ledger que crean directorios, ni exporta FileLock o canal. Ticket binario se verifica con checksum original y hash completo enlazado al INTENT envelope de secuencia uno, todos los campos tipados y operación requerida. Árbol faltante no se crea; ausencia de ambos archivos no acredita V1, ni activación. SHA no es firma ni credencial de owner; fileKey y lecturas sucesivas no prueban inmutabilidad ante ABA concurrente, y una lectura podría tocar atime. No hay prueba en Moto G15. B3B1B global continúa NO-GO.
+
+## Próximo trabajo único
+B3B1B2 scan exhaustivo de TODAS las operaciones del bootstrap journal: B1–B5 diferencial sin reabrir matriz integral; guard documental, nuevo permiso exacto, B6/B7 y XML originales si B5 lo permite. Luego B3B2/B3C vincular operación/fase/owner y posteriormente D2B1 C4J1. SQL16 ACTIVE, V2 productiva, Apply, pagos, stock real, Auto/Noche y campaña G15 físico OFF.
