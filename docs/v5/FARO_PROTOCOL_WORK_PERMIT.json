@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B1_LEGACY_LEDGER_ROUTE3_FIX_DEV",
   "reviewed_head": "b799ef67497a52abb17c1cb70a87ea2b8014252f",
   "paths": [
@@ -59,19 +59,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "ROUTE3_CI_SKIPPED_EXPECTED_GUARD_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B1_LEGACY_LEDGER_WORKFLOW_ROUTE3_B7_PASS_20261130.md",
+          "blob_sha": "56c053194250a9f37d4336f0a2a1925f4a08ce9c",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46548259552,
   "pre_audit_head": "b799ef67497a52abb17c1cb70a87ea2b8014252f",
   "last_code_review": {
-    "sha": "81366bcc3bb51d0894c43c31f051945679a53fd5",
+    "sha": "71fbd9bec25d785beb51dd5a6612851e9b16062f",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B0_WORKFLOW_ROUTE_FIX_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B1_LEGACY_LEDGER_ROUTE3_FIX_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3B1B0_WORKFLOW_ROUTING_FIX_B7_PASS_20261130.md",
-        "blob_sha": "515b3aceffccc8e7b4ca1b7fd8d1c108172fa6e9",
+        "path": "docs/v5/FARO_S4_W05_A3_B3B1B1_LEGACY_LEDGER_WORKFLOW_ROUTE3_B7_PASS_20261130.md",
+        "blob_sha": "56c053194250a9f37d4336f0a2a1925f4a08ce9c",
         "marker": "## B7"
       }
     ]
@@ -79,7 +88,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Three historical Ledger workflows route only their own FARO-UNIT via job if, retain exact parent preflight, steps, XML and upload.",
-  "next": "Route3 B6 exactly 3 workflow one-line ifs, skipped expected each, general guard SUCCESS, B7; then B3B1B1 new READY and B6.",
+  "next": "Reopen B3B1B1 J1+INTENT READY exact5 with new head after guard; B6/B7 not run.",
   "unit_scoped_restrictions": {
     "mode": "WORKFLOW_ROUTING_ONLY",
     "functional_code": false,
@@ -91,9 +100,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B5 GO exact3 workflow routing only; B3B1B1 previously READY revoked UNUSED; no Kotlin work.",
-  "current_code_sha": "81366bcc3bb51d0894c43c31f051945679a53fd5",
-  "last_ci_run_id": 46544969108,
-  "last_ci_conclusion": "EXPECTED_SKIPPED",
-  "last_guard_run_id": 46545178218
+  "reason": "ROUTE3 B7 PASS scoped, three workflow jobs SKIPPED expected and general guard SUCCESS. Old XML untouched.",
+  "current_code_sha": "71fbd9bec25d785beb51dd5a6612851e9b16062f",
+  "last_ci_run_id": 46548646987,
+  "last_ci_conclusion": "EXPECTED_SKIPPED_3_OF_3",
+  "last_guard_run_id": 46548646973
 }
