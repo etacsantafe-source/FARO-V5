@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B0_WORKFLOW_ROUTE_FIX_DEV",
   "reviewed_head": "a116cbbbcd3476419d107c88bb619e786bbed15e",
   "paths": [
@@ -57,19 +57,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3B1B0_ROUTE_FIX_CI_SKIPPED_EXPECTED_GUARD_SUCCESS",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B0_WORKFLOW_ROUTING_FIX_B7_PASS_20261130.md",
+          "blob_sha": "515b3aceffccc8e7b4ca1b7fd8d1c108172fa6e9",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46544529611,
   "pre_audit_head": "a116cbbbcd3476419d107c88bb619e786bbed15e",
   "last_code_review": {
-    "sha": "844053f9f09a3a813ab7a6cc00dc2d196bd37cf8",
+    "sha": "81366bcc3bb51d0894c43c31f051945679a53fd5",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B0_WORKFLOW_ROUTE_FIX_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B0_WORKFLOW_ROUTE_FIX_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3B0_WORKFLOW_ROUTING_FIX_B7_PASS_20261130.md",
-        "blob_sha": "cfbc73a67b22286dea08b4f915ac143d3b61a3d8",
+        "path": "docs/v5/FARO_S4_W05_A3_B3B1B0_WORKFLOW_ROUTING_FIX_B7_PASS_20261130.md",
+        "blob_sha": "515b3aceffccc8e7b4ca1b7fd8d1c108172fa6e9",
         "marker": "## B7"
       }
     ]
@@ -77,7 +86,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "B3B1B0 job-level routing only; shared reader changes in other units must not cause false-red preflight.",
-  "next": "After READY guard, B6 exactly one workflow job if, own run job SKIPPED expected, general guard SUCCESS, B7 docs; reopen B3B1B1 permit fresh.",
+  "next": "B3B1B1 ticket J1+INTENT renewed READY exact5 after guard, no permission inherited; B6/B7 not run. SQL16 ACTIVE OFF.",
   "unit_scoped_restrictions": {
     "mode": "WORKFLOW_ROUTING_ONLY",
     "functional_code": false,
@@ -89,9 +98,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B5 GO exact1 after guard 46544529611 SUCCESS; prior B3B1B0 XML40 retained.",
-  "current_code_sha": "844053f9f09a3a813ab7a6cc00dc2d196bd37cf8",
-  "last_ci_run_id": 46519836887,
+  "reason": "Routing fix scoped B7 PASS: own workflow run 46544969108 skipped expected and guard 46544969224 SUCCESS; original B3B1B0 XML40 unchanged.",
+  "current_code_sha": "81366bcc3bb51d0894c43c31f051945679a53fd5",
+  "last_ci_run_id": 46544969108,
   "last_ci_conclusion": "EXPECTED_SKIPPED",
-  "last_guard_run_id": 46544529611
+  "last_guard_run_id": 46544969224
 }
