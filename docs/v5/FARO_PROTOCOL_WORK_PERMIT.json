@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_B3C3C1C0_WAL_SANDBOX_TEST_ONLY",
-  "reviewed_head": "d733b4f0bf8bc9088153f53c51d73d03af4992eb",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_TEST_ONLY",
+  "reviewed_head": "6cab749794fd76000eb5c1af9052e4624637def1",
   "paths": [
-    "scripts/v5/test_b3c3c1c0_wal_fixture_matrix.py",
-    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c0-wal-sandbox.yml"
+    "scripts/v5/test_b3c3c1c1a_interprocess_wal_race.py",
+    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1a-interprocess-wal-test.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C0_WAL_SANDBOX_B1_B5_20261201.md",
-          "blob_sha": "8da7286ba22c05be66cbac52b3db8fe1f341448f",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
+          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
           "marker": "## B1"
         }
       ]
@@ -22,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C0_WAL_SANDBOX_B1_B5_20261201.md",
-          "blob_sha": "8da7286ba22c05be66cbac52b3db8fe1f341448f",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
+          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
           "marker": "## B2"
         }
       ]
@@ -32,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C0_WAL_SANDBOX_B1_B5_20261201.md",
-          "blob_sha": "8da7286ba22c05be66cbac52b3db8fe1f341448f",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
+          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
           "marker": "## B3"
         }
       ]
@@ -42,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C0_WAL_SANDBOX_B1_B5_20261201.md",
-          "blob_sha": "8da7286ba22c05be66cbac52b3db8fe1f341448f",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
+          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
           "marker": "## B4"
         }
       ]
@@ -52,26 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C0_WAL_SANDBOX_B1_B5_20261201.md",
-          "blob_sha": "8da7286ba22c05be66cbac52b3db8fe1f341448f",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
+          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3C3C1C0_CI_SUCCESS_ORIGINAL_XML8_8",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C0_WAL_SANDBOX_B7_PASS_XML8_20261201.md",
-          "blob_sha": "7ab0bc9bd7898aa9244ae271a2d7aacda949b11a",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46694485171,
-  "pre_audit_head": "d5a32e33751bf2275d4495e3888a70776d5cd5aa",
+  "pre_audit_guard_run_id": 46696142014,
+  "pre_audit_head": "6cab749794fd76000eb5c1af9052e4624637def1",
   "last_code_review": {
     "sha": "d733b4f0bf8bc9088153f53c51d73d03af4992eb",
     "result": "PASS",
@@ -86,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C1C0 sandbox test-only B7 PASS original XML8; READY consumed; C1C1 owner remains NO-GO",
-  "next": "B3C3C1C1A interprocess WAL TEST ONLY B1-B5 documented, preaudit guard pending; no code until separate READY; B3C3C1C1 owner NO-GO",
+  "why": "C1C1A exact2 interprocess WAL negative tests; B5 conditional GO TEST_ONLY and owner/global NO-GO",
+  "next": "B6 exact2 Python subprocess 5 tests XML original + B7. Owner unsafe until inode ABA and rollback journal corrected, no C4J1",
   "unit_scoped_restrictions": {
-    "mode": "WAL_SANDBOX_TEST_ONLY",
+    "mode": "INTERPROCESS_WAL_TEST_ONLY",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
@@ -99,7 +90,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No production mutation, only disposable DB copies; cross-process adversarial and owner binding not certified",
+  "reason": "Only test-only subprocess sandbox and workflow, with intentional gap demonstrations",
   "current_code_sha": "d733b4f0bf8bc9088153f53c51d73d03af4992eb",
   "last_ci_run_id": 46695118142,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
