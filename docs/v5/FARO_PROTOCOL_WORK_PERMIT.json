@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_ONLY",
-  "reviewed_head": "e1aa51a89ec959ca125ec327548e9807ac54ad70",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
+  "reviewed_head": "d8542ca11b54a3f0436f8e6e5af8c30b0d619f51",
   "paths": [
-    "scripts/v5/test_b3c3c1c1b_identity_journal_guard.py",
-    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1b-identity-journal-test.yml"
+    "scripts/v5/test_b3c3c1c1c0_cross_db_epoch_guard.py",
+    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1c0-cross-db-epoch-test.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
           "marker": "## B1"
         }
       ]
@@ -22,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
           "marker": "## B2"
         }
       ]
@@ -32,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
           "marker": "## B3"
         }
       ]
@@ -42,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
           "marker": "## B4"
         }
       ]
@@ -52,26 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3C3C1C1B_CI_SUCCESS_ORIGINAL_XML8_OF8",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_B7_PASS_XML8_20261201.md",
-          "blob_sha": "36bfbbef41498a5660a70dc4a1e732f5e4407d59",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46718817263,
-  "pre_audit_head": "6fb24bfef7a2f80366269872c2c7f30f63b34b94",
+  "pre_audit_guard_run_id": 46720475540,
+  "pre_audit_head": "d8542ca11b54a3f0436f8e6e5af8c30b0d619f51",
   "last_code_review": {
     "sha": "e1aa51a89ec959ca125ec327548e9807ac54ad70",
     "result": "PASS",
@@ -86,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C1C1B TEST_ONLY B7 PASS original ZIP/XML8, READY consumed; owner physical NO-GO",
-  "next": "B3C3C1C1C quiescence/atomic source-target WAL B1-B5 NO-GO, no code READY",
+  "why": "C1C1C0 10DB epoch invariant TEST_ONLY exact2; not atomic snapshot or Maintenance permission",
+  "next": "B6 exact two new Python/CI paths, 6 tests original XML then B7; runtime Maintenance NO-GO",
   "unit_scoped_restrictions": {
-    "mode": "IDENTITY_JOURNAL_TEST_ONLY",
+    "mode": "CROSS_DB_EPOCH_TEST_ONLY",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
@@ -99,9 +90,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Only offline sandbox, not atomic against uncooperative writers",
+  "reason": "Conditional GO only synthetic offline epochs; external uncooperative writers not coordinated",
   "current_code_sha": "e1aa51a89ec959ca125ec327548e9807ac54ad70",
   "last_ci_run_id": 46719636452,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
-  "last_guard_run_id": 46719636239
+  "last_guard_run_id": 46720475540
 }
