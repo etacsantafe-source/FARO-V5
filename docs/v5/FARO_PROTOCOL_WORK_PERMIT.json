@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C0_ORIGINAL_SOURCE_SHA256_READONLY_DEV",
-  "reviewed_head": "496ed113baefff4261d9283f58b349cfbd31cf3d",
+  "reviewed_head": "a45ffc98e63152367782ea0517e7bec2c4e604ad",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
@@ -60,27 +60,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C3C0_CI_SUCCESS_ORIGINAL_XML_65",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C0_ORIGINAL_SQL15_SOURCE_B7_PASS_XML65_20261201.md",
+          "blob_sha": "0aef1e3d35328b7897d1a8288cca439fad9f2c2e",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46573326508,
   "pre_audit_head": "496ed113baefff4261d9283f58b349cfbd31cf3d",
   "last_code_review": {
-    "sha": "cb85136bf0e5cf3335c4f372b821166ace8a15fd",
+    "sha": "a45ffc98e63152367782ea0517e7bec2c4e604ad",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3B_ORIGINAL_TARGET_SHA256_READONLY_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C0_ORIGINAL_SOURCE_SHA256_READONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3B_TARGET_SHA256_B7_PASS_XML57_20261201.md",
-        "blob_sha": "ad2aff9308a01c8ab5cf534d8e7073dec806f49e",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C0_ORIGINAL_SQL15_SOURCE_B7_PASS_XML65_20261201.md",
+        "blob_sha": "0aef1e3d35328b7897d1a8288cca439fad9f2c2e",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3C3C0 source original five DB SHA + prior RESTORE COMPLETED accepted only; B1-B5 guard SUCCESS and exact4.",
-  "next": "B3C3C0 B6 exact4 after READY guard; JVM 8 new +57 impacted XML65; SQL16 ACTIVE NO-GO.",
+  "why": "B3C3C0 exact4 consumed after SHA independently verified original JUnit XML65/65 and B6 guard SUCCESS; no PREPOST.",
+  "next": "B3C3C1 physical WAL owner-bound scoped bridge B1-B5 delta, D2B1 single-owner migration NO-GO until B7.",
   "unit_scoped_restrictions": {
     "mode": "INERT_SOURCE_SHA256_OWNER_BOUND_READONLY_DEV",
     "functional_code": true,
@@ -92,9 +101,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B5 conditional GO for inert SQL15 source hash, no historical SQL15 ticket+fence physical runtime or PREPOST.",
-  "current_code_sha": "cb85136bf0e5cf3335c4f372b821166ace8a15fd",
-  "last_ci_run_id": 46572731085,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_57",
-  "last_guard_run_id": 46572731237
+  "reason": "B3C3C0 B7 PASS scoped original SQL15 source 5-DB SHA and prior journal; not physical WAL/C4J1.",
+  "current_code_sha": "a45ffc98e63152367782ea0517e7bec2c4e604ad",
+  "last_ci_run_id": 46573752519,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_65",
+  "last_guard_run_id": 46573752546
 }
