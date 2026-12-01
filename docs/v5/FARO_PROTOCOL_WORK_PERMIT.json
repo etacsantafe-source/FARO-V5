@@ -1,21 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C1A_HISTORICAL_SQL15_TICKET_FENCE_READONLY_DEV",
-  "reviewed_head": "958060324a166d1be84d3009ffce5fa9a808f028",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C1B_HISTORICAL_SQL14_TICKET_FENCE_READONLY_DEV",
+  "reviewed_head": "7183f8d737281d0427f717718a85944fc63f7ea2",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1a-original-sql15-ticket-fence.yml"
+    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1b-original-sql14-ticket-fence.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1B_ORIGINAL_SQL14_TICKET_FENCE_B1_B5_20261201.md",
+          "blob_sha": "e6640ba3fdfa97c1604e638f23e7b7f483b502b8",
           "marker": "## B1"
         }
       ]
@@ -24,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1B_ORIGINAL_SQL14_TICKET_FENCE_B1_B5_20261201.md",
+          "blob_sha": "e6640ba3fdfa97c1604e638f23e7b7f483b502b8",
           "marker": "## B2"
         }
       ]
@@ -34,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1B_ORIGINAL_SQL14_TICKET_FENCE_B1_B5_20261201.md",
+          "blob_sha": "e6640ba3fdfa97c1604e638f23e7b7f483b502b8",
           "marker": "## B3"
         }
       ]
@@ -44,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1B_ORIGINAL_SQL14_TICKET_FENCE_B1_B5_20261201.md",
+          "blob_sha": "e6640ba3fdfa97c1604e638f23e7b7f483b502b8",
           "marker": "## B4"
         }
       ]
@@ -54,26 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B1_B5_20261201.md",
-          "blob_sha": "cbd688afae7c06b5ce8c955a4d4cdd600312dbaf",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1B_ORIGINAL_SQL14_TICKET_FENCE_B1_B5_20261201.md",
+          "blob_sha": "e6640ba3fdfa97c1604e638f23e7b7f483b502b8",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3C3C1A_CI_SUCCESS_ORIGINAL_XML72_72",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B7_PASS_XML72_20261201.md",
-          "blob_sha": "62c9ac0e1bd49eb0ffecb01e154e7cb08355ff6a",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46676647283,
-  "pre_audit_head": "a7c93b628ffc45f0f8fcb1d3dc50160d4ec5e251",
+  "pre_audit_guard_run_id": 46689042429,
+  "pre_audit_head": "7183f8d737281d0427f717718a85944fc63f7ea2",
   "last_code_review": {
     "sha": "958060324a166d1be84d3009ffce5fa9a808f028",
     "result": "PASS",
@@ -88,10 +79,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3C3C1A original historical ticket and RESTORE fence B7 PASS XML72; READY consumed, no physical WAL or PREPOST.",
-  "next": "B3C3C1B historical SQL14 predecessor, B3C3C1C source+target physical WAL; B5 global NO-GO",
+  "why": "Original SQL14 ticket/fence B1-B5 conditional GO verified with exact original codec; no B3C3C1 global READY.",
+  "next": "B3C3C1B exact4 B6/CI/B7; physical C1C B5 NO-GO; D2B1/C4J1 NO-GO.",
   "unit_scoped_restrictions": {
-    "mode": "ORIGINAL_SQL15_TICKET_FENCE_READONLY_DEV",
+    "mode": "ORIGINAL_SQL14_TICKET_FENCE_READONLY_DEV",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
@@ -101,7 +92,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Inert historical SQL15 ticket/fence, seven directed tests; no CAS/PRE/POST/SQL16 active.",
+  "reason": "Inert historical SQL14 predecessor ticket plus RESTORE journal/fence; no WAL SQLite, CAS PRE/POST or Apply.",
   "current_code_sha": "958060324a166d1be84d3009ffce5fa9a808f028",
   "last_ci_run_id": 46678591593,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML72",
