@@ -4,6 +4,7 @@ import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.OpenOption
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.SecureDirectoryStream
 import java.nio.file.StandardOpenOption.READ
@@ -55,6 +56,119 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
             "B3B1B0 raw marker does not match immutable V5 descriptor or format"
         }
         return ObservedDevWorkspaceV2FormatMarker(generation)
+    }
+
+    /** Inert equality witness only: not a PRE/POST, root lease or activation permission. */
+    internal data class ObservedDevJ1TicketIntent(
+        val operation: MaintenanceOperationId,
+        val origin: ActiveGenerationPointer,
+        val target: StorageGenerationId,
+        val ticketSha256: String,
+    )
+
+    /**
+     * B3B1B1: require an ORIGINAL, complete J1/INTENT pair from an existing tree.
+     * No Ledger, DurableRecordDirectory, CREATE, FileLock, mkdir or Path fallback.
+     * Linux/JDK21 DEV observation ONLY; a hash is not an owner credential.
+     */
+    fun readOriginalJ1TicketAndIntentDevOnly(
+        operation: MaintenanceOperationId,
+    ): ObservedDevJ1TicketIntent? {
+        val rawTicket = readOriginalJ1TicketBytesDevOnly()
+        val durableIntent = readLatest(
+            Area.INTENTS, "intent-" + MaintenancePathIdentity.sha256Hex(operation.value)
+        )
+        if (rawTicket == null && durableIntent == null) return null
+        check(rawTicket != null && durableIntent != null) {
+            "B3B1B1 requires both original J1 ticket and operation INTENT"
+        }
+        check(durableIntent.sequence == 1L) {
+            "B3B1B1 original INTENT sequence must remain one"
+        }
+        val (ticket, ticketHash) = Sql16OriginalTicketIntentCodec.decodeTicket(rawTicket)
+        val intent = Sql16OriginalTicketIntentCodec.decodeIntent(durableIntent.bytes)
+        check(ticket.operation == operation && ticket.source == ticket.origin.generationId &&
+            ticket.target != ticket.source && intent.ticket == ticket &&
+            intent.ticketSha256 == ticketHash) {
+            "B3B1B1 original ticket, operation, full pointer or INTENT differs"
+        }
+        return ObservedDevJ1TicketIntent(
+            operation, ticket.origin, ticket.target, ticketHash,
+        )
+    }
+
+    /** Read exact literal bootstrap ticket relative to opened SDS descriptors. */
+    private fun readOriginalJ1TicketBytesDevOnly(): ByteArray? {
+        check(requireRootIdentity() == rootKeyAtCreation) {
+            "B3B1B1 root changed before ticket observation"
+        }
+        val bootstrapPath = canonicalRoot.resolve("bootstrap")
+        val result = Files.newDirectoryStream(canonicalRoot).use { opened ->
+            check(opened is SecureDirectoryStream<*>) {
+                "B3B1B1 requires SecureDirectoryStream; no Path fallback"
+            }
+            @Suppress("UNCHECKED_CAST")
+            val anchored = opened as SecureDirectoryStream<Path>
+            anchored.newDirectoryStream(Path.of("bootstrap"), NOFOLLOW_LINKS).use { bootstrap ->
+                val anchoredAttrs = checkNotNull(
+                    bootstrap.getFileAttributeView(BasicFileAttributeView::class.java)
+                ).readAttributes()
+                val byPath = Files.readAttributes(
+                    bootstrapPath, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+                )
+                check(anchoredAttrs.isDirectory && anchoredAttrs.fileKey() != null &&
+                    anchoredAttrs.fileKey() == byPath.fileKey() &&
+                    !byPath.isSymbolicLink) {
+                    "B3B1B1 bootstrap directory identity mismatch"
+                }
+                val name = Path.of("sql16-evidence2-cutover.ticket")
+                val view = bootstrap.getFileAttributeView(
+                    name, BasicFileAttributeView::class.java, NOFOLLOW_LINKS
+                )
+                val candidate = try {
+                    view?.readAttributes()
+                } catch (_: NoSuchFileException) {
+                    null
+                }
+                if (candidate == null) {
+                    null
+                } else {
+                    val path = bootstrapPath.resolve(name)
+                    val before = requireRecordIdentity(bootstrap, name, path)
+                    val bytes = bootstrap.newByteChannel(
+                        name, setOf<OpenOption>(READ, NOFOLLOW_LINKS)
+                    ).use { channel ->
+                        val buffer = ByteBuffer.allocate(4097)
+                        while (buffer.hasRemaining()) {
+                            val count = channel.read(buffer)
+                            if (count < 0) break
+                            check(count > 0) { "B3B1B1 ticket read stalled" }
+                        }
+                        check(buffer.position() in 65..4096) {
+                            "B3B1B1 ticket size must be original bounded J1"
+                        }
+                        buffer.flip()
+                        ByteArray(buffer.remaining()).also(buffer::get)
+                    }
+                    val after = requireRecordIdentity(bootstrap, name, path)
+                    val parentAfter = Files.readAttributes(
+                        bootstrapPath, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+                    )
+                    check(before.fileKey() == after.fileKey() &&
+                        before.size() == after.size() &&
+                        after.size() == bytes.size.toLong() &&
+                        parentAfter.fileKey() == anchoredAttrs.fileKey() &&
+                        !parentAfter.isSymbolicLink) {
+                        "B3B1B1 ticket or bootstrap identity changed"
+                    }
+                    bytes
+                }
+            }
+        }
+        check(requireRootIdentity() == rootKeyAtCreation) {
+            "B3B1B1 root changed after ticket observation"
+        }
+        return result
     }
 
     private val canonicalRoot = root.toAbsolutePath().normalize()

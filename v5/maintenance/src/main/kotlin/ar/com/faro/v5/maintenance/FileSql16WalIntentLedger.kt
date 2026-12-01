@@ -70,20 +70,6 @@ class FileSql16WalIntentLedger private constructor(
         internal fun expire() { live.set(false) }
     }
 
-    private data class Ticket(
-        val operation: MaintenanceOperationId,
-        val origin: ActiveGenerationPointer,
-        val target: StorageGenerationId,
-        val source: StorageGenerationId,
-        val archiveHash: String,
-        val sourceHash: String,
-        val targetHash: String,
-        val priorTicketHash: String,
-        val priorOperation: MaintenanceOperationId,
-    )
-
-    private data class Intent(val ticket: Ticket, val ticketSha256: String)
-
     private val pointer = FileActiveGenerationPointer(root)
     private val layout = FileStorageGenerationLayout(root)
     private val journal = FileBootstrapJournal(root)
@@ -174,7 +160,7 @@ class FileSql16WalIntentLedger private constructor(
         selectedSql15: ActiveGenerationPointer,
         stageSql16: StagedStorageGeneration,
         allowEmptySidecars: Boolean,
-    ): Intent {
+    ): Sql16OriginalIntent {
         requireLive()
         check(pointer.read() == selectedSql15 && selectedSql15.sequence > 0L)
         val (ticket, ticketSha256) = readTicket()
@@ -215,43 +201,16 @@ class FileSql16WalIntentLedger private constructor(
         check(pointer.read() == selectedSql15 && journal.read(operation) == entry &&
             readTicket().second == ticketSha256)
         requireLive()
-        return Intent(ticket, ticketSha256)
+        return Sql16OriginalIntent(ticket, ticketSha256)
     }
 
-    private fun readTicket(): Pair<Ticket, String> {
+    private fun readTicket(): Pair<Sql16OriginalTicket, String> {
         val file = root.resolve("bootstrap/sql16-evidence2-cutover.ticket")
         check(file.parent.toRealPath() == file.parent && singleLink(file)) {
             "SQL16 WAL INTENT requires one unaliased J1 ticket"
         }
         val bytes = Files.newInputStream(file, NOFOLLOW_LINKS).use { it.readNBytes(4097) }
-        check(bytes.size in 65..4096) { "SQL16 J1 ticket size invalid" }
-        val payload = bytes.copyOfRange(0, bytes.size - 32)
-        check(MessageDigest.isEqual(sha(payload), bytes.copyOfRange(payload.size, bytes.size))) {
-            "SQL16 J1 ticket checksum invalid"
-        }
-        val ticket = DataInputStream(ByteArrayInputStream(payload)).use { input ->
-            check(input.readUTF() == "FARO_SQL16_EVIDENCE2_PREPARED_V1") {
-                "SQL16 J1 ticket version invalid"
-            }
-            val operation = MaintenanceOperationId(input.readUTF())
-            val origin = ActiveGenerationPointer(
-                input.readLong(), StorageGenerationId(input.readUTF()),
-            )
-            val target = StorageGenerationId(input.readUTF())
-            val source = StorageGenerationId(input.readUTF())
-            val archiveHash = input.readUTF()
-            val sourceHash = input.readUTF()
-            val targetHash = input.readUTF()
-            val priorTicketHash = input.readUTF()
-            val priorOperation = MaintenanceOperationId(input.readUTF())
-            check(input.available() == 0 && listOf(archiveHash, sourceHash,
-                targetHash, priorTicketHash).all { it.matches(Regex("[0-9a-f]{64}")) }) {
-                "SQL16 J1 ticket malformed or trailing data"
-            }
-            Ticket(operation, origin, target, source, archiveHash, sourceHash,
-                targetHash, priorTicketHash, priorOperation)
-        }
-        return ticket to hex(sha(bytes))
+        return Sql16OriginalTicketIntentCodec.decodeTicket(bytes)
     }
 
     /** Same SHA-256-of-five-SHA-256 construction as certified SQL13/J1. */
@@ -287,42 +246,11 @@ class FileSql16WalIntentLedger private constructor(
         return hex(combined.digest())
     }
 
-    private fun encode(intent: Intent): ByteArray = MaintenanceRecordEnvelope.encode(
-        ByteArrayOutputStream().use { buffer ->
-            DataOutputStream(buffer).use { output ->
-                output.writeInt(1)
-                output.writeUTF(intent.ticketSha256)
-                val t = intent.ticket
-                output.writeUTF(t.operation.value)
-                output.writeLong(t.origin.sequence)
-                output.writeUTF(t.origin.generationId.value)
-                output.writeUTF(t.target.value)
-                output.writeUTF(t.source.value)
-                output.writeUTF(t.archiveHash)
-                output.writeUTF(t.sourceHash)
-                output.writeUTF(t.targetHash)
-                output.writeUTF(t.priorTicketHash)
-                output.writeUTF(t.priorOperation.value)
-            }
-            buffer.toByteArray()
-        }
-    )
+    private fun encode(intent: Sql16OriginalIntent): ByteArray =
+        Sql16OriginalTicketIntentCodec.encodeIntent(intent)
 
-    private fun decode(bytes: ByteArray): Intent =
-        DataInputStream(ByteArrayInputStream(MaintenanceRecordEnvelope.decode(bytes))).use { input ->
-            check(input.readInt() == 1)
-            val ticketHash = input.readUTF()
-            val ticket = Ticket(
-                MaintenanceOperationId(input.readUTF()),
-                ActiveGenerationPointer(input.readLong(), StorageGenerationId(input.readUTF())),
-                StorageGenerationId(input.readUTF()),
-                StorageGenerationId(input.readUTF()),
-                input.readUTF(), input.readUTF(), input.readUTF(), input.readUTF(),
-                MaintenanceOperationId(input.readUTF()),
-            )
-            check(ticketHash.matches(Regex("[0-9a-f]{64}")) && input.available() == 0)
-            Intent(ticket, ticketHash)
-        }
+    private fun decode(bytes: ByteArray): Sql16OriginalIntent =
+        Sql16OriginalTicketIntentCodec.decodeIntent(bytes)
 
     private fun prefix(operation: MaintenanceOperationId): String =
         "intent-" + MaintenancePathIdentity.sha256Hex(operation.value)
