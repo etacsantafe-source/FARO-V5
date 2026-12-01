@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_B3C3C1C0_WAL_SANDBOX_TEST_ONLY",
-  "reviewed_head": "d5a32e33751bf2275d4495e3888a70776d5cd5aa",
+  "reviewed_head": "d733b4f0bf8bc9088153f53c51d73d03af4992eb",
   "paths": [
     "scripts/v5/test_b3c3c1c0_wal_fixture_matrix.py",
     ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c0-wal-sandbox.yml"
@@ -58,27 +58,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C3C1C0_CI_SUCCESS_ORIGINAL_XML8_8",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C0_WAL_SANDBOX_B7_PASS_XML8_20261201.md",
+          "blob_sha": "7ab0bc9bd7898aa9244ae271a2d7aacda949b11a",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46694485171,
   "pre_audit_head": "d5a32e33751bf2275d4495e3888a70776d5cd5aa",
   "last_code_review": {
-    "sha": "a23b40f3c2d32d694adb063fc1ef6cf5487abe7b",
+    "sha": "d733b4f0bf8bc9088153f53c51d73d03af4992eb",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C1B_HISTORICAL_SQL14_TICKET_FENCE_READONLY_DEV",
+    "unit_id": "S4_W05_A3_B3C3C1C0_WAL_SANDBOX_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1B_ORIGINAL_SQL14_TICKET_FENCE_B7_PASS_XML84_20261201.md",
-        "blob_sha": "fe25fde0d257cb5a47974992ace614547959fc16",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C0_WAL_SANDBOX_B7_PASS_XML8_20261201.md",
+        "blob_sha": "7ab0bc9bd7898aa9244ae271a2d7aacda949b11a",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B3C3C1C0 SQLite WAL test-only sandbox exact2; no Maintenance owner or SQL16 admission",
-  "next": "B6 targeted Python standard-library eight tests and XML original, B7; B3C3C1C1 remains B5 NO-GO",
+  "why": "C1C0 sandbox test-only B7 PASS original XML8; READY consumed; C1C1 owner remains NO-GO",
+  "next": "B3C3C1C1A interprocess WAL TEST ONLY B1-B5 documented, preaudit guard pending; no code until separate READY; B3C3C1C1 owner NO-GO",
   "unit_scoped_restrictions": {
     "mode": "WAL_SANDBOX_TEST_ONLY",
     "functional_code": true,
@@ -90,9 +99,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Only new test-only script and CI workflow; no product mutation",
-  "current_code_sha": "a23b40f3c2d32d694adb063fc1ef6cf5487abe7b",
-  "last_ci_run_id": 46689882337,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_84_OF84",
-  "last_guard_run_id": 46689881728
+  "reason": "No production mutation, only disposable DB copies; cross-process adversarial and owner binding not certified",
+  "current_code_sha": "d733b4f0bf8bc9088153f53c51d73d03af4992eb",
+  "last_ci_run_id": 46695118142,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
+  "last_guard_run_id": 46695117918
 }
