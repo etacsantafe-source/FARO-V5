@@ -54,6 +54,8 @@ def offline_cross_db_epoch(paths, source, output, witness, after_manifest=None):
 
 
 class CrossDbEpochGuardTest(unittest.TestCase):
+    close_writers = base.SqliteWalSandboxTest.close_writers
+
     def setUp(self):
         base.SqliteWalSandboxTest.setUp(self)
         for writer in self.writers:
