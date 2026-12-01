@@ -46,7 +46,7 @@ jobs:
           cache-dependency-path: |
             v5/gradle/wrapper/gradle-wrapper.properties
             v5/gradle/libs.versions.toml
-      - name: Execute 21 new and 58 impacted maintenance tests
+      - name: Execute 22 new and 58 impacted maintenance tests
         working-directory: v5
         run: >-
           ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
@@ -56,7 +56,7 @@ jobs:
           --tests ar.com.faro.v5.maintenance.Sql16DevTypedCoreRecordsT2Test
           --tests ar.com.faro.v5.maintenance.Sql16DevRawWorkspaceFormatMarkerT2Test
           --tests ar.com.faro.v5.maintenance.Sql16DevJ1TicketIntentReadOnlyT2Test
-      - name: Verify all 79 original XML tests no failures skipped or missing classes
+      - name: Verify all 80 original XML tests no failures skipped or missing classes
         shell: bash
         run: |
           set -euo pipefail
@@ -65,7 +65,7 @@ jobs:
           from xml.etree import ElementTree as ET
           directory = Path('v5/maintenance/build/test-results/test')
           expected = {
-              'Sql16DevAllJournalOperationsReadOnlyT2Test': 21,
+              'Sql16DevAllJournalOperationsReadOnlyT2Test': 22,
               'Sql16DevExistingRecordSnapshotT2Test': 14,
               'Sql16DevTypedCoreRecordsT2Test': 14,
               'Sql16DevRawWorkspaceFormatMarkerT2Test': 12,
@@ -83,17 +83,17 @@ jobs:
               assert len(cases) == expected_count, (cls, len(cases))
               if cls == 'Sql16DevAllJournalOperationsReadOnlyT2Test':
                   names = [case.attrib['name'] for case in cases]
-                  assert len(set(names)) == 21 and all(
+                  assert len(set(names)) == 22 and all(
                       name.startswith('b3b1b2') for name in names), names
               total += expected_count
-          assert total == 79, total
-          print('B3B1B2_ORIGINAL_XML_21_NEW_58_IMPACTED_PASS_79_OF_79')
+          assert total == 80, total
+          print('B3B1B2_ORIGINAL_XML_22_NEW_58_IMPACTED_PASS_80_OF_80')
           PY
       - name: Upload original JUnit XML even on red
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: faro-b3b1b2-all-journal-original-xml-79
+          name: faro-b3b1b2-all-journal-original-xml-80
           if-no-files-found: warn
           path: |
             v5/maintenance/build/test-results/test/TEST-*Sql16DevAllJournalOperationsReadOnlyT2Test.xml

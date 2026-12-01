@@ -220,18 +220,38 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
                         requireRecordIdentity(journal, Path.of(name), journalPath.resolve(name))
                         prefixes.add(parsed.groupValues[1])
                     }
+                    // UnixSecureDirectoryStream exposes a single iterator per
+                    // stream instance. Reopen a fresh anchored journal descriptor
+                    // for each prefix and reject directory identity changes.
+                    val originalJournalKey = checkNotNull(
+                        journal.getFileAttributeView(BasicFileAttributeView::class.java)
+                    ).readAttributes().fileKey()
                     val observed = prefixes.map { prefix ->
-                        val durable = checkNotNull(readRelative(
-                            journal, journalPath, prefix, requireEnvelope = true
-                        )) { "B3B1B2 journal disappeared during observation" }
-                        val persisted = BootstrapJournalCodec.decode(durable.bytes)
-                        check(persisted.sequence == durable.sequence &&
-                            "journal-" + MaintenancePathIdentity.sha256Hex(
-                                persisted.entry.operationId.value
-                            ) == prefix) {
-                            "B3B1B2 persisted journal sequence or operation/path hash mismatch"
+                        bootstrap.newDirectoryStream(
+                            Path.of("journal"), NOFOLLOW_LINKS
+                        ).use { freshJournal ->
+                            requireObservedDirectoryIdentity(freshJournal, journalPath)
+                            val freshKey = checkNotNull(
+                                freshJournal.getFileAttributeView(
+                                    BasicFileAttributeView::class.java
+                                )
+                            ).readAttributes().fileKey()
+                            check(originalJournalKey != null &&
+                                freshKey == originalJournalKey) {
+                                "B3B1B2 journal directory changed between SDS openings"
+                            }
+                            val durable = checkNotNull(readRelative(
+                                freshJournal, journalPath, prefix, requireEnvelope = true
+                            )) { "B3B1B2 journal disappeared during observation" }
+                            val persisted = BootstrapJournalCodec.decode(durable.bytes)
+                            check(persisted.sequence == durable.sequence &&
+                                "journal-" + MaintenancePathIdentity.sha256Hex(
+                                    persisted.entry.operationId.value
+                                ) == prefix) {
+                                "B3B1B2 persisted journal sequence or operation/path hash mismatch"
+                            }
+                            persisted
                         }
-                        persisted
                     }
                     check(observed.map { it.entry.operationId }.toSet().size == observed.size) {
                         "B3B1B2 duplicated operation identity"

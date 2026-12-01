@@ -241,4 +241,20 @@ class Sql16DevAllJournalOperationsReadOnlyT2Test {
         }
         assertThrows(Exception::class.java) { reader(root).readAllLatestJournalsDevOnly() }
     }
+    @Test fun b3b1b2ThreeInterleavedOperationsUseSeparateAnchoredIterators() {
+        val root = root()
+        for (id in listOf("charlie", "alpha", "bravo")) {
+            record(root, entry(op(id), BootstrapPhase.PREPARING), filenameSequence = 1L)
+            record(root, entry(op(id), BootstrapPhase.STAGED), filenameSequence = 2L)
+        }
+        val before = tree(root)
+        val actual = reader(root).readAllLatestJournalsDevOnly()
+        assertEquals(listOf("alpha", "bravo", "charlie"),
+            actual.map { it.entry.operationId.value })
+        assertTrue(actual.all { it.sequence == 2L &&
+            it.entry.phase == BootstrapPhase.STAGED })
+        assertEquals(before, tree(root))
+    }
+
+
 }
