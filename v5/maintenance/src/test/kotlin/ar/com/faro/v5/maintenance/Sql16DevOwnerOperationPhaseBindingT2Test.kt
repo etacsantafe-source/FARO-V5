@@ -469,4 +469,182 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+    private fun originalFenceFile(
+        f: Fixture,
+        generation: StorageGenerationId = f.ticket.target,
+    ): Path = f.root.resolve("bootstrap/replay-fences/fence-" +
+        MaintenancePathIdentity.sha256Hex(generation.value) +
+        "-00000000000000000001.bin")
+
+    private fun installOriginalFence(
+        f: Fixture,
+        kind: MaintenanceOperationKind = MaintenanceOperationKind.RESTORE,
+        generation: StorageGenerationId = f.ticket.target,
+    ): Path {
+        FileGenerationReplayFence(f.root).install(kind, generation)
+        return originalFenceFile(f, generation)
+    }
+
+    @Test fun b3c1AbsentFenceIsDistinctAndDoesNotMutateExistingTree() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            assertEquals(FileSql16DevRootLeaseOwner.OriginalDevReplayFenceState.ABSENT,
+                result.replayFence)
+            assertEquals(f.ticket.origin, result.pointerPhase.selected)
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c1OriginalRestorationFenceMatchingAndTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        installOriginalFence(f)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            assertEquals(FileSql16DevRootLeaseOwner.OriginalDevReplayFenceState.PRESENT_MATCHING,
+                result.replayFence)
+            assertEquals(f.ticket.operation, result.pointerPhase.operationPhase.operationId)
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c1SelectedTargetPlusOneWithFenceOnlyObservedNotActivated() {
+        val f = fixture(phase = BootstrapPhase.SWITCHED)
+        writeSelected(f, f.ticket.origin)
+        val target = ActiveGenerationPointer(32L, f.ticket.target)
+        writeSelected(f, target)
+        installOriginalFence(f)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            assertEquals(target, result.pointerPhase.selected)
+            assertEquals(FileSql16DevRootLeaseOwner.OriginalDevReplayFenceState.PRESENT_MATCHING,
+                result.replayFence)
+        }
+    }
+
+    @Test fun b3c1ForeignFenceKindCannotAppearAsAbsent() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val other = MaintenanceOperationKind.values().first {
+            it != MaintenanceOperationKind.RESTORE && it != MaintenanceOperationKind.RESET
+        }
+        installOriginalFence(f, kind = other)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1ForeignFenceGenerationOnExpectedPrefixRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val foreign = StorageGenerationId("b3c1-foreign-generation")
+        val oldFile = installOriginalFence(f, generation = foreign)
+        Files.move(oldFile, originalFenceFile(f))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1UnexpectedFenceSequenceTwoRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val original = installOriginalFence(f)
+        Files.move(original, original.resolveSibling(
+            original.fileName.toString().replace(
+                "00000000000000000001.bin", "00000000000000000002.bin",
+            )
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1CorruptOriginalEnvelopeRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = installOriginalFence(f)
+        val bytes = Files.readAllBytes(file)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(file, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1ReplayFenceSymlinkRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = installOriginalFence(f)
+        val external = sandbox.resolve("b3c1-outside-fence")
+        Files.move(file, external)
+        Files.createSymbolicLink(file, external)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1ReplayFenceHardlinkRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = installOriginalFence(f)
+        Files.createLink(sandbox.resolve("b3c1-fence-hardlink"), file)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1OwnerHostRevocationPoisonsFenceObservation() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        installOriginalFence(f)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1ClosedOwnerCannotObserveOriginalFence() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        installOriginalFence(f)
+        val owned = owner(f)
+        owned.close()
+        assertThrows(Exception::class.java) {
+            owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+        }
+    }
+
+    @Test fun b3c1RootReplacementUnderOldLeaseFailsClosed() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        installOriginalFence(f)
+        owner(f).use { owned ->
+            Files.move(f.root, sandbox.resolve("b3c1-moved-root"))
+            Files.createDirectory(f.root)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
 }

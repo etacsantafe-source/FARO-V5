@@ -164,6 +164,49 @@ class FileSql16DevRootLeaseOwner private constructor(
         ObservedDevOwnerPointerPhase(boundPhase, selectedBefore)
     }
 
+
+    /**
+     * B3C1 Linux/JDK21 DEV: observe the ORIGINAL replay-fence record for this
+     * operation's J1+INTENT target under the SAME live Maintenance owner.
+     * A missing entry is distinct from a CONFLICTING present record; conflict
+     * throws. Neither state is a PRE/POST, switch, CAS, WAL or Apply admission.
+     * Double reads do not certify atomicity against non-cooperating writers.
+     */
+    enum class OriginalDevReplayFenceState { ABSENT, PRESENT_MATCHING }
+
+    data class ObservedDevOwnerPointerPhaseFence(
+        val pointerPhase: ObservedDevOwnerPointerPhase,
+        val replayFence: OriginalDevReplayFenceState,
+    )
+
+    fun observeOriginalOperationPointerPhaseFenceDevOnly(
+        operationId: MaintenanceOperationId,
+    ): ObservedDevOwnerPointerPhaseFence = gate.withQuiescedMaterialWrites {
+        assertFilesystemLeaseLiveDevOnly()
+        val before = observeOriginalOperationPointerPhaseDevOnly(operationId)
+        val target = before.operationPhase.targetGenerationId
+        val expected = GenerationReplayFenceRecord(
+            MaintenanceOperationKind.RESTORE, target,
+        )
+        val reader = FileGenerationReplayFenceDevExistingTreeReader(canonicalRoot)
+        fun observe(): OriginalDevReplayFenceState {
+            val record = reader.readOriginalRecordDevOnly(target)
+                ?: return OriginalDevReplayFenceState.ABSENT
+            check(record == expected) {
+                "B3C1 conflicting original replay-fence kind or generation"
+            }
+            return OriginalDevReplayFenceState.PRESENT_MATCHING
+        }
+        val fenceBefore = observe()
+        val after = observeOriginalOperationPointerPhaseDevOnly(operationId)
+        val fenceAfter = observe()
+        check(before == after && fenceBefore == fenceAfter) {
+            "B3C1 pointer, operation, journal phase or fence changed during observation"
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        ObservedDevOwnerPointerPhaseFence(before, fenceBefore)
+    }
+
     companion object {
         private const val ROOT_LOCK_FILE = "finance9-dev-root.lock"
 

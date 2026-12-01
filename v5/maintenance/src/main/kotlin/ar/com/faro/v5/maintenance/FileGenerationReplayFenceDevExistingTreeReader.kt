@@ -34,10 +34,22 @@ internal class FileGenerationReplayFenceDevExistingTreeReader(root: Path) {
         require(kind != MaintenanceOperationKind.RESET) {
             "reset does not use restore/migration replay fence"
         }
+        // Preserve the original Boolean API for all certified D2B0B2B2 callers.
+        // B3C1 owner observations must distinguish a missing record from a
+        // present record with a conflicting kind/target; never infer absence
+        // from a Boolean false in the PRE/POST path.
+        return readOriginalRecordDevOnly(generationId) ==
+            GenerationReplayFenceRecord(kind, generationId)
+    }
+
+    /** B3C1: typed observation only, NEVER a grant to switch SQL16 ACTIVE. */
+    fun readOriginalRecordDevOnly(
+        generationId: StorageGenerationId,
+    ): GenerationReplayFenceRecord? {
         check(inspectRoot() == acquiredRootKey) {
             "D2B0B2B2 root identity changed before read"
         }
-        val installed = Files.newDirectoryStream(canonicalRoot).use { opened ->
+        val observed = Files.newDirectoryStream(canonicalRoot).use { opened ->
             check(opened is SecureDirectoryStream<*>) {
                 "D2B0B2B2 secure directory stream required; no Path fallback"
             }
@@ -51,14 +63,14 @@ internal class FileGenerationReplayFenceDevExistingTreeReader(root: Path) {
             }
             rooted.newDirectoryStream(Path.of("bootstrap"), NOFOLLOW_LINKS).use { bootstrap ->
                 bootstrap.newDirectoryStream(Path.of("replay-fences"), NOFOLLOW_LINKS).use { fences ->
-                    readExisting(fences, kind, generationId)
+                    readExisting(fences, generationId)
                 }
             }
         }
         check(inspectRoot() == acquiredRootKey) {
             "D2B0B2B2 root identity changed during read"
         }
-        return installed
+        return observed
     }
 
     private fun inspectRoot(): Any {
@@ -78,9 +90,8 @@ internal class FileGenerationReplayFenceDevExistingTreeReader(root: Path) {
 
     private fun readExisting(
         fences: SecureDirectoryStream<Path>,
-        kind: MaintenanceOperationKind,
         generationId: StorageGenerationId,
-    ): Boolean {
+    ): GenerationReplayFenceRecord? {
         val prefix = "fence-" + MaintenancePathIdentity.sha256Hex(generationId.value)
         val recordName = prefix + "-00000000000000000001.bin"
         var found = false
@@ -92,7 +103,7 @@ internal class FileGenerationReplayFenceDevExistingTreeReader(root: Path) {
             }
             found = true
         }
-        if (!found) return false
+        if (!found) return null
         val record = readBoundedRecord(fences, recordName)
         val parsed = DataInputStream(
             ByteArrayInputStream(MaintenanceRecordEnvelope.decode(record))
@@ -106,7 +117,7 @@ internal class FileGenerationReplayFenceDevExistingTreeReader(root: Path) {
             }
             candidate
         }
-        return parsed == GenerationReplayFenceRecord(kind, generationId)
+        return parsed
     }
 
     private fun readBoundedRecord(
