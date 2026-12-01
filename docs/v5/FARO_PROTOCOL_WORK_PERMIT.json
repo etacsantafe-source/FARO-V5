@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
   "reviewed_head": "d8542ca11b54a3f0436f8e6e5af8c30b0d619f51",
   "paths": [
@@ -58,27 +58,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "RED_FIX_REQUIRED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 46720475540,
   "pre_audit_head": "d8542ca11b54a3f0436f8e6e5af8c30b0d619f51",
   "last_code_review": {
-    "sha": "e1aa51a89ec959ca125ec327548e9807ac54ad70",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_ONLY",
+    "sha": "74982e3301d3f4e2859b95aa58a293a8ead29f2c",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_B7_PASS_XML8_20261201.md",
-        "blob_sha": "36bfbbef41498a5660a70dc4a1e732f5e4407d59",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX1_FIXTURE_CLEANUP_20261201.md",
+        "blob_sha": "1d2d15884d362c3dcbe2263d7e0302d7e5ad24c4",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C1C1C0 10DB epoch invariant TEST_ONLY exact2; not atomic snapshot or Maintenance permission",
-  "next": "B6 exact two new Python/CI paths, 6 tests original XML then B7; runtime Maintenance NO-GO",
+  "why": "B7 RED_FIX CI six setup errors missing close_writers; one-line scoped repair pending",
+  "next": "new guard and READY exact1 only same-unit repair",
   "unit_scoped_restrictions": {
     "mode": "CROSS_DB_EPOCH_TEST_ONLY",
     "functional_code": true,
