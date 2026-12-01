@@ -1,22 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_DEV",
-  "reviewed_head": "e215b1532c9648127ea8b3408b5d7737940bb06e",
+  "status": "READY",
+  "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B1_LEGACY_LEDGER_ROUTE3_FIX_DEV",
+  "reviewed_head": "b799ef67497a52abb17c1cb70a87ea2b8014252f",
   "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16OriginalTicketIntentCodec.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevJ1TicketIntentReadOnlyT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b1b1-ticket-intent-readonly.yml"
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b0-wal-intent.yml",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1a-intent-physical-read.yml",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c2b-borrowed-root-pre.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_B1_B5_20261130.md",
-          "blob_sha": "1ea431cbcd560596107d654d20d3b0324b710c50",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B1_LEGACY_LEDGER_WORKFLOW_ROUTE3_B1_B5_20261130.md",
+          "blob_sha": "5357ed6008c7125503954b2ad1afe6b210ab0970",
           "marker": "## B1"
         }
       ]
@@ -25,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_B1_B5_20261130.md",
-          "blob_sha": "1ea431cbcd560596107d654d20d3b0324b710c50",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B1_LEGACY_LEDGER_WORKFLOW_ROUTE3_B1_B5_20261130.md",
+          "blob_sha": "5357ed6008c7125503954b2ad1afe6b210ab0970",
           "marker": "## B2"
         }
       ]
@@ -35,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_B1_B5_20261130.md",
-          "blob_sha": "1ea431cbcd560596107d654d20d3b0324b710c50",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B1_LEGACY_LEDGER_WORKFLOW_ROUTE3_B1_B5_20261130.md",
+          "blob_sha": "5357ed6008c7125503954b2ad1afe6b210ab0970",
           "marker": "## B3"
         }
       ]
@@ -45,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_B1_B5_20261130.md",
-          "blob_sha": "1ea431cbcd560596107d654d20d3b0324b710c50",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B1_LEGACY_LEDGER_WORKFLOW_ROUTE3_B1_B5_20261130.md",
+          "blob_sha": "5357ed6008c7125503954b2ad1afe6b210ab0970",
           "marker": "## B4"
         }
       ]
@@ -55,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_B1_B5_20261130.md",
-          "blob_sha": "1ea431cbcd560596107d654d20d3b0324b710c50",
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B1_LEGACY_LEDGER_WORKFLOW_ROUTE3_B1_B5_20261130.md",
+          "blob_sha": "5357ed6008c7125503954b2ad1afe6b210ab0970",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "DEPENDENCY_ROUTE3_FIX_REQUIRED",
-    "B7": "NOT_RUN"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46543940949,
-  "pre_audit_head": "56dd058361bdedb4dea953bf228d30b6ac2ca9c7",
+  "pre_audit_guard_run_id": 46548259552,
+  "pre_audit_head": "b799ef67497a52abb17c1cb70a87ea2b8014252f",
   "last_code_review": {
     "sha": "81366bcc3bb51d0894c43c31f051945679a53fd5",
     "result": "PASS",
@@ -80,11 +78,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "J1+INTENT scoped read-only codec and SDS; prior B3B1B0 shared reader CI routing dependency separately closed B7 at e215b153. No code semantics changed.",
-  "next": "Route3 guard B1-B5 then READY exact3; B6 one-line job routing each, CI and B7; renew B3B1B1 READY exact5.",
+  "why": "Three historical Ledger workflows route only their own FARO-UNIT via job if, retain exact parent preflight, steps, XML and upload.",
+  "next": "Route3 B6 exactly 3 workflow one-line ifs, skipped expected each, general guard SUCCESS, B7; then B3B1B1 new READY and B6.",
   "unit_scoped_restrictions": {
-    "mode": "INERT_TICKET_INTENT_READONLY_DEV",
-    "functional_code": true,
+    "mode": "WORKFLOW_ROUTING_ONLY",
+    "functional_code": false,
     "sql16_active": false,
     "productive_v2": false,
     "owner": false,
@@ -93,7 +91,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3B1B1 READY revoked UNUSED before B6: three historical Ledger workflows would fail unrelated unit preflight on shared Ledger source; route first.",
+  "reason": "B5 GO exact3 workflow routing only; B3B1B1 previously READY revoked UNUSED; no Kotlin work.",
   "current_code_sha": "81366bcc3bb51d0894c43c31f051945679a53fd5",
   "last_ci_run_id": 46544969108,
   "last_ci_conclusion": "EXPECTED_SKIPPED",
