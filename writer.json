@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "FARO.CHAT.PRODUCTIVITY.PACKAGES.PILOT.20261201",
-  "token_hash": "dba5778a1b2b7e4237211d2e5870fe4510a9735748282a321f7cb458eca11bb5",
-  "target_head": "cf3a962a3110d56f09322f7a881f91b4a080361f",
+  "status": "HELD",
+  "owner": "FARO.CHAT.G1A.B7.P1.PACKAGE.20261201",
+  "token_hash": "a76647c2fcf1db5ef704fd6a968224b2dd39959881ad881fa8e57b9b178b96a9",
+  "target_head": "f3bdaa00b20daa2acb4275388c61bbe2ba555469",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 2639,
-  "timestamp": 1796162770
+  "epoch": 2640,
+  "timestamp": 1796163075
 }
