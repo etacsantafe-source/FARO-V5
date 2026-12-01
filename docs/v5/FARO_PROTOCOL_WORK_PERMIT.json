@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B2_ALL_JOURNALS_READONLY_DEV",
   "reviewed_head": "cc85ecf652f0c58bb5e9d579050685ca956a6ad1",
   "paths": [
@@ -59,19 +59,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3B1B2_CI_SUCCESS_ORIGINAL_XML_80",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNALS_READONLY_B7_PASS_XML80_20261130.md",
+          "blob_sha": "b55bcae1111776eecf5b924a0f92339a922dacb9",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46553528104,
   "pre_audit_head": "cc85ecf652f0c58bb5e9d579050685ca956a6ad1",
   "last_code_review": {
-    "sha": "e2cc7ce2907a80cc4b4f1a83a026e3309cd47452",
-    "result": "RED_FIX",
+    "sha": "1f9811197ed7cccf435fc053f07263e252a6a310",
+    "result": "PASS",
     "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B2_ALL_JOURNALS_READONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNAL_ITERATOR_B7_RED_FIX_B1_B5_20261130.md",
-        "blob_sha": "2a3b1d773e0e260d2e33aa050f547e244bcae420",
+        "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNALS_READONLY_B7_PASS_XML80_20261130.md",
+        "blob_sha": "b55bcae1111776eecf5b924a0f92339a922dacb9",
         "marker": "## B7"
       }
     ]
@@ -79,7 +88,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Reopen SDS journal by prefix; fix Iterator already obtained. Add 22nd test and XML80 for 22 new+58 impacted; no more paths.",
-  "next": "B3B1B2 RED_FIX B6 exact3 after READY guard, run 80 original XML, B7; no SQL16 ACTIVE.",
+  "next": "B3B2 read-only operation/phase/owner binding B1-B5 differential, no READY yet; SQL16 ACTIVE NO-GO.",
   "unit_scoped_restrictions": {
     "mode": "INERT_ALL_LATEST_JOURNALS_READONLY_DEV",
     "functional_code": true,
@@ -91,9 +100,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3B1B2 RED_FIX reopens exact3 after independent B7 RED_FIX and B1-B5 root cause, guard 46553528104 SUCCESS.",
-  "current_code_sha": "e2cc7ce2907a80cc4b4f1a83a026e3309cd47452",
-  "last_ci_run_id": 46553074354,
-  "last_ci_conclusion": "FAILURE_77_PASS_2_ITERATOR",
-  "last_guard_run_id": 46553074164
+  "reason": "B3B1B2 RED_FIX B7 PASS scoped, 80/80 original XML, previous failure resolved, no owner/active authority.",
+  "current_code_sha": "1f9811197ed7cccf435fc053f07263e252a6a310",
+  "last_ci_run_id": 46553978202,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_80",
+  "last_guard_run_id": 46553978067
 }
