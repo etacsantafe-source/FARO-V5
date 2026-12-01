@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C1B_HISTORICAL_SQL14_TICKET_FENCE_READONLY_DEV",
-  "reviewed_head": "7183f8d737281d0427f717718a85944fc63f7ea2",
+  "reviewed_head": "a23b40f3c2d32d694adb063fc1ef6cf5487abe7b",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
@@ -60,27 +60,36 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3C3C1B_CI_SUCCESS_ORIGINAL_XML_84_84",
+    "B7": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1B_ORIGINAL_SQL14_TICKET_FENCE_B7_PASS_XML84_20261201.md",
+          "blob_sha": "fe25fde0d257cb5a47974992ace614547959fc16",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46689042429,
   "pre_audit_head": "7183f8d737281d0427f717718a85944fc63f7ea2",
   "last_code_review": {
-    "sha": "958060324a166d1be84d3009ffce5fa9a808f028",
+    "sha": "a23b40f3c2d32d694adb063fc1ef6cf5487abe7b",
     "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C1A_HISTORICAL_SQL15_TICKET_FENCE_READONLY_DEV",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3C3C1B_HISTORICAL_SQL14_TICKET_FENCE_READONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1A_ORIGINAL_SQL15_TICKET_FENCE_B7_PASS_XML72_20261201.md",
-        "blob_sha": "62c9ac0e1bd49eb0ffecb01e154e7cb08355ff6a",
+        "path": "docs/v5/FARO_S4_W05_A3_B3C3C1B_ORIGINAL_SQL14_TICKET_FENCE_B7_PASS_XML84_20261201.md",
+        "blob_sha": "fe25fde0d257cb5a47974992ace614547959fc16",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Original SQL14 ticket/fence B1-B5 conditional GO verified with exact original codec; no B3C3C1 global READY.",
-  "next": "B3C3C1B exact4 B6/CI/B7; physical C1C B5 NO-GO; D2B1/C4J1 NO-GO.",
+  "why": "B3C3C1B historical original SQL14 ticket/journal/fence B7 PASS original XML84, READY consumed; not SQLite WAL physical.",
+  "next": "B3C3C1C physical SQLite WAL B5 NO-GO pending nonmutating source+target proof; D2B1/C4J1 blocked",
   "unit_scoped_restrictions": {
     "mode": "ORIGINAL_SQL14_TICKET_FENCE_READONLY_DEV",
     "functional_code": true,
@@ -92,9 +101,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Inert historical SQL14 predecessor ticket plus RESTORE journal/fence; no WAL SQLite, CAS PRE/POST or Apply.",
-  "current_code_sha": "958060324a166d1be84d3009ffce5fa9a808f028",
-  "last_ci_run_id": 46678591593,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML72",
-  "last_guard_run_id": 46678591179
+  "reason": "SQL14 predecessor scoped Linux DEV tested; no CAS PRE/POST, SQLite physical WAL, SQL16 active, or Apply.",
+  "current_code_sha": "a23b40f3c2d32d694adb063fc1ef6cf5487abe7b",
+  "last_ci_run_id": 46689882337,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_84_OF84",
+  "last_guard_run_id": 46689881728
 }
