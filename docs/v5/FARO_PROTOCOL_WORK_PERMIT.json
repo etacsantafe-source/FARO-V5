@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B2_ALL_JOURNALS_READONLY_DEV",
   "reviewed_head": "417a97d972018fe74e9676e85115eac80b844187",
   "paths": [
@@ -59,19 +59,28 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "B3B1B2_CI_RED_77_PASS_2_FAILED_ITERATOR",
+    "B7": {
+      "status": "RED_FIX",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNAL_ITERATOR_B7_RED_FIX_B1_B5_20261130.md",
+          "blob_sha": "2a3b1d773e0e260d2e33aa050f547e244bcae420",
+          "marker": "## B7"
+        }
+      ]
+    }
   },
   "pre_audit_guard_run_id": 46552538831,
   "pre_audit_head": "417a97d972018fe74e9676e85115eac80b844187",
   "last_code_review": {
-    "sha": "952169f65806350fb1bb3c6e15e9887f951d6c90",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_DEV",
+    "sha": "e2cc7ce2907a80cc4b4f1a83a026e3309cd47452",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3A1C4J2S1B1D2B0B3B1B2_ALL_JOURNALS_READONLY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_B7_PASS_20261130.md",
-        "blob_sha": "7d73dd4f1110902e8f4ae5bef41931f2e00d9cf3",
+        "path": "docs/v5/FARO_S4_W05_A3_B3B1B2_ALL_JOURNAL_ITERATOR_B7_RED_FIX_B1_B5_20261130.md",
+        "blob_sha": "2a3b1d773e0e260d2e33aa050f547e244bcae420",
         "marker": "## B7"
       }
     ]
@@ -79,7 +88,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "All latest journal operations, including terminal, read from existing SDS. No owner/CAS/SQL16 activation.",
-  "next": "B3B1B2 B6 exactly three paths after READY guard, JVM original XML plus prior impacted reader suites, B7 scoped; B3B1B GLOBAL NO-GO.",
+  "next": "New guard for RED_FIX doc, READY exact3 same unit with B1-B5 doc, B6 fresh descriptor and XML80, B7.",
   "unit_scoped_restrictions": {
     "mode": "INERT_ALL_LATEST_JOURNALS_READONLY_DEV",
     "functional_code": true,
@@ -91,9 +100,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "B3B1B2 differential all-journal DEV SDS reader exact3, historic B3B1B1 B7 PASS; no code yet.",
-  "current_code_sha": "952169f65806350fb1bb3c6e15e9887f951d6c90",
-  "last_ci_run_id": 46549461929,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_88",
-  "last_guard_run_id": 46549461711
+  "reason": "B3B1B2 B7 RED_FIX: same SDS stream cannot be iterated twice, verified original XML 2 failed, 77 passed.",
+  "current_code_sha": "e2cc7ce2907a80cc4b4f1a83a026e3309cd47452",
+  "last_ci_run_id": 46553074354,
+  "last_ci_conclusion": "FAILURE_77_PASS_2_ITERATOR",
+  "last_guard_run_id": 46553074164
 }
