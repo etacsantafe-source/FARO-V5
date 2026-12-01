@@ -1,19 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_TEST_ONLY",
-  "reviewed_head": "2d362aa80f5e0e1284ea3b542b379d91f354e331",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_ONLY",
+  "reviewed_head": "6fb24bfef7a2f80366269872c2c7f30f63b34b94",
   "paths": [
-    "scripts/v5/test_b3c3c1c1a_interprocess_wal_race.py",
-    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1a-interprocess-wal-test.yml"
+    "scripts/v5/test_b3c3c1c1b_identity_journal_guard.py",
+    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1b-identity-journal-test.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
-          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
           "marker": "## B1"
         }
       ]
@@ -22,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
-          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
           "marker": "## B2"
         }
       ]
@@ -32,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
-          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
           "marker": "## B3"
         }
       ]
@@ -42,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
-          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
           "marker": "## B4"
         }
       ]
@@ -52,26 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_DELTA_B1_B5_20261201.md",
-          "blob_sha": "8fb27e04a317bb8953791dc28e7c701e23a8a9ed",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_DELTA_B1_B5_20261201.md",
+          "blob_sha": "d5dc218db50009f4a297504cc7caaa5732a89858",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "B3C3C1C1A_CI_SUCCESS_ORIGINAL_XML5_5",
-    "B7": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_B7_PASS_XML5_20261201.md",
-          "blob_sha": "8aae541316461a301582518d083c56ecf15f2957",
-          "marker": "## B7"
-        }
-      ]
-    }
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46696142014,
-  "pre_audit_head": "6cab749794fd76000eb5c1af9052e4624637def1",
+  "pre_audit_guard_run_id": 46718817263,
+  "pre_audit_head": "6fb24bfef7a2f80366269872c2c7f30f63b34b94",
   "last_code_review": {
     "sha": "2d362aa80f5e0e1284ea3b542b379d91f354e331",
     "result": "PASS",
@@ -86,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "C1C1A interprocess sandbox B7 PASS original XML5; two confirmed owner blockers (inode ABA and unexpected -journal); READY consumed",
-  "next": "B3C3C1C1B B1-B5 differential ownership/identity/journal research only; no code READY. C1C1 runtime, D2B1/C4J1 remain NO-GO",
+  "why": "C1C1B identity/rollback journal experimental exact2 TEST_ONLY; B5 conditional GO only sandbox",
+  "next": "B6 exact2 Python WAL identity + journal 8 tests original XML, B7; owner remains NO-GO",
   "unit_scoped_restrictions": {
-    "mode": "INTERPROCESS_WAL_TEST_ONLY",
+    "mode": "IDENTITY_JOURNAL_TEST_ONLY",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
@@ -99,7 +90,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Interprocess experiment TEST_ONLY with intentionally exposed blind spots; no SQLite owner or SQL16 ACTIVE admission",
+  "reason": "Only offline sandbox, not atomic against uncooperative writers",
   "current_code_sha": "2d362aa80f5e0e1284ea3b542b379d91f354e331",
   "last_ci_run_id": 46696748558,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML5_OF5",
