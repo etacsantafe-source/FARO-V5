@@ -207,6 +207,131 @@ class FileSql16DevRootLeaseOwner private constructor(
         ObservedDevOwnerPointerPhaseFence(before, fenceBefore)
     }
 
+
+    /**
+     * B3C3A Linux/JDK21 DEV: structurally observe five original SQL16 DB files
+     * and their bounded, metadata-only WAL sidecars with this SAME live owner.
+     * No SQLite opens, content hash, PRE/POST witness, CAS, Apply or SQL16 ACTIVE.
+     * This is NOT atomic against a non-cooperating external filesystem writer.
+     */
+    data class ObservedDevWalFile(
+        val name: String,
+        val mainBytes: Long,
+        val walBytes: Long?,
+        val shmBytes: Long?,
+    )
+
+    data class ObservedDevWalFileProfile(
+        val operationId: MaintenanceOperationId,
+        val targetGenerationId: StorageGenerationId,
+        val files: List<ObservedDevWalFile>,
+    )
+
+    fun observeOriginalWalFileProfileDevOnly(
+        operationId: MaintenanceOperationId,
+    ): ObservedDevWalFileProfile = gate.withQuiescedMaterialWrites {
+        assertFilesystemLeaseLiveDevOnly()
+        val before = observeOriginalOperationPointerPhaseFenceDevOnly(operationId)
+        val original = before.pointerPhase.operationPhase
+        check(original.operationId == operationId &&
+            original.phase == BootstrapPhase.VALIDATED &&
+            !original.materialWritesAccepted &&
+            before.pointerPhase.selected == original.origin &&
+            before.replayFence == OriginalDevReplayFenceState.ABSENT) {
+            "B3C3A requires original unaccepted VALIDATED SQL15 origin without fence"
+        }
+
+        val generationsPath = canonicalRoot.resolve("generations")
+        val generationName = "generation-" +
+            MaintenancePathIdentity.sha256Hex(original.targetGenerationId.value)
+        val targetPath = generationsPath.resolve(generationName)
+
+        fun requireDirectoryBound(
+            opened: SecureDirectoryStream<Path>,
+            path: Path,
+        ) {
+            val descriptor = checkNotNull(
+                opened.getFileAttributeView(BasicFileAttributeView::class.java)
+            ).readAttributes()
+            val byPath = Files.readAttributes(
+                path, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+            )
+            check(descriptor.isDirectory && descriptor.fileKey() != null &&
+                byPath.isDirectory && !byPath.isSymbolicLink &&
+                byPath.fileKey() == descriptor.fileKey() &&
+                path.toRealPath() == path) {
+                "B3C3A generation path changed or escaped anchored descriptor"
+            }
+        }
+
+        val files = Files.newDirectoryStream(canonicalRoot).use { opened ->
+            check(opened is SecureDirectoryStream<*>) {
+                "B3C3A Linux SecureDirectoryStream is required"
+            }
+            @Suppress("UNCHECKED_CAST")
+            val anchored = opened as SecureDirectoryStream<Path>
+            requireDirectoryBound(anchored, canonicalRoot)
+            anchored.newDirectoryStream(Path.of("generations"), NOFOLLOW_LINKS).use { generations ->
+                requireDirectoryBound(generations, generationsPath)
+                generations.newDirectoryStream(
+                    Path.of(generationName), NOFOLLOW_LINKS
+                ).use { target ->
+                    requireDirectoryBound(target, targetPath)
+                    fun observedSize(
+                        name: String,
+                        optional: Boolean,
+                        maxBytes: Long,
+                    ): Long? {
+                        val relative = Path.of(name)
+                        val absolute = targetPath.resolve(relative)
+                        if (optional && Files.notExists(absolute, NOFOLLOW_LINKS)) return null
+                        val descriptor = checkNotNull(target.getFileAttributeView(
+                            relative, BasicFileAttributeView::class.java, NOFOLLOW_LINKS
+                        )).readAttributes()
+                        val byPath = Files.readAttributes(
+                            absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS
+                        )
+                        check(descriptor.isRegularFile && !descriptor.isSymbolicLink &&
+                            descriptor.fileKey() != null && byPath.isRegularFile &&
+                            !byPath.isSymbolicLink &&
+                            descriptor.fileKey() == byPath.fileKey() &&
+                            requireSingleLink(absolute) &&
+                            descriptor.size() <= maxBytes) {
+                            "B3C3A rejects file aliases, unbounded metadata or path drift"
+                        }
+                        val openedSize = target.newByteChannel(
+                            relative, setOf<OpenOption>(
+                                java.nio.file.StandardOpenOption.READ, NOFOLLOW_LINKS
+                            )
+                        ).use { it.size() }
+                        check(openedSize == descriptor.size()) {
+                            "B3C3A file size changed during anchored inspection"
+                        }
+                        return openedSize
+                    }
+                    val profiles = GenerationStoreFiles.WORKSPACE_V2.map { name ->
+                        check(Files.notExists(targetPath.resolve(name + "-journal"), NOFOLLOW_LINKS)) {
+                            "B3C3A refuses a material rollback journal sidecar"
+                        }
+                        val main = checkNotNull(observedSize(name, false, Long.MAX_VALUE))
+                        check(main > 0L) { "B3C3A requires nonempty original DB file" }
+                        val wal = observedSize(name + "-wal", true, 32L)
+                        val shm = observedSize(name + "-shm", true, 1024L * 1024L)
+                        ObservedDevWalFile(name, main, wal, shm)
+                    }
+                    requireDirectoryBound(target, targetPath)
+                    profiles
+                }
+            }
+        }
+        check(observeOriginalOperationPointerPhaseFenceDevOnly(operationId) == before) {
+            "B3C3A operation, pointer or original fence changed after file profile"
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        ObservedDevWalFileProfile(operationId, original.targetGenerationId, files)
+    }
+
+
     companion object {
         private const val ROOT_LOCK_FILE = "finance9-dev-root.lock"
 

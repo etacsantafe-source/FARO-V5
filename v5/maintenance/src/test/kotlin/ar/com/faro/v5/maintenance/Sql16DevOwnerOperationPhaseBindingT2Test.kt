@@ -647,4 +647,140 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+
+    private fun b3c3aCreateFiveMainFiles(f: Fixture): Path {
+        val target = Files.createDirectory(
+            f.root.resolve("generations").resolve(
+                "generation-" + MaintenancePathIdentity.sha256Hex(f.ticket.target.value)
+            )
+        )
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            Files.write(target.resolve(name), byteArrayOf(1, 2, 3))
+        }
+        return target
+    }
+
+    @Test fun b3c3aFiveExistingFilesAndEmptyWalSidecarsWithoutMutation() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.write(target.resolve("reality.db-wal"), ByteArray(32))
+        Files.write(target.resolve("reality.db-shm"), ByteArray(4096))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            assertEquals(f.ticket.operation, observed.operationId)
+            assertEquals(f.ticket.target, observed.targetGenerationId)
+            assertEquals(GenerationStoreFiles.WORKSPACE_V2.toSet(),
+                observed.files.map { it.name }.toSet())
+            assertTrue(observed.files.all { it.mainBytes == 3L })
+            assertEquals(32L, observed.files.single { it.name == "reality.db" }.walBytes)
+            assertEquals(4096L, observed.files.single { it.name == "reality.db" }.shmBytes)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3aMissingGenerationNeverCreatedByObservation() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3aMissingOneDatabaseFailsClosed() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.delete(target.resolve("workspace.db"))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3aSymlinkDatabaseCannotPassAnchoredProfile() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.delete(target.resolve("workspace.db"))
+        Files.createSymbolicLink(target.resolve("workspace.db"), Path.of("reality.db"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aHardlinkDatabaseCannotPassAnchoredProfile() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.delete(target.resolve("workspace.db"))
+        Files.createLink(target.resolve("workspace.db"), target.resolve("reality.db"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aMaterialWalFramesAreNotAnEmptyMetadataSidecar() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.write(target.resolve("reality.db-wal"), ByteArray(33))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aJournalSidecarRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.write(target.resolve("reality.db-journal"), byteArrayOf(1))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aForeignFullPointerRejected() {
+        val f = fixture()
+        b3c3aCreateFiveMainFiles(f)
+        writeSelected(f, ActiveGenerationPointer(33L, f.ticket.source))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aClosedHostRevokesAndPoisonsProfile() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
 }
