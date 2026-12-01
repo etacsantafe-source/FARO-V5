@@ -1,19 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY",
-  "reviewed_head": "d8542ca11b54a3f0436f8e6e5af8c30b0d619f51",
+  "reviewed_head": "43c06c6fbbc5df01be7a7b0c0ae936260e65f224",
   "paths": [
-    "scripts/v5/test_b3c3c1c1c0_cross_db_epoch_guard.py",
-    ".github/workflows/faro-v5-s4-w05-a3-b3c3c1c1c0-cross-db-epoch-test.yml"
+    "scripts/v5/test_b3c3c1c1c0_cross_db_epoch_guard.py"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX1_FIXTURE_CLEANUP_20261201.md",
+          "blob_sha": "1d2d15884d362c3dcbe2263d7e0302d7e5ad24c4",
           "marker": "## B1"
         }
       ]
@@ -22,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX1_FIXTURE_CLEANUP_20261201.md",
+          "blob_sha": "1d2d15884d362c3dcbe2263d7e0302d7e5ad24c4",
           "marker": "## B2"
         }
       ]
@@ -32,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX1_FIXTURE_CLEANUP_20261201.md",
+          "blob_sha": "1d2d15884d362c3dcbe2263d7e0302d7e5ad24c4",
           "marker": "## B3"
         }
       ]
@@ -42,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX1_FIXTURE_CLEANUP_20261201.md",
+          "blob_sha": "1d2d15884d362c3dcbe2263d7e0302d7e5ad24c4",
           "marker": "## B4"
         }
       ]
@@ -52,17 +51,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_DELTA_B1_B5_20261201.md",
-          "blob_sha": "86a09c39c32ce7547c22dddde555fd877dba6a7e",
+          "path": "docs/v5/FARO_S4_W05_A3_B3C3C1C1C0_B7_RED_FIX1_FIXTURE_CLEANUP_20261201.md",
+          "blob_sha": "1d2d15884d362c3dcbe2263d7e0302d7e5ad24c4",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "RED_FIX_REQUIRED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46720475540,
-  "pre_audit_head": "d8542ca11b54a3f0436f8e6e5af8c30b0d619f51",
+  "pre_audit_guard_run_id": 46721453099,
+  "pre_audit_head": "43c06c6fbbc5df01be7a7b0c0ae936260e65f224",
   "last_code_review": {
     "sha": "74982e3301d3f4e2859b95aa58a293a8ead29f2c",
     "result": "RED_FIX",
@@ -77,10 +76,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B7 RED_FIX CI six setup errors missing close_writers; one-line scoped repair pending",
-  "next": "new guard and READY exact1 only same-unit repair",
+  "why": "Same-unit RED_FIX1 only one test fixture cleanup method binding",
+  "next": "B6 exact1 add close_writers inherited binding; rerun original CI6/XML, B7",
   "unit_scoped_restrictions": {
-    "mode": "CROSS_DB_EPOCH_TEST_ONLY",
+    "mode": "CROSS_DB_EPOCH_REDFIX1_TEST_ONLY",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
@@ -94,5 +93,5 @@
   "current_code_sha": "e1aa51a89ec959ca125ec327548e9807ac54ad70",
   "last_ci_run_id": 46719636452,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
-  "last_guard_run_id": 46720475540
+  "last_guard_run_id": 46721453099
 }
