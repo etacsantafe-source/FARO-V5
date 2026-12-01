@@ -1,0 +1,319 @@
+package ar.com.faro.v5.maintenance
+
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+/** B3B2: 16 NEW owner-bound, inert observation tests. Linux/JDK21 only. */
+class Sql16DevOwnerOperationPhaseBindingT2Test {
+    @TempDir lateinit var sandbox: Path
+
+    private data class Fixture(
+        val root: Path,
+        val ticket: Sql16OriginalTicket,
+        val ticketFile: Path,
+        val intentFile: Path,
+        val journalFile: Path,
+        val hostClosed: AtomicBoolean,
+    )
+
+    private fun digest(bytes: ByteArray): ByteArray =
+        MessageDigest.getInstance("SHA-256").digest(bytes)
+    private fun hex(bytes: ByteArray): String =
+        bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
+
+    private fun ticketBytes(ticket: Sql16OriginalTicket): ByteArray {
+        val payload = ByteArrayOutputStream().use { bytes ->
+            DataOutputStream(bytes).use { out ->
+                out.writeUTF("FARO_SQL16_EVIDENCE2_PREPARED_V1")
+                out.writeUTF(ticket.operation.value)
+                out.writeLong(ticket.origin.sequence)
+                out.writeUTF(ticket.origin.generationId.value)
+                out.writeUTF(ticket.target.value)
+                out.writeUTF(ticket.source.value)
+                out.writeUTF(ticket.archiveHash)
+                out.writeUTF(ticket.sourceHash)
+                out.writeUTF(ticket.targetHash)
+                out.writeUTF(ticket.priorTicketHash)
+                out.writeUTF(ticket.priorOperation.value)
+            }
+            bytes.toByteArray()
+        }
+        return payload + digest(payload)
+    }
+
+    private fun fixture(
+        phase: BootstrapPhase = BootstrapPhase.VALIDATED,
+        accepted: Boolean = false,
+    ): Fixture {
+        val root = Files.createTempDirectory(sandbox, "existing-")
+        val bootstrap = Files.createDirectory(root.resolve("bootstrap"))
+        Files.createDirectory(bootstrap.resolve("active"))
+        val journalDir = Files.createDirectory(bootstrap.resolve("journal"))
+        val intentDir = Files.createDirectory(bootstrap.resolve("sql16-wal-intents"))
+        Files.createDirectory(bootstrap.resolve("replay-fences"))
+        Files.createDirectory(root.resolve("generations"))
+        Files.createFile(root.resolve("finance9-dev-root.lock"))
+        val op = MaintenanceOperationId("b3b2-original")
+        val source = StorageGenerationId("sql15-origin")
+        val target = StorageGenerationId("sql16-target")
+        val ticket = Sql16OriginalTicket(
+            op, ActiveGenerationPointer(31L, source), target, source,
+            "a".repeat(64), "b".repeat(64), "c".repeat(64),
+            "d".repeat(64), MaintenanceOperationId("sql15-prior"),
+        )
+        val ticketFile = bootstrap.resolve("sql16-evidence2-cutover.ticket")
+        val raw = ticketBytes(ticket)
+        Files.write(ticketFile, raw)
+        val intentFile = intentDir.resolve(
+            "intent-" + MaintenancePathIdentity.sha256Hex(op.value) +
+                "-00000000000000000001.bin"
+        )
+        Files.write(intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(ticket, hex(digest(raw)))
+        ))
+        val journalFile = journalDir.resolve(
+            "journal-" + MaintenancePathIdentity.sha256Hex(op.value) +
+                "-00000000000000000001.bin"
+        )
+        Files.write(journalFile, BootstrapJournalCodec.encode(1L, BootstrapJournalEntry(
+            operationId = op,
+            kind = MaintenanceOperationKind.RESTORE,
+            previousGenerationId = source,
+            targetGenerationId = target,
+            phase = phase,
+            materialWritesAccepted = accepted,
+        )))
+        return Fixture(root, ticket, ticketFile, intentFile, journalFile, AtomicBoolean(true))
+    }
+
+    private fun owner(f: Fixture): FileSql16DevRootLeaseOwner =
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            f.root, SingleProcessMaterialWriteGate(), { f.hostClosed.get() },
+        )
+
+    private data class Entry(
+        val path: String, val key: String, val size: Long, val symlink: Boolean,
+    )
+    private fun tree(root: Path): List<Entry> = Files.walk(root).use { paths ->
+        paths.map { path ->
+            val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            Entry(root.relativize(path).toString(),
+                checkNotNull(attrs.fileKey()).toString(), attrs.size(), attrs.isSymbolicLink)
+        }.toList().sortedBy { it.path }
+    }
+
+    private fun replaceJournal(
+        f: Fixture,
+        previous: StorageGenerationId = f.ticket.source,
+        target: StorageGenerationId = f.ticket.target,
+    ) {
+        Files.write(f.journalFile, BootstrapJournalCodec.encode(1L, BootstrapJournalEntry(
+            operationId = f.ticket.operation,
+            kind = MaintenanceOperationKind.RESTORE,
+            previousGenerationId = previous,
+            targetGenerationId = target,
+            phase = BootstrapPhase.VALIDATED,
+        )))
+    }
+
+    @Test fun b3b2ValidOwnerBoundOriginalPhaseAndTreeUnchanged() {
+        val f = fixture()
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            assertEquals(f.ticket.operation, result.operationId)
+            assertEquals(f.ticket.origin, result.origin)
+            assertEquals(f.ticket.target, result.targetGenerationId)
+            assertEquals(1L, result.journalSequence)
+            assertEquals(BootstrapPhase.VALIDATED, result.phase)
+            assertFalse(result.materialWritesAccepted)
+            assertEquals(hex(digest(Files.readAllBytes(f.ticketFile))), result.ticketSha256)
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3b2CompletedJournalIsObservedWithoutGrantingActivation() {
+        val f = fixture(BootstrapPhase.COMPLETED, accepted = true)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            assertEquals(BootstrapPhase.COMPLETED, result.phase)
+            assertTrue(result.materialWritesAccepted)
+        }
+    }
+
+    @Test fun b3b2AbortedJournalStillVisibleInOwnerObservation() {
+        val f = fixture(BootstrapPhase.ABORTED_PRE_SWITCH)
+        owner(f).use { owned ->
+            assertEquals(BootstrapPhase.ABORTED_PRE_SWITCH,
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation).phase)
+        }
+    }
+
+    @Test fun b3b2ForeignOperationCannotBorrowOriginalTicket() {
+        val f = fixture()
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(MaintenanceOperationId("other"))
+            }
+        }
+    }
+
+    @Test fun b3b2MissingJournalFailsWithoutCreatingAnother() {
+        val f = fixture()
+        Files.delete(f.journalFile)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3b2MissingIntentFailsClosed() {
+        val f = fixture()
+        Files.delete(f.intentFile)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+        assertFalse(Files.exists(f.intentFile, NOFOLLOW_LINKS))
+    }
+
+    @Test fun b3b2TicketChecksumTamperingFailsClosed() {
+        val f = fixture()
+        val bytes = Files.readAllBytes(f.ticketFile)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(f.ticketFile, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2FullPointerSequenceMismatchInIntentFailsClosed() {
+        val f = fixture()
+        val different = f.ticket.copy(origin = f.ticket.origin.copy(sequence = 999L))
+        val hash = hex(digest(Files.readAllBytes(f.ticketFile)))
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(different, hash)
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2JournalWrongPreviousGenerationFailsClosed() {
+        val f = fixture()
+        replaceJournal(f, previous = StorageGenerationId("forged-source"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2JournalWrongTargetGenerationFailsClosed() {
+        val f = fixture()
+        replaceJournal(f, target = StorageGenerationId("forged-target"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2CorruptJournalRecordFailsClosed() {
+        val f = fixture()
+        val bytes = Files.readAllBytes(f.journalFile)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(f.journalFile, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2SymlinkJournalRecordFailsClosed() {
+        val f = fixture()
+        val outside = sandbox.resolve("outside-journal")
+        Files.move(f.journalFile, outside)
+        Files.createSymbolicLink(f.journalFile, outside)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2ClosedOwnerCannotObserve() {
+        val f = fixture()
+        val closed = owner(f)
+        closed.close()
+        assertThrows(Exception::class.java) {
+            closed.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+        }
+    }
+
+    @Test fun b3b2RevokedHostPoisonsOwnerPermanently() {
+        val f = fixture()
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2RenamedRootLockPoisonsOwnerEvenIfRestored() {
+        val f = fixture()
+        owner(f).use { owned ->
+            val original = f.root.resolve("finance9-dev-root.lock")
+            val moved = f.root.resolve("moved-root-lock")
+            Files.move(original, moved)
+            Files.createFile(original)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+            Files.delete(original)
+            Files.move(moved, original)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2RootPathReplacementRejectsOldOwner() {
+        val f = fixture()
+        owner(f).use { owned ->
+            Files.move(f.root, sandbox.resolve("relocated-root"))
+            Files.createDirectory(f.root)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+}

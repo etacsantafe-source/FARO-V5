@@ -76,6 +76,55 @@ class FileSql16DevRootLeaseOwner private constructor(
         }
     }
 
+
+    /**
+     * B3B2 Linux/JDK21 DEV ONLY: an inert observation performed with this SAME
+     * root owner's live lock and quiescence. The result is NOT a lease, CAS token,
+     * PRE/POST authorization, durable atomic snapshot or SQL16 ACTIVE admission.
+     * Advisory locks cannot rule out noncooperating writers.
+     */
+    data class ObservedDevOwnerOperationPhase(
+        val operationId: MaintenanceOperationId,
+        val origin: ActiveGenerationPointer,
+        val targetGenerationId: StorageGenerationId,
+        val journalSequence: Long,
+        val phase: BootstrapPhase,
+        val materialWritesAccepted: Boolean,
+        val ticketSha256: String,
+    )
+
+    fun observeOriginalOperationPhaseDevOnly(
+        operationId: MaintenanceOperationId,
+    ): ObservedDevOwnerOperationPhase = gate.withQuiescedMaterialWrites {
+        // SingleProcessMaterialWriteGate uses a reentrant write lock. Keep the
+        // gate for BOTH reads and the two live-owner checks, never export lock.
+        assertFilesystemLeaseLiveDevOnly()
+        val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
+        val pair = checkNotNull(reader.readOriginalJ1TicketAndIntentDevOnly(operationId)) {
+            "B3B2 requires the original complete J1/INTENT for this operation"
+        }
+        val journal = checkNotNull(
+            reader.readAllLatestJournalsDevOnly()
+                .singleOrNull { it.entry.operationId == operationId }
+        ) { "B3B2 requires one existing latest journal for this operation" }
+        check(journal.sequence > 0L &&
+            journal.entry.kind == MaintenanceOperationKind.RESTORE &&
+            journal.entry.previousGenerationId == pair.origin.generationId &&
+            journal.entry.targetGenerationId == pair.target) {
+            "B3B2 operation, source, kind or target disagree with J1/INTENT"
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        ObservedDevOwnerOperationPhase(
+            operationId = operationId,
+            origin = pair.origin,
+            targetGenerationId = pair.target,
+            journalSequence = journal.sequence,
+            phase = journal.entry.phase,
+            materialWritesAccepted = journal.entry.materialWritesAccepted,
+            ticketSha256 = pair.ticketSha256,
+        )
+    }
+
     companion object {
         private const val ROOT_LOCK_FILE = "finance9-dev-root.lock"
 
