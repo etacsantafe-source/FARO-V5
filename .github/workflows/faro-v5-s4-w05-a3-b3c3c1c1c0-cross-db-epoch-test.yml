@@ -1,0 +1,60 @@
+name: FARO V5 B3C3C1C1C0 cross-DB epoch TEST ONLY
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - scripts/v5/test_b3c3c1c1c0_cross_db_epoch_guard.py
+      - .github/workflows/faro-v5-s4-w05-a3-b3c3c1c1c0-cross-db-epoch-test.yml
+permissions:
+  contents: read
+jobs:
+  cross-db-epoch:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Enforce parent READY exact two paths and gate
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3_B3C3C1C1C0_CROSS_DB_EPOCH_TEST_ONLY
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git show HEAD^:$permit | jq -r '.last_code_review.result')" = PASS
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 2
+          while IFS= read -r path; do
+            git show HEAD^:$permit | jq -er --arg p "$path" '.paths | index($p) != null' >/dev/null
+          done < <(git diff --name-only HEAD^ HEAD)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ \
+            --unit "$unit" \
+            --path scripts/v5/test_b3c3c1c1c0_cross_db_epoch_guard.py \
+            --path .github/workflows/faro-v5-s4-w05-a3-b3c3c1c1c0-cross-db-epoch-test.yml
+      - name: Six original deterministic cross-DB WAL epoch cases
+        run: |
+          set -euo pipefail
+          python3 scripts/v5/test_b3c3c1c1c0_cross_db_epoch_guard.py \
+            --xml b3c3c1c1c0-results/TEST-CrossDbEpochGuardTest.xml
+      - name: Verify XML6 unique green cases
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from xml.etree import ElementTree as ET
+          root=ET.parse('b3c3c1c1c0-results/TEST-CrossDbEpochGuardTest.xml').getroot()
+          status=tuple(int(root.attrib[k]) for k in ('tests','failures','errors','skipped'))
+          assert status==(6,0,0,0),status
+          names=[x.attrib['name'] for x in root.findall('testcase')]
+          assert len(names)==len(set(names))==6
+          assert all('epoch' in n or 'quiescence' in n or 'source_tree' in n for n in names)
+          print('B3C3C1C1C0_ORIGINAL_XML6_OF6_PASS_OWNER_NO_GO')
+          PY
+      - name: Upload original XML on pass or failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-b3c3c1c1c0-cross-db-epoch-original-xml6
+          path: b3c3c1c1c0-results/TEST-CrossDbEpochGuardTest.xml
+          if-no-files-found: warn
