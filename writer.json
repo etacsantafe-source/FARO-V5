@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "epoch": 2693,
   "owner": "FARO.CHAT.P1.G1B1.HEALTH.READY.20261202",
   "token_hash": "9b8f44df876852c41506c347c79fc7234db76d78204d5cebf6c711b78a28c6c3",
   "target_branch": "work/s3-night-20261102",
   "target_head": "7dd0649610fde788f171b5353afeee815fd64a93",
-  "timestamp": 1796197895
+  "timestamp": 1796197925
 }
