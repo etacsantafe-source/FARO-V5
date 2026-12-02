@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_EVIDENCE_INIT_FAILURE_CLEANUP_DEV",
-  "reviewed_head": "7a5276e948bfe4b6c06de78f84acb6ff03745633",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_TRACKED_SQLITE_CONNECTION_DEV",
+  "reviewed_head": "c96ddc2f3a01e12230aee511ee7730fa183cdeb7",
+  "paths": [
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/ConnectionResourceLifetime.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/SqliteConnectionResourceLifetimeTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-tracked-sqlite.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
-          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CONNECTION_LIFETIME_BOUNDARY_DELTA_20261202.md",
+          "blob_sha": "658191e17218165626a6cb59ef869be171fa03ce",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
-          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CONNECTION_LIFETIME_BOUNDARY_DELTA_20261202.md",
+          "blob_sha": "658191e17218165626a6cb59ef869be171fa03ce",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
-          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CONNECTION_LIFETIME_BOUNDARY_DELTA_20261202.md",
+          "blob_sha": "658191e17218165626a6cb59ef869be171fa03ce",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
-          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CONNECTION_LIFETIME_BOUNDARY_DELTA_20261202.md",
+          "blob_sha": "658191e17218165626a6cb59ef869be171fa03ce",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
-          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CONNECTION_LIFETIME_BOUNDARY_DELTA_20261202.md",
+          "blob_sha": "658191e17218165626a6cb59ef869be171fa03ce",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46820923175,
-  "pre_audit_head": "7a5276e948bfe4b6c06de78f84acb6ff03745633",
+  "pre_audit_guard_run_id": 46822677825,
+  "pre_audit_head": "c96ddc2f3a01e12230aee511ee7730fa183cdeb7",
   "last_code_review": {
     "sha": "dd914d47eb7830d939c5156aeef68f6e94c9dd0e",
     "result": "PASS",
@@ -74,10 +78,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Evidence constructor cleanup scoped B7 PASS; permit consumed.",
-  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CONNECTION_LIFETIME_BOUNDARY_DELTA_20261202.md",
+  "why": "Isolated resource lifetime primitive with real Bundled SQLite tests. Adoption by owners and hosts requires later scope.",
+  "next": "B6 exact3 and original directed JVM XML.",
   "unit_scoped_restrictions": {
-    "mode": "EVIDENCE_CTOR_CLEANUP_DEV_ONLY",
+    "mode": "TRACKED_SQLITE_CONNECTION_DEV_ONLY",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
@@ -85,9 +89,10 @@
     "auto_night": false,
     "payments": false,
     "stock_real": false,
-    "global_g1b_close": false
+    "physical_graph_close": false,
+    "host_integration": false
   },
-  "reason": "Close Kotlin handles on initialization exception only; no physical-driver closure or Maintenance transfer authority.",
+  "reason": "No module change and no runtime adoption or transfer authority.",
   "current_code_sha": "dd914d47eb7830d939c5156aeef68f6e94c9dd0e",
   "last_ci_run_id": 46821783486,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML45_OF45",
