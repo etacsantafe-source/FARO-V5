@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.channels.FileChannel
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -317,7 +318,11 @@ class FileSql16WalIntentLedger private constructor(
             afterIntentPublished: () -> Unit = {},
         ): FileSql16WalIntentLedger = gate.withQuiescedMaterialWrites {
             check(closedDevHost()) { "SQL16 WAL INTENT requires a closed DEV host" }
-            val lease = FileDevRootLease.acquire(storageRoot, gate)
+            val lease = try {
+                FileDevRootLease.acquire(storageRoot, gate)
+            } catch (occupied: OverlappingFileLockException) {
+                throw IllegalStateException("SQL16 WAL INTENT root lease occupied", occupied)
+            }
             try {
                 FileSql16WalIntentLedger(lease.root, gate, lease, closedDevHost, afterIntentPublished)
             } catch (failure: Throwable) {

@@ -81,8 +81,8 @@ class FileDevRootLease private constructor(
                 val rootKey = directoryKey(root)
                 check(root.toRealPath() == root) { "DEV root must be a canonical directory" }
                 synchronized(heldRoots) {
-                    check(!heldRoots.containsKey(root) && !heldRoots.containsValue(rootKey)) {
-                        "DEV root lease is already occupied in this process"
+                    if (heldRoots.containsKey(root) || heldRoots.containsValue(rootKey)) {
+                        throw OverlappingFileLockException()
                     }
                     heldRoots[root] = rootKey
                     try {
@@ -105,11 +105,7 @@ class FileDevRootLease private constructor(
             try {
                 val lockKey = lockFileKey(path)
                 check(previousKey == null || lockKey == previousKey) { "DEV root lock changed on open" }
-                val lock = try {
-                    checkNotNull(channel.tryLock()) { "DEV root lease is occupied" }
-                } catch (occupied: OverlappingFileLockException) {
-                    throw IllegalStateException("DEV root lease is occupied", occupied)
-                }
+                val lock = checkNotNull(channel.tryLock()) { "DEV root lease is occupied" }
                 return FileDevRootLease(root, gate, rootKey, lockKey, channel, lock).also {
                     it.requireLive()
                 }
