@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_SHARED_READ_CLOSE_DEV",
-  "reviewed_head": "e837888ccd7e7c0fe1a2affb1daef23a27f1b6b5",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H14_REALITY_SHARED_LEASE_DEV",
+  "reviewed_head": "a4586a02b4bbd600c6bb76003d6d46a45ecfd81e",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household14ActiveDevReadHost.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household14ActiveDevReadHostTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h14-reality-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
-          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
-          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
-          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
-          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
-          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46859190110,
-  "pre_audit_head": "e837888ccd7e7c0fe1a2affb1daef23a27f1b6b5",
+  "pre_audit_guard_run_id": 46860678379,
+  "pre_audit_head": "a4586a02b4bbd600c6bb76003d6d46a45ecfd81e",
   "last_code_review": {
     "sha": "f3ffe4edd4a1a2918bca3787c2e0450cba3b50c3",
     "result": "PASS",
@@ -74,21 +78,21 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Household12/13 shared lease and verified-close B7 PASS scoped JVM; other Household/host G1B still B5 NO-GO.",
-  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_HOST_LEASE_CLOSE_DELTA_20261202.md",
+  "why": "Reality14 DEV single-store shared root lease and tracked close; only 3 exact paths",
+  "next": "Run B6 then Java21 directed XML7, B7; G1B global still NO-GO",
   "unit_scoped_restrictions": {
-    "mode": "H12_H13_DEV_READ_HOSTS_B7_PASS_ONLY",
-    "functional_code": false,
+    "mode": "H14_REALITY_ONLY_DEV",
+    "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
     "apply": false,
     "auto_night": false,
     "payments": false,
     "stock_real": false,
-    "host_integration": false,
+    "host_integration": true,
     "lease_transfer": false
   },
-  "reason": "H11/H14/H15, Household sessions and cutovers, common graph selector/API35/G2-G5 remain pending; no global activation.",
+  "reason": "H11/H15/session/cutovers V2 selector/API35 and P1 G2–G5 not certified",
   "current_code_sha": "f3ffe4edd4a1a2918bca3787c2e0450cba3b50c3",
   "last_ci_run_id": 46859818432,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML18_OF18",
