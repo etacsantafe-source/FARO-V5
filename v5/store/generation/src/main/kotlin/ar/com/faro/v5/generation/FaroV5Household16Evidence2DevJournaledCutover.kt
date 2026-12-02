@@ -8,6 +8,7 @@ import ar.com.faro.v5.maintenance.BootstrapPhase
 import ar.com.faro.v5.maintenance.BootstrapTransitionPolicy
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileBootstrapJournal
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.FileGenerationReplayFence
 import ar.com.faro.v5.maintenance.FileStorageGenerationLayout
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
@@ -20,12 +21,10 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
-import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
@@ -39,8 +38,7 @@ import java.security.MessageDigest
 internal class FaroV5Household16Evidence2DevJournaledCutover private constructor(
     private val root: Path,
     private val gate: SingleProcessMaterialWriteGate,
-    private val channel: FileChannel,
-    private val lease: FileLock,
+    private val rootLease: FileDevRootLease,
     private val closedDevHost: () -> Boolean,
     private val planVerifier: PreparedPlanEnvelopeVerificationPort,
     private val afterTicketPublished: () -> Unit,
@@ -196,7 +194,7 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
             }
             ar.com.faro.v5.maintenance.FileSql16WalIntentLedger
                 .observeCanonicalWithBorrowedRootLeaseDevOnly(
-                    root, gate, channel, lease, closedDevHost, operation, origin, target,
+                    root, gate, rootLease, closedDevHost, operation, origin, target,
                 ) { scoped ->
                     scoped.requireFresh(root, operation, origin, target.descriptor.generationId)
                     check(confirmForeground())
@@ -426,11 +424,12 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
         Outcome(Status.BLOCKED, null)
     }
 
-    private fun requireLive() = check(
-        channel.isOpen && lease.isValid && closedDevHost(),
-    ) { "C4J1 requires the one exclusive closed DEV host" }
+    private fun requireLive() {
+        check(closedDevHost()) { "C4J1 requires a closed DEV host" }
+        rootLease.requireLive()
+    }
 
-    override fun close() = gate.withQuiescedMaterialWrites { channel.close() }
+    override fun close() = rootLease.close()
 
     companion object {
         private val RESTORE = MaintenanceOperationKind.RESTORE
@@ -444,20 +443,16 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             afterTicketPublished: () -> Unit = {},
             afterJournalCreated: () -> Unit = {},
-        ): FaroV5Household16Evidence2DevJournaledCutover {
-            check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) && closedDevHost())
-            val root = storageRoot.toRealPath()
-            val lockPath = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS)
+        ): FaroV5Household16Evidence2DevJournaledCutover = gate.withQuiescedMaterialWrites {
+            check(closedDevHost()) { "C4J1 requires a closed DEV host" }
+            val lease = FileDevRootLease.acquire(storageRoot, gate)
             try {
-                check(singleLink(lockPath))
-                val lease = checkNotNull(channel.tryLock())
-                return FaroV5Household16Evidence2DevJournaledCutover(
-                    root, gate, channel, lease, closedDevHost,
+                FaroV5Household16Evidence2DevJournaledCutover(
+                    lease.root, gate, lease, closedDevHost,
                     planVerifier, afterTicketPublished, afterJournalCreated,
                 )
             } catch (failure: Throwable) {
-                channel.close()
+                runCatching { lease.close() }.exceptionOrNull()?.let(failure::addSuppressed)
                 throw failure
             }
         }

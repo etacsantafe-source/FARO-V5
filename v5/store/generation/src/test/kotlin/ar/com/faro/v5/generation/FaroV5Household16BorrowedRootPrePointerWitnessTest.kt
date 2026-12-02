@@ -5,12 +5,8 @@ package ar.com.faro.v5.generation
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
 import ar.com.faro.v5.maintenance.*
-import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption.CREATE
-import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -118,12 +114,10 @@ class FaroV5Household16BorrowedRootPrePointerWitnessTest {
 
     @Test fun c4j2s0b1c2bBorrowedScopeExpiresAfterCallback() {
         val f = fixture()
-        FileSql16WalIntentLedger.acquire(root, gate, { true }).use { held ->
-            val channel: FileChannel = member(held, "channel")
-            val lock: FileLock = member(held, "lease")
+        FileDevRootLease.acquire(root, gate).use { held ->
             var escaped: FileSql16WalIntentLedger.BorrowedOriginalIntentScopeDev? = null
             FileSql16WalIntentLedger.observeCanonicalWithBorrowedRootLeaseDevOnly(
-                root, gate, channel, lock, { true }, operation, f.origin, f.stage,
+                root, gate, held, { true }, operation, f.origin, f.stage,
             ) { scope ->
                 scope.requireFresh(root, operation, f.origin, f.stage.descriptor.generationId)
                 escaped = scope
@@ -216,20 +210,43 @@ class FaroV5Household16BorrowedRootPrePointerWitnessTest {
         assertEquals(f.origin, pointer.read())
     }
 
-    @Test fun c4j2s0b1c2bUnrelatedFileLeaseCannotImpersonateRootOwner() {
+    @Test fun c4j2s0b1c2bUnrelatedRootLeaseCannotImpersonateRootOwner() {
         val f = fixture()
-        val fake = root.resolve("not-the-root-lock")
-        FileChannel.open(fake, CREATE, WRITE).use { channel ->
-            channel.lock().use { lock ->
-                assertThrows(IllegalStateException::class.java) {
-                    FileSql16WalIntentLedger.observeCanonicalWithBorrowedRootLeaseDevOnly(
-                        root, gate, channel, lock, { true }, operation, f.origin, f.stage,
-                    ) { scope ->
-                        scope.requireFresh(root, operation, f.origin, f.stage.descriptor.generationId)
-                    }
-                }
+        val otherRoot = Files.createDirectory(root.resolve("unrelated-root"))
+        FileDevRootLease.acquire(otherRoot, gate).use { held ->
+            assertThrows(IllegalStateException::class.java) {
+                FileSql16WalIntentLedger.observeCanonicalWithBorrowedRootLeaseDevOnly(
+                    root, gate, held, { true }, operation, f.origin, f.stage,
+                ) { error("Foreign root entered the observation") }
             }
         }
+        unchanged(f)
+    }
+
+    @Test fun c4j2s0b1c2bBorrowRequiresTheOwnersGate() {
+        val f = fixture()
+        FileDevRootLease.acquire(root, gate).use { held ->
+            assertThrows(IllegalStateException::class.java) {
+                FileSql16WalIntentLedger.observeCanonicalWithBorrowedRootLeaseDevOnly(
+                    root, SingleProcessMaterialWriteGate(), held, { true }, operation, f.origin, f.stage,
+                ) { error("Foreign gate entered the observation") }
+            }
+            held.requireLive()
+        }
+        unchanged(f)
+    }
+
+    @Test fun c4j2s0b1c2bOwnerCannotCloseInItsBorrowedCallback() {
+        val f = fixture()
+        FileDevRootLease.acquire(root, gate).use { held ->
+            FileSql16WalIntentLedger.observeCanonicalWithBorrowedRootLeaseDevOnly(
+                root, gate, held, { true }, operation, f.origin, f.stage,
+            ) { scoped ->
+                assertThrows(IllegalStateException::class.java) { held.close() }
+                scoped.requireFresh(root, operation, f.origin, f.stage.descriptor.generationId)
+            }
+        }
+        FileDevRootLease.acquire(root, gate).use { it.requireLive() }
         unchanged(f)
     }
 }

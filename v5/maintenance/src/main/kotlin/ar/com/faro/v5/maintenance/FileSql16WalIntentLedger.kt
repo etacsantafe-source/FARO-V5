@@ -6,14 +6,10 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
-import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.READ
-import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -30,8 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class FileSql16WalIntentLedger private constructor(
     private val root: Path,
     private val gate: SingleProcessMaterialWriteGate,
-    private val channel: FileChannel,
-    private val lease: FileLock,
+    private val rootLease: FileDevRootLease,
     private val closedDevHost: () -> Boolean,
     private val afterIntentPublished: () -> Unit,
 ) : AutoCloseable {
@@ -255,8 +250,9 @@ class FileSql16WalIntentLedger private constructor(
     private fun prefix(operation: MaintenanceOperationId): String =
         "intent-" + MaintenancePathIdentity.sha256Hex(operation.value)
 
-    private fun requireLive() = check(channel.isOpen && lease.isValid && closedDevHost()) {
-        "SQL16 WAL INTENT requires one exclusive closed DEV host"
+    private fun requireLive() {
+        check(closedDevHost()) { "SQL16 WAL INTENT requires a closed DEV host" }
+        rootLease.requireLive()
     }
 
     private fun <T> guarded(block: () -> T): T = gate.withQuiescedMaterialWrites {
@@ -264,7 +260,7 @@ class FileSql16WalIntentLedger private constructor(
         block()
     }
 
-    override fun close() = gate.withQuiescedMaterialWrites { channel.close() }
+    override fun close() = rootLease.close()
 
     companion object {
         fun sha(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -283,45 +279,17 @@ class FileSql16WalIntentLedger private constructor(
         fun <T> observeCanonicalWithBorrowedRootLeaseDevOnly(
             storageRoot: Path,
             gate: SingleProcessMaterialWriteGate,
-            ownerChannel: FileChannel,
-            ownerLease: FileLock,
+            ownerLease: FileDevRootLease,
             closedDevHost: () -> Boolean,
             operation: MaintenanceOperationId,
             selectedSql15: ActiveGenerationPointer,
             stageSql16: StagedStorageGeneration,
             observation: (BorrowedOriginalIntentScopeDev) -> T,
-        ): T {
-            check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) &&
-                !Files.isSymbolicLink(storageRoot) && closedDevHost())
-            val root = storageRoot.toRealPath()
-            val lockFile = root.resolve("finance9-dev-root.lock")
-            check(singleLink(lockFile) && ownerChannel.isOpen && ownerLease.isValid &&
-                ownerLease.channel() === ownerChannel) {
-                "S0B1C2B PRE requires an actual live root owner"
-            }
-            // Java FileLock is JVM-wide non-reentrant. Require a genuine
-            // collision on the canonical root path in THIS process. A lease
-            // of an unrelated file must not impersonate the C4J1 root owner.
-            val sameJvmRootLockPresent = FileChannel.open(
-                lockFile, WRITE, NOFOLLOW_LINKS,
-            ).use { probe ->
-                try {
-                    val unexpected = probe.tryLock()
-                    unexpected?.release()
-                    false
-                } catch (_: OverlappingFileLockException) {
-                    true
-                }
-            }
-            check(sameJvmRootLockPresent) {
-                "S0B1C2B PRE cannot borrow a lock belonging to another path"
-            }
-            // Borrowed Ledger is a stack-local view. NEVER call close(): the
-            // original C4J1 owner alone releases the FileChannel.
-            val borrowed = FileSql16WalIntentLedger(
-                root, gate, ownerChannel, ownerLease, closedDevHost, {},
-            )
-            return borrowed.observeCanonicalUnderIntent(
+        ): T = ownerLease.withBorrowed(storageRoot, gate) {
+            check(closedDevHost()) { "SQL16 PRE requires a closed DEV host" }
+            val root = ownerLease.root
+            val borrowed = FileSql16WalIntentLedger(root, gate, ownerLease, closedDevHost, {})
+            borrowed.observeCanonicalUnderIntent(
                 operation, selectedSql15, stageSql16,
             ) { originalFence ->
                 val alive = AtomicBoolean(true)
@@ -347,26 +315,13 @@ class FileSql16WalIntentLedger private constructor(
             gate: SingleProcessMaterialWriteGate,
             closedDevHost: () -> Boolean,
             afterIntentPublished: () -> Unit = {},
-        ): FileSql16WalIntentLedger {
-            check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) &&
-                !Files.isSymbolicLink(storageRoot) && closedDevHost()) {
-                "SQL16 WAL INTENT requires a real closed DEV root"
-            }
-            val root = storageRoot.toRealPath()
-            val lockFile = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockFile, CREATE, WRITE, NOFOLLOW_LINKS)
+        ): FileSql16WalIntentLedger = gate.withQuiescedMaterialWrites {
+            check(closedDevHost()) { "SQL16 WAL INTENT requires a closed DEV host" }
+            val lease = FileDevRootLease.acquire(storageRoot, gate)
             try {
-                check(singleLink(lockFile)) { "SQL16 WAL INTENT root lock alias" }
-                val lease = try {
-                    checkNotNull(channel.tryLock()) { "SQL16 WAL INTENT root lease occupied" }
-                } catch (occupied: OverlappingFileLockException) {
-                    throw IllegalStateException("SQL16 WAL INTENT root lease occupied", occupied)
-                }
-                return FileSql16WalIntentLedger(
-                    root, gate, channel, lease, closedDevHost, afterIntentPublished,
-                )
+                FileSql16WalIntentLedger(lease.root, gate, lease, closedDevHost, afterIntentPublished)
             } catch (failure: Throwable) {
-                channel.close()
+                runCatching { lease.close() }.exceptionOrNull()?.let(failure::addSuppressed)
                 throw failure
             }
         }
