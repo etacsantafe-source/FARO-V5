@@ -75,7 +75,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "Evidence constructor cleanup scoped B7 PASS; permit consumed.",
-  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_STATEMENT_LIFETIME_B1_B5_20261202.md",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CONNECTION_LIFETIME_BOUNDARY_DELTA_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "EVIDENCE_CTOR_CLEANUP_DEV_ONLY",
     "functional_code": true,
