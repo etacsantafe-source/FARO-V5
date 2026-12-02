@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "epoch": 2676,
-  "owner": "FARO.WORK.A3.G1B1.LIFETIME.DELTA.20261202",
-  "token_hash": "67496825fdd58c45df3647aa330e530e2ee92e6932ea7a3fe46dadbc38a207c4",
+  "status": "HELD",
+  "epoch": 2677,
+  "owner": "FARO.WORK.A3.G1B1.LIFETIME.READY.20261202",
+  "token_hash": "9a88dff9daa16543743dcc1d061438c1abcfdc590640874a7121b52b2bfb200d",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "c81ddb58282fd4ca12458b37bdc8510f9b444d21",
-  "timestamp": 1796191874
+  "target_head": "c96ddc2f3a01e12230aee511ee7730fa183cdeb7",
+  "timestamp": 1796191935
 }
