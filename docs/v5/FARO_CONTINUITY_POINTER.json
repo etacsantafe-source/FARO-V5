@@ -6,7 +6,7 @@
   "updated_local_date": "2026-12-02",
   "repository": "etacsantafe-source/FARO-V5",
   "branch": "work/s3-night-20261102",
-  "phase": "S4_W05_A3_P1_G1B1_CHARACTERIZATION_B7_PASS_FUNCTIONAL_DELTA",
+  "phase": "S4_W05_A3_P1_G1B1_DEV_ROOT_LEASE_LIVENESS_NO_UPGRADE",
   "d1b1c2d_adb_ci_scope": {
     "authorized": true,
     "date": "2026-11-18",
@@ -25,7 +25,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 2667
+    "epoch": 2668
   },
   "automation": {
     "activation_authorized": false,
@@ -2253,7 +2253,7 @@
     "functional_commits": 2,
     "physical": "NOT_RUN"
   },
-  "checkpoint": "P1_G1B1_XML6_B7_PASS_LIVENESS_PREAUDITED_NATIVE_CLOSE_NO_GO",
+  "checkpoint": "P1_G1B1_LIVENESS_READY_EXACT3_NATIVE_CLOSE_NO_GO",
   "work_m05": {
     "status": "DONE_VERIFIED",
     "unit_id": "S3_A3_BOOKMARKS_AUTOMATED_ACCEPTANCE",
@@ -8573,5 +8573,17 @@
     "artifact_id": 15572704767,
     "b7_doc": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_B7_PASS_20261202.md",
     "functional_delta": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md"
+  },
+  "w05_a3_p1_g1b1_liveness": {
+    "status": "READY_EXACT3_GUARD_PENDING",
+    "unit_id": "S4_W05_A3_P1_G1B1_DEV_ROOT_LEASE_LIVENESS_NO_UPGRADE",
+    "paths": [
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+      "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/FileDevRootLeaseLifecycleTest.kt",
+      ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-lease-liveness.yml"
+    ],
+    "preaudit_doc": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
+    "preaudit_guard": 46818057868,
+    "writer_release_expected_epoch": 2668
   }
 }

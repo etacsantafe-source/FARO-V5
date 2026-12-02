@@ -1,21 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_TEST_ONLY",
-  "reviewed_head": "104417a45cb60ce69bbc3ce1b6f282339b611c3d",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_DEV_ROOT_LEASE_LIVENESS_NO_UPGRADE",
+  "reviewed_head": "2ddc42d6922889832eed2563cd79edbe515b749f",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/FileDevRootLeaseLifecycleTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-lease-liveness.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
-          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
-          "marker": "## B1"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
-          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
+          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
           "marker": "## B1"
         }
       ]
@@ -24,13 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
-          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
-          "marker": "## B2"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
-          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
+          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
           "marker": "## B2"
         }
       ]
@@ -39,13 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
-          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
-          "marker": "## B3"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
-          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
+          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
           "marker": "## B3"
         }
       ]
@@ -54,13 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
-          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
-          "marker": "## B4"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
-          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
+          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
           "marker": "## B4"
         }
       ]
@@ -69,22 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
-          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
-          "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
-          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
+          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46816531158,
-  "pre_audit_head": "104417a45cb60ce69bbc3ce1b6f282339b611c3d",
+  "pre_audit_guard_run_id": 46818057868,
+  "pre_audit_head": "2ddc42d6922889832eed2563cd79edbe515b749f",
   "last_code_review": {
     "sha": "57a66258b3926dcfe03a024eea15e319291a5db8",
     "result": "PASS",
@@ -99,20 +78,22 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "TEST_ONLY complete and consumed. Functional primitives need independent READY after their documentation guard.",
-  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_VERIFIED_CLOSE_FUNCTIONAL_DELTA_20261202.md",
+  "why": "DEV root lease liveness within existing material admission. Physical close and host changes remain outside scope.",
+  "next": "Implement and verify exact three paths with CI and original XML.",
   "unit_scoped_restrictions": {
-    "mode": "DEV_TEST_ONLY_CHARACTERIZATION_CLOSE_GATE",
-    "functional_code": false,
-    "scope": "TEST_ONLY_EXACT5_INCLUDING_DIRECTED_CI",
+    "mode": "DEV_ROOT_LEASE_LIVENESS",
+    "functional_code": true,
+    "scope": "EXACT3",
     "sql16_active": false,
     "productive_v2": false,
     "apply": false,
     "auto_night": false,
     "payments": false,
-    "stock_real": false
+    "stock_real": false,
+    "host_integration": false,
+    "physical_close": false
   },
-  "reason": "Three characterization test files and two CI workflow paths only. No production changes.",
+  "reason": "DEV root lease liveness within existing material admission. Physical close and host changes remain outside scope.",
   "current_code_sha": "57a66258b3926dcfe03a024eea15e319291a5db8",
   "last_ci_run_id": 46817004833,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_6_OF_6",
