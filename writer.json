@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "epoch": 2671,
   "owner": "FARO.CHAT.A3.G1B1.EVIDENCE.PRECOOK.20261202",
   "token_hash": "593fb84f6a2f9629bef7f1f36f86089d9122d1bfbfd10c2a9b689c47b1336fac",
   "target_branch": "work/s3-night-20261102",
   "target_head": "59de0c821191b05fbd488fc2e026fe605252518c",
-  "timestamp": 1796190992
+  "timestamp": 1796191051
 }
