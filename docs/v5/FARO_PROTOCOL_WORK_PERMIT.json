@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_DEV_ROOT_LEASE_LIVENESS_NO_UPGRADE",
-  "reviewed_head": "2ddc42d6922889832eed2563cd79edbe515b749f",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_EVIDENCE_INIT_FAILURE_CLEANUP_DEV",
+  "reviewed_head": "7a5276e948bfe4b6c06de78f84acb6ff03745633",
+  "paths": [
+    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/WebEvidenceStore.kt",
+    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/CommercialEvidence.kt",
+    "v5/evidence/src/test/kotlin/ar/com/faro/v5/evidence/EvidenceConstructorCleanupT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-evidence-init-cleanup.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
-          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
+          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
-          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
+          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
-          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
+          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
-          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
+          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
-          "blob_sha": "92414ab00a8a3c41289ce2dbbabb7a0de09f4224",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_CTOR_CLEANUP_INTEGRAL_B1_B5_20261202.md",
+          "blob_sha": "31f813abd43d067ccbdcbc82876afbf8b9790ba6",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46818057868,
-  "pre_audit_head": "2ddc42d6922889832eed2563cd79edbe515b749f",
+  "pre_audit_guard_run_id": 46820923175,
+  "pre_audit_head": "7a5276e948bfe4b6c06de78f84acb6ff03745633",
   "last_code_review": {
     "sha": "e5e25c8f369422ad20384145ebf79f97866fe3f1",
     "result": "PASS",
@@ -74,24 +79,22 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "DEV root lease liveness complete and permit consumed. Physical close and hosts require separate scoped acceptance.",
-  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_PHYSICAL_CLOSE_REMAINING_DELTA_20261202.md",
+  "why": "Scoped owner constructor-failure cleanup Web/Commercial Evidence DEV; physical five-store close and transfer remain blocked.",
+  "next": "B6 exact4: fix post-open initialization cleanup, test injected SQLiteDriver close errors, directed JVM CI/XML. Then B7 and move to physical five-store close remaining differential.",
   "unit_scoped_restrictions": {
-    "mode": "DEV_ROOT_LEASE_LIVENESS",
+    "mode": "EVIDENCE_CTOR_CLEANUP_DEV_ONLY",
     "functional_code": true,
-    "scope": "EXACT3",
     "sql16_active": false,
     "productive_v2": false,
     "apply": false,
     "auto_night": false,
     "payments": false,
     "stock_real": false,
-    "host_integration": false,
-    "physical_close": false
+    "global_g1b_close": false
   },
-  "reason": "DEV root lease liveness within existing material admission. Physical close and host changes remain outside scope.",
+  "reason": "Close Kotlin handles on initialization exception only; no physical-driver closure or Maintenance transfer authority.",
   "current_code_sha": "e5e25c8f369422ad20384145ebf79f97866fe3f1",
   "last_ci_run_id": 46818517088,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_7_OF_7",
-  "last_guard_run_id": 46818517037
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
+  "last_guard_run_id": 46819086129
 }
