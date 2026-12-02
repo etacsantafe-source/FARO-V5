@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_HEALTH_CLOSE_QUARANTINE_DEV",
   "reviewed_head": "7dd0649610fde788f171b5353afeee815fd64a93",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/ValidatedGenerationActivation.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/ValidatedGenerationActivationT2Test.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverOwner.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntime.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverOwnerTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-finance9-health-close.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,27 +55,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 46836025323,
   "pre_audit_head": "7dd0649610fde788f171b5353afeee815fd64a93",
   "last_code_review": {
-    "sha": "f071a18d673e5020fddd51758e383204d0126e3e",
+    "sha": "5bd6e297f706dea38856cff7d8559654a605dfa5",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_HEALTH_CLOSE_QUARANTINE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_B7_PASS_20261202.md",
-        "blob_sha": "830d26a80a3820e8eb4ddbb409a36439ee38e18f",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_HEALTH_CLOSE_B7_PASS_20261202.md",
+        "blob_sha": "031d6653497a1c64ac44081224f27762a04e243a",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Only typed health-close propagation/quarantine for Finance9 temporary graph and generic coordinator: no global host GO.",
-  "next": "Implement six scoped routes, verify all three suite XML originals and B7 before another unit.",
+  "why": "Finance9 health close quarantine and coordinator typed exception B7 PASS only; all other hosts and G2–G5 NO-GO.",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_HOST_LEASE_CLOSE_DELTA_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "FINANCE9_HEALTH_CLOSE_DEV_ONLY",
     "functional_code": true,
@@ -95,9 +88,9 @@
     "host_integration": false,
     "lease_transfer": false
   },
-  "reason": "Core/Household/common graph, G2–G5, Android API35 and SQL16 ACTIVE remain B5 NO-GO.",
-  "current_code_sha": "f071a18d673e5020fddd51758e383204d0126e3e",
-  "last_ci_run_id": 46835154943,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML10_OF10",
-  "last_guard_run_id": 46835155041
+  "reason": "No Android Core/Household/common selector GO or SQL16 ACTIVE. Permit consumed.",
+  "current_code_sha": "5bd6e297f706dea38856cff7d8559654a605dfa5",
+  "last_ci_run_id": 46836552939,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML30_OF30",
+  "last_guard_run_id": 46836552957
 }
