@@ -3,16 +3,12 @@ package ar.com.faro.v5.maintenance
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import java.nio.ByteBuffer
 import java.security.MessageDigest
-import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.OpenOption
 import java.nio.file.SecureDirectoryStream
 import java.nio.file.attribute.BasicFileAttributeView
-import java.nio.file.StandardOpenOption.CREATE
-import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -31,12 +27,8 @@ class FileSql16DevRootLeaseOwner private constructor(
     private val canonicalRoot: Path,
     private val gate: SingleProcessMaterialWriteGate,
     private val closedDevHost: () -> Boolean,
-    private val channel: FileChannel,
-    private val lease: FileLock,
-    private val rootKeyAtAcquire: Any,
-    private val lockKeyAtAcquire: Any,
+    private val rootLease: FileDevRootLease,
 ) : AutoCloseable {
-    private val lockPath = canonicalRoot.resolve(ROOT_LOCK_FILE)
     private val closed = AtomicBoolean(false)
     private val compromised = AtomicBoolean(false)
 
@@ -48,23 +40,8 @@ class FileSql16DevRootLeaseOwner private constructor(
         check(!closed.get()) { "S1B1D2A root owner already closed" }
         check(!compromised.get()) { "S1B1D2A root owner permanently compromised" }
         try {
-            check(channel.isOpen && lease.isValid && lease.channel() === channel) {
-                "S1B1D2A live FileLock/channel required"
-            }
             check(closedDevHost()) { "S1B1D2A requires closed DEV host" }
-            check(Files.isDirectory(canonicalRoot, NOFOLLOW_LINKS) &&
-                !Files.isSymbolicLink(canonicalRoot) &&
-                canonicalRoot.toRealPath() == canonicalRoot &&
-                requireFileKey(canonicalRoot) == rootKeyAtAcquire) {
-                "S1B1D2A root pathname or directory identity changed"
-            }
-            check(Files.isRegularFile(lockPath, NOFOLLOW_LINKS) &&
-                !Files.isSymbolicLink(lockPath) &&
-                Files.size(lockPath) == 0L &&
-                requireSingleLink(lockPath) &&
-                requireFileKey(lockPath) == lockKeyAtAcquire) {
-                "S1B1D2A root lock pathname/inode changed or gained aliases"
-            }
+            rootLease.requireLive()
         } catch (failure: Throwable) {
             compromised.set(true)
             throw failure
@@ -74,7 +51,7 @@ class FileSql16DevRootLeaseOwner private constructor(
     /** Only this creator closes the owned channel. Safe to invoke repeatedly. */
     override fun close(): Unit = gate.withQuiescedMaterialWrites {
         if (closed.compareAndSet(false, true)) {
-            channel.close()
+            rootLease.close()
         }
     }
 
@@ -905,28 +882,18 @@ class FileSql16DevRootLeaseOwner private constructor(
                 storageRoot.toAbsolutePath().normalize() == root)
             val rootKey = requireFileKey(root)
             if (existingTreeOnly) requireExistingReadTree(root, rootKey)
-            val lockPath = root.resolve(ROOT_LOCK_FILE)
-            val options: Set<OpenOption> =
-                if (existingTreeOnly) setOf(WRITE, NOFOLLOW_LINKS)
-                else setOf(CREATE, WRITE, NOFOLLOW_LINKS)
-            val channel = FileChannel.open(lockPath, options)
+            val rootLease = if (existingTreeOnly) {
+                FileDevRootLease.acquireExisting(root, gate)
+            } else {
+                FileDevRootLease.acquire(root, gate)
+            }
             try {
-                check(Files.isRegularFile(lockPath, NOFOLLOW_LINKS) &&
-                    !Files.isSymbolicLink(lockPath) &&
-                    requireSingleLink(lockPath) && Files.size(lockPath) == 0L) {
-                    "S1B1D2A cannot acquire aliased or nonempty root lock"
+                if (existingTreeOnly) requireExistingReadTree(root, rootKey)
+                FileSql16DevRootLeaseOwner(root, gate, closedDevHost, rootLease).also {
+                    it.assertFilesystemLeaseLiveDevOnly()
                 }
-                val lockKey = requireFileKey(lockPath)
-                val lease = checkNotNull(channel.tryLock()) {
-                    "S1B1D2A root FileLock held by another owner"
-                }
-                val candidate = FileSql16DevRootLeaseOwner(
-                    root, gate, closedDevHost, channel, lease, rootKey, lockKey,
-                )
-                candidate.assertFilesystemLeaseLiveDevOnly()
-                candidate
             } catch (failure: Throwable) {
-                channel.close()
+                runCatching { rootLease.close() }.exceptionOrNull()?.let(failure::addSuppressed)
                 throw failure
             }
         }

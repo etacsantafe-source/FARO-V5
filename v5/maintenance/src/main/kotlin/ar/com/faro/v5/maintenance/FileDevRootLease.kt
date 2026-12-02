@@ -76,27 +76,47 @@ class FileDevRootLease private constructor(
         private val heldRoots = mutableMapOf<Path, Any>()
 
         fun acquire(storageRoot: Path, gate: SingleProcessMaterialWriteGate): FileDevRootLease =
-            gate.withQuiescedMaterialWrites {
-                val root = storageRoot.toAbsolutePath().normalize()
-                val rootKey = directoryKey(root)
-                check(root.toRealPath() == root) { "DEV root must be a canonical directory" }
-                synchronized(heldRoots) {
-                    if (heldRoots.containsKey(root) || heldRoots.containsValue(rootKey)) {
-                        throw OverlappingFileLockException()
-                    }
-                    heldRoots[root] = rootKey
-                    try {
-                        open(root, gate, rootKey)
-                    } catch (failure: Throwable) {
-                        heldRoots.remove(root)
-                        throw failure
-                    }
+            acquire(storageRoot, gate, existingOnly = false)
+
+        internal fun acquireExisting(
+            storageRoot: Path,
+            gate: SingleProcessMaterialWriteGate,
+        ): FileDevRootLease = acquire(storageRoot, gate, existingOnly = true)
+
+        private fun acquire(
+            storageRoot: Path,
+            gate: SingleProcessMaterialWriteGate,
+            existingOnly: Boolean,
+        ): FileDevRootLease = gate.withQuiescedMaterialWrites {
+            val root = storageRoot.toAbsolutePath().normalize()
+            val rootKey = directoryKey(root)
+            check(root.toRealPath() == root) { "DEV root must be a canonical directory" }
+            synchronized(heldRoots) {
+                if (heldRoots.containsKey(root) || heldRoots.containsValue(rootKey)) {
+                    throw OverlappingFileLockException()
+                }
+                heldRoots[root] = rootKey
+                try {
+                    open(root, gate, rootKey, existingOnly)
+                } catch (failure: Throwable) {
+                    heldRoots.remove(root)
+                    throw failure
                 }
             }
+        }
 
-        private fun open(root: Path, gate: SingleProcessMaterialWriteGate, rootKey: Any): FileDevRootLease {
+        private fun open(
+            root: Path,
+            gate: SingleProcessMaterialWriteGate,
+            rootKey: Any,
+            existingOnly: Boolean,
+        ): FileDevRootLease {
             val path = root.resolve(LOCK_NAME)
-            val previousKey = if (Files.notExists(path, NOFOLLOW_LINKS)) null else lockFileKey(path)
+            val previousKey = if (!existingOnly && Files.notExists(path, NOFOLLOW_LINKS)) {
+                null
+            } else {
+                lockFileKey(path)
+            }
             val channel = if (previousKey == null) {
                 FileChannel.open(path, CREATE_NEW, WRITE, NOFOLLOW_LINKS)
             } else {

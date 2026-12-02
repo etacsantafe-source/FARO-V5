@@ -1,6 +1,7 @@
 package ar.com.faro.v5.maintenance
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -131,5 +132,15 @@ class Sql16ExistingOwnerReadTreeT2Test {
                 owner.assertFilesystemLeaseLiveDevOnly()
             }
         }
+    }
+    @Test fun b3aSharedRootOwnerBlocksObserverWithAnotherGate() {
+        val root = prepared()
+        val before = snapshot(root)
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use { owner ->
+            assertThrows(OverlappingFileLockException::class.java) { acquire(root).close() }
+            owner.requireLive()
+        }
+        acquire(root).use { it.assertFilesystemLeaseLiveDevOnly() }
+        assertEquals(before, snapshot(root))
     }
 }
