@@ -11,10 +11,13 @@ import ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore
 import ar.com.faro.v5.store.reality.RealityStore
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
 import java.security.MessageDigest
+import ar.com.faro.v5.kernel.contracts.AtomicApplyTransactionDecision
+import ar.com.faro.v5.kernel.contracts.TransactionId
 import ar.com.faro.v5.kernel.contracts.PlanFingerprint
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
 import androidx.sqlite.execSQL
@@ -33,13 +36,6 @@ import org.junit.jupiter.api.io.TempDir
  */
 class FaroV5GenerationStoreGraphV2T2Test {
     @TempDir lateinit var root: Path
-
-    private fun stage(id: String): StagedStorageGeneration =
-        FileStorageGenerationLayout(root).stageWorkspaceV2(
-            StorageGenerationDescriptor(
-                StorageGenerationId(id), "schema-five-store-1", 4L
-            )
-        )
 
     @Test fun exactRealityPreflightAllowsOnlyFiveSixSeven() {
         val fullTables = listOf(
@@ -69,7 +65,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun existingSchemaSixRealityIsAdmittedAndUpgradedToSeven() {
-        val staged = stage("reality-schema-six-upgrade")
+        val staged = stage(root, "reality-schema-six-upgrade")
         materializeFive(staged)
         val file = staged.directory.resolve(GenerationStoreFiles.REALITY)
         // Fixture: preserve all real owner tables but remove ONLY the new
@@ -102,46 +98,6 @@ class FaroV5GenerationStoreGraphV2T2Test {
         }
     }
 
-    private fun materializeFive(staged: StagedStorageGeneration) {
-        val dir = staged.directory
-        RealityStore(dir.resolve(GenerationStoreFiles.REALITY).toString()).use { }
-        CommercialEvidenceStore(dir.resolve(GenerationStoreFiles.COMMERCIAL_EVIDENCE).toString()).use { }
-        WebEvidenceStore(dir.resolve(GenerationStoreFiles.WEB_EVIDENCE).toString()).use { }
-        AuxiliaryDeliveryStore(dir.resolve(GenerationStoreFiles.AUXILIARY).toString()).use { }
-        ConversationWorkspaceStore(dir.resolve(GenerationStoreFiles.WORKSPACE).toString()).use { }
-    }
-
-    /** Inserts a sealed, digest-correct but synthetic prepared plan. The test
-     * verifier is not production authorization: only kernel:runtime is trusted.
-     */
-    private fun materializePendingPlan(staged: StagedStorageGeneration): ByteArray {
-        materializeFive(staged)
-        val envelope = "synthetic-plan-envelope-only-for-verifier-wiring".toByteArray()
-        val sha = MessageDigest.getInstance("SHA-256").digest(envelope)
-            .joinToString("") { "%02x".format(it) }
-        val path = staged.directory.resolve(GenerationStoreFiles.WORKSPACE).toString()
-        BundledSQLiteDriver().open(path, SQLITE_OPEN_READWRITE).use { connection ->
-            connection.execSQL(
-                """INSERT INTO workspace_conversation
-                   (id, title, activity_ms, pinned, archived, pending_review)
-                   VALUES ('chat-review', 'Chat review', 1, 0, 0, 1)"""
-            )
-            connection.prepare(
-                """INSERT INTO workspace_plan_review
-                   (review_id, conversation_id, fingerprint, review_text, review_revision,
-                    state, envelope, envelope_sha256, transaction_id, receipt_id)
-                   VALUES ('review-one', 'chat-review', ?, 'Review only', 0,
-                           'PENDING', ?, ?, NULL, NULL)"""
-            ).use { statement ->
-                statement.bindText(1, "b".repeat(64))
-                statement.bindBlob(2, envelope)
-                statement.bindText(3, sha)
-                statement.step()
-            }
-        }
-        return envelope
-    }
-
     @Test fun stagedFiveStorePreflightAcceptsCanonicalAndroidStyleParentAlias() {
         val physicalRoot = Files.createDirectory(root.resolve("physical-app-data"))
         val appAlias = root.resolve("data-user-zero")
@@ -159,7 +115,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun stagedPreflightRejectsFinalDatabaseSymlinkDespiteCanonicalParent() {
-        val staged = stage("final-file-symlink")
+        val staged = stage(root, "final-file-symlink")
         materializeFive(staged)
         val original = staged.directory.resolve(GenerationStoreFiles.WORKSPACE)
         val moved = staged.directory.resolve("workspace-sealed-copy.db")
@@ -171,7 +127,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun unverifiedPreparedPlanCannotBeExposedByDefaultFiveStoreOpener() {
-        val staged = stage("deny-all-prepared")
+        val staged = stage(root, "deny-all-prepared")
         materializePendingPlan(staged)
         assertThrows(IllegalStateException::class.java) {
             FaroV5GenerationStoreGraph.openValidatedV2(staged).use { }
@@ -181,7 +137,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun explicitVerifierIsRequiredAndConsultedBeforeExposingPreparedV2Graph() {
-        val staged = stage("verified-prepared")
+        val staged = stage(root, "verified-prepared")
         val envelope = materializePendingPlan(staged)
         val calls = AtomicInteger(0)
         val testOnlyVerifier = PreparedPlanEnvelopeVerificationPort { bytes, fingerprint ->
@@ -199,7 +155,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun falseVerifierRejectsPreparedV2GraphWithoutFallback() {
-        val staged = stage("reject-prepared")
+        val staged = stage(root, "reject-prepared")
         materializePendingPlan(staged)
         assertThrows(IllegalStateException::class.java) {
             FaroV5GenerationStoreGraph.openValidatedV2WithPlanVerifier(
@@ -209,7 +165,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun fiveStoreV2CanOpenOnlyThroughExplicitGenerationOwner() {
-        val staged = stage("valid-five")
+        val staged = stage(root, "valid-five")
         materializeFive(staged)
         FaroV5GenerationStoreGraph.openValidatedV2(staged).use { graph ->
             assertEquals(staged.descriptor.generationId.value, graph.generationId)
@@ -221,7 +177,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun validFiveStoreV2IsRejectedByHistoricalFourStoreAppOpener() {
-        val staged = stage("v2-fenced")
+        val staged = stage(root, "v2-fenced")
         materializeFive(staged)
         assertThrows(IllegalStateException::class.java) {
             FaroV5GenerationStoreGraph.open(
@@ -234,7 +190,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun incompleteV2NeverCreatesWorkspaceDatabaseOnOwnerOpen() {
-        val staged = stage("no-fifth")
+        val staged = stage(root, "no-fifth")
         GenerationStoreFiles.LEGACY_V1.forEach {
             Files.createFile(staged.directory.resolve(it))
         }
@@ -245,7 +201,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun uninitializedFifthDatabaseCannotBeImplicitlyUpgraded() {
-        val staged = stage("workspace-empty")
+        val staged = stage(root, "workspace-empty")
         GenerationStoreFiles.WORKSPACE_V2.forEach {
             Files.createFile(staged.directory.resolve(it))
         }
@@ -257,7 +213,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun malformedFifthDatabaseDoesNotCreateAnyLegacyAuthority() {
-        val staged = stage("workspace-invalid")
+        val staged = stage(root, "workspace-invalid")
         GenerationStoreFiles.WORKSPACE_V2.forEach {
             Files.createFile(staged.directory.resolve(it))
         }
@@ -283,7 +239,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     @Test fun incompleteLegacySchemasFailWithoutWritingOrCreatingSidecars() {
         val storeNames = GenerationStoreFiles.LEGACY_V1
         for ((index, name) in storeNames.withIndex()) {
-            val staged = stage("legacy-version-$index")
+            val staged = stage(root, "legacy-version-$index")
             materializeFive(staged)
             // Keep SQLite magic header but convert a legacy store into an
             // outdated schema. This used to invoke normal CREATE/MIGRATE.
@@ -300,7 +256,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun matchingSchemaVersionWithMissingTableFailsBeforeWritableOpen() {
-        val staged = stage("missing-table")
+        val staged = stage(root, "missing-table")
         materializeFive(staged)
         val path = staged.directory.resolve(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
         BundledSQLiteDriver().open(path.toString(), SQLITE_OPEN_READWRITE).use {
@@ -314,7 +270,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun schema4MissingPlanReviewTableFailsBeforeAnyWritableOpen() {
-        val staged = stage("missing-plan-review")
+        val staged = stage(root, "missing-plan-review")
         materializeFive(staged)
         val path = staged.directory.resolve(GenerationStoreFiles.WORKSPACE)
         BundledSQLiteDriver().open(path.toString(), SQLITE_OPEN_READWRITE).use {
@@ -328,7 +284,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun schema3WorkspaceIsNotSilentlyMigratedByV2Open() {
-        val staged = stage("outdated-workspace")
+        val staged = stage(root, "outdated-workspace")
         materializeFive(staged)
         val path = staged.directory.resolve(GenerationStoreFiles.WORKSPACE)
         BundledSQLiteDriver().open(path.toString(), SQLITE_OPEN_READWRITE).use {
@@ -342,7 +298,7 @@ class FaroV5GenerationStoreGraphV2T2Test {
     }
 
     @Test fun uncheckpointedWalSidecarBlocksBeforeAnyStoreOpen() {
-        val staged = stage("hot-wal")
+        val staged = stage(root, "hot-wal")
         materializeFive(staged)
         val wal = staged.directory.resolve(GenerationStoreFiles.REALITY + "-wal")
         Files.write(wal, byteArrayOf(1, 2, 3))
@@ -351,5 +307,125 @@ class FaroV5GenerationStoreGraphV2T2Test {
             FaroV5GenerationStoreGraph.openValidatedV2(staged)
         }
         assertEquals(before, directoryFingerprint(staged.directory))
+    }
+}
+
+private fun stage(root: Path, id: String): StagedStorageGeneration =
+    FileStorageGenerationLayout(root).stageWorkspaceV2(
+        StorageGenerationDescriptor(
+            StorageGenerationId(id), "schema-five-store-1", 4L
+        )
+    )
+
+private fun materializeFive(staged: StagedStorageGeneration) {
+    val dir = staged.directory
+    RealityStore(dir.resolve(GenerationStoreFiles.REALITY).toString()).use { }
+    CommercialEvidenceStore(dir.resolve(GenerationStoreFiles.COMMERCIAL_EVIDENCE).toString()).use { }
+    WebEvidenceStore(dir.resolve(GenerationStoreFiles.WEB_EVIDENCE).toString()).use { }
+    AuxiliaryDeliveryStore(dir.resolve(GenerationStoreFiles.AUXILIARY).toString()).use { }
+    ConversationWorkspaceStore(dir.resolve(GenerationStoreFiles.WORKSPACE).toString()).use { }
+}
+
+/** Inserts a sealed, digest-correct but synthetic prepared plan. The test
+ * verifier is not production authorization: only kernel:runtime is trusted.
+ */
+private fun materializePendingPlan(staged: StagedStorageGeneration): ByteArray {
+    materializeFive(staged)
+    val envelope = "synthetic-plan-envelope-only-for-verifier-wiring".toByteArray()
+    val sha = MessageDigest.getInstance("SHA-256").digest(envelope)
+        .joinToString("") { "%02x".format(it) }
+    val path = staged.directory.resolve(GenerationStoreFiles.WORKSPACE).toString()
+    BundledSQLiteDriver().open(path, SQLITE_OPEN_READWRITE).use { connection ->
+        connection.execSQL(
+            """INSERT INTO workspace_conversation
+               (id, title, activity_ms, pinned, archived, pending_review)
+               VALUES ('chat-review', 'Chat review', 1, 0, 0, 1)"""
+        )
+        connection.prepare(
+            """INSERT INTO workspace_plan_review
+               (review_id, conversation_id, fingerprint, review_text, review_revision,
+                state, envelope, envelope_sha256, transaction_id, receipt_id)
+               VALUES ('review-one', 'chat-review', ?, 'Review only', 0,
+                       'PENDING', ?, ?, NULL, NULL)"""
+        ).use { statement ->
+            statement.bindText(1, "b".repeat(64))
+            statement.bindBlob(2, envelope)
+            statement.bindText(3, sha)
+            statement.step()
+        }
+    }
+    return envelope
+}
+
+/** Direct observations of the legacy graph lifecycle on Linux with real SQLite. */
+class FaroV5GenerationStoreGraphCloseCharacterizationTest {
+    @TempDir lateinit var root: Path
+
+    @Test fun normalCloseClosesAllFivePhysicalHandlesAndIsIdempotent() {
+        val staged = stage(root, "five-physical-closes")
+        materializeFive(staged)
+        FaroV5GenerationStoreGraph.openValidatedV2(staged).use { graph ->
+            assertEquals(GenerationStoreFiles.WORKSPACE_V2.toSet(), openStoreFiles(staged))
+            graph.close()
+            assertTrue(openStoreFiles(staged).isEmpty())
+            graph.close()
+            assertTrue(openStoreFiles(staged).isEmpty())
+        }
+    }
+
+    @Test fun legacyCloseReturnsWhileRealityRefusesCloseDuringTransaction() {
+        val staged = stage(root, "partial-physical-close")
+        materializeFive(staged)
+        FaroV5GenerationStoreGraph.openValidatedV2(staged).use { graph ->
+            graph.reality.run(TransactionId("close-characterization")) {
+                val refused = assertThrows(IllegalStateException::class.java) { graph.reality.close() }
+                assertEquals("cannot close RealityStore during active transaction", refused.message)
+                graph.close()
+                assertEquals(setOf(GenerationStoreFiles.REALITY), openStoreFiles(staged))
+                AtomicApplyTransactionDecision.Rollback(Unit)
+            }
+            graph.close()
+            assertTrue(openStoreFiles(staged).isEmpty())
+        }
+        FaroV5GenerationStoreGraph.openValidatedV2(staged).use { assertTrue(it.verifyHealthy()) }
+    }
+
+    @Test fun failedOpenClosesWorkspaceAndAllowsRetryWithAcceptedVerifier() {
+        val staged = stage(root, "workspace-open-rollback")
+        val envelope = materializePendingPlan(staged)
+        var called = false
+        val rejected = assertThrows(IllegalStateException::class.java) {
+            FaroV5GenerationStoreGraph.openValidatedV2WithPlanVerifier(
+                staged,
+                PreparedPlanEnvelopeVerificationPort { _, _ ->
+                    called = true
+                    assertEquals(setOf(GenerationStoreFiles.WORKSPACE), openStoreFiles(staged))
+                    false
+                },
+            ).close()
+        }
+        assertTrue(called)
+        assertEquals("Cannot snapshot unverified prepared review", rejected.message)
+        assertTrue(openStoreFiles(staged).isEmpty())
+        FaroV5GenerationStoreGraph.openValidatedV2WithPlanVerifier(
+            staged,
+            PreparedPlanEnvelopeVerificationPort { bytes, _ -> bytes.contentEquals(envelope) },
+        ).use { assertTrue(it.verifyHealthy()) }
+    }
+
+    private fun openStoreFiles(staged: StagedStorageGeneration): Set<String> {
+        val stores = GenerationStoreFiles.WORKSPACE_V2.associateBy {
+            staged.directory.toRealPath().resolve(it)
+        }
+        return Files.list(Path.of("/proc/self/fd")).use { descriptors ->
+            descriptors.iterator().asSequence().mapNotNull { descriptor ->
+                try {
+                    stores[Files.readSymbolicLink(descriptor)]
+                } catch (_: NoSuchFileException) {
+                    // An unrelated JVM descriptor closed during enumeration.
+                    null
+                }
+            }.toSet()
+        }
     }
 }

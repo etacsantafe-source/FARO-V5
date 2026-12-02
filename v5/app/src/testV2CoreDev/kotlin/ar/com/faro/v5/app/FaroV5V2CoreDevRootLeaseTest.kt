@@ -1,5 +1,7 @@
 package ar.com.faro.v5.app
 
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileStorageGenerationLayout
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
@@ -10,6 +12,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.WRITE
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -108,6 +111,66 @@ class FaroV5V2CoreDevRootLeaseTest {
         assertEquals(selected, FileActiveGenerationPointer(root).read())
         for ((name, bytes) in before) {
             assertArrayEquals(bytes, Files.readAllBytes(stage.directory.resolve(name)))
+        }
+    }
+}
+
+class FaroV5CoreDevRootLeaseCharacterizationTest {
+    @TempDir lateinit var root: Path
+
+    @Test fun secondProcessCannotAcquireUntilCoreSessionCloses() {
+        val lock = root.resolve("finance9-dev-root.lock")
+        val session = FaroV5V2CoreDevAuthority(root).open()
+        try {
+            assertEquals(2, probeLock(lock))
+        } finally {
+            session.close()
+        }
+        assertEquals(0, probeLock(lock))
+        session.close()
+        assertEquals(0, probeLock(lock))
+    }
+
+    @Test fun independentGateDeniesSecondLeaseAndLostInodeInvalidatesLiveness() {
+        val gate = SingleProcessMaterialWriteGate()
+        val lock = root.resolve("finance9-dev-root.lock")
+        FileDevRootLease.acquire(root, gate).use { owner ->
+            owner.requireLive()
+            assertThrows(OverlappingFileLockException::class.java) {
+                FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).close()
+            }
+            val original = Files.move(lock, root.resolve("original-lock"))
+            try {
+                Files.createFile(lock)
+                assertThrows(IllegalStateException::class.java) { owner.requireLive() }
+            } finally {
+                Files.deleteIfExists(lock)
+                Files.move(original, lock)
+            }
+            assertThrows(IllegalStateException::class.java) { owner.requireLive() }
+            assertEquals(2, probeLock(lock))
+        }
+        assertEquals(0, probeLock(lock))
+    }
+
+    private fun probeLock(path: Path): Int {
+        val process = ProcessBuilder(
+            "python3", "-c",
+            """
+            import fcntl, sys
+            with open(sys.argv[1], "r+b") as channel:
+                try:
+                    fcntl.lockf(channel, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    sys.exit(2)
+            """.trimIndent(),
+            path.toString(),
+        ).redirectErrorStream(true).start()
+        try {
+            assertTrue(process.waitFor(5, TimeUnit.SECONDS), "root lock probe timed out")
+            return process.exitValue()
+        } finally {
+            process.destroyForcibly()
         }
     }
 }

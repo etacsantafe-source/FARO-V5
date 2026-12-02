@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   coredev-root-lease:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_DEV')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

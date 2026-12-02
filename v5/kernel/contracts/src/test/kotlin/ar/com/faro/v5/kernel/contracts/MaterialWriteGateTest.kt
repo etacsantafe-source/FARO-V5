@@ -3,6 +3,7 @@ package ar.com.faro.v5.kernel.contracts
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantReadWriteLock
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -145,4 +146,28 @@ class MaterialWriteGateTest {
         }
     }
 
+}
+
+class MaterialWriteGateLockOrderCharacterizationTest {
+    @Test
+    fun materialReadCannotUpgradeButExclusiveOwnerCanEnterMaterialAdmission() {
+        val gate = SingleProcessMaterialWriteGate()
+        // A timed lock attempt records the order without blocking an entire JVM.
+        val field = SingleProcessMaterialWriteGate::class.java.getDeclaredField("lock")
+        field.isAccessible = true
+        val lock = field.get(gate) as ReentrantReadWriteLock
+        gate.withMaterialWrite {
+            assertTrue(lock.readHoldCount > 0)
+            val write = lock.writeLock()
+            val upgraded = write.tryLock(100, TimeUnit.MILLISECONDS)
+            if (upgraded) write.unlock()
+            assertFalse(upgraded)
+        }
+        gate.withQuiescedMaterialWrites {
+            assertTrue(lock.isWriteLockedByCurrentThread)
+            gate.withMaterialWrite { assertTrue(lock.readHoldCount > 0) }
+        }
+        assertFalse(lock.isWriteLocked)
+        assertTrue(lock.readLockCount == 0)
+    }
 }
