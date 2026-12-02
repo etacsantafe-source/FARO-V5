@@ -1,15 +1,68 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_ROOT_DEV",
-  "reviewed_head": null,
-  "paths": [],
+  "reviewed_head": "5da49875ce57fd16d5c9ae5ff162fa3db729da84",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_LEASE_B7_RED_FIX_20261202.md",
+          "blob_sha": "c99ad04efbe54c2b703cfb596ba298dabd66e92f",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_LEASE_B7_RED_FIX_20261202.md",
+          "blob_sha": "c99ad04efbe54c2b703cfb596ba298dabd66e92f",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_LEASE_B7_RED_FIX_20261202.md",
+          "blob_sha": "c99ad04efbe54c2b703cfb596ba298dabd66e92f",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_LEASE_B7_RED_FIX_20261202.md",
+          "blob_sha": "c99ad04efbe54c2b703cfb596ba298dabd66e92f",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_LEASE_B7_RED_FIX_20261202.md",
+          "blob_sha": "c99ad04efbe54c2b703cfb596ba298dabd66e92f",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": null,
-  "pre_audit_head": null,
+  "pre_audit_guard_run_id": 46812367233,
+  "pre_audit_head": "5da49875ce57fd16d5c9ae5ff162fa3db729da84",
   "last_code_review": {
     "sha": "e9b2ce4f9db1e495dc27238bea128ee4ed64c9ba",
     "result": "RED_FIX",
@@ -24,8 +77,8 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Previous READY consumed by B6. B7 RED_FIX limited to historical exception compatibility.",
-  "next": "Wait for guard of recorded RED_FIX, then READY exact2.",
+  "why": "Preserve historical contention exception only.",
+  "next": "RED_FIX exact2. Re-run five affected XML suites.",
   "unit_scoped_restrictions": {
     "mode": "SQL16_DEV_OWNED_BORROWED_C4J1_INTENT",
     "functional_code": true,
