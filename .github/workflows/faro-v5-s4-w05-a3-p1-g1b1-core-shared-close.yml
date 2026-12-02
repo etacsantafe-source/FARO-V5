@@ -19,12 +19,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact four READY routes before B6
+      - name: Verify exact two RED_FIX READY routes before B6
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#paths[@]}" -eq 4
+          test "${#paths[@]}" -eq 2
           args=()
           for path in "${paths[@]}"; do args+=(--path "$path"); done
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_CORE_DEV_SHARED_LEASE_CLOSE_DEV' "${args[@]}"

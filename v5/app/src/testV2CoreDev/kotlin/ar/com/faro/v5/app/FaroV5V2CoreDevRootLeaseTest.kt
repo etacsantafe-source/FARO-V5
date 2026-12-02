@@ -1,7 +1,6 @@
 package ar.com.faro.v5.app
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
-import ar.com.faro.v5.kernel.contracts.AtomicApplyTransactionDecision
 import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.kernel.contracts.TransactionId
 import ar.com.faro.v5.generation.FaroV5GenerationStoreGraph
@@ -40,18 +39,16 @@ class FaroV5V2CoreDevRootLeaseTest {
         }
     }
 
-    @Test fun uncertainRealityTransactionCloseRetainsCoreRootLeaseAgainstAnotherHost() {
+    @Test fun injectedUnverifiedRealityCloseRetainsCoreRootLeaseAgainstAnotherHost() {
+        // Synthetic store-close failure; do not hold material READ while session.close needs WRITE.
         val session = FaroV5V2CoreDevAuthority(root).open()
         val original = FileActiveGenerationPointer(root).read()
         val graphField = session.javaClass.getDeclaredField("graph").apply { isAccessible = true }
         val graph = graphField.get(session) as FaroV5GenerationStoreGraph
-        graph.reality.run(TransactionId("core-dev-g1b1-unverified-close")) {
-            val closure = assertThrows(StoreCloseUnverified::class.java) {
-                session.close()
-            }
-            assertNotNull(closure.cause)
-            AtomicApplyTransactionDecision.Rollback(closure)
-        }
+        val marker = graph.reality.javaClass.getDeclaredField("activeTransactionId").apply { isAccessible = true }
+        marker.set(graph.reality, TransactionId("core-dev-g1b1-injected-unverified-close"))
+        val closure = assertThrows(StoreCloseUnverified::class.java) { session.close() }
+        assertNotNull(closure.cause)
         assertEquals(original, FileActiveGenerationPointer(root).read())
         assertTrue(Files.exists(lockPath()))
         assertThrows(OverlappingFileLockException::class.java) {
