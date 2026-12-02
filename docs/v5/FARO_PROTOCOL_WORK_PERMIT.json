@@ -1,15 +1,70 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_ROOT_DEV",
-  "reviewed_head": null,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_SQL16_OBSERVER_ROOT_LEASE_DEV",
+  "reviewed_head": "8ae3ee1f387fcee45647ca55b5e5d45b246f28ac",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ExistingOwnerReadTreeT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-sql16-observer-root.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
+          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
+          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
+          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
+          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
+          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": null,
-  "pre_audit_head": null,
+  "pre_audit_guard_run_id": 46813661407,
+  "pre_audit_head": "8ae3ee1f387fcee45647ca55b5e5d45b246f28ac",
   "last_code_review": {
     "sha": "0386dfb593593a620ca69560a9c9b9bdbd333003",
     "result": "PASS",
@@ -24,10 +79,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Prior READY consumed by B7 PASS. Future observer needs its own READY.",
-  "next": "S4_W05_A3_P1_G1B1_SQL16_OBSERVER_ROOT_LEASE_DEV",
+  "why": "Reuse the verified cooperative DEV lease for the physically existing-only read tree.",
+  "next": "B6 exact4 then validate original JVM XML.",
   "unit_scoped_restrictions": {
-    "mode": "SQL16_DEV_OWNED_BORROWED_C4J1_INTENT",
+    "mode": "DEV_OBSERVER_EXISTING_TREE_ROOT_LEASE_ONLY",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
