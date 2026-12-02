@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SHARED_LEASE_CLOSE_DEV",
-  "reviewed_head": "4fb49cc372f2d8965811db4b07cfaa10ed536c97",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_SHARED_READ_CLOSE_DEV",
+  "reviewed_head": "e837888ccd7e7c0fe1a2affb1daef23a27f1b6b5",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household12ActiveDevReadHost.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household13ActiveDevReadHost.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household12ActiveDevGraphTest.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household13ActiveDevReadHostTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h12-h13-shared-close.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_INLINE_TRANSACTION_ID_RED_FIX_B1_B5_B7_20261202.md",
-          "blob_sha": "6515a51af91c099afa2ff0fe4d8bd6b938b105c5",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
+          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_INLINE_TRANSACTION_ID_RED_FIX_B1_B5_B7_20261202.md",
-          "blob_sha": "6515a51af91c099afa2ff0fe4d8bd6b938b105c5",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
+          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_INLINE_TRANSACTION_ID_RED_FIX_B1_B5_B7_20261202.md",
-          "blob_sha": "6515a51af91c099afa2ff0fe4d8bd6b938b105c5",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
+          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_INLINE_TRANSACTION_ID_RED_FIX_B1_B5_B7_20261202.md",
-          "blob_sha": "6515a51af91c099afa2ff0fe4d8bd6b938b105c5",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
+          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
           "marker": "## B4"
         }
       ]
@@ -49,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_INLINE_TRANSACTION_ID_RED_FIX_B1_B5_B7_20261202.md",
-          "blob_sha": "6515a51af91c099afa2ff0fe4d8bd6b938b105c5",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_SHARED_LEASE_CLOSE_B1_B5_20261202.md",
+          "blob_sha": "5947e8722bfe3accb3b30f05180f7a9751609334",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46839700101,
-  "pre_audit_head": "4fb49cc372f2d8965811db4b07cfaa10ed536c97",
+  "pre_audit_guard_run_id": 46859190110,
+  "pre_audit_head": "e837888ccd7e7c0fe1a2affb1daef23a27f1b6b5",
   "last_code_review": {
     "sha": "cccf98c9b108a2bda90394a27218e131582199db",
     "result": "PASS",
@@ -74,21 +80,21 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Core DEV shared root and verified close B7 scoped PASS; other hosts / G1B global remain NO-GO.",
-  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_HOST_LEASE_CLOSE_DELTA_20261202.md",
+  "why": "H12/H13 DEV read host shared lease and verified 5-store close only, host-specific; no global G1B",
+  "next": "Implement 5 exact paths then CI H12 and H13 XML original; B7 scoped",
   "unit_scoped_restrictions": {
-    "mode": "CORE_DEV_INLINE_CLASS_FIXTURE_RED_FIX",
+    "mode": "H12_H13_DEV_READ_HOSTS_ONLY",
     "functional_code": true,
+    "host_integration": true,
     "sql16_active": false,
     "productive_v2": false,
     "apply": false,
     "auto_night": false,
     "payments": false,
     "stock_real": false,
-    "host_integration": false,
     "lease_transfer": false
   },
-  "reason": "Permit consumed. No Household/common host, Android API35 or G2–G5 GO.",
+  "reason": "No H11/H14/H15/session/cutover/selector or Android API35; SQL16 ACTIVE/productive V2 OFF",
   "current_code_sha": "cccf98c9b108a2bda90394a27218e131582199db",
   "last_ci_run_id": 46840101987,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML21_OF21",
