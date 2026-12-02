@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_DEV",
   "reviewed_head": "78f350e481e075157f8a5375b2416302e1af1dae",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntime.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntimeTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-finance9-mounted-lease.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,27 +55,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 46834740069,
   "pre_audit_head": "78f350e481e075157f8a5375b2416302e1af1dae",
   "last_code_review": {
-    "sha": "2a306a1c70f99aa6171c7152e7d9fc815865db00",
+    "sha": "f071a18d673e5020fddd51758e383204d0126e3e",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_B7_PASS_20261202.md",
-        "blob_sha": "179c4f634c8318da49312150698d430b160242ff",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_B7_PASS_20261202.md",
+        "blob_sha": "830d26a80a3820e8eb4ddbb409a36439ee38e18f",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Only Finance9 mounted graph acquire/verified close; health/rollback/Core/Household still NO-GO.",
-  "next": "Implement Finance9 exact3, directed CI XML10, B7 then audit health/catch boundary.",
+  "why": "Scoped Finance9 mounted graph lease adoption B7 PASS; health/catch and remaining hosts B5 NO-GO.",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_HOST_LEASE_CLOSE_DELTA_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "FINANCE9_MOUNTED_GRAPH_DEV_ONLY",
     "functional_code": true,
@@ -92,9 +88,9 @@
     "host_integration": false,
     "lease_transfer": false
   },
-  "reason": "No full host admission, no temporary health graph or recovery exception conversion changes.",
-  "current_code_sha": "2a306a1c70f99aa6171c7152e7d9fc815865db00",
-  "last_ci_run_id": 46834060122,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
-  "last_guard_run_id": 46834060005
+  "reason": "Permit consumed. Finance9 transient health callbacks, Core/Household host integration, G2-G5 and SQL16 ACTIVE remain unauthorized.",
+  "current_code_sha": "f071a18d673e5020fddd51758e383204d0126e3e",
+  "last_ci_run_id": 46835154943,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML10_OF10",
+  "last_guard_run_id": 46835155041
 }
