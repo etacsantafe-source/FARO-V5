@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_TRACKED_SQLITE_CONNECTION_DEV",
   "reviewed_head": "c96ddc2f3a01e12230aee511ee7730fa183cdeb7",
-  "paths": [
-    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/ConnectionResourceLifetime.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/SqliteConnectionResourceLifetimeTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-tracked-sqlite.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,27 +55,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 46822677825,
   "pre_audit_head": "c96ddc2f3a01e12230aee511ee7730fa183cdeb7",
   "last_code_review": {
-    "sha": "dd914d47eb7830d939c5156aeef68f6e94c9dd0e",
+    "sha": "adb8ef3c059441c7005acbddc25636d427cb1ba2",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_EVIDENCE_INIT_FAILURE_CLEANUP_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_TRACKED_SQLITE_CONNECTION_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_INIT_CLEANUP_B7_PASS_20261202.md",
-        "blob_sha": "f9862393841bf168133f2a7cc66972f096a4ecfb",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CONNECTION_LIFETIME_B7_PASS_20261202.md",
+        "blob_sha": "758b6cb4eb42499deb0c4ebfbb97cf7a2625a480",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Isolated resource lifetime primitive with real Bundled SQLite tests. Adoption by owners and hosts requires later scope.",
-  "next": "B6 exact3 and original directed JVM XML.",
+  "why": "Connection resource lifetime scoped B7 PASS, permit consumed.",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FIVE_OWNER_CLOSE_ADOPTION_B1_B5_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "TRACKED_SQLITE_CONNECTION_DEV_ONLY",
     "functional_code": true,
@@ -93,8 +89,8 @@
     "host_integration": false
   },
   "reason": "No module change and no runtime adoption or transfer authority.",
-  "current_code_sha": "dd914d47eb7830d939c5156aeef68f6e94c9dd0e",
-  "last_ci_run_id": 46821783486,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML45_OF45",
-  "last_guard_run_id": 46821783488
+  "current_code_sha": "adb8ef3c059441c7005acbddc25636d427cb1ba2",
+  "last_ci_run_id": 46823141882,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML6_OF6",
+  "last_guard_run_id": 46823141813
 }
