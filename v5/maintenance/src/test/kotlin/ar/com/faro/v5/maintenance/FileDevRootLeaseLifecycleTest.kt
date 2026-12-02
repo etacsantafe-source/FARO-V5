@@ -1,11 +1,14 @@
 package ar.com.faro.v5.maintenance
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -86,6 +89,58 @@ class FileDevRootLeaseLifecycleTest {
         lease.close()
         assertThrows(IllegalStateException::class.java) {
             lease.requireLiveForMaterialAdmission()
+        }
+    }
+
+    @Test fun quarantinedLeaseRejectsLivenessCloseAndSameProcessReuse() {
+        val gate = SingleProcessMaterialWriteGate()
+        val lease = FileDevRootLease.acquire(root, gate)
+        val primary = IllegalStateException("injected native close failure")
+        lease.quarantineAfterUnverifiedClose(primary)
+        lease.quarantineAfterUnverifiedClose(IllegalStateException("later failure"))
+        assertThrows(IllegalStateException::class.java) { lease.requireLive() }
+        assertThrows(IllegalStateException::class.java) { lease.requireLiveForMaterialAdmission() }
+        val rejectedClose = assertThrows(IllegalStateException::class.java) { lease.close() }
+        assertSame(primary, rejectedClose.cause)
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        }
+    }
+
+    @Test fun quarantineRetainsOriginalOsLockForForeignProcess() {
+        val lease = FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        lease.quarantineAfterUnverifiedClose(IllegalStateException("unknown native close"))
+        assertThrows(IllegalStateException::class.java) { lease.close() }
+        assertEquals(42, foreignProcessLockProbe())
+    }
+
+    @Test fun verifiedCloseStillAllowsAnotherOwnerToAcquire() {
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use {
+            it.requireLive()
+            assertEquals(42, foreignProcessLockProbe())
+        }
+        assertEquals(0, foreignProcessLockProbe())
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use { it.requireLive() }
+    }
+
+    private fun foreignProcessLockProbe(): Int {
+        val script = """
+            import errno, fcntl, sys
+            with open(sys.argv[1], 'r+b') as handle:
+                try:
+                    fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError as error:
+                    if error.errno in (errno.EACCES, errno.EAGAIN):
+                        sys.exit(42)
+                    raise
+        """.trimIndent()
+        val child = ProcessBuilder("python3", "-c", script, root.resolve("finance9-dev-root.lock").toString())
+            .redirectErrorStream(true).start()
+        try {
+            assertTrue(child.waitFor(10, TimeUnit.SECONDS), "foreign process lock probe timed out")
+            return child.exitValue()
+        } finally {
+            if (child.isAlive) child.destroyForcibly()
         }
     }
 

@@ -23,6 +23,7 @@ class FileDevRootLease private constructor(
     private var borrowed = false
     private val identityMonitor = Any()
     private var compromised = false
+    private var quarantineCause: Throwable? = null
 
     fun requireLive() = gate.withQuiescedMaterialWrites { checkIdentity() }
 
@@ -64,7 +65,37 @@ class FileDevRootLease private constructor(
         }
     }
 
+    /**
+     * DEV fail-closed retention only. The caller supplies a verified-close failure;
+     * this does not inspect SQLite or grant the caller root authority.
+     * A quarantined lease has no automatic release; human recovery is separate.
+     */
+    fun quarantineAfterUnverifiedClose(cause: Throwable): Unit = gate.withQuiescedMaterialWrites {
+        synchronized(identityMonitor) {
+            if (quarantineCause == null) {
+                check(channel.isOpen && lock.isValid) {
+                    "Cannot quarantine a DEV root whose OS lock is already lost"
+                }
+                synchronized(heldRoots) {
+                    check(heldRoots[root] == rootKey) {
+                        "Cannot quarantine a DEV root without its original registry entry"
+                    }
+                    quarantineCause = cause
+                    compromised = true
+                    quarantinedLeases[root] = this
+                }
+            }
+        }
+    }
+
     override fun close(): Unit = gate.withQuiescedMaterialWrites {
+        synchronized(identityMonitor) {
+            quarantineCause?.let { cause ->
+                throw IllegalStateException(
+                    "DEV root lease is quarantined after an unverified store close", cause,
+                )
+            }
+        }
         check(!borrowed) { "Cannot close a borrowed DEV root lease" }
         synchronized(heldRoots) {
             if (channel.isOpen) {
@@ -80,6 +111,8 @@ class FileDevRootLease private constructor(
     companion object {
         private const val LOCK_NAME = "finance9-dev-root.lock"
         private val heldRoots = mutableMapOf<Path, Any>()
+        // Deliberate strong refs: an uncertain native close must not drop the OS lock to GC.
+        private val quarantinedLeases = mutableMapOf<Path, FileDevRootLease>()
 
         fun acquire(storageRoot: Path, gate: SingleProcessMaterialWriteGate): FileDevRootLease =
             acquire(storageRoot, gate, existingOnly = false)
