@@ -5,9 +5,11 @@ import androidx.sqlite.execSQL
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.FileStorageGenerationLayout
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
 import ar.com.faro.v5.maintenance.StorageGenerationId
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -104,6 +106,38 @@ class FaroV5Household14ActiveDevReadHostTest {
             assertEquals(selected.sequence + 2, aba.sequence)
         }
         assertThrows(IllegalStateException::class.java) { reopen(checkNotNull(pointer.read())).close() }
+    }
+
+    @Test
+    fun sharedRootLeaseRejectsIndependentGateUntilRealityClosed() {
+        val selected = prepare()
+        reopen(selected).use { host ->
+            assertEquals(1, checkNotNull(host.readStock()).positions.size)
+            assertThrows(OverlappingFileLockException::class.java) {
+                FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+            }
+        }
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use { it.requireLive() }
+    }
+
+    @Test
+    fun changedLockInodeRevokesReadAndQuarantinesRealityClose() {
+        val selected = prepare()
+        val host = reopen(selected)
+        val path = root.resolve("finance9-dev-root.lock")
+        val original = root.resolve("original-h14-dev.lock")
+        Files.move(path, original)
+        try {
+            Files.createFile(path)
+            assertNull(host.readStock())
+            assertThrows(IllegalStateException::class.java) { host.close() }
+        } finally {
+            Files.deleteIfExists(path)
+            Files.move(original, path)
+        }
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        }
     }
 
     private fun prepare(complete: Boolean = true): ActiveGenerationPointer =
