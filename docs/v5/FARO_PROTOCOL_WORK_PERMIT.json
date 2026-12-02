@@ -1,20 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_DEV",
-  "reviewed_head": "e3e098f0f0cb6ba962dc9deaeffb0b55f9c3992d",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_ROOT_DEV",
+  "reviewed_head": "d0d3d89c245d4b33e16cb56bd9e5f2dee7716827",
   "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b0-coredev-root-lease.yml"
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16BorrowedRootPrePointerWitnessTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j1-sql16-ticket-validated.yml",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c2c-post-pointer-runtime.yml",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-sql16-owned-borrowed.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_PACKAGE_B1_B5_20261201.md",
-          "blob_sha": "4b2e04a4eb8e48a3ba38b98b355d9fce1378d325",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "83b2684c5848c773d4d6ad55a038ee770b2c8cba",
           "marker": "## B1"
         }
       ]
@@ -23,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_PACKAGE_B1_B5_20261201.md",
-          "blob_sha": "4b2e04a4eb8e48a3ba38b98b355d9fce1378d325",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "83b2684c5848c773d4d6ad55a038ee770b2c8cba",
           "marker": "## B2"
         }
       ]
@@ -33,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_PACKAGE_B1_B5_20261201.md",
-          "blob_sha": "4b2e04a4eb8e48a3ba38b98b355d9fce1378d325",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "83b2684c5848c773d4d6ad55a038ee770b2c8cba",
           "marker": "## B3"
         }
       ]
@@ -43,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_PACKAGE_B1_B5_20261201.md",
-          "blob_sha": "4b2e04a4eb8e48a3ba38b98b355d9fce1378d325",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "83b2684c5848c773d4d6ad55a038ee770b2c8cba",
           "marker": "## B4"
         }
       ]
@@ -53,17 +57,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_PACKAGE_B1_B5_20261201.md",
-          "blob_sha": "4b2e04a4eb8e48a3ba38b98b355d9fce1378d325",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "83b2684c5848c773d4d6ad55a038ee770b2c8cba",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_CI_SUCCESS",
-    "B7": "PASS_SCOPED_COREDEV_ROOT_LEASE_XML7"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46791227914,
-  "pre_audit_head": "e3e098f0f0cb6ba962dc9deaeffb0b55f9c3992d",
+  "pre_audit_guard_run_id": 46810540729,
+  "pre_audit_head": "d0d3d89c245d4b33e16cb56bd9e5f2dee7716827",
   "last_code_review": {
     "sha": "5f62f18974c864da12bbae7801c8e74de4334dc2",
     "result": "PASS",
@@ -78,20 +82,19 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "G1B0 B7 PASS scoped; permit consumed. G1B global ROOT OWNER NO-GO, no SQL16 ACTIVE",
-  "next": "G1B1 inventory shared Finance9/Household/Backup/Restore direct caller root leases and borrowed semantics; B1-B5 only until new guard",
+  "why": "Scoped SQL16 DEV physical root lease for C4J1 and INTENT.",
+  "next": "B6 exact7 after READY guard; original JUnit XML for B7.",
   "unit_scoped_restrictions": {
-    "mode": "COREDEV_NORMAL_ROOT_LEASE_ONLY",
+    "mode": "SQL16_DEV_OWNED_BORROWED_C4J1_INTENT",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
-    "owner": false,
     "apply": false,
     "auto_night": false,
     "payments": false,
     "stock_real": false
   },
-  "reason": "Only root lock admission in v2CoreDev NORMAL; no Maintenance owner activation or read/write grant",
+  "reason": "Typed borrowing without a duplicate lock channel. P1 remains open.",
   "current_code_sha": "5f62f18974c864da12bbae7801c8e74de4334dc2",
   "last_ci_run_id": 46791706357,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
