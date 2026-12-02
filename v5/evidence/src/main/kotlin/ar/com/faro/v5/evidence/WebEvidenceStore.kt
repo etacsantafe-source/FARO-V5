@@ -209,11 +209,20 @@ class WebEvidenceStore(
         WebEvidencePortabilityPort(::readPortabilitySnapshot)
 
     init {
-        withMaterialAdmission {
-            synchronized(lock) {
-                configure(fileName)
-                initializeSchema()
+        try {
+            withMaterialAdmission {
+                synchronized(lock) {
+                    configure(fileName)
+                    initializeSchema()
+                }
             }
+        } catch (failure: Throwable) {
+            try {
+                connection.close()
+            } catch (cleanupFailure: Throwable) {
+                if (cleanupFailure !== failure) failure.addSuppressed(cleanupFailure)
+            }
+            throw failure
         }
     }
 

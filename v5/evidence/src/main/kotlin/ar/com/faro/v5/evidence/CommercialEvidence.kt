@@ -249,14 +249,23 @@ class CommercialEvidenceStore(
         CommercialEvidenceStagedTypedPortabilityPort(::readStagedTypedPortabilitySnapshot)
 
     init {
-        require(!stagedSemanticBackupV2 || stagedTypedTermsV2) {
-            "schema2 semantic backup opt-in requires explicit staged Evidence2"
-        }
-        withMaterialAdmission {
-            synchronized(lock) {
-                configure(fileName)
-                initializeSchema()
+        try {
+            require(!stagedSemanticBackupV2 || stagedTypedTermsV2) {
+                "schema2 semantic backup opt-in requires explicit staged Evidence2"
             }
+            withMaterialAdmission {
+                synchronized(lock) {
+                    configure(fileName)
+                    initializeSchema()
+                }
+            }
+        } catch (failure: Throwable) {
+            try {
+                connection.close()
+            } catch (cleanupFailure: Throwable) {
+                if (cleanupFailure !== failure) failure.addSuppressed(cleanupFailure)
+            }
+            throw failure
         }
     }
 
