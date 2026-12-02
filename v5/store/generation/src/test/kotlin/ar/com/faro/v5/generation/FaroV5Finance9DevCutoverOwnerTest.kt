@@ -3,6 +3,7 @@ package ar.com.faro.v5.generation
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BootstrapJournalEntry
@@ -24,6 +25,7 @@ import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -75,6 +77,35 @@ class FaroV5Finance9DevCutoverOwnerTest {
         staged.directory.resolve(GenerationStoreFiles.REALITY)
 
     private fun hasReplay() = replay.isInstalled(MaintenanceOperationKind.RESTORE, targetId)
+
+    @Test fun failedTransientHealthCloseQuarantinesBeforeFallback() {
+        val nativeFailure = IllegalStateException("native connection close could not be verified")
+        val quarantined = mutableListOf<Throwable>()
+        val observed = assertThrows(StoreCloseUnverified::class.java) {
+            Finance9VerifiedHealthProbe.inspect(
+                retained = AutoCloseable {},
+                verify = { error("transient health check failed") },
+                closeVerified = { throw nativeFailure },
+                quarantine = { quarantined += it },
+            )
+        }
+        assertSame(nativeFailure, observed.cause)
+        assertEquals(listOf(observed), quarantined)
+        assertEquals(1, observed.suppressed.size)
+        assertEquals("transient health check failed", observed.suppressed.single().message)
+    }
+
+    @Test fun successfulTransientHealthAlwaysVerifiedClosesWithoutQuarantine() {
+        var closed = 0
+        val value = Finance9VerifiedHealthProbe.inspect(
+            retained = AutoCloseable {},
+            verify = { true },
+            closeVerified = { closed += 1 },
+            quarantine = { error("quarantine should not run on verified close") },
+        )
+        assertTrue(value)
+        assertEquals(1, closed)
+    }
 
     @Test fun exactFinanceNineActivatesAndExistingEightBytesRemainIntact() {
         val f = fixture()

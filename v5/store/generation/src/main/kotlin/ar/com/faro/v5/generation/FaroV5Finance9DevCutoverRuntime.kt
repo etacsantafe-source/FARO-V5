@@ -244,6 +244,7 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
         val cutover = FaroV5Finance9DevCutoverOwner(
             root, gate, planVerifier, ::requireLive, fault,
             targetRuntimeHealthy = targetRuntimeHealthy, auxiliary4 = intent.auxiliary4,
+            quarantineOnUnverifiedClose = rootLease::quarantineAfterUnverifiedClose,
         )
         val result = if (recovery) cutover.recover(intent.operationId, staged, intent.origin)
             else cutover.activateValidated(intent.operationId, staged, intent.origin)

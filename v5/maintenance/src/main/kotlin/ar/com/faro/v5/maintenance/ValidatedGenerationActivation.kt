@@ -1,5 +1,7 @@
 package ar.com.faro.v5.maintenance
 
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+
 /**
  * Platform/app-owned hook used after the durable pointer switch.
  *
@@ -205,6 +207,8 @@ class ValidatedGenerationActivationCoordinator(
             try {
                 generationLayout.requireStaged(current.targetGenerationId)
             } catch (failure: Exception) {
+                    // An unverified native close must not be downgraded to rollback or a false health result.
+                    if (failure is StoreCloseUnverified) throw failure
                 return GenerationActivationResult.Blocked(
                     operationId,
                     GenerationActivationBlockReason.TARGET_NOT_STAGED,
@@ -256,6 +260,8 @@ class ValidatedGenerationActivationCoordinator(
                 try {
                     runtime.activateAndVerify(current.kind, current.targetGenerationId)
                 } catch (failure: Exception) {
+                    // An unverified native close must not be downgraded to rollback or a false health result.
+                    if (failure is StoreCloseUnverified) throw failure
                     return rollback(
                         current,
                         GenerationActivationBlockReason.RUNTIME_HEALTH_FAILED,
@@ -291,6 +297,8 @@ class ValidatedGenerationActivationCoordinator(
                 try {
                     replayFence.install(current.kind, current.targetGenerationId)
                 } catch (failure: Exception) {
+                    // An unverified native close must not be downgraded to rollback or a false health result.
+                    if (failure is StoreCloseUnverified) throw failure
                     return rollback(
                         current,
                         GenerationActivationBlockReason.REPLAY_FENCE_FAILED,
@@ -301,6 +309,8 @@ class ValidatedGenerationActivationCoordinator(
                 try {
                     projections.reconcile(current.kind, current.targetGenerationId)
                 } catch (failure: Exception) {
+                    // An unverified native close must not be downgraded to rollback or a false health result.
+                    if (failure is StoreCloseUnverified) throw failure
                     return rollback(
                         current,
                         GenerationActivationBlockReason.PROJECTION_RECONCILIATION_FAILED,
@@ -323,6 +333,8 @@ class ValidatedGenerationActivationCoordinator(
                 try {
                     runtime.activateAndVerify(current.kind, current.targetGenerationId)
                 } catch (failure: Exception) {
+                    // An unverified native close must not be downgraded to rollback or a false health result.
+                    if (failure is StoreCloseUnverified) throw failure
                     return GenerationActivationResult.Blocked(
                         operationId,
                         GenerationActivationBlockReason.RUNTIME_HEALTH_FAILED,
@@ -338,6 +350,8 @@ class ValidatedGenerationActivationCoordinator(
             try {
                 replayFence.install(current.kind, current.targetGenerationId)
             } catch (failure: Exception) {
+                    // An unverified native close must not be downgraded to rollback or a false health result.
+                    if (failure is StoreCloseUnverified) throw failure
                 return GenerationActivationResult.Blocked(
                     operationId,
                     GenerationActivationBlockReason.REPLAY_FENCE_FAILED,
@@ -347,6 +361,8 @@ class ValidatedGenerationActivationCoordinator(
             try {
                 projections.reconcile(current.kind, current.targetGenerationId)
             } catch (failure: Exception) {
+                    // An unverified native close must not be downgraded to rollback or a false health result.
+                    if (failure is StoreCloseUnverified) throw failure
                 return GenerationActivationResult.Blocked(
                     operationId,
                     GenerationActivationBlockReason.PROJECTION_RECONCILIATION_FAILED,
@@ -374,7 +390,8 @@ class ValidatedGenerationActivationCoordinator(
     private fun hostCanOpen(entry: BootstrapJournalEntry): Boolean =
         try {
             preSwitchAdmission.canOpenAsActive(entry.kind, entry.targetGenerationId)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (failure is StoreCloseUnverified) throw failure
             false
         }
 
@@ -420,6 +437,7 @@ class ValidatedGenerationActivationCoordinator(
             try {
                 runtime.activateAndVerify(rolledBack.kind, previous)
             } catch (reopenFailure: Exception) {
+                if (reopenFailure is StoreCloseUnverified) throw reopenFailure
                 throw IllegalStateException(
                     "previous generation pointer was restored but runtime reopen failed",
                     reopenFailure,
@@ -432,6 +450,7 @@ class ValidatedGenerationActivationCoordinator(
         try {
             projections.reconcile(rolledBack.kind, previous)
         } catch (projectionFailure: Exception) {
+            if (projectionFailure is StoreCloseUnverified) throw projectionFailure
             throw IllegalStateException(
                 "previous generation was restored but OS projection reconciliation failed",
                 projectionFailure,

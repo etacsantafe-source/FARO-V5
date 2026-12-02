@@ -1,8 +1,11 @@
 package ar.com.faro.v5.maintenance
 
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -433,6 +436,59 @@ class ValidatedGenerationActivationT2Test {
         assertTrue(replay.generations.isEmpty())
         assertTrue(runtime.activations.isEmpty())
         assertTrue(projections.generations.isEmpty())
+    }
+
+    @Test
+    fun `unverified runtime close keeps switched pointer and never runs rollback`(
+        @TempDir tempDir: Path,
+    ) {
+        val base = base(tempDir, MaintenanceOperationKind.RESTORE)
+        val uncertain = StoreCloseUnverified(IllegalStateException("injected SQLite close"), AutoCloseable {})
+        val fence = RecordingReplayFence()
+        val projections = RecordingProjections()
+        val coordinator = ValidatedGenerationActivationCoordinator(
+            journal = base.journal,
+            activePointer = base.pointer,
+            generationLayout = base.layout,
+            quiescence = CountingQuiescence(),
+            generationSwitch = GenerationSwitchCoordinator(base.journal, base.pointer, base.layout),
+            runtime = GenerationRuntimeActivationPort { _, _ -> throw uncertain },
+            replayFence = fence,
+            projections = projections,
+            preSwitchAdmission = GenerationPreSwitchAdmissionPort { _, _ -> true },
+        )
+        assertSame(uncertain, assertThrows(StoreCloseUnverified::class.java) {
+            coordinator.activate(base.operationId)
+        })
+        assertEquals(base.target, base.pointer.read()?.generationId)
+        assertEquals(BootstrapPhase.SWITCHED, base.journal.read(base.operationId)?.phase)
+        assertFalse(checkNotNull(base.journal.read(base.operationId)).materialWritesAccepted)
+        assertTrue(fence.generations.isEmpty())
+        assertTrue(projections.generations.isEmpty())
+    }
+
+    @Test
+    fun `unverified host admission is not swallowed as unsupported target`(
+        @TempDir tempDir: Path,
+    ) {
+        val base = base(tempDir, MaintenanceOperationKind.RESTORE)
+        val uncertain = StoreCloseUnverified(IllegalStateException("injected host close"), AutoCloseable {})
+        val coordinator = ValidatedGenerationActivationCoordinator(
+            journal = base.journal,
+            activePointer = base.pointer,
+            generationLayout = base.layout,
+            quiescence = CountingQuiescence(),
+            generationSwitch = GenerationSwitchCoordinator(base.journal, base.pointer, base.layout),
+            runtime = RecordingRuntime(),
+            replayFence = RecordingReplayFence(),
+            projections = RecordingProjections(),
+            preSwitchAdmission = GenerationPreSwitchAdmissionPort { _, _ -> throw uncertain },
+        )
+        assertSame(uncertain, assertThrows(StoreCloseUnverified::class.java) {
+            coordinator.activate(base.operationId)
+        })
+        assertEquals(base.previous, base.pointer.read()?.generationId)
+        assertEquals(BootstrapPhase.VALIDATED, base.journal.read(base.operationId)?.phase)
     }
 
     private fun fixture(

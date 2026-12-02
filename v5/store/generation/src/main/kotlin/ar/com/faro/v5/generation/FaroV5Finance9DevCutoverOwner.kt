@@ -1,6 +1,7 @@
 package ar.com.faro.v5.generation
 
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BootstrapPhase
@@ -34,6 +35,9 @@ internal class FaroV5Finance9DevCutoverOwner(
     private val fault: (GenerationSwitchFaultPoint) -> Unit = {},
     private val targetRuntimeHealthy: () -> Boolean = { true },
     private val auxiliary4: Boolean = false,
+    private val quarantineOnUnverifiedClose: (Throwable) -> Unit = { cause ->
+        throw IllegalStateException("Finance9 health close needs an owning root lease", cause)
+    },
 ) {
     fun activateValidated(
         operationId: MaintenanceOperationId,
@@ -116,10 +120,17 @@ internal class FaroV5Finance9DevCutoverOwner(
                     root, candidate, expected.sequence, planVerifier, gate,
                 )
             }
-            return graph.use {
-                it.workspace != null && it.reality.maintenance.inspect().schemaVersion ==
-                    (if (finance9) 9 else 8) && it.verifyHealthy() && pointer.read() == expected
-            }
+            return Finance9VerifiedHealthProbe.inspect(
+                retained = graph,
+                verify = {
+                    graph.workspace != null &&
+                        graph.reality.maintenance.inspect().schemaVersion ==
+                            (if (finance9) 9 else 8) &&
+                        graph.verifyHealthy() && pointer.read() == expected
+                },
+                closeVerified = graph::closeVerifiedDev,
+                quarantine = quarantineOnUnverifiedClose,
+            )
         }
 
         // Once a replay fence exists, refuse degraded health before entering any
@@ -182,5 +193,36 @@ internal class FaroV5Finance9DevCutoverOwner(
             is GenerationActivationResult.Blocked -> Unit
         }
         result
+    }
+}
+
+/**
+ * Fail-closed DEV transient health probe: verified close precedes returning health.
+ * A typed unverified close cannot be interpreted as a simple health=false/rollback.
+ */
+internal object Finance9VerifiedHealthProbe {
+    fun <T> inspect(
+        retained: AutoCloseable,
+        verify: () -> T,
+        closeVerified: () -> Unit,
+        quarantine: (Throwable) -> Unit,
+    ): T {
+        val observed = runCatching(verify)
+        try {
+            closeVerified()
+        } catch (failure: Throwable) {
+            val unverified = if (failure is StoreCloseUnverified) failure
+                else StoreCloseUnverified(failure, retained)
+            try {
+                quarantine(unverified)
+            } catch (quarantineFailure: Throwable) {
+                if (quarantineFailure !== unverified) unverified.addSuppressed(quarantineFailure)
+            }
+            observed.exceptionOrNull()?.let {
+                if (it !== unverified) unverified.addSuppressed(it)
+            }
+            throw unverified
+        }
+        return observed.getOrThrow()
     }
 }
