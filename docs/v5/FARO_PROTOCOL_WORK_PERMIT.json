@@ -1,22 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_FIVE_OWNER_VERIFIED_CLOSE_DEV",
   "reviewed_head": "ac6ff9a0ff9166d84e45387e4b7de6791642a6bc",
-  "paths": [
-    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/StoreCloseUnverified.kt",
-    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/WebEvidenceStore.kt",
-    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/CommercialEvidence.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/store/auxiliary/src/main/kotlin/ar/com/faro/v5/store/auxiliary/AuxiliaryDeliveryStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/ActiveSqlitePreflight.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/StagedSqlitePreflight.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9SealedReadPort.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraphV2T2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-five-owner-close.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -68,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "COMPLETED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "pre_audit_guard_run_id": 46823656225,
@@ -87,8 +74,8 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Adopt lifetime in five stores, common preflights and verified graph cleanup only.",
-  "next": "B6 exact12 and original directed JVM XML.",
+  "why": "B6 published and guard passed; B7 awaits the directed GitHub run and original XML.",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_HOST_LEASE_CLOSE_DELTA_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "FIVE_OWNER_VERIFIED_CLOSE_DEV_ONLY",
     "functional_code": true,
@@ -102,8 +89,8 @@
     "lease_transfer": false
   },
   "reason": "No host lease transfer, Android product, SQL16 ACTIVE or permission expansion.",
-  "current_code_sha": "adb8ef3c059441c7005acbddc25636d427cb1ba2",
-  "last_ci_run_id": 46823141882,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML6_OF6",
-  "last_guard_run_id": 46823141813
+  "current_code_sha": "239b01008e80b5c56ff417c0706f0a4f5eea3ceb",
+  "last_ci_run_id": 46824389040,
+  "last_ci_conclusion": "QUEUED_WAITING_ORIGINAL_XML",
+  "last_guard_run_id": 46824389095
 }
