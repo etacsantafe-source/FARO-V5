@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SHARED_LEASE_CLOSE_DEV",
   "reviewed_head": "1b0acc5b4b2fe5f4dfa71e81eb830eac5d75608e",
-  "paths": [
-    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-core-shared-close.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,27 +55,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 46838370821,
   "pre_audit_head": "1b0acc5b4b2fe5f4dfa71e81eb830eac5d75608e",
   "last_code_review": {
-    "sha": "8a2e1a0f4cdcd2810ffd98c3e42f91b33e093c86",
+    "sha": "4464436788fbb60f7dc041f5990f4ffe9a2dbd78",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SHARED_LEASE_CLOSE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_TEST_GATE_DEADLOCK_RED_FIX_B1_B5_B7_20261202.md",
-        "blob_sha": "fd3641b3e85ce9b7a65f01080fb390373c40145e",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_INLINE_TRANSACTION_ID_RED_FIX_B1_B5_B7_20261202.md",
+        "blob_sha": "6515a51af91c099afa2ff0fe4d8bd6b938b105c5",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Same Core DEV unit RED_FIX test gate read-to-write upgrade only; original 4-path B6 unverified; no product change.",
-  "next": "Fix only 2 test/workflow paths and re-run original Android JVM suites.",
+  "why": "Core test fixture inline TransactionId reflection mismatch; functional B7 RED_FIX.",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_INLINE_TRANSACTION_ID_RED_FIX_B1_B5_B7_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "CORE_DEV_TEST_ONLY_RED_FIX",
     "functional_code": true,
@@ -91,9 +88,9 @@
     "host_integration": false,
     "lease_transfer": false
   },
-  "reason": "Consume prior READY; only differential test RED_FIX may be allowed after new B1-B5 guard.",
-  "current_code_sha": "8a2e1a0f4cdcd2810ffd98c3e42f91b33e093c86",
-  "last_ci_run_id": 46837959139,
-  "last_ci_conclusion": "IN_PROGRESS_POTENTIAL_GATE_UPGRADE_DEADLOCK",
-  "last_guard_run_id": 46837958902
+  "reason": "Permit consumed. Requires new RED_FIX READY exact2.",
+  "current_code_sha": "4464436788fbb60f7dc041f5990f4ffe9a2dbd78",
+  "last_ci_run_id": 46838853054,
+  "last_ci_conclusion": "FAIL_XML20_OF21_INLINE_CLASS_REFLECTION_FIXTURE",
+  "last_guard_run_id": 46838853077
 }
