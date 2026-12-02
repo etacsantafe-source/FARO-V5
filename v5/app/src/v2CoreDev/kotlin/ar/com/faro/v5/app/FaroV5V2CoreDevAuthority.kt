@@ -22,6 +22,10 @@ import ar.com.faro.v5.surface.FaroV5AvisosReadPort
 import kotlinx.coroutines.flow.MutableStateFlow
 import ar.com.faro.v5.surface.FaroV5ActivityReadPort
 import java.nio.file.Files
+import java.nio.channels.FileChannel
+import java.nio.channels.FileLock
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.StandardOpenOption
 import java.util.UUID
 import java.nio.file.LinkOption
 import java.nio.file.Path
@@ -62,10 +66,15 @@ internal class FaroV5V2CoreDevAuthority(
         val runtime = if (w01Finance9) FaroV5Finance9DevCutoverRuntime.acquire(
             normalized, gate, CanonicalPreparedPlanEnvelopeVerifier,
         ) else null
+        // The ordinary V2 Core DEV host owns the SAME filesystem root lock as Finance9.
+        // Never acquire twice when the Finance9 runtime already owns it.
+        val coreRootLease = if (runtime == null) FaroV5CoreDevRootLease.acquire(normalized) else null
         return try {
-            openSession(normalized, runtime, planningUpgrade, financeUpgrade, auxiliaryUpgrade)
+            coreRootLease?.assertLive()
+            openSession(normalized, runtime, coreRootLease, planningUpgrade, financeUpgrade, auxiliaryUpgrade)
         } catch (failure: Throwable) {
             runCatching { runtime?.close() }.exceptionOrNull()?.let(failure::addSuppressed)
+            runCatching { coreRootLease?.close() }.exceptionOrNull()?.let(failure::addSuppressed)
             throw failure
         }
     }
@@ -73,10 +82,12 @@ internal class FaroV5V2CoreDevAuthority(
     private fun openSession(
         normalized: Path,
         runtime: FaroV5Finance9DevCutoverRuntime?,
+        coreRootLease: FaroV5CoreDevRootLease?,
         planningUpgrade: (() -> Boolean)?,
         financeUpgrade: (() -> Boolean)?,
         auxiliaryUpgrade: (() -> Boolean)?,
     ): Session {
+        coreRootLease?.assertLive()
         val recovered = runtime?.recover()
         // Initial bootstrap checks pristine transport before any journal or
         // replay-fence constructor can materialize its directories.
@@ -84,15 +95,10 @@ internal class FaroV5V2CoreDevAuthority(
         if (pointer.read() == null) {
             check(recovered == null && planningUpgrade == null && auxiliaryUpgrade == null)
             val locator = ActiveGenerationStorageLocator(normalized)
-            if (runtime == null) {
-                locator.ensureInitialGenerationAndGetDirectory(
-                    initialId.value, "v2-core-dev-recovery-base-1",
-                )
-            } else {
-                locator.ensureInitialGenerationAndGetDirectoryUnderFinance9DevLease(
-                    initialId.value, "v2-core-dev-recovery-base-1",
-                )
-            }
+            check(runtime != null || coreRootLease != null) { "DEV bootstrap requires root lease" }
+            locator.ensureInitialGenerationAndGetDirectoryUnderFinance9DevLease(
+                initialId.value, "v2-core-dev-recovery-base-1",
+            )
         }
         val planning8 = FaroV5V2Planning8DevHost(normalized, gate)
         if (planningUpgrade != null) {
@@ -304,6 +310,7 @@ internal class FaroV5V2CoreDevAuthority(
         else FaroV5ActiveGenerationGraphOwner.open(
             normalized, activeId.value, gate, true,
         )
+        coreRootLease?.assertLive()
         val readAccesses = mutableListOf<FaroV5V2CoreDevSearchReadAuthority>()
         var pointerObserver: Runnable? = null
         return try {
@@ -392,7 +399,7 @@ internal class FaroV5V2CoreDevAuthority(
             Session(
                 graph, alive, reads.workspaceReadPort, reads.timelineReadPort,
                 selection.port, composer.port, search, readAccesses.toList(), pointer, observer, openingPointer,
-                gate, current, ready, admission, runtime, financeOwnsGraph, auxiliary4Selected,
+                gate, current, ready, admission, runtime, coreRootLease, financeOwnsGraph, auxiliary4Selected,
             )
         } catch (failure: Throwable) {
             try {
@@ -445,6 +452,7 @@ internal class FaroV5V2CoreDevAuthority(
         private val ready: BooleanSupplier,
         private val admission: FaroV5DevOpenAdmission?,
         private val financeRuntime: FaroV5Finance9DevCutoverRuntime?,
+        private val coreRootLease: AutoCloseable?,
         private val financeOwnsGraph: Boolean,
         internal val auxiliary4Selected: Boolean,
     ) : AutoCloseable {
@@ -1157,6 +1165,8 @@ internal class FaroV5V2CoreDevAuthority(
                 assistantPorts?.close()
                 if (!financeOwnsGraph) gate.withQuiescedMaterialWrites { graph.close() }
                 financeRuntime?.close()
+                // Release ONLY after the last five-store handle has been closed.
+                coreRootLease?.close()
                 // A failed close retains the integrated lease: never overlap an uncertain graph.
                 admission?.close()
             }
@@ -1186,6 +1196,97 @@ internal class S4W01D1B1BActiveFinanceBorrow(
             reader.close()
             probe.close()
             onClose()
+        }
+    }
+}
+
+/**
+ * Normal V2 Core DEV five-store session lease. It has no pointer, journal,
+ * Apply or SQL16 authority. Unlike the Finance9 cutover runtime it cannot
+ * interpret/consume finance tickets. Both use the ONE cooperative root lock.
+ * Not available to shipping production variants.
+ */
+private class FaroV5CoreDevRootLease private constructor(
+    private val root: Path,
+    private val rootFileKey: Any,
+    private val lockPath: Path,
+    private val lockFileKey: Any,
+    private val channel: FileChannel,
+    private val lock: FileLock,
+) : AutoCloseable {
+    private val closed = AtomicBoolean(false)
+
+    fun assertLive() {
+        check(!closed.get() && channel.isOpen && lock.isValid) {
+            "Core DEV five-store root lease is not live"
+        }
+        val rootAttr = Files.readAttributes(
+            root, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS,
+        )
+        check(rootAttr.isDirectory && !rootAttr.isSymbolicLink &&
+            rootAttr.fileKey() == rootFileKey && root.toRealPath() == root) {
+            "Core DEV root identity changed"
+        }
+        val attr = Files.readAttributes(
+            lockPath, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS,
+        )
+        check(attr.isRegularFile && !attr.isSymbolicLink &&
+            attr.size() == 0L && attr.fileKey() == lockFileKey &&
+            (Files.getAttribute(lockPath, "unix:nlink", LinkOption.NOFOLLOW_LINKS) as Number)
+                .toLong() == 1L) {
+            "Core DEV root lock inode, size or link count changed"
+        }
+    }
+
+    override fun close() {
+        if (closed.compareAndSet(false, true)) {
+            try {
+                lock.release()
+            } finally {
+                channel.close()
+            }
+        }
+    }
+
+    companion object {
+        fun acquire(path: Path): FaroV5CoreDevRootLease {
+            val root = path.toAbsolutePath().normalize()
+            check(!Files.isSymbolicLink(root) &&
+                Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) &&
+                root.toRealPath() == root) {
+                "Core DEV root must be canonical real directory"
+            }
+            val rootKey = checkNotNull(Files.readAttributes(
+                root, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS,
+            ).fileKey()) { "Core DEV requires root file key" }
+            val lockPath = root.resolve("finance9-dev-root.lock")
+            val channel = FileChannel.open(
+                lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
+                LinkOption.NOFOLLOW_LINKS,
+            )
+            var held: FileLock? = null
+            try {
+                val attr = Files.readAttributes(
+                    lockPath, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS,
+                )
+                check(attr.isRegularFile && !attr.isSymbolicLink &&
+                    attr.size() == 0L &&
+                    (Files.getAttribute(lockPath, "unix:nlink", LinkOption.NOFOLLOW_LINKS) as Number)
+                        .toLong() == 1L) {
+                    "Core DEV root lock is not an unaliased empty regular file"
+                }
+                val lockKey = checkNotNull(attr.fileKey()) {
+                    "Core DEV root lock must have stable inode identity"
+                }
+                held = checkNotNull(channel.tryLock()) { "Core DEV root already has an owner" }
+                return FaroV5CoreDevRootLease(
+                    root, rootKey, lockPath, lockKey, channel, held,
+                ).also { it.assertLive() }
+            } catch (failure: Throwable) {
+                runCatching { held?.release() }.exceptionOrNull()?.let(failure::addSuppressed)
+                runCatching { channel.close() }.exceptionOrNull()?.let(failure::addSuppressed)
+                throw failure
+            }
         }
     }
 }

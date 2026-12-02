@@ -1,0 +1,98 @@
+name: FARO V5 P1 G1B0 Core DEV rooted five-store lease scoped
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt"
+      - "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt"
+      - ".github/workflows/faro-v5-s4-w05-a3-p1-g1b0-coredev-root-lease.yml"
+permissions:
+  contents: read
+jobs:
+  coredev-root-lease:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Gate parent READY for exact three functional paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit=S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_DEV
+          python3 - <<'PY'
+          import subprocess
+          expected = sorted([
+              "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+              "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt",
+              ".github/workflows/faro-v5-s4-w05-a3-p1-g1b0-coredev-root-lease.yml",
+          ])
+          actual = sorted(subprocess.check_output(
+              ["git", "diff", "--name-only", "--no-renames", "HEAD^", "HEAD"],
+              text=True).splitlines())
+          if actual != expected:
+              raise SystemExit(f"G1B0_EXACT3_STOP actual={actual}")
+          PY
+          git show -s --format=%B HEAD | grep -Fx "FARO-UNIT:$unit"
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
+            --path "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt" \
+            --path "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt" \
+            --path ".github/workflows/faro-v5-s4-w05-a3-p1-g1b0-coredev-root-lease.yml"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare isolated DEV Android compile SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Compile V2 Core DEV and run seven new exact negatives and lifecycle cases
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+            -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
+            :app:testV2CoreDevUnitTest \
+            --tests "ar.com.faro.v5.app.FaroV5V2CoreDevRootLeaseTest"
+      - name: Validate and preserve original JUnit XML7
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import shutil
+          from xml.etree import ElementTree as ET
+          d = Path("v5/app/build/test-results/testV2CoreDevUnitTest")
+          originals = list(d.glob("TEST-*FaroV5V2CoreDevRootLeaseTest.xml"))
+          if len(originals) != 1:
+              raise SystemExit(f"G1B0_XML_MISSING_OR_DUPLICATE {len(originals)}")
+          xml = originals[0]
+          root = ET.parse(xml).getroot()
+          values = tuple(int(root.get(x, "-1")) for x in ("tests","failures","errors","skipped"))
+          names = [x.get("name") for x in root.findall("testcase")]
+          if values != (7,0,0,0) or len(names) != 7 or len(set(names)) != 7:
+              raise SystemExit(f"G1B0_XML7_RED {values} {names}")
+          preserved = Path("g1b0-original")
+          preserved.mkdir()
+          shutil.copyfile(xml, preserved / xml.name)
+          print("G1B0_CORE_DEV_ROOT_LEASE_XML7_OF7_PASS_SCOPED_ONLY")
+          print("G1B0_ORIGINAL_XML_SHA256", hashlib.sha256(xml.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-g1b0-coredev-root-lease-original-xml
+          path: v5/app/build/test-results/testV2CoreDevUnitTest/TEST-*FaroV5V2CoreDevRootLeaseTest.xml
+          if-no-files-found: warn
+          retention-days: 5
