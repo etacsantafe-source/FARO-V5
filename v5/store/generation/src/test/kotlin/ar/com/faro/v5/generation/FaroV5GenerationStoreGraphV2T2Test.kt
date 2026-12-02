@@ -20,6 +20,9 @@ import ar.com.faro.v5.kernel.contracts.AtomicApplyTransactionDecision
 import ar.com.faro.v5.kernel.contracts.TransactionId
 import ar.com.faro.v5.kernel.contracts.PlanFingerprint
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
+import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.kernel.contracts.suppressResourceClose
 import androidx.sqlite.execSQL
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,6 +30,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -318,12 +322,15 @@ private fun stage(root: Path, id: String): StagedStorageGeneration =
     )
 
 private fun materializeFive(staged: StagedStorageGeneration) {
-    val dir = staged.directory
+    materializeLegacyStores(staged.directory)
+    ConversationWorkspaceStore(staged.directory.resolve(GenerationStoreFiles.WORKSPACE).toString()).use { }
+}
+
+private fun materializeLegacyStores(dir: Path) {
     RealityStore(dir.resolve(GenerationStoreFiles.REALITY).toString()).use { }
     CommercialEvidenceStore(dir.resolve(GenerationStoreFiles.COMMERCIAL_EVIDENCE).toString()).use { }
     WebEvidenceStore(dir.resolve(GenerationStoreFiles.WEB_EVIDENCE).toString()).use { }
     AuxiliaryDeliveryStore(dir.resolve(GenerationStoreFiles.AUXILIARY).toString()).use { }
-    ConversationWorkspaceStore(dir.resolve(GenerationStoreFiles.WORKSPACE).toString()).use { }
 }
 
 /** Inserts a sealed, digest-correct but synthetic prepared plan. The test
@@ -413,10 +420,107 @@ class FaroV5GenerationStoreGraphCloseCharacterizationTest {
         ).use { assertTrue(it.verifyHealthy()) }
     }
 
-    private fun openStoreFiles(staged: StagedStorageGeneration): Set<String> {
-        val stores = GenerationStoreFiles.WORKSPACE_V2.associateBy {
-            staged.directory.toRealPath().resolve(it)
+    @Test fun verifiedCloseClosesFiveStoresAndSidecarsAfterRealReopen() {
+        val staged = stage(root, "verified-close-five")
+        materializeFive(staged)
+        FaroV5GenerationStoreGraph.openValidatedV2(staged).use { graph ->
+            assertTrue(graph.verifyHealthy())
+            assertEquals(GenerationStoreFiles.WORKSPACE_V2.toSet(), openStoreFiles(staged))
+            graph.closeVerifiedDev()
+            graph.closeVerifiedDev()
+            assertTrue(openStoreFiles(staged, includeSidecars = true).isEmpty())
         }
+        FaroV5GenerationStoreGraph.openValidatedV2(staged).use { reopened ->
+            assertTrue(reopened.verifyHealthy())
+            reopened.closeVerifiedDev()
+        }
+        assertTrue(openStoreFiles(staged, includeSidecars = true).isEmpty())
+    }
+
+    @Test fun uncertainVerifiedCloseStaysUnverifiedAfterLegacyCleanup() {
+        val staged = stage(root, "verified-close-uncertain")
+        materializeFive(staged)
+        FaroV5GenerationStoreGraph.openValidatedV2(staged).use { graph ->
+            val first = graph.reality.run(TransactionId("reject-verified-close")) {
+                val failed = assertThrows(StoreCloseUnverified::class.java) {
+                    graph.closeVerifiedDev()
+                }
+                assertEquals("cannot close RealityStore during active transaction", failed.cause?.message)
+                assertEquals(setOf(GenerationStoreFiles.REALITY), openStoreFiles(staged))
+                AtomicApplyTransactionDecision.Rollback(failed)
+            }
+            graph.close()
+            assertTrue(openStoreFiles(staged, includeSidecars = true).isEmpty())
+            val repeated = assertThrows(StoreCloseUnverified::class.java) { graph.closeVerifiedDev() }
+            assertSame(first.cause, repeated.cause)
+        }
+    }
+
+    @Test fun partialGraphAdmissionRejectionCleansEveryPreviouslyOpenedOwner() {
+        val staged = stage(root, "partial-admission")
+        materializeFive(staged)
+        val failure = IllegalStateException("Web Evidence admission rejected")
+        var seen = false
+        val gate = object : MaterialWriteGate {
+            override fun <T> withMaterialWrite(block: () -> T): T {
+                if (GenerationStoreFiles.WEB_EVIDENCE in openStoreFiles(staged)) {
+                    assertEquals(
+                        GenerationStoreFiles.WORKSPACE_V2.toSet() - GenerationStoreFiles.AUXILIARY,
+                        openStoreFiles(staged),
+                    )
+                    seen = true
+                    throw failure
+                }
+                return block()
+            }
+
+            override fun <T> withQuiescedMaterialWrites(block: () -> T): T = block()
+        }
+        val rejected = assertThrows(IllegalStateException::class.java) {
+            FaroV5GenerationStoreGraph.openValidatedV2WithSharedGate(
+                staged, PreparedPlanEnvelopeVerificationPort { _, _ -> false }, gate,
+            ).close()
+        }
+        assertTrue(seen)
+        assertSame(failure, rejected)
+        assertTrue(failure.suppressed.isEmpty())
+        assertTrue(openStoreFiles(staged, includeSidecars = true).isEmpty())
+        FaroV5GenerationStoreGraph.openValidatedV2(staged).use { assertTrue(it.verifyHealthy()) }
+    }
+
+    @Test fun legacyFourStoreGraphClosesThroughItsExistingEntryPoint() {
+        val staged = FileStorageGenerationLayout(root).stage(
+            StorageGenerationDescriptor(StorageGenerationId("legacy-four"), "legacy-four-store", 4L),
+        )
+        materializeLegacyStores(staged.directory)
+        FaroV5GenerationStoreGraph.open(staged.directory, "legacy-four").use { graph ->
+            assertTrue(graph.verifyHealthy())
+            assertThrows(IllegalStateException::class.java) { graph.closeVerifiedDev() }
+            graph.close()
+            assertTrue(openStoreFiles(staged, includeSidecars = true).isEmpty())
+        }
+    }
+
+    @Test fun partialCleanupAppendsEveryCloseFailureToThePrimary() {
+        val primary = IllegalStateException("initialization failed")
+        val web = IllegalStateException("failed close 1")
+        val workspace = IllegalStateException("failed close 2")
+        primary.suppressResourceClose(AutoCloseable { throw web })
+        primary.suppressResourceClose(AutoCloseable { throw primary })
+        primary.suppressResourceClose(AutoCloseable { throw workspace })
+        assertEquals(listOf(web, workspace), primary.suppressed.toList())
+    }
+
+    private fun openStoreFiles(
+        staged: StagedStorageGeneration,
+        includeSidecars: Boolean = false,
+    ): Set<String> {
+        val names = GenerationStoreFiles.WORKSPACE_V2.flatMap { name ->
+            if (includeSidecars) listOf(name, name + "-wal", name + "-shm", name + "-journal")
+            else listOf(name)
+        }
+        val directory = staged.directory.toRealPath()
+        val stores = names.associateBy(directory::resolve)
         return Files.list(Path.of("/proc/self/fd")).use { descriptors ->
             descriptors.iterator().asSequence().mapNotNull { descriptor ->
                 try {

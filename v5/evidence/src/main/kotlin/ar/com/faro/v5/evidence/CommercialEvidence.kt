@@ -199,7 +199,9 @@ class CommercialEvidenceStore(
     /** Opt-in staged V2: the host must inject its single shared gate. */
     private fun <T> withMaterialAdmission(block: () -> T): T =
         materialWriteGate?.withMaterialWrite(block) ?: block()
-    private val connection: SQLiteConnection = driver.open(fileName)
+    private val connection: SQLiteConnection = driver.open(fileName).let { opened ->
+        if (driver is BundledSQLiteDriver) opened.trackBundledResources() else opened
+    }
     private var closed = false
 
     val maintenance: CommercialEvidenceMaintenancePort =

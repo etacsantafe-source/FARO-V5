@@ -28,6 +28,8 @@ import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.kernel.contracts.suppressResourceClose
 import ar.com.faro.v5.kernel.contracts.ApplyCommitPort
 import ar.com.faro.v5.kernel.contracts.AtomicApplyTransactionPort
 import ar.com.faro.v5.kernel.contracts.DependencyStampLookupPort
@@ -53,6 +55,7 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.WRITE
+import java.util.concurrent.atomic.AtomicBoolean
 
 class FaroV5GenerationStoreGraph private constructor(
     val generationDirectory: Path,
@@ -63,6 +66,9 @@ class FaroV5GenerationStoreGraph private constructor(
     val auxiliary: AuxiliaryDeliveryStore,
     val workspace: ConversationWorkspaceStore?,
 ) : AutoCloseable {
+    private val closeInProgress = AtomicBoolean(false)
+    private var firstCloseFailure: Throwable? = null
+
     fun verifyHealthy(): Boolean {
         val realityHealth = reality.maintenance.inspect()
         val commercialHealth = commercialEvidence.maintenance.inspect()
@@ -82,12 +88,39 @@ class FaroV5GenerationStoreGraph private constructor(
             (workspace == null || workspace.snapshot().revision >= 0L)
     }
 
-    override fun close() {
-        runCatching { workspace?.close() }
-        runCatching { auxiliary.close() }
-        runCatching { webEvidence.close() }
-        runCatching { commercialEvidence.close() }
-        runCatching { reality.close() }
+    override fun close() = closeOwnedStores(requireVerified = false)
+
+    /** DEV connection closure. The host still owns admission and the root lease. */
+    fun closeVerifiedDev() {
+        checkNotNull(workspace) { "verified close requires five stores" }
+        closeOwnedStores(requireVerified = true)
+    }
+
+    private fun closeOwnedStores(requireVerified: Boolean) {
+        if (!closeInProgress.compareAndSet(false, true)) {
+            if (requireVerified) {
+                throw StoreCloseUnverified(IllegalStateException("graph close is in progress"), this)
+            }
+            return
+        }
+        try {
+            var failure: Throwable? = null
+            for (store in listOf<AutoCloseable?>(workspace, auxiliary, webEvidence, commercialEvidence, reality)) {
+                try {
+                    store?.close()
+                } catch (cleanup: Throwable) {
+                    val primary = failure
+                    if (primary == null) failure = cleanup
+                    else if (primary !== cleanup) primary.addSuppressed(cleanup)
+                }
+            }
+            if (firstCloseFailure == null) firstCloseFailure = failure
+            if (requireVerified) {
+                firstCloseFailure?.let { throw StoreCloseUnverified(it, this) }
+            }
+        } finally {
+            closeInProgress.set(false)
+        }
     }
 
     class Household12PurchaseDevSession internal constructor(
@@ -531,8 +564,9 @@ class FaroV5GenerationStoreGraph private constructor(
                 commercialEvidence2StagedDev = true,
             )
             if (pointer.read() != pinned) {
-                graph.close()
-                error("Evidence2 staged pointer changed during graph opening")
+                val failure = IllegalStateException("Evidence2 staged pointer changed during graph opening")
+                failure.suppressResourceClose(AutoCloseable { graph.closeVerifiedDev() })
+                throw failure
             }
             return graph
         }
@@ -1991,7 +2025,7 @@ class FaroV5GenerationStoreGraph private constructor(
                 }
                 return graph
             } catch (failure: Throwable) {
-                runCatching { graph.close() }
+                failure.suppressResourceClose(AutoCloseable { graph.closeVerifiedDev() })
                 throw failure
             }
         }
@@ -2262,7 +2296,7 @@ class FaroV5GenerationStoreGraph private constructor(
                     householdStockConsumptionUndoWritableDev = householdStockConsumptionUndoWritableDev,
                 )
             } catch (failure: Throwable) {
-                runCatching { workspace.close() }
+                failure.suppressResourceClose(workspace)
                 throw failure
             }
         }
@@ -2557,11 +2591,11 @@ class FaroV5GenerationStoreGraph private constructor(
                 }
                 return graph
             } catch (failure: Throwable) {
-                runCatching { auxiliary?.close() }
-                runCatching { web?.close() }
-                runCatching { commercial?.close() }
-                runCatching { reality?.close() }
-                runCatching { workspace?.close() }
+                failure.suppressResourceClose(auxiliary)
+                failure.suppressResourceClose(web)
+                failure.suppressResourceClose(commercial)
+                failure.suppressResourceClose(reality)
+                // openValidatedV2Internal owns Workspace cleanup until we return.
                 throw failure
             }
         }

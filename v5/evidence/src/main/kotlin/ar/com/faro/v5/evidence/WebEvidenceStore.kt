@@ -1,10 +1,13 @@
 package ar.com.faro.v5.evidence
 
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.ConnectionResourceLifetime
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.kernel.contracts.CapabilityId
 import ar.com.faro.v5.kernel.contracts.CancellationSignal
 import ar.com.faro.v5.kernel.contracts.ContractExposure
@@ -190,7 +193,9 @@ class WebEvidenceStore(
     /** Opt-in staged V2: the host must inject its single shared gate. */
     private fun <T> withMaterialAdmission(block: () -> T): T =
         materialWriteGate?.withMaterialWrite(block) ?: block()
-    private val connection: SQLiteConnection = driver.open(fileName)
+    private val connection: SQLiteConnection = driver.open(fileName).let { opened ->
+        if (driver is BundledSQLiteDriver) opened.trackBundledResources() else opened
+    }
     private var closed = false
 
     val maintenance: WebEvidenceMaintenancePort =
@@ -1079,4 +1084,25 @@ class WebEvidenceFetchExecutor(
         }
     }
 
+}
+
+internal fun SQLiteConnection.trackBundledResources(): SQLiteConnection {
+    val native = this
+    val lifetime = ConnectionResourceLifetime(native::close)
+    return object : SQLiteConnection by native {
+        override fun prepare(sql: String): SQLiteStatement {
+            val resource = lifetime.track { native.prepare(sql) }
+            return object : SQLiteStatement by resource.value {
+                override fun close() = resource.close()
+            }
+        }
+
+        override fun close() {
+            try {
+                lifetime.close()
+            } catch (failure: Throwable) {
+                throw StoreCloseUnverified(failure, this)
+            }
+        }
+    }
 }

@@ -1,6 +1,7 @@
 package ar.com.faro.v5.store.reality
 
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -10,6 +11,9 @@ import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_URI
 import java.nio.file.Path
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.ConnectionResourceLifetime
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.kernel.contracts.suppressResourceClose
 import ar.com.faro.v5.kernel.contracts.OperationBindingPort
 import ar.com.faro.v5.kernel.contracts.OperationRevalidationPort
 import ar.com.faro.v5.kernel.contracts.OperationContractLookupPort
@@ -279,7 +283,7 @@ class RealityStore(
             BundledSQLiteDriver().open(
                 file.toUri().toString() + "?mode=ro&immutable=1",
                 SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
-            )
+            ).trackBundledResources()
         } else if (householdActive16DevReadOnly != null) {
             checkNotNull(materialWriteGate).withMaterialWrite {
                 check(householdActive16DevReadOnly.invoke()) {
@@ -292,28 +296,28 @@ class RealityStore(
                 check(householdActive15DevReadOnly.invoke()) { "SQL15 ACTIVE DEV selection changed" }
                 if (householdStockReservation15WritableDev || householdStockConsumptionWritableDev ||
                     householdStockConsumptionUndoWritableDev)
-                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
+                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
                 else openHouseholdActiveRead(Path.of(fileName))
             }
         } else if (householdActive14DevReadOnly != null) {
             checkNotNull(materialWriteGate).withMaterialWrite {
                 check(householdActive14DevReadOnly.invoke()) { "Reality14 ACTIVE DEV generation changed" }
                 if (householdStockReservationWritableDev)
-                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
+                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
                 else openHouseholdActiveRead(Path.of(fileName))
             }
         } else if (householdActive13DevReadOnly != null) {
             checkNotNull(materialWriteGate).withMaterialWrite {
                 check(householdActive13DevReadOnly.invoke()) { "Reality13 ACTIVE DEV generation changed" }
                 if (householdStockCompensationWritableDev)
-                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
+                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
                 else openHouseholdActiveRead(Path.of(fileName))
             }
         } else if (householdActive12DevReadOnly != null) {
             checkNotNull(materialWriteGate).withMaterialWrite {
                 check(householdActive12DevReadOnly.invoke()) { "Reality12 ACTIVE DEV generation changed" }
                 if (household12WritableDev) {
-                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
+                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
                 } else openHouseholdActiveRead(Path.of(fileName))
             }
         } else if (householdActive10Dev != null) {
@@ -321,13 +325,14 @@ class RealityStore(
             materialWriteGate.withMaterialWrite {
                 check(householdActive10Dev.invoke()) { "Household10 active generation is stale" }
                 if (householdNeedsWritableDev) {
-                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
+                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
                 } else {
                     openHouseholdActiveRead(Path.of(fileName))
                 }
             }
         } else {
-            driver.open(fileName)
+            val opened = driver.open(fileName)
+            if (driver is BundledSQLiteDriver) opened.trackBundledResources() else opened
         }
     }
     private var closed = false
@@ -915,7 +920,7 @@ class RealityStore(
                 }
             }
         } catch (failure: Throwable) {
-            runCatching { connection.close() }
+            failure.suppressResourceClose(connection)
             throw failure
         }
     }
@@ -4759,7 +4764,7 @@ class RealityStore(
             BundledSQLiteDriver().open(
                 file.toAbsolutePath().normalize().toString(),
                 SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW,
-            )
+            ).trackBundledResources()
 
         /** WAL-aware domain preflight before companion stores are opened. */
         fun requireHealthyHousehold10ActiveDev(file: Path) {
@@ -4809,5 +4814,26 @@ class RealityStore(
         const val SCHEMA_VERSION: Int = 7
         const val PLANNING_SCHEMA_VERSION: Int = 8
         const val LEGACY_BACKUP_SCHEMA_VERSION: Int = 5
+    }
+}
+
+internal fun SQLiteConnection.trackBundledResources(): SQLiteConnection {
+    val native = this
+    val lifetime = ConnectionResourceLifetime(native::close)
+    return object : SQLiteConnection by native {
+        override fun prepare(sql: String): SQLiteStatement {
+            val resource = lifetime.track { native.prepare(sql) }
+            return object : SQLiteStatement by resource.value {
+                override fun close() = resource.close()
+            }
+        }
+
+        override fun close() {
+            try {
+                lifetime.close()
+            } catch (failure: Throwable) {
+                throw StoreCloseUnverified(failure, this)
+            }
+        }
     }
 }

@@ -1,11 +1,15 @@
 package ar.com.faro.v5.workspace
 
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.ConnectionResourceLifetime
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.kernel.contracts.suppressResourceClose
 import ar.com.faro.v5.kernel.contracts.ConversationReviewPort
 import ar.com.faro.v5.kernel.contracts.TrustedConversationApplyReviewPort
 import ar.com.faro.v5.kernel.contracts.TrustedApprovedConversationPlan
@@ -228,8 +232,11 @@ class ConversationWorkspaceStore private constructor(
     private val mutex = Any()
     private fun <T> withMaterialAdmission(block: () -> T): T =
         materialWriteGate?.withMaterialWrite(block) ?: block()
-    private val connection: SQLiteConnection = driver.open(fileName)
+    private val connection: SQLiteConnection = driver.open(fileName).let { opened ->
+        if (driver is BundledSQLiteDriver) opened.trackBundledResources() else opened
+    }
     private var closed = false
+    private var closeRequested = false
 
     init {
         try {
@@ -242,7 +249,7 @@ class ConversationWorkspaceStore private constructor(
             }
         } catch (failure: Throwable) {
             // A half-opened or corrupt V2 file must never retain a live handle.
-            runCatching { connection.close() }
+            failure.suppressResourceClose(connection)
             throw failure
         }
     }
@@ -1873,13 +1880,14 @@ class ConversationWorkspaceStore private constructor(
     }
 
     private fun checkOpen() {
-        check(!closed) { "Workspace store is closed" }
+        check(!closeRequested) { "Workspace store is closed" }
     }
 
     override fun close() = synchronized(mutex) {
         if (!closed) {
-            closed = true
+            closeRequested = true
             connection.close()
+            closed = true
         }
     }
 
@@ -1972,6 +1980,27 @@ class ConversationWorkspaceStore private constructor(
             }
             return MessageDigest.getInstance("SHA-256")
                 .digest(bytes).joinToString("") { "%02x".format(it) }
+        }
+    }
+}
+
+private fun SQLiteConnection.trackBundledResources(): SQLiteConnection {
+    val native = this
+    val lifetime = ConnectionResourceLifetime(native::close)
+    return object : SQLiteConnection by native {
+        override fun prepare(sql: String): SQLiteStatement {
+            val resource = lifetime.track { native.prepare(sql) }
+            return object : SQLiteStatement by resource.value {
+                override fun close() = resource.close()
+            }
+        }
+
+        override fun close() {
+            try {
+                lifetime.close()
+            } catch (failure: Throwable) {
+                throw StoreCloseUnverified(failure, this)
+            }
         }
     }
 }

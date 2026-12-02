@@ -55,7 +55,7 @@ object ActiveSqlitePreflight {
             driver.open(
                 physicalDirectory.resolve(schema.name).toString(),
                 SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW,
-            ).use { db ->
+            ).trackBundledResources().use { db ->
                 val version = db.prepare("PRAGMA user_version").use { statement ->
                     check(statement.step()) { "missing active SQLite user_version" }
                     statement.getLong(0).toInt()

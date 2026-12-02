@@ -115,7 +115,7 @@ object RealityFinance9SealedReadPort {
         return BundledSQLiteDriver().open(
             physical.toUri().toString() + "?mode=ro&immutable=1",
             SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             check(db.scalarLong("PRAGMA user_version") == expectedSchema) {
                 "Finance9 sealed reader requires the exact admitted schema"
             }

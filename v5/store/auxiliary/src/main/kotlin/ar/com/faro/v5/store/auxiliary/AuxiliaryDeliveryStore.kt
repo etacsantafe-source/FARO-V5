@@ -1,6 +1,7 @@
 package ar.com.faro.v5.store.auxiliary
 
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -37,6 +38,9 @@ import ar.com.faro.v5.delivery.spi.NotificationReconcileClaim
 import ar.com.faro.v5.delivery.spi.NotificationSinkOutcome
 import ar.com.faro.v5.kernel.contracts.EffectId
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.ConnectionResourceLifetime
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.kernel.contracts.suppressResourceClose
 import java.util.concurrent.CopyOnWriteArraySet
 
 internal enum class AuxiliaryDeliveryFaultPoint {
@@ -148,7 +152,9 @@ class AuxiliaryDeliveryStore private constructor(
     /** Optional admission for staged V2; callers must share the host's SINGLE gate. */
     private fun <T> withMaterialAdmission(block: () -> T): T =
         materialWriteGate?.withMaterialWrite(block) ?: block()
-    private val connection: SQLiteConnection = driver.open(fileName)
+    private val connection: SQLiteConnection = driver.open(fileName).let { opened ->
+        if (driver is BundledSQLiteDriver) opened.trackBundledResources() else opened
+    }
     private var closed = false
 
     /** Not mounted by shipping UI; null authority denies all Guardados access. */
@@ -257,7 +263,7 @@ class AuxiliaryDeliveryStore private constructor(
                 }
             }
         } catch (failure: Throwable) {
-            runCatching { connection.close() }
+            failure.suppressResourceClose(connection)
             throw failure
         }
     }
@@ -1909,7 +1915,7 @@ class AuxiliaryDeliveryStore private constructor(
         private val existingReceiptDriver = object : SQLiteDriver {
             override fun open(fileName: String): SQLiteConnection = BundledSQLiteDriver().open(
                 fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW,
-            )
+            ).trackBundledResources()
         }
 
         @JvmStatic
@@ -1917,5 +1923,26 @@ class AuxiliaryDeliveryStore private constructor(
 
         private const val SCHEMA_VERSION = 3
         private const val MAX_PROJECTION_SCAN_LIMIT = 1024
+    }
+}
+
+private fun SQLiteConnection.trackBundledResources(): SQLiteConnection {
+    val native = this
+    val lifetime = ConnectionResourceLifetime(native::close)
+    return object : SQLiteConnection by native {
+        override fun prepare(sql: String): SQLiteStatement {
+            val resource = lifetime.track { native.prepare(sql) }
+            return object : SQLiteStatement by resource.value {
+                override fun close() = resource.close()
+            }
+        }
+
+        override fun close() {
+            try {
+                lifetime.close()
+            } catch (failure: Throwable) {
+                throw StoreCloseUnverified(failure, this)
+            }
+        }
     }
 }

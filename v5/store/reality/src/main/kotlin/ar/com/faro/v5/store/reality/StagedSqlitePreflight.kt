@@ -98,7 +98,7 @@ object StagedSqlitePreflight {
             driver.open(
                 file.toUri().toString() + "?mode=ro&immutable=1",
                 SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
-            ).use { db ->
+            ).trackBundledResources().use { db ->
                 val version = db.prepare("PRAGMA user_version").use { statement ->
                     check(statement.step()) { "missing SQLite user_version: ${schema.name}" }
                     statement.getLong(0).toInt()
