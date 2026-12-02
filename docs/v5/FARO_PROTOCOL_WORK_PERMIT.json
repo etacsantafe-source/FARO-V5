@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_EVIDENCE_INIT_FAILURE_CLEANUP_DEV",
   "reviewed_head": "7a5276e948bfe4b6c06de78f84acb6ff03745633",
-  "paths": [
-    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/WebEvidenceStore.kt",
-    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/CommercialEvidence.kt",
-    "v5/evidence/src/test/kotlin/ar/com/faro/v5/evidence/EvidenceConstructorCleanupT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-evidence-init-cleanup.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,27 +55,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 46820923175,
   "pre_audit_head": "7a5276e948bfe4b6c06de78f84acb6ff03745633",
   "last_code_review": {
-    "sha": "e5e25c8f369422ad20384145ebf79f97866fe3f1",
+    "sha": "dd914d47eb7830d939c5156aeef68f6e94c9dd0e",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_DEV_ROOT_LEASE_LIVENESS_NO_UPGRADE",
+    "unit_id": "S4_W05_A3_P1_G1B1_EVIDENCE_INIT_FAILURE_CLEANUP_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_DEV_ROOT_LEASE_LIVENESS_B7_PASS_20261202.md",
-        "blob_sha": "9bedfabfbbbb286517f47c13c2052bed9da8279d",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_EVIDENCE_INIT_CLEANUP_B7_PASS_20261202.md",
+        "blob_sha": "f9862393841bf168133f2a7cc66972f096a4ecfb",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Scoped owner constructor-failure cleanup Web/Commercial Evidence DEV; physical five-store close and transfer remain blocked.",
-  "next": "B6 exact4: fix post-open initialization cleanup, test injected SQLiteDriver close errors, directed JVM CI/XML. Then B7 and move to physical five-store close remaining differential.",
+  "why": "Evidence constructor cleanup scoped B7 PASS; permit consumed.",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_STATEMENT_LIFETIME_B1_B5_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "EVIDENCE_CTOR_CLEANUP_DEV_ONLY",
     "functional_code": true,
@@ -93,8 +88,8 @@
     "global_g1b_close": false
   },
   "reason": "Close Kotlin handles on initialization exception only; no physical-driver closure or Maintenance transfer authority.",
-  "current_code_sha": "e5e25c8f369422ad20384145ebf79f97866fe3f1",
-  "last_ci_run_id": 46818517088,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
-  "last_guard_run_id": 46819086129
+  "current_code_sha": "dd914d47eb7830d939c5156aeef68f6e94c9dd0e",
+  "last_ci_run_id": 46821783486,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML45_OF45",
+  "last_guard_run_id": 46821783488
 }
