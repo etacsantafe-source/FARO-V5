@@ -25,7 +25,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 2668
+    "epoch": 2670
   },
   "automation": {
     "activation_authorized": false,
@@ -2253,7 +2253,7 @@
     "functional_commits": 2,
     "physical": "NOT_RUN"
   },
-  "checkpoint": "P1_G1B1_LIVENESS_READY_EXACT3_NATIVE_CLOSE_NO_GO",
+  "checkpoint": "P1_G1B1_LIVENESS_B7_PASS_XML7_PHYSICAL_CLOSE_OPEN",
   "work_m05": {
     "status": "DONE_VERIFIED",
     "unit_id": "S3_A3_BOOKMARKS_AUTOMATED_ACCEPTANCE",
@@ -2462,7 +2462,7 @@
       "tokens_if_observed": null
     }
   },
-  "checkpoint_code_sha": "57a66258b3926dcfe03a024eea15e319291a5db8",
+  "checkpoint_code_sha": "e5e25c8f369422ad20384145ebf79f97866fe3f1",
   "checkpoint_commit_resolution": "S0B1C2B_B7_PASS_DOCUMENT_AND_PERMIT_CONSUMED_DOC_ONLY",
   "a5_7_x03_u01": {
     "status": "DONE_VERIFIED_SCOPED",
@@ -8545,8 +8545,8 @@
     "evidence": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B7_PASS_20261202.md"
   },
   "w05_a3_p1_g1b1_live_graph": {
-    "status": "NO_GO_VERIFIED_CLOSE_AND_GATE_ORDERING",
-    "evidence": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B7_PASS_20261202.md",
+    "status": "NO_GO_NATIVE_PHYSICAL_CLOSE_AND_HOST_TRANSFER",
+    "evidence": "docs/v5/FARO_S4_W05_A3_P1_G1B1_PHYSICAL_CLOSE_REMAINING_DELTA_20261202.md",
     "sql16_active": false
   },
   "w05_a3_p1_g1b1_live_graph_precook": {
@@ -8575,7 +8575,7 @@
     "functional_delta": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md"
   },
   "w05_a3_p1_g1b1_liveness": {
-    "status": "READY_EXACT3_GUARD_PENDING",
+    "status": "B7_PASS_SCOPED_DEV_ORIGINAL_XML7",
     "unit_id": "S4_W05_A3_P1_G1B1_DEV_ROOT_LEASE_LIVENESS_NO_UPGRADE",
     "paths": [
       "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
@@ -8584,6 +8584,12 @@
     ],
     "preaudit_doc": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md",
     "preaudit_guard": 46818057868,
-    "writer_release_expected_epoch": 2668
+    "writer_release_expected_epoch": 2670,
+    "code_sha": "e5e25c8f369422ad20384145ebf79f97866fe3f1",
+    "ci_run_id": 46818517088,
+    "guard_run_id": 46818517037,
+    "artifact_id": 15574521005,
+    "b7_doc": "docs/v5/FARO_S4_W05_A3_P1_G1B1_DEV_ROOT_LEASE_LIVENESS_B7_PASS_20261202.md",
+    "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_PHYSICAL_CLOSE_REMAINING_DELTA_20261202.md"
   }
 }
