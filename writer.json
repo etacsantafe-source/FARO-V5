@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
+  "status": "HELD",
   "owner": "FARO.CHAT.A3.G1B1.CLOSEGATE.20261202",
   "token_hash": "7e7ac51ab5bc0d57cf20904caf00bc2f912cf5d7fe923d2590045330a4f4ca28",
-  "target_head": "110d3e45d978b63425b1395c9c650da60bea3cc2",
+  "target_head": "57a66258b3926dcfe03a024eea15e319291a5db8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 2665,
-  "timestamp": 1796189133
+  "epoch": 2666,
+  "timestamp": 1796189465
 }
