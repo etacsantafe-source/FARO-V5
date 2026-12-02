@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "epoch": 2679,
   "owner": "FARO.WORK.A3.G1B1.LIFETIME.B7.20261202",
   "token_hash": "21e036342208f05a57ce4cfae8cc3706ddd19cc94843cf6546220fab3bbd6b17",
   "target_branch": "work/s3-night-20261102",
   "target_head": "adb8ef3c059441c7005acbddc25636d427cb1ba2",
-  "timestamp": 1796192317
+  "timestamp": 1796192325
 }
