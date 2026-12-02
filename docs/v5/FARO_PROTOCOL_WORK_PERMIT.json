@@ -1,86 +1,31 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_SQL16_OBSERVER_ROOT_LEASE_DEV",
-  "reviewed_head": "8ae3ee1f387fcee45647ca55b5e5d45b246f28ac",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ExistingOwnerReadTreeT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-sql16-observer-root.yml"
-  ],
+  "reviewed_head": null,
+  "paths": [],
   "stages": {
-    "B1": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
-          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
-          "marker": "## B1"
-        }
-      ]
-    },
-    "B2": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
-          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
-          "marker": "## B2"
-        }
-      ]
-    },
-    "B3": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
-          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
-          "marker": "## B3"
-        }
-      ]
-    },
-    "B4": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
-          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
-          "marker": "## B4"
-        }
-      ]
-    },
-    "B5": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B1_B5_20261202.md",
-          "blob_sha": "637f4f95fc726d2a367ddb03082e50b3f802a389",
-          "marker": "## B5"
-        }
-      ]
-    },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
-  "pre_audit_guard_run_id": 46813661407,
-  "pre_audit_head": "8ae3ee1f387fcee45647ca55b5e5d45b246f28ac",
+  "pre_audit_guard_run_id": null,
+  "pre_audit_head": null,
   "last_code_review": {
-    "sha": "0386dfb593593a620ca69560a9c9b9bdbd333003",
+    "sha": "a033edc5b0f711bd880f073c6be91072f20d927f",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_ROOT_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_SQL16_OBSERVER_ROOT_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OWNED_BORROWED_B7_PASS_20261202.md",
-        "blob_sha": "7086df78d68d896148921d21b52ee30ad4ffcbf1",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B7_PASS_20261202.md",
+        "blob_sha": "5a2a46c45072f86c4f15157c431ce9dbc7828eff",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Reuse the verified cooperative DEV lease for the physically existing-only read tree.",
-  "next": "B6 exact4 then validate original JVM XML.",
+  "why": "Observer B7 consumed. Broader graph host ownership remains blocked by verified close and gate ordering.",
+  "next": "P1 G1B1 live graph verified close and gate ordering differential.",
   "unit_scoped_restrictions": {
     "mode": "DEV_OBSERVER_EXISTING_TREE_ROOT_LEASE_ONLY",
     "functional_code": true,
@@ -92,8 +37,8 @@
     "stock_real": false
   },
   "reason": "Typed borrowing without a duplicate lock channel. P1 remains open.",
-  "current_code_sha": "0386dfb593593a620ca69560a9c9b9bdbd333003",
-  "last_ci_run_id": 46812653620,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_56_OF_56",
-  "last_guard_run_id": 46812653566
+  "current_code_sha": "a033edc5b0f711bd880f073c6be91072f20d927f",
+  "last_ci_run_id": 46814012039,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_99_OF_99",
+  "last_guard_run_id": 46814011965
 }
