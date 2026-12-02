@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SHARED_LEASE_CLOSE_DEV",
   "reviewed_head": "f54c71045f3ee34a9f299b8460a67fd1235d4b21",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntime.kt",
-    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-core-shared-close.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,27 +55,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 46837381000,
   "pre_audit_head": "f54c71045f3ee34a9f299b8460a67fd1235d4b21",
   "last_code_review": {
-    "sha": "5bd6e297f706dea38856cff7d8559654a605dfa5",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_HEALTH_CLOSE_QUARANTINE_DEV",
+    "sha": "8a2e1a0f4cdcd2810ffd98c3e42f91b33e093c86",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SHARED_LEASE_CLOSE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_HEALTH_CLOSE_B7_PASS_20261202.md",
-        "blob_sha": "031d6653497a1c64ac44081224f27762a04e243a",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_TEST_GATE_DEADLOCK_RED_FIX_B1_B5_B7_20261202.md",
+        "blob_sha": "fd3641b3e85ce9b7a65f01080fb390373c40145e",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Bounded Core DEV root registry and verified graph Session close only; other host families NO-GO.",
-  "next": "B6 exact4 Core shared lease, JVM/XML original 21 and Android DEV compile, then B7.",
+  "why": "Core DEV test fixture attempts unsupported READ-to-WRITE gate upgrade; B7 not certified.",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_TEST_GATE_DEADLOCK_RED_FIX_B1_B5_B7_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "CORE_DEV_SHARED_LEASE_CLOSE_ONLY",
     "functional_code": true,
@@ -93,9 +88,9 @@
     "host_integration": false,
     "lease_transfer": false
   },
-  "reason": "No Household/common graph selector, SQL16 ACTIVE or productive V2 enablement.",
-  "current_code_sha": "5bd6e297f706dea38856cff7d8559654a605dfa5",
-  "last_ci_run_id": 46836552939,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML30_OF30",
-  "last_guard_run_id": 46836552957
+  "reason": "Consume prior READY; only differential test RED_FIX may be allowed after new B1-B5 guard.",
+  "current_code_sha": "8a2e1a0f4cdcd2810ffd98c3e42f91b33e093c86",
+  "last_ci_run_id": 46837959139,
+  "last_ci_conclusion": "IN_PROGRESS_POTENTIAL_GATE_UPGRADE_DEADLOCK",
+  "last_guard_run_id": 46837958902
 }
