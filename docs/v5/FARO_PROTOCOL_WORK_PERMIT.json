@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H14_REALITY_SHARED_LEASE_DEV",
-  "reviewed_head": "a4586a02b4bbd600c6bb76003d6d46a45ecfd81e",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H11_DUAL_READ_SHARED_LEASE_DEV",
+  "reviewed_head": "44fd3c4dcce98110f54051e81f575475c519433f",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11ActiveDevReadHost.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2ActiveDevReadHost.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11ActiveDevReadHostTest.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2ActiveDevReadHostTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h11-dual-read.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_DUAL_READ_ROOT_LEASE_B1_B5_20261202.md",
+          "blob_sha": "fca6e9b62ccd323079174cfd9a10d98beda68237",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_DUAL_READ_ROOT_LEASE_B1_B5_20261202.md",
+          "blob_sha": "fca6e9b62ccd323079174cfd9a10d98beda68237",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_DUAL_READ_ROOT_LEASE_B1_B5_20261202.md",
+          "blob_sha": "fca6e9b62ccd323079174cfd9a10d98beda68237",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_DUAL_READ_ROOT_LEASE_B1_B5_20261202.md",
+          "blob_sha": "fca6e9b62ccd323079174cfd9a10d98beda68237",
           "marker": "## B4"
         }
       ]
@@ -49,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_REALITY_ONLY_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "4e0edae29bd49989233008d2ffec299f3578e278",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_DUAL_READ_ROOT_LEASE_B1_B5_20261202.md",
+          "blob_sha": "fca6e9b62ccd323079174cfd9a10d98beda68237",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46860678379,
-  "pre_audit_head": "a4586a02b4bbd600c6bb76003d6d46a45ecfd81e",
+  "pre_audit_guard_run_id": 46920057138,
+  "pre_audit_head": "44fd3c4dcce98110f54051e81f575475c519433f",
   "last_code_review": {
     "sha": "4b8562ed76d2fc8e28a038bbef2e24ca513389c8",
     "result": "PASS",
@@ -74,21 +80,21 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Household14 REALITY-only shared root and tracked close B7 PASS, other G1B hosts still NO-GO",
-  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_HOST_LEASE_CLOSE_DELTA_20261202.md",
+  "why": "Household11+Evidence2 isolated DEV read sessions shared physical root lease; no cutover/Apply authority",
+  "next": "B6 5 exact paths, CI original XML22 directed, B7",
   "unit_scoped_restrictions": {
-    "mode": "H14_REALITY_ONLY_B7_PASS",
-    "functional_code": false,
+    "mode": "H11_DUAL_READ_DEV_ONLY",
+    "functional_code": true,
+    "host_integration": true,
+    "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
     "apply": false,
     "auto_night": false,
     "payments": false,
-    "stock_real": false,
-    "host_integration": false,
-    "lease_transfer": false
+    "stock_real": false
   },
-  "reason": "H11/H15, Household10–16 sessions/cutovers, selector, API35 and G2–G5 open; no broad host lease transfer",
+  "reason": "No edits to either H11 journaled cutover; Household10-16 session/cutover, H15 and Android/API35 remain NO-GO",
   "current_code_sha": "4b8562ed76d2fc8e28a038bbef2e24ca513389c8",
   "last_ci_run_id": 46861249857,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
