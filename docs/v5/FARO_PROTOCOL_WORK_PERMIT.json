@@ -55,26 +55,26 @@
         }
       ]
     },
-    "B6": "COMPLETED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 46823656225,
   "pre_audit_head": "ac6ff9a0ff9166d84e45387e4b7de6791642a6bc",
   "last_code_review": {
-    "sha": "adb8ef3c059441c7005acbddc25636d427cb1ba2",
+    "sha": "239b01008e80b5c56ff417c0706f0a4f5eea3ceb",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_TRACKED_SQLITE_CONNECTION_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_FIVE_OWNER_VERIFIED_CLOSE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CONNECTION_LIFETIME_B7_PASS_20261202.md",
-        "blob_sha": "758b6cb4eb42499deb0c4ebfbb97cf7a2625a480",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FIVE_OWNER_CLOSE_B7_PASS_20261202.md",
+        "blob_sha": "3c49c54af22f0c760e7355da780d16c02757f0ff",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B6 published and guard passed; B7 awaits the directed GitHub run and original XML.",
+  "why": "Five-owner verified graph and common probes scoped B7 PASS; permit consumed. Host admission and uncertain close retention still B5 NO-GO.",
   "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_HOST_LEASE_CLOSE_DELTA_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "FIVE_OWNER_VERIFIED_CLOSE_DEV_ONLY",
@@ -91,6 +91,6 @@
   "reason": "No host lease transfer, Android product, SQL16 ACTIVE or permission expansion.",
   "current_code_sha": "239b01008e80b5c56ff417c0706f0a4f5eea3ceb",
   "last_ci_run_id": 46824389040,
-  "last_ci_conclusion": "QUEUED_WAITING_ORIGINAL_XML",
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML57_OF57",
   "last_guard_run_id": 46824389095
 }
