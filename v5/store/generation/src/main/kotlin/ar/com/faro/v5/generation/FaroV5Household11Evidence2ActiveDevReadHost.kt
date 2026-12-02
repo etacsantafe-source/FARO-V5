@@ -5,6 +5,7 @@ import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BootstrapPhase
 import ar.com.faro.v5.maintenance.ExistingGenerationFormatReader
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.FileBootstrapJournal
 import ar.com.faro.v5.maintenance.FileGenerationReplayFence
 import ar.com.faro.v5.maintenance.FileStorageGenerationLayout
@@ -17,13 +18,9 @@ import ar.com.faro.v5.store.reality.ActiveSqlitePreflight
 import ar.com.faro.v5.store.reality.StagedSqlitePreflight
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
-import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption.CREATE
-import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
 
 /**
@@ -55,8 +52,7 @@ class FaroV5Household11Evidence2ActiveDevReadHost private constructor() {
     class Session internal constructor(
         private val root: Path,
         private val gate: SingleProcessMaterialWriteGate,
-        private val channel: FileChannel,
-        private val lock: FileLock,
+        private val rootLease: FileDevRootLease,
         private val pinned: ActiveGenerationPointer,
         private val ticket: Ticket,
         private val hostClosed: () -> Boolean,
@@ -74,9 +70,19 @@ class FaroV5Household11Evidence2ActiveDevReadHost private constructor() {
                 val staged = FileStorageGenerationLayout(root).requireStaged(pinned.generationId)
                 check(ExistingGenerationFormatReader.requireAndRead(staged) ==
                     GenerationStoreFormat.WORKSPACE_V2)
+                val result = try {
                 requireActiveStores(staged.directory)
-                check(FileActiveGenerationPointer(root).read() == pinned)
-                val result = readOnlyReader(staged.directory.resolve(GenerationStoreFiles.REALITY))
+                    check(FileActiveGenerationPointer(root).read() == pinned)
+                    readOnlyReader(staged.directory.resolve(GenerationStoreFiles.REALITY))
+                } catch (failure: Throwable) {
+                    // The caller may have created native SQLite resources before failing.
+                    try {
+                        rootLease.quarantineAfterUnverifiedClose(failure)
+                    } catch (quarantine: Throwable) {
+                        if (quarantine !== failure) failure.addSuppressed(quarantine)
+                    }
+                    throw failure
+                }
                 requireLive()
                 requireComplete()
                 result
@@ -85,16 +91,27 @@ class FaroV5Household11Evidence2ActiveDevReadHost private constructor() {
         private fun requireComplete() = verifyCompleted(root, pinned, ticket)
 
         private fun requireLive() {
-            check(!closed && channel.isOpen && lock.isValid && hostClosed()) {
+            check(!closed && hostClosed()) {
                 "SQL11 DEV read lease revoked or host no longer closed"
             }
+            rootLease.requireLive()
         }
 
         @Synchronized
-        override fun close() {
+        override fun close() = gate.withQuiescedMaterialWrites {
             if (!closed) {
-                closed = true
-                try { lock.release() } finally { channel.close() }
+                try {
+                    rootLease.requireLive()
+                    rootLease.close()
+                    closed = true
+                } catch (failure: Throwable) {
+                    try {
+                        rootLease.quarantineAfterUnverifiedClose(failure)
+                    } catch (quarantine: Throwable) {
+                        if (quarantine !== failure) failure.addSuppressed(quarantine)
+                    }
+                    throw failure
+                }
             }
         }
     }
@@ -143,13 +160,14 @@ class FaroV5Household11Evidence2ActiveDevReadHost private constructor() {
             }
             // Re-acquire the SAME per-root lock. No pointer/journal action is
             // performed by C2C1, and every durable field is rechecked under lock.
-            val channel = try {
-                FileChannel.open(root.resolve("finance9-dev-root.lock"), CREATE, WRITE, NOFOLLOW_LINKS)
+            val lease = try {
+                FileDevRootLease.acquire(root, gate)
             } catch (_: Exception) { return OpenResult(Status.BLOCKED) }
-            var lock: FileLock? = null
+            var sqliteInspectionStarted = false
             try {
-                requireSingleLink(root.resolve("finance9-dev-root.lock"))
-                lock = checkNotNull(channel.tryLock()) { "SQL11 host root is occupied" }
+                // Recheck every durable authority under the same physically pinned root.
+                lease.requireLive()
+
                 val pinned = checkNotNull(selected)
                 val trusted = checkNotNull(readPinnedTicket(root))
                 check(ticket == null || ticket == trusted) { "SQL11 ticket replaced before lease" }
@@ -158,14 +176,26 @@ class FaroV5Household11Evidence2ActiveDevReadHost private constructor() {
                 check(ExistingGenerationFormatReader.requireAndRead(staged) ==
                     GenerationStoreFormat.WORKSPACE_V2)
                 gate.withQuiescedMaterialWrites {
+                    lease.requireLive()
                     check(hostClosed())
+                    sqliteInspectionStarted = true
                     requireActiveStores(staged.directory)
                     verifyCompleted(root, pinned, trusted)
+                    lease.requireLive()
                 }
                 return OpenResult(Status.ACTIVE_ELEVEN,
-                    Session(root, gate, channel, lock, pinned, trusted, hostClosed))
-            } catch (_: Exception) {
-                try { lock?.release() } finally { channel.close() }
+                    Session(root, gate, lease, pinned, trusted, hostClosed))
+            } catch (failure: Throwable) {
+                try {
+                    if (sqliteInspectionStarted) {
+                        lease.quarantineAfterUnverifiedClose(failure)
+                    } else {
+                        lease.close()
+                    }
+                } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
+                }
+                if (failure is Error) throw failure
                 return OpenResult(Status.BLOCKED)
             }
         }

@@ -8,6 +8,7 @@ import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BackupSetId
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
 import ar.com.faro.v5.maintenance.MaterialWriteGateQuiescence
@@ -21,6 +22,7 @@ import ar.com.faro.v5.owner.household.api.HouseholdNeedPriority
 import ar.com.faro.v5.owner.household.api.HouseholdNeedQuantity
 import ar.com.faro.v5.owner.household.api.HouseholdNeedStatus
 import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -240,6 +242,38 @@ class FaroV5Household11ActiveDevReadHostTest {
             })
         }
         assertEquals(before, pointer.read())
+    }
+
+
+    @Test fun sharedRootRegistryBlocksIndependentGateUntilSessionClose() {
+        activate(scenario())
+        val session = checkNotNull(reopen().session)
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        }
+        session.close()
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use { it.requireLive() }
+    }
+
+    @Test fun lockInodeSwapDeniesReadAndQuarantinesOwnerOnClose() {
+        activate(scenario())
+        val session = checkNotNull(reopen().session)
+        val lockFile = root.resolve("finance9-dev-root.lock")
+        val parked = root.resolve("original-sql11-read-host.lock")
+        Files.move(lockFile, parked)
+        try {
+            Files.createFile(lockFile)
+            assertThrows(IllegalStateException::class.java) {
+                session.readPinnedReality { it }
+            }
+            assertThrows(IllegalStateException::class.java) { session.close() }
+        } finally {
+            Files.deleteIfExists(lockFile)
+            Files.move(parked, lockFile)
+        }
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        }
     }
 
     @Test fun uncommittedWalIsNeverReadAsACommittedRevision() {

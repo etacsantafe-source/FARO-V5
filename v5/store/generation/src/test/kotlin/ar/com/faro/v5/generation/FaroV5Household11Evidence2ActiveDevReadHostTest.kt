@@ -10,6 +10,7 @@ import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.reality.RealityHousehold10StagedFilePort
 import ar.com.faro.v5.store.reality.RealityHousehold11NeedsRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold11ReceiptRowsPort
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -251,6 +252,40 @@ class FaroV5Household11Evidence2ActiveDevReadHostTest {
                 assertTrue(Files.size(reality.resolveSibling("reality.db-wal")) > 32)
                 copyFixture(out.resolve("wal"))
             }
+        }
+    }
+
+
+    @Test fun sharedRootRegistryBlocksIndependentGateUntilSessionClose() {
+        val fixture = scenario()
+        cutover(fixture)
+        val session = checkNotNull(reopen().session)
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        }
+        session.close()
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use { it.requireLive() }
+    }
+
+    @Test fun lockInodeSwapDeniesReadAndQuarantinesOwnerOnClose() {
+        val fixture = scenario()
+        cutover(fixture)
+        val session = checkNotNull(reopen().session)
+        val lockFile = root.resolve("finance9-dev-root.lock")
+        val parked = root.resolve("original-sql11-read-host.lock")
+        Files.move(lockFile, parked)
+        try {
+            Files.createFile(lockFile)
+            assertThrows(IllegalStateException::class.java) {
+                session.readPinnedReality { it }
+            }
+            assertThrows(IllegalStateException::class.java) { session.close() }
+        } finally {
+            Files.deleteIfExists(lockFile)
+            Files.move(parked, lockFile)
+        }
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
         }
     }
 
