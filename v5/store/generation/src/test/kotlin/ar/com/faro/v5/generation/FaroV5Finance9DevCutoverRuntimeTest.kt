@@ -9,12 +9,14 @@ import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BootstrapPhase
 import ar.com.faro.v5.maintenance.BootstrapTransitionPolicy
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.FileBootstrapJournal
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
 import ar.com.faro.v5.maintenance.GenerationSwitchFaultPoint
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
 import ar.com.faro.v5.maintenance.StorageGenerationDescriptor
 import ar.com.faro.v5.maintenance.StorageGenerationId
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -71,6 +73,29 @@ class FaroV5Finance9DevCutoverRuntimeTest {
         } finally {
             if (child.isAlive) child.destroyForcibly()
         }
+    }
+
+    @Test fun financeRuntimeUsesTheSharedRootLeaseRegistry() {
+        acquire().use { runtime ->
+            assertNull(runtime.recover())
+            assertThrows(OverlappingFileLockException::class.java) {
+                FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+            }
+            assertEquals(42, runExternalLockProbe())
+        }
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use { it.requireLive() }
+        assertEquals(0, runExternalLockProbe())
+    }
+
+    @Test fun mountedFinanceNineVerifiedClosePrecedesOsLockRelease() {
+        val (origin, _) = seedPlanningEight()
+        acquire().use { runtime ->
+            val selected = runtime.start(operation, target, origin, 30L) { true }
+            val graph = runtime.openCommittedFinance9(selected)
+            assertTrue(graph.workspace != null && graph.verifyHealthy())
+            assertEquals(42, runExternalLockProbe())
+        }
+        assertEquals(0, runExternalLockProbe())
     }
 
     @Test fun exclusiveRootSpansBothJvmAndRealOsProcess() {

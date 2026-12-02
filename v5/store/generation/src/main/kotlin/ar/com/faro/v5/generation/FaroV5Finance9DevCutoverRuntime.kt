@@ -6,6 +6,7 @@ import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BootstrapPhase
 import ar.com.faro.v5.maintenance.BootstrapTransitionPolicy
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.FileBootstrapJournal
 import ar.com.faro.v5.maintenance.FileGenerationReplayFence
 import ar.com.faro.v5.maintenance.FileStorageGenerationLayout
@@ -21,13 +22,12 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
-import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
@@ -41,8 +41,7 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
     private val root: Path,
     private val gate: SingleProcessMaterialWriteGate,
     private val planVerifier: PreparedPlanEnvelopeVerificationPort,
-    private val channel: FileChannel,
-    private val lock: FileLock,
+    private val rootLease: FileDevRootLease,
     private val fault: (GenerationSwitchFaultPoint) -> Unit,
     private val afterAuthorization: () -> Unit,
     private val targetRuntimeHealthy: () -> Boolean,
@@ -158,7 +157,16 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
                 mountedGraph = graph
                 graph
             } catch (failure: Throwable) {
-                graph.close()
+                try {
+                    graph.closeVerifiedDev()
+                } catch (closing: Throwable) {
+                    try {
+                        rootLease.quarantineAfterUnverifiedClose(closing)
+                    } catch (quarantine: Throwable) {
+                        closing.addSuppressed(quarantine)
+                    }
+                    if (failure !== closing) failure.addSuppressed(closing)
+                }
                 throw failure
             }
         }
@@ -310,25 +318,29 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
     }
 
     private fun requireLive() {
-        check(!closed && lock.isValid && channel.isOpen) { "Finance9 DEV root lease has ended" }
+        check(!closed) { "Finance9 DEV root lease has ended" }
+        // Reentrant READ check also works inside existing health callbacks.
+        rootLease.requireLiveForMaterialAdmission()
     }
 
     override fun close() = gate.withQuiescedMaterialWrites {
-        synchronized(heldRoots) {
-            if (!closed) {
-                mountedGraph?.close()
-                mountedGraph = null
-                closed = true
+        if (!closed) {
+            val graph = mountedGraph
+            if (graph != null) {
                 try {
-                    lock.release()
-                } finally {
+                    graph.closeVerifiedDev()
+                } catch (failure: Throwable) {
                     try {
-                        channel.close()
-                    } finally {
-                        heldRoots.remove(root)
+                        rootLease.quarantineAfterUnverifiedClose(failure)
+                    } catch (quarantine: Throwable) {
+                        if (quarantine !== failure) failure.addSuppressed(quarantine)
                     }
+                    throw failure
                 }
             }
+            mountedGraph = null
+            closed = true
+            rootLease.close()
         }
     }
 
@@ -336,8 +348,6 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
         private const val RECORD_LIMIT = 8192L
         private const val RECORD_VERSION = "FARO_FINANCE9_DEV_CUTOVER_V1"
         private const val AUXILIARY_RECORD_VERSION = "FARO_AUXILIARY4_DEV_CUTOVER_V1"
-        private val heldRoots = mutableSetOf<Path>()
-
         fun acquire(
             storageRoot: Path,
             gate: SingleProcessMaterialWriteGate,
@@ -351,19 +361,18 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
             fault: (GenerationSwitchFaultPoint) -> Unit,
             afterAuthorization: () -> Unit,
             targetRuntimeHealthy: () -> Boolean = { true },
-        ): FaroV5Finance9DevCutoverRuntime = synchronized(heldRoots) {
-            check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
-            val root = storageRoot.toRealPath()
-            check(root !in heldRoots) { "Finance9 DEV root is already held in this process" }
-            val channel = FileChannel.open(root.resolve("finance9-dev-root.lock"), CREATE, WRITE, NOFOLLOW_LINKS)
-            try {
-                val lock = checkNotNull(channel.tryLock()) { "Finance9 DEV root is already held by another process" }
-                heldRoots.add(root)
+        ): FaroV5Finance9DevCutoverRuntime {
+            val lease = try {
+                FileDevRootLease.acquire(storageRoot, gate)
+            } catch (occupied: OverlappingFileLockException) {
+                throw IllegalStateException("Finance9 DEV root is already held in this process", occupied)
+            }
+            return try {
                 FaroV5Finance9DevCutoverRuntime(
-                    root, gate, planVerifier, channel, lock, fault, afterAuthorization, targetRuntimeHealthy,
+                    lease.root, gate, planVerifier, lease, fault, afterAuthorization, targetRuntimeHealthy,
                 )
             } catch (failure: Throwable) {
-                runCatching { channel.close() }
+                runCatching { lease.close() }.exceptionOrNull()?.let(failure::addSuppressed)
                 throw failure
             }
         }
