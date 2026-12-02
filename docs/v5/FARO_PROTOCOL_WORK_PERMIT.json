@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_DEV",
   "reviewed_head": "0571e9096ea5c8ff1527db412135264abacbf605",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/FileDevRootLeaseLifecycleTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-root-quarantine.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,27 +55,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 46833616382,
   "pre_audit_head": "0571e9096ea5c8ff1527db412135264abacbf605",
   "last_code_review": {
-    "sha": "239b01008e80b5c56ff417c0706f0a4f5eea3ceb",
+    "sha": "2a306a1c70f99aa6171c7152e7d9fc815865db00",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_FIVE_OWNER_VERIFIED_CLOSE_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FIVE_OWNER_CLOSE_B7_PASS_20261202.md",
-        "blob_sha": "3c49c54af22f0c760e7355da780d16c02757f0ff",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_B7_PASS_20261202.md",
+        "blob_sha": "179c4f634c8318da49312150698d430b160242ff",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Scoped root lease quarantine primitive only; no caller adoption or P1 G1B host admission.",
-  "next": "Implement three exact paths and run original JVM XML; keep host GO blocked.",
+  "why": "Root lease quarantine primitive B7 scoped PASS; all cross-host promotion remains B5 NO-GO.",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_HOST_LEASE_CLOSE_DELTA_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "PRIMITIVE_DEV_ONLY",
     "functional_code": true,
@@ -92,9 +88,9 @@
     "host_integration": false,
     "lease_transfer": false
   },
-  "reason": "No Finance9/Core/Household integration, Android/API35 or SQL16 ACTIVE.",
-  "current_code_sha": "239b01008e80b5c56ff417c0706f0a4f5eea3ceb",
-  "last_ci_run_id": 46824389040,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML57_OF57",
-  "last_guard_run_id": 46824389095
+  "reason": "Permit consumed; no host integration, lease transfer, SQL16 ACTIVE or productive V2.",
+  "current_code_sha": "2a306a1c70f99aa6171c7152e7d9fc815865db00",
+  "last_ci_run_id": 46834060122,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
+  "last_guard_run_id": 46834060005
 }
