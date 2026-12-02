@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_DEV",
   "reviewed_head": "e3e098f0f0cb6ba962dc9deaeffb0b55f9c3992d",
   "paths": [
@@ -59,27 +59,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_CI_SUCCESS",
+    "B7": "PASS_SCOPED_COREDEV_ROOT_LEASE_XML7"
   },
   "pre_audit_guard_run_id": 46791227914,
   "pre_audit_head": "e3e098f0f0cb6ba962dc9deaeffb0b55f9c3992d",
   "last_code_review": {
-    "sha": "cf3a962a3110d56f09322f7a881f91b4a080361f",
+    "sha": "5f62f18974c864da12bbae7801c8e74de4334dc2",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_TEST_ONLY",
+    "unit_id": "S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_G1A_B7_PASS_AND_P1_INTEGRAL_MATRIX_20261201.md",
-        "blob_sha": "8d99f6de092f038f73891dc90fd0c6e2a7eb0a61",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B0_COREDEV_ROOT_LEASE_B7_PASS_20261201.md",
+        "blob_sha": "e1af1fffd53af5e257ff87ee56af8b8848f19034",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "B5 GO acotado G1B0 core V2 DEV five-store default root lease; G1B global NO-GO",
-  "next": "B6 exact3 in one functional commit with FARO-UNIT; CI targeted original XML; no SQL16 ACTIVE",
+  "why": "G1B0 B7 PASS scoped; permit consumed. G1B global ROOT OWNER NO-GO, no SQL16 ACTIVE",
+  "next": "G1B1 inventory shared Finance9/Household/Backup/Restore direct caller root leases and borrowed semantics; B1-B5 only until new guard",
   "unit_scoped_restrictions": {
     "mode": "COREDEV_NORMAL_ROOT_LEASE_ONLY",
     "functional_code": true,
@@ -92,8 +92,8 @@
     "stock_real": false
   },
   "reason": "Only root lock admission in v2CoreDev NORMAL; no Maintenance owner activation or read/write grant",
-  "current_code_sha": "cf3a962a3110d56f09322f7a881f91b4a080361f",
-  "last_ci_run_id": 46729539685,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML4_OF4",
-  "last_guard_run_id": 46729539622
+  "current_code_sha": "5f62f18974c864da12bbae7801c8e74de4334dc2",
+  "last_ci_run_id": 46791706357,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
+  "last_guard_run_id": 46791706489
 }
