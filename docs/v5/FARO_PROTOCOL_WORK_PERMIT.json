@@ -2,11 +2,13 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_TEST_ONLY",
-  "reviewed_head": "2d47faa053d450eec564492460c5f5130e0743ff",
+  "reviewed_head": "104417a45cb60ce69bbc3ce1b6f282339b611c3d",
   "paths": [
     "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraphV2T2Test.kt",
     "v5/kernel/contracts/src/test/kotlin/ar/com/faro/v5/kernel/contracts/MaterialWriteGateTest.kt",
-    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt"
+    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b0-coredev-root-lease.yml",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-close-gate-characterization.yml"
   ],
   "stages": {
     "B1": {
@@ -15,6 +17,11 @@
         {
           "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
           "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
+          "marker": "## B1"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
+          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
           "marker": "## B1"
         }
       ]
@@ -26,6 +33,11 @@
           "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
           "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
           "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
+          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
+          "marker": "## B2"
         }
       ]
     },
@@ -35,6 +47,11 @@
         {
           "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
           "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
+          "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
+          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
           "marker": "## B3"
         }
       ]
@@ -46,6 +63,11 @@
           "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
           "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
           "marker": "## B4"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
+          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
+          "marker": "## B4"
         }
       ]
     },
@@ -56,14 +78,19 @@
           "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
           "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
           "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CHARACTERIZATION_CI_DELTA_20261202.md",
+          "blob_sha": "afd0fac49b2b92d6504fc611e6d30ae72a63bef9",
+          "marker": "## B5"
         }
       ]
     },
     "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46815554218,
-  "pre_audit_head": "2d47faa053d450eec564492460c5f5130e0743ff",
+  "pre_audit_guard_run_id": 46816531158,
+  "pre_audit_head": "104417a45cb60ce69bbc3ce1b6f282339b611c3d",
   "last_code_review": {
     "sha": "a033edc5b0f711bd880f073c6be91072f20d927f",
     "result": "PASS",
@@ -83,7 +110,7 @@
   "unit_scoped_restrictions": {
     "mode": "DEV_TEST_ONLY_CHARACTERIZATION_CLOSE_GATE",
     "functional_code": false,
-    "scope": "TEST_ONLY_EXACT3",
+    "scope": "TEST_ONLY_EXACT5_INCLUDING_DIRECTED_CI",
     "sql16_active": false,
     "productive_v2": false,
     "apply": false,
@@ -91,7 +118,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Bounded characterization of uncertain five-store close and prohibited material-write-gate read-to-write upgrade.",
+  "reason": "Three characterization test files and two CI workflow paths only. No production changes.",
   "current_code_sha": "a033edc5b0f711bd880f073c6be91072f20d927f",
   "last_ci_run_id": 46814012039,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_99_OF_99",

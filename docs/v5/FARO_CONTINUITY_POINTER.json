@@ -25,7 +25,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 2662
+    "epoch": 2664
   },
   "automation": {
     "activation_authorized": false,
@@ -2253,7 +2253,7 @@
     "functional_commits": 2,
     "physical": "NOT_RUN"
   },
-  "checkpoint": "P1_G1B1_CLOSE_GATE_TEST_ONLY_READY_EXACT3_GUARD_PENDING_GLOBAL_NO_GO",
+  "checkpoint": "P1_G1B1_CLOSE_GATE_TEST_ONLY_READY_EXACT5_FUNCTIONAL_NO_GO",
   "work_m05": {
     "status": "DONE_VERIFIED",
     "unit_id": "S3_A3_BOOKMARKS_AUTOMATED_ACCEPTANCE",
@@ -8550,7 +8550,7 @@
     "sql16_active": false
   },
   "w05_a3_p1_g1b1_live_graph_precook": {
-    "status": "TEST_ONLY_READY_EXACT3_GUARD_PENDING_FUNCTIONAL_NO_GO",
+    "status": "TEST_ONLY_READY_EXACT5_GUARD_PENDING_FUNCTIONAL_NO_GO",
     "source_head": "82703549bdfa78a769a00d6a6d4c25d48993f206",
     "document": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
     "test_only_paths": [
@@ -8560,9 +8560,13 @@
     ],
     "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT",
-    "writer_release_expected_epoch": 2662,
-    "pre_audit_guard_run_id": 46815554218,
+    "writer_release_expected_epoch": 2664,
+    "pre_audit_guard_run_id": 46816531158,
     "permit_unit_id": "S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_TEST_ONLY",
-    "ready_head_expected": "2d47faa053d450eec564492460c5f5130e0743ff"
+    "ready_head_expected": "104417a45cb60ce69bbc3ce1b6f282339b611c3d",
+    "ci_paths": [
+      ".github/workflows/faro-v5-s4-w05-a3-p1-g1b0-coredev-root-lease.yml",
+      ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-close-gate-characterization.yml"
+    ]
   }
 }
