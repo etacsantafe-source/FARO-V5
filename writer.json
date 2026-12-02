@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "epoch": 2686,
   "owner": "FARO.CHAT.P1.G1B1.QUARANTINE.B6.20261202",
   "token_hash": "fc11a4f95be48d18ddc4912ce7d038b98110ca38d5b11b84cd7c74a2ed51885f",
   "target_branch": "work/s3-night-20261102",
   "target_head": "55862738dba87c77d1dbf1625c3e5219e6592e62",
-  "timestamp": 1796196943
+  "timestamp": 1796196996
 }
