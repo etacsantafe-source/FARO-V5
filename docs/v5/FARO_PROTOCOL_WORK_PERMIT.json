@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_DEV",
-  "reviewed_head": "0571e9096ea5c8ff1527db412135264abacbf605",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_DEV",
+  "reviewed_head": "78f350e481e075157f8a5375b2416302e1af1dae",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntime.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntimeTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-finance9-mounted-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_PRIMITIVE_B1_B5_20261202.md",
-          "blob_sha": "941f4c0ec177006506dcf96d654f902bb0f6a34d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_ADOPTION_B1_B5_20261202.md",
+          "blob_sha": "dd6275d1f6a35a8cd7eb13e5e7c1f11c2a75f018",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_PRIMITIVE_B1_B5_20261202.md",
-          "blob_sha": "941f4c0ec177006506dcf96d654f902bb0f6a34d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_ADOPTION_B1_B5_20261202.md",
+          "blob_sha": "dd6275d1f6a35a8cd7eb13e5e7c1f11c2a75f018",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_PRIMITIVE_B1_B5_20261202.md",
-          "blob_sha": "941f4c0ec177006506dcf96d654f902bb0f6a34d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_ADOPTION_B1_B5_20261202.md",
+          "blob_sha": "dd6275d1f6a35a8cd7eb13e5e7c1f11c2a75f018",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_PRIMITIVE_B1_B5_20261202.md",
-          "blob_sha": "941f4c0ec177006506dcf96d654f902bb0f6a34d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_ADOPTION_B1_B5_20261202.md",
+          "blob_sha": "dd6275d1f6a35a8cd7eb13e5e7c1f11c2a75f018",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ROOT_LEASE_QUARANTINE_PRIMITIVE_B1_B5_20261202.md",
-          "blob_sha": "941f4c0ec177006506dcf96d654f902bb0f6a34d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_MOUNTED_LEASE_ADOPTION_B1_B5_20261202.md",
+          "blob_sha": "dd6275d1f6a35a8cd7eb13e5e7c1f11c2a75f018",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46833616382,
-  "pre_audit_head": "0571e9096ea5c8ff1527db412135264abacbf605",
+  "pre_audit_guard_run_id": 46834740069,
+  "pre_audit_head": "78f350e481e075157f8a5375b2416302e1af1dae",
   "last_code_review": {
     "sha": "2a306a1c70f99aa6171c7152e7d9fc815865db00",
     "result": "PASS",
@@ -74,10 +78,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Root lease quarantine primitive B7 scoped PASS; all cross-host promotion remains B5 NO-GO.",
-  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_HOST_LEASE_CLOSE_DELTA_20261202.md",
+  "why": "Only Finance9 mounted graph acquire/verified close; health/rollback/Core/Household still NO-GO.",
+  "next": "Implement Finance9 exact3, directed CI XML10, B7 then audit health/catch boundary.",
   "unit_scoped_restrictions": {
-    "mode": "PRIMITIVE_DEV_ONLY",
+    "mode": "FINANCE9_MOUNTED_GRAPH_DEV_ONLY",
     "functional_code": true,
     "sql16_active": false,
     "productive_v2": false,
@@ -88,7 +92,7 @@
     "host_integration": false,
     "lease_transfer": false
   },
-  "reason": "Permit consumed; no host integration, lease transfer, SQL16 ACTIVE or productive V2.",
+  "reason": "No full host admission, no temporary health graph or recovery exception conversion changes.",
   "current_code_sha": "2a306a1c70f99aa6171c7152e7d9fc815865db00",
   "last_ci_run_id": 46834060122,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
