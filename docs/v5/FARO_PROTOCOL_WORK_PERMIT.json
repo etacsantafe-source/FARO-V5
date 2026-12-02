@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_TEST_ONLY",
   "reviewed_head": "104417a45cb60ce69bbc3ce1b6f282339b611c3d",
-  "paths": [
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraphV2T2Test.kt",
-    "v5/kernel/contracts/src/test/kotlin/ar/com/faro/v5/kernel/contracts/MaterialWriteGateTest.kt",
-    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b0-coredev-root-lease.yml",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-close-gate-characterization.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -86,27 +80,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 46816531158,
   "pre_audit_head": "104417a45cb60ce69bbc3ce1b6f282339b611c3d",
   "last_code_review": {
-    "sha": "a033edc5b0f711bd880f073c6be91072f20d927f",
+    "sha": "57a66258b3926dcfe03a024eea15e319291a5db8",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_SQL16_OBSERVER_ROOT_LEASE_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_OBSERVER_B7_PASS_20261202.md",
-        "blob_sha": "5a2a46c45072f86c4f15157c431ce9dbc7828eff",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_B7_PASS_20261202.md",
+        "blob_sha": "b00d5e58fcb2b2e07a13afd2c71c718e6a2f7f72",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Only negative, offline close/gate characterization TEST_ONLY; not a permit to implement new functional lease/graph changes.",
-  "next": "B6 exact3 tests and B7 original XML, then differential B5 functional G1B1. G2–P6 blocked until global P1 closure.",
+  "why": "TEST_ONLY complete and consumed. Functional primitives need independent READY after their documentation guard.",
+  "next": "docs/v5/FARO_S4_W05_A3_P1_G1B1_VERIFIED_CLOSE_FUNCTIONAL_DELTA_20261202.md",
   "unit_scoped_restrictions": {
     "mode": "DEV_TEST_ONLY_CHARACTERIZATION_CLOSE_GATE",
     "functional_code": false,
@@ -119,8 +113,8 @@
     "stock_real": false
   },
   "reason": "Three characterization test files and two CI workflow paths only. No production changes.",
-  "current_code_sha": "a033edc5b0f711bd880f073c6be91072f20d927f",
-  "last_ci_run_id": 46814012039,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_99_OF_99",
-  "last_guard_run_id": 46814455258
+  "current_code_sha": "57a66258b3926dcfe03a024eea15e319291a5db8",
+  "last_ci_run_id": 46817004833,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_6_OF_6",
+  "last_guard_run_id": 46817004721
 }

@@ -6,7 +6,7 @@
   "updated_local_date": "2026-12-02",
   "repository": "etacsantafe-source/FARO-V5",
   "branch": "work/s3-night-20261102",
-  "phase": "S4_W05_A3_P1_G1B1_B1_B5_DELTA_NO_GO_FUNCTIONAL",
+  "phase": "S4_W05_A3_P1_G1B1_CHARACTERIZATION_B7_PASS_FUNCTIONAL_DELTA",
   "d1b1c2d_adb_ci_scope": {
     "authorized": true,
     "date": "2026-11-18",
@@ -25,7 +25,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 2664
+    "epoch": 2666
   },
   "automation": {
     "activation_authorized": false,
@@ -2253,7 +2253,7 @@
     "functional_commits": 2,
     "physical": "NOT_RUN"
   },
-  "checkpoint": "P1_G1B1_CLOSE_GATE_TEST_ONLY_READY_EXACT5_FUNCTIONAL_NO_GO",
+  "checkpoint": "P1_G1B1_TEST_ONLY_B7_PASS_XML6_FUNCTIONAL_PRIMITIVES_PREAUDITED",
   "work_m05": {
     "status": "DONE_VERIFIED",
     "unit_id": "S3_A3_BOOKMARKS_AUTOMATED_ACCEPTANCE",
@@ -2462,7 +2462,7 @@
       "tokens_if_observed": null
     }
   },
-  "checkpoint_code_sha": "a033edc5b0f711bd880f073c6be91072f20d927f",
+  "checkpoint_code_sha": "57a66258b3926dcfe03a024eea15e319291a5db8",
   "checkpoint_commit_resolution": "S0B1C2B_B7_PASS_DOCUMENT_AND_PERMIT_CONSUMED_DOC_ONLY",
   "a5_7_x03_u01": {
     "status": "DONE_VERIFIED_SCOPED",
@@ -8550,7 +8550,7 @@
     "sql16_active": false
   },
   "w05_a3_p1_g1b1_live_graph_precook": {
-    "status": "TEST_ONLY_READY_EXACT5_GUARD_PENDING_FUNCTIONAL_NO_GO",
+    "status": "B7_PASS_SCOPED_TEST_ONLY_ORIGINAL_XML6",
     "source_head": "82703549bdfa78a769a00d6a6d4c25d48993f206",
     "document": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
     "test_only_paths": [
@@ -8558,15 +8558,20 @@
       "v5/kernel/contracts/src/test/kotlin/ar/com/faro/v5/kernel/contracts/MaterialWriteGateTest.kt",
       "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt"
     ],
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
-    "writer_release_expected_epoch": 2664,
+    "B6": "57a66258b3926dcfe03a024eea15e319291a5db8",
+    "B7": "PASS",
+    "writer_release_expected_epoch": 2666,
     "pre_audit_guard_run_id": 46816531158,
     "permit_unit_id": "S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_TEST_ONLY",
     "ready_head_expected": "104417a45cb60ce69bbc3ce1b6f282339b611c3d",
     "ci_paths": [
       ".github/workflows/faro-v5-s4-w05-a3-p1-g1b0-coredev-root-lease.yml",
       ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-close-gate-characterization.yml"
-    ]
+    ],
+    "ci_run_id": 46817004833,
+    "guard_run_id": 46817004721,
+    "artifact_id": 15572704767,
+    "b7_doc": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_B7_PASS_20261202.md",
+    "functional_delta": "docs/v5/FARO_S4_W05_A3_P1_G1B1_VERIFIED_CLOSE_FUNCTIONAL_DELTA_20261202.md"
   }
 }
