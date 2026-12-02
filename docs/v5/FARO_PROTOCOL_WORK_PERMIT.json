@@ -1,15 +1,69 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_SQL16_OBSERVER_ROOT_LEASE_DEV",
-  "reviewed_head": null,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_TEST_ONLY",
+  "reviewed_head": "2d47faa053d450eec564492460c5f5130e0743ff",
+  "paths": [
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraphV2T2Test.kt",
+    "v5/kernel/contracts/src/test/kotlin/ar/com/faro/v5/kernel/contracts/MaterialWriteGateTest.kt",
+    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
+          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
+          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
+          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
+          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_LIVE_GRAPH_CLOSE_GATE_PRECOOK_B1_B5_20261202.md",
+          "blob_sha": "cbf0a8c5681799fda8b976e2afbdd5ff56eb43b5",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": null,
-  "pre_audit_head": null,
+  "pre_audit_guard_run_id": 46815554218,
+  "pre_audit_head": "2d47faa053d450eec564492460c5f5130e0743ff",
   "last_code_review": {
     "sha": "a033edc5b0f711bd880f073c6be91072f20d927f",
     "result": "PASS",
@@ -24,11 +78,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Observer B7 consumed. Broader graph host ownership remains blocked by verified close and gate ordering.",
-  "next": "P1 G1B1 live graph verified close and gate ordering differential.",
+  "why": "Only negative, offline close/gate characterization TEST_ONLY; not a permit to implement new functional lease/graph changes.",
+  "next": "B6 exact3 tests and B7 original XML, then differential B5 functional G1B1. G2–P6 blocked until global P1 closure.",
   "unit_scoped_restrictions": {
-    "mode": "DEV_OBSERVER_EXISTING_TREE_ROOT_LEASE_ONLY",
-    "functional_code": true,
+    "mode": "DEV_TEST_ONLY_CHARACTERIZATION_CLOSE_GATE",
+    "functional_code": false,
+    "scope": "TEST_ONLY_EXACT3",
     "sql16_active": false,
     "productive_v2": false,
     "apply": false,
@@ -36,9 +91,9 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Typed borrowing without a duplicate lock channel. P1 remains open.",
+  "reason": "Bounded characterization of uncertain five-store close and prohibited material-write-gate read-to-write upgrade.",
   "current_code_sha": "a033edc5b0f711bd880f073c6be91072f20d927f",
   "last_ci_run_id": 46814012039,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML_99_OF_99",
-  "last_guard_run_id": 46814011965
+  "last_guard_run_id": 46814455258
 }
