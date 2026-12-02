@@ -41,6 +41,7 @@ jobs:
           "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
           if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      # RED_FIX: Kotlin inline TransactionId is backed by JVM String in the test fixture.
       - name: Core DEV owner and session regression JVM suites
         shell: bash
         working-directory: v5

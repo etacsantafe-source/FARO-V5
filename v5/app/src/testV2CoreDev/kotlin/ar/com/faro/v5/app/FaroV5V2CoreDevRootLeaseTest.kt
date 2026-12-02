@@ -2,7 +2,6 @@ package ar.com.faro.v5.app
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
-import ar.com.faro.v5.kernel.contracts.TransactionId
 import ar.com.faro.v5.generation.FaroV5GenerationStoreGraph
 import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
@@ -46,7 +45,7 @@ class FaroV5V2CoreDevRootLeaseTest {
         val graphField = session.javaClass.getDeclaredField("graph").apply { isAccessible = true }
         val graph = graphField.get(session) as FaroV5GenerationStoreGraph
         val marker = graph.reality.javaClass.getDeclaredField("activeTransactionId").apply { isAccessible = true }
-        marker.set(graph.reality, TransactionId("core-dev-g1b1-injected-unverified-close"))
+        marker.set(graph.reality, "core-dev-g1b1-injected-unverified-close")
         val closure = assertThrows(StoreCloseUnverified::class.java) { session.close() }
         assertNotNull(closure.cause)
         assertEquals(original, FileActiveGenerationPointer(root).read())
