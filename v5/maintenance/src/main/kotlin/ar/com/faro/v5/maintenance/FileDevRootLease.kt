@@ -21,9 +21,15 @@ class FileDevRootLease private constructor(
     private val lock: FileLock,
 ) : AutoCloseable {
     private var borrowed = false
+    private val identityMonitor = Any()
     private var compromised = false
 
-    fun requireLive() = gate.withQuiescedMaterialWrites {
+    fun requireLive() = gate.withQuiescedMaterialWrites { checkIdentity() }
+
+    /** Checks the physical lease using the same reentrant admission as a host callback. */
+    fun requireLiveForMaterialAdmission() = gate.withMaterialWrite { checkIdentity() }
+
+    private fun checkIdentity() = synchronized(identityMonitor) {
         check(!compromised && channel.isOpen && lock.isValid) { "DEV root lease is not live" }
         try {
             check(directoryKey(root) == rootKey && root.toRealPath() == root) {
