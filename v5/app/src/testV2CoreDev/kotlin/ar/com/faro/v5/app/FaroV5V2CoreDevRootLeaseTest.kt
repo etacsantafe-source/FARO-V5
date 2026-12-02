@@ -1,6 +1,10 @@
 package ar.com.faro.v5.app
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.AtomicApplyTransactionDecision
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.kernel.contracts.TransactionId
+import ar.com.faro.v5.generation.FaroV5GenerationStoreGraph
 import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileStorageGenerationLayout
@@ -21,6 +25,43 @@ import org.junit.jupiter.api.io.TempDir
 class FaroV5V2CoreDevRootLeaseTest {
     @TempDir lateinit var root: Path
     private fun lockPath(path: Path = root) = path.resolve("finance9-dev-root.lock")
+
+    @Test fun coreSessionAndMaintenanceLeaseUseTheSameCooperativeRootOwner() {
+        val session = FaroV5V2CoreDevAuthority(root).open()
+        try {
+            assertThrows(OverlappingFileLockException::class.java) {
+                FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+            }
+        } finally {
+            session.close()
+        }
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use {
+            it.requireLive()
+        }
+    }
+
+    @Test fun uncertainRealityTransactionCloseRetainsCoreRootLeaseAgainstAnotherHost() {
+        val session = FaroV5V2CoreDevAuthority(root).open()
+        val original = FileActiveGenerationPointer(root).read()
+        val graphField = session.javaClass.getDeclaredField("graph").apply { isAccessible = true }
+        val graph = graphField.get(session) as FaroV5GenerationStoreGraph
+        graph.reality.run(TransactionId("core-dev-g1b1-unverified-close")) {
+            val closure = assertThrows(StoreCloseUnverified::class.java) {
+                session.close()
+            }
+            assertNotNull(closure.cause)
+            AtomicApplyTransactionDecision.Rollback(closure)
+        }
+        assertEquals(original, FileActiveGenerationPointer(root).read())
+        assertTrue(Files.exists(lockPath()))
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        }
+        assertThrows(IllegalStateException::class.java) {
+            FaroV5V2CoreDevAuthority(root).open()
+        }
+        session.close()
+    }
 
     @Test fun normalSessionKeepsPhysicalRootLeaseAndRejectsSecondHost() {
         val session = FaroV5V2CoreDevAuthority(root).open()

@@ -318,6 +318,14 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
         }
     }
 
+    /**
+     * A Core DEV session may mount its own graph while Finance9 owns the root lease.
+     * Keep the same owner alive and reject every future admission on uncertain close.
+     */
+    fun quarantineExternalGraphCloseDev(cause: Throwable) {
+        rootLease.quarantineAfterUnverifiedClose(cause)
+    }
+
     private fun requireLive() {
         check(!closed) { "Finance9 DEV root lease has ended" }
         // Reentrant READ check also works inside existing health callbacks.
