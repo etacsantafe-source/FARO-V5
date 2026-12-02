@@ -25,7 +25,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 2666
+    "epoch": 2667
   },
   "automation": {
     "activation_authorized": false,
@@ -2253,7 +2253,7 @@
     "functional_commits": 2,
     "physical": "NOT_RUN"
   },
-  "checkpoint": "P1_G1B1_TEST_ONLY_B7_PASS_XML6_FUNCTIONAL_PRIMITIVES_PREAUDITED",
+  "checkpoint": "P1_G1B1_XML6_B7_PASS_LIVENESS_PREAUDITED_NATIVE_CLOSE_NO_GO",
   "work_m05": {
     "status": "DONE_VERIFIED",
     "unit_id": "S3_A3_BOOKMARKS_AUTOMATED_ACCEPTANCE",
@@ -8560,7 +8560,7 @@
     ],
     "B6": "57a66258b3926dcfe03a024eea15e319291a5db8",
     "B7": "PASS",
-    "writer_release_expected_epoch": 2666,
+    "writer_release_expected_epoch": 2667,
     "pre_audit_guard_run_id": 46816531158,
     "permit_unit_id": "S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_TEST_ONLY",
     "ready_head_expected": "104417a45cb60ce69bbc3ce1b6f282339b611c3d",
@@ -8572,6 +8572,6 @@
     "guard_run_id": 46817004721,
     "artifact_id": 15572704767,
     "b7_doc": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CLOSE_GATE_CHARACTERIZATION_B7_PASS_20261202.md",
-    "functional_delta": "docs/v5/FARO_S4_W05_A3_P1_G1B1_VERIFIED_CLOSE_FUNCTIONAL_DELTA_20261202.md"
+    "functional_delta": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQLITE_NATIVE_CLOSE_AND_LEASE_LIVENESS_DELTA_20261202.md"
   }
 }
