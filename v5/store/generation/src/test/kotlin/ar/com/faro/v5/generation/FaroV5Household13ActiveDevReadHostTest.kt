@@ -8,6 +8,7 @@ import ar.com.faro.v5.evidence.CommercialEvidenceStore
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.reality.*
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -86,6 +87,38 @@ class FaroV5Household13ActiveDevReadHostTest {
 
     private fun open(f: Fixture, admitted: () -> Boolean = { true }) =
         FaroV5Household13ActiveDevReadHost.reopen(root, f.expected, gate, admitted)
+
+    @Test
+    fun independentGateCannotAcquireOwnedReadHostRoot() {
+        val f = fixture()
+        open(f).use { host ->
+            assertEquals(f.rows, host.readHistory())
+            assertThrows(OverlappingFileLockException::class.java) {
+                FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+            }
+        }
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use { it.requireLive() }
+    }
+
+    @Test
+    fun lockInodeReplacementRevokesReadAndRetainsRootInQuarantine() {
+        val f = fixture()
+        val host = open(f)
+        val lock = root.resolve("finance9-dev-root.lock")
+        val old = root.resolve("old-finance9-dev-root.lock")
+        Files.move(lock, old)
+        try {
+            Files.createFile(lock)
+            assertNull(host.readHistory())
+            assertThrows(IllegalStateException::class.java) { host.close() }
+        } finally {
+            Files.deleteIfExists(lock)
+            Files.move(old, lock)
+        }
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        }
+    }
 
     @Test
     fun selectedSql13ReadsCompensationHistoryAndReopensWithoutMutation() {

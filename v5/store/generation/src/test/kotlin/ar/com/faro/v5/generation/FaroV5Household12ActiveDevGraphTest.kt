@@ -6,6 +6,7 @@ import ar.com.faro.v5.evidence.CommercialEvidenceStore
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
 import ar.com.faro.v5.maintenance.MaterialWriteGateQuiescence
@@ -15,6 +16,7 @@ import ar.com.faro.v5.maintenance.StorageGenerationId
 import ar.com.faro.v5.store.reality.RealityHousehold10StagedFilePort
 import ar.com.faro.v5.store.reality.RealityHousehold11StagedFilePort
 import ar.com.faro.v5.store.reality.RealityHousehold12StagedFilePort
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -137,6 +139,38 @@ class FaroV5Household12ActiveDevGraphTest {
         val selected = select(fixture)
         Files.createLink(root.resolve("alternate-reality.db"), fixture.reality)
         assertThrows(IllegalStateException::class.java) { open(selected).close() }
+    }
+
+    @Test
+    fun readHostSharesRootLeaseWithIndependentGate() {
+        val selected = select(prepare())
+        open(selected).use { host ->
+            assertEquals(1, host.readPurchaseReceipts()?.purchases?.size)
+            assertThrows(OverlappingFileLockException::class.java) {
+                FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+            }
+        }
+        FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use { it.requireLive() }
+    }
+
+    @Test
+    fun lockInodeReplacementDeniesReadAndQuarantinesClose() {
+        val selected = select(prepare())
+        val host = open(selected)
+        val lock = root.resolve("finance9-dev-root.lock")
+        val moved = root.resolve("original-dev-root.lock")
+        Files.move(lock, moved)
+        try {
+            Files.createFile(lock)
+            assertNull(host.readPurchaseReceipts())
+            assertThrows(IllegalStateException::class.java) { host.close() }
+        } finally {
+            Files.deleteIfExists(lock)
+            Files.move(moved, lock)
+        }
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        }
     }
 
     private fun open(expected: ActiveGenerationPointer, admission: () -> Boolean = { true }) =
