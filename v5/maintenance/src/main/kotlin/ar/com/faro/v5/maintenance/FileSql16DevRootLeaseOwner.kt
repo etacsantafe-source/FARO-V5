@@ -1098,6 +1098,17 @@ class FileSql16DevRootLeaseOwner private constructor(
         assertFilesystemLeaseLiveDevOnly()
         return BootstrapAdmissionEvidence(binding, selected)
     }
+
+    internal fun executeBootstrapCutoverDevOnly(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        request: Sql16DevBootstrapCutover.Request = Sql16DevBootstrapCutover.Request.START_OR_RESUME,
+        fixtureAfterEdge: (Sql16DevBootstrapCutover.DurableEdge) -> Unit = {},
+    ): Sql16DevBootstrapCutover.Result = Sql16DevBootstrapCutover(
+        canonicalRoot, gate, rootLease, ::assertFilesystemLeaseLiveDevOnly,
+    ) { phase -> withBootstrapAdmissionDevOnly(image, operation, phase) { } }
+        .execute(image, operation, request, fixtureAfterEdge)
+
     private data class SnapshotEvidence(
         val phase: ObservedDevOwnerPointerPhaseFence,
         val ticket: FileSql16DevExistingRecordSnapshotReader.ObservedDevJ1TicketIntent,
