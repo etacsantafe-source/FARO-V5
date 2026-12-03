@@ -1,1 +1,1 @@
-{"schema":1,"status":"HELD","owner":"FARO.DOT.W05.SQL16.PLANNING","token_hash":"8478a5b1664a87c4b1abb953e23bcdb7430db7fd9ad3ccca0dbf576d9ded1a1f","target_head":"a97d9d5e0f35dc39db54d6b3c9b607b24591b7bc","target_branch":"work/s3-night-20261102","epoch":2932,"timestamp":1796338898}
+{"schema":1,"status":"RELEASED","owner":"FARO.DOT.W05.SQL16.PLANNING","token_hash":"8478a5b1664a87c4b1abb953e23bcdb7430db7fd9ad3ccca0dbf576d9ded1a1f","target_head":"a97d9d5e0f35dc39db54d6b3c9b607b24591b7bc","target_branch":"work/s3-night-20261102","epoch":2932,"timestamp":1796338906}
