@@ -166,12 +166,37 @@ class FaroV5GenerationStoreGraph private constructor(
         }
     }
 
+    /** The lease outlives all five stores and is released only after verified close. */
+    internal class OwnedStockDevGraph(
+        val graph: FaroV5GenerationStoreGraph,
+        private val gate: SingleProcessMaterialWriteGate,
+        private val lease: FileDevRootLease,
+    ) : AutoCloseable {
+        private var closed = false
+
+        override fun close(): Unit = gate.withQuiescedMaterialWrites {
+            if (closed) return@withQuiescedMaterialWrites
+            try {
+                graph.closeVerifiedDev()
+                lease.requireLive()
+                lease.close()
+                closed = true
+            } catch (failure: Throwable) {
+                try {
+                    lease.quarantineAfterUnverifiedClose(failure)
+                } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
+                }
+                throw failure
+            }
+        }
+    }
+
     /** Does not mint N-016 authority or expose an Apply binding to the model. */
     class Household13StockUndoDevSession internal constructor(
-        private val graph: FaroV5GenerationStoreGraph,
-        private val gate: MaterialWriteGate,
-        private val channel: FileChannel,
+        private val owned: OwnedStockDevGraph,
     ) : AutoCloseable {
+        private val graph get() = owned.graph
         val workspace: ConversationWorkspaceStore get() = checkNotNull(graph.workspace)
         val identities get() = graph.reality.applyAttemptIdentities
         val attempts get() = graph.reality.applyAttemptLookup
@@ -183,19 +208,14 @@ class FaroV5GenerationStoreGraph private constructor(
         fun compensations(principal: String, generation: HouseholdReviewGeneration) =
             graph.reality.household13CompensationForTrustedDev(principal, generation)
 
-        override fun close() = gate.withQuiescedMaterialWrites {
-            if (channel.isOpen) {
-                try { graph.close() } finally { channel.close() }
-            }
-        }
+        override fun close() = owned.close()
     }
 
     /** Isolated SQL14 DEV: one root lease, one Reality Apply transaction owner. */
     class Household14ReservationDevSession internal constructor(
-        private val graph: FaroV5GenerationStoreGraph,
-        private val gate: MaterialWriteGate,
-        private val channel: FileChannel,
+        private val owned: OwnedStockDevGraph,
     ) : AutoCloseable {
+        private val graph get() = owned.graph
         val workspace: ConversationWorkspaceStore get() = checkNotNull(graph.workspace)
         val identities get() = graph.reality.applyAttemptIdentities
         val attempts get() = graph.reality.applyAttemptLookup
@@ -206,19 +226,14 @@ class FaroV5GenerationStoreGraph private constructor(
         fun reservations(principal: String, generation: HouseholdReviewGeneration) =
             graph.reality.household14ReservationForTrustedDev(principal, generation)
         fun snapshotReservations() = graph.reality.snapshotActiveHousehold14RowsForTrustedHost()
-        override fun close() = gate.withQuiescedMaterialWrites {
-            if (channel.isOpen) {
-                try { graph.close() } finally { channel.close() }
-            }
-        }
+        override fun close() = owned.close()
     }
 
     /** SQL15 isolated DEV: one real completed-ticket admission and one Reality transaction owner. */
     class Household15ConsumptionDevSession internal constructor(
-        private val graph: FaroV5GenerationStoreGraph,
-        private val gate: MaterialWriteGate,
-        private val channel: FileChannel,
+        private val owned: OwnedStockDevGraph,
     ) : AutoCloseable {
+        private val graph get() = owned.graph
         val workspace: ConversationWorkspaceStore get() = checkNotNull(graph.workspace)
         val identities get() = graph.reality.applyAttemptIdentities
         val attempts get() = graph.reality.applyAttemptLookup
@@ -229,19 +244,14 @@ class FaroV5GenerationStoreGraph private constructor(
         fun consumptions(principal: String, generation: HouseholdReviewGeneration) =
             graph.reality.household15ConsumptionForTrustedDev(principal, generation)
         fun snapshotConsumptions() = graph.reality.snapshotActiveHousehold15RowsForTrustedHost()
-        override fun close() = gate.withQuiescedMaterialWrites {
-            if (channel.isOpen) {
-                try { graph.close() } finally { channel.close() }
-            }
-        }
+        override fun close() = owned.close()
     }
 
     /** SQL15 isolated DEV: one real completed-ticket admission and one Reality transaction owner. */
     class Household15ReservationDevSession internal constructor(
-        private val graph: FaroV5GenerationStoreGraph,
-        private val gate: MaterialWriteGate,
-        private val channel: FileChannel,
+        private val owned: OwnedStockDevGraph,
     ) : AutoCloseable {
+        private val graph get() = owned.graph
         val workspace: ConversationWorkspaceStore get() = checkNotNull(graph.workspace)
         val identities get() = graph.reality.applyAttemptIdentities
         val attempts get() = graph.reality.applyAttemptLookup
@@ -252,19 +262,14 @@ class FaroV5GenerationStoreGraph private constructor(
         fun reservations(principal: String, generation: HouseholdReviewGeneration) =
             graph.reality.household15ReservationForTrustedDev(principal, generation)
         fun snapshotReservations() = graph.reality.snapshotActiveHousehold15RowsForTrustedHost()
-        override fun close() = gate.withQuiescedMaterialWrites {
-            if (channel.isOpen) {
-                try { graph.close() } finally { channel.close() }
-            }
-        }
+        override fun close() = owned.close()
     }
 
     /** SQL15 Undo-only DEV session; does not expose N-035 consumption writer. */
     class Household15ConsumptionUndoDevSession internal constructor(
-        private val graph: FaroV5GenerationStoreGraph,
-        private val gate: MaterialWriteGate,
-        private val channel: FileChannel,
+        private val owned: OwnedStockDevGraph,
     ) : AutoCloseable {
+        private val graph get() = owned.graph
         val workspace: ConversationWorkspaceStore get() = checkNotNull(graph.workspace)
         val identities get() = graph.reality.applyAttemptIdentities
         val attempts get() = graph.reality.applyAttemptLookup
@@ -275,11 +280,7 @@ class FaroV5GenerationStoreGraph private constructor(
         fun undos(principal: String, generation: HouseholdReviewGeneration) =
             graph.reality.household15ConsumptionUndoForTrustedDev(principal, generation)
         fun snapshotUndos() = graph.reality.snapshotActiveHousehold15RowsForTrustedHost()
-        override fun close() = gate.withQuiescedMaterialWrites {
-            if (channel.isOpen) {
-                try { graph.close() } finally { channel.close() }
-            }
-        }
+        override fun close() = owned.close()
     }
 
     class Household12StockReceiveDevSession internal constructor(
@@ -1120,6 +1121,53 @@ class FaroV5GenerationStoreGraph private constructor(
             }
         }
 
+        private fun <T> openOwnedStockDevGraph(
+            storageRoot: Path,
+            gate: MaterialWriteGate,
+            ownerAdmission: () -> Boolean,
+            mount: (OwnedStockDevGraph) -> T,
+            openGraph: (Path, () -> Unit, (FaroV5GenerationStoreGraph) -> Unit) -> FaroV5GenerationStoreGraph,
+        ): T {
+            check(ownerAdmission() && Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
+            val concrete = gate as? SingleProcessMaterialWriteGate
+                ?: error("Stock DEV requires the shared single-process material gate")
+            val root = storageRoot.toRealPath()
+            val lease = try {
+                FileDevRootLease.acquire(root, concrete)
+            } catch (occupied: OverlappingFileLockException) {
+                throw IllegalStateException("Stock DEV root is already leased", occupied)
+            }
+            var openingGraph: FaroV5GenerationStoreGraph? = null
+            try {
+                return gate.withMaterialWrite {
+                    val graph = openGraph(root, lease::requireLiveForMaterialAdmission) { openingGraph = it }
+                    openingGraph = graph
+                    mount(OwnedStockDevGraph(graph, concrete, lease))
+                }
+            } catch (failure: Throwable) {
+                // The openers retain partial native cleanup errors as suppressed exceptions.
+                val seen = mutableSetOf<Throwable>()
+                val uncertainClose = generateSequence(failure) { it.cause }.takeWhile { seen.add(it) }
+                    .any { it is StoreCloseUnverified || it.suppressed.isNotEmpty() }
+                try {
+                    openingGraph?.closeVerifiedDev()
+                    if (uncertainClose) lease.quarantineAfterUnverifiedClose(failure)
+                    else {
+                        lease.requireLive()
+                        lease.close()
+                    }
+                } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
+                    try {
+                        lease.quarantineAfterUnverifiedClose(cleanup)
+                    } catch (quarantine: Throwable) {
+                        if (quarantine !== cleanup && quarantine !== failure) cleanup.addSuppressed(quarantine)
+                    }
+                }
+                throw failure
+            }
+        }
+
         /** B6 G0: isolated SQL13 ACTIVE DEV only, root lock and completed Evidence2 journal. */
         fun openActiveHousehold13DevForUndoHost(
             storageRoot: Path,
@@ -1127,28 +1175,19 @@ class FaroV5GenerationStoreGraph private constructor(
             gate: MaterialWriteGate,
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             ownerAdmission: () -> Boolean,
-        ): Household13StockUndoDevSession = gate.withMaterialWrite {
-            check(ownerAdmission() && Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
-            val root = storageRoot.toRealPath()
-            val lockFile = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockFile, CREATE, WRITE, NOFOLLOW_LINKS)
-            try {
-                check((Files.getAttribute(lockFile, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                val lease = checkNotNull(channel.tryLock()) { "Household13 DEV root already leased" }
-                val fence = {
-                    lease.isValid && ownerAdmission() &&
-                        FaroV5Household13Evidence2DevJournaledCutover.hasCompletedSelection(root, selected)
-                }
-                check(fence()) { "Household13 DEV requires COMPLETED Evidence2 cutover" }
-                val graph = openActiveHousehold13ForHeldDevHost(
-                    FileStorageGenerationLayout(root).requireStaged(selected.generationId),
-                    gate, fence, planVerifier, compensationWritable = true,
-                )
-                Household13StockUndoDevSession(graph, gate, channel)
-            } catch (failure: Throwable) {
-                channel.close()
-                throw failure
+        ): Household13StockUndoDevSession = openOwnedStockDevGraph(
+            storageRoot, gate, ownerAdmission, ::Household13StockUndoDevSession,
+        ) { root, requireLive, _ ->
+            val fence = {
+                requireLive()
+                ownerAdmission() &&
+                    FaroV5Household13Evidence2DevJournaledCutover.hasCompletedSelection(root, selected)
             }
+            check(fence()) { "Household13 DEV requires COMPLETED Evidence2 cutover" }
+            openActiveHousehold13ForHeldDevHost(
+                FileStorageGenerationLayout(root).requireStaged(selected.generationId),
+                gate, fence, planVerifier, compensationWritable = true,
+            )
         }
 
         /** SQL13 DEV defaults to read-only; writable flag only from isolated G0 factory. */
@@ -1171,7 +1210,11 @@ class FaroV5GenerationStoreGraph private constructor(
                 check(graph.verifyHealthy() && liveFence()) { "Reality13 ACTIVE DEV graph lost admission" }
                 return graph
             } catch (failure: Throwable) {
-                graph.close()
+                if (compensationWritable) {
+                    failure.suppressResourceClose(AutoCloseable { graph.closeVerifiedDev() })
+                } else {
+                    graph.close()
+                }
                 throw failure
             }
         }
@@ -1183,43 +1226,27 @@ class FaroV5GenerationStoreGraph private constructor(
             gate: MaterialWriteGate,
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             ownerAdmission: () -> Boolean,
-        ): Household14ReservationDevSession = gate.withMaterialWrite {
-            check(ownerAdmission() && Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
-            val root = storageRoot.toRealPath()
-            val lockFile = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockFile, CREATE, WRITE, NOFOLLOW_LINKS)
-            try {
-                check((Files.getAttribute(lockFile, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                val lease = try {
-                    checkNotNull(channel.tryLock()) { "SQL14 DEV root already leased" }
-                } catch (occupied: OverlappingFileLockException) {
-                    throw IllegalStateException("SQL14 DEV root already leased", occupied)
-                }
-                val fence = {
-                    lease.isValid && ownerAdmission() &&
-                        FaroV5Household14Evidence2DevJournaledCutover.hasCompletedSelection(root, selected)
-                }
-                check(fence()) { "SQL14 reservation DEV requires COMPLETED cutover" }
-                val staged = FileStorageGenerationLayout(root).requireStaged(selected.generationId)
-                requireActiveHousehold14ReadProfile(staged)
-                val graph = openValidatedV2Internal(
-                    staged, planVerifier = planVerifier, materialWriteGate = gate,
-                    activeGeneration = true, planningStage8 = true, financeStage9 = true,
-                    checkedPlanning8Active = true, auxiliaryReceiptFence = fence,
-                    commercialEvidence2ActiveDev = true, householdActive14Dev = true,
-                    householdStockReservationWritableDev = true,
-                )
-                try {
-                    check(graph.verifyHealthy() && fence())
-                    Household14ReservationDevSession(graph, gate, channel)
-                } catch (failure: Throwable) {
-                    graph.close()
-                    throw failure
-                }
-            } catch (failure: Throwable) {
-                channel.close()
-                throw failure
+        ): Household14ReservationDevSession = openOwnedStockDevGraph(
+            storageRoot, gate, ownerAdmission, ::Household14ReservationDevSession,
+        ) { root, requireLive, retainGraph ->
+            val fence = {
+                requireLive()
+                ownerAdmission() &&
+                    FaroV5Household14Evidence2DevJournaledCutover.hasCompletedSelection(root, selected)
             }
+            check(fence()) { "SQL14 reservation DEV requires COMPLETED cutover" }
+            val staged = FileStorageGenerationLayout(root).requireStaged(selected.generationId)
+            requireActiveHousehold14ReadProfile(staged)
+            val graph = openValidatedV2Internal(
+                staged, planVerifier = planVerifier, materialWriteGate = gate,
+                activeGeneration = true, planningStage8 = true, financeStage9 = true,
+                checkedPlanning8Active = true, auxiliaryReceiptFence = fence,
+                commercialEvidence2ActiveDev = true, householdActive14Dev = true,
+                householdStockReservationWritableDev = true,
+            )
+            retainGraph(graph)
+            check(graph.verifyHealthy() && fence())
+            graph
         }
 
         internal fun requireActiveHousehold14ReadProfile(staged: StagedStorageGeneration) {
@@ -1247,142 +1274,57 @@ class FaroV5GenerationStoreGraph private constructor(
             gate: MaterialWriteGate,
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             ownerAdmission: () -> Boolean,
-        ): Household15ConsumptionDevSession = gate.withMaterialWrite {
-            check(selected.sequence > 0L && ownerAdmission() &&
-                Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
-            val root = storageRoot.toRealPath()
-            val lockFile = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockFile, CREATE, WRITE, NOFOLLOW_LINKS)
-            try {
-                check((Files.getAttribute(lockFile, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                val lease = try {
-                    checkNotNull(channel.tryLock()) { "SQL15 DEV root already leased" }
-                } catch (occupied: OverlappingFileLockException) {
-                    throw IllegalStateException("SQL15 DEV root already leased", occupied)
-                }
-                val pointer = FileActiveGenerationPointer(root)
-                val fence: () -> Boolean = {
-                    lease.isValid && ownerAdmission() && pointer.read() == selected &&
-                        FaroV5Household15Evidence2DevJournaledCutover.hasCompletedSelection(root, selected)
-                }
-                check(fence()) { "SQL15 consumption DEV requires real COMPLETED ticket" }
-                val staged = FileStorageGenerationLayout(root).requireStaged(selected.generationId)
-                check(ExistingGenerationFormatReader.requireAndRead(staged) ==
-                    GenerationStoreFormat.WORKSPACE_V2)
-                val dir = staged.directory.toAbsolutePath().normalize()
-                check(dir.toRealPath() == dir && dir.parent == root.resolve("generations"))
-                for (name in GenerationStoreFiles.WORKSPACE_V2) {
-                    val file = dir.resolve(name)
-                    check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
-                        (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                }
-                requireStrictV2StoreSchemas(dir, activeGeneration = true, planningStage8 = true,
-                    financeStage9 = true, auxiliary4 = true, commercialEvidence2ActiveDev = true,
-                    householdActive15Dev = true)
-                val graph = openValidatedV2Internal(staged, planVerifier = planVerifier,
-                    materialWriteGate = gate, activeGeneration = true, planningStage8 = true,
-                    financeStage9 = true, checkedPlanning8Active = true,
-                    auxiliaryReceiptFence = fence, commercialEvidence2ActiveDev = true,
-                    householdActive15Dev = true, householdStockConsumptionWritableDev = true)
-                try {
-                    check(graph.verifyHealthy() && fence())
-                    Household15ConsumptionDevSession(graph, gate, channel)
-                } catch (failure: Throwable) {
-                    graph.close()
-                    throw failure
-                }
-            } catch (failure: Throwable) {
-                channel.close()
-                throw failure
-            }
-        }
+        ): Household15ConsumptionDevSession = openOwnedHousehold15DevGraph(
+            storageRoot, selected, gate, planVerifier, ownerAdmission,
+            OwnedStock15Mode.CONSUMPTION, ::Household15ConsumptionDevSession,
+        )
 
-        /** A2E0: independent SQL15 ACTIVE DEV reserve/release admission; no inherited consumption grant. */
+        /** A2E0: independent SQL15 ACTIVE DEV reserve/release, no inherited consumption grant. */
         fun openActiveHousehold15DevForReservationHost(
             storageRoot: Path,
             selected: ActiveGenerationPointer,
             gate: MaterialWriteGate,
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             ownerAdmission: () -> Boolean,
-        ): Household15ReservationDevSession = gate.withMaterialWrite {
-            check(selected.sequence > 0L && ownerAdmission() &&
-                Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
-            val root = storageRoot.toRealPath()
-            val lockFile = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockFile, CREATE, WRITE, NOFOLLOW_LINKS)
-            try {
-                check((Files.getAttribute(lockFile, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                val lease = try {
-                    checkNotNull(channel.tryLock()) { "SQL15 DEV root already leased" }
-                } catch (occupied: OverlappingFileLockException) {
-                    throw IllegalStateException("SQL15 DEV root already leased", occupied)
-                }
-                val pointer = FileActiveGenerationPointer(root)
-                val fence: () -> Boolean = {
-                    lease.isValid && ownerAdmission() && pointer.read() == selected &&
-                        FaroV5Household15Evidence2DevJournaledCutover.hasCompletedSelection(root, selected)
-                }
-                check(fence()) { "SQL15 reservation DEV requires real COMPLETED ticket" }
-                val staged = FileStorageGenerationLayout(root).requireStaged(selected.generationId)
-                check(ExistingGenerationFormatReader.requireAndRead(staged) ==
-                    GenerationStoreFormat.WORKSPACE_V2)
-                val dir = staged.directory.toAbsolutePath().normalize()
-                check(dir.toRealPath() == dir && dir.parent == root.resolve("generations"))
-                for (name in GenerationStoreFiles.WORKSPACE_V2) {
-                    val file = dir.resolve(name)
-                    check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
-                        (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                }
-                requireStrictV2StoreSchemas(dir, activeGeneration = true, planningStage8 = true,
-                    financeStage9 = true, auxiliary4 = true, commercialEvidence2ActiveDev = true,
-                    householdActive15Dev = true)
-                val graph = openValidatedV2Internal(staged, planVerifier = planVerifier,
-                    materialWriteGate = gate, activeGeneration = true, planningStage8 = true,
-                    financeStage9 = true, checkedPlanning8Active = true,
-                    auxiliaryReceiptFence = fence, commercialEvidence2ActiveDev = true,
-                    householdActive15Dev = true, householdStockReservation15WritableDev = true)
-                try {
-                    check(graph.verifyHealthy() && fence())
-                    Household15ReservationDevSession(graph, gate, channel)
-                } catch (failure: Throwable) {
-                    graph.close()
-                    throw failure
-                }
-            } catch (failure: Throwable) {
-                channel.close()
-                throw failure
-            }
-        }
+        ): Household15ReservationDevSession = openOwnedHousehold15DevGraph(
+            storageRoot, selected, gate, planVerifier, ownerAdmission,
+            OwnedStock15Mode.RESERVATION, ::Household15ReservationDevSession,
+        )
 
-        /** A2C1F: independent SQL15 Undo writer lease; no inherited consumption grant. */
+        /** A2C1F: independent SQL15 Undo, no inherited consumption grant. */
         fun openActiveHousehold15DevForConsumptionUndoHost(
             storageRoot: Path,
             selected: ActiveGenerationPointer,
             gate: MaterialWriteGate,
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             ownerAdmission: () -> Boolean,
-        ): Household15ConsumptionUndoDevSession = gate.withMaterialWrite {
-            check(selected.sequence > 0L && ownerAdmission() &&
-                Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
-            val root = storageRoot.toRealPath()
-            val lockFile = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockFile, CREATE, WRITE, NOFOLLOW_LINKS)
-            try {
-                check((Files.getAttribute(lockFile, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                val lease = try {
-                    checkNotNull(channel.tryLock()) { "SQL15 DEV root already leased" }
-                } catch (occupied: OverlappingFileLockException) {
-                    throw IllegalStateException("SQL15 DEV root already leased", occupied)
-                }
+        ): Household15ConsumptionUndoDevSession = openOwnedHousehold15DevGraph(
+            storageRoot, selected, gate, planVerifier, ownerAdmission,
+            OwnedStock15Mode.UNDO, ::Household15ConsumptionUndoDevSession,
+        )
+
+        private enum class OwnedStock15Mode { CONSUMPTION, RESERVATION, UNDO }
+
+        private fun <T> openOwnedHousehold15DevGraph(
+            storageRoot: Path,
+            selected: ActiveGenerationPointer,
+            gate: MaterialWriteGate,
+            planVerifier: PreparedPlanEnvelopeVerificationPort,
+            ownerAdmission: () -> Boolean,
+            mode: OwnedStock15Mode,
+            mount: (OwnedStockDevGraph) -> T,
+        ): T {
+            check(selected.sequence > 0L)
+            return openOwnedStockDevGraph(storageRoot, gate, ownerAdmission, mount) { root, requireLive, retainGraph ->
                 val pointer = FileActiveGenerationPointer(root)
-                val fence: () -> Boolean = {
-                    lease.isValid && ownerAdmission() && pointer.read() == selected &&
+                val fence = {
+                    requireLive()
+                    ownerAdmission() && pointer.read() == selected &&
                         FaroV5Household15Evidence2DevJournaledCutover.hasCompletedSelection(root, selected)
                 }
-                check(fence()) { "SQL15 Undo DEV requires real COMPLETED ticket" }
+                check(fence()) { "SQL15 ${mode.name} DEV requires real COMPLETED ticket" }
                 val staged = FileStorageGenerationLayout(root).requireStaged(selected.generationId)
-                check(ExistingGenerationFormatReader.requireAndRead(staged) ==
-                    GenerationStoreFormat.WORKSPACE_V2)
+                check(ExistingGenerationFormatReader.requireAndRead(staged) == GenerationStoreFormat.WORKSPACE_V2)
                 val dir = staged.directory.toAbsolutePath().normalize()
                 check(dir.toRealPath() == dir && dir.parent == root.resolve("generations"))
                 for (name in GenerationStoreFiles.WORKSPACE_V2) {
@@ -1390,24 +1332,23 @@ class FaroV5GenerationStoreGraph private constructor(
                     check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
                         (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
                 }
-                requireStrictV2StoreSchemas(dir, activeGeneration = true, planningStage8 = true,
+                requireStrictV2StoreSchemas(
+                    dir, activeGeneration = true, planningStage8 = true,
                     financeStage9 = true, auxiliary4 = true, commercialEvidence2ActiveDev = true,
-                    householdActive15Dev = true)
-                val graph = openValidatedV2Internal(staged, planVerifier = planVerifier,
-                    materialWriteGate = gate, activeGeneration = true, planningStage8 = true,
-                    financeStage9 = true, checkedPlanning8Active = true,
-                    auxiliaryReceiptFence = fence, commercialEvidence2ActiveDev = true,
-                    householdActive15Dev = true, householdStockConsumptionUndoWritableDev = true)
-                try {
-                    check(graph.verifyHealthy() && fence())
-                    Household15ConsumptionUndoDevSession(graph, gate, channel)
-                } catch (failure: Throwable) {
-                    graph.close()
-                    throw failure
-                }
-            } catch (failure: Throwable) {
-                channel.close()
-                throw failure
+                    householdActive15Dev = true,
+                )
+                val graph = openValidatedV2Internal(
+                    staged, planVerifier = planVerifier, materialWriteGate = gate,
+                    activeGeneration = true, planningStage8 = true, financeStage9 = true,
+                    checkedPlanning8Active = true, auxiliaryReceiptFence = fence,
+                    commercialEvidence2ActiveDev = true, householdActive15Dev = true,
+                    householdStockConsumptionWritableDev = mode == OwnedStock15Mode.CONSUMPTION,
+                    householdStockReservation15WritableDev = mode == OwnedStock15Mode.RESERVATION,
+                    householdStockConsumptionUndoWritableDev = mode == OwnedStock15Mode.UNDO,
+                )
+                retainGraph(graph)
+                check(graph.verifyHealthy() && fence())
+                graph
             }
         }
 

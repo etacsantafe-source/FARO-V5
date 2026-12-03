@@ -160,6 +160,18 @@ class S4W05StockUndoDevApplyHostTest {
             rig.apply(rig.approve(rig.submit("after-rollback", rig.sourceSeven))))
     }
 
+    @Test
+    fun ownedUndoExcludesAnotherMaterialGateUntilVerifiedClose() = Rig().use { rig ->
+        val otherGate = SingleProcessMaterialWriteGate()
+        fun openOther() = FaroV5GenerationStoreGraph.openActiveHousehold13DevForUndoHost(
+            root, rig.selected, otherGate, CanonicalPreparedPlanEnvelopeVerifier, { true },
+        )
+        assertThrows(IllegalStateException::class.java) { openOther().close() }
+        rig.host.close()
+        openOther().close()
+        rig.open().close()
+    }
+
     private fun approve(port: ConversationReviewPort, pending: ConversationPlanReviewSnapshot) =
         (runBlocking { port.decide(
             ConversationPlanReviewIntent.Approve(pending.context()),

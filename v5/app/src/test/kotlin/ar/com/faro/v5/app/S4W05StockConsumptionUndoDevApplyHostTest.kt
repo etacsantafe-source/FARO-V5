@@ -520,6 +520,27 @@ class S4W05StockConsumptionUndoDevApplyHostTest {
         }
     }
 
+    @Test fun sql15ModesShareOneLeaseAndInodeRevocationRetainsQuarantine() = Rig().use { rig ->
+        val otherGate = SingleProcessMaterialWriteGate()
+        val verifier = ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
+        fun reserve() = FaroV5GenerationStoreGraph.openActiveHousehold15DevForReservationHost(
+            root, rig.selected, otherGate, verifier, { true },
+        )
+        assertThrows(IllegalStateException::class.java) { reserve().close() }
+        rig.host.close()
+        reserve().close()
+        val consume = FaroV5GenerationStoreGraph.openActiveHousehold15DevForConsumptionHost(
+            root, rig.selected, writeGate, verifier, { true },
+        )
+        val lock = root.resolve("finance9-dev-root.lock")
+        Files.move(lock, root.resolve("original-sql15-lock"))
+        Files.createFile(lock)
+        assertThrows(IllegalStateException::class.java) { consume.snapshotConsumptions() }
+        assertThrows(IllegalStateException::class.java) { consume.close() }
+        assertThrows(IllegalStateException::class.java) { reserve().close() }
+        Unit
+    }
+
     @Test fun crashAfterRealityCommitCanOnlyReconcileOriginalUndoReceipt() {
         Rig().use { rig ->
             val approved = approve(rig.host.reviewDecisions, rig.submit("crash-after-sql15"))
