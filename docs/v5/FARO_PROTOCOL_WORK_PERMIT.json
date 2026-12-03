@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_AND_ROOT_LEASE_API35",
   "reviewed_head": "f5bd7af59dbda5c8e2c0e08aa1cf4274e5183b91",
   "paths": [
@@ -61,30 +61,30 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47022270225,
   "pre_audit_head": "f5bd7af59dbda5c8e2c0e08aa1cf4274e5183b91",
   "last_code_review": {
-    "sha": "c2b5106677ce48e307babbb7110ea9b51df8dd44",
+    "sha": "094bb80a6d4bd6abf0402f2c89b0543fcb03506e",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_AND_ROOT_LEASE_API35",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B7_PASS_20261203.md",
-        "blob_sha": "2387b5e67dced2dc1cbdc4a1d45d4a8513350bbb",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_ROOT_LEASE_API35_B7_PASS_20261203.md",
+        "blob_sha": "cd514baccd1dae5ca0c034d63b77faedc4edff14",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Core DEV only: partial V2 opener cleanup plus API35 original five-store lease evidence",
-  "next": "Implement exact5 after READY guard, without rerunning certified packages",
+  "why": "Core DEV B7 scoped one original API35 test; permit consumed.",
+  "next": "Planning8 cutover exact7 preaudit, then guard and independent READY.",
   "unit_scoped_restrictions": {
     "mode": "CORE_DEV_PARTIAL_CLOSE_API35_ONLY",
-    "functional_code": true,
+    "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
@@ -95,8 +95,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "c2b5106677ce48e307babbb7110ea9b51df8dd44",
-  "last_ci_run_id": 47021174248,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML22_DISTINCT_24_EXECUTIONS",
-  "last_guard_run_id": 47021174346
+  "current_code_sha": "094bb80a6d4bd6abf0402f2c89b0543fcb03506e",
+  "last_ci_run_id": 47022649359,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_API35_XML1_OF1",
+  "last_guard_run_id": 47022649252
 }
