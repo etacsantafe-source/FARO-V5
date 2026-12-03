@@ -1,86 +1,31 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
-  "reviewed_head": "ac3559d4696887e9b5f3cf31dc7249f48dc5197a",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/s3IntegratedDev/kotlin/ar/com/faro/v5/app/FaroV5S3IntegratedDevActivity.kt",
-    "v5/app/src/g5AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5S3FinalA4OpeningPointerTest.kt",
-    ".github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml"
-  ],
+  "reviewed_head": "b42d924bf3099bb52c03881d1af88896d73127b9",
+  "paths": [],
   "stages": {
-    "B1": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
-          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
-          "marker": "## B1"
-        }
-      ]
-    },
-    "B2": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
-          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
-          "marker": "## B2"
-        }
-      ]
-    },
-    "B3": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
-          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
-          "marker": "## B3"
-        }
-      ]
-    },
-    "B4": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
-          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
-          "marker": "## B4"
-        }
-      ]
-    },
-    "B5": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
-          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
-          "marker": "## B5"
-        }
-      ]
-    },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 47080141174,
   "pre_audit_head": "ac3559d4696887e9b5f3cf31dc7249f48dc5197a",
   "last_code_review": {
-    "sha": "23afca5707e20fb6ac3ece712c722625639006a6",
+    "sha": "b42d924bf3099bb52c03881d1af88896d73127b9",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
-        "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
+        "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Same ID RED_FIX reaudited and bounded to native private parent; no inherited TEST_ONLY authorization",
-  "next": "Exact4 B6 then remaining native foreground API35 and paired compile",
+  "why": "Gradle heap exhaustion before foreground, original no run",
+  "next": "Same unit READY exact1 workflow only; foreground then paired compile",
   "unit_scoped_restrictions": {
     "mode": "ANDROID_DEV_NATIVE_TRUSTED_PARENT_CANONICAL_NO_NEW_AUTHORITY",
     "functional_code": true,
@@ -94,8 +39,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "23afca5707e20fb6ac3ece712c722625639006a6",
-  "last_ci_run_id": 47077856384,
-  "last_ci_conclusion": "FAIL_NATIVE_CANONICAL_PATH_2_OF_3_ORIGINAL_PASS",
-  "last_guard_run_id": 47077856312
+  "current_code_sha": "b42d924bf3099bb52c03881d1af88896d73127b9",
+  "last_ci_run_id": 47080623688,
+  "last_ci_conclusion": "CI_HEAP_BEFORE_FOREGROUND_NOT_RUN",
+  "last_guard_run_id": 47080622695
 }
