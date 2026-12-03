@@ -159,6 +159,25 @@ class FaroV5Household11DevJournaledCutoverTest {
             .readTrustedSealedStageEleven(reality).receipts.size)
     }
 
+    @Test fun legacyUncertainHealthDoesNotRollbackOrAdmitWrites() {
+        val s = scenario()
+        val owner = runtime(healthy = {
+            val unsafe = ar.com.faro.v5.kernel.contracts.StoreCloseUnverified(
+                IllegalStateException("synthetic close fault"), AutoCloseable {},
+            )
+            throw IllegalStateException("synthetic primary health failure").apply { addSuppressed(unsafe) }
+        })
+        assertEquals(FaroV5Household11DevJournaledCutover.Status.BLOCKED, owner.start(s).status)
+        assertEquals(selected(s), pointer.read())
+        val entry = checkNotNull(journal.read(operation))
+        assertEquals(BootstrapPhase.SWITCHED, entry.phase)
+        assertFalse(entry.materialWritesAccepted)
+        assertFalse(FileGenerationReplayFence(root).isInstalled(
+            MaintenanceOperationKind.RESTORE, s.target.descriptor.generationId))
+        assertThrows(IllegalStateException::class.java) { owner.close() }
+        assertThrows(IllegalStateException::class.java) { runtime().close() }
+    }
+
     @Test fun authorizedSql11SwitchCompletesWithFullPointerJournalFenceAndExactStores() {
         val s = scenario()
         val oldOrigin = FaroV5Household10DevCutoverOwner.fingerprint(s.original)

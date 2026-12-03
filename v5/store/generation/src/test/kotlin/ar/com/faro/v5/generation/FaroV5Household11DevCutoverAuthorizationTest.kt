@@ -145,6 +145,21 @@ class FaroV5Household11DevCutoverAuthorizationTest {
         assertTrue(Files.isRegularFile(ticket))
     }
 
+    @Test fun lostRootAfterLegacyTicketDoesNotCreateJournal() {
+        val s = scenario()
+        val owner = runtime(afterTicket = {
+            val lock = root.resolve("finance9-dev-root.lock")
+            Files.move(lock, root.resolve("auth-legacy-held-lock"))
+            Files.createFile(lock)
+        })
+        assertEquals(FaroV5Household11DevCutoverAuthorization.Status.BLOCKED, owner.authorize(s).status)
+        assertTrue(Files.isRegularFile(ticket))
+        assertTrue(journal.read(op) == null)
+        assertEquals(s.active, pointer.read())
+        assertThrows(IllegalStateException::class.java) { owner.close() }
+        assertThrows(IllegalStateException::class.java) { runtime().close() }
+    }
+
     @Test fun authorizationCreatesDurableValidatedJournalWithoutSwitch() {
         val s = scenario()
         val before = GenerationStoreFiles.WORKSPACE_V2.associateWith {

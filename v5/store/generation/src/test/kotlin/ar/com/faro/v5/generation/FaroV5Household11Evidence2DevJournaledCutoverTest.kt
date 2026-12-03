@@ -216,6 +216,26 @@ class FaroV5Household11Evidence2DevJournaledCutoverTest {
             .readTrustedSealedStageEleven(reality).receipts.size)
     }
 
+    @Test fun lostRootAfterEvidence2PointerPublicationCannotAdvanceJournal() {
+        val s = scenario()
+        val owner = runtime(fault = { point ->
+            if (point == GenerationSwitchFaultPoint.AFTER_POINTER_PUBLISH_BEFORE_JOURNAL_ADVANCE) {
+                val lock = root.resolve("finance9-dev-root.lock")
+                Files.move(lock, root.resolve("switch-evidence-held-lock"))
+                Files.createFile(lock)
+            }
+        })
+        assertEquals(FaroV5Household11Evidence2DevJournaledCutover.Status.BLOCKED, owner.start(s).status)
+        assertEquals(selected(s), pointer.read())
+        val entry = checkNotNull(journal.read(op))
+        assertEquals(BootstrapPhase.SWITCH_PREPARED, entry.phase)
+        assertFalse(entry.materialWritesAccepted)
+        assertFalse(FileGenerationReplayFence(root).isInstalled(
+            MaintenanceOperationKind.RESTORE, s.target.descriptor.generationId))
+        assertThrows(IllegalStateException::class.java) { owner.close() }
+        assertThrows(IllegalStateException::class.java) { runtime().close() }
+    }
+
     @Test fun authorizedSql11SwitchCompletesWithFullPointerJournalFenceAndExactStores() {
         val s = scenario()
         val original = FileStorageGenerationLayout(root).requireStaged(s.origin.generationId)

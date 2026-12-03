@@ -24,7 +24,6 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -41,9 +40,7 @@ import java.security.MessageDigest
 internal class FaroV5Household11Evidence2DevCutoverAuthorization private constructor(
     private val root: Path,
     private val gate: SingleProcessMaterialWriteGate,
-    private val channel: FileChannel,
-    private val rootLock: FileLock,
-    private val hostClosed: () -> Boolean,
+    private val leaseFence: FaroV5DevCutoverLeaseFence,
     private val afterAuthorization: () -> Unit,
     private val afterTicket: () -> Unit,
     private val afterJournal: () -> Unit,
@@ -76,8 +73,8 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
 
     private val ticketFile = root.resolve("bootstrap").resolve("household11-evidence2-dev-cutover-v2.bin")
     private val legacyTicket = root.resolve("bootstrap").resolve("household11-dev-cutover-v1.bin")
-    private val journal = FileBootstrapJournal(root)
-    private val pointer = FileActiveGenerationPointer(root)
+    private val journal = leaseFence.journal(FileBootstrapJournal(root))
+    private val pointer = leaseFence.pointer(FileActiveGenerationPointer(root))
     private val layout = FileStorageGenerationLayout(root)
     private val identity = FileRestoreArchiveIdentity(root)
     private val fence = FileGenerationReplayFence(root)
@@ -88,7 +85,6 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
             block: () -> T,
         ): T = block()
     }
-    private var closed = false
 
     /**
      * Foreground authorization is required both before admission and
@@ -103,7 +99,7 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
         passphrase: CharArray,
         confirmInForeground: () -> Boolean,
     ): Selection = guarded {
-        check(confirmInForeground()) { "SQL11 cutover requires foreground confirmation" }
+        check(leaseFence.checked { confirmInForeground() }) { "SQL11 cutover requires foreground confirmation" }
         val frozen = encryptedArchive.copyOf()
         try {
             requireLive()
@@ -115,8 +111,8 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
                 val inspection = FaroV5Household11Evidence2SemanticPreflight(
                     root, noNestedQuiescence, ::requireLive,
                 ).inspect(operationId, stage, expectedActive, frozen, passphrase)
-                check(confirmInForeground()) { "SQL11 authorization was not reconfirmed" }
-                afterAuthorization()
+                check(leaseFence.checked { confirmInForeground() }) { "SQL11 authorization was not reconfirmed" }
+                leaseFence.checked { afterAuthorization() }
                 // The preflight MUST be valid again after foreground actions,
                 // immediately before publication (including full pointer ABA).
                 val repeated = FaroV5Household11Evidence2SemanticPreflight(
@@ -124,12 +120,12 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
                 ).inspect(operationId, stage, expectedActive, frozen, passphrase)
                 check(repeated == inspection) { "SQL11 cutover preflight changed before authorization" }
                 val ticket = inspection.toTicket(operationId)
-                publishTicket(ticket)
-                afterTicket() // A process crash here leaves ticket only; no journal or pointer.
+                leaseFence.checked { publishTicket(ticket) }
+                leaseFence.checked { afterTicket() } // A process crash here leaves ticket only; no journal or pointer.
                 verifyTicket(ticket, stage, frozen, passphrase)
                 advanceJournal(ticket)
             } else {
-                check(confirmInForeground()) { "SQL11 resumed authorization not reconfirmed" }
+                check(leaseFence.checked { confirmInForeground() }) { "SQL11 resumed authorization not reconfirmed" }
                 verifyTicket(existing, stage, frozen, passphrase)
                 advanceJournal(existing)
             }
@@ -262,7 +258,7 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
             check(journal.pending().isEmpty() && pointer.read() == ticket.origin)
             journal.create(preparing)
             current = preparing
-            afterJournal() // crash here: durable PREPARING, still no switch
+            leaseFence.checked { afterJournal() } // crash here: durable PREPARING, still no switch
         }
         if (current.phase == BootstrapPhase.PREPARING) {
             verifyTicketWithoutArchive(ticket)
@@ -271,7 +267,7 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
                 "SQL11 cutover journal CAS failed PREPARING to STAGED"
             }
             current = staged
-            afterStaged() // crash here: durable STAGED, pointer still origin
+            leaseFence.checked { afterStaged() } // crash here: durable STAGED, pointer still origin
         }
         if (current.phase == BootstrapPhase.STAGED) {
             verifyTicketWithoutArchive(ticket)
@@ -363,7 +359,7 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
     private fun guarded(block: () -> Selection): Selection = try {
         gate.withQuiescedMaterialWrites {
             requireLive()
-            block()
+            leaseFence.checked(block)
         }
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
@@ -373,22 +369,11 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
     }
 
     private fun requireLive() {
-        check(!closed && channel.isOpen && rootLock.isValid && hostClosed() &&
-            Files.notExists(legacyTicket, NOFOLLOW_LINKS)) {
-            "SQL11 authorization requires the exclusive closed DEV root"
-        }
+        leaseFence.requireLive()
+        check(Files.notExists(legacyTicket, NOFOLLOW_LINKS)) { "SQL11 authorization requires the exclusive closed DEV root" }
     }
 
-    override fun close() = gate.withQuiescedMaterialWrites {
-        if (!closed) {
-            closed = true
-            try {
-                rootLock.release()
-            } finally {
-                channel.close()
-            }
-        }
-    }
+    override fun close() = leaseFence.close()
 
     companion object {
         private const val TICKET_VERSION = "FARO_H11_SQL11_EVIDENCE2_PRE_CUTOVER_AUTHORIZATION_V2"
@@ -410,20 +395,16 @@ internal class FaroV5Household11Evidence2DevCutoverAuthorization private constru
                 "SQL11 authorization requires existing closed DEV root"
             }
             val root = storageRoot.toRealPath()
-            val channel = FileChannel.open(
-                root.resolve("finance9-dev-root.lock"), CREATE, WRITE, NOFOLLOW_LINKS,
-            )
+            val leaseFence = FaroV5DevCutoverLeaseFence.acquire(root, gate, hostClosed)
             return try {
-                val exclusive = checkNotNull(channel.tryLock()) {
-                    "SQL11 cutover root lease already held"
-                }
                 FaroV5Household11Evidence2DevCutoverAuthorization(
-                    root, gate, channel, exclusive, hostClosed,
-                    afterAuthorization, afterTicket, afterJournal, afterStaged,
+                    root, gate, leaseFence, afterAuthorization, afterTicket, afterJournal, afterStaged,
                 )
-            } catch (failure: Exception) {
-                channel.close()
-                throw IllegalStateException("SQL11 cutover root lease unavailable", failure)
+            } catch (failure: Throwable) {
+                runCatching { leaseFence.close() }.exceptionOrNull()?.let {
+                    if (it !== failure) failure.addSuppressed(it)
+                }
+                throw failure
             }
         }
     }

@@ -198,6 +198,23 @@ class FaroV5Household11Evidence2DevCutoverAuthorizationTest {
         assertTrue(Files.isRegularFile(ticket))
     }
 
+    @Test fun lostRootAfterEvidence2PreparingCannotAdvanceStaged() {
+        val s = fixture()
+        val owner = runtime(afterJournal = {
+            val lock = root.resolve("finance9-dev-root.lock")
+            Files.move(lock, root.resolve("auth-evidence-held-lock"))
+            Files.createFile(lock)
+        })
+        assertEquals(FaroV5Household11Evidence2DevCutoverAuthorization.Status.BLOCKED, owner.authorize(s).status)
+        assertTrue(Files.isRegularFile(ticket))
+        val entry = checkNotNull(journal.read(op))
+        assertEquals(BootstrapPhase.PREPARING, entry.phase)
+        assertFalse(entry.materialWritesAccepted)
+        assertEquals(s.origin, pointer.read())
+        assertThrows(IllegalStateException::class.java) { owner.close() }
+        assertThrows(IllegalStateException::class.java) { runtime().close() }
+    }
+
     @Test fun authorizationCreatesDurableValidatedJournalWithoutSwitch() {
         val s = fixture()
         val before = GenerationStoreFiles.WORKSPACE_V2.associateWith {

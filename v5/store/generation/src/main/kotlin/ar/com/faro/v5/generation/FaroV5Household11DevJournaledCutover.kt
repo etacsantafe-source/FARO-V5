@@ -30,7 +30,6 @@ import ar.com.faro.v5.store.reality.RealityHousehold11ReceiptRowsPort
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -49,9 +48,7 @@ import java.security.MessageDigest
 internal class FaroV5Household11DevJournaledCutover private constructor(
     private val root: Path,
     private val gate: SingleProcessMaterialWriteGate,
-    private val channel: FileChannel,
-    private val fileLock: FileLock,
-    private val hostClosed: () -> Boolean,
+    private val leaseFence: FaroV5DevCutoverLeaseFence,
     private val fault: (GenerationSwitchFaultPoint) -> Unit,
     private val supportsSealedSql11: () -> Boolean,
     private val targetRuntimeHealthy: () -> Boolean,
@@ -87,14 +84,13 @@ internal class FaroV5Household11DevJournaledCutover private constructor(
             get() = ActiveGenerationPointer(Math.addExact(origin.sequence, 2L), origin.generationId)
     }
 
-    private val pointer = FileActiveGenerationPointer(root)
-    private val journal = FileBootstrapJournal(root)
+    private val pointer = leaseFence.pointer(FileActiveGenerationPointer(root))
+    private val journal = leaseFence.journal(FileBootstrapJournal(root))
     private val layout = FileStorageGenerationLayout(root)
     private val fence = FileGenerationReplayFence(root)
     private val archiveIdentity = FileRestoreArchiveIdentity(root)
     private val ticketPath = root.resolve("bootstrap/household11-dev-cutover-v1.bin")
     private val quiescence = MaterialWriteGateQuiescence(gate)
-    private var closed = false
 
     fun start(
         operation: MaintenanceOperationId,
@@ -105,7 +101,7 @@ internal class FaroV5Household11DevJournaledCutover private constructor(
         confirmInForeground: () -> Boolean,
     ): Selection = guarded {
         requireLive()
-        check(confirmInForeground()) { "SQL11 cutover requires a new foreground switch authorization" }
+        check(leaseFence.checked { confirmInForeground() }) { "SQL11 cutover requires a new foreground switch authorization" }
         val ticket = checkNotNull(readTicket()) { "SQL11 cutover requires prior C1A durable ticket" }
         check(ticket.operation == operation && ticket.origin == origin &&
             ticket.targetId == target.descriptor.generationId &&
@@ -130,7 +126,7 @@ internal class FaroV5Household11DevJournaledCutover private constructor(
         check(current == allowedPointer(ticket, record)) {
             "SQL11 cutover pointer/journal is not exact"
         }
-        check(confirmInForeground()) { "SQL11 switch foreground authorization revoked" }
+        check(leaseFence.checked { confirmInForeground() }) { "SQL11 switch foreground authorization revoked" }
         requireLive()
         check(pointer.read() == current && requireJournal(ticket) == record) {
             "SQL11 cutover authority changed before switch"
@@ -317,62 +313,68 @@ internal class FaroV5Household11DevJournaledCutover private constructor(
         }
         val coordinator = ValidatedGenerationActivationCoordinator(
             journal, pointer, layout, quiescence,
-            GenerationSwitchCoordinator(journal, pointer, layout, fault),
+            GenerationSwitchCoordinator(journal, pointer, layout) { point -> leaseFence.checked { fault(point) } },
             runtime = GenerationRuntimeActivationPort { kind, id ->
-                if (kind != MaintenanceOperationKind.RESTORE) false else when (id) {
-                    ticket.targetId -> {
-                        requireSealed(ticket)
-                        pointer.read() == ticket.selected &&
-                            supportsSealedSql11() && targetRuntimeHealthy()
+                leaseFence.checked {
+                    if (kind != MaintenanceOperationKind.RESTORE) false else when (id) {
+                        ticket.targetId -> {
+                            requireSealed(ticket)
+                            pointer.read() == ticket.selected &&
+                                supportsSealedSql11() && targetRuntimeHealthy()
+                        }
+                        ticket.origin.generationId -> {
+                            requireSealed(ticket)
+                            pointer.read() == ticket.rolledBack
+                        }
+                        else -> false
                     }
-                    ticket.origin.generationId -> {
-                        requireSealed(ticket)
-                        pointer.read() == ticket.rolledBack
-                    }
-                    else -> false
                 }
             },
-            replayFence = fence,
+            replayFence = leaseFence.replay(fence),
             projections = GenerationProjectionReconciliationPort { kind, id ->
-                // DEV only. No OS/Android projection is emitted.
-                // The shared coordinator MUST reconcile both the successfully
-                // selected target AND the restored origin after a failed reopen.
-                // An origin projection is valid only after rollback CAS advances
-                // the full pointer to its exact sequence+2 identity.
-                check(kind == MaintenanceOperationKind.RESTORE)
-                requireSealed(ticket)
-                val observedJournal = requireJournal(ticket)
-                val authorized = when (id) {
-                    ticket.targetId ->
-                        pointer.read() == ticket.selected &&
-                            observedJournal.phase == BootstrapPhase.HEALTH_VERIFIED
-                    ticket.origin.generationId ->
-                        pointer.read() == ticket.rolledBack &&
-                            observedJournal.phase in setOf(
-                                BootstrapPhase.ROLLED_BACK_POST_SWITCH,
-                                BootstrapPhase.ROLLBACK_VERIFIED,
-                            )
-                    else -> false
-                }
-                check(authorized) {
-                    "SQL11 DEV reconciler refuses foreign or out-of-phase generation"
+                leaseFence.checked {
+                    // DEV only. No OS/Android projection is emitted.
+                    // The shared coordinator MUST reconcile both the successfully
+                    // selected target AND the restored origin after a failed reopen.
+                    // An origin projection is valid only after rollback CAS advances
+                    // the full pointer to its exact sequence+2 identity.
+                    check(kind == MaintenanceOperationKind.RESTORE)
+                    requireSealed(ticket)
+                    val observedJournal = requireJournal(ticket)
+                    val authorized = when (id) {
+                        ticket.targetId ->
+                            pointer.read() == ticket.selected &&
+                                observedJournal.phase == BootstrapPhase.HEALTH_VERIFIED
+                        ticket.origin.generationId ->
+                            pointer.read() == ticket.rolledBack &&
+                                observedJournal.phase in setOf(
+                                    BootstrapPhase.ROLLED_BACK_POST_SWITCH,
+                                    BootstrapPhase.ROLLBACK_VERIFIED,
+                                )
+                        else -> false
+                    }
+                    check(authorized) {
+                        "SQL11 DEV reconciler refuses foreign or out-of-phase generation"
+                    }
                 }
             },
             preSwitchAdmission = GenerationPreSwitchAdmissionPort { kind, id ->
-                if (kind != MaintenanceOperationKind.RESTORE || id != ticket.targetId) false
-                else {
-                    requireSealed(ticket)
-                    val current = requireJournal(ticket)
-                    val actual = pointer.read()
-                    supportsSealedSql11() && when (actual) {
-                        ticket.origin -> current.phase in setOf(
-                            BootstrapPhase.VALIDATED, BootstrapPhase.SWITCH_PREPARED,
-                        ) && !current.materialWritesAccepted
-                        ticket.selected -> current.phase in setOf(
-                            BootstrapPhase.SWITCH_PREPARED, BootstrapPhase.SWITCHED,
-                            BootstrapPhase.HEALTH_VERIFIED, BootstrapPhase.COMPLETED,
-                        )
-                        else -> false
+                leaseFence.checked {
+                    if (kind != MaintenanceOperationKind.RESTORE || id != ticket.targetId) false
+                    else {
+                        requireSealed(ticket)
+                        val current = requireJournal(ticket)
+                        val actual = pointer.read()
+                        supportsSealedSql11() && when (actual) {
+                            ticket.origin -> current.phase in setOf(
+                                BootstrapPhase.VALIDATED, BootstrapPhase.SWITCH_PREPARED,
+                            ) && !current.materialWritesAccepted
+                            ticket.selected -> current.phase in setOf(
+                                BootstrapPhase.SWITCH_PREPARED, BootstrapPhase.SWITCHED,
+                                BootstrapPhase.HEALTH_VERIFIED, BootstrapPhase.COMPLETED,
+                            )
+                            else -> false
+                        }
                     }
                 }
             },
@@ -442,7 +444,7 @@ internal class FaroV5Household11DevJournaledCutover private constructor(
     private fun guarded(block: () -> Selection): Selection = try {
         gate.withQuiescedMaterialWrites {
             requireLive()
-            block()
+            leaseFence.checked(block)
         }
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
@@ -452,21 +454,10 @@ internal class FaroV5Household11DevJournaledCutover private constructor(
     }
 
     private fun requireLive() {
-        check(!closed && channel.isOpen && fileLock.isValid && hostClosed()) {
-            "SQL11 journaled DEV cutover requires exclusive closed host"
-        }
+        leaseFence.requireLive()
     }
 
-    override fun close() = gate.withQuiescedMaterialWrites {
-        if (!closed) {
-            closed = true
-            try {
-                fileLock.release()
-            } finally {
-                channel.close()
-            }
-        }
-    }
+    override fun close() = leaseFence.close()
 
     private fun sha256Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -485,20 +476,16 @@ internal class FaroV5Household11DevJournaledCutover private constructor(
                 "SQL11 DEV cutover needs existing closed root"
             }
             val root = storageRoot.toRealPath()
-            val channel = FileChannel.open(
-                root.resolve("finance9-dev-root.lock"), CREATE, WRITE, NOFOLLOW_LINKS,
-            )
+            val leaseFence = FaroV5DevCutoverLeaseFence.acquire(root, gate, hostClosed)
             return try {
-                val lock = checkNotNull(channel.tryLock()) {
-                    "SQL11 DEV cutover root lock is already held"
-                }
                 FaroV5Household11DevJournaledCutover(
-                    root, gate, channel, lock, hostClosed, fault,
-                    supportsSealedSql11, targetRuntimeHealthy,
+                    root, gate, leaseFence, fault, supportsSealedSql11, targetRuntimeHealthy,
                 )
-            } catch (failure: Exception) {
-                channel.close()
-                throw IllegalStateException("SQL11 DEV cutover could not obtain root lock", failure)
+            } catch (failure: Throwable) {
+                runCatching { leaseFence.close() }.exceptionOrNull()?.let {
+                    if (it !== failure) failure.addSuppressed(it)
+                }
+                throw failure
             }
         }
     }
