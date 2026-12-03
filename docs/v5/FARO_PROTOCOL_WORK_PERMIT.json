@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_ARCHIVE_VERIFIED_CLOSE_DEV",
   "reviewed_head": "41a65e490afbea78afb3698721159ee3672d9ce2",
   "paths": [
@@ -58,27 +58,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47062118521,
   "pre_audit_head": "41a65e490afbea78afb3698721159ee3672d9ce2",
   "last_code_review": {
-    "sha": "8d9525e4919acadd7ba699fe27b6f82cd4bb6cb0",
-    "result": "RED_FIX",
+    "sha": "e087a32700ab0b533d3753a688c3ef4473797883",
+    "result": "PASS",
     "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_ARCHIVE_VERIFIED_CLOSE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_CLOSE_B7_RED_FIX_20261203.md",
-        "blob_sha": "eb80a8bf6d6d32a821788c6b4809debd117d31f1",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_VERIFIED_CLOSE_B7_PASS_20261203.md",
+        "blob_sha": "d9564a319df3a71657bbc7024df7af4b273d608e",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "One corrected regression checks normalized lease contention and unchanged PREPARED protections",
-  "next": "Exact2 test-only, one original method",
+  "why": "H12/H13 scoped original archive 41 across two selective runs.",
+  "next": "Core DEV revocation/cutover teardown; guard then exact3 READY",
   "unit_scoped_restrictions": {
     "mode": "H12_H13_ARCHIVE_LEASE_FIXTURE_ONLY",
     "functional_code": false,
@@ -92,8 +92,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "8d9525e4919acadd7ba699fe27b6f82cd4bb6cb0",
-  "last_ci_run_id": 47061121409,
-  "last_ci_conclusion": "ORIGINAL_XML40_OF41_ONE_STALE_FIXTURE",
-  "last_guard_run_id": 47061121058
+  "current_code_sha": "e087a32700ab0b533d3753a688c3ef4473797883",
+  "last_ci_run_id": 47062500360,
+  "last_ci_conclusion": "ORIGINAL_XML41_ACROSS_INITIAL_AND_SINGLE_FIXTURE",
+  "last_guard_run_id": 47062500371
 }
