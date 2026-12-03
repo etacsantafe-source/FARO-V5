@@ -1,15 +1,70 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G3B_ATTEST_MATERIAL_WAL_OFFLINE_DEV",
-  "reviewed_head": "ab57e96b6295198e87e73c0b470860d37806b04f",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G4_OFFLINE_OWNER_ABORT_AND_PROCESS_RECOVERY_DEV",
+  "reviewed_head": "7cf12117988f107cb60b5df66c9aa9bdf3b43d42",
+  "paths": [
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/MaterialWriteGate.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-p1-g4-offline-adversarial-dev.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47087760681,
-  "pre_audit_head": "361779eb080dd138ba48d505a7d3a0dc542cc046",
+  "pre_audit_guard_run_id": 47089106501,
+  "pre_audit_head": "7cf12117988f107cb60b5df66c9aa9bdf3b43d42",
   "last_code_review": {
     "sha": "ab57e96b6295198e87e73c0b470860d37806b04f",
     "result": "PASS",
@@ -24,10 +79,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "G3 PASS scoped DEV; G4 requires new exact4 permit",
-  "next": "Check G3 closure guard then G4 with separate READY",
+  "why": "Bounded cooperative staging and real isolated process evidence; no new owner authority",
+  "next": "Exact4 after guard, directed G4 with original XML",
   "unit_scoped_restrictions": {
-    "mode": "G3B_MATERIAL_WAL_OFFLINE_DEV_DORMANT_NO_ACTIVE_AUTHORITY",
+    "mode": "G4_DEV_OFFLINE_ABORT_AND_PROCESS_RECOVERY_NO_ACTIVATION",
     "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
