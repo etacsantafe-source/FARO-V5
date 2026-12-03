@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_SHARED_LEASE_DEV",
   "reviewed_head": "5084db2e2a7189c6baae1820f0ca15c0bcf484b0",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household14Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5DevCutoverLeaseFence.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household14Evidence2DevJournaledCutoverTest.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household15Evidence2DevJournaledCutoverTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h14-h15-cutover-lease.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,31 +55,31 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 47010415972,
   "pre_audit_head": "5084db2e2a7189c6baae1820f0ca15c0bcf484b0",
   "last_code_review": {
-    "sha": "ab9873e1da7a5b13e6f780fb4ad51c9636be08bb",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_DEV_SHARED_LEASE",
+    "sha": "59c8c03a34085d870fd2c15fb6ef1535d75018bd",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_SHARED_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B7_PASS_20261202.md",
-        "blob_sha": "2eb6fd17ac76f6e65c480bbcd98f3b2926e5e712",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
+        "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Owned root and verified fail-closed boundaries in H14/H15 DEV cutovers only",
-  "next": "Exact6 B6 after READY guard, directed JVM 22",
+  "why": "21 originals verified; H15 exclusive denial assertion must check normalized exception and exact cause",
+  "next": "Guard then exact2 READY TEST_ONLY",
   "unit_scoped_restrictions": {
     "mode": "H14_H15_READ_HEALTH_CUTOVER_DEV_ONLY",
-    "functional_code": true,
-    "host_integration": true,
+    "functional_code": false,
+    "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -96,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No other cutovers, common selector, API35, SQL16 ACTIVE or new authority",
-  "current_code_sha": "ab9873e1da7a5b13e6f780fb4ad51c9636be08bb",
-  "last_ci_run_id": 47009354598,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML38_OF38",
-  "last_guard_run_id": 47009354800
+  "current_code_sha": "59c8c03a34085d870fd2c15fb6ef1535d75018bd",
+  "last_ci_run_id": 47010852366,
+  "last_ci_conclusion": "FAILURE_21_OF22_ONE_EXPECTED_EXCEPTION_ASSERTION",
+  "last_guard_run_id": 47010852015
 }
