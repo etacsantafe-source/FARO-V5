@@ -148,8 +148,7 @@ internal class FaroV5Household13Evidence2DevJournaledCutover private constructor
     }
 
     internal fun <T> withClosedLease(block: () -> T): T = gate.withQuiescedMaterialWrites {
-        requireLive()
-        block()
+        leaseFence.checked(block)
     }
 
     internal fun assertClosedLease() = requireLive()

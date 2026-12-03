@@ -21,13 +21,19 @@ class FaroV5Planning8DevStageJournalOwner internal constructor(
     private val quiescence: MaterialWriteQuiescencePort,
     private val stageFresh: (StorageGenerationDescriptor) -> StagedStorageGeneration,
     private val afterStaged: () -> Unit,
+    private val requireHeldDevLease: () -> Unit = {},
+    private val closeHealthGraph: (FaroV5GenerationStoreGraph) -> Unit = FaroV5GenerationStoreGraph::closeVerifiedDev,
 ) {
-    constructor(storageRoot: Path, quiescence: MaterialWriteQuiescencePort) :
+    constructor(
+        storageRoot: Path,
+        quiescence: MaterialWriteQuiescencePort,
+        requireHeldDevLease: () -> Unit = {},
+    ) :
         this(storageRoot, quiescence,
             { descriptor ->
                 FaroV5WorkspaceV2StageOwner(storageRoot)
                     .stageFreshPlanning8AndVerify(descriptor)
-            }, {})
+            }, {}, requireHeldDevLease)
 
     private val pointer = FileActiveGenerationPointer(storageRoot)
     private val journal = FileBootstrapJournal(storageRoot)
@@ -43,6 +49,7 @@ class FaroV5Planning8DevStageJournalOwner internal constructor(
         expectedActive: ActiveGenerationPointer,
     ): StagedStorageGeneration =
         quiescence.withMaterialWritesQuiesced(operationId) {
+            requireHeldDevLease()
             check(pointer.read() == expectedActive) {
                 "A5 DEV initial full active pointer is stale"
             }
@@ -59,9 +66,11 @@ class FaroV5Planning8DevStageJournalOwner internal constructor(
                 targetGenerationId = descriptor.generationId,
                 phase = BootstrapPhase.PREPARING,
             )
+            requireHeldDevLease()
             journal.create(preparing)
             // On stage failure, PREPARING and any partial files stay quarantined.
             val staged = stageFresh(descriptor)
+            requireHeldDevLease()
             check(pointer.read() == expectedActive && journal.read(operationId) == preparing &&
                 journal.pending().singleOrNull() == preparing) {
                 "A5 DEV stage materialized while authority changed"
@@ -89,6 +98,7 @@ class FaroV5Planning8DevStageJournalOwner internal constructor(
         expectedActive: ActiveGenerationPointer,
     ): StagedStorageGeneration =
         quiescence.withMaterialWritesQuiesced(operationId) {
+            requireHeldDevLease()
             val entry = checkNotNull(journal.read(operationId)) {
                 "A5 DEV recovery requires an existing journal"
             }
@@ -136,7 +146,9 @@ class FaroV5Planning8DevStageJournalOwner internal constructor(
                 listOf("reminder_state", "monthly_plan_state"),
             ),
         ))
-        FaroV5GenerationStoreGraph.openValidatedV2PlanningStage8(canonical).use { graph ->
+        requireHeldDevLease()
+        FaroV5GenerationStoreGraph.openValidatedV2PlanningStage8(canonical, verifiedDevPartialClose = true)
+            .useVerifiedStagedOwner(close = closeHealthGraph) { graph ->
             check(graph.generationId == descriptor.generationId.value &&
                 graph.workspace != null &&
                 graph.reality.maintenance.inspect().schemaVersion == 8 &&
@@ -144,6 +156,7 @@ class FaroV5Planning8DevStageJournalOwner internal constructor(
                 "A5 DEV stage failed five-owner Reality8 health"
             }
         }
+        requireHeldDevLease()
         check(pointer.read() == expectedActive) {
             "A5 DEV previous pointer changed during exact health check"
         }
@@ -154,6 +167,7 @@ class FaroV5Planning8DevStageJournalOwner internal constructor(
         from: BootstrapJournalEntry,
         to: BootstrapPhase,
     ): BootstrapJournalEntry {
+        requireHeldDevLease()
         val next = BootstrapTransitionPolicy.transition(from, to)
         check(journal.compareAndSet(from, next)) {
             "A5 DEV journal CAS phase transition failed"

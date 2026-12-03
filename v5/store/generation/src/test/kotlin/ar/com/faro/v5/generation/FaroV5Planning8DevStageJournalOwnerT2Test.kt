@@ -1,6 +1,7 @@
 package ar.com.faro.v5.generation
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import java.nio.file.Files
 import java.nio.file.Path
@@ -27,6 +28,29 @@ class FaroV5Planning8DevStageJournalOwnerT2Test {
             )
         )
         return checkNotNull(pointer.compareAndSet(null, old.descriptor.generationId))
+    }
+
+    @Test fun simulatedUnverifiedHealthCloseLeavesPreparingAndCannotBeAdopted() {
+        val active = activeSeven()
+        var closes = 0
+        val owner = FaroV5Planning8DevStageJournalOwner(
+            root, lease, { FaroV5WorkspaceV2StageOwner(root).stageFreshPlanning8AndVerify(it) }, {},
+            closeHealthGraph = { graph ->
+                graph.closeVerifiedDev()
+                closes++
+                error("simulated unverified close after real health")
+            },
+        )
+        assertThrows(StoreCloseUnverified::class.java) { owner.prepareFresh(op, target, active) }
+        assertEquals(1, closes)
+        assertEquals(BootstrapPhase.PREPARING, journal.read(op)!!.phase)
+        assertFalse(journal.read(op)!!.materialWritesAccepted)
+        assertEquals(active, pointer.read())
+        GenerationStoreFiles.WORKSPACE_V2.forEach {
+            assertTrue(Files.isRegularFile(layout.requireStaged(target.generationId).directory.resolve(it)))
+        }
+        assertThrows(IllegalStateException::class.java) { owner.recoverValidatedStage(op, target, active) }
+        assertEquals(1, closes)
     }
 
     @Test fun freshReality8JournalIsValidatedWithFiveStoresAndOldPointerIntact() {

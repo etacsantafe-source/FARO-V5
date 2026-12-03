@@ -535,6 +535,13 @@ class FaroV5GenerationStoreGraph private constructor(
         fun openValidatedV2(staged: StagedStorageGeneration): FaroV5GenerationStoreGraph =
             openValidatedV2Internal(staged, planVerifier = null)
 
+        /** Isolated fresh STAGED health, still deny-all for prepared-plan authority. */
+        internal fun openValidatedV2ForFreshDevStage(
+            staged: StagedStorageGeneration,
+        ): FaroV5GenerationStoreGraph = openValidatedV2Internal(
+            staged, planVerifier = null, verifiedDevPartialClose = true,
+        )
+
         /**
          * The only V2 read path permitted to expose immutable prepared plans.
          * The caller must provide the trusted kernel:runtime canonical verifier.

@@ -86,7 +86,7 @@ internal class FaroV5V2Planning8DevHost(
             )
             BootstrapPhase.STAGED -> {
                 check(observed == origin) { "DEV Reality8 STAGED origin was replaced" }
-                FaroV5Planning8DevStageJournalOwner(root, quiescence)
+                FaroV5Planning8DevStageJournalOwner(root, quiescence, requireHeldDevLease)
                     .recoverValidatedStage(operationId, descriptor, origin)
             }
             BootstrapPhase.VALIDATED -> {
@@ -148,7 +148,7 @@ internal class FaroV5V2Planning8DevHost(
         check(foreground() && pointer.read() == origin) {
             "DEV Reality8 foreground or original pointer was revoked"
         }
-        FaroV5Planning8DevStageJournalOwner(root, quiescence)
+        FaroV5Planning8DevStageJournalOwner(root, quiescence, requireHeldDevLease)
             .prepareFresh(operationId, descriptor, origin)
         afterStageForTest()
         // A user can leave the app during staging: keep VALIDATED durable but

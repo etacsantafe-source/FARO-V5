@@ -1,5 +1,6 @@
 package ar.com.faro.v5.generation
 
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.reality.RealityStore
 import java.nio.file.Files
@@ -17,6 +18,21 @@ class FaroV5WorkspaceV2Planning8StageOwnerT2Test {
         StorageGenerationDescriptor(StorageGenerationId(name), "a5-stage8-frozen", 1L)
     private fun reality(id: StorageGenerationId) =
         layout.requireStaged(id).directory.resolve(GenerationStoreFiles.REALITY)
+
+    @Test fun rawCloseIsTypedAndRetainsPrimaryFailure() {
+        val primary = IllegalArgumentException("primary")
+        val raw = IllegalStateException("close failed")
+        var closed = 0
+        val result = AutoCloseable { closed++ }.useVerifiedStagedOwner { 5 }
+        assertEquals(5, result)
+        assertEquals(1, closed)
+        val failure = assertThrows(StoreCloseUnverified::class.java) {
+            AutoCloseable { throw raw }.useVerifiedStagedOwner { throw primary }
+        }
+        assertSame(primary, failure.cause)
+        val suppressed = assertInstanceOf(StoreCloseUnverified::class.java, primary.suppressed.single())
+        assertSame(raw, suppressed.cause)
+    }
 
     @Test fun freshPlanning8PreparesFiveRealStoresWithoutPublishingPointer() {
         val staged = FaroV5WorkspaceV2StageOwner(root)
