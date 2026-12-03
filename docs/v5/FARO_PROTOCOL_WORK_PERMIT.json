@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_DEV",
   "reviewed_head": "ae6aa9e8ea6b700349eb351bd18f5f5dddee5d0a",
   "paths": [
@@ -60,30 +60,30 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47065547758,
   "pre_audit_head": "ae6aa9e8ea6b700349eb351bd18f5f5dddee5d0a",
   "last_code_review": {
-    "sha": "258c4fba4b1ab91f139037bdc8e2d1a6060e8c80",
+    "sha": "8343dc0d0ae101049d788de15dedfaa34cdf1914",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE",
+    "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_PASS_20261203.md",
-        "blob_sha": "b6ef32cc3bb30939c0dab82ebdd529d43d2ac07a",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B7_PASS_20261203.md",
+        "blob_sha": "81b550f954634bfab410bcf1d41edb950ec4a665",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Finance9/Auxiliary4 stage closure across the currently retained root only",
-  "next": "Exact4 then targeted 24 original JVM cases",
+  "why": "Finance9/Aux4 staged owner standalone B7 with original 24/24.",
+  "next": "H11 sealed SQLite reader close preaudit; guard then exact6 READY",
   "unit_scoped_restrictions": {
     "mode": "FINANCE9_AUX4_STAGE_CLOSE_DEV_ONLY",
-    "functional_code": true,
+    "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
@@ -94,8 +94,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "258c4fba4b1ab91f139037bdc8e2d1a6060e8c80",
-  "last_ci_run_id": 47064757337,
-  "last_ci_conclusion": "ORIGINAL_XML15_CORE_PLUS_8_HOST",
-  "last_guard_run_id": 47064757343
+  "current_code_sha": "8343dc0d0ae101049d788de15dedfaa34cdf1914",
+  "last_ci_run_id": 47065929656,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML24_ON_SAME_SHA_AFTER_429",
+  "last_guard_run_id": 47065929282
 }
