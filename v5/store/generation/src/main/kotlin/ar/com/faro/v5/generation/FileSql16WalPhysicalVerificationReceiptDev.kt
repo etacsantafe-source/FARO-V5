@@ -3,6 +3,7 @@ package ar.com.faro.v5.generation
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
+import ar.com.faro.v5.maintenance.Sql16DevLegacyEvidenceBoundary
 import ar.com.faro.v5.maintenance.StagedStorageGeneration
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -40,6 +41,7 @@ internal object FileSql16WalPhysicalVerificationReceiptDev {
         stage16: StagedStorageGeneration,
         fence: () -> Unit,
     ): Status {
+        Sql16DevLegacyEvidenceBoundary.requireLegacyWritableRoot(root)
         fence()
         val expected = expected(root, operation, selectedSql15, stage16, fence)
         val directory = requireDirectory(root, create = true)!!

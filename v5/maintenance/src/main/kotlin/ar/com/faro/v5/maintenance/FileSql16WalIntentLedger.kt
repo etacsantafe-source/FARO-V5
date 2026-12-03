@@ -78,6 +78,7 @@ class FileSql16WalIntentLedger private constructor(
         selectedSql15: ActiveGenerationPointer,
         stageSql16: StagedStorageGeneration,
     ): Outcome = guarded {
+        Sql16DevLegacyEvidenceBoundary.requireLegacyWritableRoot(root)
         val prefix = prefix(operation)
         val existing = records.readLatest(prefix)
         val verified = requireBacking(operation, selectedSql15, stageSql16,

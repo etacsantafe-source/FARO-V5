@@ -79,3 +79,13 @@ internal object Sql16DevPointerRoot {
         return checkNotNull(attrs.fileKey())
     }
 }
+
+/** A denial check for historical evidence publishers, never a write grant. */
+object Sql16DevLegacyEvidenceBoundary {
+    fun requireLegacyWritableRoot(root: Path) {
+        val candidate = root.toAbsolutePath().normalize()
+        check(!Sql16DevPointerRoot.rejectsLegacy(candidate)) {
+            "Legacy SQL16 evidence writer cannot publish in the isolated DEV namespace"
+        }
+    }
+}

@@ -14,6 +14,7 @@ import ar.com.faro.v5.maintenance.FileStorageGenerationLayout
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
 import ar.com.faro.v5.maintenance.MaintenanceOperationKind
 import ar.com.faro.v5.maintenance.MaterialWriteGateQuiescence
+import ar.com.faro.v5.maintenance.Sql16DevLegacyEvidenceBoundary
 import ar.com.faro.v5.maintenance.StagedStorageGeneration
 import ar.com.faro.v5.maintenance.StorageGenerationId
 import java.io.ByteArrayInputStream
@@ -87,6 +88,7 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
         passphrase: CharArray,
         confirmForeground: () -> Boolean,
     ): Outcome = guarded {
+        Sql16DevLegacyEvidenceBoundary.requireLegacyWritableRoot(root)
         check(confirmForeground() && pointer.read() == origin &&
             layout.requireStaged(target.descriptor.generationId) == target)
         val frozen = archive.copyOf()
