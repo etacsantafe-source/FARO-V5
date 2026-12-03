@@ -2756,6 +2756,67 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(original, hardenP1OriginalSha256(f.root))
     }
 
+    @Test fun hardenP2H1PrivateSealSymlinkIsNeverAdmission() {
+        val (f, image) = p2AdmissionImage("harden-p2-h1-seal")
+        val original = hardenP1OriginalSha256(f.root)
+        val seal = image.root.resolve(Sql16DevBootstrapImage.SEAL)
+        val kept = sandbox.resolve("harden-p2-h1-seal-kept")
+        Files.move(seal, kept)
+        Files.createSymbolicLink(seal, kept)
+        assertThrows(IllegalStateException::class.java) {
+            Sql16DevBootstrapImage.requirePristine(image)
+        }
+        assertTrue(Files.isSymbolicLink(seal))
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP2H2ForeignExpectedSealDigestCannotAdoptImage() {
+        val (f, image) = p2AdmissionImage("harden-p2-h2-digest")
+        val original = hardenP1OriginalSha256(f.root)
+        val alien = image.copy(expectedSealSha256 = "0".repeat(64))
+        assertThrows(IllegalStateException::class.java) {
+            Sql16DevBootstrapImage.requirePristine(alien)
+        }
+        Sql16DevBootstrapImage.requirePristine(image)
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP2H3TwoValidlyNamedPointerTempsCannotBeAdoptedOrDeleted() {
+        val (f, image) = p2AdmissionImage("harden-p2-h3-duplicate-pointer")
+        val original = hardenP1OriginalSha256(f.root)
+        val active = image.root.resolve("bootstrap/active")
+        val leftovers = (1..2).map {
+            active.resolve(".p2-pointer-" + java.util.UUID.randomUUID() + ".tmp").also { path ->
+                Files.writeString(path, "untrusted-pointer")
+            }
+        }
+        val copied = hardenP1OriginalSha256(image.root)
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.executeBootstrapCutoverDevOnly(image, f.ticket.operation)
+            }
+        }
+        assertTrue(leftovers.all { Files.isRegularFile(it, NOFOLLOW_LINKS) })
+        assertEquals(copied, hardenP1OriginalSha256(image.root))
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP2H4UnverifiedJournalTempRejectsResumeWithoutCleanup() {
+        val (f, image) = p2AdmissionImage("harden-p2-h4-journal-residue")
+        val original = hardenP1OriginalSha256(f.root)
+        val temp = image.root.resolve("bootstrap/journal/.p2-journal-crash.tmp")
+        Files.writeString(temp, "untrusted-journal")
+        val copied = hardenP1OriginalSha256(image.root)
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.executeBootstrapCutoverDevOnly(image, f.ticket.operation)
+            }
+        }
+        assertTrue(Files.isRegularFile(temp, NOFOLLOW_LINKS))
+        assertEquals(copied, hardenP1OriginalSha256(image.root))
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
 }
 
 /** Spawned only by the two disposable root tests above. */
