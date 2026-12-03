@@ -353,10 +353,10 @@ internal class FaroV5V2CoreDevAuthority(
         )
         val readAccesses = mutableListOf<FaroV5V2CoreDevSearchReadAuthority>()
         var pointerObserver: Runnable? = null
+        val alive = AtomicBoolean(true)
         return try {
             requireHeldRoot()
             val workspace = checkNotNull(graph.workspace)
-            val alive = AtomicBoolean(true)
             val current = Supplier { pointer.read()?.generationId?.value ?: "" }
             val ready = BooleanSupplier {
                 val observed = pointer.read()
@@ -444,11 +444,14 @@ internal class FaroV5V2CoreDevAuthority(
                 gate, current, ready, admission, runtime, coreRootLease, financeOwnsGraph, auxiliary4Selected,
             )
         } catch (failure: Throwable) {
-            try {
-                pointerObserver?.let { pointer.removeChangeListener(it) }
-                readAccesses.forEach { it.close() }
-            } catch (cleanup: Throwable) {
-                if (cleanup !== failure) failure.addSuppressed(cleanup)
+            alive.set(false)
+            val failedRevocation = collectCoreDevRevocationFailure(
+                { pointerObserver?.let { pointer.removeChangeListener(it) } },
+                *readAccesses.map { access -> { access.close() } }.toTypedArray(),
+            )
+            if (failedRevocation != null) {
+                if (failedRevocation !== failure) failure.addSuppressed(failedRevocation)
+                throw StoreCloseUnverified(failure, graph)
             }
             if (!financeOwnsGraph) {
                 try {
@@ -519,6 +522,7 @@ internal class FaroV5V2CoreDevAuthority(
             private set
 
         /** Only native integrated opening supplies trusted components; default CORE never calls this. */
+        @Synchronized
         internal fun openAssistantPorts(trusted: FaroV5TrustedAssistantComponents?) {
             check(admission != null && available() && assistantPorts == null)
             assistantPorts = FaroV5DevAssistantSessionPorts.open(graph, gate, current, ready, trusted)
@@ -1208,33 +1212,30 @@ internal class FaroV5V2CoreDevAuthority(
             }.getOrNull()
         }
 
+        internal var beforeRevocationForTest: (() -> Unit)? = null
+
         @Synchronized
         override fun close() {
             if (alive.compareAndSet(true, false)) {
-                w01FinanceBorrow?.close()
-                w01FinanceBorrow = null
-                revokeAvisosReadingOnPause()
-                revokeActivityReadingOnPause()
-                revokePendingReadingOnPause()
-                revokeBookmarkReviewOnPause()
-                revokeBookmarkReadingOnPause()
-                searchAccesses.forEach { it.close() }
-                pointer.removeChangeListener(pointerObserver)
-                assistantPorts?.close()
+                admission?.revoke()
+                val failedRevocation = collectCoreDevRevocationFailure(
+                    { beforeRevocationForTest.also { beforeRevocationForTest = null }?.invoke() },
+                    { try { w01FinanceBorrow?.close() } finally { w01FinanceBorrow = null } },
+                    { revokeAvisosReadingOnPause() },
+                    { revokeActivityReadingOnPause() },
+                    { revokePendingReadingOnPause() },
+                    { revokeBookmarkReviewOnPause() },
+                    { revokeBookmarkReadingOnPause() },
+                    *searchAccesses.map { access -> { access.close() } }.toTypedArray(),
+                    { pointer.removeChangeListener(pointerObserver) },
+                    { assistantPorts?.close() },
+                )
+                if (failedRevocation != null) throw quarantineSessionClose(failedRevocation)
                 if (!financeOwnsGraph) gate.withQuiescedMaterialWrites {
                     try {
                         graph.closeVerifiedDev()
                     } catch (closing: Throwable) {
-                        val unverified = if (closing is StoreCloseUnverified) closing
-                            else StoreCloseUnverified(closing, graph)
-                        try {
-                            val core = coreRootLease as? FaroV5CoreDevRootLease
-                            if (core != null) core.quarantineAfterUnverifiedClose(unverified)
-                            else checkNotNull(financeRuntime).quarantineExternalGraphCloseDev(unverified)
-                        } catch (quarantine: Throwable) {
-                            if (quarantine !== unverified) unverified.addSuppressed(quarantine)
-                        }
-                        throw unverified
+                        throw quarantineSessionClose(closing)
                     }
                 }
                 financeRuntime?.close()
@@ -1243,7 +1244,37 @@ internal class FaroV5V2CoreDevAuthority(
                 admission?.close()
             }
         }
+
+        private fun quarantineSessionClose(failure: Throwable): StoreCloseUnverified {
+            val terminal = if (failure is StoreCloseUnverified) failure else StoreCloseUnverified(failure, graph)
+            try {
+                val core = coreRootLease as? FaroV5CoreDevRootLease
+                if (core != null) core.quarantineAfterUnverifiedClose(terminal)
+                else checkNotNull(financeRuntime).quarantineExternalGraphCloseDev(terminal)
+            } catch (quarantine: Throwable) {
+                if (quarantine !== terminal) terminal.addSuppressed(quarantine)
+            }
+            return terminal
+        }
     }
+}
+
+/** Fail closed but still attempt independent revocations; do not take the material gate here. */
+internal fun collectCoreDevRevocationFailure(vararg tasks: () -> Unit): Throwable? {
+    var primary: Throwable? = null
+    var interrupted = false
+    for (task in tasks) {
+        try {
+            task()
+        } catch (failure: Throwable) {
+            if (failure is InterruptedException) interrupted = true
+            val previous = primary
+            if (previous == null) primary = failure
+            else if (previous !== failure) previous.addSuppressed(failure)
+        }
+    }
+    if (interrupted) Thread.currentThread().interrupt()
+    return primary
 }
 
 

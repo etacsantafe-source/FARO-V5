@@ -71,6 +71,39 @@ class FaroV5V2CoreDevRootLeaseTest {
         assertThrows(IllegalStateException::class.java) { lease.close() }
     }
 
+    @Test fun failedRevocationQuarantinesRootWithoutExternalRelease() {
+        var released = 0
+        val admission = FaroV5DevOpenAdmission(false) { released++ }
+        val session = FaroV5V2CoreDevAuthority(root, admission = admission).open()
+        val pin = FileActiveGenerationPointer(root).read()
+        val injected = IllegalStateException("synthetic revocation failure")
+        session.beforeRevocationForTest = { throw injected }
+        val error = assertThrows(StoreCloseUnverified::class.java) { session.close() }
+        assertSame(injected, error.cause)
+        assertFalse(admission.live.get())
+        assertEquals(0, released)
+        assertEquals(pin, FileActiveGenerationPointer(root).read())
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).close()
+        }
+        session.close()
+        assertEquals(0, released)
+    }
+
+    @Test fun independentRevocationsKeepPrimaryAndStillRunLaterCleanup() {
+        val first = IllegalStateException("first")
+        val second = IllegalArgumentException("second")
+        val attempted = mutableListOf("start")
+        val error = collectCoreDevRevocationFailure(
+            { attempted += "first"; throw first },
+            { attempted += "second"; throw second },
+            { attempted += "last" },
+        )
+        assertSame(first, error)
+        assertEquals(listOf(second), first.suppressed.toList())
+        assertEquals(listOf("start", "first", "second", "last"), attempted)
+    }
+
     @Test fun coreSessionAndMaintenanceLeaseUseTheSameCooperativeRootOwner() {
         val session = FaroV5V2CoreDevAuthority(root).open()
         try {
