@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_DEV",
   "reviewed_head": "e6f0440b3afcf79d496134c1973b941a5ad2ca9a",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15DevStockReadHost.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household15DevStockReadHostTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h15-oneshot-lease.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,31 +55,31 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 46921924894,
   "pre_audit_head": "56836c1fcc4854751007ad54ff7958fc13c0349b",
   "last_code_review": {
-    "sha": "8e361d3468a297aecd7285f507a865f26bf7f9ee",
+    "sha": "a11547a4af841878f0adf549c83d8e2f7cc2b62d",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_H11_DUAL_READ_SHARED_LEASE_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_DUAL_READ_SHARED_LEASE_B7_PASS_20261202.md",
-        "blob_sha": "adc9ebf14f7b3d59e884f28ee67ce07b23f28bda",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_B7_PASS_20261202.md",
+        "blob_sha": "65301bc2ee3121fb909f4f6c1fa719397924478e",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H15 one-shot stock DEV inspection shared root lease, track Reality-only close, no Apply authority",
-  "next": "Implement exact4; directed Java21 XML8 and B7; no global G1B",
+  "why": "H15 one-shot DEV B7 PASS; permission consumed",
+  "next": "H10 five-store DEV graph session B1–B5 differential only",
   "unit_scoped_restrictions": {
-    "mode": "H15_ONESHOT_DEV_ONLY",
-    "functional_code": true,
-    "host_integration": true,
+    "mode": "H15_ONESHOT_DEV_B7_PASS_ONLY",
+    "functional_code": false,
+    "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -94,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No H15 cutover or Household sessions/cutovers, V2 common selector, API35, G2–G5",
-  "current_code_sha": "8e361d3468a297aecd7285f507a865f26bf7f9ee",
-  "last_ci_run_id": 46920802018,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML22_OF22",
-  "last_guard_run_id": 46920801463
+  "current_code_sha": "a11547a4af841878f0adf549c83d8e2f7cc2b62d",
+  "last_ci_run_id": 47004421790,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
+  "last_guard_run_id": 47004422143
 }
