@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS",
-  "reviewed_head": "375e0dc720694eb5123af8e95568b0c38feac602",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV",
+  "reviewed_head": "b0a97c463f500c9b07d0713eea3f8efe86caed9a",
+  "paths": [
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5V2RecoveryRuntimeHealthOwner.kt",
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5MaintenanceRuntime.kt",
+    "v5/app/src/androidTest/kotlin/ar/com/faro/v5/app/FaroV5F2IsolatedActivationRecoveryInstrumentationTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-f2-health-lease-api35.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
-          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
+          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
-          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
+          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
-          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
+          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
-          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
+          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
-          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
+          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47017980364,
-  "pre_audit_head": "375e0dc720694eb5123af8e95568b0c38feac602",
+  "pre_audit_guard_run_id": 47018901443,
+  "pre_audit_head": "b0a97c463f500c9b07d0713eea3f8efe86caed9a",
   "last_code_review": {
     "sha": "a5a6917e66847b27a23a220e2e5dbbe6c437b75c",
     "result": "PASS",
@@ -74,11 +79,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Core DEV selector B7 scoped JVM PASS; permit consumed",
-  "next": "F2 isolated post-switch health/API35 preaudit; guard then isolated READY",
+  "why": "F2 post-switch isolated READ health and disposable API35 instrumentation",
+  "next": "Exact4 after READY guard; 14 JVM + six Android originals",
   "unit_scoped_restrictions": {
-    "mode": "CORE_DEV_SELECTOR_B7_PASS_JVM",
-    "functional_code": false,
+    "mode": "F2_ISOLATED_POST_SWITCH_API35_DEV_ONLY",
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
@@ -88,7 +93,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No Kotlin change or activation",
+  "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
   "current_code_sha": "a5a6917e66847b27a23a220e2e5dbbe6c437b75c",
   "last_ci_run_id": 47018263748,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML43_OF43_TWO_COMMITS",
