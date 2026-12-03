@@ -1,16 +1,15 @@
 package ar.com.faro.v5.app
 
 import android.os.Build
+import android.system.OsConstants
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.IOException
-import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.SecureDirectoryStream
-import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.attribute.BasicFileAttributes
 import org.junit.Assert.*
@@ -30,7 +29,10 @@ class S4W05KitchenSql16PlatformApi35Test {
         return Files.createTempDirectory(context.cacheDir.toPath().toRealPath(), "faro-kitchen-api35-probe-")
     }
 
-    @Test fun providerSupportsAnchoredNoFollowIdentityAndDurableNamespace() {
+    private external fun renameNoClobber(directory: String, source: String, target: String): Int
+
+    @Test fun providerAndNativeRenamePublishWithoutClobbering() {
+        System.loadLibrary("faro_sql16_rename_probe")
         val root = fixture()
         val lane = Files.createDirectory(root.resolve("nested"))
         val source = Files.write(lane.resolve("source"), byteArrayOf(7))
@@ -52,12 +54,19 @@ class S4W05KitchenSql16PlatformApi35Test {
         assertNotNull(identity)
         val unix = Files.readAttributes(source, "unix:dev,ino", NOFOLLOW_LINKS)
         assertTrue(unix["dev"] is Number && unix["ino"] is Number)
-        val link = Files.createLink(lane.resolve("link"), source)
-        assertEquals(2L, (Files.getAttribute(source, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong())
-        Files.delete(link)
-        val moved = Files.move(source, lane.resolve("renamed"), ATOMIC_MOVE)
+        val existing = Files.write(lane.resolve("exists"), byteArrayOf(3))
+        assertEquals(OsConstants.EEXIST, renameNoClobber(lane.toString(), "source", "exists"))
+        assertArrayEquals(byteArrayOf(3), Files.readAllBytes(existing))
+        assertArrayEquals(byteArrayOf(7), Files.readAllBytes(source))
+        assertEquals(OsConstants.EINVAL, renameNoClobber(lane.toString(), "symlink", "no-alias"))
+        assertFalse(Files.exists(lane.resolve("no-alias"), NOFOLLOW_LINKS))
+        assertEquals(OsConstants.EINVAL, renameNoClobber(lane.toString(), "../source", "no-traversal"))
+        assertEquals(0, renameNoClobber(lane.toString(), "source", "renamed"))
+        assertFalse(Files.exists(source, NOFOLLOW_LINKS))
+        val moved = lane.resolve("renamed")
+        assertArrayEquals(byteArrayOf(7), Files.readAllBytes(moved))
         assertEquals(identity, Files.readAttributes(moved, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey())
-        FileChannel.open(lane, READ, NOFOLLOW_LINKS).use { it.force(true) }
+        assertEquals(1L, (Files.getAttribute(moved, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong())
     }
 
     @Test fun nativeSqliteFixtureReadsWalAndReadOnlyCannotCreateMissingFile() {
