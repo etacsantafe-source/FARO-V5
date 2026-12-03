@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_W05_A3A2_SQL16_DEV_TARGET_PIN",
-  "reviewed_head": "ecf0ceb0fa355939150a4064c83962335cd8a7b9",
+  "reviewed_head": "55374467bbdbba60a6f3da5da1d2d1c13d5e55e4",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapImage.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapCutover.kt",
@@ -67,13 +67,13 @@
   "pre_audit_head": "7b6249e872cebb4e8895cb66cb0b722c5a93cf28",
   "pre_audit_guard_run_id": 47177607342,
   "last_code_review": {
-    "sha": "ecf0ceb0fa355939150a4064c83962335cd8a7b9",
+    "sha": "55374467bbdbba60a6f3da5da1d2d1c13d5e55e4",
     "unit_id": "S4_W05_A3A2_SQL16_DEV_TARGET_PIN",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3A2_SQL16_DEV_TARGET_PIN_RED_FIX_20261203.md",
-        "blob_sha": "21e6b85bc47b00743717b7553f7fd111cf0d98fc",
+        "path": "docs/v5/FARO_W05_A3A2_SQL16_DEV_TARGET_PIN_RED_FIX_WAL_20261203.md",
+        "blob_sha": "28234863e0a3fcc16067ab81d06ddbfdc0d7e81b",
         "marker": "## B7"
       }
     ]
