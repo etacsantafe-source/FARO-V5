@@ -15,3 +15,6 @@ No resolver la ruta completa desde el caller (aceptaría alias final), no debili
 Scopes de ruta previos H10/H11/H12/H13/H15 y monitor SQL16 intactos. Publicar original foreground y APK rastreable a este SHA, validar guard y originales. Foreground debe probar scopes revocados al pausar, original no revive, pin alterado A→B→A no autoriza stale.
 ## B5
 GO condicional exact4 tras guardia documental y READY separado. Ningún SQL16 ACTIVE, Apply nuevo, V2 productiva, producción real, pago, stock ni Auto/Noche. G1B sigue sin certificar hasta integrar las evidencias independientes; G2 no permitido antes.
+
+### Continuidad RED_FIX exigida por el guardia
+La tentativa documental `d686c71039b893b12e45611fede18d181b718be8`, guard 47079805646 FAILURE, no autorizó ninguna escritura funcional: RED_FIX no permite abrir otra unidad. Se conserva el identificador histórico `S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY` de la aceptación pendiente. El sufijo histórico TEST_ONLY identifica el paquete original, no el modo del nuevo permiso. La reparación causal requiere un diagnóstico B1–B5 y un permiso nuevo exact4 del mismo ID para el delta DEV nativo anterior, no reinterpretar el permiso antiguo TEST_ONLY ni tocar guard/gate. Dos originales PASS parciales permanecen válidos; foreground sigue rojo hasta original positivo.
