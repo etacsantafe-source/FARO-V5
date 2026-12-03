@@ -1,21 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_A3C1_SQL16_DEV_API35_PLATFORM_PREFLIGHT",
-  "reviewed_head": "86ddbc876d5394303982f14889bcf410a5edfb67",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3C1_SQL16_DEV_ANDROID_NATIVE_POINTER_TRANSPORT",
+  "reviewed_head": "cb4242922f92b08e8aa25f64816696ec2b21e99d",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevNoReplacePublisher.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevExactPointerAppend.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapCutover.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
+    "v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenSql16PointerTransportApi35Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3c1-sql16-android-transport.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
-          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
-          "marker": "## B1"
-        },
-        {
-          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
-          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
+          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
           "marker": "## B1"
         }
       ]
@@ -24,13 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
-          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
-          "marker": "## B2"
-        },
-        {
-          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
-          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
+          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
           "marker": "## B2"
         }
       ]
@@ -39,13 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
-          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
-          "marker": "## B3"
-        },
-        {
-          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
-          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
+          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
           "marker": "## B3"
         }
       ]
@@ -54,13 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
-          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
-          "marker": "## B4"
-        },
-        {
-          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
-          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
+          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
           "marker": "## B4"
         }
       ]
@@ -69,22 +58,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
-          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
-          "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
-          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
+          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY_API35_NATIVE_NO_CLOBBER",
-    "B7": "PASS_2_OF_2_XML_ORIGINAL_PLATFORM_ONLY"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "318b176c80a76c8ed93347b44d5cbe7aa4bf4942",
-  "pre_audit_guard_run_id": 47228719052,
+  "pre_audit_head": "cb4242922f92b08e8aa25f64816696ec2b21e99d",
+  "pre_audit_guard_run_id": 47230601540,
   "last_code_review": {
     "sha": "86ddbc876d5394303982f14889bcf410a5edfb67",
     "unit_id": "S4_W05_A3_A3C1_SQL16_DEV_API35_PLATFORM_PREFLIGHT",
@@ -100,7 +84,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "TEST_ONLY_API35_NATIVE_RENAME_NOREPLACE_PROBE",
+    "mode": "ISOLATED_DEV_NATIVE_ANDROID_POINTER_TRANSPORT_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
