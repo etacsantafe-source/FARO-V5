@@ -1,12 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV",
-  "reviewed_head": "b0a97c463f500c9b07d0713eea3f8efe86caed9a",
+  "reviewed_head": "1c30551edf743de52863ca5c6eabb5fc274778bd",
   "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5DevPartialCloseFailureTest.kt",
     "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5V2RecoveryRuntimeHealthOwner.kt",
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5MaintenanceRuntime.kt",
-    "v5/app/src/androidTest/kotlin/ar/com/faro/v5/app/FaroV5F2IsolatedActivationRecoveryInstrumentationTest.kt",
+    "v5/app/src/test/kotlin/ar/com/faro/v5/app/FaroV5V2RecoveryRuntimeHealthOwnerT2Test.kt",
     ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-f2-health-lease-api35.yml"
   ],
   "stages": {
@@ -14,8 +15,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
-          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
+          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
           "marker": "## B1"
         }
       ]
@@ -24,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
-          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
+          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
           "marker": "## B2"
         }
       ]
@@ -34,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
-          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
+          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
           "marker": "## B3"
         }
       ]
@@ -44,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
-          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
+          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
           "marker": "## B4"
         }
       ]
@@ -54,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_API35_B1_B5_20261202.md",
-          "blob_sha": "e47b70989aaaf7c2619edafab1cbb321819c35fa",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
+          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47018901443,
-  "pre_audit_head": "b0a97c463f500c9b07d0713eea3f8efe86caed9a",
+  "pre_audit_guard_run_id": 47020598269,
+  "pre_audit_head": "1c30551edf743de52863ca5c6eabb5fc274778bd",
   "last_code_review": {
     "sha": "04e9996169be4fb47fcc05dfe99f7b4c9568d1db",
     "result": "RED_FIX",
@@ -79,11 +80,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Original 20/20 pass; partial resource cleanup can suppress a raw exception and release F2 root lease.",
-  "next": "After documentary guard, exact5 READY for same-unit verified-partial-close delta.",
+  "why": "F2 diagnostic-only partial-open cleanup, retained root on typed failure and original delta XML",
+  "next": "Exact5 B6 after READY guard; one generation and one owner JVM case plus two Android canonical cases",
   "unit_scoped_restrictions": {
     "mode": "F2_ISOLATED_POST_SWITCH_API35_DEV_ONLY",
-    "functional_code": false,
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
