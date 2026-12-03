@@ -18,6 +18,7 @@ internal class Sql16DevBootstrapCutover(
     private val gate: SingleProcessMaterialWriteGate,
     private val lease: FileDevRootLease,
     private val authenticateOwner: () -> Unit,
+    private val noReplace: Sql16DevNoReplacePublisher? = null,
     private val inspect: (FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase) -> Unit,
 ) {
     enum class Request { START_OR_RESUME, ROLLBACK }
@@ -76,7 +77,7 @@ internal class Sql16DevBootstrapCutover(
                 }
                 1 -> if (s.selected.pointer == s.origin) {
                     requireOwner()
-                    val append = Sql16DevExactPointerAppend(root, lease, gate) {
+                    val append = Sql16DevExactPointerAppend(root, lease, gate, noReplace) {
                         afterEdge(if (it == Sql16DevExactPointerAppend.FixturePoint.BEFORE_LINK)
                             DurableEdge.SWITCH_LINK_PENDING else DurableEdge.SWITCH_LINK_CREATED)
                     }
@@ -90,7 +91,7 @@ internal class Sql16DevBootstrapCutover(
                 }
                 3 -> if (s.selected.pointer == s.target) {
                     requireOwner()
-                    val append = Sql16DevExactPointerAppend(root, lease, gate) {
+                    val append = Sql16DevExactPointerAppend(root, lease, gate, noReplace) {
                         afterEdge(if (it == Sql16DevExactPointerAppend.FixturePoint.BEFORE_LINK)
                             DurableEdge.ROLLBACK_LINK_PENDING else DurableEdge.ROLLBACK_LINK_CREATED)
                     }

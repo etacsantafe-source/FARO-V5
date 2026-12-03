@@ -25,6 +25,7 @@ internal class Sql16DevExactPointerAppend(
     private val root: Path,
     private val lease: FileDevRootLease,
     private val gate: SingleProcessMaterialWriteGate,
+    private val noReplace: Sql16DevNoReplacePublisher? = null,
     private val fixtureFault: (FixturePoint) -> Unit = {},
 ) {
     enum class FixturePoint { BEFORE_LINK, AFTER_LINK }
@@ -96,7 +97,21 @@ internal class Sql16DevExactPointerAppend(
                     requireBound()
                     check(pathKey(temp) == tempKey)
                     try {
-                        Files.createLink(record, temp)
+                        val transport = noReplace
+                        if (transport == null) Files.createLink(record, temp)
+                        else {
+                            val directoryIdentity = unixIdentity(active)
+                            val sourceIdentity = unixIdentity(temp)
+                            requireBound()
+                            check(pathKey(temp) == tempKey && regularKey(dir, tempName) == tempKey)
+                            when (transport.publish(active, directoryIdentity, tempName.toString(), sourceIdentity, finalName.toString())) {
+                                Sql16DevNoReplaceResult.PUBLISHED_AND_SYNCED -> Unit
+                                Sql16DevNoReplaceResult.EXISTS -> {
+                                    removeOwnTemp()
+                                    return@withBorrowed null
+                                }
+                            }
+                        }
                     } catch (_: FileAlreadyExistsException) {
                         removeOwnTemp()
                         return@withBorrowed null
@@ -109,8 +124,10 @@ internal class Sql16DevExactPointerAppend(
                         fixtureFault(FixturePoint.AFTER_LINK)
                         requireBound()
                         check(regularKey(dir, finalName) == tempKey && pathKey(record) == tempKey)
-                        removeOwnTemp()
-                        FileChannel.open(active, READ, NOFOLLOW_LINKS).use { it.force(true) }
+                        if (noReplace == null) {
+                            removeOwnTemp()
+                            FileChannel.open(active, READ, NOFOLLOW_LINKS).use { it.force(true) }
+                        } else check(Files.notExists(temp, NOFOLLOW_LINKS)) { "Atomic rename must consume its single temporary name" }
                         requireBound()
                         val selected = checkNotNull(reader.readPointerWithIdentity())
                         check(selected.pointer == next && selected.identity.fileKey == tempKey &&
@@ -139,6 +156,11 @@ internal class Sql16DevExactPointerAppend(
             .readAttributes()
         check(attrs.isRegularFile && !attrs.isSymbolicLink)
         return checkNotNull(attrs.fileKey())
+    }
+
+    private fun unixIdentity(path: Path): Sql16DevUnixIdentity {
+        val attrs = Files.readAttributes(path, "unix:dev,ino", NOFOLLOW_LINKS)
+        return Sql16DevUnixIdentity((attrs.getValue("dev") as Number).toLong(), (attrs.getValue("ino") as Number).toLong())
     }
 
     private fun pathKey(path: Path): Any =

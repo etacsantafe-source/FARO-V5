@@ -28,6 +28,7 @@ class FileSql16DevRootLeaseOwner private constructor(
     private val gate: SingleProcessMaterialWriteGate,
     private val closedDevHost: () -> Boolean,
     private val rootLease: FileDevRootLease,
+    private val platformNoReplace: Sql16DevNoReplacePublisher? = null,
 ) : AutoCloseable {
     private enum class SnapshotWalPolicy(val maxWal: Long, val material: Boolean) {
         LEGACY(32L, false), OFFLINE_MATERIAL(Sql16DevOfflineWalValidation.MAX_WAL_BYTES, true),
@@ -1109,7 +1110,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         request: Sql16DevBootstrapCutover.Request = Sql16DevBootstrapCutover.Request.START_OR_RESUME,
         fixtureAfterEdge: (Sql16DevBootstrapCutover.DurableEdge) -> Unit = {},
     ): Sql16DevBootstrapCutover.Result = Sql16DevBootstrapCutover(
-        canonicalRoot, gate, rootLease, ::assertFilesystemLeaseLiveDevOnly,
+        canonicalRoot, gate, rootLease, ::assertFilesystemLeaseLiveDevOnly, platformNoReplace,
     ) { phase -> withBootstrapAdmissionDevOnly(image, operation, phase) { } }
         .execute(image, operation, request, fixtureAfterEdge)
 
@@ -1821,11 +1822,19 @@ class FileSql16DevRootLeaseOwner private constructor(
             }
         }
 
+        /** Explicit isolated Android strategy; root protection and all prior lease checks remain mandatory. */
+        fun acquireExistingAndroidTreeDevOnly(
+            root: Path, gate: SingleProcessMaterialWriteGate, closedDevHost: () -> Boolean,
+            transport: Sql16DevNoReplacePublisher,
+        ): FileSql16DevRootLeaseOwner = acquireInternal(root, gate, closedDevHost, existingTreeOnly = true,
+            platformNoReplace = transport)
+
         private fun acquireInternal(
             storageRoot: Path,
             gate: SingleProcessMaterialWriteGate,
             closedDevHost: () -> Boolean,
             existingTreeOnly: Boolean,
+            platformNoReplace: Sql16DevNoReplacePublisher? = null,
         ): FileSql16DevRootLeaseOwner = gate.withQuiescedMaterialWrites {
             check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) &&
                 !Files.isSymbolicLink(storageRoot) && closedDevHost()) {
@@ -1835,6 +1844,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             check(Files.isDirectory(root, NOFOLLOW_LINKS) &&
                 !Files.isSymbolicLink(root) && root.toRealPath() == root &&
                 storageRoot.toAbsolutePath().normalize() == root)
+            if (platformNoReplace != null) Sql16DevPointerRoot.requireProtected(root)
             val rootKey = requireFileKey(root)
             if (existingTreeOnly) requireExistingReadTree(root, rootKey)
             val rootLease = if (existingTreeOnly) {
@@ -1844,7 +1854,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             }
             try {
                 if (existingTreeOnly) requireExistingReadTree(root, rootKey)
-                FileSql16DevRootLeaseOwner(root, gate, closedDevHost, rootLease).also {
+                FileSql16DevRootLeaseOwner(root, gate, closedDevHost, rootLease, platformNoReplace).also {
                     it.assertFilesystemLeaseLiveDevOnly()
                 }
             } catch (failure: Throwable) {

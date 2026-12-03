@@ -1,0 +1,112 @@
+name: FARO V5 W05 A3C1 SQL16 actual Android native pointer transport
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths: [.github/workflows/faro-v5-s4-w05-a3c1-sql16-android-transport.yml]
+permissions:
+  contents: read
+jobs:
+  api35-platform:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3C1_SQL16_DEV_ANDROID_NATIVE_POINTER_TRANSPORT')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate exact permit
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 8
+          mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
+          test "${#changed[@]}" -gt 0
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_W05_A3C1_SQL16_DEV_ANDROID_NATIVE_POINTER_TRANSPORT "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build native transport only for isolated V2CoreDev
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/v2CoreDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+      - name: Verify directly affected Linux pointer regressions
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :maintenance:test --tests 'ar.com.faro.v5.maintenance.Sql16DevExactPointerAppendT2Test'
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Execute actual pointer owner tests on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c 'cd v5;
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroW05AndroidTest=true
+            -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4W05KitchenSql16PointerTransportApi35Test
+            :app:connectedV2CoreDevAndroidTest'
+      - name: Verify original isolated API35 XML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          fs=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          assert len(fs)==1,fs
+          cases=list(E.parse(fs[0]).getroot().iter("testcase"))
+          assert {x.attrib["name"].removesuffix("()") for x in cases}=={
+             "realPointerPublishesNextAndRejectsStaleOrOccupiedDestination",
+             "failureEdgesKeepImmutablePointerHistoryForFreshOwner",
+          }
+          assert len(cases)==2
+          j=Path("v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevExactPointerAppendT2Test.xml")
+          root=E.parse(j).getroot()
+          assert tuple(int(root.attrib[k]) for k in ("tests","failures","errors","skipped"))==(6,0,0,0)
+          assert all(c.attrib["classname"]=="ar.com.faro.v5.app.S4W05KitchenSql16PointerTransportApi35Test" for c in cases)
+          assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w05-a3c1-transport-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevExactPointerAppendT2Test.xml
