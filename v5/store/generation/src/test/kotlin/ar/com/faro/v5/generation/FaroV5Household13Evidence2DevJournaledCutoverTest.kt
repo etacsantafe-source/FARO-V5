@@ -295,6 +295,25 @@ class FaroV5Household13Evidence2DevJournaledCutoverTest {
         host.start(op, f.target, f.origin, f.ciphertext, key) { true }
 
     @Test
+    fun replacedRootAtPreparedBorrowedCutoverCannotPublishPointer() {
+        val f = fixture()
+        val host = cutover(prepared = {
+            val lock = root.resolve("finance9-dev-root.lock")
+            Files.move(lock, root.resolve("cutover-original-lock"))
+            Files.createFile(lock)
+        })
+        assertEquals(statusAwait, authorize(host, f).status)
+        assertEquals(statusBlocked, switch(host, f).status)
+        assertEquals(f.origin, pointer.read())
+        val entry = checkNotNull(journal.read(op))
+        assertEquals(BootstrapPhase.SWITCH_PREPARED, entry.phase)
+        assertFalse(entry.materialWritesAccepted)
+        assertFalse(replayFence.isInstalled(MaintenanceOperationKind.RESTORE, f.target.descriptor.generationId))
+        assertThrows(IllegalStateException::class.java) { host.close() }
+        assertThrows(IllegalStateException::class.java) { cutover().close() }
+    }
+
+    @Test
     fun validatedRequiresForegroundAndReopensCompletedSql12() {
         val f = fixture()
         cutover().use { host ->

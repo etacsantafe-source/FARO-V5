@@ -2,6 +2,7 @@ package ar.com.faro.v5.generation
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.kernel.contracts.suppressResourceClose
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.ActiveGenerationPointerPort
 import ar.com.faro.v5.maintenance.BootstrapJournalEntry
@@ -41,6 +42,25 @@ internal class FaroV5DevCutoverLeaseFence private constructor(
         val terminal = if (failure is StoreCloseUnverified) failure else StoreCloseUnverified(failure, lease)
         retainRoot(terminal)
         throw terminal
+    }
+
+    /** Borrow the existing root: close all five graph owners before yielding health. */
+    fun <T> useVerifiedGraph(
+        open: () -> FaroV5GenerationStoreGraph,
+        action: (FaroV5GenerationStoreGraph) -> T,
+    ): T = checked {
+        val graph = open()
+        var primary: Throwable? = null
+        try {
+            action(graph)
+        } catch (failure: Throwable) {
+            primary = failure
+            throw failure
+        } finally {
+            val failed = primary
+            if (failed == null) graph.closeVerifiedDev()
+            else failed.suppressResourceClose(AutoCloseable { graph.closeVerifiedDev() })
+        }
     }
 
     private fun retainRoot(failure: Throwable) {

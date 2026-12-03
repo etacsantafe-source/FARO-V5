@@ -196,6 +196,26 @@ class FaroV5Household12Evidence2DevJournaledCutoverTest {
         host.start(op, f.target, f.origin, f.ciphertext, key) { true }
 
     @Test
+    fun borrowedHealthUnverifiedCloseStopsBeforeRollbackOrWriteAdmission() {
+        val f = fixture()
+        val host = cutover(healthy = {
+            val unsafe = ar.com.faro.v5.kernel.contracts.StoreCloseUnverified(
+                IllegalStateException("synthetic borrowed close fault"), AutoCloseable {},
+            )
+            throw IllegalStateException("synthetic primary health failure").apply { addSuppressed(unsafe) }
+        })
+        assertEquals(statusAwait, authorize(host, f).status)
+        assertEquals(statusBlocked, switch(host, f).status)
+        assertEquals(f.target.descriptor.generationId, pointer.read()?.generationId)
+        val entry = checkNotNull(journal.read(op))
+        assertEquals(BootstrapPhase.SWITCHED, entry.phase)
+        assertFalse(entry.materialWritesAccepted)
+        assertFalse(replayFence.isInstalled(MaintenanceOperationKind.RESTORE, f.target.descriptor.generationId))
+        assertThrows(IllegalStateException::class.java) { host.close() }
+        assertThrows(IllegalStateException::class.java) { cutover().close() }
+    }
+
+    @Test
     fun validatedRequiresForegroundAndReopensCompletedSql12() {
         val f = fixture()
         cutover().use { host ->

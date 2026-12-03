@@ -1097,6 +1097,7 @@ class FaroV5GenerationStoreGraph private constructor(
             planVerifier: PreparedPlanEnvelopeVerificationPort?,
             purchaseWritable: Boolean = false,
             stockReceiveWritable: Boolean = false,
+            verifiedBorrowedClose: Boolean = false,
         ): FaroV5GenerationStoreGraph {
             check(liveFence()) { "Reality12 ACTIVE DEV fence is unavailable" }
             val graph = openValidatedV2Internal(
@@ -1111,7 +1112,7 @@ class FaroV5GenerationStoreGraph private constructor(
                 check(graph.verifyHealthy() && liveFence()) { "Reality12 ACTIVE DEV graph lost its admission" }
                 return graph
             } catch (failure: Throwable) {
-                if (purchaseWritable || stockReceiveWritable) {
+                if (purchaseWritable || stockReceiveWritable || verifiedBorrowedClose) {
                     // Owned writable caller retains any close uncertainty with the shared lease.
                     failure.suppressResourceClose(AutoCloseable { graph.closeVerifiedDev() })
                 } else {
@@ -1197,6 +1198,7 @@ class FaroV5GenerationStoreGraph private constructor(
             liveFence: () -> Boolean,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
             compensationWritable: Boolean = false,
+            verifiedBorrowedClose: Boolean = false,
         ): FaroV5GenerationStoreGraph {
             check(liveFence()) { "Reality13 ACTIVE DEV admission revoked" }
             val graph = openValidatedV2Internal(
@@ -1210,7 +1212,7 @@ class FaroV5GenerationStoreGraph private constructor(
                 check(graph.verifyHealthy() && liveFence()) { "Reality13 ACTIVE DEV graph lost admission" }
                 return graph
             } catch (failure: Throwable) {
-                if (compensationWritable) {
+                if (compensationWritable || verifiedBorrowedClose) {
                     failure.suppressResourceClose(AutoCloseable { graph.closeVerifiedDev() })
                 } else {
                     graph.close()
