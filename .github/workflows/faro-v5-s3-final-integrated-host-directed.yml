@@ -20,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   integrated-host:
+    if: ${{ !contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_S3_INTEGRATED_ANDROID_CANONICAL_REGRESSION_TEST_ONLY') }}
     runs-on: ubuntu-latest
     timeout-minutes: 65
     strategy:
@@ -137,3 +138,83 @@ jobs:
           name: faro-s3-final-integrated-${{ matrix.variant }}-androidTest-CI-ONLY-${{ github.sha }}
           path: v5/app/build/outputs/apk/androidTest/${{ matrix.variant }}/*.apk
           if-no-files-found: warn
+  g1b-paired-native-api35:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_S3_INTEGRATED_ANDROID_CANONICAL_REGRESSION_TEST_ONLY')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact B5 and two READY paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -eq 2
+          args=()
+          for path in "${paths[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_S3_INTEGRATED_ANDROID_CANONICAL_REGRESSION_TEST_ONLY' "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Enable KVM
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; else echo KVM_UNAVAILABLE; fi
+      - name: Run two impacted native S3 DEV cases with Gradle originals
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -eu; adb shell getprop ro.build.version.sdk | tr -d '\r' > faro-s3-api-sdk.txt; test "$(cat faro-s3-api-sdk.txt)" = 35
+            status=0; ( cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' :app:connectedS3IntegratedDevAndroidTest -PfaroS3IntegratedAndroidTest=true -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5S3IntegratedHostUiTest#nativeSourcesShareCanonicalWorkspaceRealityAndGeneration,ar.com.faro.v5.app.FaroV5S3IntegratedHostUiTest#syntheticConsultReviewApproveApplyCommitsOneSameRootReceipt ) || status=$?; if [ -d v5/app/build/outputs/androidTest-results/connected ] && [ "$(find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' | wc -l)" -eq 1 ]; then find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' -exec cp -- {} faro-s3-native-original.xml \;; fi; if [ "$status" -eq 0 ] && [ ! -s faro-s3-native-original.xml ]; then status=1; fi; exit "$status"
+      - name: Verify Gradle XML, SDK, and paired APK
+        run: |
+          set -euo pipefail
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          assert Path("faro-s3-api-sdk.txt").read_text().strip() == "35"
+          cases=list(E.parse("faro-s3-native-original.xml").getroot().iter("testcase"))
+          assert len(cases)==2, len(cases)
+          assert {c.attrib["name"] for c in cases} == {
+              "nativeSourcesShareCanonicalWorkspaceRealityAndGeneration",
+              "syntheticConsultReviewApproveApplyCommitsOneSameRootReceipt",
+          }
+          assert all(c.attrib["classname"] == "ar.com.faro.v5.app.FaroV5S3IntegratedHostUiTest" for c in cases)
+          assert not any(c.find(k) is not None for c in cases for k in ("failure","error","skipped"))
+          CHECK_XML
+          apk="$(find v5/app/build/outputs/apk/s3IntegratedDev -type f -name '*.apk' -print -quit)"
+          test -n "$apk"
+          cp "$apk" faro-s3-integrated-dev-api35.apk
+          sha256sum faro-s3-integrated-dev-api35.apk > faro-s3-integrated-dev-api35.apk.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-g1b1-s3-integrated-native-api35-originals
+          if-no-files-found: warn
+          path: |
+            faro-s3-api-sdk.txt
+            faro-s3-native-original.xml
+            faro-s3-integrated-dev-api35.apk
+            faro-s3-integrated-dev-api35.apk.sha256

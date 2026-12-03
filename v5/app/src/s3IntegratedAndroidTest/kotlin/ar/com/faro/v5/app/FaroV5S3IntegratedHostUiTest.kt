@@ -21,6 +21,9 @@ import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.surface.*
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -39,7 +42,7 @@ class FaroV5S3IntegratedHostUiTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
-    private val root get() = context.noBackupFilesDir.toPath().resolve("faro-s3-integrated-dev-root")
+    private val root get() = context.noBackupFilesDir.toPath().toRealPath().resolve("faro-s3-integrated-dev-root")
     private fun views(v: View): List<View> = buildList {
         add(v); if (v is ViewGroup) for (i in 0 until v.childCount) addAll(views(v.getChildAt(i)))
     }
@@ -69,22 +72,51 @@ class FaroV5S3IntegratedHostUiTest {
         check(android.os.Build.VERSION.SDK_INT == 35)
         check(android.os.Build.FINGERPRINT.contains("emulator") || android.os.Build.MODEL.contains("sdk", true))
         assertEquals("ar.com.faro.alpha.s3integrateddev", context.packageName)
-        assertFalse("Never delete existing app data to admit a test", root.toFile().exists())
-        // Canonical disposable test setup only; no silent upgrade in the application.
-        FaroV5V2CoreDevAuthority(root).open().close()
-        FaroV5V2CoreDevAuthority(root).upgradePlanning8AfterExplicitForegroundRequest { true }.close()
+        val fixtureRoot = root
+        assertFalse("Never delete existing app data to admit a test", fixtureRoot.toFile().exists())
+        Files.createDirectory(fixtureRoot)
+        fun rootKey() = checkNotNull(
+            Files.readAttributes(fixtureRoot, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey()
+        )
+        val createdKey = rootKey()
         fun shell(command: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(
             instrumentation.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText().trim() }
-        val previousScale = if (font200) shell("settings get system font_scale") else ""
-        if (font200) shell("settings put system font_scale 2.0")
-        try { ActivityScenario.launch(FaroV5S3IntegratedDevActivity::class.java).use(block) }
-        finally {
-            if (font200) shell("settings put system font_scale " + previousScale.ifBlank { "1.0" })
-            val occupied = FaroV5S3IntegratedDevActivity::class.java.getDeclaredField("occupied").apply { isAccessible = true }
-            val end = SystemClock.elapsedRealtime() + 30_000L
-            while ((occupied.get(null) as java.util.concurrent.atomic.AtomicBoolean).get() && SystemClock.elapsedRealtime() < end) SystemClock.sleep(50L)
-            assertFalse((occupied.get(null) as java.util.concurrent.atomic.AtomicBoolean).get())
-            assertTrue(root.toFile().deleteRecursively())
+        var previousScale: String? = null
+        var testFailure: Throwable? = null
+        try {
+            // Canonical disposable test setup only; no silent upgrade in the application.
+            FaroV5V2CoreDevAuthority(fixtureRoot).open().close()
+            FaroV5V2CoreDevAuthority(fixtureRoot).upgradePlanning8AfterExplicitForegroundRequest { true }.close()
+            if (font200) {
+                previousScale = shell("settings get system font_scale")
+                shell("settings put system font_scale 2.0")
+            }
+            ActivityScenario.launch(FaroV5S3IntegratedDevActivity::class.java).use(block)
+        } catch (failure: Throwable) {
+            testFailure = failure
+            throw failure
+        } finally {
+            val restoreFailure = runCatching {
+                previousScale?.let { shell("settings put system font_scale " + it.ifBlank { "1.0" }) }
+            }.exceptionOrNull()
+            val cleanupFailure = runCatching {
+                val occupied = FaroV5S3IntegratedDevActivity::class.java.getDeclaredField("occupied").apply { isAccessible = true }
+                val end = SystemClock.elapsedRealtime() + 30_000L
+                while ((occupied.get(null) as java.util.concurrent.atomic.AtomicBoolean).get() && SystemClock.elapsedRealtime() < end) SystemClock.sleep(50L)
+                assertFalse((occupied.get(null) as java.util.concurrent.atomic.AtomicBoolean).get())
+                check(createdKey == rootKey()) { "Refuse to remove a replacement test root" }
+                // An uncertain terminal close retains the lock; never remove such a tree in-place.
+                FileDevRootLease.acquire(fixtureRoot, SingleProcessMaterialWriteGate()).use { it.requireLive() }
+                check(createdKey == rootKey())
+                Files.walk(fixtureRoot).use { paths ->
+                    paths.sorted(java.util.Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+                }
+            }.exceptionOrNull()
+            val primary = testFailure ?: restoreFailure ?: cleanupFailure
+            if (primary != null) {
+                listOfNotNull(restoreFailure, cleanupFailure).filter { it !== primary }.forEach(primary::addSuppressed)
+                if (testFailure == null) throw primary
+            }
         }
     }
     private fun waitText(text: String) = compose.waitUntil(30_000L) {
