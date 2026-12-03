@@ -31,7 +31,7 @@ object RealityHousehold10SealedRowsPort {
         return BundledSQLiteDriver().open(
             physical.toUri().toString() + "?mode=ro&immutable=1",
             SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             db.execSQL("PRAGMA foreign_keys = ON")
             Household10RowsSql.checkSchema(db)
             Household10RowsSql.checkIntegrity(db)

@@ -40,7 +40,7 @@ object SealedCommercialEvidence2SnapshotReader {
         val snapshot = BundledSQLiteDriver().open(
             file.toUri().toString() + "?mode=ro&immutable=1",
             SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             check(db.prepare("PRAGMA user_version").use {
                 it.step() && it.getLong(0) == 2L && !it.step()
             }) { "Evidence2 semantic reader requires exact schema2" }

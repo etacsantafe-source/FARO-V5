@@ -6,10 +6,12 @@ import ar.com.faro.v5.evidence.*
 import ar.com.faro.v5.kernel.contracts.IdempotencyKey
 import ar.com.faro.v5.kernel.contracts.PayloadFingerprint
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.reality.RealityHousehold10StagedFilePort
 import ar.com.faro.v5.store.reality.RealityHousehold11NeedsRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold11ReceiptRowsPort
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -213,6 +215,26 @@ class FaroV5Household11Evidence2DevCutoverAuthorizationTest {
         assertEquals(s.origin, pointer.read())
         assertThrows(IllegalStateException::class.java) { owner.close() }
         assertThrows(IllegalStateException::class.java) { runtime().close() }
+    }
+
+    @Test fun uncertainSealedCloseSignalRetainsLeaseBeforeTicketPublication() {
+        val f = fixture()
+        var inspected = 0
+        val primary = IllegalStateException("simulated sealed inspection close failure")
+        primary.addSuppressed(StoreCloseUnverified(IllegalStateException("close uncertain"), AutoCloseable {}))
+        val owner = runtime(afterAuthorization = {
+            inspected++
+            throw primary
+        })
+        assertEquals(FaroV5Household11Evidence2DevCutoverAuthorization.Status.BLOCKED, owner.authorize(f).status)
+        assertEquals(1, inspected)
+        assertEquals(f.origin, pointer.read())
+        assertNull(journal.read(op))
+        assertFalse(Files.exists(ticket))
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root.toRealPath(), SingleProcessMaterialWriteGate()).close()
+        }
+        assertThrows(IllegalStateException::class.java) { owner.close() }
     }
 
     @Test fun authorizationCreatesDurableValidatedJournalWithoutSwitch() {

@@ -21,7 +21,7 @@ object RealityHousehold11NeedsRowsPort {
         return BundledSQLiteDriver().open(
             physical.toUri().toString() + "?mode=ro&immutable=1",
             SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             db.prepare("PRAGMA user_version").use { stmt ->
                 check(stmt.step() && !stmt.isNull(0))
                 val version = stmt.getLong(0)
@@ -58,7 +58,7 @@ object RealityHousehold11NeedsRowsPort {
         return BundledSQLiteDriver().open(
             physical.toUri().toString() + "?mode=ro&immutable=1",
             SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             db.execSQL("PRAGMA foreign_keys=ON")
             if (version == 11) {
                 Household11ReceiptRowsSql.checkSchema(db)
