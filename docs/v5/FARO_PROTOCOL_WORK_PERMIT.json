@@ -1,15 +1,70 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
-  "reviewed_head": "24c987dfea6699625f4cef6ce3906ce68b7f8ab6",
-  "paths": [],
+  "reviewed_head": "ac3559d4696887e9b5f3cf31dc7249f48dc5197a",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/s3IntegratedDev/kotlin/ar/com/faro/v5/app/FaroV5S3IntegratedDevActivity.kt",
+    "v5/app/src/g5AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5S3FinalA4OpeningPointerTest.kt",
+    ".github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml"
+  ],
   "stages": {
-    "B6": "RED_FIX_WAIT_NEW_EXACT_READY",
-    "B7": "RED_FIX"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
+          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
+          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
+          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
+          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
+          "blob_sha": "17c2e0f388e51193a7f7578f52732afddce89069",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47079607051,
-  "pre_audit_head": "24c987dfea6699625f4cef6ce3906ce68b7f8ab6",
+  "pre_audit_guard_run_id": 47080141174,
+  "pre_audit_head": "ac3559d4696887e9b5f3cf31dc7249f48dc5197a",
   "last_code_review": {
     "sha": "23afca5707e20fb6ac3ece712c722625639006a6",
     "result": "RED_FIX",
@@ -24,8 +79,8 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Previous READY rejected by guard; keep historical ID and independently guard the exact DEV delta",
-  "next": "Preaudit guard SUCCESS then same unit with distinct functional DEV exact4 permit; foregoing READY cannot be used",
+  "why": "Same ID RED_FIX reaudited and bounded to native private parent; no inherited TEST_ONLY authorization",
+  "next": "Exact4 B6 then remaining native foreground API35 and paired compile",
   "unit_scoped_restrictions": {
     "mode": "ANDROID_DEV_NATIVE_TRUSTED_PARENT_CANONICAL_NO_NEW_AUTHORITY",
     "functional_code": true,
