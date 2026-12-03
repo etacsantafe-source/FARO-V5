@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE",
   "reviewed_head": "bc8c7fb80932bae49841260f18c29f4ac9ad2f97",
   "paths": [
@@ -57,27 +57,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47064368310,
   "pre_audit_head": "bc8c7fb80932bae49841260f18c29f4ac9ad2f97",
   "last_code_review": {
-    "sha": "eebbacecd68d0052c298031cb93933d95bae1715",
-    "result": "RED_FIX",
+    "sha": "258c4fba4b1ab91f139037bdc8e2d1a6060e8c80",
+    "result": "PASS",
     "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
-        "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_PASS_20261203.md",
+        "blob_sha": "b6ef32cc3bb30939c0dab82ebdd529d43d2ac07a",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Run only two missing Core root characterization methods; no product edits",
-  "next": "Exact1 workflow and two original XML cases",
+  "why": "Core revocation 23 original JVM results across scoped CI.",
+  "next": "Finance9/Aux4 verified stage close preaudit; guard then exact4 READY",
   "unit_scoped_restrictions": {
     "mode": "CORE_DEV_REVOCATION_CI_CHARACTERIZATION_ONLY",
     "functional_code": false,
@@ -91,8 +91,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "eebbacecd68d0052c298031cb93933d95bae1715",
-  "last_ci_run_id": 47063521101,
-  "last_ci_conclusion": "ORIGINAL_XML13_PLUS_HOST8_PASSED_TWO_MISSING",
-  "last_guard_run_id": 47063520853
+  "current_code_sha": "258c4fba4b1ab91f139037bdc8e2d1a6060e8c80",
+  "last_ci_run_id": 47064757337,
+  "last_ci_conclusion": "ORIGINAL_XML15_CORE_PLUS_8_HOST",
+  "last_guard_run_id": 47064757343
 }
