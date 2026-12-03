@@ -1150,6 +1150,22 @@ class FileSql16DevRootLeaseOwner private constructor(
         useSql16DevPinnedHouseholdStores(target, gate, requireFresh, requireAdmission, quarantine, block)
     }
 
+    /** Trusted offline composition; the reducer gets a snapshot, never a store handle. */
+    fun <T> withPinnedKitchenPlanningReadDevOnly(
+        operation: MaintenanceOperationId, expected: ActiveGenerationPointer,
+        expectedSealSha256: String, expectedPinSha256: String, currentGrant: () -> Boolean,
+        reducer: (ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot) -> T,
+    ): T = withPinnedHouseholdSessionDevOnly(
+        Sql16DevBootstrapImage.Result(canonicalRoot, expectedSealSha256), operation, expected,
+        expectedPinSha256, currentGrant,
+    ) { reducer(it.snapshotPlanning()) }
+
+    fun hasSelectedKitchenPlanningPointerDevOnly(expected: ActiveGenerationPointer): Boolean =
+        gate.withQuiescedMaterialWrites {
+            assertFilesystemLeaseLiveDevOnly()
+            FileSql16DevTypedCoreRecordsReader(canonicalRoot).readPointerFull() == expected
+        }
+
     internal fun <T> withPinnedRecipeSaveDevOnly(
         image: Sql16DevBootstrapImage.Result,
         operation: MaintenanceOperationId,

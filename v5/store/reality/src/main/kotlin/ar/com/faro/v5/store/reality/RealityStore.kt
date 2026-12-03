@@ -117,6 +117,11 @@ data class RealityPlanningDueReadOwners(
     val monthlyPlan: MonthlyPlanSnapshotReadApi,
 )
 
+data class RealityHousehold16PlanningSnapshot(
+    val kitchen: Household16KitchenBackupRows,
+    val stock: RealityHousehold15ConsumptionRows,
+)
+
 class RealityStore(
     fileName: String,
     driver: SQLiteDriver = BundledSQLiteDriver(),
@@ -1261,6 +1266,24 @@ class RealityStore(
                     .captureConnectionForActiveReadOnly(connection)
                 check(fence()) { "SQL16 ACTIVE-compatible reader lost its full-pointer lease" }
                 snapshot
+            } finally {
+                connection.execSQL("ROLLBACK TRANSACTION")
+            }
+        } }
+
+    /** Menu and inventory from one pinned WAL-aware transaction, never a writer. */
+    fun snapshotActiveHousehold16PlanningForTrustedHost(): RealityHousehold16PlanningSnapshot =
+        withMaterialAdmission { synchronized(lock) {
+            checkOpen()
+            check(householdRecipeSaveWriteDev == null && activeApplyScope == null)
+            val fence = checkNotNull(householdActive16DevReadOnly)
+            check(fence())
+            connection.execSQL("BEGIN DEFERRED TRANSACTION")
+            try {
+                RealityHousehold16PlanningSnapshot(
+                    RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(connection),
+                    RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection),
+                ).also { check(fence()) }
             } finally {
                 connection.execSQL("ROLLBACK TRANSACTION")
             }

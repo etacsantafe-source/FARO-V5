@@ -3135,6 +3135,30 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(2L, recipeCount(rig, "household_kitchen_recipe_revision"))
     }
 
+    @Test fun a3KitchenPlanningReadsBothViewsUnderOnePinnedReadOnlyCustody() {
+        val rig = recipeRig("a3-kitchen-planning")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "save", testRecipe()) }))
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "plan", mealPlan()) }))
+        }
+        p2CutoverOwner(rig.image).use { owner ->
+            val rows = owner.withPinnedKitchenPlanningReadDevOnly(rig.f.ticket.operation, rig.selected,
+                rig.image.expectedSealSha256, rig.pin, { true }) { it }
+            assertEquals("Arroz", rows.kitchen.recipes.single().title)
+            assertEquals(3, rows.kitchen.meals.single().servings)
+            assertTrue(rows.stock.consumptions.isEmpty() && rows.stock.historical.reservations.isEmpty())
+            assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedKitchenPlanningReadDevOnly(rig.f.ticket.operation, rig.selected,
+                    rig.image.expectedSealSha256, rig.pin, { false }) {
+                    throw AssertionError("revoked read entered snapshot callback")
+                }
+            }
+        }
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
         Files.list(image.root.resolve("bootstrap/active")).use { files ->
             files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()

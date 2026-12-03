@@ -6,11 +6,13 @@ import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.store.reality.Household16KitchenBackupRows
 import ar.com.faro.v5.store.reality.RealityStore
+import ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot
 import java.nio.file.Path
 
 /** Thread-confined, read-only handoff. No connection, path, write gate or Apply port escapes. */
 internal interface Sql16DevPinnedHouseholdSession {
     fun snapshotKitchen(): Household16KitchenBackupRows
+    fun snapshotPlanning(): RealityHousehold16PlanningSnapshot
 }
 
 internal fun <T> useSql16DevPinnedHouseholdStores(
@@ -62,6 +64,11 @@ internal fun <T> useSql16DevPinnedHouseholdStores(
                 check(live) { "Pinned Household session expired" }
                 requireFresh()
                 return reality.snapshotActiveHousehold16KitchenForTrustedHost().also { requireFresh() }
+            }
+            override fun snapshotPlanning(): RealityHousehold16PlanningSnapshot {
+                check(Thread.currentThread() === thread && live)
+                requireFresh()
+                return reality.snapshotActiveHousehold16PlanningForTrustedHost().also { requireFresh() }
             }
         }
         return block(scope).also { requireFresh() }
