@@ -1,15 +1,68 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G4_OFFLINE_OWNER_ABORT_AND_PROCESS_RECOVERY_DEV",
-  "reviewed_head": "fd660c1617794c70ba028059e43857eb12d6ed47",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G5_OFFLINE_INTEGRAL_FINAL_ACCEPTANCE_TEST_ONLY",
+  "reviewed_head": "ba02b03718907b43ffeb2f7b4635062477f8d6ae",
+  "paths": [
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-p1-g5-offline-final-acceptance.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
+          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
+          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
+          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
+          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
+          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47089106501,
-  "pre_audit_head": "7cf12117988f107cb60b5df66c9aa9bdf3b43d42",
+  "pre_audit_guard_run_id": 47090237705,
+  "pre_audit_head": "ba02b03718907b43ffeb2f7b4635062477f8d6ae",
   "last_code_review": {
     "sha": "fd660c1617794c70ba028059e43857eb12d6ed47",
     "result": "PASS",
@@ -24,11 +77,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "G4 PASS DEV; final integration G5 without new product authority",
-  "next": "Check G4 closure guard then G5 exact2 TEST_ONLY with separate READY",
+  "why": "Final P1 integration fixture and exact directed CI only; no product activation",
+  "next": "Exact2, two integration original cases, final GO/NO-GO and P2 read-only only after closure",
   "unit_scoped_restrictions": {
-    "mode": "G4_DEV_OFFLINE_ABORT_AND_PROCESS_RECOVERY_NO_ACTIVATION",
-    "functional_code": true,
+    "mode": "G5_INTEGRAL_ACCEPTANCE_TEST_ONLY_NO_ACTIVATION",
+    "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
