@@ -2134,6 +2134,106 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(before, tree(f.root))
     }
 
+    /** H1: byte-level independent witness, including ALL original material sidecars. */
+    private fun hardenP1OriginalSha256(root: Path): Map<String, String> =
+        Files.walk(root).use { entries ->
+            entries.filter { Files.isRegularFile(it, NOFOLLOW_LINKS) }
+                .map { root.relativize(it).toString() to hex(digest(Files.readAllBytes(it))) }
+                .toList().toMap()
+        }
+
+    @Test fun hardenP1H1OriginalSha256PositiveIncludesWalShmAndRecords() {
+        val (f, _) = g3BMaterialFixture()
+        val before = hardenP1OriginalSha256(f.root)
+        assertTrue(before.keys.any { it.endsWith(".db") })
+        assertTrue(before.keys.any { it.endsWith("-wal") })
+        assertTrue(before.keys.any { it.endsWith("-shm") })
+        assertTrue(before.keys.any { it.endsWith(".ticket") })
+        assertTrue(before.keys.any { it.contains("sql16-wal-intents/intent-") })
+        assertTrue(before.keys.any { it.contains("journal/journal-") })
+        assertTrue(before.keys.any { it.contains("replay-fences/") })
+        assertTrue(before.keys.any { it.endsWith(".lock") })
+        val parent = Files.createDirectory(sandbox.resolve("h1-hashes-positive"))
+        owner(f).use { o ->
+            val output = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            assertTrue(output.manifest.size >= 12)
+            for (record in output.manifest) {
+                val captured = output.path.resolve(record.generation).resolve(record.name)
+                assertEquals(record.sha256, hex(digest(Files.readAllBytes(captured))))
+            }
+            assertEquals(before, hardenP1OriginalSha256(f.root))
+        }
+        assertEquals(before, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP1H1OriginalSha256NegativeWalChecksumFailureIsNonMutating() {
+        val (f, source) = g3BMaterialFixture()
+        val wal = source.resolveSibling(source.fileName.toString() + "-wal")
+        val corrupted = Files.readAllBytes(wal)
+        corrupted[corrupted.lastIndex] = (corrupted.last().toInt() xor 1).toByte()
+        Files.write(wal, corrupted)
+        val before = hardenP1OriginalSha256(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("h1-hashes-negative"))
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            }
+        }
+        assertG3NoOutput(parent)
+        assertEquals(before, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP1H2TransversalLeaseEpochStagingRevokeAndNewOwnerRecovery() {
+        val (f, _) = g3BMaterialFixture()
+        val before = hardenP1OriginalSha256(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("h2-transversal"))
+        owner(f).use { live ->
+            live.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                assertTrue(epoch.requireCurrentDevOnly() > 0L)
+            }
+            val accepted = live.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            assertTrue(accepted.path.startsWith(parent))
+            assertEquals(before, hardenP1OriginalSha256(f.root))
+            f.hostClosed.set(false)
+            assertThrows(IllegalStateException::class.java) { live.assertFilesystemLeaseLiveDevOnly() }
+            f.hostClosed.set(true)
+            assertThrows(IllegalStateException::class.java) {
+                live.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            }
+            assertEquals(1L, Files.list(parent).use { it.count() })
+        }
+        owner(f).use { recovered ->
+            recovered.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                assertTrue(it.requireCurrentDevOnly() > 0L)
+            }
+            val newCopy = recovered.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            assertTrue(Files.isDirectory(newCopy.path, NOFOLLOW_LINKS))
+            assertEquals(2L, Files.list(parent).use { it.count() })
+        }
+        assertEquals(before, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP1H3CrashOrphanIsRetainedButNeverSelectedByFreshStaging() {
+        val (f, _) = g3BMaterialFixture()
+        val before = hardenP1OriginalSha256(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("h3-orphan"))
+        assertEquals("G4_CHILD_HALTED_BEFORE_STAGE_RETURN", g4ProcessOutput(g4Child("crash", f, parent), 79))
+        val orphan = Files.list(parent).use { it.toList().single() }
+        assertTrue(Files.isDirectory(orphan.resolve("source"), NOFOLLOW_LINKS))
+        assertFalse(Files.exists(orphan.resolve(".verification"), NOFOLLOW_LINKS))
+        val orphanHashes = hardenP1OriginalSha256(orphan)
+        owner(f).use { fresh ->
+            val stage = fresh.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            assertFalse(stage.path == orphan)
+            assertTrue(stage.path.startsWith(parent))
+            assertEquals(2L, Files.list(parent).use { it.count() })
+            assertEquals(orphanHashes, hardenP1OriginalSha256(orphan))
+            assertEquals(before, hardenP1OriginalSha256(f.root))
+        }
+        assertTrue(Files.isDirectory(orphan, NOFOLLOW_LINKS)) // no implicit deletion or reuse
+        assertEquals(before, hardenP1OriginalSha256(f.root))
+    }
+
 }
 
 /** Spawned only by the two disposable root tests above. */
