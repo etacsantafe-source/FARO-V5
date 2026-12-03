@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_A3B0_KITCHEN_DEV",
-  "reviewed_head": "7831cfe0d556fa64e1e9bacc1660c01dd8ab92db",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3b0-kitchen-plan-read.yml"
-  ],
+  "reviewed_head": "4be5064a0bebe2bf67480874900961cd54f4bae0",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_KITCHEN_PLANNING_READ_ONLY",
+    "B7": "PASS_3_OF_3_XML_ORIGINAL"
   },
   "pre_audit_head": "7831cfe0d556fa64e1e9bacc1660c01dd8ab92db",
   "pre_audit_guard_run_id": 47221926285,
   "last_code_review": {
-    "sha": "f7531b802bc1555a039fae397d43371a07482770",
-    "unit_id": "S4_W05_A3A2_SQL16_DEV_KITCHEN_UNDO",
+    "sha": "4be5064a0bebe2bf67480874900961cd54f4bae0",
+    "unit_id": "S4_W05_A3_A3B0_KITCHEN_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3A2_KITCHEN_UNDO_B7_20261203.md",
-        "blob_sha": "19b86af0a4e0153bb76cc10a5d33e54679d2d9e8",
+        "path": "docs/v5/FARO_W05_A3B0_KITCHEN_PLANNING_B7_20261203.md",
+        "blob_sha": "65a3cce5d9cf626741348d8a568361c7d690e5f7",
         "marker": "## B7"
       }
     ]
@@ -91,6 +83,6 @@
     "apply": false,
     "auto_night": false
   },
-  "last_ci_run_id": 47221076443,
-  "last_guard_run_id": 47221076323
+  "last_ci_run_id": 47222379325,
+  "last_guard_run_id": 47222380692
 }
