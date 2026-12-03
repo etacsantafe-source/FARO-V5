@@ -1,16 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_SHARED_LEASE_DEV",
-  "reviewed_head": "3eac62ce9b7abf3eafdaf2d526fd580a5ebe8778",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H11_TWO_PROFILE_CUTOVER_AUTH_AND_SWITCH_LEASE_DEV",
+  "reviewed_head": "2c54e374d92a77c25d5c2a1b0109d00c00afb73b",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11DevCutoverAuthorization.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2DevCutoverAuthorization.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11DevJournaledCutover.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2DevJournaledCutover.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11DevCutoverAuthorizationTest.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2DevCutoverAuthorizationTest.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11DevJournaledCutoverTest.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2DevJournaledCutoverTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h11-auth-switch-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
+          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
           "marker": "## B1"
         }
       ]
@@ -19,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
+          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
           "marker": "## B2"
         }
       ]
@@ -29,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
+          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
           "marker": "## B3"
         }
       ]
@@ -39,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
+          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
           "marker": "## B4"
         }
       ]
@@ -49,17 +59,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
+          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47013415944,
-  "pre_audit_head": "3eac62ce9b7abf3eafdaf2d526fd580a5ebe8778",
+  "pre_audit_guard_run_id": 47014443371,
+  "pre_audit_head": "2c54e374d92a77c25d5c2a1b0109d00c00afb73b",
   "last_code_review": {
     "sha": "88d887ccd36376baf353dc795f77de41de70fea7",
     "result": "PASS",
@@ -74,12 +84,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H10 two-profile cutover B7 PASS scoped; permit consumed",
-  "next": "H11 four DEV owners B1–B5 published; guard then separate exact9 READY",
+  "why": "H11 DEV both authorization and journaled switch profiles, same fenced root owner",
+  "next": "Exact9 B6 after READY guard; 38 original JVM cases",
   "unit_scoped_restrictions": {
-    "mode": "H10_BOTH_PROFILE_CUTOVER_B7_PASS_JVM",
-    "functional_code": false,
-    "host_integration": false,
+    "mode": "H11_TWO_PROFILE_CUTOVER_AUTH_AND_SWITCH_DEV_ONLY",
+    "functional_code": true,
+    "host_integration": true,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -88,7 +98,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No H11 cutover or selector/API35 changes",
+  "reason": "No change to reader, common selector, API35 or SQL16 ACTIVE",
   "current_code_sha": "88d887ccd36376baf353dc795f77de41de70fea7",
   "last_ci_run_id": 47013951325,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML23_OF23",
