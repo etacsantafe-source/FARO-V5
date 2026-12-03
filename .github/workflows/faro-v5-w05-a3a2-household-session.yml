@@ -23,7 +23,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
           test "${#changed[@]}" -gt 0
-          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 4
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 5
           args=()
           for p in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$p" '.paths | index($p) != null' >/dev/null

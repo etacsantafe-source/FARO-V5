@@ -2680,9 +2680,8 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     }
 
     @Test fun a3SessionReadsKitchenWhileSameRootLockExcludesOtherProcess() {
-        val (f, image, bound) = a3PinnedFixture("a3-session")
+        val (f, image) = p2AdmissionImage("a3-session")
         val originals = hardenP1OriginalSha256(f.root)
-        val (pointer, pin) = bound
         val lock = image.root.resolve("finance9-dev-root.lock")
         fun childCanLock(): Boolean {
             val child = ProcessBuilder("python3", "-c", """
@@ -2706,6 +2705,13 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
         assertTrue(childCanLock())
         p2CutoverOwner(image).use { owner ->
+            assertFalse(childCanLock(), "open owner holds the root")
+            val pointer = owner.executeBootstrapCutoverDevOnly(image, f.ticket.operation).selected
+            assertFalse(childCanLock(), "cutover and seal verification retained the root")
+            owner.reserveBootstrapMaterialFenceDevOnly(image, f.ticket.operation, pointer)
+            assertFalse(childCanLock(), "durable material fence retained the root")
+            val pin = owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer)
+            assertFalse(childCanLock(), "publication and readback of pin retained the root")
             val rows = owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) {
                 assertFalse(childCanLock())
                 assertThrows(java.nio.channels.OverlappingFileLockException::class.java) { p2CutoverOwner(image).close() }

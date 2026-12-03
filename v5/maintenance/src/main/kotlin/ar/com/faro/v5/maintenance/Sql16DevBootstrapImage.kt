@@ -17,6 +17,7 @@ import java.util.HexFormat
 internal object Sql16DevBootstrapImage {
     const val SEAL = ".sql16-bootstrap-image"
     const val MATERIAL_PIN = ".sql16-dev-material-pin"
+    private const val ROOT_LOCK = "finance9-dev-root.lock"
     private const val MAGIC = "FARO_SQL16_DEV_BOOTSTRAP_IMAGE_V1"
     private const val MAX_SEAL = 32 * 1024
     private const val MAX_FILE = 64L * 1024L * 1024L
@@ -66,9 +67,8 @@ internal object Sql16DevBootstrapImage {
             check(file.parent.toRealPath() == file.parent)
             writeNew(file, bytes)
         }
-        val lock = "finance9-dev-root.lock"
-        writeNew(root.resolve(lock), byteArrayOf())
-        check(expected.put(lock, Entry(0L, digest(byteArrayOf()))) == null)
+        writeNew(root.resolve(ROOT_LOCK), byteArrayOf())
+        check(expected.put(ROOT_LOCK, Entry(0L, digest(byteArrayOf()))) == null)
         check(Files.notExists(root.resolve(SEAL), NOFOLLOW_LINKS))
         val observed = tree(root, checkpoint)
         val dirs = expected.keys.flatMap { path ->
@@ -250,7 +250,15 @@ internal object Sql16DevBootstrapImage {
             val name = root.relativize(path).toString()
             check(resolve(root, name) == path)
             val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-            if (name in mutable) {
+            if (name == ROOT_LOCK) {
+                // POSIX record locks are released by closing ANY fd for this inode
+                // in this process. An empty lock can be authenticated without opening it.
+                val before = fileStamp(path)
+                check(before.size() == 0L) { "SQL16 DEV root lock must remain empty" }
+                checkpoint()
+                same(before, fileStamp(path))
+                files[name] = Entry(0L, digest(byteArrayOf()))
+            } else if (name in mutable) {
                 fileStamp(path) // exact mutable names may vary in content, never in shape or link count
             } else if (attrs.isDirectory) {
                 key(path)
