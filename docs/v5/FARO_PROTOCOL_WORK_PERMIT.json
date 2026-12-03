@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_DEV_SHARED_LEASE",
-  "reviewed_head": "889f5293f782fa4fef2e648d54abf5c3e30beee8",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_SHARED_LEASE_DEV",
+  "reviewed_head": "5084db2e2a7189c6baae1820f0ca15c0bcf484b0",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household14Evidence2DevJournaledCutover.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15Evidence2DevJournaledCutover.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5DevCutoverLeaseFence.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household14Evidence2DevJournaledCutoverTest.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household15Evidence2DevJournaledCutoverTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h14-h15-cutover-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
-          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
-          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
-          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
-          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
           "marker": "## B4"
         }
       ]
@@ -49,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
-          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47008900845,
-  "pre_audit_head": "889f5293f782fa4fef2e648d54abf5c3e30beee8",
+  "pre_audit_guard_run_id": 47010415972,
+  "pre_audit_head": "5084db2e2a7189c6baae1820f0ca15c0bcf484b0",
   "last_code_review": {
     "sha": "ab9873e1da7a5b13e6f780fb4ad51c9636be08bb",
     "result": "PASS",
@@ -74,12 +81,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H13–H15 owned stock B7 PASS scoped JVM; permission consumed",
-  "next": "H14/H15 READONLY-health cutovers preaudit verified after separate guard",
+  "why": "Owned root and verified fail-closed boundaries in H14/H15 DEV cutovers only",
+  "next": "Exact6 B6 after READY guard, directed JVM 22",
   "unit_scoped_restrictions": {
-    "mode": "H13_H15_OWNED_STOCK_B7_PASS_SCOPED_JVM",
-    "functional_code": false,
-    "host_integration": false,
+    "mode": "H14_H15_READ_HEALTH_CUTOVER_DEV_ONLY",
+    "functional_code": true,
+    "host_integration": true,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -88,7 +95,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No cutovers, reader modification, common selector, API35 or SQL16 ACTIVE",
+  "reason": "No other cutovers, common selector, API35, SQL16 ACTIVE or new authority",
   "current_code_sha": "ab9873e1da7a5b13e6f780fb4ad51c9636be08bb",
   "last_ci_run_id": 47009354598,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML38_OF38",
