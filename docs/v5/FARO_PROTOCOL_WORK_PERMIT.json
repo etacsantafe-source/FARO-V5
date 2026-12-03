@@ -1,15 +1,68 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
-  "reviewed_head": "cb5770956bd77405052f1a2461b53024a777a639",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_S3_INTEGRATED_ANDROID_CANONICAL_REGRESSION_TEST_ONLY",
+  "reviewed_head": "69eb91f9daf5807d569a44abcd7b38ad17b197c6",
+  "paths": [
+    "v5/app/src/s3IntegratedAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5S3IntegratedHostUiTest.kt",
+    ".github/workflows/faro-v5-s3-final-integrated-host-directed.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_S3_INTEGRATED_CANONICAL_API35_B1_B5_20261203.md",
+          "blob_sha": "77cb00012bb3d8a0048ee13f19866db43f2a7be5",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_S3_INTEGRATED_CANONICAL_API35_B1_B5_20261203.md",
+          "blob_sha": "77cb00012bb3d8a0048ee13f19866db43f2a7be5",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_S3_INTEGRATED_CANONICAL_API35_B1_B5_20261203.md",
+          "blob_sha": "77cb00012bb3d8a0048ee13f19866db43f2a7be5",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_S3_INTEGRATED_CANONICAL_API35_B1_B5_20261203.md",
+          "blob_sha": "77cb00012bb3d8a0048ee13f19866db43f2a7be5",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_S3_INTEGRATED_CANONICAL_API35_B1_B5_20261203.md",
+          "blob_sha": "77cb00012bb3d8a0048ee13f19866db43f2a7be5",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47081155220,
-  "pre_audit_head": "0d97450093b34b0f153113b68dacb48596031171",
+  "pre_audit_guard_run_id": 47083125477,
+  "pre_audit_head": "69eb91f9daf5807d569a44abcd7b38ad17b197c6",
   "last_code_review": {
     "sha": "cb5770956bd77405052f1a2461b53024a777a639",
     "result": "PASS",
@@ -24,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Android Core evidence scoped; S3 applicable regression not verified",
-  "next": "Guard this commit, then S3 integrated fixture exact2 with independent READY/guard; no G2",
+  "why": "Only affected fixture/app-free directed CI; original native Android SDK35 test results",
+  "next": "Exact2 TEST_ONLY following Core 3/3; no G2",
   "unit_scoped_restrictions": {
-    "mode": "ANDROID_DEV_NATIVE_DIRECTED_RUNNER_RED_FIX_TEST_ONLY",
+    "mode": "S3_INTEGRATED_ANDROID_API35_DISPOSABLE_FIXTURE_TEST_ONLY",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
