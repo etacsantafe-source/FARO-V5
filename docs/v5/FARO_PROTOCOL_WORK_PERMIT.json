@@ -1,23 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_VERIFIED_CLOSE_DEV",
-  "reviewed_head": "3bd7699a9810c5caeac42bf1864adc67a3a96851",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_STAGE_MIGRATION_CLOSE_DEV",
+  "reviewed_head": "dbe059db7d7186dae60812697c0fa004655307a9",
   "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household10ArchiveCoordinator.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household10DevCutoverRuntime.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5FiveStoreStagedRestore.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household10Evidence2CutoverRuntimeTest.kt",
-    ".github/workflows/faro-v5-p1-g1b1-h10-owned-archive-close.yml"
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9StagedFilePort.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevStagePreparationTest.kt",
+    ".github/workflows/faro-v5-p1-g1b1-finance9-direct-migration-close.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
           "marker": "## B1"
         }
       ]
@@ -26,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
           "marker": "## B2"
         }
       ]
@@ -36,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
           "marker": "## B3"
         }
       ]
@@ -46,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
           "marker": "## B4"
         }
       ]
@@ -56,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47072680695,
-  "pre_audit_head": "3bd7699a9810c5caeac42bf1864adc67a3a96851",
+  "pre_audit_guard_run_id": 47074231833,
+  "pre_audit_head": "dbe059db7d7186dae60812697c0fa004655307a9",
   "last_code_review": {
     "sha": "dd7c44a4784c8fa47e6ca6870ac2b7428507672b",
     "result": "PASS",
@@ -81,11 +78,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H10 restore owner B7 scoped with original 18/18.",
-  "next": "Finance9 direct migration preaudit; guard then exact3 READY",
+  "why": "Verify the direct staged Finance9 owner without changing its authority",
+  "next": "Exact3, 18 original JVM results",
   "unit_scoped_restrictions": {
-    "mode": "H10_OWNED_ARCHIVE_VERIFIED_CLOSE_DEV",
-    "functional_code": false,
+    "mode": "FINANCE9_DIRECT_STAGED_MIGRATION_CLOSE_DEV_ONLY",
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
