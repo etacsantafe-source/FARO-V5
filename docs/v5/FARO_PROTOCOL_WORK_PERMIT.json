@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_DEV",
   "reviewed_head": "02c5bed467e0714bff83f4a0775c4f25ae5f3750",
-  "paths": [
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h12-purchase-receive-lease.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,29 +55,29 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47007739537,
   "pre_audit_head": "02c5bed467e0714bff83f4a0775c4f25ae5f3750",
   "last_code_review": {
-    "sha": "5b62a2da92636a5880992db05bef8072a2118abb",
-    "result": "RED_FIX",
+    "sha": "f74a289109f089739be067a4b88a8f67cf06eddc",
+    "result": "PASS",
     "unit_id": "S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_B7_RED_FIX_20261202.md",
-        "blob_sha": "f1061e0118569e829fb30ed87687463bff682c56",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_B7_PASS_20261202.md",
+        "blob_sha": "e20510929f19a7067aa1d17abf979158f8bb2756",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H12 workflow-only RED_FIX, opt in to existing V2CoreDev JVM test",
-  "next": "Exact1 RED_FIX after READY guard SUCCESS; 1/1 new original plus 27/27 Debug verified before",
+  "why": "H12 B7 PASS scoped JVM; permit consumed",
+  "next": "H13–H15 owned stock DEV B1–B5 published; guard then separate READY",
   "unit_scoped_restrictions": {
-    "mode": "H12_OWNED_DEV_REDFIX_WORKFLOW_ONLY",
+    "mode": "H12_B7_PASS_SCOPED_JVM",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
@@ -91,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No Kotlin changes and no activation",
-  "current_code_sha": "5b62a2da92636a5880992db05bef8072a2118abb",
-  "last_ci_run_id": 47007058174,
-  "last_ci_conclusion": "FAILURE_VARIANT_TASK_NOT_FOUND_DEBUG_XML27_OF27",
-  "last_guard_run_id": 47007057165
+  "current_code_sha": "f74a289109f089739be067a4b88a8f67cf06eddc",
+  "last_ci_run_id": 47008080595,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML28_OF28_TWO_COMMITS",
+  "last_guard_run_id": 47008080434
 }
