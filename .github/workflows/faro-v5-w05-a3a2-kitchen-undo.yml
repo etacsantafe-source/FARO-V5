@@ -38,7 +38,7 @@ jobs:
           cache-dependency-path: |
             v5/gradle/wrapper/gradle-wrapper.properties
             v5/gradle/libs.versions.toml
-      - name: Prove origin receipts and compensating Undo in SQL16
+      - name: Prove origin receipts, Undo PLAN and rescheduling in SQL16
         working-directory: v5
         run: >-
           ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache

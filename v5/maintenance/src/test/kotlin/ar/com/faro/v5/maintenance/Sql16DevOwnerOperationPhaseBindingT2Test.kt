@@ -3079,11 +3079,15 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 HouseholdKitchenLifecycleAction.CANCEL_MEAL, "lunch", 1L))
             undo("undo-cancel", cancelled)
             assertEquals(null, recipeSynchronous { host.submitUndo(planned.review.context(), "stale-plan-origin") })
+            val replan = act("replan", mealPlan(day = 20_003L, revision = 3L, recipeRevision = 3L))
+            undo("undo-replan", replan)
             act("cancel-again", HouseholdKitchenLifecycleChange(
-                HouseholdKitchenLifecycleAction.CANCEL_MEAL, "lunch", 3L))
+                HouseholdKitchenLifecycleAction.CANCEL_MEAL, "lunch", 5L))
             val deleted = act("delete", HouseholdKitchenLifecycleChange(
                 HouseholdKitchenLifecycleAction.DELETE_RECIPE, "recipes:rice", 3L))
             undo("undo-delete", deleted)
+            val dinner = act("plan-dinner", mealPlan(recipeRevision = 5L).copy(ref = "dinner"))
+            undo("undo-first-plan", dinner)
         }
         val rows = p2CutoverOwner(rig.image).use { o ->
             o.withPinnedHouseholdSessionDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) {
@@ -3092,9 +3096,13 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
         assertEquals("Arroz", rows.recipes.single { it.revision == 3L }.title)
         assertEquals("Arroz", rows.recipes.single { it.revision == 5L }.title)
-        assertEquals(KitchenMealChange.PLAN, rows.meals.single { it.revision == 3L }.type)
-        assertEquals(KitchenMealChange.CANCEL, rows.meals.single { it.revision == 4L }.type)
-        assertEquals(9L, recipeCount(rig, "execution_receipt"))
+        val lunch = rows.meals.filter { it.mealRef == "lunch" }
+        assertEquals(KitchenMealChange.PLAN, lunch.single { it.revision == 3L }.type)
+        assertEquals(20_003L, lunch.single { it.revision == 4L }.day)
+        assertEquals(20_001L, lunch.single { it.revision == 5L }.day)
+        assertEquals(KitchenMealChange.CANCEL, lunch.single { it.revision == 6L }.type)
+        assertEquals(KitchenMealChange.CANCEL, rows.meals.single { it.mealRef == "dinner" && it.revision == 2L }.type)
+        assertEquals(13L, recipeCount(rig, "execution_receipt"))
         assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
         assertEquals(0L, recipeCount(rig, "reality_outbox"))
         assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
