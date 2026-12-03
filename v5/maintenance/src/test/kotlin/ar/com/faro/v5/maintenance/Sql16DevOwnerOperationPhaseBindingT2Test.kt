@@ -1860,4 +1860,222 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertG3NoOutput(dest)
         assertEquals(before, tree(f.root))
     }
+
+    private fun g4OutputStarted(dest: Path): Boolean = Files.list(dest).use { list -> list.findAny().isPresent }
+
+    private fun g4Child(mode: String, f: Fixture, dest: Path): Process {
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val paths = (generateSequence(javaClass.classLoader) { it.parent }
+            .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
+            .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
+            listOf(FaroSql16OfflineStageG4Child::class.java, FileSql16DevRootLeaseOwner::class.java,
+                SingleProcessMaterialWriteGate::class.java, kotlin.Unit::class.java,
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
+                androidx.sqlite.SQLiteConnection::class.java,
+                ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort::class.java).map {
+                Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
+            }).distinct()
+        return ProcessBuilder(javaBin.toString(), "-cp", paths.joinToString(java.io.File.pathSeparator),
+            FaroSql16OfflineStageG4Child::class.java.name, mode, f.root.toString(), dest.toString(),
+            f.ticket.operation.value).redirectErrorStream(true).start()
+    }
+
+    private fun g4ProcessOutput(process: Process, code: Int): String {
+        try {
+            assertTrue(process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS), "G4 child timeout")
+            val result = process.inputStream.bufferedReader().use { it.readText() }
+            assertEquals(code, process.exitValue(), result)
+            return result.trim()
+        } finally {
+            if (process.isAlive) {
+                process.destroyForcibly()
+                process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
+    }
+
+    @Test fun g4OfflineGateTimeoutLeavesOriginalAndDestinationUntouched() {
+        val (f, _) = g3BMaterialFixture()
+        val original = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-timeout"))
+        val gate = SingleProcessMaterialWriteGate()
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val live = FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.root, gate) { true }
+        live.use { o ->
+            val t = Thread {
+                gate.withMaterialWrite {
+                    entered.countDown()
+                    release.await(15, java.util.concurrent.TimeUnit.SECONDS)
+                }
+            }.apply { isDaemon = true }
+            t.start()
+            try {
+                assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                val error = assertThrows(java.util.concurrent.TimeoutException::class.java) {
+                    o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest, timeoutMillis = 100L)
+                }
+                assertTrue(error.message.orEmpty().contains("Material quiescence deadline"))
+                assertEquals(original, tree(f.root))
+                assertG3NoOutput(dest)
+            } finally {
+                release.countDown()
+                t.join(5000)
+            }
+            assertFalse(t.isAlive)
+            o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertEquals(original, tree(f.root))
+        }
+    }
+
+    @Test fun g4OfflineObserverInterruptedBeforeCopyKeepsTheOriginal() {
+        val (f, _) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-interrupt"))
+        owner(f).use { o ->
+            Thread.currentThread().interrupt()
+            try {
+                assertThrows(InterruptedException::class.java) { o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest) }
+                assertTrue(Thread.currentThread().isInterrupted)
+            } finally {
+                Thread.interrupted()
+            }
+            assertG3NoOutput(dest)
+            assertEquals(before, tree(f.root))
+        }
+    }
+
+    @Test fun g4OfflineHostRevokedAfterStagingNeverReturnsCopyOrReauthorizes() {
+        val (f, _) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-revoke"))
+        val observed = AtomicBoolean(false)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.root, SingleProcessMaterialWriteGate()) {
+            if (g4OutputStarted(dest)) {
+                observed.set(true)
+                false
+            } else true
+        }.use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(observed.get(), "Revocation must occur after private staging was created")
+            assertG3NoOutput(dest)
+            assertThrows(IllegalStateException::class.java) { o.assertFilesystemLeaseLiveDevOnly() }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g4OfflineFinalPointerAbaCannotPublishPrivateCopy() {
+        val (f, db) = g3BMaterialFixture()
+        val expected = Files.readAllBytes(db)
+        val dest = Files.createDirectory(sandbox.resolve("g4-aba"))
+        val changed = AtomicBoolean(false)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.root, SingleProcessMaterialWriteGate()) {
+            if (g4OutputStarted(dest) && changed.compareAndSet(false, true)) {
+                // Synthetic external movement of the pin, never an admitted material writer.
+                val pin = f.ticket.origin
+                writeSelected(f, ActiveGenerationPointer(pin.sequence + 1L, f.ticket.target))
+                writeSelected(f, ActiveGenerationPointer(pin.sequence + 2L, pin.generationId))
+            }
+            true
+        }.use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(changed.get())
+        }
+        assertG3NoOutput(dest)
+        assertTrue(Files.readAllBytes(db).contentEquals(expected))
+        assertEquals(f.ticket.origin.copy(sequence = f.ticket.origin.sequence + 2L),
+            FileActiveGenerationPointer(f.root).read())
+    }
+
+    @Test fun g4OfflineWalReplacementSameBytesRejectedAfterStaging() {
+        val (f, db) = g3BMaterialFixture()
+        val wal = db.resolveSibling(db.fileName.toString() + "-wal")
+        val expected = Files.readAllBytes(wal)
+        val originalKey = Files.readAttributes(wal, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey()
+        val dest = Files.createDirectory(sandbox.resolve("g4-replacement"))
+        val changed = AtomicBoolean(false)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.root, SingleProcessMaterialWriteGate()) {
+            if (g4OutputStarted(dest) && changed.compareAndSet(false, true)) {
+                val saved = wal.resolveSibling("g4-original-test-inode")
+                Files.move(wal, saved)
+                Files.copy(saved, wal)
+                Files.delete(saved)
+            }
+            true
+        }.use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(changed.get())
+        }
+        assertG3NoOutput(dest)
+        assertTrue(Files.readAllBytes(wal).contentEquals(expected))
+        assertFalse(originalKey == Files.readAttributes(wal, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey())
+    }
+
+    @Test fun g4OfflineRealPeerCannotAcquireWhileOwnerIsLive() {
+        val (f, _) = g3BMaterialFixture()
+        val original = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-peer"))
+        owner(f).use { o ->
+            assertEquals("G4_PEER_BUSY", g4ProcessOutput(g4Child("peer", f, dest), 0))
+            o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+        }
+        assertEquals("G4_PEER_ACQUIRED", g4ProcessOutput(g4Child("peer", f, dest), 0))
+        assertEquals(original, tree(f.root))
+    }
+
+    @Test fun g4OfflineRealChildCrashAfterRawStageAllowsFreshOwnerWithoutAcceptingOldCopy() {
+        val (f, _) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-child-crash"))
+        assertEquals("G4_CHILD_HALTED_BEFORE_STAGE_RETURN", g4ProcessOutput(g4Child("crash", f, dest), 79))
+        val abandoned = Files.list(dest).use { it.toList().single() }
+        assertTrue(Files.isDirectory(abandoned.resolve("source"), NOFOLLOW_LINKS))
+        assertFalse(Files.exists(abandoned.resolve(".verification"), NOFOLLOW_LINKS))
+        assertEquals(before, tree(f.root))
+        owner(f).use { o ->
+            val fresh = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertFalse(fresh.path == abandoned)
+            assertTrue(Files.isDirectory(abandoned, NOFOLLOW_LINKS))
+            assertEquals(before, tree(f.root))
+        }
+    }
+}
+
+/** Spawned only by the two disposable root tests above. */
+object FaroSql16OfflineStageG4Child {
+    @JvmStatic fun main(args: Array<String>) {
+        val mode = args[0]
+        val root = Path.of(args[1])
+        val output = Path.of(args[2])
+        val operation = MaintenanceOperationId(args[3])
+        val gate = SingleProcessMaterialWriteGate()
+        if (mode == "peer") {
+            try {
+                FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(root, gate) { true }.use {
+                    it.assertFilesystemLeaseLiveDevOnly()
+                    println("G4_PEER_ACQUIRED")
+                }
+            } catch (failure: IllegalStateException) {
+                if (failure.message?.contains("lease is occupied") != true) throw failure
+                println("G4_PEER_BUSY")
+            }
+            return
+        }
+        check(mode == "crash")
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(root, gate) {
+            if (Files.list(output).use { it.findAny().isPresent }) {
+                println("G4_CHILD_HALTED_BEFORE_STAGE_RETURN")
+                System.out.flush()
+                Runtime.getRuntime().halt(79)
+            }
+            true
+        }.use { it.stageMaterialWalSnapshotDevOnly(operation, output) }
+        error("G4 crash fixture must not return a stage")
+    }
 }

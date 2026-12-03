@@ -51,6 +51,29 @@ class SingleProcessMaterialWriteGate : MaterialWriteGate {
         }
     }
 
+    /**
+     * The same exclusive side of this gate, with a monotonic caller deadline.
+     * Timing out does not alter admission or take/close a filesystem lease.
+     */
+    fun <T> withQuiescedMaterialWritesUntil(deadlineNanos: Long, block: () -> T): T {
+        val remaining = deadlineNanos - System.nanoTime()
+        if (remaining <= 0L) throw java.util.concurrent.TimeoutException("Material quiescence deadline expired")
+        val quiescence = lock.writeLock()
+        val acquired = try {
+            quiescence.tryLock(remaining, java.util.concurrent.TimeUnit.NANOSECONDS)
+        } catch (failure: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw failure
+        }
+        if (!acquired) throw java.util.concurrent.TimeoutException("Material quiescence deadline expired")
+        return try {
+            if (deadlineNanos - System.nanoTime() <= 0L) throw java.util.concurrent.TimeoutException("Material quiescence deadline expired")
+            block()
+        } finally {
+            quiescence.unlock()
+        }
+    }
+
     fun closeMaterialWriteAdmission() {
         val quiescence = lock.writeLock()
         quiescence.lock()

@@ -811,30 +811,51 @@ class FileSql16DevRootLeaseOwner private constructor(
         fun requireCurrentDevOnly(): Long
     }
 
+    private class OfflineStageBudget(timeoutMillis: Long) {
+        val deadlineNanos: Long = run {
+            require(timeoutMillis in 1L..120_000L) { "G4 offline timeout out of bounds" }
+            System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+        }
+
+        fun check() {
+            if (Thread.currentThread().isInterrupted) throw InterruptedException("G4 offline stage interrupted")
+            if (deadlineNanos - System.nanoTime() <= 0L) {
+                throw java.util.concurrent.TimeoutException("G4 offline stage deadline expired")
+            }
+        }
+    }
+
     private val snapshotEpochInUse = AtomicBoolean(false)
 
     internal fun <T> withAuthenticatedSnapshotEpochDevOnly(
         operation: MaintenanceOperationId,
         observe: (SnapshotEpochDevOnly) -> T,
-    ): T = withSnapshotEpoch(operation, SnapshotWalPolicy.LEGACY, observe)
+    ): T = withSnapshotEpoch(operation, SnapshotWalPolicy.LEGACY, null, observe)
 
     private fun <T> withSnapshotEpoch(
         operation: MaintenanceOperationId,
         policy: SnapshotWalPolicy,
+        budget: OfflineStageBudget?,
         observe: (SnapshotEpochDevOnly) -> T,
     ): T {
+        budget?.check()
         // Reject another attempt before taking the gate: an observing thread might be
         // waiting for its test/worker to return, and re-entry is not a second epoch.
         check(snapshotEpochInUse.compareAndSet(false, true)) { "G2 snapshot owner already observing" }
         return try {
-            gate.withQuiescedMaterialWrites {
-                val live = LiveSnapshotEpoch(operation, policy, requireSnapshotEvidence(operation, policy))
+            val runObservation = {
+                budget?.check()
+                val evidence = requireSnapshotEvidence(operation, policy, budget)
+                budget?.check()
+                val live = LiveSnapshotEpoch(operation, policy, evidence, budget)
                 try {
                     observe(live).also { live.requireCurrentDevOnly() }
                 } finally {
                     live.leave()
                 }
             }
+            if (budget == null) gate.withQuiescedMaterialWrites(runObservation)
+            else gate.withQuiescedMaterialWritesUntil(budget.deadlineNanos, runObservation)
         } finally {
             snapshotEpochInUse.set(false)
         }
@@ -844,6 +865,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         private val operation: MaintenanceOperationId,
         private val policy: SnapshotWalPolicy,
         private val evidence: SnapshotEvidence,
+        private val budget: OfflineStageBudget?,
     ) : SnapshotEpochDevOnly {
         private val observationThread = Thread.currentThread()
         private val capturedAtNanos = System.nanoTime()
@@ -855,9 +877,11 @@ class FileSql16DevRootLeaseOwner private constructor(
             check(Thread.currentThread() === observationThread) { "G2 epoch belongs to the observation thread" }
             check(live && !compromisedEpoch) { "G2 epoch has expired or is compromised" }
             try {
-                check(requireSnapshotEvidence(operation, policy) == evidence) {
+                budget?.check()
+                check(requireSnapshotEvidence(operation, policy, budget) == evidence) {
                     "G2 authenticated owner snapshot drift"
                 }
+                budget?.check()
             } catch (failure: Throwable) {
                 compromisedEpoch = true
                 throw failure
@@ -870,7 +894,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             outsideParent: Path,
             created: (Pair<Path, Any>) -> Unit,
             quarantine: () -> Unit,
-        ): OfflineStage = stageOfflineCopy(evidence, policy, outsideParent, created, quarantine, ::requireCurrentDevOnly)
+        ): OfflineStage = stageOfflineCopy(evidence, policy, outsideParent, created, quarantine, { budget?.check() }, ::requireCurrentDevOnly)
 
         fun leave() { live = false }
     }
@@ -894,7 +918,12 @@ class FileSql16DevRootLeaseOwner private constructor(
         val generationFiles: List<Map<String, SnapshotFileStamp>>,
     )
 
-    private fun requireSnapshotEvidence(operation: MaintenanceOperationId, policy: SnapshotWalPolicy): SnapshotEvidence {
+    private fun requireSnapshotEvidence(
+        operation: MaintenanceOperationId,
+        policy: SnapshotWalPolicy,
+        budget: OfflineStageBudget?,
+    ): SnapshotEvidence {
+        budget?.check()
         assertFilesystemLeaseLiveDevOnly()
         val phaseBefore = observeOriginalOperationPointerPhaseFenceDevOnly(operation)
         val record = phaseBefore.pointerPhase.operationPhase
@@ -903,21 +932,23 @@ class FileSql16DevRootLeaseOwner private constructor(
             phaseBefore.replayFence == OriginalDevReplayFenceState.ABSENT) {
             "G2 read-only epoch requires original VALIDATED SQL15 pin without successor fence"
         }
-        val before = snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId, policy)
+        val before = snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId, policy, budget)
         val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
         val ticket = checkNotNull(reader.readOriginalJ1TicketAndIntentDevOnly(operation))
         // This existing capped reader verifies original SQL14/15 ticket, journals, and
         // fences, plus both original source/target fingerprints and the J1/INTENT.
         val prior = observeOriginalSql14PredecessorTicketFenceDevOnly(operation, policy)
+        budget?.check()
         check(prior.selectedSql15 == record.origin &&
             ticket.origin == record.origin && ticket.target == record.targetGenerationId &&
             ticket.ticketSha256 == record.ticketSha256 &&
             reader.readOriginalJ1TicketAndIntentDevOnly(operation) == ticket &&
             observeOriginalOperationPointerPhaseFenceDevOnly(operation) == phaseBefore &&
-            snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId, policy) == before) {
+            snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId, policy, budget) == before) {
             "G2 generation, operation or original ticket changed during attestation"
         }
         assertFilesystemLeaseLiveDevOnly()
+        budget?.check()
         return SnapshotEvidence(phaseBefore, ticket, prior, before)
     }
 
@@ -926,6 +957,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         source: StorageGenerationId,
         target: StorageGenerationId,
         policy: SnapshotWalPolicy,
+        budget: OfflineStageBudget?,
     ): SnapshotFiles {
         check(source != target) { "G2 source and target must differ" }
         val generationsPath = canonicalRoot.resolve("generations")
@@ -944,6 +976,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         }
 
         fun stamp(stream: SecureDirectoryStream<Path>, directory: Path, name: String): SnapshotFileStamp? {
+            budget?.check()
             val view = checkNotNull(stream.getFileAttributeView(
                 Path.of(name), BasicFileAttributeView::class.java, NOFOLLOW_LINKS
             ))
@@ -966,7 +999,7 @@ class FileSql16DevRootLeaseOwner private constructor(
                 check(open.size() in 0L..max) { "G3B sidecar exceeds its observation limit" }
                 stream.newByteChannel(Path.of(name), setOf<OpenOption>(
                     java.nio.file.StandardOpenOption.READ, NOFOLLOW_LINKS,
-                )).use { streamDigest(it, open.size()) }
+                )).use { streamDigest(it, open.size(), checkpoint = { budget?.check() }) }
             } else null
             val reaffirm = view.readAttributes()
             check(reaffirm.isRegularFile && reaffirm.fileKey() == key && reaffirm.size() == open.size() &&
@@ -1022,23 +1055,27 @@ class FileSql16DevRootLeaseOwner private constructor(
     internal fun stageAuthenticatedSnapshotDevOnly(
         operation: MaintenanceOperationId,
         outsideParent: Path,
-    ): OfflineStage = stageSnapshotWithWalPolicy(operation, outsideParent, SnapshotWalPolicy.LEGACY)
+        timeoutMillis: Long = 120_000L,
+    ): OfflineStage = stageSnapshotWithWalPolicy(operation, outsideParent, SnapshotWalPolicy.LEGACY, timeoutMillis)
 
     /** Private staging result only. Legacy and G2 readers keep their strict profile. */
     internal fun stageMaterialWalSnapshotDevOnly(
         operation: MaintenanceOperationId,
         outsideParent: Path,
-    ): OfflineStage = stageSnapshotWithWalPolicy(operation, outsideParent, SnapshotWalPolicy.OFFLINE_MATERIAL)
+        timeoutMillis: Long = 120_000L,
+    ): OfflineStage = stageSnapshotWithWalPolicy(operation, outsideParent, SnapshotWalPolicy.OFFLINE_MATERIAL, timeoutMillis)
 
     private fun stageSnapshotWithWalPolicy(
         operation: MaintenanceOperationId,
         outsideParent: Path,
         policy: SnapshotWalPolicy,
+        timeoutMillis: Long,
     ): OfflineStage {
+        val budget = OfflineStageBudget(timeoutMillis)
         var scratch: Pair<Path, Any>? = null
         var quarantineCopiedTree = false
         return try {
-            withSnapshotEpoch(operation, policy) { epoch ->
+            withSnapshotEpoch(operation, policy, budget) { epoch ->
                 check(epoch is LiveSnapshotEpoch)
                 epoch.stageOffline(outsideParent, { scratch = it }, { quarantineCopiedTree = true })
             }
@@ -1106,12 +1143,15 @@ class FileSql16DevRootLeaseOwner private constructor(
         input: java.nio.channels.SeekableByteChannel,
         expectedSize: Long,
         output: java.nio.channels.SeekableByteChannel? = null,
+        checkpoint: () -> Unit = {},
     ): String {
+        checkpoint()
         check(input.size() == expectedSize)
         val hash = MessageDigest.getInstance("SHA-256")
         val buffer = ByteBuffer.allocate(64 * 1024)
         var copied = 0L
         while (true) {
+            checkpoint()
             buffer.clear()
             val count = input.read(buffer)
             if (count < 0) break
@@ -1124,6 +1164,7 @@ class FileSql16DevRootLeaseOwner private constructor(
                 check(output.write(buffer) > 0)
             }
         }
+        checkpoint()
         check(copied == expectedSize && input.size() == expectedSize)
         return java.util.HexFormat.of().formatHex(hash.digest())
     }
@@ -1134,8 +1175,10 @@ class FileSql16DevRootLeaseOwner private constructor(
         outsideParent: Path,
         created: (Pair<Path, Any>) -> Unit,
         quarantine: () -> Unit,
+        checkpoint: () -> Unit,
         requireEpoch: () -> Long,
     ): OfflineStage {
+        checkpoint()
         val parent = outsideParent.toAbsolutePath().normalize()
         check(outsideParent.toAbsolutePath() == parent && !parent.startsWith(canonicalRoot)) {
             "G3A staging must be outside the original DEV tree"
@@ -1183,7 +1226,7 @@ class FileSql16DevRootLeaseOwner private constructor(
                                     requireStageCopyStamp(original, dir, relative, stamp)
                                     val digest = original.newByteChannel(relative, readOptions).use { input ->
                                         output.newByteChannel(relative, createOptions, posixAttribute("rw-------")).use { dest ->
-                                            streamDigest(input, stamp.size, dest).also {
+                                            streamDigest(input, stamp.size, dest, checkpoint).also {
                                                 check(dest is java.nio.channels.FileChannel)
                                                 dest.force(true)
                                             }
@@ -1193,8 +1236,8 @@ class FileSql16DevRootLeaseOwner private constructor(
                                     check(stamp.sidecarSha256 == null || digest == stamp.sidecarSha256) {
                                         "G3B copied sidecar does not match its authenticated epoch"
                                     }
-                                    check(original.newByteChannel(relative, readOptions).use { streamDigest(it, stamp.size) } == digest)
-                                    check(output.newByteChannel(relative, readOptions).use { streamDigest(it, stamp.size) } == digest)
+                                    check(original.newByteChannel(relative, readOptions).use { streamDigest(it, stamp.size, checkpoint = checkpoint) } == digest)
+                                    check(output.newByteChannel(relative, readOptions).use { streamDigest(it, stamp.size, checkpoint = checkpoint) } == digest)
                                     manifest += OfflineStageFile(role, key, stamp.size, digest)
                                 }
                                 check(streamDirectoryKey(original, dir) == authenticatedKeys[2 + index])
@@ -1219,6 +1262,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         }
         requireEpoch()
         fun requireRawStage(index: Int) {
+            checkpoint()
             check(pathDirectoryKey(folder) == folderKey && pathDirectoryKey(parent) == parentKey)
             check(pathDirectoryKey(folder.resolve(roles[index])) == relativeOutputKeys[index])
         }
@@ -1250,10 +1294,10 @@ class FileSql16DevRootLeaseOwner private constructor(
                             val name = Path.of(record.name)
                             captured.newByteChannel(name, readOptions).use { input ->
                                 scratch.newByteChannel(name, createOptions, posixAttribute("rw-------")).use { output ->
-                                    check(streamDigest(input, record.bytes, output) == record.sha256)
+                                    check(streamDigest(input, record.bytes, output, checkpoint) == record.sha256)
                                 }
                             }
-                            check(scratch.newByteChannel(name, readOptions).use { streamDigest(it, record.bytes) } == record.sha256)
+                            check(scratch.newByteChannel(name, readOptions).use { streamDigest(it, record.bytes, checkpoint = checkpoint) } == record.sha256)
                         }
                         for (record in manifest.filter { it.generation == role && it.name.endsWith("-wal") && it.bytes > 32L }) {
                             val wal = Path.of(record.name)
@@ -1323,7 +1367,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             requireRawStage(index)
             val file = folder.resolve(record.generation).resolve(record.name)
             check(Files.isRegularFile(file, NOFOLLOW_LINKS) && requireSingleLink(file))
-            check(Files.newByteChannel(file, readOptions).use { streamDigest(it, record.bytes) } == record.sha256)
+            check(Files.newByteChannel(file, readOptions).use { streamDigest(it, record.bytes, checkpoint = checkpoint) } == record.sha256)
         }
         return OfflineStage(folder, manifest.toList())
     }
