@@ -37,9 +37,7 @@ internal class FaroV5DevCutoverLeaseFence private constructor(
         action().also { requireLive() }
     } catch (failure: Throwable) {
         if (failure is InterruptedException) Thread.currentThread().interrupt()
-        if (!containsUnverifiedStoreClose(failure)) throw failure
-        // The coordinator must see the typed failure, not treat it as false health or roll back.
-        val terminal = if (failure is StoreCloseUnverified) failure else StoreCloseUnverified(failure, lease)
+        val terminal = failure.terminalUnverifiedDevClose(lease) ?: throw failure
         retainRoot(terminal)
         throw terminal
     }
@@ -69,20 +67,6 @@ internal class FaroV5DevCutoverLeaseFence private constructor(
         } catch (quarantine: Throwable) {
             if (quarantine !== failure) failure.addSuppressed(quarantine)
         }
-    }
-
-    private fun containsUnverifiedStoreClose(failure: Throwable): Boolean {
-        val seen = IdentityHashMap<Throwable, Boolean>()
-        val pending = ArrayDeque<Throwable>()
-        pending.add(failure)
-        while (pending.isNotEmpty()) {
-            val next = pending.removeLast()
-            if (seen.put(next, true) != null) continue
-            if (next is StoreCloseUnverified) return true
-            next.cause?.let(pending::add)
-            next.suppressed.forEach(pending::add)
-        }
-        return false
     }
 
     fun pointer(delegate: ActiveGenerationPointerPort): ActiveGenerationPointerPort =
@@ -134,4 +118,19 @@ internal class FaroV5DevCutoverLeaseFence private constructor(
             FaroV5DevCutoverLeaseFence(gate, lease, closedDevHost)
         }
     }
+}
+
+internal fun Throwable.terminalUnverifiedDevClose(retained: AutoCloseable? = null): StoreCloseUnverified? {
+    if (this is StoreCloseUnverified) return this
+    val seen = IdentityHashMap<Throwable, Boolean>()
+    val pending = ArrayDeque<Throwable>()
+    pending.add(this)
+    while (pending.isNotEmpty()) {
+        val next = pending.removeLast()
+        if (seen.put(next, true) != null) continue
+        if (next is StoreCloseUnverified) return StoreCloseUnverified(this, retained ?: AutoCloseable {})
+        next.cause?.let(pending::add)
+        next.suppressed.forEach(pending::add)
+    }
+    return null
 }

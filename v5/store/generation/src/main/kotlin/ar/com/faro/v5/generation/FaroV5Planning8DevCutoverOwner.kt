@@ -2,6 +2,7 @@ package ar.com.faro.v5.generation
 
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
+import ar.com.faro.v5.kernel.contracts.suppressResourceClose
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.reality.StagedSqlitePreflight
 import java.nio.file.Path
@@ -10,8 +11,7 @@ import java.nio.file.Path
  * S3.A5: isolated DEV bridge from the A5 PREPARED/VALIDATED journal to the
  * existing canonical activation coordinator, with no second pointer writer.
  *
- * This owner is deliberately NOT mounted by Android/Chat/CompositionRoot.
- * The future DEV host must inject the SAME process-wide gate and quiescence
+ * The isolated Core DEV host supplies the same root check, gate and quiescence.
  * used by its live five-store graphs and CLOSE old sessions before invoking.
  * certifiedHost is merely an explicit internal host admission, never a
  * human ACL, Apply grant or authority to enable shipping V2.
@@ -24,6 +24,7 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
     private val certifiedHost: Boolean,
     private val fault: (GenerationSwitchFaultPoint) -> Unit,
     private val targetRuntimeHealthy: () -> Boolean,
+    private val requireHeldDevLease: () -> Unit = {},
 ) {
     constructor(
         storageRoot: Path,
@@ -31,8 +32,9 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
         quiescence: MaterialWriteQuiescencePort,
         planVerifier: PreparedPlanEnvelopeVerificationPort,
         certifiedHost: Boolean,
+        requireHeldDevLease: () -> Unit = {},
     ) : this(storageRoot, materialWriteGate, quiescence, planVerifier,
-        certifiedHost, {}, { true })
+        certifiedHost, {}, { true }, requireHeldDevLease)
 
     private val pointer = FileActiveGenerationPointer(storageRoot)
     private val layout = FileStorageGenerationLayout(storageRoot)
@@ -46,6 +48,7 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
         expectedPrevious: ActiveGenerationPointer,
     ): GenerationActivationResult {
         check(certifiedHost) { "A5 DEV cutover requires an explicit certified host" }
+        requireHeldDevLease()
         val record = requireOperation(operationId, descriptor, expectedPrevious)
         check(record.phase == BootstrapPhase.VALIDATED &&
             journal.pending().singleOrNull() == record &&
@@ -54,6 +57,7 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
         }
         val result = coordinator(operationId, descriptor, expectedPrevious)
             .activate(operationId)
+        requireHeldDevLease()
         verifyOutcome(result, operationId, descriptor, expectedPrevious)
         return result
     }
@@ -65,6 +69,7 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
         expectedPrevious: ActiveGenerationPointer,
     ): GenerationActivationResult {
         check(certifiedHost) { "A5 DEV recovery requires an explicit certified host" }
+        requireHeldDevLease()
         val record = requireOperation(operationId, descriptor, expectedPrevious)
         val targetPointer = targetPointer(expectedPrevious, descriptor.generationId)
         val rolledBackPointer = rollbackPointer(expectedPrevious)
@@ -95,6 +100,7 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
         }
         val result = coordinator(operationId, descriptor, expectedPrevious)
             .recover(operationId)
+        requireHeldDevLease()
         verifyOutcome(result, operationId, descriptor, expectedPrevious)
         return result
     }
@@ -149,16 +155,16 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
             generationSwitch = GenerationSwitchCoordinator(journal, pointer, layout, fault),
             runtime = GenerationRuntimeActivationPort { kind, id ->
                 if (kind != MaintenanceOperationKind.RESTORE) false
-                else runCatching {
+                else probeHealth {
                     val active = checkNotNull(pointer.read())
                     when (id) {
                         targetId -> {
                             check(active == expectedTarget && targetRuntimeHealthy())
                             val staged = layout.requireStaged(targetId)
-                            FaroV5GenerationStoreGraph.openActivePlanning8ForCertifiedHost(
+                            FaroV5GenerationStoreGraph.openActivePlanning8ForHeldCoreDev(
                                 storageRoot, staged, active.sequence, planVerifier,
-                                materialWriteGate, v2HostCertified = certifiedHost,
-                            ).use { graph ->
+                                materialWriteGate, requireHeldDevLease,
+                            ).useVerifiedHealth { graph ->
                                 graph.workspace != null &&
                                     graph.reality.maintenance.inspect().schemaVersion == 8 &&
                                     graph.verifyHealthy() && pointer.read() == expectedTarget
@@ -169,9 +175,9 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
                             // Reality7 predecessor. Never migrate an active Reality8.
                             check(active == expectedPrevious || active == expectedRollback)
                             val previous = layout.requireStaged(id)
-                            FaroV5GenerationStoreGraph.openActiveV2WithSharedGate(
+                            FaroV5GenerationStoreGraph.openActiveV2ForHeldDevWithVerifiedPartialClose(
                                 previous, planVerifier, materialWriteGate,
-                            ).use { graph ->
+                            ).useVerifiedHealth { graph ->
                                 graph.workspace != null &&
                                     graph.reality.maintenance.inspect().schemaVersion == 7 &&
                                     graph.verifyHealthy() && pointer.read() == active
@@ -179,7 +185,7 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
                         }
                         else -> false
                     }
-                }.getOrDefault(false)
+                }
             },
             replayFence = replayFence,
             projections = GenerationProjectionReconciliationPort { _, _ ->
@@ -189,7 +195,7 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
             preSwitchAdmission = GenerationPreSwitchAdmissionPort { kind, id ->
                 if (!certifiedHost || kind != MaintenanceOperationKind.RESTORE ||
                     id != targetId
-                ) false else runCatching {
+                ) false else probeHealth {
                     val record = checkNotNull(journal.read(operationId))
                     check(record.operationId == operationId &&
                         record.targetGenerationId == targetId &&
@@ -211,26 +217,55 @@ class FaroV5Planning8DevCutoverOwner internal constructor(
                                 listOf("reminder_state", "monthly_plan_state"),
                             ),
                         ))
-                        FaroV5GenerationStoreGraph.openValidatedV2PlanningStage8(staged)
-                            .use { graph ->
+                        FaroV5GenerationStoreGraph.openValidatedV2PlanningStage8(staged, verifiedDevPartialClose = true)
+                            .useVerifiedHealth { graph ->
                                 graph.workspace != null &&
                                     graph.reality.maintenance.inspect().schemaVersion == 8 &&
                                     graph.verifyHealthy() &&
                                     pointer.read() == expectedPrevious
                             }
                     } else if (active == expectedTarget) {
-                        FaroV5GenerationStoreGraph.openActivePlanning8ForCertifiedHost(
+                        FaroV5GenerationStoreGraph.openActivePlanning8ForHeldCoreDev(
                             storageRoot, staged, active.sequence, planVerifier,
-                            materialWriteGate, v2HostCertified = certifiedHost,
-                        ).use { graph ->
+                            materialWriteGate, requireHeldDevLease,
+                        ).useVerifiedHealth { graph ->
                             graph.workspace != null &&
                                 graph.reality.maintenance.inspect().schemaVersion == 8 &&
                                 graph.verifyHealthy() && pointer.read() == expectedTarget
                         }
                     } else false
-                }.getOrDefault(false)
+                }
             },
         )
+    }
+
+    private fun probeHealth(inspect: () -> Boolean): Boolean {
+        requireHeldDevLease()
+        val outcome = try {
+            inspect()
+        } catch (failure: Throwable) {
+            if (failure is InterruptedException) Thread.currentThread().interrupt()
+            failure.terminalUnverifiedDevClose()?.let { throw it }
+            false
+        }
+        requireHeldDevLease()
+        return outcome
+    }
+
+    private fun <T> FaroV5GenerationStoreGraph.useVerifiedHealth(
+        inspect: (FaroV5GenerationStoreGraph) -> T,
+    ): T {
+        var primary: Throwable? = null
+        try {
+            return inspect(this)
+        } catch (failure: Throwable) {
+            primary = failure
+            throw failure
+        } finally {
+            val failure = primary
+            if (failure == null) closeVerifiedDev()
+            else failure.suppressResourceClose(AutoCloseable { closeVerifiedDev() })
+        }
     }
 
     private fun verifyOutcome(

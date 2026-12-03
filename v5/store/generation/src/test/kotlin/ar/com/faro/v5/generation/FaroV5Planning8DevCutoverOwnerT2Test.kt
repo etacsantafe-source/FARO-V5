@@ -2,6 +2,7 @@ package ar.com.faro.v5.generation
 
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import java.nio.file.Files
 import java.nio.file.Path
@@ -107,6 +108,30 @@ class FaroV5Planning8DevCutoverOwnerT2Test {
             assertEquals(7, graph.reality.maintenance.inspect().schemaVersion)
             assertTrue(graph.verifyHealthy())
         }
+    }
+
+    @Test fun suppressedUnverifiedHealthCloseDoesNotRollbackOrReplay() {
+        val before = preparedFromRealA5Owner()
+        val failure = IllegalStateException("health raised a suppressed close error")
+        failure.addSuppressed(StoreCloseUnverified(
+            IllegalStateException("native close unresolved"), AutoCloseable {},
+        ))
+        var attempts = 0
+        val cutover = FaroV5Planning8DevCutoverOwner(
+            root, gate, lease, verifier, true, {}, {
+                attempts++
+                throw failure
+            },
+        )
+        val reported = assertThrows(StoreCloseUnverified::class.java) {
+            cutover.activateValidated(op, descriptor, before)
+        }
+        assertSame(failure, reported.cause)
+        assertEquals(1, attempts)
+        assertEquals(ActiveGenerationPointer(before.sequence + 1L, descriptor.generationId), pointer.read())
+        assertEquals(BootstrapPhase.SWITCHED, journal.read(op)!!.phase)
+        assertFalse(journal.read(op)!!.materialWritesAccepted)
+        assertFalse(replay.isInstalled(MaintenanceOperationKind.RESTORE, descriptor.generationId))
     }
 
     @Test fun staleAbaPointerAndUncertifiedHostBothFailBeforeAnySwitch() {

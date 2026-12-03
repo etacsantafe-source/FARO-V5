@@ -807,6 +807,7 @@ class FaroV5GenerationStoreGraph private constructor(
          */
         internal fun openValidatedV2PlanningStage8(
             staged: StagedStorageGeneration,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph {
             val generationsDir = staged.directory.toAbsolutePath().normalize().parent
             check(generationsDir.fileName.toString() == "generations") {
@@ -824,6 +825,7 @@ class FaroV5GenerationStoreGraph private constructor(
             ) { "Planning8 cannot migrate an active generation" }
             return openValidatedV2Internal(
                 staged, planVerifier = null, planningStage8 = true,
+                verifiedDevPartialClose = verifiedDevPartialClose,
             )
         }
 

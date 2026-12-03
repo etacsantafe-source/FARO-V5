@@ -127,7 +127,14 @@ internal class FaroV5V2CoreDevAuthority(
                 initialId.value, "v2-core-dev-recovery-base-1",
             )
         }
-        val planning8 = FaroV5V2Planning8DevHost(normalized, gate)
+        val planning8 = FaroV5V2Planning8DevHost(normalized, gate, requireHeldDevLease = {
+            try {
+                requireHeldRoot()
+            } catch (failure: Throwable) {
+                // Never authorize a rollback after losing the root.
+                throw StoreCloseUnverified(failure, coreRootLease ?: checkNotNull(runtime))
+            }
+        })
         if (planningUpgrade != null) {
             check(recovered == null) { "DEV root already has a Finance9 cutover record" }
             planning8.promoteAfterExplicitForegroundRequest(planningUpgrade)

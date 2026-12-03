@@ -27,6 +27,7 @@ internal class FaroV5V2Planning8DevHost(
     private val root: Path,
     private val gate: MaterialWriteGate,
     private val afterStageForTest: () -> Unit = {},
+    private val requireHeldDevLease: () -> Unit = {},
 ) {
     val targetId = StorageGenerationId("v2-core-dev-planning8-1")
     private val previousId = StorageGenerationId("v2-core-dev-workspace-1")
@@ -43,6 +44,7 @@ internal class FaroV5V2Planning8DevHost(
 
     /** Existing normal Chat MUST NOT stage a new generation. */
     fun recoverPreviouslyAuthorizedOrFail() {
+        requireHeldDevLease()
         val entry = journal.read(operationId) ?: return
         val origin = requireOrigin()
         check(entry.operationId == operationId &&
@@ -121,6 +123,7 @@ internal class FaroV5V2Planning8DevHost(
      * The button does not copy or alter old7 stores.
      */
     fun promoteAfterExplicitForegroundRequest(foreground: () -> Boolean) {
+        requireHeldDevLease()
         check(foreground()) { "DEV Reality8 upgrade requires foreground user action" }
         val origin = checkNotNull(pointer.read()) { "DEV old pointer missing" }
         check(origin.generationId == previousId) {
@@ -197,6 +200,7 @@ internal class FaroV5V2Planning8DevHost(
         FaroV5Planning8DevCutoverOwner(
             root, gate, quiescence, CanonicalPreparedPlanEnvelopeVerifier,
             certifiedHost = true,
+            requireHeldDevLease = requireHeldDevLease,
         )
 
     private fun publishOrVerifyOrigin(origin: ActiveGenerationPointer) {
