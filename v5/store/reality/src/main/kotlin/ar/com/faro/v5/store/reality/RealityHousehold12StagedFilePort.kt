@@ -10,7 +10,7 @@ import java.nio.file.Path
 object RealityHousehold12StagedFilePort {
     fun migrateTrustedStagedEleven(file: Path, beforeCommit: () -> Unit) {
         val path = Household11ReceiptRowsSql.checkFile(file)
-        BundledSQLiteDriver().open(path.toString(), SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).use { db ->
+        BundledSQLiteDriver().open(path.toString(), SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources().use { db ->
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL("PRAGMA synchronous = FULL")
             RealityHousehold12PurchaseSchema.installOnStagedElevenConnection(db, beforeCommit)

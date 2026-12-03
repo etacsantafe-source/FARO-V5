@@ -70,7 +70,7 @@ object RealityHousehold12PurchaseRowsPort {
         val path = Household11ReceiptRowsSql.checkFile(file)
         val result = BundledSQLiteDriver().open(
             path.toString(), SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL("PRAGMA synchronous = FULL")
             val disposition = db.transaction("BEGIN IMMEDIATE TRANSACTION") {

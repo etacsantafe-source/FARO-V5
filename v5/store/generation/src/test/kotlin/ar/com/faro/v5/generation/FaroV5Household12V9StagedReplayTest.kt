@@ -223,6 +223,25 @@ class FaroV5Household12V9StagedReplayTest {
     }
 
     @Test
+    fun uncertainMigrationCloseStopsBeforeMaterialRows() {
+        val f = fixture()
+        val original = IllegalStateException("simulated raw close after target schema migration")
+        val uncertain = StoreCloseUnverified(original, AutoCloseable {})
+        var rowCommitEntered = false
+        val owner = FaroV5Household12V9StagedReplay(root, gate, {}, afterPhase = {
+            if (it == Household12StagePhase.MIGRATED_TO_TWELVE) throw uncertain
+            if (it == Household12StagePhase.BEFORE_ROW_COMMIT) rowCommitEntered = true
+        }, verifiedArchiveClose = true)
+        val error = assertThrows(StoreCloseUnverified::class.java) {
+            owner.restoreAuthenticatedV9(op, f.target, f.origin, f.ciphertext, key)
+        }
+        assertEquals(uncertain, error)
+        assertTrue(!rowCommitEntered)
+        assertEquals(12L, RealityHousehold11NeedsRowsPort.readTrustedSealedSchemaVersion(reality(f)))
+        assertEquals(f.origin, pointer.read())
+    }
+
+    @Test
     fun closeUncertaintyEscapesBothRestoreCatches() {
         val f = fixture()
         val original = IllegalArgumentException("simulated restore failure")
