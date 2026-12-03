@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_A3B1_KITCHEN_BATCH_UNDO_RECOVERY_DEV",
-  "reviewed_head": "f79f4960b7f3f6dc796e28f472258499bfd29b67",
-  "paths": [
-    "v5/owner/household/src/main/kotlin/ar/com/faro/v5/owner/household/api/HouseholdKitchenUndoReview.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenPreparationApplyPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3b1-kitchen-batch-undo.yml"
-  ],
+  "reviewed_head": "01d3b2a3f5e52e027f470256bf67094256c2ee82",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_KITCHEN_BATCH_UNDO_RECOVERY",
+    "B7": "PASS_3_OF_3_XML_ORIGINAL"
   },
   "pre_audit_head": "f79f4960b7f3f6dc796e28f472258499bfd29b67",
   "pre_audit_guard_run_id": 47224472462,
   "last_code_review": {
-    "sha": "54eef5e8a6607f8ea76d5fec27e7cdbf3a6399ab",
-    "unit_id": "S4_W05_A3_A3B1_KITCHEN_ATOMIC_PREPARE_DEV",
+    "sha": "01d3b2a3f5e52e027f470256bf67094256c2ee82",
+    "unit_id": "S4_W05_A3_A3B1_KITCHEN_BATCH_UNDO_RECOVERY_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3B1_PREPARATION_BATCH_B7_20261203.md",
-        "blob_sha": "3d5149bd1ee9a1545d52f809c5cb477efedfaa13",
+        "path": "docs/v5/FARO_W05_A3B1_BATCH_UNDO_RECOVERY_B7_20261203.md",
+        "blob_sha": "44ab390553a78d71422c91d838c94cacb1b41fc8",
         "marker": "## B7"
       }
     ]
@@ -90,6 +83,6 @@
     "broad_apply": false,
     "auto_night": false
   },
-  "last_ci_run_id": 47223905804,
-  "last_guard_run_id": 47223905777
+  "last_ci_run_id": 47224965226,
+  "last_guard_run_id": 47224966328
 }
