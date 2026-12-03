@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_DEV",
   "reviewed_head": "77e762ce0b5a0a770d505146d6dcb04b82a93caf",
   "paths": [
@@ -62,30 +62,30 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47066773064,
   "pre_audit_head": "77e762ce0b5a0a770d505146d6dcb04b82a93caf",
   "last_code_review": {
-    "sha": "8343dc0d0ae101049d788de15dedfaa34cdf1914",
+    "sha": "c7ce1d9692f79119ab4a3e7d1287b61a06dfac2b",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B7_PASS_20261203.md",
-        "blob_sha": "81b550f954634bfab410bcf1d41edb950ec4a665",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_B7_PASS_20261203.md",
+        "blob_sha": "387afb44756848620c0fb842ddac36202ffa3590",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Capture uncertain close of five readonly H11 sealed opens without altering modes",
-  "next": "Exact6 then 45 original XML results",
+  "why": "H11 sealed readonly closure B7 with 45/45 originals.",
+  "next": "H14–H16 readback preaudit; guard then exact14 READY",
   "unit_scoped_restrictions": {
     "mode": "H11_SEALED_READ_ONLY_TRACKED_CLOSE_DEV",
-    "functional_code": true,
+    "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
@@ -96,8 +96,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "8343dc0d0ae101049d788de15dedfaa34cdf1914",
-  "last_ci_run_id": 47065929656,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML24_ON_SAME_SHA_AFTER_429",
-  "last_guard_run_id": 47065929282
+  "current_code_sha": "c7ce1d9692f79119ab4a3e7d1287b61a06dfac2b",
+  "last_ci_run_id": 47067233249,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML45_OF45",
+  "last_guard_run_id": 47067233131
 }
