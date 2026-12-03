@@ -100,6 +100,32 @@ internal object Sql16DevBootstrapImage {
         result: Result,
         additions: Map<String, ByteArray>,
         checkpoint: () -> Unit = {},
+    ) = verifyHistory(result, additions, emptySet(), checkpoint)
+
+
+    /** Recover a single known pointer alias, never relax the normal one-link reader. */
+    internal fun requireExactInterruptedLink(
+        result: Result,
+        additions: Map<String, ByteArray>,
+        temporary: String,
+        recordPath: String,
+    ) {
+        check(temporary != recordPath && additions.getValue(temporary).contentEquals(additions.getValue(recordPath)))
+        val a = resolve(result.root, temporary)
+        val b = resolve(result.root, recordPath)
+        val first = fileStamp(a, 2)
+        val second = fileStamp(b, 2)
+        check(first.fileKey() == second.fileKey())
+        verifyHistory(result, additions, setOf(temporary, recordPath)) {}
+        same(first, fileStamp(a, 2))
+        same(second, fileStamp(b, 2))
+    }
+
+    private fun verifyHistory(
+        result: Result,
+        additions: Map<String, ByteArray>,
+        linked: Set<String>,
+        checkpoint: () -> Unit,
     ) {
         check(Regex("[a-f0-9]{64}").matches(result.expectedSealSha256))
         val root = result.root
@@ -111,7 +137,7 @@ internal object Sql16DevBootstrapImage {
         val bytes = Files.newInputStream(sealPath, READ, NOFOLLOW_LINKS).use { it.readNBytes(MAX_SEAL + 1) }
         same(before, fileStamp(sealPath))
         check(bytes.size.toLong() == before.size() && digest(bytes) == result.expectedSealSha256)
-        val observed = tree(root, checkpoint)
+        val observed = tree(root, checkpoint, linked)
         check(additions.all { (path, expected) -> observed.first[path] == Entry(expected.size.toLong(), digest(expected)) }) {
             "P2 bootstrap transition records differ from authorized additions"
         }
@@ -124,7 +150,7 @@ internal object Sql16DevBootstrapImage {
 
     fun generationName(id: StorageGenerationId) = "generation-" + MaintenancePathIdentity.sha256Hex(id.value)
 
-    private fun tree(root: Path, checkpoint: () -> Unit): Pair<Map<String, Entry>, Set<String>> {
+    private fun tree(root: Path, checkpoint: () -> Unit, linked: Set<String> = emptySet()): Pair<Map<String, Entry>, Set<String>> {
         val files = mutableMapOf<String, Entry>()
         val directories = mutableSetOf<String>()
         val paths = Files.walk(root).use { it.limit(97).toList() }
@@ -138,7 +164,7 @@ internal object Sql16DevBootstrapImage {
             if (attrs.isDirectory) {
                 key(path)
                 directories += name
-            } else files[name] = measure(path, checkpoint)
+            } else files[name] = measure(path, checkpoint, if (name in linked) 2L else 1L)
         }
         return files to directories
     }
@@ -156,8 +182,8 @@ internal object Sql16DevBootstrapImage {
         return root.resolve(relative)
     }
 
-    private fun measure(path: Path, checkpoint: () -> Unit): Entry {
-        val before = fileStamp(path)
+    private fun measure(path: Path, checkpoint: () -> Unit, links: Long = 1L): Entry {
+        val before = fileStamp(path, links)
         val sha = MessageDigest.getInstance("SHA-256")
         var total = 0L
         Files.newInputStream(path, READ, NOFOLLOW_LINKS).use { input ->
@@ -172,15 +198,15 @@ internal object Sql16DevBootstrapImage {
                 sha.update(buffer, 0, count)
             }
         }
-        same(before, fileStamp(path))
+        same(before, fileStamp(path, links))
         check(total == before.size())
         return Entry(total, HexFormat.of().formatHex(sha.digest()))
     }
 
-    private fun fileStamp(path: Path): BasicFileAttributes {
+    private fun fileStamp(path: Path, links: Long = 1L): BasicFileAttributes {
         val a = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
         check(a.isRegularFile && a.fileKey() != null && a.size() in 0L..MAX_FILE &&
-            (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L && path.toRealPath() == path)
+            (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == links && path.toRealPath() == path)
         return a
     }
 

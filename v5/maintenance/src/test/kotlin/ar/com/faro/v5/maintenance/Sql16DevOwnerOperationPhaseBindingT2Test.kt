@@ -2427,6 +2427,84 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
     }
 
+
+    private fun p2HaltAtPointerEdge(
+        f: Fixture, image: Sql16DevBootstrapImage.Result, edge: Sql16DevBootstrapCutover.DurableEdge,
+    ) {
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val paths = (generateSequence(javaClass.classLoader) { it.parent }
+            .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
+            .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
+            listOf(FaroSql16DevCutoverChild::class.java, FileSql16DevRootLeaseOwner::class.java,
+                SingleProcessMaterialWriteGate::class.java, kotlin.Unit::class.java,
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
+                androidx.sqlite.SQLiteConnection::class.java,
+                ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort::class.java).map {
+                Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
+            }).distinct()
+        val child = ProcessBuilder(javaBin.toString(), "-cp", paths.joinToString(java.io.File.pathSeparator),
+            FaroSql16DevCutoverChild::class.java.name, image.root.toString(), image.expectedSealSha256,
+            f.ticket.operation.value, edge.name).redirectErrorStream(true).start()
+        g4ProcessOutput(child, 76)
+    }
+
+    private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
+        Files.list(image.root.resolve("bootstrap/active")).use { files ->
+            files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()
+        }
+
+    @Test fun p2LinkRecoveryResumesAfterRealCrashBeforeLink() {
+        val (f, image) = p2AdmissionImage("p2-unlinked-owner-crash")
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.SWITCH_LINK_PENDING)
+        assertEquals(1L, (Files.getAttribute(p2PointerTemps(image).single(), "unix:nlink") as Number).toLong())
+        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+        val result = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target), result.selected)
+        assertTrue(p2PointerTemps(image).isEmpty())
+    }
+
+    @Test fun p2LinkRecoveryRetainsExactPointerAfterRealCrashWithTwoLinks() {
+        val (f, image) = p2AdmissionImage("p2-two-links-owner-crash")
+        val before = tree(f.root)
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.SWITCH_LINK_CREATED)
+        assertEquals(2L, (Files.getAttribute(p2PointerTemps(image).single(), "unix:nlink") as Number).toLong())
+        assertThrows(IllegalStateException::class.java) { FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull() }
+        val result = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target), result.selected)
+        assertTrue(p2PointerTemps(image).isEmpty())
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun p2LinkRecoveryResumesDurableRollbackIntentWithoutNewPermission() {
+        val (f, image) = p2AdmissionImage("p2-two-links-rollback")
+        p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.ROLLBACK_LINK_CREATED)
+        assertEquals(2L, (Files.getAttribute(p2PointerTemps(image).single(), "unix:nlink") as Number).toLong())
+        val result = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(Sql16DevBootstrapCutover.Outcome.ROLLBACK_VERIFIED_NO_WRITES, result.outcome)
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 2, f.ticket.source), result.selected)
+        assertTrue(p2PointerTemps(image).isEmpty())
+    }
+
+    @Test fun p2LinkRecoveryRejectsCanonicalNameWithWrongBytesWithoutDeletion() {
+        val (f, image) = p2AdmissionImage("p2-link-wrong-bytes")
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.executeBootstrapCutoverDevOnly(image, f.ticket.operation) {
+                    if (it == Sql16DevBootstrapCutover.DurableEdge.SWITCH_PREPARED) error("only journal prepared")
+                }
+            }
+        }
+        val temp = image.root.resolve("bootstrap/active/.p2-pointer-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.tmp")
+        Files.write(temp, ActiveGenerationPointerCodec.encode(ActiveGenerationPointer(f.ticket.origin.sequence + 2, f.ticket.target)))
+        val before = tree(image.root)
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) { o.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        }
+        assertEquals(before, tree(image.root))
+        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+    }
+
     @Test fun g5P1FinalAuthenticatesTenStoresSixKitchenSectionsAndWalOnlyRow() {
         val (f, _) = g3BMaterialFixture()
         val rows = g5SeedAllKitchenSections(f)
@@ -2659,8 +2737,12 @@ internal object FaroSql16DevCutoverChild {
         FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
             image.root, SingleProcessMaterialWriteGate(), { true },
         ).use { owner ->
-            owner.executeBootstrapCutoverDevOnly(image, operation) {
-                if (it == Sql16DevBootstrapCutover.DurableEdge.SWITCH_POINTER) Runtime.getRuntime().halt(76)
+            val target = args.getOrNull(3)?.let { Sql16DevBootstrapCutover.DurableEdge.valueOf(it) }
+                ?: Sql16DevBootstrapCutover.DurableEdge.SWITCH_POINTER
+            val request = if (target == Sql16DevBootstrapCutover.DurableEdge.ROLLBACK_LINK_CREATED)
+                Sql16DevBootstrapCutover.Request.ROLLBACK else Sql16DevBootstrapCutover.Request.START_OR_RESUME
+            owner.executeBootstrapCutoverDevOnly(image, operation, request) {
+                if (it == target) Runtime.getRuntime().halt(76)
             }
         }
         error("Expected child fault after durable SQL16 DEV pointer")

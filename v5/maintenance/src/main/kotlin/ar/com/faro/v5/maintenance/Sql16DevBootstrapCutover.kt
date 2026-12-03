@@ -21,7 +21,10 @@ internal class Sql16DevBootstrapCutover(
     private val inspect: (FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase) -> Unit,
 ) {
     enum class Request { START_OR_RESUME, ROLLBACK }
-    enum class DurableEdge { SWITCH_PREPARED, SWITCH_POINTER, ROLLBACK_POINTER }
+    enum class DurableEdge {
+        SWITCH_PREPARED, SWITCH_POINTER, ROLLBACK_POINTER,
+        SWITCH_LINK_PENDING, SWITCH_LINK_CREATED, ROLLBACK_LINK_PENDING, ROLLBACK_LINK_CREATED,
+    }
     enum class Outcome { SWITCHED_NO_WRITES, ROLLBACK_VERIFIED_NO_WRITES }
     data class Result(val outcome: Outcome, val selected: ActiveGenerationPointer)
 
@@ -56,6 +59,8 @@ internal class Sql16DevBootstrapCutover(
         }
         requireOwner()
         if (request == Request.ROLLBACK) {
+            val phase = FileSql16DevTypedCoreRecordsReader(root).readJournal(operation)?.entry?.phase
+            check(phase in phases.drop(2)) { "Cannot start rollback while switch preparation is unresolved" }
             check(readState(image, operation, ::requireOwner).index >= 2) {
                 "SQL16 DEV rollback requires a previously published and verified switch"
             }
@@ -70,7 +75,11 @@ internal class Sql16DevBootstrapCutover(
                 }
                 1 -> if (s.selected.pointer == s.origin) {
                     requireOwner()
-                    check(Sql16DevExactPointerAppend(root, lease, gate).append(s.selected, s.target.generationId) == s.target)
+                    val append = Sql16DevExactPointerAppend(root, lease, gate) {
+                        afterEdge(if (it == Sql16DevExactPointerAppend.FixturePoint.BEFORE_LINK)
+                            DurableEdge.SWITCH_LINK_PENDING else DurableEdge.SWITCH_LINK_CREATED)
+                    }
+                    check(append.append(s.selected, s.target.generationId) == s.target)
                     afterEdge(DurableEdge.SWITCH_POINTER)
                 } else writeJournal(s, ::requireOwner)
                 2 -> {
@@ -80,7 +89,11 @@ internal class Sql16DevBootstrapCutover(
                 }
                 3 -> if (s.selected.pointer == s.target) {
                     requireOwner()
-                    check(Sql16DevExactPointerAppend(root, lease, gate).append(s.selected, s.returned.generationId) == s.returned)
+                    val append = Sql16DevExactPointerAppend(root, lease, gate) {
+                        afterEdge(if (it == Sql16DevExactPointerAppend.FixturePoint.BEFORE_LINK)
+                            DurableEdge.ROLLBACK_LINK_PENDING else DurableEdge.ROLLBACK_LINK_CREATED)
+                    }
+                    check(append.append(s.selected, s.returned.generationId) == s.returned)
                     afterEdge(DurableEdge.ROLLBACK_POINTER)
                 } else writeJournal(s, ::requireOwner)
                 4 -> writeJournal(s, ::requireOwner)
@@ -105,7 +118,16 @@ internal class Sql16DevBootstrapCutover(
         val origin = ticket.origin
         val target = ActiveGenerationPointer(Math.addExact(origin.sequence, 1L), ticket.target)
         val returned = ActiveGenerationPointer(Math.addExact(target.sequence, 1L), origin.generationId)
-        val selected = checkNotNull(typed.readPointerWithIdentity())
+
+        val pending = pointerTemporary()
+        val predicted = if (pending != null) {
+            check(index == 1 || index == 3) { "P2 temporary does not belong to a prepared pointer transition" }
+            if (index == 1) target else returned
+        } else null
+        val finalPath = predicted?.let { root.resolve("bootstrap/active").resolve(filename("active", it.sequence)) }
+        val linked = finalPath != null && !Files.notExists(finalPath, NOFOLLOW_LINKS)
+        val selected = if (linked) null else checkNotNull(typed.readPointerWithIdentity())
+        val effectivePointer = if (linked) checkNotNull(predicted) else checkNotNull(selected).pointer
         val initialSequence = current.sequence - index
         val entries = mutableListOf(BootstrapJournalEntry(
             operation, MaintenanceOperationKind.RESTORE, origin.generationId, target.generationId, BootstrapPhase.VALIDATED,
@@ -119,19 +141,70 @@ internal class Sql16DevBootstrapCutover(
             extra["bootstrap/journal/" + filename(prefix, seq)] = BootstrapJournalCodec.encode(seq, entries[i])
         }
         check(when (index) {
-            0 -> selected.pointer == origin
-            1 -> selected.pointer == origin || selected.pointer == target
-            2 -> selected.pointer == target
-            3 -> selected.pointer == target || selected.pointer == returned
-            else -> selected.pointer == returned
+            0 -> effectivePointer == origin
+            1 -> effectivePointer == origin || effectivePointer == target
+            2 -> effectivePointer == target
+            3 -> effectivePointer == target || effectivePointer == returned
+            else -> effectivePointer == returned
         }) { "P2 phase and full selected pointer disagree" }
-        if (selected.pointer != origin) extra["bootstrap/active/" + filename("active", target.sequence)] = ActiveGenerationPointerCodec.encode(target)
-        if (selected.pointer == returned) extra["bootstrap/active/" + filename("active", returned.sequence)] = ActiveGenerationPointerCodec.encode(returned)
+        if (effectivePointer != origin) extra["bootstrap/active/" + filename("active", target.sequence)] = ActiveGenerationPointerCodec.encode(target)
+        if (effectivePointer == returned) extra["bootstrap/active/" + filename("active", returned.sequence)] = ActiveGenerationPointerCodec.encode(returned)
 
+
+        if (pending != null) {
+            val next = checkNotNull(predicted)
+            if (!linked) check(effectivePointer == if (index == 1) origin else target)
+            val alias = "bootstrap/active/" + pending.fileName
+            val key = fileKey(pending)
+            extra[alias] = ActiveGenerationPointerCodec.encode(next)
+            if (linked) {
+                val finalName = "bootstrap/active/" + filename("active", next.sequence)
+                check(key == fileKey(checkNotNull(finalPath)))
+                Sql16DevBootstrapImage.requireExactInterruptedLink(image, extra, alias, finalName)
+            } else Sql16DevBootstrapImage.requireExactAdditions(image, extra)
+            detachVerifiedTemporary(pending, key, requireOwner)
+            check(pointerTemporary() == null)
+            return readState(image, operation, requireOwner)
+        }
         Sql16DevBootstrapImage.requireExactAdditions(image, extra)
         check(typed.readPointerWithIdentity() == selected && typed.readJournal(operation) == current)
         requireOwner()
-        return State(current, selected, origin, target, returned, prefix, entries, index)
+        return State(current, checkNotNull(selected), origin, target, returned, prefix, entries, index)
+    }
+
+
+    private fun pointerTemporary(): Path? {
+        val active = root.resolve("bootstrap/active")
+        check(active.toRealPath() == active)
+        val names = Files.list(active).use { paths ->
+            paths.filter { it.fileName.toString().startsWith(".p2-pointer-") }.limit(2).toList()
+        }
+        check(names.size <= 1) { "P2 multiple pointer temporaries cannot be reconciled" }
+        return names.singleOrNull()?.also {
+            check(Regex("[.]p2-pointer-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.]tmp")
+                .matches(it.fileName.toString())) { "P2 unknown pointer temporary" }
+        }
+    }
+
+    /** Only a proven alias/temporary owned by the DEV append protocol is disposable. */
+    private fun detachVerifiedTemporary(path: Path, expectedKey: Any, requireOwner: () -> Unit) {
+        val dir = checkNotNull(path.parent)
+        val dirKey = directoryKey(dir)
+        Files.newDirectoryStream(dir).use { opened ->
+            check(opened is java.nio.file.SecureDirectoryStream<*>)
+            @Suppress("UNCHECKED_CAST")
+            val stream = opened as java.nio.file.SecureDirectoryStream<Path>
+            val attr = java.nio.file.attribute.BasicFileAttributeView::class.java
+            val relative = path.fileName
+            val descriptor = checkNotNull(stream.getFileAttributeView(attr)).readAttributes()
+            val candidate = checkNotNull(stream.getFileAttributeView(relative, attr, NOFOLLOW_LINKS)).readAttributes()
+            requireOwner()
+            check(descriptor.fileKey() == dirKey && directoryKey(dir) == dirKey &&
+                candidate.isRegularFile && candidate.fileKey() == expectedKey && fileKey(path) == expectedKey)
+            stream.deleteFile(relative)
+        }
+        FileChannel.open(dir, READ, NOFOLLOW_LINKS).use { it.force(true) }
+        requireOwner()
     }
 
     // One live writer in a new reserved root. The rename is not used on a shared/legacy namespace.
