@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P2_S1B_EXACT_APPEND_DEV",
-  "reviewed_head": "f2efd35deefb6e372eec080d35ac286b744fb8f3",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevExactPointerAppend.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevExactPointerAppendT2Test.kt",
-    ".github/workflows/faro-v5-p2-s1b-exact-append-directed.yml"
-  ],
+  "reviewed_head": "cc978bc78ff5c5866844204ec8e01b8c700a9cbc",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_EXACT_APPEND_TRANSPORT",
+    "B7": "PASS_6_OF_6_XML_ORIGINAL_VERIFIED"
   },
   "pre_audit_head": "f2efd35deefb6e372eec080d35ac286b744fb8f3",
   "pre_audit_guard_run_id": 47124096195,
   "last_code_review": {
-    "sha": "2755caa2546de85b32a22f78aaceb32a5c11b7c0",
+    "sha": "cc978bc78ff5c5866844204ec8e01b8c700a9cbc",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P2_S1B_PHYSICAL_POINTER_IDENTITY_DEV",
+    "unit_id": "S4_W05_A3_P2_S1B_EXACT_APPEND_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_POINTER_IDENTITY_B7_20261203.md",
-        "blob_sha": "58bc1532449db6e2991bf84859f5054861b64ed3",
+        "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_EXACT_APPEND_B7_20261203.md",
+        "blob_sha": "bcdf6e2b2627568b6b91f5b89504f77e9cb687da",
         "marker": "## B7"
       }
     ]
@@ -86,5 +82,7 @@
     "payments": false,
     "stock_real": false,
     "productive_v2": false
-  }
+  },
+  "last_ci_run_id": 47124731490,
+  "last_guard_run_id": 47124731209
 }
