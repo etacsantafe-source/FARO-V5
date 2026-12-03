@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P2_S1B_AUTHENTICATED_BOOTSTRAP_IMAGE_DEV",
-  "reviewed_head": "22603f935836e7405252daac9dcdba1d35e48457",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapImage.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-p2-s1b-bootstrap-image-directed.yml"
-  ],
+  "reviewed_head": "9f2d3ffdb54ed2e75424e1c2d8826d0d3a0be5ab",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_AUTHENTICATED_BOOTSTRAP_IMAGE",
+    "B7": "PASS_6_OF_6_XML_ORIGINAL_VERIFIED"
   },
   "pre_audit_head": "22603f935836e7405252daac9dcdba1d35e48457",
   "pre_audit_guard_run_id": 47152717225,
   "last_code_review": {
-    "sha": "cc7992d5dba0346a6090322002fa86b0aff608cf",
+    "sha": "9f2d3ffdb54ed2e75424e1c2d8826d0d3a0be5ab",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_DEV",
+    "unit_id": "S4_W05_A3_P2_S1B_AUTHENTICATED_BOOTSTRAP_IMAGE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_B7_20261203.md",
-        "blob_sha": "e38593e94fed1bde49d81fec139606c59fd5a1a8",
+        "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_AUTHENTICATED_BOOTSTRAP_IMAGE_B7_20261203.md",
+        "blob_sha": "305a93c1e83efa6486b123c1dda0d2bc03ce9681",
         "marker": "## B7"
       }
     ]
@@ -89,6 +83,6 @@
     "stock_real": false,
     "productive_v2": false
   },
-  "last_ci_run_id": 47144951039,
-  "last_guard_run_id": 47144950651
+  "last_ci_run_id": 47153581862,
+  "last_guard_run_id": 47153581638
 }
