@@ -1,16 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_SHARED_LEASE_DEV",
-  "reviewed_head": "6a856c1cd77b309de4d3133700d70695847cfa5f",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_SHARED_LEASE",
+  "reviewed_head": "db48e8181d5df36a0b6e286fc02538d2e3df7b1d",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household12Evidence2DevJournaledCutover.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household13Evidence2DevJournaledCutover.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5DevCutoverLeaseFence.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household12Evidence2DevJournaledCutoverTest.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household13Evidence2DevJournaledCutoverTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h12-h13-cutover-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
-          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
           "marker": "## B1"
         }
       ]
@@ -19,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
-          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
           "marker": "## B2"
         }
       ]
@@ -29,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
-          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
           "marker": "## B3"
         }
       ]
@@ -39,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
-          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
           "marker": "## B4"
         }
       ]
@@ -49,17 +57,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
-          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47011513179,
-  "pre_audit_head": "6a856c1cd77b309de4d3133700d70695847cfa5f",
+  "pre_audit_guard_run_id": 47012345325,
+  "pre_audit_head": "db48e8181d5df36a0b6e286fc02538d2e3df7b1d",
   "last_code_review": {
     "sha": "6ff0a506cb85d36da5b1d5cf5ceccbda822342e3",
     "result": "PASS",
@@ -74,12 +82,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H14/H15 DEV cutovers B7 PASS scoped; permit consumed",
-  "next": "H12/H13 borrowed-health B1–B5 published; guard then separate exact7 READY",
+  "why": "H12/H13 borrowed graph health cutover verified closure and lease fences only",
+  "next": "Exact7 B6 after READY guard; 20 original checks",
   "unit_scoped_restrictions": {
-    "mode": "H14_H15_CUTOVER_B7_PASS_JVM",
-    "functional_code": false,
-    "host_integration": false,
+    "mode": "H12_H13_BORROWED_HEALTH_CUTOVER_DEV_ONLY",
+    "functional_code": true,
+    "host_integration": true,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
