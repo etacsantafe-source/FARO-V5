@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_A3C1_SQL16_DEV_API35_PLATFORM_PREFLIGHT",
   "reviewed_head": "46b1ec209436bd183a307e6c9919c258baae5fb5",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenSql16PlatformApi35Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3c1-sql16-api35-preflight.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "TEST_ONLY_API35_HARDLINK_DENIED",
+    "B7": "RED_FIX"
   },
   "pre_audit_head": "46b1ec209436bd183a307e6c9919c258baae5fb5",
   "pre_audit_guard_run_id": 47226868318,
   "last_code_review": {
-    "sha": "fd5601f624cd36bc7d47215d31cb20ff37f69224",
-    "unit_id": "S4_W05_A3_A3C0_PREPARED_FOOD_SQL16_DEV",
-    "result": "PASS",
+    "sha": "3d3daf5dcbb2fb84e25ef19d3924b3e6d0a5702b",
+    "unit_id": "S4_W05_A3_A3C1_SQL16_DEV_API35_PLATFORM_PREFLIGHT",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C0_PREPARED_FOOD_B7_20261203.md",
-        "blob_sha": "b70a9427da22d4e082753f4d4b234370be3f2465",
+        "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
+        "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
         "marker": "## B7"
       }
     ]
