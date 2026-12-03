@@ -1,20 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_STAGE_MIGRATION_CLOSE_DEV",
-  "reviewed_head": "dbe059db7d7186dae60812697c0fa004655307a9",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
+  "reviewed_head": "d1bb522783f368acd3c30be999d00e39ff3c272a",
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9StagedFilePort.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevStagePreparationTest.kt",
-    ".github/workflows/faro-v5-p1-g1b1-finance9-direct-migration-close.yml"
+    "v5/app/src/g5AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5CoreDevRootLeaseApi35Test.kt",
+    ".github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
+          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
           "marker": "## B1"
         }
       ]
@@ -23,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
+          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
           "marker": "## B2"
         }
       ]
@@ -33,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
+          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
           "marker": "## B3"
         }
       ]
@@ -43,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
+          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
           "marker": "## B4"
         }
       ]
@@ -53,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fe4f69dac5acb4d79f96345fb9a58d369c86d6ff",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
+          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47074231833,
-  "pre_audit_head": "dbe059db7d7186dae60812697c0fa004655307a9",
+  "pre_audit_guard_run_id": 47075619788,
+  "pre_audit_head": "d1bb522783f368acd3c30be999d00e39ff3c272a",
   "last_code_review": {
     "sha": "2a08d7fb4f20a8dd1ae07b8eddb65bbe6f82a104",
     "result": "PASS",
@@ -78,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Finance9 direct migration owner B7 scoped original 18/18.",
-  "next": "Android API35 terminal, restart and foreground preaudit; guard then exact2 READY",
+  "why": "API35 terminal quarantine, real process restart and foreground revocation in isolated Core DEV",
+  "next": "Exact2 TEST_ONLY; two new and one affected regression, APK and original XML",
   "unit_scoped_restrictions": {
-    "mode": "FINANCE9_DIRECT_STAGED_MIGRATION_CLOSE_DEV_ONLY",
+    "mode": "CORE_DEV_TERMINAL_RESTART_API35_TEST_ONLY",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
