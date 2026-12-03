@@ -16,12 +16,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify three exact READY paths
+      - name: Verify one exact CI correction path
         run: |
           python3 - <<'PREFLIGHT'
           import subprocess as sp
           paths=sp.check_output(["git","diff","--name-only","--no-renames","HEAD^","HEAD"],text=True).splitlines()
-          assert len(paths)==3, paths
+          assert len(paths)==1, paths
           args=[item for path in paths for item in ("--path",path)]
           sp.run(["python3","scripts/quality/faro-protocol-gate.py","--mode","preflight","--head","HEAD^","--unit","S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE",*args],check=True)
           PREFLIGHT
@@ -37,27 +37,27 @@ jobs:
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
           if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
-      - name: Run core DEV revocation and root lease tests
+      - name: Run only the two missing root characterization cases
         working-directory: v5
         run: |
           ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
             -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
-            :app:testV2CoreDevUnitTest --tests '*FaroV5V2CoreDevRootLeaseTest'
+            :app:testV2CoreDevUnitTest --tests '*FaroV5CoreDevRootLeaseCharacterizationTest'
       - name: Verify original suite
         run: |
           python3 - <<'CHECK_XML'
           from xml.etree import ElementTree as E
-          file="v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.FaroV5V2CoreDevRootLeaseTest.xml"
+          file="v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.FaroV5CoreDevRootLeaseCharacterizationTest.xml"
           r=E.parse(file).getroot()
-          assert tuple(int(r.attrib[k]) for k in ("tests","failures","errors","skipped"))==(15,0,0,0)
+          assert tuple(int(r.attrib[k]) for k in ("tests","failures","errors","skipped"))==(2,0,0,0)
           cases=list(r.iter("testcase"))
           names={c.attrib["name"].removesuffix("()") for c in cases}
-          assert len(cases)==len(names)==15
-          assert {"failedRevocationQuarantinesRootWithoutExternalRelease","independentRevocationsKeepPrimaryAndStillRunLaterCleanup"} <= names
+          assert len(cases)==len(names)==2
+          assert {"secondProcessCannotAcquireUntilCoreSessionCloses","independentGateDeniesSecondLeaseAndLostInodeInvalidatesLiveness"} == names
           CHECK_XML
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: faro-core-dev-revocation-close-original-xml
+          name: faro-core-dev-revocation-characterization-original-xml
           if-no-files-found: warn
-          path: v5/app/build/test-results/testV2CoreDevUnitTest/TEST-*FaroV5V2CoreDevRootLeaseTest.xml
+          path: v5/app/build/test-results/testV2CoreDevUnitTest/TEST-*FaroV5CoreDevRootLeaseCharacterizationTest.xml
