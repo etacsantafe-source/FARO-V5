@@ -24,7 +24,7 @@ jobs:
           mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
           test "${#paths[@]}" -eq 2
           test "${paths[0]}" = ".github/workflows/faro-v5-w05-a3a2-target-pin.yml"
-          test "${paths[1]}" = "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapImage.kt"
+          test "${paths[1]}" = "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 5
           args=()
           for path in "${paths[@]}"; do

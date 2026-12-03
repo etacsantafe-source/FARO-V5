@@ -2583,10 +2583,22 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         val (pointer, pin) = binding
         val target = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
         val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
-        val before = digest(Files.readAllBytes(workspace)).toList()
         p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.SWITCH_POINTER, pin)
-        assertEquals(before, digest(Files.readAllBytes(workspace)).toList())
         assertTrue(Files.size(workspace.resolveSibling(workspace.fileName.toString() + "-wal")) > 32L)
+        // WAL mode can change the main header. Prove the committed data itself is
+        // absent without WAL by opening a separate copy with no adjacent sidecars.
+        val mainOnly = Files.copy(workspace, sandbox.resolve("a3-pin-main-without-sidecars.db"))
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            mainOnly.toUri().toString() + "?mode=ro&immutable=1",
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_URI,
+        ).use { db ->
+            db.prepare("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='a3_pin_probe'").use { row ->
+                assertTrue(row.step())
+                assertEquals(0L, row.getLong(0))
+            }
+        }
         p2CutoverOwner(image).use { owner ->
             assertEquals(pin, owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin))
             assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer) }
