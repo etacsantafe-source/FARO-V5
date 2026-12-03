@@ -1,84 +1,31 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G5_OFFLINE_INTEGRAL_FINAL_ACCEPTANCE_TEST_ONLY",
-  "reviewed_head": "ba02b03718907b43ffeb2f7b4635062477f8d6ae",
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-p1-g5-offline-final-acceptance.yml"
-  ],
+  "reviewed_head": "e8a121989a97b80bdb3837b2551675df173c9bd9",
+  "paths": [],
   "stages": {
-    "B1": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
-          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
-          "marker": "## B1"
-        }
-      ]
-    },
-    "B2": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
-          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
-          "marker": "## B2"
-        }
-      ]
-    },
-    "B3": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
-          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
-          "marker": "## B3"
-        }
-      ]
-    },
-    "B4": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
-          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
-          "marker": "## B4"
-        }
-      ]
-    },
-    "B5": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G5_FINAL_ACCEPTANCE_B1_B5_20261203.md",
-          "blob_sha": "78b3a7739be2e035e8307c1cbb697f9ada371286",
-          "marker": "## B5"
-        }
-      ]
-    },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_TEST_ONLY",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47090237705,
   "pre_audit_head": "ba02b03718907b43ffeb2f7b4635062477f8d6ae",
   "last_code_review": {
-    "sha": "fd660c1617794c70ba028059e43857eb12d6ed47",
+    "sha": "e8a121989a97b80bdb3837b2551675df173c9bd9",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G4_OFFLINE_OWNER_ABORT_AND_PROCESS_RECOVERY_DEV",
+    "unit_id": "S4_W05_A3_P1_G5_OFFLINE_INTEGRAL_FINAL_ACCEPTANCE_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_RECOVERY_B7_PASS_20261203.md",
-        "blob_sha": "9360a8d8380ff83f44ee88845919e6aac0850e14",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G5_B7_AND_P1_FINAL_CLOSE_20261203.md",
+        "blob_sha": "ea515a045ac51d6cd9ef0291f8462deb035cf730",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Final P1 integration fixture and exact directed CI only; no product activation",
-  "next": "Exact2, two integration original cases, final GO/NO-GO and P2 read-only only after closure",
+  "why": "P1 accepted in isolated DEV only; P2 no permission and no implementation",
+  "next": "Verify checkpoint guard and live RELEASED; P2 READ_ONLY, no code",
   "unit_scoped_restrictions": {
     "mode": "G5_INTEGRAL_ACCEPTANCE_TEST_ONLY_NO_ACTIVATION",
     "functional_code": false,
@@ -92,8 +39,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "fd660c1617794c70ba028059e43857eb12d6ed47",
-  "last_ci_run_id": 47089700580,
-  "last_ci_conclusion": "SUCCESS_SCOPED_7_NEW_1_WAL_REGRESSION",
-  "last_guard_run_id": 47089700457
+  "current_code_sha": "e8a121989a97b80bdb3837b2551675df173c9bd9",
+  "last_ci_run_id": 47090676194,
+  "last_ci_conclusion": "SUCCESS_EXACT_ORIGINAL_G5_2_OF_2",
+  "last_guard_run_id": 47090675861
 }
