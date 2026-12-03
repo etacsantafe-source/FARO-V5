@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS",
   "reviewed_head": "d467edd3acc5c30318e9530407e454241f1669fe",
-  "paths": [
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5ActiveGenerationGraphOwner.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntime.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-core-dev-selector.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,31 +55,31 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 47016726339,
   "pre_audit_head": "d467edd3acc5c30318e9530407e454241f1669fe",
   "last_code_review": {
-    "sha": "acd0bc0350624be69c9f4ceb67fd9aa6adb65ffe",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_SHARED_LEASE_DEV",
+    "sha": "bcedbeef3cbc0660d7674d064bc1b43a0f96594a",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B7_PASS_20261202.md",
-        "blob_sha": "2f528d3ffaf9063caf4c74f51275efa9dd0584b0",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
+        "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Core DEV common selector, borrowed verified graph closure, and root liveness",
-  "next": "Exact6 after READY guard; 43 original cases",
+  "why": "41 XML cases passed; two characterization methods live in a separate class",
+  "next": "Guard then exact1 workflow READY",
   "unit_scoped_restrictions": {
     "mode": "CORE_DEV_HELD_SELECTOR_ONLY",
-    "functional_code": true,
-    "host_integration": true,
+    "functional_code": false,
+    "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -96,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No shipping V2 enablement, F2 inspector, API35 certification or SQL16 ACTIVE",
-  "current_code_sha": "acd0bc0350624be69c9f4ceb67fd9aa6adb65ffe",
-  "last_ci_run_id": 47015899673,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
-  "last_guard_run_id": 47015899855
+  "current_code_sha": "bcedbeef3cbc0660d7674d064bc1b43a0f96594a",
+  "last_ci_run_id": 47017201067,
+  "last_ci_conclusion": "XML_VALIDATION_WRONG_SUITE_COUNT_41_PASS",
+  "last_guard_run_id": 47017201253
 }
