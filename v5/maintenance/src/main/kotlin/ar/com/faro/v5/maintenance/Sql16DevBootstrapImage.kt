@@ -16,6 +16,7 @@ import java.util.HexFormat
 /** Private initial image only. A seal is never admission to open or mutate stores. */
 internal object Sql16DevBootstrapImage {
     const val SEAL = ".sql16-bootstrap-image"
+    const val MATERIAL_PIN = ".sql16-dev-material-pin"
     private const val MAGIC = "FARO_SQL16_DEV_BOOTSTRAP_IMAGE_V1"
     private const val MAX_SEAL = 32 * 1024
     private const val MAX_FILE = 64L * 1024L * 1024L
@@ -121,11 +122,87 @@ internal object Sql16DevBootstrapImage {
         same(second, fileStamp(b, 2))
     }
 
+    /** Pin is deterministic at a trusted bound root, but is not a write grant. */
+    fun targetPinBytes(
+        image: Result,
+        operation: MaintenanceOperationId,
+        pointer: ActiveGenerationPointer,
+    ): ByteArray {
+        check(Regex("[a-f0-9]{64}").matches(image.expectedSealSha256))
+        val root = image.root
+        val dir = root.resolve("generations").resolve(generationName(pointer.generationId))
+        key(root)
+        key(dir)
+        val selected = root.resolve("bootstrap/active/active-" + pointer.sequence.toString().padStart(20, '0') + ".bin")
+        fileStamp(selected)
+        return buildString {
+            append("FARO_SQL16_DEV_MATERIAL_PIN_V1\n")
+            append(image.expectedSealSha256).append('\n')
+            append(MaintenancePathIdentity.sha256Hex(operation.value)).append('\n')
+            append(pointer.sequence).append('\n')
+            append(generationName(pointer.generationId)).append('\n')
+            append(inode(root)).append('\n')
+            append(inode(dir)).append('\n')
+            append(inode(selected)).append('\n')
+            for (name in GenerationStoreFiles.WORKSPACE_V2.sorted()) {
+                val path = dir.resolve(name)
+                fileStamp(path)
+                append(name).append('\t').append(inode(path)).append('\n')
+            }
+        }.toByteArray(Charsets.US_ASCII)
+    }
+
+    fun pinDigest(bytes: ByteArray): String = digest(bytes)
+
+    fun publishTargetPin(image: Result, bytes: ByteArray, requireOwner: () -> Unit) {
+        val root = image.root
+        val rootKey = key(root)
+        val target = root.resolve(MATERIAL_PIN)
+        requireOwner()
+        check(Files.notExists(target, NOFOLLOW_LINKS))
+        val temp = root.resolve(".sql16-dev-pin-" + java.util.UUID.randomUUID() + ".tmp")
+        writeNew(temp, bytes)
+        val tempStamp = fileStamp(temp)
+        requireOwner()
+        check(key(root) == rootKey && Files.notExists(target, NOFOLLOW_LINKS))
+        same(tempStamp, fileStamp(temp))
+        // The cooperating exclusive root owner is the only publisher. Unknown residue fails closed.
+        Files.move(temp, target, ATOMIC_MOVE)
+        same(tempStamp, fileStamp(target))
+        sync(root)
+        requireOwner()
+    }
+
+    fun requirePinnedTargetHistory(
+        image: Result,
+        operation: MaintenanceOperationId,
+        pointer: ActiveGenerationPointer,
+        expectedPinSha256: String,
+        additions: Map<String, ByteArray>,
+        requireOwner: () -> Unit,
+    ) {
+        val pin = targetPinBytes(image, operation, pointer)
+        check(digest(pin) == expectedPinSha256) { "DEV SQL16 material pin identity differs" }
+        val main = GenerationStoreFiles.WORKSPACE_V2.map { "generations/" + generationName(pointer.generationId) + "/" + it }.toSet()
+        val mutable = main.flatMap { listOf(it, it + "-wal", it + "-shm") }.toSet()
+        verifyHistory(image, additions + (MATERIAL_PIN to pin), emptySet(), requireOwner, main, mutable)
+        check(targetPinBytes(image, operation, pointer).contentEquals(pin))
+        requireOwner()
+    }
+
+    private fun inode(path: Path): String {
+        val attrs = Files.readAttributes(path, "unix:dev,ino", NOFOLLOW_LINKS)
+        return (attrs.getValue("dev") as Number).toLong().toString() + ":" +
+            (attrs.getValue("ino") as Number).toLong().toString()
+    }
+
     private fun verifyHistory(
         result: Result,
         additions: Map<String, ByteArray>,
         linked: Set<String>,
         checkpoint: () -> Unit,
+        requiredMain: Set<String> = emptySet(),
+        mutable: Set<String> = emptySet(),
     ) {
         check(Regex("[a-f0-9]{64}").matches(result.expectedSealSha256))
         val root = result.root
@@ -137,11 +214,18 @@ internal object Sql16DevBootstrapImage {
         val bytes = Files.newInputStream(sealPath, READ, NOFOLLOW_LINKS).use { it.readNBytes(MAX_SEAL + 1) }
         same(before, fileStamp(sealPath))
         check(bytes.size.toLong() == before.size() && digest(bytes) == result.expectedSealSha256)
-        val observed = tree(root, checkpoint, linked)
+        val observed = tree(root, checkpoint, linked, mutable)
         check(additions.all { (path, expected) -> observed.first[path] == Entry(expected.size.toLong(), digest(expected)) }) {
             "P2 bootstrap transition records differ from authorized additions"
         }
-        check(canonical((observed.first - additions.keys) to observed.second).contentEquals(bytes)) {
+        val expected = if (mutable.isEmpty()) bytes else {
+            val lines = bytes.toString(Charsets.US_ASCII).split('\n')
+            fun fileName(line: String): String? =
+                if (line.startsWith("F\t")) line.split('\t', limit = 3).getOrNull(1) else null
+            check(lines.mapNotNull(::fileName).containsAll(requiredMain))
+            lines.filterNot { fileName(it)?.let { name -> name in mutable } == true }.joinToString("\n").toByteArray(Charsets.US_ASCII)
+        }
+        check(canonical((observed.first - additions.keys) to observed.second).contentEquals(expected)) {
             "P2 bootstrap was changed or has extra entries"
         }
         same(before, fileStamp(sealPath))
@@ -150,7 +234,12 @@ internal object Sql16DevBootstrapImage {
 
     fun generationName(id: StorageGenerationId) = "generation-" + MaintenancePathIdentity.sha256Hex(id.value)
 
-    private fun tree(root: Path, checkpoint: () -> Unit, linked: Set<String> = emptySet()): Pair<Map<String, Entry>, Set<String>> {
+    private fun tree(
+        root: Path,
+        checkpoint: () -> Unit,
+        linked: Set<String> = emptySet(),
+        mutable: Set<String> = emptySet(),
+    ): Pair<Map<String, Entry>, Set<String>> {
         val files = mutableMapOf<String, Entry>()
         val directories = mutableSetOf<String>()
         val paths = Files.walk(root).use { it.limit(97).toList() }
@@ -161,7 +250,9 @@ internal object Sql16DevBootstrapImage {
             val name = root.relativize(path).toString()
             check(resolve(root, name) == path)
             val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-            if (attrs.isDirectory) {
+            if (name in mutable) {
+                fileStamp(path) // exact mutable names may vary in content, never in shape or link count
+            } else if (attrs.isDirectory) {
                 key(path)
                 directories += name
             } else files[name] = measure(path, checkpoint, if (name in linked) 2L else 1L)

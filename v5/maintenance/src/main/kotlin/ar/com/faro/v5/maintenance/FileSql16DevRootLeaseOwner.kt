@@ -1119,6 +1119,16 @@ class FileSql16DevRootLeaseOwner private constructor(
     ) { phase -> withBootstrapAdmissionDevOnly(image, operation, phase) { } }
         .reserveMaterialFence(image, operation, expected, fixtureAfterEdge)
 
+    internal fun materialTargetPinDevOnly(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        expectedPinSha256: String? = null,
+    ): String = Sql16DevBootstrapCutover(
+        canonicalRoot, gate, rootLease, ::assertFilesystemLeaseLiveDevOnly,
+    ) { error("Pin cannot start a cutover") }
+        .materialTargetPin(image, operation, expected, expectedPinSha256)
+
     private data class SnapshotEvidence(
         val phase: ObservedDevOwnerPointerPhaseFence,
         val ticket: FileSql16DevExistingRecordSnapshotReader.ObservedDevJ1TicketIntent,

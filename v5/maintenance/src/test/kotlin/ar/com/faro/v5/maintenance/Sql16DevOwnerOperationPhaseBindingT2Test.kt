@@ -2430,6 +2430,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
 
     private fun p2HaltAtPointerEdge(
         f: Fixture, image: Sql16DevBootstrapImage.Result, edge: Sql16DevBootstrapCutover.DurableEdge,
+        pin: String? = null,
     ) {
         val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
         val paths = (generateSequence(javaClass.classLoader) { it.parent }
@@ -2444,7 +2445,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             }).distinct()
         val child = ProcessBuilder(javaBin.toString(), "-cp", paths.joinToString(java.io.File.pathSeparator),
             FaroSql16DevCutoverChild::class.java.name, image.root.toString(), image.expectedSealSha256,
-            f.ticket.operation.value, edge.name).redirectErrorStream(true).start()
+            f.ticket.operation.value, if (pin == null) edge.name else "PIN_WAL", pin.orEmpty()).redirectErrorStream(true).start()
         g4ProcessOutput(child, 76)
     }
 
@@ -2542,6 +2543,128 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
         assertEquals(armed, hardenP1OriginalSha256(image.root))
         assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    private fun a3PinnedFixture(label: String): Triple<Fixture, Sql16DevBootstrapImage.Result, Pair<ActiveGenerationPointer, String>> {
+        val (f, image) = p2AdmissionImage(label)
+        val operation = f.ticket.operation
+        val pair = p2CutoverOwner(image).use { o ->
+            val selected = o.executeBootstrapCutoverDevOnly(image, operation).selected
+            o.reserveBootstrapMaterialFenceDevOnly(image, operation, selected)
+            selected to o.materialTargetPinDevOnly(image, operation, selected)
+        }
+        return Triple(f, image, pair)
+    }
+
+    @Test fun a3PinRequiresDurableFenceAndPublishesAnExactIdempotentAnchor() {
+        val (f, image) = p2AdmissionImage("a3-pin-order")
+        val original = hardenP1OriginalSha256(f.root)
+        val op = f.ticket.operation
+        p2CutoverOwner(image).use { owner ->
+            val selected = owner.executeBootstrapCutoverDevOnly(image, op).selected
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, op, selected) }
+            assertFalse(Files.exists(image.root.resolve(Sql16DevBootstrapImage.MATERIAL_PIN)))
+            owner.reserveBootstrapMaterialFenceDevOnly(image, op, selected)
+            val fenced = hardenP1OriginalSha256(image.root)
+            val pin = owner.materialTargetPinDevOnly(image, op, selected)
+            val pinned = hardenP1OriginalSha256(image.root)
+            assertEquals(setOf(Sql16DevBootstrapImage.MATERIAL_PIN), pinned.keys - fenced.keys)
+            assertEquals(fenced, pinned.filterKeys { it in fenced })
+            assertEquals(pin, owner.materialTargetPinDevOnly(image, op, selected))
+            assertEquals(pin, owner.materialTargetPinDevOnly(image, op, selected, pin))
+            assertEquals(pinned, hardenP1OriginalSha256(image.root))
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3PinReopensFiveSqliteStoresAfterWalOnlyCommitAndProcessDeath() {
+        val (f, image, binding) = a3PinnedFixture("a3-pin-wal")
+        val original = hardenP1OriginalSha256(f.root)
+        val (pointer, pin) = binding
+        val target = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
+        val before = digest(Files.readAllBytes(workspace)).toList()
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.SWITCH_POINTER, pin)
+        assertEquals(before, digest(Files.readAllBytes(workspace)).toList())
+        assertTrue(Files.size(workspace.resolveSibling(workspace.fileName.toString() + "-wal")) > 32L)
+        p2CutoverOwner(image).use { owner ->
+            assertEquals(pin, owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin))
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer) }
+            val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+            for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                driver.open(target.resolve(name).toString(),
+                    androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+                    Sql16DevOfflineStageValidation.requireHealthyDatabase(db, Sql16DevOfflineStageValidation.expectedVersion(name, true))
+                    if (name == GenerationStoreFiles.WORKSPACE) db.prepare("SELECT id FROM a3_pin_probe").use { row ->
+                        assertTrue(row.step())
+                        assertEquals(7L, row.getLong(0))
+                        assertFalse(row.step())
+                    }
+                }
+            }
+            assertEquals(pin, owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin))
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3PinRejectsSameBytesDifferentTargetInode() {
+        val (f, image, binding) = a3PinnedFixture("a3-pin-inode")
+        val (pointer, pin) = binding
+        val original = hardenP1OriginalSha256(f.root)
+        val path = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+            .resolve(GenerationStoreFiles.REALITY)
+        val held = sandbox.resolve("a3-pin-held-reality.db")
+        Files.move(path, held)
+        Files.copy(held, path)
+        p2CutoverOwner(image).use { owner ->
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin) }
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3PinRejectsLinkedSidecarExtraAndChangedSource() {
+        val (f, image, binding) = a3PinnedFixture("a3-pin-namespace")
+        val (pointer, pin) = binding
+        val original = hardenP1OriginalSha256(f.root)
+        val target = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val source = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(f.ticket.origin.generationId))
+        val sidecar = target.resolve(GenerationStoreFiles.REALITY + "-wal")
+        val extra = target.resolve("unexpected.db")
+        p2CutoverOwner(image).use { owner ->
+            Files.createSymbolicLink(sidecar, source.resolve(GenerationStoreFiles.REALITY))
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin) }
+            assertTrue(Files.isSymbolicLink(sidecar))
+            Files.delete(sidecar)
+            Files.writeString(extra, "extra")
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin) }
+            assertTrue(Files.exists(extra))
+            Files.delete(extra)
+            Files.writeString(source.resolve(GenerationStoreFiles.REALITY), "changed private copy")
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin) }
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3PinRejectsForeignExpectationAndRevokedOwner() {
+        val (f, image, binding) = a3PinnedFixture("a3-pin-denied")
+        val (pointer, pin) = binding
+        val before = hardenP1OriginalSha256(image.root)
+        val admission = java.util.concurrent.atomic.AtomicBoolean(true)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), admission::get,
+        ).use { owner ->
+            assertThrows(IllegalStateException::class.java) {
+                owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, "0".repeat(64))
+            }
+            assertThrows(IllegalStateException::class.java) {
+                owner.materialTargetPinDevOnly(image, MaintenanceOperationId("foreign-pin"), pointer, pin)
+            }
+            admission.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin)
+            }
+        }
+        assertEquals(before, hardenP1OriginalSha256(image.root))
     }
 
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
@@ -2957,6 +3080,25 @@ internal object FaroSql16DevCutoverChild {
         FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
             image.root, SingleProcessMaterialWriteGate(), { true },
         ).use { owner ->
+            if (args.getOrNull(3) == "PIN_WAL") {
+                val pin = args[4]
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                check(owner.materialTargetPinDevOnly(image, operation, pointer, pin) == pin)
+                val path = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+                    .resolve(GenerationStoreFiles.WORKSPACE)
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString(),
+                    androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+                    db.prepare("PRAGMA journal_mode=WAL").use { row -> check(row.step() && row.getText(0) == "wal") }
+                    db.execSQL("PRAGMA synchronous=FULL")
+                    db.execSQL("PRAGMA wal_autocheckpoint=0")
+                    db.execSQL("BEGIN IMMEDIATE")
+                    db.execSQL("CREATE TABLE a3_pin_probe(id INTEGER NOT NULL)")
+                    db.execSQL("INSERT INTO a3_pin_probe VALUES (7)")
+                    db.execSQL("COMMIT")
+                    check(owner.materialTargetPinDevOnly(image, operation, pointer, pin) == pin)
+                    Runtime.getRuntime().halt(76)
+                }
+            }
             val target = args.getOrNull(3)?.let { Sql16DevBootstrapCutover.DurableEdge.valueOf(it) }
                 ?: Sql16DevBootstrapCutover.DurableEdge.SWITCH_POINTER
             if (target == Sql16DevBootstrapCutover.DurableEdge.MATERIAL_FENCE_BEFORE_PUBLISH ||

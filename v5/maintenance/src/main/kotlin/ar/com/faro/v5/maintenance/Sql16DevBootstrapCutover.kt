@@ -136,12 +136,61 @@ internal class Sql16DevBootstrapCutover(
         reserved.selected.pointer
     }
 
+    /** Pins a trusted pristine target, or verifies its exactly bounded reopen namespace. */
+    fun materialTargetPin(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        expectedPinSha256: String?,
+    ): String = gate.withQuiescedMaterialWrites {
+        check(image.root == root && lease.root == root)
+        val marker = Sql16DevPointerRoot.requireProtected(root)
+        fun requireOwner() {
+            authenticateOwner()
+            lease.requireLive()
+            check(Sql16DevPointerRoot.requireProtected(root) == marker)
+        }
+        requireOwner()
+        val pin = Sql16DevBootstrapImage.targetPinBytes(image, operation, expected)
+        val pinSha = Sql16DevBootstrapImage.pinDigest(pin)
+        val pinPath = root.resolve(Sql16DevBootstrapImage.MATERIAL_PIN)
+        fun verify(includePin: Boolean): State = readState(
+            image, operation, ::requireOwner, reservation = true,
+        ) { history ->
+            if (expectedPinSha256 != null) {
+                Sql16DevBootstrapImage.requirePinnedTargetHistory(
+                    image, operation, expected, expectedPinSha256, history, ::requireOwner,
+                )
+            } else {
+                val additions = if (includePin) history + (Sql16DevBootstrapImage.MATERIAL_PIN to pin) else history
+                Sql16DevBootstrapImage.requireExactAdditions(image, additions, ::requireOwner)
+            }
+        }.also {
+            check(it.current.entry.materialWritesAccepted && it.selected.pointer == expected && it.target == expected)
+        }
+        val hasPin = !Files.notExists(pinPath, NOFOLLOW_LINKS)
+        val before = verify(hasPin)
+        if (!hasPin) {
+            check(expectedPinSha256 == null)
+            check(Sql16DevBootstrapImage.targetPinBytes(image, operation, expected).contentEquals(pin))
+            lease.withBorrowed(root, gate) {
+                Sql16DevBootstrapImage.publishTargetPin(image, pin, ::requireOwner)
+            }
+            check(verify(true) == before)
+        }
+        check(Sql16DevBootstrapImage.targetPinBytes(image, operation, expected).contentEquals(pin))
+        requireOwner()
+        pinSha
+    }
+
     private fun readState(
         image: Sql16DevBootstrapImage.Result,
         operation: MaintenanceOperationId,
         requireOwner: () -> Unit,
         reservation: Boolean = false,
+        verifyHistory: ((Map<String, ByteArray>) -> Unit)? = null,
     ): State {
+        check(verifyHistory == null || reservation)
         requireOwner()
         val ticket = checkNotNull(FileSql16DevExistingRecordSnapshotReader(root).readOriginalJ1TicketAndIntentDevOnly(operation))
         val typed = FileSql16DevTypedCoreRecordsReader(root)
@@ -207,7 +256,8 @@ internal class Sql16DevBootstrapCutover(
             check(pointerTemporary() == null)
             return readState(image, operation, requireOwner)
         }
-        Sql16DevBootstrapImage.requireExactAdditions(image, extra)
+        if (verifyHistory == null) Sql16DevBootstrapImage.requireExactAdditions(image, extra)
+        else verifyHistory(extra)
         check(typed.readPointerWithIdentity() == selected && typed.readJournal(operation) == current)
         requireOwner()
         return State(current, checkNotNull(selected), origin, target, returned, prefix, entries, index)
