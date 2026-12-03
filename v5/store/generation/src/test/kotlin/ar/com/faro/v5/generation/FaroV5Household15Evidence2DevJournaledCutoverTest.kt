@@ -493,7 +493,8 @@ class FaroV5Household15Evidence2DevJournaledCutoverTest {
         val f = fixture()
         owner().use { selected ->
             assertEquals(awaitForeground, authorize(selected, f).status)
-            assertThrows(java.nio.channels.OverlappingFileLockException::class.java) { owner() }
+            val denied = assertThrows(IllegalStateException::class.java) { owner() }
+            assertTrue(denied.cause is java.nio.channels.OverlappingFileLockException)
             assertEquals(active, start(selected, f).status)
         }
         val chosen = checkNotNull(pointer.read())

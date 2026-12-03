@@ -21,12 +21,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact B5 and six READY paths
+      - name: Verify exact B5 and two RED_FIX paths
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#paths[@]}" -eq 6
+          test "${#paths[@]}" -eq 2
           args=()
           for path in "${paths[@]}"; do args+=(--path "$path"); done
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_SHARED_LEASE_DEV' "${args[@]}"
@@ -46,36 +46,28 @@ jobs:
           "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
           if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
-      - name: Test isolated H14 and H15 lease-fenced cutovers
+      - name: Exercise only the affected H15 case
         working-directory: v5
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :store:generation:test \
-            --tests ar.com.faro.v5.generation.FaroV5Household14Evidence2DevJournaledCutoverTest \
-            --tests ar.com.faro.v5.generation.FaroV5Household15Evidence2DevJournaledCutoverTest
-      - name: Verify original XML
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :store:generation:test --tests ar.com.faro.v5.generation.FaroV5Household15Evidence2DevJournaledCutoverTest.exclusiveRootLeaseAndRealCompletedSelectionGateDevReader
+      - name: Verify the one original XML
         shell: bash
         run: |
           python3 - <<'CHECK_XML'
-          from pathlib import Path
           from xml.etree import ElementTree
-          expected = {'ar.com.faro.v5.generation.FaroV5Household14Evidence2DevJournaledCutoverTest': 7, 'ar.com.faro.v5.generation.FaroV5Household15Evidence2DevJournaledCutoverTest': 15}
-          for name, n in expected.items():
-              f = Path("v5/store/generation/build/test-results/test", f"TEST-{name}.xml")
-              suite = ElementTree.parse(f).getroot()
-              counts = tuple(int(suite.attrib[k]) for k in ("tests", "failures", "errors", "skipped"))
-              cases = suite.findall("testcase")
-              assert suite.attrib["name"] == name and counts == (n, 0, 0, 0), (f, counts)
-              assert len(cases) == n == len({x.attrib["name"] for x in cases})
-              assert not any(x.find(t) is not None for x in cases for t in ("failure", "error", "skipped"))
-              print(name, counts)
+          s = ElementTree.parse("v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5Household15Evidence2DevJournaledCutoverTest.xml").getroot()
+          k = tuple(int(s.attrib[t]) for t in ("tests", "failures", "errors", "skipped"))
+          c = s.findall("testcase")
+          assert s.attrib["name"] == "ar.com.faro.v5.generation.FaroV5Household15Evidence2DevJournaledCutoverTest" and k == (1, 0, 0, 0), k
+          assert len(c) == 1 and c[0].attrib["name"] == "exclusiveRootLeaseAndRealCompletedSelectionGateDevReader()"
+          assert not any(c[0].find(t) is not None for t in ("failure", "error", "skipped"))
+          print(s.attrib["name"], k)
           CHECK_XML
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: faro-g1b1-h14-h15-cutover-original-xml
+          name: faro-g1b1-h15-cutover-contention-original-xml
           if-no-files-found: warn
-          path: |
-            v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5Household14Evidence2DevJournaledCutoverTest.xml
-            v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5Household15Evidence2DevJournaledCutoverTest.xml
+          path: v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5Household15Evidence2DevJournaledCutoverTest.xml
