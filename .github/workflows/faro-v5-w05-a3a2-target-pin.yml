@@ -16,13 +16,15 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact5 READY and seven-block preflight
+      - name: Verify RED_FIX exact2 within READY exact5
         shell: bash
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#paths[@]}" -eq 5
+          test "${#paths[@]}" -eq 2
+          test "${paths[0]}" = ".github/workflows/faro-v5-w05-a3a2-target-pin.yml"
+          test "${paths[1]}" = "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapImage.kt"
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 5
           args=()
           for path in "${paths[@]}"; do

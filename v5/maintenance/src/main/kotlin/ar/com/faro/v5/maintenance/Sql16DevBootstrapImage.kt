@@ -117,7 +117,7 @@ internal object Sql16DevBootstrapImage {
         val first = fileStamp(a, 2)
         val second = fileStamp(b, 2)
         check(first.fileKey() == second.fileKey())
-        verifyHistory(result, additions, setOf(temporary, recordPath)) {}
+        verifyHistory(result, additions, setOf(temporary, recordPath), checkpoint = {})
         same(first, fileStamp(a, 2))
         same(second, fileStamp(b, 2))
     }
