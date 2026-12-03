@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_ARCHIVE_VERIFIED_CLOSE_DEV",
-  "reviewed_head": "b00ff0012976e6efa4a8392d2583d5d1f87570bc",
+  "reviewed_head": "41a65e490afbea78afb3698721159ee3672d9ce2",
   "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household12V9StagedReplay.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household13V10StagedReplay.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household12Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household13Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5ClosedHousehold12DevMaintenance.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household12V9StagedReplayTest.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household13V10StagedReplayTest.kt",
     "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5ClosedHousehold12DevMaintenanceTest.kt",
     ".github/workflows/faro-v5-p1-g1b1-h12h13-archive-close.yml"
   ],
@@ -20,8 +12,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_VERIFIED_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "e6f6743a687f17a5de1ac8277be67cd6f2abc667",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "eb80a8bf6d6d32a821788c6b4809debd117d31f1",
           "marker": "## B1"
         }
       ]
@@ -30,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_VERIFIED_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "e6f6743a687f17a5de1ac8277be67cd6f2abc667",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "eb80a8bf6d6d32a821788c6b4809debd117d31f1",
           "marker": "## B2"
         }
       ]
@@ -40,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_VERIFIED_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "e6f6743a687f17a5de1ac8277be67cd6f2abc667",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "eb80a8bf6d6d32a821788c6b4809debd117d31f1",
           "marker": "## B3"
         }
       ]
@@ -50,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_VERIFIED_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "e6f6743a687f17a5de1ac8277be67cd6f2abc667",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "eb80a8bf6d6d32a821788c6b4809debd117d31f1",
           "marker": "## B4"
         }
       ]
@@ -60,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_VERIFIED_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "e6f6743a687f17a5de1ac8277be67cd6f2abc667",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "eb80a8bf6d6d32a821788c6b4809debd117d31f1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47060654463,
-  "pre_audit_head": "b00ff0012976e6efa4a8392d2583d5d1f87570bc",
+  "pre_audit_guard_run_id": 47062118521,
+  "pre_audit_head": "41a65e490afbea78afb3698721159ee3672d9ce2",
   "last_code_review": {
     "sha": "8d9525e4919acadd7ba699fe27b6f82cd4bb6cb0",
     "result": "RED_FIX",
@@ -85,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Fixture expects raw overlapping lock instead of audited IllegalStateException with cause.",
-  "next": "Guard then separate READY exact2 test/CI only.",
+  "why": "One corrected regression checks normalized lease contention and unchanged PREPARED protections",
+  "next": "Exact2 test-only, one original method",
   "unit_scoped_restrictions": {
-    "mode": "H12_H13_ISOLATED_ARCHIVE_VERIFIED_CLOSE_ONLY",
+    "mode": "H12_H13_ARCHIVE_LEASE_FIXTURE_ONLY",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
