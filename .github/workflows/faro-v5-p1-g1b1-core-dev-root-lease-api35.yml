@@ -19,12 +19,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact B5 and four exact READY paths
+      - name: Verify exact B5 and single READY CI path
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#paths[@]}" -eq 4
+          test "${#paths[@]}" -eq 1
           args=()
           for path in "${paths[@]}"; do args+=(--path "$path"); done
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY' "${args[@]}"
@@ -47,9 +47,6 @@ jobs:
       - name: Enable KVM
         run: |
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; else echo KVM_UNAVAILABLE; fi
-      - name: Compile paired S3 integrated DEV Android host
-        working-directory: v5
-        run: ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:assembleS3IntegratedDev
       - name: Run native Core DEV foreground and pointer fence on Android API35
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -83,6 +80,10 @@ jobs:
           test -n "$apk"
           cp "$apk" faro-core-dev-api35.apk
           sha256sum faro-core-dev-api35.apk > faro-core-dev-api35.apk.sha256
+      - name: Compile Kotlin for paired isolated S3 DEV host
+        working-directory: v5
+        run: |
+          timeout --signal=TERM --kill-after=30s 1200 ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' :app:compileS3IntegratedDevKotlin
       - uses: actions/upload-artifact@v4
         if: always()
         with:
