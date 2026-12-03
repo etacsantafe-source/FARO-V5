@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE",
   "reviewed_head": "81a4a64a4c39dc3c756e53dc9b526d332fbd14f3",
   "paths": [
@@ -59,30 +59,30 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 47063101273,
   "pre_audit_head": "81a4a64a4c39dc3c756e53dc9b526d332fbd14f3",
   "last_code_review": {
-    "sha": "e087a32700ab0b533d3753a688c3ef4473797883",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_ARCHIVE_VERIFIED_CLOSE_DEV",
+    "sha": "eebbacecd68d0052c298031cb93933d95bae1715",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_VERIFIED_CLOSE_B7_PASS_20261203.md",
-        "blob_sha": "d9564a319df3a71657bbc7024df7af4b273d608e",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
+        "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Core DEV revocation precedes graph close or strong owner quarantine",
-  "next": "Exact3 then targeted 15 original JVM cases",
+  "why": "Two root characterization cases belong to a separate class.",
+  "next": "Separate READY exact1 workflow only.",
   "unit_scoped_restrictions": {
     "mode": "CORE_DEV_REVOCATION_CLOSE_ONLY",
-    "functional_code": true,
+    "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
@@ -93,8 +93,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "e087a32700ab0b533d3753a688c3ef4473797883",
-  "last_ci_run_id": 47062500360,
-  "last_ci_conclusion": "ORIGINAL_XML41_ACROSS_INITIAL_AND_SINGLE_FIXTURE",
-  "last_guard_run_id": 47062500371
+  "current_code_sha": "eebbacecd68d0052c298031cb93933d95bae1715",
+  "last_ci_run_id": 47063521101,
+  "last_ci_conclusion": "ORIGINAL_XML13_PLUS_HOST8_PASSED_TWO_MISSING",
+  "last_guard_run_id": 47063520853
 }
