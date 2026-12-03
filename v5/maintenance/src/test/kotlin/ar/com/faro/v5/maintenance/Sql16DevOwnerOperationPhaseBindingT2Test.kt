@@ -2505,6 +2505,69 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
     }
 
+
+    @Test fun p2FinalAcceptsAuthenticatedFiveStoreCutoverAndRollbackWithoutTouchingOriginals() {
+        val (f, _) = g3BMaterialFixture()
+        val requiredKitchen = g5SeedAllKitchenSections(f)
+        seedP2Descriptors(f)
+        val invariant = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("p2-final-image"))
+        val image = owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+        val switched = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target), switched.selected)
+        assertEquals(Sql16DevBootstrapCutover.Outcome.SWITCHED_NO_WRITES, switched.outcome)
+
+        val reviewed = tree(image.root)
+        val layout = FileStorageGenerationLayout(image.root)
+        val copies = listOf(f.ticket.source, switched.selected.generationId).mapIndexed { index, id ->
+            val from = layout.requireStaged(id).directory
+            val scratch = Files.createDirectory(sandbox.resolve("p2-final-native-$index"))
+            for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                // Rebuild SQLite's process-local WAL index only in the verification scratch.
+                for (suffix in listOf("", "-wal")) {
+                    val parentFile = from.resolve(name + suffix)
+                    if (Files.exists(parentFile, NOFOLLOW_LINKS)) Files.copy(parentFile, scratch.resolve(name + suffix))
+                }
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+                    scratch.resolve(name).toString(),
+                    androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+                ).use { sql ->
+                    Sql16DevOfflineStageValidation.requireHealthyDatabase(
+                        sql, Sql16DevOfflineStageValidation.expectedVersion(name, target = index == 1),
+                    )
+                }
+            }
+            scratch
+        }
+        val capturedSource = layout.requireStaged(f.ticket.source).directory
+        val originalSource = g3Generation(f, f.ticket.source)
+        for (suffix in listOf("-wal", "-shm")) {
+            val name = GenerationStoreFiles.WORKSPACE + suffix
+            assertTrue(Files.readAllBytes(capturedSource.resolve(name)).contentEquals(Files.readAllBytes(originalSource.resolve(name))))
+        }
+        assertEquals(1L, g3BMarkerCount(copies.first().resolve(GenerationStoreFiles.WORKSPACE)))
+        val selectedReality = copies.last().resolve(GenerationStoreFiles.REALITY)
+        assertEquals(requiredKitchen, RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(selectedReality) {})
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            selectedReality.toString(), androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY,
+        ).use { sql ->
+            sql.prepare("SELECT count(*) FROM execution_receipt WHERE receipt_id IN ('receipt-fixture','receipt-recipe-tx','receipt-meal-tx','receipt-prep-tx','receipt-food-tx')").use { row ->
+                assertTrue(row.step())
+                assertEquals(5L, row.getLong(0))
+            }
+        }
+        assertEquals(reviewed, tree(image.root))
+        val rollback = p2CutoverOwner(image).use {
+            it.executeBootstrapCutoverDevOnly(image, f.ticket.operation, Sql16DevBootstrapCutover.Request.ROLLBACK)
+        }
+        assertEquals(Sql16DevBootstrapCutover.Outcome.ROLLBACK_VERIFIED_NO_WRITES, rollback.outcome)
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 2L, f.ticket.source), rollback.selected)
+        val terminal = tree(image.root)
+        assertEquals(rollback, p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) })
+        assertEquals(terminal, tree(image.root))
+        assertEquals(invariant, tree(f.root))
+    }
+
     @Test fun g5P1FinalAuthenticatesTenStoresSixKitchenSectionsAndWalOnlyRow() {
         val (f, _) = g3BMaterialFixture()
         val rows = g5SeedAllKitchenSections(f)
