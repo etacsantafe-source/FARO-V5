@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS",
   "reviewed_head": "375e0dc720694eb5123af8e95568b0c38feac602",
-  "paths": [
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-core-dev-selector.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,29 +55,29 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47017980364,
   "pre_audit_head": "375e0dc720694eb5123af8e95568b0c38feac602",
   "last_code_review": {
-    "sha": "bcedbeef3cbc0660d7674d064bc1b43a0f96594a",
-    "result": "RED_FIX",
+    "sha": "a5a6917e66847b27a23a220e2e5dbbe6c437b75c",
+    "result": "PASS",
     "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
-        "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B7_PASS_20261202.md",
+        "blob_sha": "6bfe444f03d363c22f159355ae57e97acebd36dc",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Core DEV workflow-only missing two-case characterization suite",
-  "next": "Exact1 after READY guard; 2 original plus 41 prior originals",
+  "why": "Core DEV selector B7 scoped JVM PASS; permit consumed",
+  "next": "F2 isolated post-switch health/API35 preaudit; guard then isolated READY",
   "unit_scoped_restrictions": {
-    "mode": "CORE_DEV_SELECTOR_REDFIX_WORKFLOW_ONLY",
+    "mode": "CORE_DEV_SELECTOR_B7_PASS_JVM",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
@@ -91,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No Kotlin change or activation",
-  "current_code_sha": "bcedbeef3cbc0660d7674d064bc1b43a0f96594a",
-  "last_ci_run_id": 47017201067,
-  "last_ci_conclusion": "XML_VALIDATION_WRONG_SUITE_COUNT_41_PASS",
-  "last_guard_run_id": 47017201253
+  "current_code_sha": "a5a6917e66847b27a23a220e2e5dbbe6c437b75c",
+  "last_ci_run_id": 47018263748,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML43_OF43_TWO_COMMITS",
+  "last_guard_run_id": 47018263734
 }
