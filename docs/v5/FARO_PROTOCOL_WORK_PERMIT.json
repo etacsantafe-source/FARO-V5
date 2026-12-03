@@ -1,83 +1,31 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
-  "reviewed_head": "0d97450093b34b0f153113b68dacb48596031171",
-  "paths": [
-    ".github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml"
-  ],
+  "reviewed_head": "cb5770956bd77405052f1a2461b53024a777a639",
+  "paths": [],
   "stages": {
-    "B1": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
-          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
-          "marker": "## B1"
-        }
-      ]
-    },
-    "B2": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
-          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
-          "marker": "## B2"
-        }
-      ]
-    },
-    "B3": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
-          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
-          "marker": "## B3"
-        }
-      ]
-    },
-    "B4": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
-          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
-          "marker": "## B4"
-        }
-      ]
-    },
-    "B5": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
-          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
-          "marker": "## B5"
-        }
-      ]
-    },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47081155220,
   "pre_audit_head": "0d97450093b34b0f153113b68dacb48596031171",
   "last_code_review": {
-    "sha": "b42d924bf3099bb52c03881d1af88896d73127b9",
-    "result": "RED_FIX",
+    "sha": "cb5770956bd77405052f1a2461b53024a777a639",
+    "result": "PASS",
     "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
-        "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_CORE_TERMINAL_FOREGROUND_B7_PASS_20261203.md",
+        "blob_sha": "0634fe37de8605578c05df347e11f8cb561a8f29",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Correct heap only and run foreground first; retain evidence, compile isolated S3 Kotlin only",
-  "next": "Exact1 CI; no runtime change",
+  "why": "Android Core evidence scoped; S3 applicable regression not verified",
+  "next": "Guard this commit, then S3 integrated fixture exact2 with independent READY/guard; no G2",
   "unit_scoped_restrictions": {
     "mode": "ANDROID_DEV_NATIVE_DIRECTED_RUNNER_RED_FIX_TEST_ONLY",
     "functional_code": false,
@@ -91,8 +39,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "b42d924bf3099bb52c03881d1af88896d73127b9",
-  "last_ci_run_id": 47080623688,
-  "last_ci_conclusion": "CI_HEAP_BEFORE_FOREGROUND_NOT_RUN",
-  "last_guard_run_id": 47080622695
+  "current_code_sha": "cb5770956bd77405052f1a2461b53024a777a639",
+  "last_ci_run_id": 47081639888,
+  "last_ci_conclusion": "SUCCESS_SCOPED_THREE_ORIGINAL_AND_PAIRED_COMPILE",
+  "last_guard_run_id": 47081639775
 }
