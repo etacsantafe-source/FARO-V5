@@ -1,9 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_A3C1_SQL16_DEV_API35_PLATFORM_PREFLIGHT",
-  "reviewed_head": "46b1ec209436bd183a307e6c9919c258baae5fb5",
-  "paths": [],
+  "reviewed_head": "318b176c80a76c8ed93347b44d5cbe7aa4bf4942",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenSql16PlatformApi35Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3c1-sql16-api35-preflight.yml",
+    "v5/app/src/w05AndroidTest/cpp/faro_sql16_rename_probe.c"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -11,6 +15,11 @@
         {
           "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
           "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
+          "marker": "## B1"
+        },
+        {
+          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
+          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
           "marker": "## B1"
         }
       ]
@@ -22,6 +31,11 @@
           "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
           "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
           "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
+          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
+          "marker": "## B2"
         }
       ]
     },
@@ -31,6 +45,11 @@
         {
           "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
           "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
+          "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
+          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
           "marker": "## B3"
         }
       ]
@@ -42,6 +61,11 @@
           "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
           "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
           "marker": "## B4"
+        },
+        {
+          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
+          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
+          "marker": "## B4"
         }
       ]
     },
@@ -52,14 +76,19 @@
           "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
           "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
           "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_RED_FIX_20261203.md",
+          "blob_sha": "093332ca060a5d7072badfa14d26724126b2f3db",
+          "marker": "## B5"
         }
       ]
     },
-    "B6": "TEST_ONLY_API35_HARDLINK_DENIED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "46b1ec209436bd183a307e6c9919c258baae5fb5",
-  "pre_audit_guard_run_id": 47226868318,
+  "pre_audit_head": "318b176c80a76c8ed93347b44d5cbe7aa4bf4942",
+  "pre_audit_guard_run_id": 47228719052,
   "last_code_review": {
     "sha": "3d3daf5dcbb2fb84e25ef19d3924b3e6d0a5702b",
     "unit_id": "S4_W05_A3_A3C1_SQL16_DEV_API35_PLATFORM_PREFLIGHT",
@@ -75,7 +104,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "TEST_ONLY_ISOLATED_SQL16_API35_NAMESPACE",
+    "mode": "TEST_ONLY_API35_NATIVE_RENAME_NOREPLACE_PROBE",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
