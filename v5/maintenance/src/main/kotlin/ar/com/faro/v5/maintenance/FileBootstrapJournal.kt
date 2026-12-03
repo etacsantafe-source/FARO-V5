@@ -6,8 +6,8 @@ import java.nio.file.Path
 class FileBootstrapJournal(
     root: Path,
 ) : BootstrapJournalPort {
-    private val directory =
-        root.toAbsolutePath().normalize().resolve("bootstrap").resolve("journal")
+    private val rootPath = root.toAbsolutePath().normalize()
+    private val directory = rootPath.resolve("bootstrap").resolve("journal")
     private val records = DurableRecordDirectory(directory)
 
     override fun read(operationId: MaintenanceOperationId): BootstrapJournalEntry? =
@@ -49,6 +49,9 @@ class FileBootstrapJournal(
     }
 
     override fun create(entry: BootstrapJournalEntry) {
+        check(!Sql16DevPointerRoot.rejectsLegacy(rootPath)) {
+            "Legacy journal publication is forbidden in the isolated SQL16 DEV namespace"
+        }
         val prefix = prefix(entry.operationId)
         check(records.readLatest(prefix) == null) {
             "bootstrap journal operation already exists"
@@ -64,6 +67,9 @@ class FileBootstrapJournal(
         expected: BootstrapJournalEntry,
         updated: BootstrapJournalEntry,
     ): Boolean {
+        check(!Sql16DevPointerRoot.rejectsLegacy(rootPath)) {
+            "Legacy journal publication is forbidden in the isolated SQL16 DEV namespace"
+        }
         requireLegalMutation(expected, updated)
 
         val current = readPersisted(expected.operationId) ?: return false

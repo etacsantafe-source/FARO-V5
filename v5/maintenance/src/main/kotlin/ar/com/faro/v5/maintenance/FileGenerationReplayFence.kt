@@ -14,17 +14,16 @@ data class GenerationReplayFenceRecord(
 class FileGenerationReplayFence(
     root: Path,
 ) : GenerationReplayFencePort {
-    private val records =
-        DurableRecordDirectory(
-            root.toAbsolutePath().normalize()
-                .resolve("bootstrap")
-                .resolve("replay-fences")
-        )
+    private val rootPath = root.toAbsolutePath().normalize()
+    private val records = DurableRecordDirectory(rootPath.resolve("bootstrap").resolve("replay-fences"))
 
     override fun install(
         kind: MaintenanceOperationKind,
         targetGenerationId: StorageGenerationId,
     ) {
+        check(!Sql16DevPointerRoot.rejectsLegacy(rootPath)) {
+            "Legacy replay fence publication is forbidden in the isolated SQL16 DEV namespace"
+        }
         require(kind != MaintenanceOperationKind.RESET) {
             "reset does not use restore/migration replay fence"
         }
