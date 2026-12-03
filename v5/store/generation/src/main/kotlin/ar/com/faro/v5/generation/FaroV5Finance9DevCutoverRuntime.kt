@@ -6,6 +6,7 @@ import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BootstrapPhase
 import ar.com.faro.v5.maintenance.BootstrapTransitionPolicy
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
+import ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore
 import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.FileBootstrapJournal
 import ar.com.faro.v5.maintenance.FileGenerationReplayFence
@@ -45,6 +46,7 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
     private val fault: (GenerationSwitchFaultPoint) -> Unit,
     private val afterAuthorization: () -> Unit,
     private val targetRuntimeHealthy: () -> Boolean,
+    private val closeStagedAuxiliary: (AuxiliaryDeliveryStore) -> Unit,
 ) : AutoCloseable {
     enum class Status { ORIGIN_RETAINED, ACTIVE_NINE, ROLLED_BACK }
 
@@ -114,8 +116,19 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
         val intent = Intent(operationId, origin, target, auxiliary4 = auxiliary4)
         publish(intent)
         val preparation = stagePreparation()
-        val staged = preparation.prepare(operationId, target, origin, finishedAtEpochMillis, auxiliary4)
-        preparation.requireSourceUnchanged(staged)
+        val staged = try {
+            preparation.prepare(operationId, target, origin, finishedAtEpochMillis, auxiliary4).also {
+                preparation.requireSourceUnchanged(it)
+            }
+        } catch (failure: Throwable) {
+            val terminal = failure.terminalUnverifiedDevClose(rootLease) ?: throw failure
+            try {
+                rootLease.quarantineAfterUnverifiedClose(terminal)
+            } catch (quarantine: Throwable) {
+                if (quarantine !== terminal) terminal.addSuppressed(quarantine)
+            }
+            throw terminal
+        }
         if (!confirmInForeground()) return@withQuiescedMaterialWrites retainOrigin(intent)
 
         val authorized = intent.copy(sourceFingerprint = staged.sourceFingerprint)
@@ -268,7 +281,9 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
         return Selection(status, checkNotNull(pointer.read()), intent.auxiliary4)
     }
 
-    private fun stagePreparation() = FaroV5Finance9DevStagePreparation(root, gate, ::requireLive)
+    private fun stagePreparation() = FaroV5Finance9DevStagePreparation(
+        root, gate, ::requireLive, closeStagedAuxiliary = closeStagedAuxiliary,
+    )
 
     private fun publish(intent: Intent) {
         requireLive()
@@ -382,6 +397,7 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
             fault: (GenerationSwitchFaultPoint) -> Unit,
             afterAuthorization: () -> Unit,
             targetRuntimeHealthy: () -> Boolean = { true },
+            closeStagedAuxiliary: (AuxiliaryDeliveryStore) -> Unit = { it.close() },
         ): FaroV5Finance9DevCutoverRuntime {
             val lease = try {
                 FileDevRootLease.acquire(storageRoot, gate)
@@ -391,6 +407,7 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
             return try {
                 FaroV5Finance9DevCutoverRuntime(
                     lease.root, gate, planVerifier, lease, fault, afterAuthorization, targetRuntimeHealthy,
+                    closeStagedAuxiliary,
                 )
             } catch (failure: Throwable) {
                 runCatching { lease.close() }.exceptionOrNull()?.let(failure::addSuppressed)

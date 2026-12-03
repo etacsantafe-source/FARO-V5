@@ -12,6 +12,8 @@ import ar.com.faro.v5.delivery.api.OccurrenceRef
 import ar.com.faro.v5.delivery.api.SourceRef
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BootstrapPhase
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
@@ -26,6 +28,7 @@ import ar.com.faro.v5.maintenance.MaterialWriteGateQuiescence
 import ar.com.faro.v5.maintenance.StorageGenerationDescriptor
 import ar.com.faro.v5.maintenance.StorageGenerationId
 import ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -100,6 +103,36 @@ class FaroV5Auxiliary4DevCutoverRuntimeTest {
             assertTrue(FileGenerationReplayFence(root).isInstalled(MaintenanceOperationKind.RESTORE, target.generationId))
         }
         assertEquals(BootstrapPhase.COMPLETED, journal.read(operation)?.phase)
+    }
+
+    @Test fun uncertainAuxiliaryCopyCloseRetainsOriginalRootWithoutAuthorization() {
+        val origin = seed()
+        val original = fingerprints(origin.generationId)
+        val uncertain = IllegalStateException("simulated uncertainty after closing the real staged owner")
+        var closedOwners = 0
+        var authorized = 0
+        val runtime = FaroV5Finance9DevCutoverRuntime.acquire(
+            root, gate, verifier, fault = {}, afterAuthorization = { authorized++ },
+            closeStagedAuxiliary = { owner ->
+                owner.close()
+                if (++closedOwners == 2) throw uncertain
+            },
+        )
+        val failure = assertThrows(StoreCloseUnverified::class.java) {
+            runtime.startAuxiliary4(operation, target, origin, 2000L) { true }
+        }
+        assertEquals(uncertain, failure.cause)
+        assertEquals(2, closedOwners)
+        assertEquals(0, authorized)
+        assertEquals(origin, pointer.read())
+        assertEquals(original, fingerprints(origin.generationId))
+        assertNull(journal.read(operation))
+        assertTrue(Files.isRegularFile(root.resolve("bootstrap/auxiliary4-dev-cutover-v1.bin")))
+        assertThrows(IllegalStateException::class.java) { runtime.recover() }
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root.toRealPath(), SingleProcessMaterialWriteGate()).close()
+        }
+        assertThrows(IllegalStateException::class.java) { runtime.close() }
     }
 
     @Test fun missingInitialConfirmationCreatesNoTicketOrStage() {

@@ -35,6 +35,7 @@ internal class FaroV5Finance9DevStagePreparation(
     private val gate: SingleProcessMaterialWriteGate,
     private val assertExclusiveClosedDevHost: () -> Unit,
     private val afterCopy: () -> Unit = {},
+    private val closeStagedAuxiliary: (AuxiliaryDeliveryStore) -> Unit = { it.close() },
 ) {
     data class Prepared(
         val operationId: MaintenanceOperationId,
@@ -155,13 +156,14 @@ internal class FaroV5Finance9DevStagePreparation(
     ) {
         check(pointer.read() == origin && target.descriptor.generationId != origin.generationId)
         val file = target.directory.resolve(GenerationStoreFiles.AUXILIARY)
-        val (before, intentCount) = AuxiliaryDeliveryStore(file.toString()).use { owner ->
+        val (before, intentCount) = AuxiliaryDeliveryStore(file.toString()).useVerifiedStagedOwner(close = closeStagedAuxiliary) { owner ->
             val health = owner.maintenance.inspect()
             check(health.schemaVersion == 3 && health.integrityHealthy && health.foreignKeysHealthy)
             owner.backup.snapshot() to health.deliveryIntentCount
         }
         check(pointer.read() == origin)
-        FaroV5GenerationStoreGraph.openQuarantinedAuxiliaryReceiptV4Stage(target, pointer).use { owner ->
+        FaroV5GenerationStoreGraph.openQuarantinedAuxiliaryReceiptV4Stage(target, pointer)
+            .useVerifiedStagedOwner(close = closeStagedAuxiliary) { owner ->
             val migrated = owner.snapshotStagedReceiptBackup()
             check(migrated.base == before && migrated.receipts.isEmpty() &&
                 owner.maintenance.inspect().deliveryIntentCount == intentCount
