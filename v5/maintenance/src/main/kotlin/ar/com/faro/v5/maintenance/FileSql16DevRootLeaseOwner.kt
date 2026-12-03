@@ -1145,6 +1145,33 @@ class FileSql16DevRootLeaseOwner private constructor(
         expectedPinSha256: String,
         foreground: () -> Boolean,
         block: (Sql16DevPinnedHouseholdSession) -> T,
+    ): T = withPinnedHouseholdCustody(image, operation, expected, expectedPinSha256, foreground) {
+            target, requireFresh, requireAdmission, quarantine ->
+        useSql16DevPinnedHouseholdStores(target, gate, requireFresh, requireAdmission, quarantine, block)
+    }
+
+    internal fun <T> withPinnedRecipeSaveDevOnly(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        expectedPinSha256: String,
+        actor: Sql16DevRecipeActor,
+        afterRealityCommitFixture: () -> Unit = {},
+        block: (Sql16DevRecipeSaveHost) -> T,
+    ): T = withPinnedHouseholdCustody(image, operation, expected, expectedPinSha256,
+        { actor.currentEpoch() == actor.epoch && actor.foreground() },
+    ) { target, requireFresh, _, quarantine ->
+        useSql16DevRecipeSaveHost(target, expected, gate, actor, requireFresh, quarantine,
+            afterRealityCommitFixture, block)
+    }
+
+    private fun <T> withPinnedHouseholdCustody(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        expectedPinSha256: String,
+        foreground: () -> Boolean,
+        mount: (Path, () -> Unit, () -> Unit, (Throwable) -> Unit) -> T,
     ): T = gate.withQuiescedMaterialWrites {
         assertFilesystemLeaseLiveDevOnly()
         materialTargetPinDevOnly(image, operation, expected, expectedPinSha256)
@@ -1178,11 +1205,11 @@ class FileSql16DevRootLeaseOwner private constructor(
                 }
             }
             try {
-                useSql16DevPinnedHouseholdStores(target, gate, ::requireFresh, ::requireAdmission, { failure ->
+                mount(target, ::requireFresh, ::requireAdmission) { failure ->
                     householdCloseUnverified = true
                     compromised.set(true)
                     rootLease.quarantineAfterUnverifiedClose(failure)
-                }, block).also { requireFresh() }
+                }.also { requireFresh() }
             } finally {
                 householdSessionOpen = false
             }

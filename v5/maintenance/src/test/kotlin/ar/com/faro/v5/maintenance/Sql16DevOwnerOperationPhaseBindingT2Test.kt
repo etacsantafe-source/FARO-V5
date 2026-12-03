@@ -1,6 +1,10 @@
 package ar.com.faro.v5.maintenance
 
 import androidx.sqlite.execSQL
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
+import ar.com.faro.v5.owner.household.api.*
+import kotlin.coroutines.startCoroutine
 import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit
 import ar.com.faro.v5.store.reality.*
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
@@ -2833,6 +2837,140 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertTrue(quarantineCause === closeOnly)
     }
 
+    private data class RecipeRig(
+        val f: Fixture, val image: Sql16DevBootstrapImage.Result,
+        val selected: ActiveGenerationPointer, val pin: String,
+    ) {
+        val target: Path get() = image.root.resolve("generations").resolve(
+            Sql16DevBootstrapImage.generationName(selected.generationId))
+    }
+
+    private fun recipeRig(label: String): RecipeRig {
+        val f = g3NativeFixture()
+        val target = g3Generation(f, f.ticket.target)
+        val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
+        Files.delete(workspace) // fixture probe only, before authentication
+        ar.com.faro.v5.workspace.ConversationWorkspaceStore(workspace.toString()).use {
+            check(recipeSynchronous { it.createAndSelect(RECIPE_CHAT, 1L, IdempotencyKey("recipe-fixture-chat")) }
+                is ConversationSelectionResult.Saved)
+        }
+        g3BindOriginalBytes(f)
+        seedP2Descriptors(f)
+        val parent = Files.createDirectory(sandbox.resolve(label))
+        val image = owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+        return p2CutoverOwner(image).use { o ->
+            val pointer = o.executeBootstrapCutoverDevOnly(image, f.ticket.operation).selected
+            o.reserveBootstrapMaterialFenceDevOnly(image, f.ticket.operation, pointer)
+            RecipeRig(f, image, pointer, o.materialTargetPinDevOnly(image, f.ticket.operation, pointer))
+        }
+    }
+
+    private fun RecipeRig.withRecipe(
+        actor: Sql16DevRecipeActor = recipeTestActor(),
+        block: (Sql16DevRecipeSaveHost) -> Unit,
+    ) {
+        p2CutoverOwner(image).use { it.withPinnedRecipeSaveDevOnly(image, f.ticket.operation, selected, pin, actor, block = block) }
+    }
+
+    private fun recipeCount(rig: RecipeRig, table: String): Long {
+        check(table in setOf("execution_receipt", "apply_attempt", "household_kitchen_recipe_revision",
+            "household_kitchen_recipe_ingredient", "household_stock_consumption_event", "reality_outbox", "finance_account"))
+        return androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+        ).use { db ->
+            db.prepare("SELECT count(*) FROM $table").use { check(it.step()); it.getLong(0) }
+        }
+    }
+
+    @Test fun a3RecipeSaveCommitsCreateEditAndRetriesSameReceiptWithoutSideEffects() {
+        val rig = recipeRig("a3-recipe-save")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        assertEquals(1L, recipeCount(rig, "finance_account"))
+        rig.withRecipe { host ->
+            val draft = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "create", testRecipe()) })
+            assertEquals(ConversationPlanReviewState.PENDING, draft.state)
+            assertTrue(host.apply(draft.context()) is ReviewedConversationApplyResult.Denied)
+            assertEquals(0L, recipeCount(rig, "apply_attempt"))
+            val approved = checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+            assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
+            val first = host.apply(approved.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(first, host.apply(first.review.context()))
+            val edit = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "edit", testRecipe(1L)) })
+            val approval = checkNotNull(recipeSynchronous { host.approve(edit.context()) })
+            val second = host.apply(approval.context()) as ReviewedConversationApplyResult.Committed
+            assertTrue(first.receipt != second.receipt)
+        }
+        val snapshot = p2CutoverOwner(rig.image).use { o ->
+            o.withPinnedHouseholdSessionDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) {
+                it.snapshotKitchen()
+            }
+        }
+        assertEquals(listOf(1L, 2L), snapshot.recipes.map { it.revision }.sorted())
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+        assertEquals(2L, recipeCount(rig, "household_kitchen_recipe_ingredient"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(1L, recipeCount(rig, "finance_account"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3RecipeSaveRejectsStaleRevisionAndForeignOwnerEpochBeforePrepared() {
+        val rig = recipeRig("a3-recipe-stale")
+        lateinit var stale: ConversationPlanReviewContext
+        rig.withRecipe { host ->
+            fun approval(key: String): ConversationPlanReviewContext {
+                val draft = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, key, testRecipe()) })
+                return checkNotNull(recipeSynchronous { host.approve(draft.context()) }).context()
+            }
+            stale = approval("duplicate-revision")
+            assertTrue(host.apply(approval("accepted")) is ReviewedConversationApplyResult.Committed)
+            assertTrue(host.apply(stale) is ReviewedConversationApplyResult.Denied)
+        }
+        rig.withRecipe(recipeTestActor("other-household")) {
+            assertTrue(it.apply(stale) is ReviewedConversationApplyResult.Denied)
+        }
+        rig.withRecipe(recipeTestActor(epoch = 12L)) {
+            assertTrue(it.apply(stale) is ReviewedConversationApplyResult.Denied)
+        }
+        assertEquals(1L, recipeCount(rig, "apply_attempt"))
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+    }
+
+    @Test fun a3RecipeSaveRecoversCommittedReceiptAfterChildHaltsBeforeWorkspaceReconciliation() {
+        val rig = recipeRig("a3-recipe-crash")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val paths = (generateSequence(javaClass.classLoader) { it.parent }
+            .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
+            .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
+            listOf(FaroSql16DevCutoverChild::class.java, kotlin.Unit::class.java,
+                SingleProcessMaterialWriteGate::class.java, androidx.sqlite.SQLiteConnection::class.java,
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
+                ar.com.faro.v5.kernel.runtime.PreparedPlan::class.java,
+                ar.com.faro.v5.kernel.apply.ReviewedConversationApplyCoordinator::class.java,
+                ar.com.faro.v5.workspace.ConversationWorkspaceStore::class.java,
+                RealityStore::class.java, HouseholdRecipe::class.java).map {
+                Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
+            }).distinct()
+        val child = ProcessBuilder(javaBin.toString(), "-cp", paths.joinToString(java.io.File.pathSeparator),
+            FaroSql16DevCutoverChild::class.java.name, rig.image.root.toString(), rig.image.expectedSealSha256,
+            rig.f.ticket.operation.value, "RECIPE_CRASH", rig.pin).redirectErrorStream(true).start()
+        g4ProcessOutput(child, 76)
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        rig.withRecipe(recipeTestActor(epoch = 12L)) { host ->
+            val applying = recipeSynchronous { host.reviews(RECIPE_CHAT) }.single()
+            assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+            val recovered = host.reconcile(applying.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(recovered.receipt.transactionId, applying.transactionId)
+            assertEquals(recovered, host.apply(recovered.review.context()))
+        }
+        assertEquals(1L, recipeCount(rig, "household_kitchen_recipe_revision"))
+        assertEquals(1L, recipeCount(rig, "apply_attempt"))
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
         Files.list(image.root.resolve("bootstrap/active")).use { files ->
             files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()
@@ -3239,6 +3377,25 @@ object FaroSql16OfflineStageG4Child {
 
 
 /** Child process fixture; halt deliberately skips close() after the durable pointer append. */
+private val RECIPE_CHAT = ConversationId("kitchen-dev-chat")
+
+private fun recipeTestActor(principal: String = "household-dev", epoch: Long = 11L) =
+    Sql16DevRecipeActor(principal, epoch, { epoch }, { true }, { true })
+
+private fun testRecipe(revision: Long = 0L) =
+    HouseholdRecipe(HouseholdRecipeId("recipes:rice"), if (revision == 0L) "Arroz" else "Arroz familiar", 4,
+        listOf(HouseholdRecipeIngredient(HouseholdRecipeStockItemRef("rice"),
+            HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT))), revision)
+
+private fun <T> recipeSynchronous(block: suspend () -> T): T {
+    var result: Result<T>? = null
+    block.startCoroutine(object : kotlin.coroutines.Continuation<T> {
+        override val context = kotlin.coroutines.EmptyCoroutineContext
+        override fun resumeWith(resumed: Result<T>) { result = resumed }
+    })
+    return checkNotNull(result) { "DEV recipe test expected a synchronous SQLite port" }.getOrThrow()
+}
+
 internal object FaroSql16DevCutoverChild {
     @JvmStatic fun main(args: Array<String>) {
         val image = Sql16DevBootstrapImage.Result(Path.of(args[0]), args[1])
@@ -3246,6 +3403,17 @@ internal object FaroSql16DevCutoverChild {
         FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
             image.root, SingleProcessMaterialWriteGate(), { true },
         ).use { owner ->
+            if (args.getOrNull(3) == "RECIPE_CRASH") {
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                owner.withPinnedRecipeSaveDevOnly(image, operation, pointer, args[4], recipeTestActor(),
+                    afterRealityCommitFixture = { Runtime.getRuntime().halt(76) }) { host ->
+                    val draft = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "crash", testRecipe()) })
+                    val approved = checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+                    host.apply(approved.context())
+                    error("Recipe child did not hit the durable Reality receipt edge")
+                }
+                return
+            }
             if (args.getOrNull(3) == "PIN_WAL") {
                 val pin = args[4]
                 val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())

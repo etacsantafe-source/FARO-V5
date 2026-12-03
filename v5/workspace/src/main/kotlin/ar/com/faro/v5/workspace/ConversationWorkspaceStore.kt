@@ -4,6 +4,8 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
@@ -218,6 +220,7 @@ class ConversationWorkspaceStore private constructor(
     private val requireExistingSchema: Boolean,
     private val planEnvelopeVerifier: PreparedPlanEnvelopeVerificationPort,
     private val materialWriteGate: MaterialWriteGate? = null,
+    private val recipeDevFence: (() -> Unit)? = null,
 ) : ConversationWorkspaceReadPort, ConversationComposerPort, ConversationTimelinePort, ConversationReviewPort, ConversationWorkspaceSelectionPort, TrustedConversationApplyReviewPort, TrustedCommittedConversationPlanReadPort, AutoCloseable {
     constructor(
         fileName: String,
@@ -230,9 +233,16 @@ class ConversationWorkspaceStore private constructor(
             PreparedPlanEnvelopeVerificationPort { _, _ -> false })
 
     private val mutex = Any()
-    private fun <T> withMaterialAdmission(block: () -> T): T =
-        materialWriteGate?.withMaterialWrite(block) ?: block()
-    private val connection: SQLiteConnection = driver.open(fileName).let { opened ->
+    private fun <T> withMaterialAdmission(block: () -> T): T {
+        fun checked(): T { recipeDevFence?.invoke(); return block() }
+        return materialWriteGate?.withMaterialWrite(::checked) ?: checked()
+    }
+    private val connection: SQLiteConnection = if (recipeDevFence != null) {
+        withMaterialAdmission {
+            check(requireExistingSchema && materialWriteGate != null)
+            BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
+        }
+    } else driver.open(fileName).let { opened ->
         if (driver is BundledSQLiteDriver) opened.trackBundledResources() else opened
     }
     private var closed = false
@@ -1927,6 +1937,13 @@ class ConversationWorkspaceStore private constructor(
             materialWriteGate: MaterialWriteGate? = null,
         ): ConversationWorkspaceStore =
             ConversationWorkspaceStore(fileName, driver, {}, false, verifier, materialWriteGate)
+
+        /** Narrow opener used only by the pinned Household DEV recipe host. Never creates a database. */
+        fun openSql16RecipeDevExisting(
+            fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBoundDevOwner: () -> Unit,
+        ): ConversationWorkspaceStore = ConversationWorkspaceStore(fileName, BundledSQLiteDriver(),
+            {}, true, verifier, gate, requireBoundDevOwner)
 
         fun openExistingWithPlanVerifier(
             fileName: String,

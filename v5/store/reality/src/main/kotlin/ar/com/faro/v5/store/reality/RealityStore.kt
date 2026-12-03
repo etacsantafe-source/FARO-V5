@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
+import ar.com.faro.v5.owner.household.api.HouseholdRecipeSaveReview
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
@@ -161,6 +162,7 @@ class RealityStore(
     private val householdStockConsumptionWritableDev: Boolean = false,
     /** Isolated SQL15 Undo-only admission; never inherited from consumption. */
     private val householdStockConsumptionUndoWritableDev: Boolean = false,
+    private val householdRecipeSaveWriteDev: Household16RecipeDevWriteAdmission? = null,
 ) : AtomicApplyTransactionPort,
     ApplyCommitPort,
     DependencyStampLookupPort,
@@ -173,6 +175,9 @@ class RealityStore(
     private fun <T> withMaterialAdmission(block: () -> T): T =
         materialWriteGate?.withMaterialWrite(block) ?: block()
     private val connection: SQLiteConnection = run {
+        check(householdRecipeSaveWriteDev == null || householdActive16DevReadOnly != null) {
+            "SQL16 recipe profile requires the selected DEV generation fence"
+        }
         check(!householdStage15ReadOnly || (
             planningStage8 && !financeStage9 && !financeActive9 &&
             materialWriteGate == null && householdActive10Dev == null &&
@@ -289,7 +294,11 @@ class RealityStore(
                 check(householdActive16DevReadOnly.invoke()) {
                     "SQL16 ACTIVE-compatible DEV reader lost its owner or lease"
                 }
-                openHouseholdActiveRead(Path.of(fileName))
+                if (householdRecipeSaveWriteDev == null) openHouseholdActiveRead(Path.of(fileName))
+                else {
+                    householdRecipeSaveWriteDev.checkLive()
+                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
+                }
             }
         } else if (householdActive15DevReadOnly != null) {
             checkNotNull(materialWriteGate).withMaterialWrite {
@@ -339,6 +348,7 @@ class RealityStore(
     private var activeTransactionId: TransactionId? = null
     /** Exact lease identity prevents stale scope reuse when a transaction ID repeats. */
     private var activeApplyScope: RealityTransactionScope? = null
+    private var recipeSavedInTransaction: TransactionId? = null
 
     /**
      * Durable Apply ports are exposed as adapters instead of implemented
@@ -347,7 +357,17 @@ class RealityStore(
      * different return types.
      */
     val applyAttemptIdentities: ApplyAttemptIdentityPort =
-        ApplyAttemptIdentityPort(::resolveAttemptIdentity)
+        ApplyAttemptIdentityPort { plan ->
+            if (householdRecipeSaveWriteDev == null) resolveAttemptIdentity(plan)
+            else withMaterialAdmission {
+                householdRecipeSaveWriteDev.checkLive()
+                val node = plan.applyPlan.nodesInTopologicalOrder().single()
+                val review = checkNotNull(HouseholdRecipeSaveReview.decode(node.preparedOperation.payload))
+                check(node.preparedOperation.contract.operationId == HouseholdRecipeSaveReview.OPERATION &&
+                    householdRecipeSaveWriteDev.matches(review))
+                resolveAttemptIdentity(plan)
+            }
+        }
 
     val applyAttemptLookup: ApplyAttemptLookupPort =
         ApplyAttemptLookupPort(::findAttempt)
@@ -851,7 +871,13 @@ class RealityStore(
                     when {
                         householdActive16DevReadOnly != null -> {
                             check(householdActive16DevReadOnly.invoke())
-                            connection.execSQL("PRAGMA query_only = ON")
+                            if (householdRecipeSaveWriteDev == null) connection.execSQL("PRAGMA query_only = ON")
+                            else {
+                                householdRecipeSaveWriteDev.checkLive()
+                                validateExistingFinanceLayout(16)
+                                configure(fileName)
+                                householdRecipeSaveWriteDev.checkLive()
+                            }
                             RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection)
                             RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(connection)
                             validateExistingFinanceLayout(16)
@@ -1049,6 +1075,24 @@ class RealityStore(
                 check(activeApplyScope === scope && fence())
                 writer.apply(review, recordedAtMs)
             }
+        }
+    }
+
+    fun canSaveHousehold16RecipeDev(review: HouseholdRecipeSaveReview): Boolean = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val admission = checkNotNull(householdRecipeSaveWriteDev)
+        admission.checkLive()
+        admission.matches(review) && RealityHousehold16RecipeSave(connection).canSave(review)
+    } }
+
+    fun saveHousehold16RecipeDev(review: HouseholdRecipeSaveReview, scope: RealityTransactionScope): Boolean = synchronized(lock) {
+        checkOpen()
+        requireActiveScope(scope)
+        val admission = checkNotNull(householdRecipeSaveWriteDev)
+        admission.checkLive()
+        check(recipeSavedInTransaction == null)
+        (admission.matches(review) && RealityHousehold16RecipeSave(connection).insert(review, scope.transactionId)).also {
+            if (it) recipeSavedInTransaction = scope.transactionId
         }
     }
 
@@ -2072,6 +2116,7 @@ class RealityStore(
                 "SQL15 ACTIVE DEV has no default Apply authority"
             }
         }
+        if (householdActive16DevReadOnly != null) checkNotNull(householdRecipeSaveWriteDev).checkLive()
         connection.execSQL("BEGIN IMMEDIATE TRANSACTION")
         activeTransactionId = transactionId
         val scope = SqliteRealityTransactionScope(
@@ -2090,6 +2135,12 @@ class RealityStore(
                         householdActive15DevReadOnly?.invoke() != false) {
                         "Household generation changed before commit"
                     }
+                    householdRecipeSaveWriteDev?.let {
+                        it.checkLive()
+                        check(recipeSavedInTransaction == transactionId && findReceipt(transactionId) != null)
+                        RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(connection)
+                        it.checkLive()
+                    }
                     connection.execSQL("COMMIT TRANSACTION")
                     decision.value
                 }
@@ -2103,6 +2154,7 @@ class RealityStore(
             runCatching { connection.execSQL("ROLLBACK TRANSACTION") }
             throw failure
         } finally {
+            recipeSavedInTransaction = null
             activeApplyScope = null
             activeTransactionId = null
         }
@@ -2186,6 +2238,10 @@ class RealityStore(
             "Apply commit transaction identity mismatch"
         }
 
+        householdRecipeSaveWriteDev?.let {
+            it.checkLive()
+            check(recipeSavedInTransaction == identity.transactionId && outboxIntents.isEmpty())
+        }
         val attempt = findAttempt(identity.transactionId)
             ?: error("Apply commit requires an existing durable attempt")
         check(attempt.planFingerprint == identity.planFingerprint) {
