@@ -1,86 +1,31 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G4_OFFLINE_OWNER_ABORT_AND_PROCESS_RECOVERY_DEV",
-  "reviewed_head": "7cf12117988f107cb60b5df66c9aa9bdf3b43d42",
-  "paths": [
-    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/MaterialWriteGate.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-p1-g4-offline-adversarial-dev.yml"
-  ],
+  "reviewed_head": "fd660c1617794c70ba028059e43857eb12d6ed47",
+  "paths": [],
   "stages": {
-    "B1": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
-          "marker": "## B1"
-        }
-      ]
-    },
-    "B2": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
-          "marker": "## B2"
-        }
-      ]
-    },
-    "B3": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
-          "marker": "## B3"
-        }
-      ]
-    },
-    "B4": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
-          "marker": "## B4"
-        }
-      ]
-    },
-    "B5": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_ABORT_PROCESS_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "2b751941981e0e1d2a3ec9ed716710f906ca2d4d",
-          "marker": "## B5"
-        }
-      ]
-    },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47089106501,
   "pre_audit_head": "7cf12117988f107cb60b5df66c9aa9bdf3b43d42",
   "last_code_review": {
-    "sha": "ab57e96b6295198e87e73c0b470860d37806b04f",
+    "sha": "fd660c1617794c70ba028059e43857eb12d6ed47",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G3B_ATTEST_MATERIAL_WAL_OFFLINE_DEV",
+    "unit_id": "S4_W05_A3_P1_G4_OFFLINE_OWNER_ABORT_AND_PROCESS_RECOVERY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G3B_MATERIAL_WAL_B7_PASS_20261203.md",
-        "blob_sha": "223b15cbc5b9c8f49276e0205442cc60b2caccc7",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G4_OFFLINE_RECOVERY_B7_PASS_20261203.md",
+        "blob_sha": "9360a8d8380ff83f44ee88845919e6aac0850e14",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Bounded cooperative staging and real isolated process evidence; no new owner authority",
-  "next": "Exact4 after guard, directed G4 with original XML",
+  "why": "G4 PASS DEV; final integration G5 without new product authority",
+  "next": "Check G4 closure guard then G5 exact2 TEST_ONLY with separate READY",
   "unit_scoped_restrictions": {
     "mode": "G4_DEV_OFFLINE_ABORT_AND_PROCESS_RECOVERY_NO_ACTIVATION",
     "functional_code": true,
@@ -94,8 +39,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "ab57e96b6295198e87e73c0b470860d37806b04f",
-  "last_ci_run_id": 47088476454,
-  "last_ci_conclusion": "SUCCESS_SCOPED_5_NEW_1_STRICT_REGRESSION",
-  "last_guard_run_id": 47088476673
+  "current_code_sha": "fd660c1617794c70ba028059e43857eb12d6ed47",
+  "last_ci_run_id": 47089700580,
+  "last_ci_conclusion": "SUCCESS_SCOPED_7_NEW_1_WAL_REGRESSION",
+  "last_guard_run_id": 47089700457
 }
