@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_DEV",
-  "reviewed_head": "648296f022e8afab8370085527eeb4951cb495e6",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPointerRoot.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FileSql16WalPhysicalVerificationReceiptDev.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/Sql16DevLegacyEvidenceIsolationTest.kt",
-    ".github/workflows/faro-v5-p2-s1b-isolated-legacy-evidence.yml"
-  ],
+  "reviewed_head": "cc7992d5dba0346a6090322002fa86b0aff608cf",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_LEGACY_EVIDENCE_BOUNDARY",
+    "B7": "PASS_6_OF_6_XML_ORIGINAL_VERIFIED"
   },
   "pre_audit_head": "648296f022e8afab8370085527eeb4951cb495e6",
   "pre_audit_guard_run_id": 47144418745,
   "last_code_review": {
-    "sha": "b2e2ebc6a27fffebf2cad7fcb0a242767541049d",
+    "sha": "cc7992d5dba0346a6090322002fa86b0aff608cf",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P2_S1B_ISOLATED_CONTROL_WRITERS_DEV",
+    "unit_id": "S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_CONTROL_WRITERS_B7_20261203.md",
-        "blob_sha": "c4a332cf90b8f83f0b6b9774d7164b00b9c98c92",
+        "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_B7_20261203.md",
+        "blob_sha": "e38593e94fed1bde49d81fec139606c59fd5a1a8",
         "marker": "## B7"
       }
     ]
@@ -90,6 +83,6 @@
     "stock_real": false,
     "productive_v2": false
   },
-  "last_ci_run_id": 47143765462,
-  "last_guard_run_id": 47143764912
+  "last_ci_run_id": 47144951039,
+  "last_guard_run_id": 47144950651
 }
