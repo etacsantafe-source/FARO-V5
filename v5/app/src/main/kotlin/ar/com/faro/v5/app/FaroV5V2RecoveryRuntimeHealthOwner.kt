@@ -121,7 +121,7 @@ internal class FaroV5V2RecoveryRuntimeHealthOwner(
                 V2RuntimeOpener { staged ->
                     check(staged.directory.toRealPath().parent == root.resolve("generations"))
                     // Inspect live committed WAL, never reopen as STAGED or change admission.
-                    val graph = FaroV5GenerationStoreGraph.openActiveV2WithSharedGate(
+                    val graph = FaroV5GenerationStoreGraph.openActiveV2ForF2HealthWithVerifiedPartialClose(
                         staged, CanonicalPreparedPlanEnvelopeVerifier, sharedGate,
                     )
                     object : V2RuntimeGraph {

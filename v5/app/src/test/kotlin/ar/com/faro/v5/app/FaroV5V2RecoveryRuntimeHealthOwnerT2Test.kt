@@ -1,6 +1,9 @@
 package ar.com.faro.v5.app
 
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.*
@@ -148,6 +151,34 @@ class FaroV5V2RecoveryRuntimeHealthOwnerT2Test {
         ))
         assertEquals(V2RuntimeHealth.Blocked, owner.verify(op))
         assertEquals(0, opens)
+    }
+
+    @Test fun typedPartialOpenFailureQuarantinesRootBeforeAnotherAttempt() {
+        prepare()
+        val canonicalRoot = root.toRealPath()
+        val gate = SingleProcessMaterialWriteGate()
+        val pinned = pointer.read()
+        val saved = journal.read(op)
+        val injected = V2RuntimeOpener {
+            opens++
+            val failure = IllegalStateException("failed to open after materializing an owner")
+            failure.addSuppressed(StoreCloseUnverified(
+                IllegalStateException("partial store did not close"), AutoCloseable {},
+            ))
+            throw failure
+        }
+        val quarantined = FaroV5V2RecoveryRuntimeHealthOwner(
+            layout, journal, pointer, MaterialWriteGateQuiescence(gate), injected,
+            acquireCanonicalLease = { FileDevRootLease.acquire(canonicalRoot, gate) },
+        )
+        assertEquals(V2RuntimeHealth.Blocked, quarantined.verify(op))
+        assertEquals(V2RuntimeHealth.Blocked, quarantined.verify(op))
+        assertEquals(1, opens)
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(canonicalRoot, SingleProcessMaterialWriteGate()).close()
+        }
+        assertEquals(pinned, pointer.read())
+        assertEquals(saved, journal.read(op))
     }
 
     @Test fun missingPointerSwitchDeniesOpen() {

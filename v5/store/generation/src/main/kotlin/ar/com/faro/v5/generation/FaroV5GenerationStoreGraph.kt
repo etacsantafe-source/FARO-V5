@@ -611,6 +611,17 @@ class FaroV5GenerationStoreGraph private constructor(
                 staged, planVerifier, materialWriteGate, activeGeneration = true,
             )
 
+        /** F2 diagnostic: preserve incomplete cleanup so its owner can retain the root lease. */
+        fun openActiveV2ForF2HealthWithVerifiedPartialClose(
+            staged: StagedStorageGeneration,
+            planVerifier: PreparedPlanEnvelopeVerificationPort,
+            materialWriteGate: MaterialWriteGate,
+        ): FaroV5GenerationStoreGraph =
+            openValidatedV2Internal(
+                staged, planVerifier, materialWriteGate, activeGeneration = true,
+                verifiedDevPartialClose = true,
+            )
+
         /**
          * N033C1 INTERNAL ONLY: reopen an ALREADY active, exactly schema8 V2
          * generation. Does NOT switch pointers, migrate schema7, certify host,
@@ -2158,6 +2169,7 @@ class FaroV5GenerationStoreGraph private constructor(
             householdActive15Dev: Boolean = false,
             householdStockConsumptionWritableDev: Boolean = false,
             householdStockConsumptionUndoWritableDev: Boolean = false,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph {
             check(!(householdPurchaseWritableDev && householdStockReceiveWritableDev))
             check(!householdStockReservation15WritableDev ||
@@ -2391,9 +2403,11 @@ class FaroV5GenerationStoreGraph private constructor(
                     householdActive15Dev = householdActive15Dev,
                     householdStockConsumptionWritableDev = householdStockConsumptionWritableDev,
                     householdStockConsumptionUndoWritableDev = householdStockConsumptionUndoWritableDev,
+                    verifiedDevPartialClose = verifiedDevPartialClose,
                 )
             } catch (failure: Throwable) {
-                failure.suppressResourceClose(workspace)
+                if (verifiedDevPartialClose) failure.suppressUnverifiedDevPartialClose(workspace)
+                else failure.suppressResourceClose(workspace)
                 throw failure
             }
         }
@@ -2610,6 +2624,7 @@ class FaroV5GenerationStoreGraph private constructor(
             householdActive15Dev: Boolean = false,
             householdStockConsumptionWritableDev: Boolean = false,
             householdStockConsumptionUndoWritableDev: Boolean = false,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph {
             var reality: RealityStore? = null
             var commercial: CommercialEvidenceStore? = null
@@ -2688,13 +2703,32 @@ class FaroV5GenerationStoreGraph private constructor(
                 }
                 return graph
             } catch (failure: Throwable) {
-                failure.suppressResourceClose(auxiliary)
-                failure.suppressResourceClose(web)
-                failure.suppressResourceClose(commercial)
-                failure.suppressResourceClose(reality)
+                if (verifiedDevPartialClose) {
+                    failure.suppressUnverifiedDevPartialClose(auxiliary)
+                    failure.suppressUnverifiedDevPartialClose(web)
+                    failure.suppressUnverifiedDevPartialClose(commercial)
+                    failure.suppressUnverifiedDevPartialClose(reality)
+                } else {
+                    failure.suppressResourceClose(auxiliary)
+                    failure.suppressResourceClose(web)
+                    failure.suppressResourceClose(commercial)
+                    failure.suppressResourceClose(reality)
+                }
                 // openValidatedV2Internal owns Workspace cleanup until we return.
                 throw failure
             }
         }
+    }
+}
+
+/** Keep the failed partial owner reachable until the F2 lease is quarantined. */
+internal fun Throwable.suppressUnverifiedDevPartialClose(resource: AutoCloseable?) {
+    if (resource == null) return
+    try {
+        resource.close()
+    } catch (cleanup: Throwable) {
+        val cause = if (cleanup === this) IllegalStateException("partial close repeated the opening failure")
+            else cleanup
+        addSuppressed(StoreCloseUnverified(cause, resource))
     }
 }
