@@ -1,15 +1,69 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_S3_INTEGRATED_ANDROID_CANONICAL_REGRESSION_TEST_ONLY",
-  "reviewed_head": "607d1eac99f4535bf8dc69bdb02b83c519a1755f",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G2_OWNER_BOUND_SNAPSHOT_EPOCH_DEV",
+  "reviewed_head": "4557afe7808af9999aa5af7c8c7eb755870f797b",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-p1-g2-owner-snapshot-epoch.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED_TEST_ONLY",
-    "B7": "PASS"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
+          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
+          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
+          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
+          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
+          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47083125477,
-  "pre_audit_head": "69eb91f9daf5807d569a44abcd7b38ad17b197c6",
+  "pre_audit_guard_run_id": 47084971227,
+  "pre_audit_head": "4557afe7808af9999aa5af7c8c7eb755870f797b",
   "last_code_review": {
     "sha": "607d1eac99f4535bf8dc69bdb02b83c519a1755f",
     "result": "PASS",
@@ -24,11 +78,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "G1 scoped closure built from all audited evidence; G2 needs exact3 new permit",
-  "next": "Verify closing preaudit guard and issue independent G2 READY exact3",
+  "why": "G1 scoped DEV closed, G2 inert owner-bound epoch only, no copying or activation",
+  "next": "Exact3 G2 JVM with original XML eight new cases",
   "unit_scoped_restrictions": {
-    "mode": "S3_INTEGRATED_ANDROID_API35_DISPOSABLE_FIXTURE_TEST_ONLY",
-    "functional_code": false,
+    "mode": "G2_AUTHENTICATED_SNAPSHOT_EPOCH_DEV_INERT_NO_ACTIVATION",
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
