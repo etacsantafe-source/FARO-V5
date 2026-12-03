@@ -896,9 +896,122 @@ class FileSql16DevRootLeaseOwner private constructor(
             quarantine: () -> Unit,
         ): OfflineStage = stageOfflineCopy(evidence, policy, outsideParent, created, quarantine, { budget?.check() }, ::requireCurrentDevOnly)
 
+
+        fun materializeBootstrap(parent: Path): Sql16DevBootstrapImage.Result {
+            requireCurrentDevOnly()
+            val first = captureBootstrapRecords(evidence)
+            requireCurrentDevOnly()
+            for (ancestor in generateSequence(parent) { it.parent }) {
+                check(pathDirectoryKey(ancestor) !in evidence.files.directoryKeys) {
+                    "P2 bootstrap path aliases original storage"
+                }
+            }
+            val root = Sql16DevPointerRoot.allocate(parent)
+            val stage = stageOffline(root, {}, {})
+            fun verifyControls() {
+                val current = captureBootstrapRecords(evidence)
+                check(current.keys == first.keys && first.all { (key, bytes) ->
+                    current.getValue(key).contentEquals(bytes)
+                }) { "P2 original bootstrap records changed under the epoch" }
+            }
+            verifyControls()
+            requireCurrentDevOnly()
+            val result = Sql16DevBootstrapImage.install(
+                root, stage, evidence.ticket.origin.generationId, evidence.ticket.target, first,
+            ) { budget?.check() }
+            verifyControls()
+            requireCurrentDevOnly()
+            return result
+        }
+
         fun leave() { live = false }
     }
 
+
+    /**
+     * Project only the explicitly authenticated operation into a new DEV namespace.
+     * A returned seal is a pristine-copy check, never PRE/POST or write authority.
+     * Failed/interrupted private roots are not adopted or automatically deleted.
+     */
+    internal fun materializeAuthenticatedBootstrapDevOnly(
+        operation: MaintenanceOperationId,
+        outsideParent: Path,
+        timeoutMillis: Long = 120_000L,
+    ): Sql16DevBootstrapImage.Result {
+        val budget = OfflineStageBudget(timeoutMillis)
+        val parent = outsideParent.toAbsolutePath().normalize()
+        require(outsideParent.toAbsolutePath() == parent && parent.toRealPath() == parent &&
+            !parent.startsWith(canonicalRoot)) { "P2 bootstrap output must be outside the original root" }
+        return withSnapshotEpoch(operation, SnapshotWalPolicy.OFFLINE_MATERIAL, budget) { epoch ->
+            check(epoch is LiveSnapshotEpoch)
+            epoch.materializeBootstrap(parent)
+        }
+    }
+
+    private fun captureBootstrapRecords(e: SnapshotEvidence): Map<String, ByteArray> {
+        val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
+        val typed = FileSql16DevTypedCoreRecordsReader(canonicalRoot)
+        val source = e.ticket.origin.generationId
+        val target = e.ticket.target
+        val operation = e.ticket.operation
+        val history = e.historical
+        val rawSelected = checkNotNull(reader.readActiveRecordWithIdentity())
+        check(rawSelected.identity == e.selectedRecord.identity &&
+            rawSelected.durable.sequence == e.selectedRecord.pointer.sequence &&
+            ActiveGenerationPointerCodec.decode(rawSelected.durable.bytes) == e.selectedRecord.pointer)
+        check(reader.readOriginalJ1TicketAndIntentDevOnly(operation) == e.ticket)
+        fun name(prefix: String, sequence: Long) =
+            prefix + "-" + sequence.toString().padStart(20, '0') + ".bin"
+        fun prefix(type: String, value: String) = "$type-" + MaintenancePathIdentity.sha256Hex(value)
+        return buildMap {
+            put("bootstrap/active/" + name("active", rawSelected.durable.sequence), rawSelected.durable.bytes)
+            val ticketNames = listOf(
+                "sql16-evidence2-cutover.ticket" to e.ticket.ticketSha256,
+                "sql15-evidence2-cutover.ticket" to checkNotNull(reader.readOriginalSql15TicketDevOnly()).ticketSha256,
+                "sql14-evidence2-cutover.ticket" to history.originalSql14TicketSha256,
+            )
+            for ((file, hash) in ticketNames) {
+                val raw = checkNotNull(reader.readOriginalJ1TicketBytesDevOnly(file))
+                check(java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw)) == hash)
+                put("bootstrap/$file", raw)
+            }
+            val intentName = prefix("intent", operation.value)
+            val intent = checkNotNull(reader.readLatest(FileSql16DevExistingRecordSnapshotReader.Area.INTENTS, intentName))
+            val parsed = Sql16OriginalTicketIntentCodec.decodeIntent(intent.bytes)
+            val j1 = Sql16OriginalTicketIntentCodec.decodeTicket(getValue("bootstrap/sql16-evidence2-cutover.ticket"))
+            check(intent.sequence == 1L && parsed == Sql16OriginalIntent(j1.first, j1.second))
+            put("bootstrap/sql16-wal-intents/" + name(intentName, 1L), intent.bytes)
+            for (id in listOf(operation, history.completedSql15Operation, history.completedSql14Operation)) {
+                val journalName = prefix("journal", id.value)
+                val record = checkNotNull(reader.readLatest(FileSql16DevExistingRecordSnapshotReader.Area.JOURNAL, journalName))
+                val decoded = BootstrapJournalCodec.decode(record.bytes)
+                check(decoded == typed.readJournal(id))
+                check(if (id == operation) {
+                    decoded.sequence == e.phase.pointerPhase.operationPhase.journalSequence &&
+                        decoded.entry.phase == BootstrapPhase.VALIDATED && !decoded.entry.materialWritesAccepted
+                } else decoded.entry.phase == BootstrapPhase.COMPLETED && decoded.entry.materialWritesAccepted)
+                put("bootstrap/journal/" + name(journalName, record.sequence), record.bytes)
+            }
+            val previousFences = FileGenerationReplayFenceDevExistingTreeReader(canonicalRoot)
+            for (id in listOf(source, history.selectedSql14.generationId)) {
+                val fenceName = prefix("fence", id.value)
+                val record = checkNotNull(reader.readLatest(FileSql16DevExistingRecordSnapshotReader.Area.REPLAY_FENCES, fenceName))
+                check(record.sequence == 1L && previousFences.readOriginalRecordDevOnly(id) ==
+                    GenerationReplayFenceRecord(MaintenanceOperationKind.RESTORE, id))
+                put("bootstrap/replay-fences/" + name(fenceName, 1L), record.bytes)
+            }
+            check(previousFences.readOriginalRecordDevOnly(target) == null)
+            for (id in listOf(source, target)) {
+                val d = checkNotNull(typed.readDescriptor(id)) { "P2 bootstrap requires original generation descriptors" }
+                val base = "generations/" + Sql16DevBootstrapImage.generationName(id) + "/"
+                val raw = checkNotNull(reader.readLatest(FileSql16DevExistingRecordSnapshotReader.Area.GENERATION, "descriptor", id))
+                check(raw.sequence == 1L && StorageGenerationDescriptorCodec.decode(raw.bytes) == d)
+                put(base + name("descriptor", 1L), raw.bytes)
+                put(base + name(ExistingGenerationFormatReader.RECORD_PREFIX, 1L),
+                    reader.readBootstrapFormatBytesDevOnly(d))
+            }
+        }
+    }
     private data class SnapshotEvidence(
         val phase: ObservedDevOwnerPointerPhaseFence,
         val ticket: FileSql16DevExistingRecordSnapshotReader.ObservedDevJ1TicketIntent,

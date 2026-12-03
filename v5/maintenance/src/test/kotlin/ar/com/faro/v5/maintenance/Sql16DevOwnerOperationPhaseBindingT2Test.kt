@@ -2133,6 +2133,92 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         return expected
     }
 
+
+    private fun seedP2Descriptors(f: Fixture) {
+        for (id in listOf(f.ticket.source, f.ticket.target)) {
+            val dir = g3Generation(f, id)
+            val descriptor = StorageGenerationDescriptor(id, "p2-bootstrap-fixture", 0)
+            val records = DurableRecordDirectory(dir)
+            records.publish("descriptor", 1L, StorageGenerationDescriptorCodec.encode(descriptor))
+            records.publish(ExistingGenerationFormatReader.RECORD_PREFIX, 1L, GenerationFormatMarkerCodec.encode(descriptor))
+        }
+    }
+
+    @Test fun p2BootstrapReopensCanonicalCopyWithOriginalControlAndWal() {
+        val (f, original) = g3BMaterialFixture()
+        seedP2Descriptors(f)
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("p2-boot-positive"))
+        val image = owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+        Sql16DevBootstrapImage.requirePristine(image)
+        val reader = FileSql16DevExistingRecordSnapshotReader(image.root)
+        val projected = checkNotNull(reader.readOriginalJ1TicketAndIntentDevOnly(f.ticket.operation))
+        assertEquals(f.ticket.origin, projected.origin)
+        assertTrue(Files.readAllBytes(f.ticketFile).contentEquals(
+            Files.readAllBytes(image.root.resolve("bootstrap/sql16-evidence2-cutover.ticket"))))
+        val layout = FileStorageGenerationLayout(image.root)
+        val dirs = listOf(f.ticket.source, f.ticket.target).map { layout.requireStaged(it).directory }
+        for (dir in dirs) for (name in GenerationStoreFiles.WORKSPACE_V2) assertTrue(Files.isRegularFile(dir.resolve(name)))
+        val copied = dirs.first().resolve(original.fileName)
+        for (suffix in listOf("-wal", "-shm")) assertTrue(
+            Files.readAllBytes(copied.resolveSibling(copied.fileName.toString() + suffix)).contentEquals(
+                Files.readAllBytes(original.resolveSibling(original.fileName.toString() + suffix))))
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { true },
+        ).use { reopened ->
+            assertEquals(f.ticket.origin, reopened.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation).selected)
+        }
+        assertEquals(1L, g3BMarkerCount(copied))
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun p2BootstrapMissingDescriptorAndForeignOperationCannotAllocate() {
+        val f = g3NativeFixture()
+        val parent = Files.createDirectory(sandbox.resolve("p2-boot-missing"))
+        val before = tree(f.root)
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.materializeAuthenticatedBootstrapDevOnly(MaintenanceOperationId("different-operation"), parent)
+            }
+        }
+        assertG3NoOutput(parent)
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun p2BootstrapRefusesOutputWithinOriginalRoot() {
+        val f = g3NativeFixture()
+        seedP2Descriptors(f)
+        val before = tree(f.root)
+        owner(f).use { o ->
+            assertThrows(IllegalArgumentException::class.java) {
+                o.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, f.root.resolve("bootstrap"))
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun p2BootstrapReopenRejectsChangedWalExtraEntryAndMissingSeal() {
+        val (f, original) = g3BMaterialFixture()
+        seedP2Descriptors(f)
+        val parent = Files.createDirectory(sandbox.resolve("p2-boot-drift"))
+        val result = owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+        val path = FileStorageGenerationLayout(result.root).requireStaged(f.ticket.source).directory
+            .resolve(original.fileName.toString() + "-wal")
+        val bytes = Files.readAllBytes(path)
+        Files.write(path, bytes.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() })
+        assertThrows(IllegalStateException::class.java) { Sql16DevBootstrapImage.requirePristine(result) }
+        Files.write(path, bytes)
+        val extra = Files.createDirectory(result.root.resolve("unattested"))
+        assertThrows(IllegalStateException::class.java) { Sql16DevBootstrapImage.requirePristine(result) }
+        Files.delete(extra)
+        Sql16DevBootstrapImage.requirePristine(result)
+        Files.delete(result.root.resolve(Sql16DevBootstrapImage.SEAL))
+        assertThrows(java.nio.file.NoSuchFileException::class.java) { Sql16DevBootstrapImage.requirePristine(result) }
+    }
+
     @Test fun g5P1FinalAuthenticatesTenStoresSixKitchenSectionsAndWalOnlyRow() {
         val (f, _) = g3BMaterialFixture()
         val rows = g5SeedAllKitchenSections(f)

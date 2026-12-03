@@ -62,6 +62,16 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         return ObservedDevWorkspaceV2FormatMarker(generation)
     }
 
+
+    fun readBootstrapFormatBytesDevOnly(descriptor: StorageGenerationDescriptor): ByteArray {
+        val raw = checkNotNull(readLatestInternal(
+            Area.GENERATION, ExistingGenerationFormatReader.RECORD_PREFIX,
+            descriptor.generationId, requireEnvelope = false,
+        )) { "P2 bootstrap requires original workspace V2 format marker" }
+        check(raw.sequence == 1L && GenerationFormatMarkerCodec.matches(raw.bytes, descriptor))
+        return raw.bytes
+    }
+
     /** Inert equality witness only: not a PRE/POST, root lease or activation permission. */
     internal data class ObservedDevJ1TicketIntent(
         val operation: MaintenanceOperationId,
@@ -203,7 +213,7 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
     }
 
     /** Read exact literal bootstrap ticket relative to opened SDS descriptors. */
-    private fun readOriginalJ1TicketBytesDevOnly(
+    fun readOriginalJ1TicketBytesDevOnly(
         ticketName: String = "sql16-evidence2-cutover.ticket",
     ): ByteArray? {
         check(ticketName == "sql16-evidence2-cutover.ticket" ||
