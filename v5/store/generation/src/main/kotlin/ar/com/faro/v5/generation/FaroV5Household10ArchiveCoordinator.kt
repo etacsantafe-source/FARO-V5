@@ -88,6 +88,7 @@ internal class FaroV5Household10ArchiveCoordinator(
     private val afterStore: (FiveStoreStagedRestoreSection) -> Unit = {},
     private val afterPhase: (Household10RestorePhase) -> Unit = {},
     private val planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+    private val verifiedArchiveClose: Boolean = false,
 ) {
     private val layout = FileStorageGenerationLayout(storageRoot)
     private val pointer = FileActiveGenerationPointer(storageRoot)
@@ -184,7 +185,8 @@ internal class FaroV5Household10ArchiveCoordinator(
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
         blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
         blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
     }
 
@@ -203,7 +205,8 @@ internal class FaroV5Household10ArchiveCoordinator(
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
         blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
         blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
     }
 
@@ -219,7 +222,8 @@ internal class FaroV5Household10ArchiveCoordinator(
             requirePinnedStage(target, origin)
             requireSealedStoreFiles(target)
             isStagedNine(target, typedEvidence2)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             return blocked(FiveStoreStagedRestoreBlock.TARGET_NOT_QUARANTINED)
         }
         val archive = try {
@@ -232,7 +236,8 @@ internal class FaroV5Household10ArchiveCoordinator(
                     FiveStoreStagedRestoreBlock.INVALID_ARCHIVE, open.reason,
                 )
             }
-        } catch (_: IllegalArgumentException) {
+        } catch (failure: IllegalArgumentException) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             return blocked(FiveStoreStagedRestoreBlock.INVALID_ARCHIVE)
         }
         val expected = archive.snapshot
@@ -247,7 +252,8 @@ internal class FaroV5Household10ArchiveCoordinator(
             requirePinnedStage(target, origin)
             if (isNine) archiveIdentity.pinOrVerify(operationId, generationId, sealed)
             else archiveIdentity.requireExistingPinnedArchive(operationId, generationId, sealed)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             return blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT)
         }
 
@@ -279,7 +285,8 @@ internal class FaroV5Household10ArchiveCoordinator(
             archiveIdentity.requireExistingPinnedArchive(operationId, generationId, sealed)
             requirePinnedStage(target, origin)
             FiveStoreStagedRestoreResult.StagedVerified(generationId.value)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             blocked(FiveStoreStagedRestoreBlock.STAGED_RESTORE_FAILED)
         }
     }
@@ -294,12 +301,16 @@ internal class FaroV5Household10ArchiveCoordinator(
         requirePinnedStage(target, origin)
         if (typedEvidence2)
             FaroV5GenerationStoreGraph.requireFinance9ReceiptEvidence2ArchiveStage(target, allowAuxiliary3 = false)
-        else FaroV5GenerationStoreGraph.openQuarantinedAuxiliaryReceiptV4Stage(target, pointer).close()
+        else {
+            val stagedAux = FaroV5GenerationStoreGraph.openQuarantinedAuxiliaryReceiptV4Stage(target, pointer)
+            if (verifiedArchiveClose) stagedAux.useVerifiedStagedOwner {}
+            else stagedAux.close()
+        }
         requirePinnedStage(target, origin)
         val opener = if (typedEvidence2)
-            FaroV5GenerationStoreGraph.openValidatedV2Finance9Auxiliary4Evidence2Stage(target, origin, planVerifier)
-        else FaroV5GenerationStoreGraph.openValidatedV2Finance9Auxiliary4Stage(target, origin, planVerifier)
-        val replay = opener.use { graph ->
+            FaroV5GenerationStoreGraph.openValidatedV2Finance9Auxiliary4Evidence2Stage(target, origin, planVerifier, verifiedDevPartialClose = verifiedArchiveClose)
+        else FaroV5GenerationStoreGraph.openValidatedV2Finance9Auxiliary4Stage(target, origin, planVerifier, verifiedDevPartialClose = verifiedArchiveClose)
+        val replay = opener.useWithArchiveClose { graph ->
             FaroV5FiveStoreStagedRestore(
                 target.directory.parent.parent, target, graph, alreadyQuiesced,
                 afterSection = { section ->
@@ -307,7 +318,7 @@ internal class FaroV5Household10ArchiveCoordinator(
                     afterStore(section)
                 },
                 archiveIdentity = archiveIdentity,
-            ).restoreVerifiedHousehold10BaseStageOnly(operationId, archive, origin)
+            ).restoreVerifiedHousehold10BaseStageOnly(operationId, archive, origin, verifiedArchiveClose)
         }
         if (replay is FiveStoreStagedRestoreResult.StagedVerified) {
             requirePinnedStage(target, origin)
@@ -325,13 +336,20 @@ internal class FaroV5Household10ArchiveCoordinator(
         return replay
     }
 
+    private fun <T> FaroV5GenerationStoreGraph.useWithArchiveClose(
+        block: (FaroV5GenerationStoreGraph) -> T,
+    ): T = if (verifiedArchiveClose) useVerifiedStagedOwner(
+        close = FaroV5GenerationStoreGraph::closeVerifiedDev, block = block,
+    ) else use(block)
+
     private fun isStagedNine(stage: StagedStorageGeneration, typedEvidence2: Boolean = false): Boolean {
         try {
             if (typedEvidence2)
                 FaroV5GenerationStoreGraph.requireFinance9ReceiptEvidence2ArchiveStage(stage, allowAuxiliary3 = false)
             else FaroV5GenerationStoreGraph.requireFinance9ReceiptArchiveStage(stage, allowAuxiliary3 = true)
             return true
-        } catch (_: IllegalStateException) {
+        } catch (failure: IllegalStateException) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             if (typedEvidence2) FaroV5GenerationStoreGraph.requireSealedHousehold10Evidence2ArchiveStage(stage)
             else FaroV5GenerationStoreGraph.requireSealedHousehold10ArchiveStage(stage)
             return false
@@ -390,9 +408,9 @@ internal class FaroV5Household10ArchiveCoordinator(
         else FaroV5GenerationStoreGraph.requireSealedHousehold10ArchiveStage(stage)
         val before = fingerprints(stage)
         val opener = if (typedEvidence2)
-            FaroV5GenerationStoreGraph.openValidatedHousehold10Evidence2ArchiveStage(stage, expectedActive, planVerifier)
-        else FaroV5GenerationStoreGraph.openValidatedHousehold10ArchiveStage(stage, expectedActive, planVerifier)
-        val (base, auxiliary) = opener.use { graph ->
+            FaroV5GenerationStoreGraph.openValidatedHousehold10Evidence2ArchiveStage(stage, expectedActive, planVerifier, verifiedDevPartialClose = verifiedArchiveClose)
+        else FaroV5GenerationStoreGraph.openValidatedHousehold10ArchiveStage(stage, expectedActive, planVerifier, verifiedDevPartialClose = verifiedArchiveClose)
+        val (base, auxiliary) = opener.useWithArchiveClose { graph ->
                 FaroV5FiveStoreBackupCapture(graph, alreadyQuiesced).captureReceiptProjection(
                     operationId, backupSetId, productVersion, createdAtEpochMillis,
                 )

@@ -860,8 +860,10 @@ class FaroV5GenerationStoreGraph private constructor(
             staged: StagedStorageGeneration,
             expectedActive: ActiveGenerationPointer,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = openFinance9ArchiveStage(
             staged, expectedActive, auxiliary4 = true, householdStage10 = true, planVerifier = planVerifier,
+            verifiedDevPartialClose = verifiedDevPartialClose,
         )
 
         /** F2B2B02: strictly STAGED typed Evidence2 owner; no ACTIVE pointer switch. */
@@ -869,9 +871,11 @@ class FaroV5GenerationStoreGraph private constructor(
             staged: StagedStorageGeneration,
             expectedActive: ActiveGenerationPointer,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = openFinance9ArchiveStage(
             staged, expectedActive, auxiliary4 = true, householdStage10 = true,
             planVerifier = planVerifier, commercialEvidence2StagedDev = true,
+            verifiedDevPartialClose = verifiedDevPartialClose,
         )
 
         /** Finance9/Auxiliary4/Evidence2 is the sealed pre-Household restore target. */

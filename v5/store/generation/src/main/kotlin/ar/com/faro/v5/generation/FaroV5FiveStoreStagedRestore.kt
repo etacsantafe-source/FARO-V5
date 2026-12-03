@@ -128,12 +128,13 @@ class FaroV5FiveStoreStagedRestore(
         operationId: MaintenanceOperationId,
         archive: AuthenticatedHousehold10RestoreArchive,
         expectedActive: ActiveGenerationPointer,
+        verifiedArchiveClose: Boolean = false,
     ): FiveStoreStagedRestoreResult =
         restoreAuthenticatedImpl(
             operationId, archive.copyEncryptedBytes(), CharArray(0),
             allowG4StageOnly = true, allowPlanningStageOnly = true,
             allowFinance9BaseStageOnly = true, auxiliary4Origin = expectedActive,
-            householdArchive = archive,
+            householdArchive = archive, verifiedArchiveClose = verifiedArchiveClose,
         )
 
     /** Replay only the already-authenticated five-store base from v8 or v9.

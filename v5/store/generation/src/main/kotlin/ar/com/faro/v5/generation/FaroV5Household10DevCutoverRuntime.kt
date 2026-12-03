@@ -38,6 +38,7 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
     private val afterReplayFence: () -> Unit,
     private val targetRuntimeHealthy: () -> Boolean,
     private val typedEvidence2: Boolean,
+    private val afterRestoreSection: (FiveStoreStagedRestoreSection) -> Unit,
 ) : AutoCloseable {
     enum class Status { ACTIVE_TEN, ROLLED_BACK, ORIGIN_RETAINED, BLOCKED }
     data class Selection(val status: Status, val pointer: ActiveGenerationPointer?)
@@ -100,7 +101,9 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
         check((pending == null || pending == preparing) && journal.pending().all { it == preparing })
         if (pending == null) journal.create(preparing)
 
-        val restoreOwner = FaroV5Household10ArchiveCoordinator(root, quiescence, ::requireLive)
+        val restoreOwner = FaroV5Household10ArchiveCoordinator(
+            root, quiescence, ::requireLive, afterStore = afterRestoreSection, verifiedArchiveClose = true,
+        )
         val restored = if (typedEvidence2) restoreOwner.restoreAuthenticatedEvidence2(
             operationId, staged, origin, archive, passphrase,
         ) else restoreOwner.restoreAuthenticated(operationId, staged, origin, archive, passphrase)
@@ -217,9 +220,10 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
             afterAuthorization: () -> Unit = {},
             afterReplayFence: () -> Unit = {},
             targetRuntimeHealthy: () -> Boolean = { true },
+            afterRestoreSection: (FiveStoreStagedRestoreSection) -> Unit = {},
         ): FaroV5Household10DevCutoverRuntime = acquireProfile(
             storageRoot, gate, hostClosed, fault, afterAuthorization, afterReplayFence,
-            targetRuntimeHealthy, typedEvidence2 = true,
+            targetRuntimeHealthy, typedEvidence2 = true, afterRestoreSection = afterRestoreSection,
         )
 
         private fun acquireProfile(
@@ -231,6 +235,7 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
             afterReplayFence: () -> Unit,
             targetRuntimeHealthy: () -> Boolean,
             typedEvidence2: Boolean,
+            afterRestoreSection: (FiveStoreStagedRestoreSection) -> Unit = {},
         ): FaroV5Household10DevCutoverRuntime {
             check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) && hostClosed())
             val root = storageRoot.toRealPath()
@@ -239,7 +244,7 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
             return try {
                 FaroV5Household10DevCutoverRuntime(
                     root, gate, leaseFence, fault, afterAuthorization,
-                    afterReplayFence, targetRuntimeHealthy, typedEvidence2,
+                    afterReplayFence, targetRuntimeHealthy, typedEvidence2, afterRestoreSection,
                 )
             } catch (failure: Throwable) {
                 runCatching { leaseFence.close() }.exceptionOrNull()?.let {

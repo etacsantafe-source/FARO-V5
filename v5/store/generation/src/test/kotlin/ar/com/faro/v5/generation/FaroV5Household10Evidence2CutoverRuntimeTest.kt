@@ -214,6 +214,32 @@ class FaroV5Household10Evidence2CutoverRuntimeTest {
         assertOriginIntact(case)
     }
 
+    @Test fun typedArchiveCloseBeforeAuthorizationQuarantinesOriginalOwner() {
+        val case = scenario()
+        var reached = 0
+        val unsafe = ar.com.faro.v5.kernel.contracts.StoreCloseUnverified(
+            IllegalStateException("synthetic closure inside base archive restore"), AutoCloseable {},
+        )
+        val owner = FaroV5Household10DevCutoverRuntime.acquireEvidence2(
+            root, SingleProcessMaterialWriteGate(), { true }, afterRestoreSection = {
+                if (it == FiveStoreStagedRestoreSection.AUXILIARY) {
+                    reached++
+                    throw IllegalStateException("synthetic primary restore failure").apply { addSuppressed(unsafe) }
+                }
+            },
+        )
+        assertEquals(FaroV5Household10DevCutoverRuntime.Status.BLOCKED, owner.startScenario(case).status)
+        assertEquals(1, reached)
+        assertEquals(case.origin, pointer.read())
+        assertEquals(BootstrapPhase.PREPARING, journal.read(activation)?.phase)
+        assertFalse(checkNotNull(journal.read(activation)).materialWritesAccepted)
+        assertFalse(Files.exists(root.resolve("bootstrap/household10-dev-cutover-v1.bin")))
+        assertOriginIntact(case)
+        assertFalse(hasFence(case))
+        assertThrows(IllegalStateException::class.java) { owner.close() }
+        assertThrows(IllegalStateException::class.java) { runtime().close() }
+    }
+
     @Test fun typedHealthUnverifiedCloseDoesNotRollbackOrAdmitWrites() {
         val case = scenario()
         val cutover = runtime(healthy = {
