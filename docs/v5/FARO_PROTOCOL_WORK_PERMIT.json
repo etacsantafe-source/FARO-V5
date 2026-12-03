@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P2_S1B_ISOLATED_CONTROL_WRITERS_DEV",
-  "reviewed_head": "b2e2ebc6a27fffebf2cad7fcb0a242767541049d",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_DEV",
+  "reviewed_head": "648296f022e8afab8370085527eeb4951cb495e6",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPointerRoot.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FileSql16WalPhysicalVerificationReceiptDev.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/Sql16DevLegacyEvidenceIsolationTest.kt",
+    ".github/workflows/faro-v5-p2-s1b-isolated-legacy-evidence.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_CONTROL_WRITERS_B1_B5_20261203.md",
-          "blob_sha": "71956b84b24b34491f8329c7c1b0eab5b1e1d813",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_B1_B5_20261203.md",
+          "blob_sha": "0bf68476f1e2b2ab9f8004cbeb65c236995d8e35",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_CONTROL_WRITERS_B1_B5_20261203.md",
-          "blob_sha": "71956b84b24b34491f8329c7c1b0eab5b1e1d813",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_B1_B5_20261203.md",
+          "blob_sha": "0bf68476f1e2b2ab9f8004cbeb65c236995d8e35",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_CONTROL_WRITERS_B1_B5_20261203.md",
-          "blob_sha": "71956b84b24b34491f8329c7c1b0eab5b1e1d813",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_B1_B5_20261203.md",
+          "blob_sha": "0bf68476f1e2b2ab9f8004cbeb65c236995d8e35",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_CONTROL_WRITERS_B1_B5_20261203.md",
-          "blob_sha": "71956b84b24b34491f8329c7c1b0eab5b1e1d813",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_B1_B5_20261203.md",
+          "blob_sha": "0bf68476f1e2b2ab9f8004cbeb65c236995d8e35",
           "marker": "## B4"
         }
       ]
@@ -49,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_CONTROL_WRITERS_B1_B5_20261203.md",
-          "blob_sha": "71956b84b24b34491f8329c7c1b0eab5b1e1d813",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_B1_B5_20261203.md",
+          "blob_sha": "0bf68476f1e2b2ab9f8004cbeb65c236995d8e35",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_CONTROL_WRITER_BOUNDARY",
-    "B7": "PASS_8_OF_8_XML_ORIGINAL_VERIFIED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "8af909c114f777c82a39a2aa173d8e2e22e77fc7",
-  "pre_audit_guard_run_id": 47143222328,
+  "pre_audit_head": "648296f022e8afab8370085527eeb4951cb495e6",
+  "pre_audit_guard_run_id": 47144418745,
   "last_code_review": {
     "sha": "b2e2ebc6a27fffebf2cad7fcb0a242767541049d",
     "result": "PASS",
@@ -75,7 +82,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "DEV_DENY_LEGACY_CONTROL_WRITERS_ONLY",
+    "mode": "DEV_DENY_LEGACY_EVIDENCE_ONLY",
     "sql16_active": false,
     "host_wiring": false,
     "apply": false,
