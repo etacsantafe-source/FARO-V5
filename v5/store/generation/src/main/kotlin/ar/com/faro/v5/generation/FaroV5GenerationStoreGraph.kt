@@ -611,8 +611,16 @@ class FaroV5GenerationStoreGraph private constructor(
                 staged, planVerifier, materialWriteGate, activeGeneration = true,
             )
 
-        /** F2 diagnostic: preserve incomplete cleanup so its owner can retain the root lease. */
+        /** F2 retains the same verified partial-close policy as another held DEV owner. */
         fun openActiveV2ForF2HealthWithVerifiedPartialClose(
+            staged: StagedStorageGeneration,
+            planVerifier: PreparedPlanEnvelopeVerificationPort,
+            materialWriteGate: MaterialWriteGate,
+        ): FaroV5GenerationStoreGraph =
+            openActiveV2ForHeldDevWithVerifiedPartialClose(staged, planVerifier, materialWriteGate)
+
+        /** Caller owns the DEV root lease and retains it on a typed close failure. */
+        fun openActiveV2ForHeldDevWithVerifiedPartialClose(
             staged: StagedStorageGeneration,
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             materialWriteGate: MaterialWriteGate,
@@ -620,6 +628,16 @@ class FaroV5GenerationStoreGraph private constructor(
             openValidatedV2Internal(
                 staged, planVerifier, materialWriteGate, activeGeneration = true,
                 verifiedDevPartialClose = true,
+            )
+
+        /** STAGED health only; the held DEV owner keeps the lease on uncertain close. */
+        fun openStagedV2ForHeldDevWithVerifiedPartialClose(
+            staged: StagedStorageGeneration,
+            planVerifier: PreparedPlanEnvelopeVerificationPort,
+            materialWriteGate: MaterialWriteGate,
+        ): FaroV5GenerationStoreGraph =
+            openValidatedV2Internal(
+                staged, planVerifier, materialWriteGate, verifiedDevPartialClose = true,
             )
 
         /**
@@ -699,6 +717,7 @@ class FaroV5GenerationStoreGraph private constructor(
                 activeGeneration = true, planningStage8 = true, financeStage9 = finance9,
                 checkedPlanning8Active = true,
                 auxiliaryReceiptFence = if (auxiliary4) ({ pointer.read() == observed }) else null,
+                verifiedDevPartialClose = verifiedEarlyClose,
             )
             try {
                 check(pointer.read() == observed) {

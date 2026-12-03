@@ -199,7 +199,7 @@ internal class FaroV5V2CoreDevAuthority(
                 v2HostCertified = true,
                 verifyQuarantinedV2 = { staged ->
                     probeHealth(open = {
-                        FaroV5GenerationStoreGraph.openValidatedV2WithSharedGate(
+                        FaroV5GenerationStoreGraph.openStagedV2ForHeldDevWithVerifiedPartialClose(
                             staged, CanonicalPreparedPlanEnvelopeVerifier, gate,
                         )
                     }) { it.workspace != null && it.verifyHealthy() }
@@ -275,7 +275,7 @@ internal class FaroV5V2CoreDevAuthority(
                     // Never reinitialize a partially written SQLite set.
                     val staged = layout.requireStaged(targetId)
                     probeHealth(open = {
-                        FaroV5GenerationStoreGraph.openValidatedV2WithSharedGate(
+                        FaroV5GenerationStoreGraph.openStagedV2ForHeldDevWithVerifiedPartialClose(
                             staged, CanonicalPreparedPlanEnvelopeVerifier, gate,
                         )
                     }) { check(it.workspace != null && it.verifyHealthy()) }

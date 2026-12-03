@@ -72,7 +72,9 @@ object FaroV5ActiveGenerationGraphOwner {
             GenerationStoreFormat.LEGACY_V1 ->
                 FaroV5GenerationStoreGraph.open(staged.directory, expectedGenerationId)
             GenerationStoreFormat.WORKSPACE_V2 ->
-                FaroV5GenerationStoreGraph.openActiveV2WithSharedGate(
+                if (requireHeldLease == null) FaroV5GenerationStoreGraph.openActiveV2WithSharedGate(
+                    staged, CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate,
+                ) else FaroV5GenerationStoreGraph.openActiveV2ForHeldDevWithVerifiedPartialClose(
                     staged, CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate,
                 )
         }

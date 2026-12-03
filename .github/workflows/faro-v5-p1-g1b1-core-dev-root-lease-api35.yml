@@ -1,0 +1,86 @@
+name: FARO V5 P1 G1B1 Core DEV verified root lease API35
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt
+      - v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5ActiveGenerationGraphOwner.kt
+      - v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt
+      - v5/app/src/g5AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5CoreDevRootLeaseApi35Test.kt
+      - .github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml
+permissions:
+  contents: read
+jobs:
+  core-dev-api35:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_AND_ROOT_LEASE_API35')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact B5 and five exact READY paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -eq 5
+          args=()
+          for path in "${paths[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_AND_ROOT_LEASE_API35' "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Enable KVM
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; else echo KVM_UNAVAILABLE; fi
+      - name: Run Core DEV five-store lease on Android API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -eu; adb shell getprop ro.build.version.sdk | tr -d '\r' > faro-core-api-sdk.txt; test "$(cat faro-core-api-sdk.txt)" = 35
+            cd v5 && ./gradlew -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:connectedV2CoreDevAndroidTest -PfaroG5AndroidTestV2CoreDev=true -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5CoreDevRootLeaseApi35Test
+      - name: Verify original Android XML and API
+        run: |
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          assert Path("faro-core-api-sdk.txt").read_text().strip() == "35"
+          expected = {"fiveStoreSessionTransfersRootOnlyAfterVerifiedClose"}
+          cases = []
+          for f in Path("v5/app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml"):
+              for c in E.parse(f).getroot().iter("testcase"):
+                  if c.attrib.get("classname") == "ar.com.faro.v5.app.FaroV5CoreDevRootLeaseApi35Test":
+                      cases.append(c)
+          assert len(cases) == 1 and {c.attrib["name"] for c in cases} == expected
+          assert not any(c.find(t) is not None for c in cases for t in ("failure", "error", "skipped"))
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-g1b1-core-dev-root-lease-api35-xml
+          if-no-files-found: warn
+          path: |
+            faro-core-api-sdk.txt
+            v5/app/build/outputs/androidTest-results/connected/**/TEST-*.xml
