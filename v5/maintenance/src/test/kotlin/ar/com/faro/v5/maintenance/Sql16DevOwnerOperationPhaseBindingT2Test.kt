@@ -1425,4 +1425,146 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+
+    private fun validG2EpochFixture(): Fixture = fixture().also {
+        writeSelected(it, it.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(it)
+    }
+
+    private fun g2OriginStoreFile(f: Fixture): Path = f.root.resolve("generations").resolve(
+        "generation-" + MaintenancePathIdentity.sha256Hex(f.ticket.source.value)
+    ).resolve(GenerationStoreFiles.WORKSPACE_V2.first())
+
+    @Test fun g2EpochValidAndTreeUnchangedThenExpires() {
+        val f = validG2EpochFixture()
+        val original = tree(f.root)
+        lateinit var escaped: FileSql16DevRootLeaseOwner.SnapshotEpochDevOnly
+        owner(f).use { o ->
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                escaped = it
+                val start = it.requireCurrentDevOnly()
+                assertEquals(start, it.requireCurrentDevOnly())
+                assertEquals(original, tree(f.root))
+                start
+            }
+            assertEquals(original, tree(f.root))
+            assertThrows(IllegalStateException::class.java) { escaped.requireCurrentDevOnly() }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                it.requireCurrentDevOnly()
+                assertThrows(IllegalStateException::class.java) { escaped.requireCurrentDevOnly() }
+            }
+            assertEquals(original, tree(f.root))
+        }
+    }
+
+    @Test fun g2EpochForeignThreadRejectedWithoutWaitingForGate() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                val result = java.util.concurrent.atomic.AtomicReference<Throwable>()
+                val worker = Thread {
+                    result.set(runCatching { epoch.requireCurrentDevOnly() }.exceptionOrNull())
+                }.apply { isDaemon = true }
+                worker.start()
+                worker.join(3000)
+                assertFalse(worker.isAlive, "The foreign thread must not wait on the owner's lock")
+                assertTrue(result.get() is IllegalStateException)
+                epoch.requireCurrentDevOnly()
+            }
+        }
+    }
+
+    @Test fun g2EpochSameOwnerCannotNest() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                var second = false
+                assertThrows(IllegalStateException::class.java) {
+                    o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { second = true }
+                }
+                assertFalse(second)
+                epoch.requireCurrentDevOnly()
+            }
+        }
+    }
+
+    @Test fun g2EpochSameContentNewInodePoisonsEvenIfOriginalRestored() {
+        val f = validG2EpochFixture()
+        val db = g2OriginStoreFile(f)
+        val original = db.resolveSibling("g2-test-hold-original")
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                    Files.move(db, original)
+                    Files.copy(original, db)
+                    try {
+                        assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                    } finally {
+                        Files.delete(db)
+                        Files.move(original, db)
+                    }
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                }
+            }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { it.requireCurrentDevOnly() }
+        }
+    }
+
+    @Test fun g2EpochDisallowsFullPointerAba() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                    val before = f.ticket.origin
+                    writeSelected(f, ActiveGenerationPointer(before.sequence + 1L, f.ticket.target))
+                    writeSelected(f, ActiveGenerationPointer(before.sequence + 2L, before.generationId))
+                }
+            }
+        }
+    }
+
+    @Test fun g2EpochRejectsNewOptionalSidecarAfterCapture() {
+        val f = validG2EpochFixture()
+        val db = g2OriginStoreFile(f)
+        val wal = db.resolveSibling(db.fileName.toString() + "-wal")
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                    Files.createFile(wal)
+                }
+            }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                it.requireCurrentDevOnly()
+            }
+        }
+    }
+
+    @Test fun g2EpochHostRevokedCannotReauthorizeTheSameOwner() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                    f.hostClosed.set(false)
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                    f.hostClosed.set(true)
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                }
+            }
+            assertThrows(IllegalStateException::class.java) { o.assertFilesystemLeaseLiveDevOnly() }
+        }
+    }
+
+    @Test fun g2EpochOriginalTicketCannotBeBorrowedForAnotherOperation() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            var observed = false
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(MaintenanceOperationId("g2-other-operation")) {
+                    observed = true
+                }
+            }
+            assertFalse(observed)
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { it.requireCurrentDevOnly() }
+        }
+    }
 }

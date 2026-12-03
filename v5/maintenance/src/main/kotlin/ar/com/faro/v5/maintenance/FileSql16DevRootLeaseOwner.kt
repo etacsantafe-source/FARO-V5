@@ -15,8 +15,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * S1B1D2A: dormant DEV-only owner of ONE root FileChannel/FileLock.
  *
- * This class has NO pointer/journal/SQL writer, no lease export, no callback that
- * runs under the lease, and no connectivity to C4J1 or any productive host.
+ * No pointer/journal/SQL writer, no lease export and no productive host wiring.
+ * The internal G2 callback can only observe/revalidate its in-memory epoch.
  *
  * File-key checks here detect stale paths at observation time, NOT races between
  * channel.open and path lookup, nor adversarial non-cooperating processes. A caller-
@@ -771,6 +771,189 @@ class FileSql16DevRootLeaseOwner private constructor(
             successorOperation, sql15.operation, sql14.operation,
             sql14.selectedSql14, sql15.selectedSql15, sql14.ticketSha256,
         )
+    }
+
+    /**
+     * A synchronous DEV observation under the current owner, not exportable lease authority.
+     * The stamp is monotonic process-local metadata, never a GitHub or durable storage epoch.
+     * No Paths/handles/write gate are returned and no external request accepts a scope.
+     */
+    internal sealed interface SnapshotEpochDevOnly {
+        fun requireCurrentDevOnly(): Long
+    }
+
+    private val snapshotEpochInUse = AtomicBoolean(false)
+
+    internal fun <T> withAuthenticatedSnapshotEpochDevOnly(
+        operation: MaintenanceOperationId,
+        observe: (SnapshotEpochDevOnly) -> T,
+    ): T {
+        // Reject another attempt before taking the gate: an observing thread might be
+        // waiting for its test/worker to return, and re-entry is not a second epoch.
+        check(snapshotEpochInUse.compareAndSet(false, true)) { "G2 snapshot owner already observing" }
+        return try {
+            gate.withQuiescedMaterialWrites {
+                val live = LiveSnapshotEpoch(operation, requireSnapshotEvidence(operation))
+                try {
+                    observe(live).also { live.requireCurrentDevOnly() }
+                } finally {
+                    live.leave()
+                }
+            }
+        } finally {
+            snapshotEpochInUse.set(false)
+        }
+    }
+
+    private inner class LiveSnapshotEpoch(
+        private val operation: MaintenanceOperationId,
+        private val evidence: SnapshotEvidence,
+    ) : SnapshotEpochDevOnly {
+        private val observationThread = Thread.currentThread()
+        private val capturedAtNanos = System.nanoTime()
+        private var live = true
+        private var compromisedEpoch = false
+
+        override fun requireCurrentDevOnly(): Long {
+            // Check before any call which would acquire the gate.
+            check(Thread.currentThread() === observationThread) { "G2 epoch belongs to the observation thread" }
+            check(live && !compromisedEpoch) { "G2 epoch has expired or is compromised" }
+            try {
+                check(requireSnapshotEvidence(operation) == evidence) {
+                    "G2 authenticated owner snapshot drift"
+                }
+            } catch (failure: Throwable) {
+                compromisedEpoch = true
+                throw failure
+            }
+            return capturedAtNanos
+        }
+
+        fun leave() { live = false }
+    }
+
+    private data class SnapshotEvidence(
+        val phase: ObservedDevOwnerPointerPhaseFence,
+        val ticket: FileSql16DevExistingRecordSnapshotReader.ObservedDevJ1TicketIntent,
+        val historical: ObservedDevOriginalSql14Predecessor,
+        val files: SnapshotFiles,
+    )
+
+    private data class SnapshotFileStamp(
+        val key: Any,
+        val size: Long,
+        val modified: java.nio.file.attribute.FileTime,
+    )
+
+    private data class SnapshotFiles(
+        val directoryKeys: List<Any>,
+        val generationFiles: List<Map<String, SnapshotFileStamp>>,
+    )
+
+    private fun requireSnapshotEvidence(operation: MaintenanceOperationId): SnapshotEvidence {
+        assertFilesystemLeaseLiveDevOnly()
+        val phaseBefore = observeOriginalOperationPointerPhaseFenceDevOnly(operation)
+        val record = phaseBefore.pointerPhase.operationPhase
+        check(record.phase == BootstrapPhase.VALIDATED && !record.materialWritesAccepted &&
+            phaseBefore.pointerPhase.selected == record.origin &&
+            phaseBefore.replayFence == OriginalDevReplayFenceState.ABSENT) {
+            "G2 read-only epoch requires original VALIDATED SQL15 pin without successor fence"
+        }
+        val before = snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId)
+        val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
+        val ticket = checkNotNull(reader.readOriginalJ1TicketAndIntentDevOnly(operation))
+        // This existing capped reader verifies original SQL14/15 ticket, journals, and
+        // fences, plus both original source/target fingerprints and the J1/INTENT.
+        val prior = observeOriginalSql14PredecessorTicketFenceDevOnly(operation)
+        check(prior.selectedSql15 == record.origin &&
+            ticket.origin == record.origin && ticket.target == record.targetGenerationId &&
+            ticket.ticketSha256 == record.ticketSha256 &&
+            reader.readOriginalJ1TicketAndIntentDevOnly(operation) == ticket &&
+            observeOriginalOperationPointerPhaseFenceDevOnly(operation) == phaseBefore &&
+            snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId) == before) {
+            "G2 generation, operation or original ticket changed during attestation"
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        return SnapshotEvidence(phaseBefore, ticket, prior, before)
+    }
+
+    /** Anchored identity/metadata only. The original fingerprint readers enforce the DEV WAL profiles. */
+    private fun snapshotMaterialFiles(source: StorageGenerationId, target: StorageGenerationId): SnapshotFiles {
+        check(source != target) { "G2 source and target must differ" }
+        val generationsPath = canonicalRoot.resolve("generations")
+        val keys = mutableListOf<Any>()
+        val uniqueFiles = mutableSetOf<Any>()
+
+        fun directoryKey(stream: SecureDirectoryStream<Path>, absolute: Path): Any {
+            val attrs = checkNotNull(stream.getFileAttributeView(BasicFileAttributeView::class.java)).readAttributes()
+            val named = Files.readAttributes(absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            val key = checkNotNull(attrs.fileKey())
+            check(attrs.isDirectory && named.isDirectory && !named.isSymbolicLink &&
+                key == named.fileKey() && absolute.toRealPath() == absolute) {
+                "G2 detached generation directory"
+            }
+            return key
+        }
+
+        fun stamp(stream: SecureDirectoryStream<Path>, directory: Path, name: String): SnapshotFileStamp? {
+            val view = checkNotNull(stream.getFileAttributeView(
+                Path.of(name), BasicFileAttributeView::class.java, NOFOLLOW_LINKS
+            ))
+            val path = directory.resolve(name)
+            val open = try {
+                view.readAttributes()
+            } catch (_: java.nio.file.NoSuchFileException) {
+                check(Files.notExists(path, NOFOLLOW_LINKS)) { "G2 sidecar changed during absence check" }
+                return null
+            }
+            val key = checkNotNull(open.fileKey())
+            val named = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            check(open.isRegularFile && !open.isSymbolicLink && named.isRegularFile &&
+                !named.isSymbolicLink && named.fileKey() == key && named.size() == open.size() &&
+                named.lastModifiedTime() == open.lastModifiedTime() && requireSingleLink(path)) {
+                "G2 material path alias or identity mismatch"
+            }
+            val reaffirm = view.readAttributes()
+            check(reaffirm.isRegularFile && reaffirm.fileKey() == key && reaffirm.size() == open.size() &&
+                reaffirm.lastModifiedTime() == open.lastModifiedTime() && uniqueFiles.add(key)) {
+                "G2 material file detached or aliased"
+            }
+            return SnapshotFileStamp(key, open.size(), open.lastModifiedTime())
+        }
+
+        return Files.newDirectoryStream(canonicalRoot).use { opened ->
+            check(opened is SecureDirectoryStream<*>) { "G2 requires SecureDirectoryStream" }
+            @Suppress("UNCHECKED_CAST")
+            val root = opened as SecureDirectoryStream<Path>
+            val rootKey = directoryKey(root, canonicalRoot).also { keys += it }
+            root.newDirectoryStream(Path.of("generations"), NOFOLLOW_LINKS).use { generations ->
+                val generationParentKey = directoryKey(generations, generationsPath).also { keys += it }
+                val all = listOf(source, target).map { generation ->
+                    val name = "generation-" + MaintenancePathIdentity.sha256Hex(generation.value)
+                    val path = generationsPath.resolve(name)
+                    generations.newDirectoryStream(Path.of(name), NOFOLLOW_LINKS).use { directory ->
+                        val generationKey = directoryKey(directory, path).also { keys += it }
+                        buildMap {
+                            for (base in GenerationStoreFiles.WORKSPACE_V2) {
+                                check(Files.notExists(path.resolve(base + "-journal"), NOFOLLOW_LINKS)) {
+                                    "G2 rejects rollback journal"
+                                }
+                                put(base, checkNotNull(stamp(directory, path, base)) { "G2 store missing" })
+                                for (suffix in listOf("-wal", "-shm")) {
+                                    val child = base + suffix
+                                    stamp(directory, path, child)?.let { put(child, it) }
+                                }
+                            }
+                            check(directoryKey(directory, path) == generationKey)
+                        }
+                    }
+                }
+                check(directoryKey(generations, generationsPath) == generationParentKey)
+                check(directoryKey(root, canonicalRoot) == rootKey)
+                check(keys.distinct().size == keys.size) { "G2 generation directory alias" }
+                SnapshotFiles(keys.toList(), all)
+            }
+        }
     }
 
     companion object {
