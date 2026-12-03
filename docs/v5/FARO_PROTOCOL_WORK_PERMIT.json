@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_SHARED_LEASE_DEV",
-  "reviewed_head": "e36f4e059adaa9e61f973907e2e48a00e99844bf",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS",
+  "reviewed_head": "d467edd3acc5c30318e9530407e454241f1669fe",
+  "paths": [
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5ActiveGenerationGraphOwner.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntime.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-core-dev-selector.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
-          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
+          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
-          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
+          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
-          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
+          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
-          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
+          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
           "marker": "## B4"
         }
       ]
@@ -49,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
-          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
+          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47015524422,
-  "pre_audit_head": "e36f4e059adaa9e61f973907e2e48a00e99844bf",
+  "pre_audit_guard_run_id": 47016726339,
+  "pre_audit_head": "d467edd3acc5c30318e9530407e454241f1669fe",
   "last_code_review": {
     "sha": "acd0bc0350624be69c9f4ceb67fd9aa6adb65ffe",
     "result": "PASS",
@@ -74,12 +81,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "SQL16 STAGED diagnostic B7 PASS scoped; permit consumed",
-  "next": "Core DEV common selector B1–B5 published; guard then separate READY",
+  "why": "Core DEV common selector, borrowed verified graph closure, and root liveness",
+  "next": "Exact6 after READY guard; 43 original cases",
   "unit_scoped_restrictions": {
-    "mode": "SQL16_STAGED_PROBE_B7_PASS_JVM",
-    "functional_code": false,
-    "host_integration": false,
+    "mode": "CORE_DEV_HELD_SELECTOR_ONLY",
+    "functional_code": true,
+    "host_integration": true,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -88,7 +95,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No SQL16 ACTIVE, no selector, no new authority",
+  "reason": "No shipping V2 enablement, F2 inspector, API35 certification or SQL16 ACTIVE",
   "current_code_sha": "acd0bc0350624be69c9f4ceb67fd9aa6adb65ffe",
   "last_ci_run_id": 47015899673,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML7_OF7",
