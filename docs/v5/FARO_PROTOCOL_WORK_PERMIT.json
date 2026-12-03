@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_A3C0_PREPARED_FOOD_SQL16_DEV",
-  "reviewed_head": "fd5601f624cd36bc7d47215d31cb20ff37f69224",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_A3C1_SQL16_DEV_API35_PLATFORM_PREFLIGHT",
+  "reviewed_head": "46b1ec209436bd183a307e6c9919c258baae5fb5",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenSql16PlatformApi35Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3c1-sql16-api35-preflight.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C0_PREPARED_FOOD_B1_B5_20261203.md",
-          "blob_sha": "c0862ac9be9cc1e6677376ea5baabd2194a39724",
+          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
+          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C0_PREPARED_FOOD_B1_B5_20261203.md",
-          "blob_sha": "c0862ac9be9cc1e6677376ea5baabd2194a39724",
+          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
+          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C0_PREPARED_FOOD_B1_B5_20261203.md",
-          "blob_sha": "c0862ac9be9cc1e6677376ea5baabd2194a39724",
+          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
+          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C0_PREPARED_FOOD_B1_B5_20261203.md",
-          "blob_sha": "c0862ac9be9cc1e6677376ea5baabd2194a39724",
+          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
+          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
           "marker": "## B4"
         }
       ]
@@ -49,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C0_PREPARED_FOOD_B1_B5_20261203.md",
-          "blob_sha": "c0862ac9be9cc1e6677376ea5baabd2194a39724",
+          "path": "docs/v5/FARO_W05_A3C1_API35_PLATFORM_PREFLIGHT_B1_B5_20261203.md",
+          "blob_sha": "0a4f090b0e3c358aad1ac3d0e95bd70c4cc17aad",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_PREPARED_FOOD",
-    "B7": "PASS_3_OF_3_XML_ORIGINAL"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "6257e0469c8fe93cd8bccf49be30da2cd10366ef",
-  "pre_audit_guard_run_id": 47225855015,
+  "pre_audit_head": "46b1ec209436bd183a307e6c9919c258baae5fb5",
+  "pre_audit_guard_run_id": 47226868318,
   "last_code_review": {
     "sha": "fd5601f624cd36bc7d47215d31cb20ff37f69224",
     "unit_id": "S4_W05_A3_A3C0_PREPARED_FOOD_SQL16_DEV",
@@ -75,13 +78,14 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "ISOLATED_SQL16_DEV_PREPARED_FOOD_ONLY",
+    "mode": "TEST_ONLY_ISOLATED_SQL16_API35_NAMESPACE",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
     "stock_real": false,
-    "broad_apply": false,
-    "auto_night": false
+    "apply": false,
+    "auto_night": false,
+    "moto_g15": false
   },
   "last_ci_run_id": 47226259932,
   "last_guard_run_id": 47226259992
