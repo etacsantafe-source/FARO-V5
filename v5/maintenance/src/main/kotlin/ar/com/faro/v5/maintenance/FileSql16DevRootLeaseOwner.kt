@@ -1109,6 +1109,16 @@ class FileSql16DevRootLeaseOwner private constructor(
     ) { phase -> withBootstrapAdmissionDevOnly(image, operation, phase) { } }
         .execute(image, operation, request, fixtureAfterEdge)
 
+    internal fun reserveBootstrapMaterialFenceDevOnly(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        fixtureAfterEdge: (Sql16DevBootstrapCutover.DurableEdge) -> Unit = {},
+    ): ActiveGenerationPointer = Sql16DevBootstrapCutover(
+        canonicalRoot, gate, rootLease, ::assertFilesystemLeaseLiveDevOnly,
+    ) { phase -> withBootstrapAdmissionDevOnly(image, operation, phase) { } }
+        .reserveMaterialFence(image, operation, expected, fixtureAfterEdge)
+
     private data class SnapshotEvidence(
         val phase: ObservedDevOwnerPointerPhaseFence,
         val ticket: FileSql16DevExistingRecordSnapshotReader.ObservedDevJ1TicketIntent,

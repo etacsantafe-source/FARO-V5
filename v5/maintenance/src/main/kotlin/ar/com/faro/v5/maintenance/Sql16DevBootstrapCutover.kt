@@ -24,6 +24,7 @@ internal class Sql16DevBootstrapCutover(
     enum class DurableEdge {
         SWITCH_PREPARED, SWITCH_POINTER, ROLLBACK_POINTER,
         SWITCH_LINK_PENDING, SWITCH_LINK_CREATED, ROLLBACK_LINK_PENDING, ROLLBACK_LINK_CREATED,
+        MATERIAL_FENCE_BEFORE_PUBLISH, MATERIAL_FENCE_DURABLE,
     }
     enum class Outcome { SWITCHED_NO_WRITES, ROLLBACK_VERIFIED_NO_WRITES }
     data class Result(val outcome: Outcome, val selected: ActiveGenerationPointer)
@@ -103,42 +104,82 @@ internal class Sql16DevBootstrapCutover(
         error("P2 DEV cutover did not converge")
     }
 
+    /** Reserves the no-rollback boundary only: no SQLite, receipt, host or write grant. */
+    fun reserveMaterialFence(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        afterEdge: (DurableEdge) -> Unit,
+    ): ActiveGenerationPointer = gate.withQuiescedMaterialWrites {
+        check(image.root == root && lease.root == root)
+        val marker = Sql16DevPointerRoot.requireProtected(root)
+        fun requireOwner() {
+            authenticateOwner()
+            lease.requireLive()
+            check(Sql16DevPointerRoot.requireProtected(root) == marker)
+        }
+        val selected = readState(image, operation, ::requireOwner, reservation = true)
+        check(selected.selected.pointer == expected && selected.target == expected)
+        if (!selected.current.entry.materialWritesAccepted) {
+            inspect(FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.POST)
+            afterEdge(DurableEdge.MATERIAL_FENCE_BEFORE_PUBLISH)
+            check(readState(image, operation, ::requireOwner, reservation = true) == selected)
+            writeJournal(selected, ::requireOwner,
+                BootstrapTransitionPolicy.acceptMaterialWrites(selected.current.entry))
+            afterEdge(DurableEdge.MATERIAL_FENCE_DURABLE)
+        }
+        val reserved = readState(image, operation, ::requireOwner, reservation = true)
+        val sequence = if (selected.current.entry.materialWritesAccepted) selected.current.sequence
+            else Math.addExact(selected.current.sequence, 1L)
+        check(reserved.selected == selected.selected &&
+            reserved.current.sequence == sequence && reserved.current.entry.materialWritesAccepted)
+        reserved.selected.pointer
+    }
+
     private fun readState(
         image: Sql16DevBootstrapImage.Result,
         operation: MaintenanceOperationId,
         requireOwner: () -> Unit,
+        reservation: Boolean = false,
     ): State {
         requireOwner()
         val ticket = checkNotNull(FileSql16DevExistingRecordSnapshotReader(root).readOriginalJ1TicketAndIntentDevOnly(operation))
         val typed = FileSql16DevTypedCoreRecordsReader(root)
         val current = checkNotNull(typed.readJournal(operation))
-        check(!current.entry.materialWritesAccepted) { "SQL16 DEV cannot resume or rollback after material writes" }
+        val accepted = current.entry.materialWritesAccepted
+        check(!accepted || reservation) { "SQL16 DEV cannot resume or rollback after material writes" }
         val index = phases.indexOf(current.entry.phase)
-        check(index >= 0 && current.sequence > index)
+        check(index >= 0 && (!reservation || index == 2))
+        val initialSequence = current.sequence - index - if (accepted) 1L else 0L
+        check(initialSequence > 0L)
         val origin = ticket.origin
         val target = ActiveGenerationPointer(Math.addExact(origin.sequence, 1L), ticket.target)
         val returned = ActiveGenerationPointer(Math.addExact(target.sequence, 1L), origin.generationId)
 
         val pending = pointerTemporary()
         val predicted = if (pending != null) {
-            check(index == 1 || index == 3) { "P2 temporary does not belong to a prepared pointer transition" }
+            check(!reservation && (index == 1 || index == 3)) { "P2 temporary does not belong to a prepared pointer transition" }
             if (index == 1) target else returned
         } else null
         val finalPath = predicted?.let { root.resolve("bootstrap/active").resolve(filename("active", it.sequence)) }
         val linked = finalPath != null && !Files.notExists(finalPath, NOFOLLOW_LINKS)
         val selected = if (linked) null else checkNotNull(typed.readPointerWithIdentity())
         val effectivePointer = if (linked) checkNotNull(predicted) else checkNotNull(selected).pointer
-        val initialSequence = current.sequence - index
         val entries = mutableListOf(BootstrapJournalEntry(
             operation, MaintenanceOperationKind.RESTORE, origin.generationId, target.generationId, BootstrapPhase.VALIDATED,
         ))
         for (phase in phases.drop(1)) entries.add(BootstrapTransitionPolicy.transition(entries.last(), phase))
-        check(current.entry == entries[index])
+        check(current.entry == if (accepted) BootstrapTransitionPolicy.acceptMaterialWrites(entries[index])
+            else entries[index])
         val prefix = "journal-" + MaintenancePathIdentity.sha256Hex(operation.value)
         val extra = mutableMapOf<String, ByteArray>()
         for (i in 1..index) {
             val seq = initialSequence + i
             extra["bootstrap/journal/" + filename(prefix, seq)] = BootstrapJournalCodec.encode(seq, entries[i])
+        }
+        if (accepted) {
+            extra["bootstrap/journal/" + filename(prefix, current.sequence)] =
+                BootstrapJournalCodec.encode(current.sequence, current.entry)
         }
         check(when (index) {
             0 -> effectivePointer == origin
@@ -209,9 +250,13 @@ internal class Sql16DevBootstrapCutover(
 
     // One live writer in a new reserved root. The rename is not used on a shared/legacy namespace.
     // Failure before the rename never adopts an incomplete temporary record.
-    private fun writeJournal(s: State, requireOwner: () -> Unit) = lease.withBorrowed(root, gate) {
+    private fun writeJournal(
+        s: State,
+        requireOwner: () -> Unit,
+        updated: BootstrapJournalEntry = s.entries[s.index + 1],
+    ) = lease.withBorrowed(root, gate) {
         val next = Math.addExact(s.current.sequence, 1L)
-        val bytes = BootstrapJournalCodec.encode(next, s.entries[s.index + 1])
+        val bytes = BootstrapJournalCodec.encode(next, updated)
         val dir = root.resolve("bootstrap/journal")
         val output = dir.resolve(filename(s.journalPrefix, next))
         val dirKey = directoryKey(dir)

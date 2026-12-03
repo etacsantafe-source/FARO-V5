@@ -2448,6 +2448,102 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         g4ProcessOutput(child, 76)
     }
 
+    @Test fun a3FenceRecordsExactlyOneDurableReservationWithoutChangingStores() {
+        val (f, image) = p2AdmissionImage("a3-fence")
+        val originals = hardenP1OriginalSha256(f.root)
+        val operation = f.ticket.operation
+        val typed = FileSql16DevTypedCoreRecordsReader(image.root)
+        val selected = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, operation).selected }
+        val before = hardenP1OriginalSha256(image.root)
+        val switched = checkNotNull(typed.readJournal(operation))
+        assertEquals(selected, p2CutoverOwner(image).use {
+            it.reserveBootstrapMaterialFenceDevOnly(image, operation, selected)
+        })
+        val journal = checkNotNull(typed.readJournal(operation))
+        assertEquals(switched.sequence + 1L, journal.sequence)
+        assertEquals(BootstrapTransitionPolicy.acceptMaterialWrites(switched.entry), journal.entry)
+        val armed = hardenP1OriginalSha256(image.root)
+        assertEquals(before, armed.filterKeys { it in before })
+        assertTrue((armed.keys - before.keys).single().startsWith("bootstrap/journal/journal-"))
+        p2CutoverOwner(image).use {
+            assertEquals(selected, it.reserveBootstrapMaterialFenceDevOnly(image, operation, selected))
+            assertThrows(IllegalStateException::class.java) {
+                it.executeBootstrapCutoverDevOnly(image, operation, Sql16DevBootstrapCutover.Request.ROLLBACK)
+            }
+        }
+        assertEquals(armed, hardenP1OriginalSha256(image.root))
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3FenceRejectsPreSwitchForeignOperationPointerAbaSealAndRevocation() {
+        val (f, image) = p2AdmissionImage("a3-fence-negative")
+        val originals = hardenP1OriginalSha256(f.root)
+        val operation = f.ticket.operation
+        val expected = ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target)
+        val pristine = hardenP1OriginalSha256(image.root)
+        p2CutoverOwner(image).use {
+            assertThrows(IllegalStateException::class.java) {
+                it.reserveBootstrapMaterialFenceDevOnly(image, operation, expected)
+            }
+        }
+        assertEquals(pristine, hardenP1OriginalSha256(image.root))
+        p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, operation) }
+        val switched = hardenP1OriginalSha256(image.root)
+        val live = java.util.concurrent.atomic.AtomicBoolean(true)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), live::get,
+        ).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.reserveBootstrapMaterialFenceDevOnly(image, operation, expected.copy(sequence = expected.sequence + 1))
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.reserveBootstrapMaterialFenceDevOnly(image, MaintenanceOperationId("a3-foreign"), expected)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.reserveBootstrapMaterialFenceDevOnly(image.copy(expectedSealSha256 = "0".repeat(64)), operation, expected)
+            }
+            live.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                o.reserveBootstrapMaterialFenceDevOnly(image, operation, expected)
+            }
+        }
+        assertEquals(switched, hardenP1OriginalSha256(image.root))
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3FenceProcessDeathBeforePublicationLeavesRollbackAvailable() {
+        val (f, image) = p2AdmissionImage("a3-fence-crash-before")
+        val originals = hardenP1OriginalSha256(f.root)
+        val operation = f.ticket.operation
+        p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, operation) }
+        val before = hardenP1OriginalSha256(image.root)
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.MATERIAL_FENCE_BEFORE_PUBLISH)
+        assertEquals(before, hardenP1OriginalSha256(image.root))
+        assertEquals(Sql16DevBootstrapCutover.Outcome.ROLLBACK_VERIFIED_NO_WRITES,
+            p2CutoverOwner(image).use {
+                it.executeBootstrapCutoverDevOnly(image, operation, Sql16DevBootstrapCutover.Request.ROLLBACK).outcome
+            })
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3FenceProcessDeathAfterFsyncNeverReopensRollback() {
+        val (f, image) = p2AdmissionImage("a3-fence-crash-after")
+        val originals = hardenP1OriginalSha256(f.root)
+        val operation = f.ticket.operation
+        val selected = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, operation).selected }
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.MATERIAL_FENCE_DURABLE)
+        assertTrue(checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readJournal(operation)).entry.materialWritesAccepted)
+        val armed = hardenP1OriginalSha256(image.root)
+        p2CutoverOwner(image).use {
+            assertThrows(IllegalStateException::class.java) {
+                it.executeBootstrapCutoverDevOnly(image, operation, Sql16DevBootstrapCutover.Request.ROLLBACK)
+            }
+            assertEquals(selected, it.reserveBootstrapMaterialFenceDevOnly(image, operation, selected))
+        }
+        assertEquals(armed, hardenP1OriginalSha256(image.root))
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
         Files.list(image.root.resolve("bootstrap/active")).use { files ->
             files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()
@@ -2863,6 +2959,14 @@ internal object FaroSql16DevCutoverChild {
         ).use { owner ->
             val target = args.getOrNull(3)?.let { Sql16DevBootstrapCutover.DurableEdge.valueOf(it) }
                 ?: Sql16DevBootstrapCutover.DurableEdge.SWITCH_POINTER
+            if (target == Sql16DevBootstrapCutover.DurableEdge.MATERIAL_FENCE_BEFORE_PUBLISH ||
+                target == Sql16DevBootstrapCutover.DurableEdge.MATERIAL_FENCE_DURABLE) {
+                val selected = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                owner.reserveBootstrapMaterialFenceDevOnly(image, operation, selected) {
+                    if (it == target) Runtime.getRuntime().halt(76)
+                }
+                error("Expected child fault at material fence publication")
+            }
             val request = if (target == Sql16DevBootstrapCutover.DurableEdge.ROLLBACK_LINK_CREATED)
                 Sql16DevBootstrapCutover.Request.ROLLBACK else Sql16DevBootstrapCutover.Request.START_OR_RESUME
             owner.executeBootstrapCutoverDevOnly(image, operation, request) {
