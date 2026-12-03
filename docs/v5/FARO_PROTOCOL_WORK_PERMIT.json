@@ -1,18 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE",
-  "reviewed_head": "bc8c7fb80932bae49841260f18c29f4ac9ad2f97",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_DEV",
+  "reviewed_head": "ae6aa9e8ea6b700349eb351bd18f5f5dddee5d0a",
   "paths": [
-    ".github/workflows/faro-v5-p1-g1b1-core-dev-revocation-close.yml"
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevStagePreparation.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntime.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Auxiliary4DevCutoverRuntimeTest.kt",
+    ".github/workflows/faro-v5-p1-g1b1-finance9-stage-close.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
-          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
           "marker": "## B1"
         }
       ]
@@ -21,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
-          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
           "marker": "## B2"
         }
       ]
@@ -31,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
-          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
           "marker": "## B3"
         }
       ]
@@ -41,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
-          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
           "marker": "## B4"
         }
       ]
@@ -51,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
-          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47064368310,
-  "pre_audit_head": "bc8c7fb80932bae49841260f18c29f4ac9ad2f97",
+  "pre_audit_guard_run_id": 47065547758,
+  "pre_audit_head": "ae6aa9e8ea6b700349eb351bd18f5f5dddee5d0a",
   "last_code_review": {
     "sha": "258c4fba4b1ab91f139037bdc8e2d1a6060e8c80",
     "result": "PASS",
@@ -76,11 +79,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Core revocation 23 original JVM results across scoped CI.",
-  "next": "Finance9/Aux4 verified stage close preaudit; guard then exact4 READY",
+  "why": "Finance9/Auxiliary4 stage closure across the currently retained root only",
+  "next": "Exact4 then targeted 24 original JVM cases",
   "unit_scoped_restrictions": {
-    "mode": "CORE_DEV_REVOCATION_CI_CHARACTERIZATION_ONLY",
-    "functional_code": false,
+    "mode": "FINANCE9_AUX4_STAGE_CLOSE_DEV_ONLY",
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
