@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H11_TWO_PROFILE_CUTOVER_AUTH_AND_SWITCH_LEASE_DEV",
-  "reviewed_head": "2c54e374d92a77c25d5c2a1b0109d00c00afb73b",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_SHARED_LEASE_DEV",
+  "reviewed_head": "e36f4e059adaa9e61f973907e2e48a00e99844bf",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16WalReadinessTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-sql16-staged-readiness-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
-          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
+          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
-          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
+          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
-          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
+          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
-          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
+          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B1_B5_20261202.md",
-          "blob_sha": "41a266f78173e0d9ac225372343a77428baca0da",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_SQL16_STAGED_READINESS_LEASE_B1_B5_20261202.md",
+          "blob_sha": "61def037cd3a2105f02746e0fb584e96a0c77f90",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47014443371,
-  "pre_audit_head": "2c54e374d92a77c25d5c2a1b0109d00c00afb73b",
+  "pre_audit_guard_run_id": 47015524422,
+  "pre_audit_head": "e36f4e059adaa9e61f973907e2e48a00e99844bf",
   "last_code_review": {
     "sha": "96dc0e7f6113a3ba6fff1c23aac422c13865c607",
     "result": "PASS",
@@ -74,11 +78,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H11 auth/switch both DEV profiles B7 PASS scoped; permit consumed",
-  "next": "C4J2R SQL16 STAGED readiness B1–B5; guard then separate exact3 READY",
+  "why": "C4J2R diagnostic STAGED probe only, physical source remains inactive and unmodified",
+  "next": "Exact3 after READY guard; 7 original tests",
   "unit_scoped_restrictions": {
-    "mode": "H11_AUTH_SWITCH_B7_PASS_JVM",
-    "functional_code": false,
+    "mode": "SQL16_STAGED_PROBE_ROOT_LEASE_DEV_ONLY",
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
@@ -88,7 +92,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No change to reader, common selector, API35 or SQL16 ACTIVE",
+  "reason": "No SQL16 ACTIVE, no selector, no new authority",
   "current_code_sha": "96dc0e7f6113a3ba6fff1c23aac422c13865c607",
   "last_ci_run_id": 47014863635,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML38_OF38",
