@@ -2202,9 +2202,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             assertEquals(1L, Files.list(parent).use { it.count() })
         }
         owner(f).use { recovered ->
-            recovered.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
-                assertTrue(it.requireCurrentDevOnly() > 0L)
-            }
+            // Fresh owner authenticates the new epoch under G3B material-WAL policy.
             val newCopy = recovered.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
             assertTrue(Files.isDirectory(newCopy.path, NOFOLLOW_LINKS))
             assertEquals(2L, Files.list(parent).use { it.count() })

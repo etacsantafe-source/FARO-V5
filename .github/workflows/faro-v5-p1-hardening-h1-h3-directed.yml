@@ -40,7 +40,7 @@ jobs:
           cache-dependency-path: |
             v5/gradle/wrapper/gradle-wrapper.properties
             v5/gradle/libs.versions.toml
-      - name: Run four directed hardening methods with G3B epoch correction
+      - name: Run four directed hardening methods with both G3B epochs
         working-directory: v5
         run: >-
           ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
