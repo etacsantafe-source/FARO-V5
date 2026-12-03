@@ -106,6 +106,40 @@ class FaroV5Household10ActiveGraphTest {
         assertThrows(IllegalStateException::class.java) { open(stage, expected) }
     }
 
+    @Test
+    fun sharedLeaseExcludesSecondGateUntilVerifiedGraphClose() {
+        val (stage, expected) = selected()
+        val otherGate = SingleProcessMaterialWriteGate()
+        val first = open(stage, expected)
+        first.use {
+            assertThrows(IllegalStateException::class.java) {
+                FaroV5GenerationStoreGraph.openActiveHousehold10DevForTrustedHost(
+                    root, stage, expected, otherGate, { true },
+                )
+            }
+        }
+        first.close()
+        FaroV5GenerationStoreGraph.openActiveHousehold10DevForTrustedHost(
+            root, stage, expected, otherGate, { true },
+        ).close()
+    }
+
+    @Test
+    fun replacedLeaseInodeRevokesReadAndCannotBeReacquiredAfterClose() {
+        val (stage, expected) = selected()
+        val session = open(stage, expected)
+        val lock = root.resolve("finance9-dev-root.lock")
+        Files.move(lock, root.resolve("original-lock"))
+        Files.createFile(lock)
+        assertThrows(IllegalStateException::class.java) { session.readNeeds { true } }
+        assertThrows(IllegalStateException::class.java) { session.close() }
+        assertThrows(IllegalStateException::class.java) {
+            FaroV5GenerationStoreGraph.openActiveHousehold10DevForTrustedHost(
+                root, stage, expected, SingleProcessMaterialWriteGate(), { true },
+            )
+        }
+    }
+
     private fun reality(stage: StagedStorageGeneration) = stage.directory.resolve(GenerationStoreFiles.REALITY)
 
     private fun open(stage: StagedStorageGeneration, expected: ActiveGenerationPointer, admit: () -> Boolean = { true }) =

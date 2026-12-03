@@ -293,9 +293,15 @@ class FaroV5GenerationStoreGraph private constructor(
     internal class Household10DevReadSession(
         internal val graph: FaroV5GenerationStoreGraph,
         private val gate: MaterialWriteGate,
-        private val lease: FileLock,
+        private val lease: FileDevRootLease,
         private val pointerFence: () -> Boolean,
     ) : AutoCloseable {
+        private var closed = false
+
+        private fun leaseLive(): Boolean = runCatching {
+            lease.requireLiveForMaterialAdmission()
+        }.isSuccess
+
         fun readNeeds(ownerAdmission: () -> Boolean): RealityHousehold10Rows =
             graph.reality.household10ActiveDevReadForTrustedHost(ownerAdmission)
 
@@ -311,13 +317,13 @@ class FaroV5GenerationStoreGraph private constructor(
             householdAdmission: () -> Boolean,
             commercialAdmission: () -> Boolean,
         ): List<CommercialEvidenceRecord>? = gate.withMaterialWrite {
-            if (!lease.isValid || !householdAdmission() || !commercialAdmission()) {
+            if (!leaseLive() || !householdAdmission() || !commercialAdmission()) {
                 return@withMaterialWrite null
             }
             val records = CommercialPriceHistoryReadExecutor(
                 graph.commercialEvidence, canonicalContract,
             ).execute(productKey, limit)
-            records.takeIf { lease.isValid && householdAdmission() && commercialAdmission() }
+            records.takeIf { leaseLive() && householdAdmission() && commercialAdmission() }
         }
 
         /**
@@ -331,7 +337,7 @@ class FaroV5GenerationStoreGraph private constructor(
             commercialAdmission: () -> Boolean,
         ): CommercialEvidenceStagedTypedPortabilitySnapshot? = gate.withMaterialWrite {
             fun admits(): Boolean = runCatching {
-                lease.isValid && pointerFence() &&
+                leaseLive() && pointerFence() &&
                     householdAdmission() && commercialAdmission()
             }.getOrDefault(false)
             if (!admits()) return@withMaterialWrite null
@@ -353,7 +359,7 @@ class FaroV5GenerationStoreGraph private constructor(
             trustedHostDecision: () -> Boolean,
         ): CommercialEvidenceStagedTypedPortabilitySnapshot? = gate.withMaterialWrite {
             fun current(): Boolean = runCatching {
-                lease.isValid && pointerFence() && trustedHostDecision()
+                leaseLive() && pointerFence() && trustedHostDecision()
             }.getOrDefault(false)
             if (!current()) return@withMaterialWrite null
             val data = runCatching {
@@ -376,7 +382,7 @@ class FaroV5GenerationStoreGraph private constructor(
             commercialWriteAdmission: () -> Boolean,
             trustedConfirmation: () -> Boolean,
         ): CommercialEvidenceExecution? = gate.withMaterialWrite {
-            if (!lease.isValid || !householdAdmission() ||
+            if (!leaseLive() || !householdAdmission() ||
                 !commercialWriteAdmission() || !trustedConfirmation()
             ) return@withMaterialWrite null
             if (preparedOperation.contract != canonicalContract ||
@@ -388,13 +394,20 @@ class FaroV5GenerationStoreGraph private constructor(
             ).execute(preparedOperation)
         }
 
-        override fun close() = gate.withQuiescedMaterialWrites {
-            if (lease.isValid) {
+        override fun close(): Unit = gate.withQuiescedMaterialWrites {
+            if (closed) return@withQuiescedMaterialWrites
+            try {
+                graph.closeVerifiedDev()
+                lease.requireLive()
+                lease.close()
+                closed = true
+            } catch (failure: Throwable) {
                 try {
-                    graph.close()
-                } finally {
-                    lease.channel().close()
+                    lease.quarantineAfterUnverifiedClose(failure)
+                } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
                 }
+                throw failure
             }
         }
     }
@@ -846,42 +859,64 @@ class FaroV5GenerationStoreGraph private constructor(
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
             writable: Boolean = false,
             commercialEvidence2ActiveDev: Boolean = false,
-        ): Household10DevReadSession = materialWriteGate.withMaterialWrite {
+        ): Household10DevReadSession {
             check(expected.sequence > 0L && ownerAdmission()) { "Household10 DEV admission denied" }
             check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
+            val gate = materialWriteGate as? SingleProcessMaterialWriteGate
+                ?: error("Household10 DEV needs the shared single-process material gate")
             val root = storageRoot.toRealPath()
-            val channel = FileChannel.open(root.resolve("finance9-dev-root.lock"), CREATE, WRITE, NOFOLLOW_LINKS)
+            val lease = try {
+                FileDevRootLease.acquire(root, gate)
+            } catch (occupied: OverlappingFileLockException) {
+                throw IllegalStateException("DEV root lease is occupied", occupied)
+            }
+            var opened: FaroV5GenerationStoreGraph? = null
             try {
-                val lease = try {
-                    checkNotNull(channel.tryLock()) { "DEV root lease is occupied" }
-                } catch (occupied: OverlappingFileLockException) {
-                    throw IllegalStateException("DEV root lease is occupied", occupied)
-                }
-                val pointer = FileActiveGenerationPointer(root)
-                val fence = { lease.isValid && ownerAdmission() && pointer.read() == expected }
-                check(fence()) { "Household10 DEV pointer changed" }
-                val canonical = FileStorageGenerationLayout(root).requireStaged(expected.generationId)
-                check(canonical.descriptor == staged.descriptor &&
-                    canonical.directory == staged.directory.toAbsolutePath().normalize() &&
-                    canonical.directory.toRealPath() == canonical.directory) {
-                    "Household10 DEV requires the canonical generation"
-                }
-                val graph = openValidatedV2Internal(
-                    canonical, planVerifier = planVerifier, materialWriteGate = materialWriteGate,
-                    activeGeneration = true, planningStage8 = true, financeStage9 = true,
-                    checkedPlanning8Active = true, auxiliaryReceiptFence = fence,
-                    householdActive10Dev = true, householdNeedsWritableDev = writable,
-                    commercialEvidence2ActiveDev = commercialEvidence2ActiveDev,
-                )
-                try {
+                return gate.withMaterialWrite {
+                    val pointer = FileActiveGenerationPointer(root)
+                    val fence = {
+                        lease.requireLiveForMaterialAdmission()
+                        ownerAdmission() && pointer.read() == expected
+                    }
+                    check(fence()) { "Household10 DEV pointer changed" }
+                    val canonical = FileStorageGenerationLayout(root).requireStaged(expected.generationId)
+                    check(canonical.descriptor == staged.descriptor &&
+                        canonical.directory == staged.directory.toAbsolutePath().normalize() &&
+                        canonical.directory.toRealPath() == canonical.directory) {
+                        "Household10 DEV requires the canonical generation"
+                    }
+                    val graph = openValidatedV2Internal(
+                        canonical, planVerifier = planVerifier, materialWriteGate = materialWriteGate,
+                        activeGeneration = true, planningStage8 = true, financeStage9 = true,
+                        checkedPlanning8Active = true, auxiliaryReceiptFence = fence,
+                        householdActive10Dev = true, householdNeedsWritableDev = writable,
+                        commercialEvidence2ActiveDev = commercialEvidence2ActiveDev,
+                    )
+                    opened = graph
                     check(graph.verifyHealthy() && fence()) { "Household10 DEV graph health or admission changed" }
-                    Household10DevReadSession(graph, materialWriteGate, lease, fence)
-                } catch (failure: Throwable) {
-                    graph.close()
-                    throw failure
+                    Household10DevReadSession(graph, gate, lease, fence)
                 }
             } catch (failure: Throwable) {
-                runCatching { channel.close() }
+                // Owners may be partial. Cleanup errors are retained by the graph opener.
+                // This branch runs outside READ; never upgrade the gate from a callback.
+                val seen = mutableSetOf<Throwable>()
+                val uncertain = generateSequence(failure) { it.cause }.takeWhile { seen.add(it) }
+                    .any { it is StoreCloseUnverified || it.suppressed.isNotEmpty() }
+                try {
+                    opened?.closeVerifiedDev()
+                    if (uncertain) lease.quarantineAfterUnverifiedClose(failure)
+                    else {
+                        lease.requireLive()
+                        lease.close()
+                    }
+                } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
+                    try {
+                        lease.quarantineAfterUnverifiedClose(cleanup)
+                    } catch (quarantine: Throwable) {
+                        if (quarantine !== cleanup && quarantine !== failure) cleanup.addSuppressed(quarantine)
+                    }
+                }
                 throw failure
             }
         }
