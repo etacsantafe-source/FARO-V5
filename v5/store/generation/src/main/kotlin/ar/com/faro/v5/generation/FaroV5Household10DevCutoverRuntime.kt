@@ -19,7 +19,6 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -33,9 +32,7 @@ import java.security.MessageDigest
 internal class FaroV5Household10DevCutoverRuntime private constructor(
     private val root: Path,
     private val gate: SingleProcessMaterialWriteGate,
-    private val channel: FileChannel,
-    private val lock: FileLock,
-    private val hostClosed: () -> Boolean,
+    private val leaseFence: FaroV5DevCutoverLeaseFence,
     private val fault: (GenerationSwitchFaultPoint) -> Unit,
     private val afterAuthorization: () -> Unit,
     private val afterReplayFence: () -> Unit,
@@ -45,7 +42,6 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
     enum class Status { ACTIVE_TEN, ROLLED_BACK, ORIGIN_RETAINED, BLOCKED }
     data class Selection(val status: Status, val pointer: ActiveGenerationPointer?)
 
-    private var closed = false
     private val ticket = root.resolve("bootstrap").resolve("household10-dev-cutover-v1.bin")
     private val quiescence = MaterialWriteGateQuiescence(gate)
 
@@ -57,7 +53,7 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
         passphrase: CharArray,
         confirmInForeground: () -> Boolean,
     ): Selection = checkNotNull(guarded {
-        check(confirmInForeground()) { "Household10 cutover requires foreground authorization" }
+        check(leaseFence.checked { confirmInForeground() }) { "Household10 cutover requires foreground authorization" }
         requireLive()
         require(FaroV5FiveStorePortableBackupCrypto().admitsArchiveSize(encryptedArchive.size))
         val archive = encryptedArchive.copyOf()
@@ -96,7 +92,7 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
         val originStage = layout.requireStaged(origin.generationId)
         FaroV5GenerationStoreGraph.requireFinance9ReceiptArchiveStage(originStage, allowAuxiliary3 = false)
         val originDigest = FaroV5Household10DevCutoverOwner.fingerprint(originStage)
-        val journal = FileBootstrapJournal(root)
+        val journal = leaseFence.journal(FileBootstrapJournal(root))
         val preparing = BootstrapJournalEntry(
             operationId, MaintenanceOperationKind.RESTORE, origin.generationId, targetId, BootstrapPhase.PREPARING,
         )
@@ -111,12 +107,12 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
         check(restored == FiveStoreStagedRestoreResult.StagedVerified(targetId.value))
         check(pointer.read() == origin && FaroV5Household10DevCutoverOwner.fingerprint(originStage) == originDigest)
         val targetDigest = FaroV5Household10DevCutoverOwner.fingerprint(staged)
-        if (!confirmInForeground()) return@guarded Selection(Status.ORIGIN_RETAINED, origin)
+        if (!leaseFence.checked { confirmInForeground() }) return@guarded Selection(Status.ORIGIN_RETAINED, origin)
         requireLive()
         check(pointer.read() == origin && journal.read(operationId) == preparing)
         val intent = Household10CutoverIntent(operationId, origin, targetId, archiveDigest, originDigest, targetDigest)
-        publishTicket(intent)
-        afterAuthorization()
+        leaseFence.checked { publishTicket(intent) }
+        leaseFence.checked { afterAuthorization() }
         resume(intent, recovery = false)
     })
 
@@ -125,7 +121,7 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
     private fun resume(intent: Household10CutoverIntent, recovery: Boolean): Selection {
         val result = FaroV5Household10DevCutoverOwner(
             root, quiescence, ::requireLive, fault, afterReplayFence, targetRuntimeHealthy,
-            typedEvidence2, if (typedEvidence2) gate else null,
+            typedEvidence2, if (typedEvidence2) gate else null, leaseFence,
         ).activate(intent, recovery)
         val status = when (result) {
             is GenerationActivationResult.Activated -> Status.ACTIVE_TEN
@@ -136,10 +132,7 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
     }
 
     private fun guarded(action: () -> Selection?): Selection? = try {
-        gate.withQuiescedMaterialWrites {
-            requireLive()
-            action()
-        }
+        gate.withQuiescedMaterialWrites { leaseFence.checked(action) }
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
         Selection(Status.BLOCKED, null)
@@ -147,11 +140,7 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
         Selection(Status.BLOCKED, null)
     }
 
-    private fun requireLive() {
-        check(!closed && channel.isOpen && lock.isValid && hostClosed()) {
-            "Household10 cutover requires the exclusive closed DEV host"
-        }
-    }
+    private fun requireLive() = leaseFence.requireLive()
 
     private fun readTicket(): Household10CutoverIntent? {
         if (Files.notExists(ticket, NOFOLLOW_LINKS)) return null
@@ -200,16 +189,7 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
         }
     }
 
-    override fun close() = gate.withQuiescedMaterialWrites {
-        if (!closed) {
-            closed = true
-            try {
-                lock.release()
-            } finally {
-                channel.close()
-            }
-        }
-    }
+    override fun close() = leaseFence.close()
 
     companion object {
         private const val TICKET_VERSION = "FARO_HOUSEHOLD10_DEV_CUTOVER_V1"
@@ -255,16 +235,17 @@ internal class FaroV5Household10DevCutoverRuntime private constructor(
             check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) && hostClosed())
             val root = storageRoot.toRealPath()
             // Both profiles share this exclusive DEV root lock and same ticket path.
-            val channel = FileChannel.open(root.resolve("finance9-dev-root.lock"), CREATE, WRITE, NOFOLLOW_LINKS)
+            val leaseFence = FaroV5DevCutoverLeaseFence.acquire(root, gate, hostClosed)
             return try {
-                val lock = checkNotNull(channel.tryLock()) { "DEV root lease is occupied" }
                 FaroV5Household10DevCutoverRuntime(
-                    root, gate, channel, lock, hostClosed, fault, afterAuthorization,
+                    root, gate, leaseFence, fault, afterAuthorization,
                     afterReplayFence, targetRuntimeHealthy, typedEvidence2,
                 )
-            } catch (failure: Exception) {
-                channel.close()
-                throw IllegalStateException("DEV root lease could not be acquired", failure)
+            } catch (failure: Throwable) {
+                runCatching { leaseFence.close() }.exceptionOrNull()?.let {
+                    if (it !== failure) failure.addSuppressed(it)
+                }
+                throw failure
             }
         }
 

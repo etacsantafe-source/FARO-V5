@@ -55,18 +55,19 @@ internal class FaroV5Household10DevCutoverOwner(
     private val targetRuntimeHealthy: () -> Boolean,
     private val typedEvidence2: Boolean = false,
     private val materialWriteGate: MaterialWriteGate? = null,
+    private val leaseFence: FaroV5DevCutoverLeaseFence,
 ) {
     init { check(!typedEvidence2 || materialWriteGate != null) {
         "Typed cutover owner requires the caller's material write gate"
     } }
     fun activate(intent: Household10CutoverIntent, recovery: Boolean): GenerationActivationResult {
         assertExclusiveClosedDevHost()
-        val pointer = FileActiveGenerationPointer(root)
-        val journal = FileBootstrapJournal(root)
+        val pointer = leaseFence.pointer(FileActiveGenerationPointer(root))
+        val journal = leaseFence.journal(FileBootstrapJournal(root))
         val layout = FileStorageGenerationLayout(root)
         val stage = layout.requireStaged(intent.targetId)
         val preflight = FaroV5Household10DevCutoverPreflight(
-            root, quiescence, assertExclusiveClosedDevHost, typedEvidence2, materialWriteGate,
+            root, quiescence, assertExclusiveClosedDevHost, typedEvidence2, materialWriteGate, leaseFence,
         )
         val origin = intent.origin
         val selected = ActiveGenerationPointer(Math.addExact(origin.sequence, 1L), intent.targetId)
@@ -90,7 +91,7 @@ internal class FaroV5Household10DevCutoverOwner(
 
         fun targetIsHealthy(): Boolean {
             requireTarget()
-            return pointer.read() == selected && targetRuntimeHealthy() &&
+            return pointer.read() == selected && leaseFence.checked { targetRuntimeHealthy() } &&
                 preflight.verifyAlreadyActive(operation, stage, selected) &&
                 fingerprint(stage) == intent.targetDigest
         }
@@ -136,33 +137,37 @@ internal class FaroV5Household10DevCutoverOwner(
         }
 
         val coordinator = ValidatedGenerationActivationCoordinator(
-            journal, pointer, layout, quiescence, GenerationSwitchCoordinator(journal, pointer, layout, fault),
+            journal, pointer, layout, quiescence, GenerationSwitchCoordinator(journal, pointer, layout) { point -> leaseFence.checked { fault(point) } },
             runtime = GenerationRuntimeActivationPort { kind, id ->
-                kind == MaintenanceOperationKind.RESTORE && when (id) {
-                    intent.targetId -> targetIsHealthy()
-                    origin.generationId -> {
-                        requireOrigin()
-                        pointer.read() == rolledBack
+                leaseFence.checked {
+                    kind == MaintenanceOperationKind.RESTORE && when (id) {
+                        intent.targetId -> targetIsHealthy()
+                        origin.generationId -> {
+                            requireOrigin()
+                            pointer.read() == rolledBack
+                        }
+                        else -> false
                     }
-                    else -> false
                 }
             },
-            replayFence = fence,
-            projections = GenerationProjectionReconciliationPort { _, _ -> afterReplayFence() },
+            replayFence = leaseFence.replay(fence),
+            projections = GenerationProjectionReconciliationPort { _, _ -> leaseFence.checked { afterReplayFence() } },
             preSwitchAdmission = GenerationPreSwitchAdmissionPort { kind, id ->
-                kind == MaintenanceOperationKind.RESTORE && id == intent.targetId && when (pointer.read()) {
-                    origin -> {
-                        requireOrigin()
-                        requireTarget()
-                        val pending = checkNotNull(journal.read(operation))
-                        check(pending == journal.pending().singleOrNull() &&
-                            pending.previousGenerationId == origin.generationId &&
-                            pending.targetGenerationId == intent.targetId && !pending.materialWritesAccepted &&
-                            pending.phase in setOf(BootstrapPhase.VALIDATED, BootstrapPhase.SWITCH_PREPARED))
-                        pointer.read() == origin
+                leaseFence.checked {
+                    kind == MaintenanceOperationKind.RESTORE && id == intent.targetId && when (pointer.read()) {
+                        origin -> {
+                            requireOrigin()
+                            requireTarget()
+                            val pending = checkNotNull(journal.read(operation))
+                            check(pending == journal.pending().singleOrNull() &&
+                                pending.previousGenerationId == origin.generationId &&
+                                pending.targetGenerationId == intent.targetId && !pending.materialWritesAccepted &&
+                                pending.phase in setOf(BootstrapPhase.VALIDATED, BootstrapPhase.SWITCH_PREPARED))
+                            pointer.read() == origin
+                        }
+                        selected -> targetIsHealthy()
+                        else -> false
                     }
-                    selected -> targetIsHealthy()
-                    else -> false
                 }
             },
         )

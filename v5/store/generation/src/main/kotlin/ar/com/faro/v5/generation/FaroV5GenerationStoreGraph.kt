@@ -937,6 +937,7 @@ class FaroV5GenerationStoreGraph private constructor(
             staged: StagedStorageGeneration,
             expected: ActiveGenerationPointer,
             assertExclusiveClosedDevHost: () -> Unit,
+            cutoverLease: FaroV5DevCutoverLeaseFence? = null,
         ): Boolean {
             assertExclusiveClosedDevHost()
             val pointer = FileActiveGenerationPointer(root)
@@ -945,18 +946,23 @@ class FaroV5GenerationStoreGraph private constructor(
                 canonical.directory == staged.directory.toAbsolutePath().normalize() &&
                 pointer.read() == expected) { "Household10 DEV reopen pointer or descriptor changed" }
             requireSealedHousehold10ArchiveStage(canonical)
-            val healthy = openValidatedV2Internal(
-                canonical, planVerifier = null,
-                planningStage8 = true, financeStage9 = true,
-                auxiliaryReceiptFence = {
-                    assertExclusiveClosedDevHost()
-                    pointer.read() == expected
-                },
-                householdStage10 = true,
-            ).use { graph ->
+            val open = {
+                openValidatedV2Internal(
+                    canonical, planVerifier = null,
+                    planningStage8 = true, financeStage9 = true,
+                    auxiliaryReceiptFence = {
+                        assertExclusiveClosedDevHost()
+                        pointer.read() == expected
+                    },
+                    householdStage10 = true,
+                )
+            }
+            val inspect: (FaroV5GenerationStoreGraph) -> Boolean = { graph ->
                 graph.workspace != null && graph.verifyHealthy() &&
                     graph.reality.maintenance.inspect().schemaVersion == 10
             }
+            val healthy = if (cutoverLease == null) open().use(inspect)
+            else cutoverLease.useVerifiedGraph(open, inspect)
             assertExclusiveClosedDevHost()
             requireSealedHousehold10ArchiveStage(canonical)
             return healthy && pointer.read() == expected
@@ -973,6 +979,7 @@ class FaroV5GenerationStoreGraph private constructor(
             expected: ActiveGenerationPointer,
             materialWriteGate: MaterialWriteGate,
             assertExclusiveClosedDevHost: () -> Unit,
+            cutoverLease: FaroV5DevCutoverLeaseFence? = null,
         ): Boolean {
             assertExclusiveClosedDevHost()
             val pointer = FileActiveGenerationPointer(root)
@@ -994,17 +1001,22 @@ class FaroV5GenerationStoreGraph private constructor(
             // generation is pinned by the exclusive closed-host lease.
             val healthy = materialWriteGate.withQuiescedMaterialWrites {
                 check(fence())
-                openValidatedV2Internal(
-                    canonical, planVerifier = null,
-                    planningStage8 = true, financeStage9 = true,
-                    auxiliaryReceiptFence = fence, householdStage10 = true,
-                    commercialEvidence2StagedDev = true,
-                    commercialEvidence2AuthenticatedArchiveDev = true,
-                ).use { graph ->
+                val open = {
+                    openValidatedV2Internal(
+                        canonical, planVerifier = null,
+                        planningStage8 = true, financeStage9 = true,
+                        auxiliaryReceiptFence = fence, householdStage10 = true,
+                        commercialEvidence2StagedDev = true,
+                        commercialEvidence2AuthenticatedArchiveDev = true,
+                    )
+                }
+                val inspect: (FaroV5GenerationStoreGraph) -> Boolean = { graph ->
                     graph.workspace != null && graph.verifyHealthy() && fence() &&
                         graph.reality.maintenance.inspect().schemaVersion == 10 &&
                         graph.commercialEvidence.maintenance.inspect().schemaVersion == 2
                 }
+                if (cutoverLease == null) open().use(inspect)
+                else cutoverLease.useVerifiedGraph(open, inspect)
             }
             assertExclusiveClosedDevHost()
             requireSealedHousehold10Evidence2ArchiveStage(canonical)

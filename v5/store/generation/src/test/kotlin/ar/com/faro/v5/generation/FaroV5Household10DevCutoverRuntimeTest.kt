@@ -174,6 +174,23 @@ class FaroV5Household10DevCutoverRuntimeTest {
         assertEquals(case.originalDigest, FaroV5Household10DevCutoverOwner.fingerprint(original))
     }
 
+    @Test fun replacedRootAfterAuthorizationCannotPublishActivePointer() {
+        val case = scenario()
+        val cutover = runtime(authorized = {
+            val lock = root.resolve("finance9-dev-root.lock")
+            Files.move(lock, root.resolve("cutover-original-lock"))
+            Files.createFile(lock)
+        })
+        assertEquals(FaroV5Household10DevCutoverRuntime.Status.BLOCKED, cutover.start(case).status)
+        assertEquals(case.origin, pointer.read())
+        val entry = checkNotNull(journal.read(operation))
+        assertEquals(BootstrapPhase.PREPARING, entry.phase)
+        assertFalse(entry.materialWritesAccepted)
+        assertFalse(hasFence(case))
+        assertThrows(IllegalStateException::class.java) { cutover.close() }
+        assertThrows(IllegalStateException::class.java) { runtime().close() }
+    }
+
     @Test fun activatesRealArchiveAndReopensWithHouseholdFinanceAndReceipts() {
         val case = scenario()
         runtime().use { first ->

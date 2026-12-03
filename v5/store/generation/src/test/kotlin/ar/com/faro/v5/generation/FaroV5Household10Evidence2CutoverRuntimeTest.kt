@@ -214,6 +214,24 @@ class FaroV5Household10Evidence2CutoverRuntimeTest {
         assertOriginIntact(case)
     }
 
+    @Test fun typedHealthUnverifiedCloseDoesNotRollbackOrAdmitWrites() {
+        val case = scenario()
+        val cutover = runtime(healthy = {
+            val unsafe = ar.com.faro.v5.kernel.contracts.StoreCloseUnverified(
+                IllegalStateException("synthetic close fault"), AutoCloseable {},
+            )
+            throw IllegalStateException("synthetic primary health failure").apply { addSuppressed(unsafe) }
+        })
+        assertEquals(FaroV5Household10DevCutoverRuntime.Status.BLOCKED, cutover.startScenario(case).status)
+        assertEquals(case.target.descriptor.generationId, pointer.read()?.generationId)
+        val entry = checkNotNull(journal.read(activation))
+        assertEquals(BootstrapPhase.SWITCHED, entry.phase)
+        assertFalse(entry.materialWritesAccepted)
+        assertFalse(hasFence(case))
+        assertThrows(IllegalStateException::class.java) { cutover.close() }
+        assertThrows(IllegalStateException::class.java) { runtime().close() }
+    }
+
     @Test fun t01ActivatesTypedAndReopensExistingReadOnlyHostAfterRestart() {
         val case=scenario()
         runtime().use { assertEquals(FaroV5Household10DevCutoverRuntime.Status.ACTIVE_TEN,

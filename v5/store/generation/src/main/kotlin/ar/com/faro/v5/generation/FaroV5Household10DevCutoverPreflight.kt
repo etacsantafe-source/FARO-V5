@@ -1,5 +1,7 @@
 package ar.com.faro.v5.generation
 
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BootstrapJournalEntry
@@ -25,6 +27,7 @@ internal class FaroV5Household10DevCutoverPreflight(
     private val assertExclusiveClosedDevHost: () -> Unit,
     private val typedEvidence2: Boolean = false,
     private val materialWriteGate: MaterialWriteGate? = null,
+    private val leaseFence: FaroV5DevCutoverLeaseFence? = null,
 ) {
     private val root = root.toAbsolutePath().normalize()
     init { check(!typedEvidence2 || materialWriteGate != null) {
@@ -80,9 +83,9 @@ internal class FaroV5Household10DevCutoverPreflight(
     ): Boolean = guarded(operationId) {
         check(expectedActive.generationId == stage.descriptor.generationId)
         if (typedEvidence2) FaroV5GenerationStoreGraph.verifyReopenedHousehold10Evidence2Dev(
-            root, stage, expectedActive, checkNotNull(materialWriteGate), assertExclusiveClosedDevHost,
+            root, stage, expectedActive, checkNotNull(materialWriteGate), assertExclusiveClosedDevHost, leaseFence,
         ) else FaroV5GenerationStoreGraph.verifyReopenedHousehold10Dev(
-            root, stage, expectedActive, assertExclusiveClosedDevHost,
+            root, stage, expectedActive, assertExclusiveClosedDevHost, leaseFence,
         )
     }
 
@@ -90,8 +93,10 @@ internal class FaroV5Household10DevCutoverPreflight(
         quiescence.withMaterialWritesQuiesced(operationId) {
             assertExclusiveClosedDevHost()
             check(Files.isDirectory(root, NOFOLLOW_LINKS) && root.toRealPath() == root)
-            observe()
+            if (leaseFence != null) leaseFence.checked(observe) else observe()
         }
+    } catch (uncertain: StoreCloseUnverified) {
+        throw uncertain
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
         false
