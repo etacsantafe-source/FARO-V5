@@ -18,6 +18,20 @@ internal class FileSql16DevTypedCoreRecordsReader(root: Path) {
         val durable = records.readLatest(
             FileSql16DevExistingRecordSnapshotReader.Area.ACTIVE, "active"
         ) ?: return null
+        return decodePointer(durable)
+    }
+
+    data class ObservedPointer(
+        val pointer: ActiveGenerationPointer,
+        val identity: FileSql16DevExistingRecordSnapshotReader.ActiveRecordIdentity,
+    )
+
+    fun readPointerWithIdentity(): ObservedPointer? {
+        val observed = records.readActiveRecordWithIdentity() ?: return null
+        return ObservedPointer(decodePointer(observed.durable), observed.identity)
+    }
+
+    private fun decodePointer(durable: DurableRecord): ActiveGenerationPointer {
         val decoded = ActiveGenerationPointerCodec.decode(durable.bytes)
         check(decoded.sequence == durable.sequence) {
             "B3B1A full active pointer record sequence mismatch"

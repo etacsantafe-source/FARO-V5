@@ -1513,6 +1513,55 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+    @Test fun p2S1BRejectsByteIdenticalReplacementOfSelectedPointer() {
+        val f = validG2EpochFixture()
+        val selected = writeSelected(f, f.ticket.origin)
+        val original = f.root.resolve("pointer-kept-original")
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                    Files.move(selected, original)
+                    Files.copy(original, selected, java.nio.file.StandardCopyOption.COPY_ATTRIBUTES)
+                    try {
+                        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(f.root).readPointerFull())
+                        assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                    } finally {
+                        Files.delete(selected)
+                        Files.move(original, selected)
+                    }
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                }
+            }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { it.requireCurrentDevOnly() }
+        }
+    }
+
+    @Test fun p2S1BRejectsNewActiveDirectoryEvenWhenPointerInodeIsUnchanged() {
+        val f = validG2EpochFixture()
+        val selected = writeSelected(f, f.ticket.origin)
+        val active = selected.parent
+        val stable = active.resolveSibling("active-kept-original")
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                    Files.move(active, stable)
+                    Files.createDirectory(active)
+                    Files.move(stable.resolve(selected.fileName), selected)
+                    try {
+                        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(f.root).readPointerFull())
+                        assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                    } finally {
+                        Files.move(selected, stable.resolve(selected.fileName))
+                        Files.delete(active)
+                        Files.move(stable, active)
+                    }
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                }
+            }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { it.requireCurrentDevOnly() }
+        }
+    }
+
     @Test fun g2EpochDisallowsFullPointerAba() {
         val f = validG2EpochFixture()
         owner(f).use { o ->

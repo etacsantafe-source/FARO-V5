@@ -13,6 +13,7 @@ import java.nio.file.SecureDirectoryStream
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.attribute.BasicFileAttributeView
 import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
 
 /**
  * B3B0 Linux/JDK21 DEV ONLY. Reads preexisting durable envelopes without CREATE,
@@ -381,7 +382,7 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
     private fun requireObservedDirectoryIdentity(
         directory: SecureDirectoryStream<Path>,
         absolute: Path,
-    ) {
+    ): Any {
         check(requireRootIdentity() == rootKeyAtCreation) {
             "B3B1B2 root changed during directory observation"
         }
@@ -395,8 +396,9 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
             pathAttrs.isDirectory && !pathAttrs.isSymbolicLink &&
             pathAttrs.fileKey() == descriptor.fileKey() &&
             absolute.toRealPath() == absolute) {
-            "B3B1B2 bootstrap/journal directory identity mismatch"
+            "DEV durable record directory identity mismatch"
         }
+        return checkNotNull(descriptor.fileKey())
     }
 
     private val canonicalRoot = root.toAbsolutePath().normalize()
@@ -410,12 +412,35 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         area, prefix, generationId, requireEnvelope = true,
     )
 
+    data class ActiveRecordIdentity(
+        val bootstrapKey: Any,
+        val directoryKey: Any,
+        val fileKey: Any,
+        val modified: FileTime,
+    )
+
+    data class ObservedActiveRecord(
+        val durable: DurableRecord,
+        val identity: ActiveRecordIdentity,
+    )
+
+    /** Bytes and identity come from the same bounded, descriptor-relative read. */
+    fun readActiveRecordWithIdentity(): ObservedActiveRecord? {
+        var identity: ActiveRecordIdentity? = null
+        val record = readLatestInternal(Area.ACTIVE, "active", null, requireEnvelope = true) {
+            identity = it
+        } ?: return null
+        return ObservedActiveRecord(record, checkNotNull(identity))
+    }
+
     private fun readLatestInternal(
         area: Area,
         prefix: String,
         generationId: StorageGenerationId?,
         requireEnvelope: Boolean,
+        activeIdentity: ((ActiveRecordIdentity) -> Unit)? = null,
     ): DurableRecord? {
+        check(activeIdentity == null || area == Area.ACTIVE)
         check(requireEnvelope || (area == Area.GENERATION &&
             prefix == ExistingGenerationFormatReader.RECORD_PREFIX)) {
             "B3B1B0 only the immutable generation-format may bypass V5 envelope"
@@ -457,7 +482,23 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
             }
             anchored.newDirectoryStream(Path.of(parentName), NOFOLLOW_LINKS).use { parent ->
                 parent.newDirectoryStream(Path.of(leafName), NOFOLLOW_LINKS).use { records ->
-                    readRelative(records, absoluteDirectory, prefix, requireEnvelope)
+                    if (activeIdentity == null) {
+                        readRelative(records, absoluteDirectory, prefix, requireEnvelope)
+                    } else {
+                        val parentPath = checkNotNull(absoluteDirectory.parent)
+                        val parentKey = requireObservedDirectoryIdentity(parent, parentPath)
+                        val directoryKey = requireObservedDirectoryIdentity(records, absoluteDirectory)
+                        val result = readRelative(records, absoluteDirectory, prefix, requireEnvelope) { attrs ->
+                            activeIdentity(ActiveRecordIdentity(
+                                parentKey, directoryKey, checkNotNull(attrs.fileKey()), attrs.lastModifiedTime(),
+                            ))
+                        }
+                        check(parentKey == requireObservedDirectoryIdentity(parent, parentPath) &&
+                            directoryKey == requireObservedDirectoryIdentity(records, absoluteDirectory)) {
+                            "P2 active pointer ancestry changed"
+                        }
+                        result
+                    }
                 }
             }
         }
@@ -472,6 +513,7 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         absoluteDirectory: Path,
         prefix: String,
         requireEnvelope: Boolean,
+        activeAttributes: ((BasicFileAttributes) -> Unit)? = null,
     ): DurableRecord? {
         var greatest = 0L
         var latestName: String? = null
@@ -520,6 +562,12 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
         // Only the private generation-format path is original RAW bytes, and
         // readWorkspaceV2MarkerDevOnly immediately validates its exact codec.
         if (requireEnvelope) MaintenanceRecordEnvelope.decode(bytes)
+        if (activeAttributes != null) {
+            check(before.lastModifiedTime() == after.lastModifiedTime()) {
+                "P2 active pointer modification time changed during read"
+            }
+            activeAttributes(after)
+        }
         return DurableRecord(greatest, bytes)
     }
 

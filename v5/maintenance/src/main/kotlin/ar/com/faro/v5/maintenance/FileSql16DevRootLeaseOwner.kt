@@ -902,6 +902,7 @@ class FileSql16DevRootLeaseOwner private constructor(
     private data class SnapshotEvidence(
         val phase: ObservedDevOwnerPointerPhaseFence,
         val ticket: FileSql16DevExistingRecordSnapshotReader.ObservedDevJ1TicketIntent,
+        val selectedRecord: FileSql16DevTypedCoreRecordsReader.ObservedPointer,
         val historical: ObservedDevOriginalSql14Predecessor,
         val files: SnapshotFiles,
     )
@@ -925,10 +926,12 @@ class FileSql16DevRootLeaseOwner private constructor(
     ): SnapshotEvidence {
         budget?.check()
         assertFilesystemLeaseLiveDevOnly()
+        val typedRecords = FileSql16DevTypedCoreRecordsReader(canonicalRoot)
+        val selectedRecord = checkNotNull(typedRecords.readPointerWithIdentity())
         val phaseBefore = observeOriginalOperationPointerPhaseFenceDevOnly(operation)
         val record = phaseBefore.pointerPhase.operationPhase
         check(record.phase == BootstrapPhase.VALIDATED && !record.materialWritesAccepted &&
-            phaseBefore.pointerPhase.selected == record.origin &&
+            phaseBefore.pointerPhase.selected == record.origin && selectedRecord.pointer == record.origin &&
             phaseBefore.replayFence == OriginalDevReplayFenceState.ABSENT) {
             "G2 read-only epoch requires original VALIDATED SQL15 pin without successor fence"
         }
@@ -944,12 +947,13 @@ class FileSql16DevRootLeaseOwner private constructor(
             ticket.ticketSha256 == record.ticketSha256 &&
             reader.readOriginalJ1TicketAndIntentDevOnly(operation) == ticket &&
             observeOriginalOperationPointerPhaseFenceDevOnly(operation) == phaseBefore &&
-            snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId, policy, budget) == before) {
+            snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId, policy, budget) == before &&
+            typedRecords.readPointerWithIdentity() == selectedRecord) {
             "G2 generation, operation or original ticket changed during attestation"
         }
         assertFilesystemLeaseLiveDevOnly()
         budget?.check()
-        return SnapshotEvidence(phaseBefore, ticket, prior, before)
+        return SnapshotEvidence(phaseBefore, ticket, selectedRecord, prior, before)
     }
 
     /** Anchored identity/metadata only. The original fingerprint readers enforce the DEV WAL profiles. */
