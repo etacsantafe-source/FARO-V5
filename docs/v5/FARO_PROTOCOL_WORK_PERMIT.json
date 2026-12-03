@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_DEV",
   "reviewed_head": "18af4e3376597a4dd0a11a0445ebb6b9fb2efc9a",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household10ActiveGraphTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h10-graph-lease.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,31 +55,31 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47005274275,
   "pre_audit_head": "18af4e3376597a4dd0a11a0445ebb6b9fb2efc9a",
   "last_code_review": {
-    "sha": "a11547a4af841878f0adf549c83d8e2f7cc2b62d",
+    "sha": "9c266492e3d43d355a35de414e103e5def9b2964",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_B7_PASS_20261202.md",
-        "blob_sha": "65301bc2ee3121fb909f4f6c1fa719397924478e",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B7_PASS_20261202.md",
+        "blob_sha": "74cdcf9b768a513a7a7382c89ffda5e821ff6362",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H10 owned DEV graph sessions, existing authority only",
-  "next": "Exact3 B6 when READY guard SUCCESS; directed JVM 58 original XML",
+  "why": "H10 B7 PASS scoped JVM; permit consumed",
+  "next": "H12 B1–B5 documented; guard then isolated READY",
   "unit_scoped_restrictions": {
-    "mode": "H10_OWNED_DEV_GRAPH_SESSIONS",
-    "functional_code": true,
-    "host_integration": true,
+    "mode": "H10_B7_PASS_SCOPED_JVM",
+    "functional_code": false,
+    "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -93,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No cutovers, selector, API35, SQL16 ACTIVE or V2 productive activation",
-  "current_code_sha": "a11547a4af841878f0adf549c83d8e2f7cc2b62d",
-  "last_ci_run_id": 47004421790,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
-  "last_guard_run_id": 47004422143
+  "current_code_sha": "9c266492e3d43d355a35de414e103e5def9b2964",
+  "last_ci_run_id": 47005634259,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML58_OF58_ATTEMPT2",
+  "last_guard_run_id": 47005634207
 }
