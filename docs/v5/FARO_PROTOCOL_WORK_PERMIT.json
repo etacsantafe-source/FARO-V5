@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
   "reviewed_head": "d1bb522783f368acd3c30be999d00e39ff3c272a",
   "paths": [
@@ -58,27 +58,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 47075619788,
   "pre_audit_head": "d1bb522783f368acd3c30be999d00e39ff3c272a",
   "last_code_review": {
-    "sha": "2a08d7fb4f20a8dd1ae07b8eddb65bbe6f82a104",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_STAGE_MIGRATION_CLOSE_DEV",
+    "sha": "3ecd9a74edb996cd475615158cbe632e20d88368",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_MIGRATION_CLOSE_B7_PASS_20261203.md",
-        "blob_sha": "f3bccdad61d0ebc0c014568910fa8ceab1c32d95",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_B7_RED_FIX_20261203.md",
+        "blob_sha": "1710ff9352247c2393ebcd9459a57b85105f9fe6",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "API35 terminal quarantine, real process restart and foreground revocation in isolated Core DEV",
-  "next": "Exact2 TEST_ONLY; two new and one affected regression, APK and original XML",
+  "why": "Android runtime does not implement Files.writeString; SDK-only artifact verified.",
+  "next": "Guard then separate exact2 READY test/CI only and retry all three still unverified cases.",
   "unit_scoped_restrictions": {
     "mode": "CORE_DEV_TERMINAL_RESTART_API35_TEST_ONLY",
     "functional_code": false,
@@ -92,8 +92,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "2a08d7fb4f20a8dd1ae07b8eddb65bbe6f82a104",
-  "last_ci_run_id": 47074770022,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML18_OF18",
-  "last_guard_run_id": 47074770161
+  "current_code_sha": "3ecd9a74edb996cd475615158cbe632e20d88368",
+  "last_ci_run_id": 47076115100,
+  "last_ci_conclusion": "FAIL_FIXTURE_ANDROID_FILES_WRITESTRING_NO_ORIGINAL_XML",
+  "last_guard_run_id": 47076115365
 }
