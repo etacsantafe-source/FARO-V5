@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_A3B1_KITCHEN_ATOMIC_PREPARE_DEV",
-  "reviewed_head": "54eef5e8a6607f8ea76d5fec27e7cdbf3a6399ab",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_A3B1_KITCHEN_BATCH_UNDO_RECOVERY_DEV",
+  "reviewed_head": "f79f4960b7f3f6dc796e28f472258499bfd29b67",
+  "paths": [
+    "v5/owner/household/src/main/kotlin/ar/com/faro/v5/owner/household/api/HouseholdKitchenUndoReview.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenPreparationApplyPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-s4-w05-a3b1-kitchen-batch-undo.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3B1_PREPARATION_BATCH_B1_B5_20261203.md",
-          "blob_sha": "b2a42e09c13d501303b7e8a1831701d88675f924",
+          "path": "docs/v5/FARO_W05_A3B1_BATCH_UNDO_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "3880164fb2232bd160babed0649d93c8355e2e60",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3B1_PREPARATION_BATCH_B1_B5_20261203.md",
-          "blob_sha": "b2a42e09c13d501303b7e8a1831701d88675f924",
+          "path": "docs/v5/FARO_W05_A3B1_BATCH_UNDO_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "3880164fb2232bd160babed0649d93c8355e2e60",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3B1_PREPARATION_BATCH_B1_B5_20261203.md",
-          "blob_sha": "b2a42e09c13d501303b7e8a1831701d88675f924",
+          "path": "docs/v5/FARO_W05_A3B1_BATCH_UNDO_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "3880164fb2232bd160babed0649d93c8355e2e60",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3B1_PREPARATION_BATCH_B1_B5_20261203.md",
-          "blob_sha": "b2a42e09c13d501303b7e8a1831701d88675f924",
+          "path": "docs/v5/FARO_W05_A3B1_BATCH_UNDO_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "3880164fb2232bd160babed0649d93c8355e2e60",
           "marker": "## B4"
         }
       ]
@@ -49,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3B1_PREPARATION_BATCH_B1_B5_20261203.md",
-          "blob_sha": "b2a42e09c13d501303b7e8a1831701d88675f924",
+          "path": "docs/v5/FARO_W05_A3B1_BATCH_UNDO_RECOVERY_B1_B5_20261203.md",
+          "blob_sha": "3880164fb2232bd160babed0649d93c8355e2e60",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_KITCHEN_ATOMIC_BATCH",
-    "B7": "PASS_3_OF_3_XML_ORIGINAL"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "e770a181358f253c1c564edeb97144014551089d",
-  "pre_audit_guard_run_id": 47223429787,
+  "pre_audit_head": "f79f4960b7f3f6dc796e28f472258499bfd29b67",
+  "pre_audit_guard_run_id": 47224472462,
   "last_code_review": {
     "sha": "54eef5e8a6607f8ea76d5fec27e7cdbf3a6399ab",
     "unit_id": "S4_W05_A3_A3B1_KITCHEN_ATOMIC_PREPARE_DEV",
@@ -75,13 +82,12 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "ISOLATED_SQL16_DEV_ATOMIC_KITCHEN_PREP_ONLY",
+    "mode": "ISOLATED_SQL16_DEV_PREPARATION_BATCH_UNDO_RECOVERY_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
     "stock_real": false,
     "broad_apply": false,
-    "undo": false,
     "auto_night": false
   },
   "last_ci_run_id": 47223905804,
