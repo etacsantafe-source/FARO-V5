@@ -58,9 +58,9 @@ class FaroV5CoreDevRootLeaseApi35Test {
         assertEquals(0, externallyReleased)
         // The workflow stops only this test package between invocations.
         // This witness stores no user data or access capability.
-        Files.writeString(fixture.resolve("witness.txt"), listOf(
+        Files.write(fixture.resolve("witness.txt"), listOf(
             AndroidProcess.myPid().toString(), pin.sequence.toString(), pin.generationId.value,
-        ).joinToString("\n"), CREATE_NEW, WRITE)
+        ).joinToString("\n").toByteArray(Charsets.UTF_8), CREATE_NEW, WRITE)
     }
 
     @Test
@@ -70,7 +70,7 @@ class FaroV5CoreDevRootLeaseApi35Test {
         assertEquals(35, Build.VERSION.SDK_INT)
         assertFalse(FaroV5HostCertification.V2_ACTIVE_ENABLED)
         val fixture = context.cacheDir.toPath().resolve("faro-g1b-terminal-proof").toRealPath()
-        val proof = Files.readAllLines(fixture.resolve("witness.txt"))
+        val proof = Files.readAllBytes(fixture.resolve("witness.txt")).toString(Charsets.UTF_8).split('\n')
         assertEquals(3, proof.size)
         val oldPid = proof[0].toInt()
         assertTrue(oldPid > 0 && oldPid != AndroidProcess.myPid())
