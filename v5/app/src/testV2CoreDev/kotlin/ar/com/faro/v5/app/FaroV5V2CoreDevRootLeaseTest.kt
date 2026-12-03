@@ -24,6 +24,53 @@ class FaroV5V2CoreDevRootLeaseTest {
     @TempDir lateinit var root: Path
     private fun lockPath(path: Path = root) = path.resolve("finance9-dev-root.lock")
 
+    @Test fun heldSelectorRejectsAbaOfTheFullPointer() {
+        FaroV5V2CoreDevAuthority(root).open().close()
+        val gate = SingleProcessMaterialWriteGate()
+        val pointer = FileActiveGenerationPointer(root)
+        val pinned = checkNotNull(pointer.read())
+        FileDevRootLease.acquire(root, gate).use { lease ->
+            val other = StorageGenerationId("core-held-selector-aba")
+            checkNotNull(pointer.compareAndSet(pinned.generationId, other))
+            val returned = checkNotNull(pointer.compareAndSet(other, pinned.generationId))
+            assertNotEquals(pinned, returned)
+            assertThrows(IllegalStateException::class.java) {
+                FaroV5ActiveGenerationGraphOwner.openForHeldCoreDev(root, pinned, gate, lease::requireLive)
+            }
+            FaroV5ActiveGenerationGraphOwner.useHeldDevHealth(open = {
+                FaroV5ActiveGenerationGraphOwner.openForHeldCoreDev(root, returned, gate, lease::requireLive)
+            }) { graph -> assertTrue(graph.verifyHealthy()) }
+            assertEquals(returned, pointer.read())
+        }
+    }
+
+    @Test fun heldHealthCloseKeepsThePrimaryAndARealVerifiedCloseFailureTyped() {
+        FaroV5V2CoreDevAuthority(root).open().close()
+        val gate = SingleProcessMaterialWriteGate()
+        val pointer = FileActiveGenerationPointer(root)
+        val pinned = checkNotNull(pointer.read())
+        val lease = FileDevRootLease.acquire(root, gate)
+        val primary = IllegalStateException("synthetic selector health failure")
+        val failure = assertThrows(StoreCloseUnverified::class.java) {
+            FaroV5ActiveGenerationGraphOwner.useHeldDevHealth(open = {
+                FaroV5ActiveGenerationGraphOwner.openForHeldCoreDev(root, pinned, gate, lease::requireLive)
+            }) { graph ->
+                val marker = graph.reality.javaClass.getDeclaredField("activeTransactionId").apply { isAccessible = true }
+                marker.set(graph.reality, "core-selector-close-failure")
+                throw primary
+            }
+            Unit
+        }
+        assertSame(primary, failure.cause)
+        assertTrue(primary.suppressed.any { it is StoreCloseUnverified })
+        lease.quarantineAfterUnverifiedClose(failure)
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate())
+        }
+        assertEquals(pinned, pointer.read())
+        assertThrows(IllegalStateException::class.java) { lease.close() }
+    }
+
     @Test fun coreSessionAndMaintenanceLeaseUseTheSameCooperativeRootOwner() {
         val session = FaroV5V2CoreDevAuthority(root).open()
         try {

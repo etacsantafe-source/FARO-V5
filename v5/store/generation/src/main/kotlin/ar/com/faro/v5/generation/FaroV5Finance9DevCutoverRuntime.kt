@@ -135,6 +135,18 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
 
     /** Opens only a committed target under this lease and retains ownership until close. */
     fun openCommittedFinance9(selection: Selection): FaroV5GenerationStoreGraph =
+        openCommittedFinance9(selection, verifiedEarlyClose = false)
+
+    /** Opt into verified early cleanup when the enclosing Core DEV host retains this owner. */
+    fun openCommittedFinance9ForCoreDev(selection: Selection): FaroV5GenerationStoreGraph =
+        openCommittedFinance9(selection, verifiedEarlyClose = true)
+
+    fun requireExternalGraphRootLiveDev() = requireLive()
+
+    private fun openCommittedFinance9(
+        selection: Selection,
+        verifiedEarlyClose: Boolean,
+    ): FaroV5GenerationStoreGraph =
         gate.withQuiescedMaterialWrites {
             requireLive()
             check(mountedGraph == null) { "This DEV root already has a mounted graph" }
@@ -145,11 +157,11 @@ class FaroV5Finance9DevCutoverRuntime private constructor(
             if (selectedTarget) check(stage.descriptor == intent.target)
             val graph = if (selectedTarget && selection.auxiliary4) {
                 FaroV5GenerationStoreGraph.reopenVerifiedActiveFinance9Auxiliary4Dev(
-                    root, stage, selection.pointer.sequence, planVerifier, gate,
+                    root, stage, selection.pointer.sequence, planVerifier, gate, verifiedEarlyClose,
                 )
             } else {
                 FaroV5GenerationStoreGraph.reopenVerifiedActiveFinance9Dev(
-                    root, stage, selection.pointer.sequence, planVerifier, gate,
+                    root, stage, selection.pointer.sequence, planVerifier, gate, verifiedEarlyClose,
                 )
             }
             try {

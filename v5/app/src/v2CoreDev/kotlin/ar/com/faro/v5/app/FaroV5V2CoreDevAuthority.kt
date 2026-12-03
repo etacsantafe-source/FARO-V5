@@ -73,6 +73,25 @@ internal class FaroV5V2CoreDevAuthority(
             coreRootLease?.assertLive()
             openSession(normalized, runtime, coreRootLease, planningUpgrade, financeUpgrade, auxiliaryUpgrade)
         } catch (failure: Throwable) {
+            var terminal = FaroV5ActiveGenerationGraphOwner.terminalDevClose(failure)
+            if (terminal == null) {
+                try {
+                    if (coreRootLease != null) coreRootLease.assertLive()
+                    else checkNotNull(runtime).requireExternalGraphRootLiveDev()
+                } catch (lost: Throwable) {
+                    if (lost !== failure) failure.addSuppressed(lost)
+                    terminal = StoreCloseUnverified(failure, coreRootLease ?: checkNotNull(runtime))
+                }
+            }
+            if (terminal != null) {
+                try {
+                    if (coreRootLease != null) coreRootLease.quarantineAfterUnverifiedClose(terminal)
+                    else checkNotNull(runtime).quarantineExternalGraphCloseDev(terminal)
+                } catch (quarantine: Throwable) {
+                    if (quarantine !== terminal) terminal.addSuppressed(quarantine)
+                }
+                throw terminal
+            }
             runCatching { runtime?.close() }.exceptionOrNull()?.let(failure::addSuppressed)
             runCatching { coreRootLease?.close() }.exceptionOrNull()?.let(failure::addSuppressed)
             throw failure
@@ -87,7 +106,15 @@ internal class FaroV5V2CoreDevAuthority(
         financeUpgrade: (() -> Boolean)?,
         auxiliaryUpgrade: (() -> Boolean)?,
     ): Session {
-        coreRootLease?.assertLive()
+        fun requireHeldRoot() {
+            if (coreRootLease != null) coreRootLease.assertLive()
+            else checkNotNull(runtime).requireExternalGraphRootLiveDev()
+        }
+        fun <T> probeHealth(open: () -> FaroV5GenerationStoreGraph, inspect: (FaroV5GenerationStoreGraph) -> T): T {
+            requireHeldRoot()
+            return FaroV5ActiveGenerationGraphOwner.useHeldDevHealth(open, inspect).also { requireHeldRoot() }
+        }
+        requireHeldRoot()
         val recovered = runtime?.recover()
         // Initial bootstrap checks pristine transport before any journal or
         // replay-fence constructor can materialize its directories.
@@ -156,9 +183,12 @@ internal class FaroV5V2CoreDevAuthority(
             quiescence = quiescence,
             generationSwitch = GenerationSwitchCoordinator(journal, pointer, layout),
             runtime = GenerationRuntimeActivationPort { _, generationId ->
-                FaroV5ActiveGenerationGraphOwner.open(
-                    normalized, generationId.value, gate, true,
-                ).use { graph -> graph.workspace != null && graph.verifyHealthy() }
+                val pinned = checkNotNull(pointer.read()).also { check(it.generationId == generationId) }
+                probeHealth(open = {
+                    FaroV5ActiveGenerationGraphOwner.openForHeldCoreDev(
+                        normalized, pinned, gate, ::requireHeldRoot,
+                    )
+                }) { graph -> graph.workspace != null && graph.verifyHealthy() }
             },
             replayFence = replayFence,
             // No delivery projection is made by this development-only authority.
@@ -168,9 +198,11 @@ internal class FaroV5V2CoreDevAuthority(
                 activePointer = pointer,
                 v2HostCertified = true,
                 verifyQuarantinedV2 = { staged ->
-                    FaroV5GenerationStoreGraph.openValidatedV2WithSharedGate(
-                        staged, CanonicalPreparedPlanEnvelopeVerifier, gate,
-                    ).use { it.workspace != null && it.verifyHealthy() }
+                    probeHealth(open = {
+                        FaroV5GenerationStoreGraph.openValidatedV2WithSharedGate(
+                            staged, CanonicalPreparedPlanEnvelopeVerifier, gate,
+                        )
+                    }) { it.workspace != null && it.verifyHealthy() }
                 },
             ),
         )
@@ -242,9 +274,11 @@ internal class FaroV5V2CoreDevAuthority(
                 if (entry.phase == BootstrapPhase.STAGED) {
                     // Never reinitialize a partially written SQLite set.
                     val staged = layout.requireStaged(targetId)
-                    FaroV5GenerationStoreGraph.openValidatedV2WithSharedGate(
-                        staged, CanonicalPreparedPlanEnvelopeVerifier, gate,
-                    ).use { check(it.workspace != null && it.verifyHealthy()) }
+                    probeHealth(open = {
+                        FaroV5GenerationStoreGraph.openValidatedV2WithSharedGate(
+                            staged, CanonicalPreparedPlanEnvelopeVerifier, gate,
+                        )
+                    }) { check(it.workspace != null && it.verifyHealthy()) }
                     entry = advance(entry, BootstrapPhase.VALIDATED)
                 }
                 check(entry.phase == BootstrapPhase.VALIDATED)
@@ -302,24 +336,25 @@ internal class FaroV5V2CoreDevAuthority(
             null
         }
         val graph = if (financeOwnsGraph) {
-            checkNotNull(runtime).openCommittedFinance9(checkNotNull(financeSelection))
+            checkNotNull(runtime).openCommittedFinance9ForCoreDev(checkNotNull(financeSelection))
         } else if (activeId == planning8.targetId)
             FaroV5ActiveGenerationGraphOwner.openExistingPlanning8ForCertifiedHost(
-                normalized, activeId.value, openingPointer.sequence, gate, true,
+                normalized, activeId.value, openingPointer.sequence, gate, true, ::requireHeldRoot,
             )
-        else FaroV5ActiveGenerationGraphOwner.open(
-            normalized, activeId.value, gate, true,
+        else FaroV5ActiveGenerationGraphOwner.openForHeldCoreDev(
+            normalized, openingPointer, gate, ::requireHeldRoot,
         )
-        coreRootLease?.assertLive()
         val readAccesses = mutableListOf<FaroV5V2CoreDevSearchReadAuthority>()
         var pointerObserver: Runnable? = null
         return try {
+            requireHeldRoot()
             val workspace = checkNotNull(graph.workspace)
             val alive = AtomicBoolean(true)
             val current = Supplier { pointer.read()?.generationId?.value ?: "" }
             val ready = BooleanSupplier {
                 val observed = pointer.read()
                 alive.get() && admission?.live?.get() != false && observed == openingPointer &&
+                    runCatching { requireHeldRoot() }.isSuccess &&
                     if (financeSelection != null) {
                         checkNotNull(runtime).isCurrent(financeSelection) &&
                             (financeOwnsGraph || runCatching {

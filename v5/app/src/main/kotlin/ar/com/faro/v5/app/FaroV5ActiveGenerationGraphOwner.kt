@@ -1,6 +1,10 @@
 package ar.com.faro.v5.app
 
 import ar.com.faro.v5.generation.FaroV5GenerationStoreGraph
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.kernel.contracts.suppressResourceClose
+import ar.com.faro.v5.maintenance.ActiveGenerationPointer
+import java.util.IdentityHashMap
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
 import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
 import ar.com.faro.v5.maintenance.ExistingGenerationFormatReader
@@ -25,10 +29,33 @@ object FaroV5ActiveGenerationGraphOwner {
         expectedGenerationId: String,
         materialWriteGate: MaterialWriteGate,
         v2HostCertified: Boolean,
+    ): FaroV5GenerationStoreGraph =
+        openSelected(storageRoot, expectedGenerationId, materialWriteGate, v2HostCertified)
+
+    internal fun openForHeldCoreDev(
+        storageRoot: Path,
+        expected: ActiveGenerationPointer,
+        materialWriteGate: MaterialWriteGate,
+        requireHeldLease: () -> Unit,
+    ): FaroV5GenerationStoreGraph = try {
+        openSelected(storageRoot, expected.generationId.value, materialWriteGate, true,
+            pinned = expected, requireHeldLease = requireHeldLease)
+    } catch (failure: Throwable) {
+        throw terminalDevClose(failure) ?: failure
+    }
+
+    private fun openSelected(
+        storageRoot: Path,
+        expectedGenerationId: String,
+        materialWriteGate: MaterialWriteGate,
+        v2HostCertified: Boolean,
+        pinned: ActiveGenerationPointer? = null,
+        requireHeldLease: (() -> Unit)? = null,
     ): FaroV5GenerationStoreGraph {
+        requireHeldLease?.invoke()
         val expected = StorageGenerationId(expectedGenerationId)
         val pointer = FileActiveGenerationPointer(storageRoot)
-        check(pointer.read()?.generationId == expected) {
+        check(pointer.read().let { it?.generationId == expected && (pinned == null || it == pinned) }) {
             "active generation pointer differs from requested runtime authority"
         }
         val staged = FileStorageGenerationLayout(storageRoot).requireStaged(expected)
@@ -39,6 +66,8 @@ object FaroV5ActiveGenerationGraphOwner {
                 "active V2 host is not certified and cannot become material authority"
             }
         }
+        requireHeldLease?.invoke()
+        if (pinned != null) check(pointer.read() == pinned)
         val graph = when (format) {
             GenerationStoreFormat.LEGACY_V1 ->
                 FaroV5GenerationStoreGraph.open(staged.directory, expectedGenerationId)
@@ -48,16 +77,18 @@ object FaroV5ActiveGenerationGraphOwner {
                 )
         }
         try {
-            check(pointer.read()?.generationId == expected) {
+            requireHeldLease?.invoke()
+            check(pointer.read().let { it?.generationId == expected && (pinned == null || it == pinned) }) {
                 "active generation pointer changed while opening runtime graph"
             }
             check(graph.generationId == expectedGenerationId && graph.verifyHealthy()) {
                 "selected active generation failed five-owner health verification"
             }
+            requireHeldLease?.invoke()
+            if (pinned != null) check(pointer.read() == pinned)
             return graph
         } catch (failure: Throwable) {
-            graph.close()
-            throw failure
+            closeAfterFailedSelection(graph, failure, requireHeldLease != null)
         }
     }
 
@@ -75,7 +106,9 @@ object FaroV5ActiveGenerationGraphOwner {
         expectedPointerSequence: Long,
         materialWriteGate: MaterialWriteGate,
         v2HostCertified: Boolean,
+        requireHeldLease: (() -> Unit)? = null,
     ): FaroV5GenerationStoreGraph {
+        requireHeldLease?.invoke()
         check(v2HostCertified) { "Active Reality8 requires certified host" }
         require(expectedGenerationId.isNotBlank() && expectedPointerSequence > 0L)
         val expected = StorageGenerationId(expectedGenerationId)
@@ -88,25 +121,95 @@ object FaroV5ActiveGenerationGraphOwner {
         val staged = FileStorageGenerationLayout(storageRoot).requireStaged(expected)
         check(ExistingGenerationFormatReader.requireAndRead(staged) ==
             GenerationStoreFormat.WORKSPACE_V2) { "Active Reality8 requires V2 marker" }
-        val graph = FaroV5GenerationStoreGraph.openActivePlanning8ForCertifiedHost(
-            storageRoot, staged, expectedPointerSequence,
-            CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate,
-            v2HostCertified = true,
-        )
+        requireHeldLease?.invoke()
+        val graph = try {
+            if (requireHeldLease == null) FaroV5GenerationStoreGraph.openActivePlanning8ForCertifiedHost(
+                storageRoot, staged, expectedPointerSequence,
+                CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate,
+                v2HostCertified = true,
+            ) else FaroV5GenerationStoreGraph.openActivePlanning8ForHeldCoreDev(
+                storageRoot, staged, expectedPointerSequence,
+                CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate, requireHeldLease,
+            )
+        } catch (failure: Throwable) {
+            if (requireHeldLease == null) throw failure
+            throw terminalDevClose(failure) ?: failure
+        }
         try {
+            requireHeldLease?.invoke()
             check(pointer.read() == pinned && graph.generationId == expectedGenerationId &&
                 graph.workspace != null &&
                 graph.reality.maintenance.inspect().schemaVersion == 8 &&
                 graph.verifyHealthy() && pointer.read() == pinned) {
                 "Active Reality8 host graph health or identity changed"
             }
+            requireHeldLease?.invoke()
+            if (requireHeldLease != null) check(pointer.read() == pinned)
             return graph
         } catch (failure: Throwable) {
-            graph.close()
-            throw failure
+            closeAfterFailedSelection(graph, failure, requireHeldLease != null)
         }
     }
 
+
+    private fun closeAfterFailedSelection(
+        graph: FaroV5GenerationStoreGraph,
+        failure: Throwable,
+        verifiedDev: Boolean,
+    ): Nothing {
+        if (!verifiedDev) {
+            graph.close()
+            throw failure
+        }
+        failure.suppressResourceClose(AutoCloseable { closeHeldDevGraph(graph) })
+        throw terminalDevClose(failure, graph) ?: failure
+    }
+
+    private fun closeHeldDevGraph(graph: FaroV5GenerationStoreGraph) {
+        // Legacy V1 is a four-store graph; do not claim the V2 five-owner close contract.
+        if (graph.workspace == null) graph.close() else graph.closeVerifiedDev()
+    }
+
+    internal fun terminalDevClose(failure: Throwable, retained: AutoCloseable? = null): StoreCloseUnverified? {
+        if (failure is StoreCloseUnverified) return failure
+        val seen = IdentityHashMap<Throwable, Boolean>()
+        val pending = ArrayDeque<Throwable>()
+        pending.add(failure)
+        while (pending.isNotEmpty()) {
+            val next = pending.removeLast()
+            if (seen.put(next, true) != null) continue
+            if (next is StoreCloseUnverified) {
+                // The primary cause tree retains the originating uncertain store or graph.
+                return StoreCloseUnverified(failure, retained ?: AutoCloseable {})
+            }
+            next.cause?.let(pending::add)
+            next.suppressed.forEach(pending::add)
+        }
+        return null
+    }
+
+    internal fun <T> useHeldDevHealth(
+        open: () -> FaroV5GenerationStoreGraph,
+        inspect: (FaroV5GenerationStoreGraph) -> T,
+    ): T {
+        val graph = try { open() } catch (failure: Throwable) {
+            throw terminalDevClose(failure) ?: failure
+        }
+        var primary: Throwable? = null
+        try {
+            return inspect(graph)
+        } catch (failure: Throwable) {
+            primary = failure
+            throw failure
+        } finally {
+            val failed = primary
+            if (failed == null) closeHeldDevGraph(graph)
+            else {
+                failed.suppressResourceClose(AutoCloseable { closeHeldDevGraph(graph) })
+                terminalDevClose(failed, graph)?.let { throw it }
+            }
+        }
+    }
 
     /**
      * N033C2B2: one-shot schema8 readiness of an ALREADY active V2 candidate.

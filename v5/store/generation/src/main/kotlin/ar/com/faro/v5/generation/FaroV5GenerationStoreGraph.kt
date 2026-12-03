@@ -637,9 +637,10 @@ class FaroV5GenerationStoreGraph private constructor(
             expectedPointerSequence: Long,
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             materialWriteGate: MaterialWriteGate,
+            verifiedEarlyClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = reopenVerifiedActivePlanning(
             storageRoot, staged, expectedPointerSequence, planVerifier, materialWriteGate,
-            finance9 = true,
+            finance9 = true, verifiedEarlyClose = verifiedEarlyClose,
         )
 
         internal fun reopenVerifiedActiveFinance9Auxiliary4Dev(
@@ -648,9 +649,10 @@ class FaroV5GenerationStoreGraph private constructor(
             expectedPointerSequence: Long,
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             materialWriteGate: MaterialWriteGate,
+            verifiedEarlyClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = reopenVerifiedActivePlanning(
             storageRoot, staged, expectedPointerSequence, planVerifier, materialWriteGate,
-            finance9 = true, auxiliary4 = true,
+            finance9 = true, verifiedEarlyClose = verifiedEarlyClose, auxiliary4 = true,
         )
 
         private fun reopenVerifiedActivePlanning(
@@ -661,6 +663,7 @@ class FaroV5GenerationStoreGraph private constructor(
             materialWriteGate: MaterialWriteGate,
             finance9: Boolean,
             auxiliary4: Boolean = false,
+            verifiedEarlyClose: Boolean = false,
         ): FaroV5GenerationStoreGraph {
             require(expectedPointerSequence > 0L) {
                 "Active Planning generation requires a positive durable pointer sequence"
@@ -695,7 +698,9 @@ class FaroV5GenerationStoreGraph private constructor(
                 ) { "Active Planning generation reopened graph health/identity mismatch" }
                 return graph
             } catch (failure: Throwable) {
-                graph.close()
+                if (verifiedEarlyClose) {
+                    failure.suppressResourceClose(AutoCloseable { graph.closeVerifiedDev() })
+                } else graph.close()
                 throw failure
             }
         }
@@ -722,6 +727,22 @@ class FaroV5GenerationStoreGraph private constructor(
             return reopenVerifiedActivePlanning8(
                 storageRoot, staged, expectedPointerSequence, planVerifier,
                 materialWriteGate,
+            )
+        }
+
+        /** Opt-in verified early cleanup for the existing held Core DEV selector. */
+        fun openActivePlanning8ForHeldCoreDev(
+            storageRoot: Path,
+            staged: StagedStorageGeneration,
+            expectedPointerSequence: Long,
+            planVerifier: PreparedPlanEnvelopeVerificationPort,
+            materialWriteGate: MaterialWriteGate,
+            requireHeldLease: () -> Unit,
+        ): FaroV5GenerationStoreGraph {
+            requireHeldLease()
+            return reopenVerifiedActivePlanning(
+                storageRoot, staged, expectedPointerSequence, planVerifier, materialWriteGate,
+                finance9 = false, verifiedEarlyClose = true,
             )
         }
 

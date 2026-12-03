@@ -1,0 +1,101 @@
+name: FARO V5 P1 G1B1 Core DEV selector and held health root lease
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5ActiveGenerationGraphOwner.kt
+      - v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntime.kt
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt
+      - v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt
+      - .github/workflows/faro-v5-s4-w05-a3-p1-g1b1-core-dev-selector.yml
+permissions:
+  contents: read
+jobs:
+  core-dev-selector:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact B5 and six READY paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -eq 6
+          args=()
+          for path in "${paths[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS' "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Test held DEV selector and unchanged legacy entry
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+            -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
+            :app:testV2CoreDevUnitTest \
+            --tests ar.com.faro.v5.app.FaroV5V2CoreDevRootLeaseTest \
+            --tests ar.com.faro.v5.app.FaroV5V2CoreDevAuthorityTest \
+            --tests ar.com.faro.v5.app.FaroV5V2Planning8DevHostTest
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:testDebugUnitTest \
+            --tests ar.com.faro.v5.app.FaroV5ActiveGenerationGraphOwnerT2Test \
+            --tests ar.com.faro.v5.app.FaroV5ActiveGenerationGraphOwnerPlanning8OpenT2Test \
+            --tests ar.com.faro.v5.app.FaroV5ActiveGenerationGraphOwnerPlanning8ReadinessT2Test
+      - name: Verify original XML test results
+        shell: bash
+        run: |
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          rows = [
+              ('testV2CoreDevUnitTest', 'ar.com.faro.v5.app.FaroV5V2CoreDevRootLeaseTest', 13),
+              ('testV2CoreDevUnitTest', 'ar.com.faro.v5.app.FaroV5V2CoreDevAuthorityTest', 10),
+              ('testV2CoreDevUnitTest', 'ar.com.faro.v5.app.FaroV5V2Planning8DevHostTest', 8),
+              ('testDebugUnitTest', 'ar.com.faro.v5.app.FaroV5ActiveGenerationGraphOwnerT2Test', 3),
+              ('testDebugUnitTest', 'ar.com.faro.v5.app.FaroV5ActiveGenerationGraphOwnerPlanning8OpenT2Test', 6),
+              ('testDebugUnitTest', 'ar.com.faro.v5.app.FaroV5ActiveGenerationGraphOwnerPlanning8ReadinessT2Test', 3),
+          ]
+          for variant, name, expected in rows:
+              f = Path("v5/app/build/test-results", variant, f"TEST-{name}.xml")
+              suite = ElementTree.parse(f).getroot()
+              counts = tuple(int(suite.attrib[key]) for key in ("tests", "failures", "errors", "skipped"))
+              cases = suite.findall("testcase")
+              assert suite.attrib["name"] == name and counts == (expected, 0, 0, 0), (f, counts)
+              assert len(cases) == expected == len({x.attrib["name"] for x in cases}), f
+              assert not any(x.find(tag) is not None for x in cases for tag in ("failure", "error", "skipped")), f
+              print(name, counts)
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-g1b1-core-dev-selector-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.FaroV5V2CoreDevRootLeaseTest.xml
+            v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.FaroV5V2CoreDevAuthorityTest.xml
+            v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.FaroV5V2Planning8DevHostTest.xml
+            v5/app/build/test-results/testDebugUnitTest/TEST-ar.com.faro.v5.app.FaroV5ActiveGenerationGraphOwnerT2Test.xml
+            v5/app/build/test-results/testDebugUnitTest/TEST-ar.com.faro.v5.app.FaroV5ActiveGenerationGraphOwnerPlanning8OpenT2Test.xml
+            v5/app/build/test-results/testDebugUnitTest/TEST-ar.com.faro.v5.app.FaroV5ActiveGenerationGraphOwnerPlanning8ReadinessT2Test.xml
