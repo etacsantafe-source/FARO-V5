@@ -1,24 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_STAGED_WRITER_CLOSE_DEV",
-  "reviewed_head": "f3635fcf03eb548eb95f89242240d91ee7c9507e",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_VERIFIED_CLOSE_DEV",
+  "reviewed_head": "3bd7699a9810c5caeac42bf1864adc67a3a96851",
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold12PurchaseRowsPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold13CompensationRowsPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold12StagedFilePort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold13StagedFilePort.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household12V9StagedReplayTest.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household13V10StagedReplayTest.kt",
-    ".github/workflows/faro-v5-p1-g1b1-h12h13-staged-writer-close.yml"
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household10ArchiveCoordinator.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household10DevCutoverRuntime.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5FiveStoreStagedRestore.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household10Evidence2CutoverRuntimeTest.kt",
+    ".github/workflows/faro-v5-p1-g1b1-h10-owned-archive-close.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_STAGED_WRITER_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "7a8dd3bc8b875e18a271276791448d376ee35874",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
           "marker": "## B1"
         }
       ]
@@ -27,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_STAGED_WRITER_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "7a8dd3bc8b875e18a271276791448d376ee35874",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
           "marker": "## B2"
         }
       ]
@@ -37,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_STAGED_WRITER_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "7a8dd3bc8b875e18a271276791448d376ee35874",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
           "marker": "## B3"
         }
       ]
@@ -47,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_STAGED_WRITER_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "7a8dd3bc8b875e18a271276791448d376ee35874",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
           "marker": "## B4"
         }
       ]
@@ -57,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_STAGED_WRITER_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "7a8dd3bc8b875e18a271276791448d376ee35874",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "1695e9dff1b86b8fbf7c7d6748aac7cd46bf51b0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47071150686,
-  "pre_audit_head": "f3635fcf03eb548eb95f89242240d91ee7c9507e",
+  "pre_audit_guard_run_id": 47072680695,
+  "pre_audit_head": "3bd7699a9810c5caeac42bf1864adc67a3a96851",
   "last_code_review": {
     "sha": "5a00183678410ba4677260358f562b7a5175134c",
     "result": "PASS",
@@ -82,11 +81,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "STAGED12/13 direct writer tracking B7 with original 23/23.",
-  "next": "H10 archive runtime preaudit; guard then exact6 READY",
+  "why": "Verified closes within the H10 DEV runtime archive owner without new authority",
+  "next": "Exact6 then 18 original JVM results for the two affected cutover profiles",
   "unit_scoped_restrictions": {
-    "mode": "H12_H13_STAGED_WRITER_CLOSE_DEV_ONLY",
-    "functional_code": false,
+    "mode": "H10_OWNED_ARCHIVE_VERIFIED_CLOSE_DEV",
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
