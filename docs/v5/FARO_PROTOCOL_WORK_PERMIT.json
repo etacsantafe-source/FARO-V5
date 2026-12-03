@@ -64,13 +64,13 @@
   "pre_audit_guard_run_id": 47095876997,
   "pre_audit_head": "45fe5caa672ca4eaaa7d876671c4d2989ccdf218",
   "last_code_review": {
-    "sha": "e8a121989a97b80bdb3837b2551675df173c9bd9",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G5_OFFLINE_INTEGRAL_FINAL_ACCEPTANCE_TEST_ONLY",
+    "sha": "15ae787f6cec361a1a3b16dfbd7ba265dae13dd7",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_P1_HARDENING_H1_H2_H3_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G5_B7_AND_P1_FINAL_CLOSE_20261203.md",
-        "blob_sha": "ea515a045ac51d6cd9ef0291f8462deb035cf730",
+        "path": "docs/v5/FARO_P1_HARDENING_H1_H3_RED_FIX1_20261203.md",
+        "blob_sha": "34358a57aa1f7c1742787d2f76d2a27979c732a4",
         "marker": "## B7"
       }
     ]
@@ -78,7 +78,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "P1 hardening H1-H3 directed TEST_ONLY, H4 documentary reconciliation and H5 certification; P2 READ_ONLY",
-  "next": "B6 test/workflow only, followed by CI originals and B7",
+  "next": "RED_FIX1 same H1-H3 unit, run exact four directed tests; B7 still open",
   "unit_scoped_restrictions": {
     "mode": "P1_HARDENING_DIRECTED_TEST_ONLY",
     "functional_code": false,
@@ -91,5 +91,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "Only two exact test/CI paths, no P2 nor production authority"
+  "reason": "Only two exact test/CI paths, no P2 nor production authority",
+  "last_ci_run_id": 47096367378,
+  "last_ci_conclusion": "FAILURE_3_OF_4_H2_LEGACY_MATERIAL_PROFILE_MISMATCH"
 }
