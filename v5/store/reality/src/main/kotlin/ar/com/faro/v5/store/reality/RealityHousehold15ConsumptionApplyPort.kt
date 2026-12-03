@@ -15,7 +15,11 @@ internal class RealityHousehold15ConsumptionSqlWriter(
     private val db: SQLiteConnection,
     private val principal: String,
     private val generation: HouseholdReviewGeneration,
+    private val forKitchenSql16: Boolean = false,
 ) {
+    private fun readRows() = if (forKitchenSql16) RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(db)
+        else RealityHousehold15ConsumptionRowsPort.captureConnection(db)
+
     private fun valid(s: String): Boolean =
         s.codePointCount(0, s.length) in 1..128 &&
             s.none { it <= '\u0020' || it == '\u007f' } &&
@@ -33,7 +37,7 @@ internal class RealityHousehold15ConsumptionSqlWriter(
 
     fun position(request: HouseholdStockConsumptionDevRequest): HouseholdStockConsumptionPosition? {
         if (!admitted(request)) return null
-        return position(request, RealityHousehold15ConsumptionRowsPort.captureConnection(db))
+        return position(request, readRows())
     }
 
     private fun position(
@@ -104,7 +108,7 @@ internal class RealityHousehold15ConsumptionSqlWriter(
         val request = review.request
         if (!admitted(request) || recordedAtMs < 0L ||
             HouseholdStockConsumptionReview.decode(review.payload) != review) return false
-        val before = RealityHousehold15ConsumptionRowsPort.captureConnection(db)
+        val before = readRows()
         if (before.consumptions.size >= 8_192) return false
         val intent = request.intentKey
         if (before.historical.historical.historical.receipts.receipts.any {
@@ -146,7 +150,7 @@ internal class RealityHousehold15ConsumptionSqlWriter(
             stmt.bindLong(13, row.revision)
             stmt.step()
         }
-        val after = RealityHousehold15ConsumptionRowsPort.captureConnection(db)
+        val after = readRows()
         check(after.historical == before.historical &&
             after.consumptions == before.consumptions + row) {
             "SQL15 readback changed legacy history or appended unexpected events"

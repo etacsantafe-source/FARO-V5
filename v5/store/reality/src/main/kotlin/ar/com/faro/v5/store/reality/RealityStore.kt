@@ -7,6 +7,7 @@ import androidx.sqlite.execSQL
 import ar.com.faro.v5.owner.household.api.HouseholdRecipeSaveReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenUndoReview
+import ar.com.faro.v5.owner.household.api.HouseholdKitchenPreparationReview
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
@@ -375,6 +376,8 @@ class RealityStore(
                     check(householdRecipeSaveWriteDev.matches(checkNotNull(HouseholdRecipeSaveReview.decode(payload))))
                 } else if (operation == HouseholdKitchenUndoReview.OPERATION) {
                     check(verifiedKitchenUndoOrigin(checkNotNull(HouseholdKitchenUndoReview.decode(payload))))
+                } else if (operation == HouseholdKitchenPreparationReview.OPERATION) {
+                    check(verifyHousehold16Preparation(checkNotNull(HouseholdKitchenPreparationReview.decode(payload))))
                 } else {
                     val command = checkNotNull(HouseholdKitchenLifecycleReview.decode(payload))
                     check(command.change.action.operationId == operation && householdRecipeSaveWriteDev.matches(command))
@@ -1155,6 +1158,32 @@ class RealityStore(
         check(recipeSavedInTransaction == null)
         (verifiedKitchenUndoOrigin(review) && RealityHousehold16KitchenUndo(connection)
             .undo(review, today, scope.transactionId)).also {
+            if (it) recipeSavedInTransaction = scope.transactionId
+        }
+    }
+
+    private fun verifyHousehold16Preparation(review: HouseholdKitchenPreparationReview): Boolean {
+        checkOpen()
+        val admission = checkNotNull(householdRecipeSaveWriteDev)
+        admission.checkLive()
+        return review.principal == admission.principal && review.generation == admission.generation &&
+            review.epoch == admission.epoch
+    }
+
+    fun canPrepareHousehold16KitchenDev(review: HouseholdKitchenPreparationReview): Boolean =
+        withMaterialAdmission { synchronized(lock) {
+            verifyHousehold16Preparation(review) && RealityHousehold16KitchenPreparationApplyPort(connection).canPrepare(review)
+        } }
+
+    fun prepareHousehold16KitchenDev(
+        review: HouseholdKitchenPreparationReview, scope: RealityTransactionScope, at: Long,
+        afterLineFixture: (Int) -> Unit,
+    ): Boolean = synchronized(lock) {
+        requireActiveScope(scope)
+        check(recipeSavedInTransaction == null)
+        (verifyHousehold16Preparation(review) && RealityHousehold16KitchenPreparationApplyPort(connection)
+            .prepare(review, scope.transactionId, at, checkNotNull(householdRecipeSaveWriteDev)::checkLive,
+                afterLineFixture)).also {
             if (it) recipeSavedInTransaction = scope.transactionId
         }
     }

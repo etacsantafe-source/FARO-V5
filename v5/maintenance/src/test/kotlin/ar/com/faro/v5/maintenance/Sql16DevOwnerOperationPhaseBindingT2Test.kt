@@ -2845,7 +2845,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             Sql16DevBootstrapImage.generationName(selected.generationId))
     }
 
-    private fun recipeRig(label: String): RecipeRig {
+    private fun recipeRig(label: String, seed: (Path) -> Unit = {}): RecipeRig {
         val f = g3NativeFixture()
         val target = g3Generation(f, f.ticket.target)
         val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
@@ -2854,6 +2854,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             check(recipeSynchronous { it.createAndSelect(RECIPE_CHAT, 1L, IdempotencyKey("recipe-fixture-chat")) }
                 is ConversationSelectionResult.Saved)
         }
+        seed(target.resolve(GenerationStoreFiles.REALITY))
         g3BindOriginalBytes(f)
         seedP2Descriptors(f)
         val parent = Files.createDirectory(sandbox.resolve(label))
@@ -3157,6 +3158,110 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
         assertEquals(2L, recipeCount(rig, "execution_receipt"))
         assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    private fun seedBatchStock(file: Path) {
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('rice-lot','rice',10000,'UNIT','household-dev',1,'MANUAL_EXPLICIT',1)")
+            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('beans-lot','beans',5000,'UNIT','household-dev',2,'MANUAL_EXPLICIT',2)")
+            db.execSQL("INSERT INTO household_stock_receipt VALUES ('r-rice','i-rice','rice-lot','rice',7000,'UNIT',0,20,1)")
+            db.execSQL("INSERT INTO household_stock_receipt VALUES ('r-beans','i-beans','beans-lot','beans',3000,'UNIT',0,21,2)")
+            db.execSQL("UPDATE household_stock_receipt_state SET revision=2")
+        }
+    }
+
+    private fun batchAllocations(beans: Long) = listOf(
+        HouseholdPreparationAllocation(HouseholdRecipeStockItemRef("rice"),
+            HouseholdNeedQuantity(2000L, HouseholdNeedUnit.UNIT), HouseholdRecipeSourceRef("rice-lot")),
+        HouseholdPreparationAllocation(HouseholdRecipeStockItemRef("beans"),
+            HouseholdNeedQuantity(beans, HouseholdNeedUnit.UNIT), HouseholdRecipeSourceRef("beans-lot")),
+    )
+
+    private fun batchRecipe(beans: Long) = HouseholdRecipe(HouseholdRecipeId("recipe:beans"), "Arroz con porotos", 2,
+        batchAllocations(beans).map {
+            HouseholdRecipeIngredient(it.item, it.quantity, it.lot)
+        }, 0L)
+
+    private fun RecipeRig.batch(beans: Long, mealRef: String? = null, mealRevision: Long? = null) = HouseholdKitchenPreparationReview(
+        "household-dev", RECIPE_CHAT.value, HouseholdReviewGeneration(selected.generationId.value, selected.sequence),
+        11L, HouseholdRecipeId("recipe:beans"), 1L, 2, mealRef, mealRevision, 2L, batchAllocations(beans),
+    )
+
+    @Test fun a3KitchenBatchCommitsBothLotsWithOnePreparationReceipt() {
+        val rig = recipeRig("a3-kitchen-batch", ::seedBatchStock)
+        val original = hardenP1OriginalSha256(rig.f.root)
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            val draft = checkNotNull(recipeSynchronous { host.submitPreparation(RECIPE_CHAT, "prep", rig.batch(1000L)) })
+            assertTrue(host.apply(draft.context()) is ReviewedConversationApplyResult.Denied)
+            assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+            val committed = host.confirmKitchen(draft)
+            assertEquals(committed, host.apply(committed.review.context()))
+            val rows = recipeSynchronous { host.reviews(RECIPE_CHAT) }
+            assertEquals(2, rows.count { it.state == ConversationPlanReviewState.COMMITTED })
+        }
+        val joined = p2CutoverOwner(rig.image).use { owner ->
+            owner.withPinnedKitchenPlanningReadDevOnly(rig.f.ticket.operation, rig.selected,
+                rig.image.expectedSealSha256, rig.pin, { true }) { it }
+        }
+        assertEquals(1, joined.kitchen.preparations.size)
+        assertEquals(2, joined.kitchen.consumptionLinks.size)
+        assertEquals(setOf("rice-lot", "beans-lot"), joined.stock.consumptions.map { it.sourceRef }.toSet())
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3KitchenBatchRejectsShortLotAndRollsBackFirstNativeInsertOnFailure() {
+        val short = recipeRig("a3-kitchen-short", ::seedBatchStock)
+        short.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(4000L)) }))
+            assertEquals(null, recipeSynchronous { host.submitPreparation(RECIPE_CHAT, "short", short.batch(4000L)) })
+        }
+        assertEquals(0L, recipeCount(short, "household_stock_consumption_event"))
+        assertEquals(1L, recipeCount(short, "execution_receipt"))
+
+        val fail = recipeRig("a3-kitchen-rollback", ::seedBatchStock)
+        var sawNativeAppend = false
+        val actor = Sql16DevRecipeActor("household-dev", 11L, { 11L }, { true }, { true },
+            { _, _ -> true }, { 20_000L }, { 50L }, { index ->
+                if (index == 1) { sawNativeAppend = true; error("Fixture fails after first SQL insert") }
+            })
+        fail.withRecipe(actor) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            val draft = checkNotNull(recipeSynchronous { host.submitPreparation(RECIPE_CHAT, "rollback", fail.batch(1000L)) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+            assertTrue(host.apply(approved.context()) is ReviewedConversationApplyResult.RecoveryRequired)
+        }
+        assertTrue(sawNativeAppend)
+        assertEquals(0L, recipeCount(fail, "household_stock_consumption_event"))
+        assertEquals(1L, recipeCount(fail, "execution_receipt"))
+        val after = p2CutoverOwner(fail.image).use { owner ->
+            owner.withPinnedHouseholdSessionDevOnly(fail.image, fail.f.ticket.operation, fail.selected, fail.pin, { true }) {
+                it.snapshotKitchen()
+            }
+        }
+        assertTrue(after.preparations.isEmpty() && after.consumptionLinks.isEmpty())
+    }
+
+    @Test fun a3KitchenBatchDeniesPreviouslyApprovedMenuAfterCancellation() {
+        val rig = recipeRig("a3-kitchen-batch-cancelled", ::seedBatchStock)
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            val plan = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.PLAN_MEAL, "batch-lunch", 0L,
+                HouseholdRecipeId("recipe:beans"), 1L, 20_001L, 2)
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "m", plan) }))
+            val draft = checkNotNull(recipeSynchronous {
+                host.submitPreparation(RECIPE_CHAT, "prep", rig.batch(1000L, "batch-lunch", 1L))
+            })
+            val approved = checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+            val cancel = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.CANCEL_MEAL, "batch-lunch", 1L)
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "cancel", cancel) }))
+            assertTrue(host.apply(approved.context()) is ReviewedConversationApplyResult.Denied)
+        }
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(3L, recipeCount(rig, "execution_receipt"))
     }
 
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
