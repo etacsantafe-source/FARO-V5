@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P2_S1D_DEV_CUTOVER_RECOVERY",
-  "reviewed_head": "274a62eefad0852584b2062bb444bda13d33aadf",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P2_S1D_POINTER_LINK_RECONCILE_DEV",
+  "reviewed_head": "10db425a1c4475955b5deff3cd57b5be7a70a05c",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapImage.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapCutover.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-p2-s1d-pointer-reconcile-directed.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_DEV_CUTOVER_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "c91c8575710d3648ea850a69e3c1c65632d2f094",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_POINTER_LINK_RECONCILE_B1_B5_20261203.md",
+          "blob_sha": "eac6ec0204d769be2237f3b8cb15d19e7326c620",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_DEV_CUTOVER_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "c91c8575710d3648ea850a69e3c1c65632d2f094",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_POINTER_LINK_RECONCILE_B1_B5_20261203.md",
+          "blob_sha": "eac6ec0204d769be2237f3b8cb15d19e7326c620",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_DEV_CUTOVER_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "c91c8575710d3648ea850a69e3c1c65632d2f094",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_POINTER_LINK_RECONCILE_B1_B5_20261203.md",
+          "blob_sha": "eac6ec0204d769be2237f3b8cb15d19e7326c620",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_DEV_CUTOVER_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "c91c8575710d3648ea850a69e3c1c65632d2f094",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_POINTER_LINK_RECONCILE_B1_B5_20261203.md",
+          "blob_sha": "eac6ec0204d769be2237f3b8cb15d19e7326c620",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_DEV_CUTOVER_RECOVERY_B1_B5_20261203.md",
-          "blob_sha": "c91c8575710d3648ea850a69e3c1c65632d2f094",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1D_POINTER_LINK_RECONCILE_B1_B5_20261203.md",
+          "blob_sha": "eac6ec0204d769be2237f3b8cb15d19e7326c620",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_CUTOVER_RECOVERY_ROLLBACK",
-    "B7": "PASS_9_OF_9_XML_ORIGINAL_VERIFIED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "089ba97f15ff86ead96b4525ebe590cc535cc13a",
-  "pre_audit_guard_run_id": 47155688401,
+  "pre_audit_head": "10db425a1c4475955b5deff3cd57b5be7a70a05c",
+  "pre_audit_guard_run_id": 47156913422,
   "last_code_review": {
     "sha": "274a62eefad0852584b2062bb444bda13d33aadf",
     "result": "PASS",
@@ -75,7 +80,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "DEV_ISOLATED_CUTOVER_ONLY",
+    "mode": "DEV_POINTER_INTERRUPTION_RECONCILIATION_ONLY",
     "sql16_active": false,
     "host_wiring": false,
     "apply": false,
