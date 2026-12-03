@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A2_SQL16_DEV_HOUSEHOLD_SESSION",
-  "reviewed_head": "b2ccea35b8288291a2bff75d9ae9194ba3e46d69",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w05-a3a2-household-session.yml",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapImage.kt"
-  ],
+  "reviewed_head": "45f01f4bf3748ad1d9c55641d78e7a12fd4022ae",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -86,19 +80,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_RECIPE_READ_SESSION_ONLY",
+    "B7": "PASS_7_OF_7_XML_ORIGINAL"
   },
   "pre_audit_head": "b2ccea35b8288291a2bff75d9ae9194ba3e46d69",
   "pre_audit_guard_run_id": 47213530186,
   "last_code_review": {
-    "sha": "8e53b6ce6840b2dd4866f35eea34b6b08a270665",
+    "sha": "45f01f4bf3748ad1d9c55641d78e7a12fd4022ae",
     "unit_id": "S4_W05_A3A2_SQL16_DEV_HOUSEHOLD_SESSION",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3A2_SQL16_DEV_HOUSEHOLD_SESSION_RED_FIX_20261203.md",
-        "blob_sha": "03146c7a47c6fb60883577b325b1b62752004099",
+        "path": "docs/v5/FARO_W05_A3A2_SQL16_DEV_HOUSEHOLD_SESSION_B7_20261203.md",
+        "blob_sha": "18d9f6826fa4cf0c61dd28ed0c1de833239d3bc0",
         "marker": "## B7"
       }
     ]
@@ -114,6 +108,6 @@
     "stock_real": false,
     "productive_v2": false
   },
-  "last_ci_run_id": 47179816338,
-  "last_guard_run_id": 47179816203
+  "last_ci_run_id": 47213938293,
+  "last_guard_run_id": 47213938400
 }
