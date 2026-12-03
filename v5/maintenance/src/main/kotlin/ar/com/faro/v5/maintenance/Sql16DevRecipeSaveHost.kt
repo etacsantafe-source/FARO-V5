@@ -183,7 +183,7 @@ private class RecipeHost(
         val prepared = checked.node.preparedOperation
         val operation = prepared.contract.operationId
         if (operation !in HouseholdKitchenUndoReview.SOURCES) return null
-        val ref = checked.save?.recipe?.id?.value ?: checked.lifecycle?.change?.ref ?: return null
+        val ref = checked.save?.recipe?.id?.value ?: checked.lifecycle?.change?.ref ?: checked.preparation?.recipe?.value ?: return null
         val attempt = reality.applyAttemptLookup.find(r.transactionId) ?: return null
         if (attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != r.planFingerprint ||
             reality.executionReceiptLookup.find(r.transactionId) != r) return null
@@ -317,7 +317,7 @@ private class RecipeHost(
         decoded.save?.let { reality.saveHousehold16RecipeDev(it, scope) }
             ?: decoded.preparation?.let { reality.prepareHousehold16KitchenDev(it, scope,
                 actor.confirmationMs(), actor.afterBatchLineFixture) }
-            ?: decoded.undo?.let { reality.undoHousehold16KitchenDev(it, actor.todayEpochDay(), scope) }
+            ?: decoded.undo?.let { reality.undoHousehold16KitchenDev(it, actor.todayEpochDay(), scope, actor.confirmationMs()) }
             ?: reality.changeHousehold16KitchenDev(checkNotNull(decoded.lifecycle), actor.todayEpochDay(), scope)
 
     private fun denied() = ReviewedConversationApplyResult.Denied("recipe_save_not_admitted")

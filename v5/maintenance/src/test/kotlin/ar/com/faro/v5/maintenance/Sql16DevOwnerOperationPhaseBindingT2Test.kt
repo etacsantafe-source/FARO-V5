@@ -3264,6 +3264,71 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(3L, recipeCount(rig, "execution_receipt"))
     }
 
+    private fun seedApprovedBatchChild(label: String, mode: String): RecipeRig {
+        val rig = recipeRig(label, ::seedBatchStock)
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            val draft = checkNotNull(recipeSynchronous { host.submitPreparation(RECIPE_CHAT, "prep", rig.batch(1000L)) })
+            checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+        }
+        val runtime = checkNotNull(System.getProperty("faro.maintenance.test.runtimeClasspath"))
+        val jvm = Path.of(System.getProperty("java.home"), "bin", "java")
+        val child = ProcessBuilder(jvm.toString(), "-cp", runtime, FaroSql16DevCutoverChild::class.java.name,
+            rig.image.root.toString(), rig.image.expectedSealSha256, rig.f.ticket.operation.value, mode, rig.pin)
+            .redirectErrorStream(true).start()
+        g4ProcessOutput(child, 76)
+        return rig
+    }
+
+    @Test fun a3KitchenBatchCrashBeforeCommitLeavesNoPartialConsumptionAndCannotReplayUnknown() {
+        val rig = seedApprovedBatchChild("a3-batch-real-crash-before", "BATCH_CRASH_BEFORE")
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        rig.withRecipe(kitchenActor()) { host ->
+            val pending = recipeSynchronous { host.reviews(RECIPE_CHAT) }.single { it.state == ConversationPlanReviewState.APPLYING }
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.reconcile(pending.context()))
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.apply(pending.context()))
+        }
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+    }
+
+    @Test fun a3KitchenBatchCrashAfterCommitReconcilesAndUndoReturnsBothLotsInOneReceipt() {
+        val rig = seedApprovedBatchChild("a3-batch-real-crash-after", "BATCH_CRASH_AFTER")
+        val original = hardenP1OriginalSha256(rig.f.root)
+        assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
+        lateinit var committed: ConversationPlanReviewContext
+        rig.withRecipe(kitchenActor()) { host ->
+            val pending = recipeSynchronous { host.reviews(RECIPE_CHAT) }.single { it.state == ConversationPlanReviewState.APPLYING }
+            val recovered = host.reconcile(pending.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(pending.transactionId, recovered.receipt.transactionId)
+            assertEquals(recovered, host.apply(recovered.review.context()))
+            committed = recovered.review.context()
+        }
+        rig.withRecipe(kitchenActor(mayChange = { _, _ -> false })) { host ->
+            assertEquals(null, recipeSynchronous { host.submitUndo(committed, "no-grant") })
+        }
+        rig.withRecipe(kitchenActor()) { host ->
+            val undo = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(committed, "return-batch") }))
+            assertEquals(undo, host.apply(undo.review.context()))
+            assertEquals(null, recipeSynchronous { host.submitUndo(committed, "new-cannot-repeat") })
+        }
+        val after = p2CutoverOwner(rig.image).use { o ->
+            o.withPinnedKitchenPlanningReadDevOnly(rig.f.ticket.operation, rig.selected, rig.image.expectedSealSha256,
+                rig.pin, { true }) { it }
+        }
+        assertEquals(3L, recipeCount(rig, "execution_receipt"))
+        val returns = after.stock.consumptions.filter { it.type == RealityHousehold15ConsumptionType.CONSUME_UNDO }
+        assertEquals(setOf("rice-lot", "beans-lot"), returns.map { it.sourceRef }.toSet())
+        assertEquals(2, returns.size)
+        val initial = after.kitchen.preparations.single { it.type == KitchenPreparationChange.PREPARED }
+        val corrected = after.kitchen.preparations.single { it.type == KitchenPreparationChange.UNDO }
+        assertEquals(initial.eventRef, corrected.originRef)
+        assertEquals(2, after.kitchen.consumptionLinks.count { it.preparationEventRef == corrected.eventRef })
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
         Files.list(image.root.resolve("bootstrap/active")).use { files ->
             files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()
@@ -3696,6 +3761,20 @@ internal object FaroSql16DevCutoverChild {
         FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
             image.root, SingleProcessMaterialWriteGate(), { true },
         ).use { owner ->
+            if (args.getOrNull(3) == "BATCH_CRASH_BEFORE" || args.getOrNull(3) == "BATCH_CRASH_AFTER") {
+                val before = args[3] == "BATCH_CRASH_BEFORE"
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                val actor = Sql16DevRecipeActor("household-dev", 11L, { 11L }, { true }, { true }, { _, _ -> true },
+                    { 20_000L }, { 50L }, { count -> if (before && count == 1) Runtime.getRuntime().halt(76) })
+                owner.withPinnedRecipeSaveDevOnly(image, operation, pointer, args[4], actor,
+                    afterRealityCommitFixture = { if (!before) Runtime.getRuntime().halt(76) }) { host ->
+                    val approved = recipeSynchronous { host.reviews(RECIPE_CHAT) }
+                        .single { it.state == ConversationPlanReviewState.APPROVED }
+                    host.apply(approved.context())
+                    error("Batch did not hit durability edge")
+                }
+                return
+            }
             if (args.getOrNull(3) == "RECIPE_CRASH") {
                 val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
                 owner.withPinnedRecipeSaveDevOnly(image, operation, pointer, args[4], recipeTestActor(),

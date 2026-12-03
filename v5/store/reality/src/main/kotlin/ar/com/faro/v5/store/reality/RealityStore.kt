@@ -1148,16 +1148,21 @@ class RealityStore(
 
     fun canUndoHousehold16KitchenDev(review: HouseholdKitchenUndoReview, today: Long): Boolean =
         withMaterialAdmission { synchronized(lock) {
-            verifiedKitchenUndoOrigin(review) && RealityHousehold16KitchenUndo(connection).canUndo(review, today)
+            verifiedKitchenUndoOrigin(review) && (if (review.originalOperation == HouseholdKitchenPreparationReview.OPERATION)
+                RealityHousehold16KitchenPreparationApplyPort(connection).canUndoPreparation(review)
+            else RealityHousehold16KitchenUndo(connection).canUndo(review, today))
         } }
 
     fun undoHousehold16KitchenDev(
         review: HouseholdKitchenUndoReview, today: Long, scope: RealityTransactionScope,
+        at: Long = System.currentTimeMillis(),
     ): Boolean = synchronized(lock) {
         requireActiveScope(scope)
         check(recipeSavedInTransaction == null)
-        (verifiedKitchenUndoOrigin(review) && RealityHousehold16KitchenUndo(connection)
-            .undo(review, today, scope.transactionId)).also {
+        (verifiedKitchenUndoOrigin(review) && (if (review.originalOperation == HouseholdKitchenPreparationReview.OPERATION)
+            RealityHousehold16KitchenPreparationApplyPort(connection).undoPreparation(review, scope.transactionId,
+                at, checkNotNull(householdRecipeSaveWriteDev)::checkLive)
+        else RealityHousehold16KitchenUndo(connection).undo(review, today, scope.transactionId))).also {
             if (it) recipeSavedInTransaction = scope.transactionId
         }
     }

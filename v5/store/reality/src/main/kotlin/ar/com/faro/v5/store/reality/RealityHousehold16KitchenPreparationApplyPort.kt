@@ -120,4 +120,102 @@ internal class RealityHousehold16KitchenPreparationApplyPort(private val db: SQL
         fence()
         return true
     }
+
+    private data class UndoSelection(
+        val prep: KitchenPreparationRow,
+        val linked: List<RealityHousehold15ConsumptionRow>,
+        val stock: RealityHousehold15ConsumptionRows,
+        val revision: Long,
+    )
+
+    private fun undoSelection(review: HouseholdKitchenUndoReview): UndoSelection? {
+        val kitchen = RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(db)
+        val origin = kitchen.preparations.singleOrNull {
+            it.principal == review.principal && it.type == KitchenPreparationChange.PREPARED &&
+                it.transactionRef == review.receipt.transactionId.value
+        } ?: return null
+        val recipe = kitchen.recipes.singleOrNull { it.eventRef == origin.recipeEventRef && it.principal == review.principal }
+            ?: return null
+        if (recipe.recipeRef != review.target || kitchen.preparations.any { it.originRef == origin.eventRef } ||
+            kitchen.preparedFood.any { it.preparationEventRef == origin.eventRef }) return null
+        val stock = RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(db)
+        val events = stock.consumptions.associateBy { it.eventId }
+        val linked = kitchen.consumptionLinks.filter {
+            it.preparationEventRef == origin.eventRef && it.principal == review.principal &&
+                it.type == KitchenPreparationChange.PREPARED
+        }.map { events[it.stockEventRef] ?: return null }.sortedBy { it.revision }
+        if (linked.isEmpty() || linked.any { line ->
+            line.type != RealityHousehold15ConsumptionType.CONSUME || line.principal != review.principal ||
+                stock.consumptions.any { it.type == RealityHousehold15ConsumptionType.CONSUME_UNDO && it.consumptionRef == line.eventId }
+        }) return null
+        val history = stock.historical
+        val purchases = history.historical.historical
+        for ((lot, lines) in linked.groupBy { it.sourceRef }) {
+            val sample = lines.first()
+            val purchase = purchases.purchases.singleOrNull { it.purchaseRef == lot } ?: return null
+            if (purchase.confirmedBy != review.principal || lines.any {
+                it.stockItemRef != purchase.stockItemRef || it.unit != purchase.unit
+            }) return null
+            val received = purchases.receipts.receipts.filter { it.purchaseRef == lot }.sumOf { it.quantityThousandths.toLong() } -
+                history.historical.compensations.filter { it.purchaseRef == lot }.sumOf { it.quantityThousandths.toLong() }
+            val spent = stock.consumptions.filter { it.sourceRef == lot && it.principal == sample.principal }
+                .sumOf { if (it.type == RealityHousehold15ConsumptionType.CONSUME) it.quantityThousandths.toLong()
+                    else -it.quantityThousandths.toLong() }
+            if (spent < lines.sumOf { it.quantityThousandths.toLong() } || spent > received) return null
+        }
+        val revision = maxOf(purchases.receipts.revision,
+            history.reservations.lastOrNull()?.revision ?: 0L, stock.consumptions.lastOrNull()?.revision ?: 0L)
+        if (revision > Long.MAX_VALUE - linked.size) return null
+        return UndoSelection(origin, linked, stock, revision)
+    }
+
+    fun canUndoPreparation(review: HouseholdKitchenUndoReview): Boolean = undoSelection(review) != null
+
+    fun undoPreparation(
+        review: HouseholdKitchenUndoReview, transaction: TransactionId, at: Long, fence: () -> Unit,
+    ): Boolean {
+        val from = undoSelection(review) ?: return false
+        val latestAt = from.stock.consumptions.lastOrNull()?.recordedAtMs ?: 0L
+        if (at < latestAt || from.linked.any { at < it.recordedAtMs }) return false
+        val events = from.linked.mapIndexed { i, old ->
+            val ref = "kit-undo-line-" + CanonicalHashBuilder.domain("w05.kitchen.batch.undo.consume.v1")
+                .string("transaction", transaction.value).string("source", old.eventId).sha256Hex()
+            old.copy(eventId = ref, intentKey = ref, type = RealityHousehold15ConsumptionType.CONSUME_UNDO,
+                consumptionRef = old.eventId, occurredAtMs = at, recordedAtMs = at, revision = from.revision + i + 1)
+        }
+        db.prepare("INSERT INTO household_stock_consumption_event (event_id,intent_key,event_type,consumption_ref," +
+            "stock_item_ref,unit,quantity_thousandths,principal,source_ref,reservation_ref,occurred_at_ms,recorded_at_ms,revision) " +
+            "VALUES (?,?,'CONSUME_UNDO',?,?,?,?,?,?,NULL,?,?,?)").use { sql ->
+            for (row in events) {
+                fence()
+                sql.bindText(1, row.eventId); sql.bindText(2, row.intentKey); sql.bindText(3, row.consumptionRef)
+                sql.bindText(4, row.stockItemRef); sql.bindText(5, row.unit); sql.bindLong(6, row.quantityThousandths.toLong())
+                sql.bindText(7, row.principal); sql.bindText(8, row.sourceRef)
+                sql.bindLong(9, row.occurredAtMs); sql.bindLong(10, row.recordedAtMs); sql.bindLong(11, row.revision)
+                sql.step(); sql.reset()
+            }
+        }
+        val stock = RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(db)
+        check(stock.historical == from.stock.historical && stock.consumptions == from.stock.consumptions + events)
+        val event = "kit-prep-undo-" + CanonicalHashBuilder.domain("w05.kitchen.batch.undo.v1")
+            .string("transaction", transaction.value).sha256Hex()
+        db.prepare("INSERT INTO household_kitchen_preparation_event " +
+            "(event_ref,principal,event_type,recipe_event_ref,recipe_event_type,meal_event_ref,meal_event_type," +
+            "origin_ref,origin_type,servings,transaction_ref) VALUES (?,?,'UNDO',?,'SAVE',?,'PLAN',?,'PREPARED',?,?)").use {
+            it.bindText(1, event); it.bindText(2, review.principal); it.bindText(3, from.prep.recipeEventRef)
+            val meal = from.prep.mealEventRef
+            if (meal == null) it.bindNull(4) else it.bindText(4, meal)
+            it.bindText(5, from.prep.eventRef); it.bindLong(6, from.prep.servings.toLong()); it.bindText(7, transaction.value)
+            it.step()
+        }
+        db.prepare("INSERT INTO household_kitchen_preparation_consumption " +
+            "(stock_event_ref,preparation_event_ref,principal,preparation_event_type) VALUES (?,?,?,'UNDO')").use { sql ->
+            for (row in events) {
+                sql.bindText(1, row.eventId); sql.bindText(2, event); sql.bindText(3, review.principal)
+                sql.step(); sql.reset()
+            }
+        }
+        fence()
+        return true
+    }
 }
