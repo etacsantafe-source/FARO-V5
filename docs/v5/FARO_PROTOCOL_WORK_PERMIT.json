@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_DEV",
-  "reviewed_head": "18af4e3376597a4dd0a11a0445ebb6b9fb2efc9a",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_DEV",
+  "reviewed_head": "cc4ac7ca474e831ba353a5675bb4db67531207f1",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05ManualPurchaseDevApplyHostTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h12-purchase-receive-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "7e68f8a6f29917cbd13302f126c16edcd34aa7d3",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "7e68f8a6f29917cbd13302f126c16edcd34aa7d3",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "7e68f8a6f29917cbd13302f126c16edcd34aa7d3",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "7e68f8a6f29917cbd13302f126c16edcd34aa7d3",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "7e68f8a6f29917cbd13302f126c16edcd34aa7d3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47005274275,
-  "pre_audit_head": "18af4e3376597a4dd0a11a0445ebb6b9fb2efc9a",
+  "pre_audit_guard_run_id": 47006672695,
+  "pre_audit_head": "cc4ac7ca474e831ba353a5675bb4db67531207f1",
   "last_code_review": {
     "sha": "9c266492e3d43d355a35de414e103e5def9b2964",
     "result": "PASS",
@@ -74,12 +78,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H10 B7 PASS scoped JVM; permit consumed",
-  "next": "H12 B1–B5 documented; guard then isolated READY",
+  "why": "H12 purchase/receive owned DEV graph lease; no new Apply authority",
+  "next": "Exact3 B6 when READY guard SUCCESS; directed JVM 28 original XML",
   "unit_scoped_restrictions": {
-    "mode": "H10_B7_PASS_SCOPED_JVM",
-    "functional_code": false,
-    "host_integration": false,
+    "mode": "H12_PURCHASE_RECEIVE_OWNED_DEV_ONLY",
+    "functional_code": true,
+    "host_integration": true,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -88,7 +92,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No cutovers, selector, API35, SQL16 ACTIVE or V2 productive activation",
+  "reason": "No read/borrowed cutover changes, selector, API35, SQL16 ACTIVE or V2 productive activation",
   "current_code_sha": "9c266492e3d43d355a35de414e103e5def9b2964",
   "last_ci_run_id": 47005634259,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML58_OF58_ATTEMPT2",
