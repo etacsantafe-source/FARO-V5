@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
-  "reviewed_head": "d1bb522783f368acd3c30be999d00e39ff3c272a",
+  "reviewed_head": "3f489ae1f1d3ff6ceff46576688fae75a9474a82",
   "paths": [
     "v5/app/src/g5AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5CoreDevRootLeaseApi35Test.kt",
     ".github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml"
@@ -12,8 +12,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
-          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_B7_RED_FIX_20261203.md",
+          "blob_sha": "1710ff9352247c2393ebcd9459a57b85105f9fe6",
           "marker": "## B1"
         }
       ]
@@ -22,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
-          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_B7_RED_FIX_20261203.md",
+          "blob_sha": "1710ff9352247c2393ebcd9459a57b85105f9fe6",
           "marker": "## B2"
         }
       ]
@@ -32,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
-          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_B7_RED_FIX_20261203.md",
+          "blob_sha": "1710ff9352247c2393ebcd9459a57b85105f9fe6",
           "marker": "## B3"
         }
       ]
@@ -42,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
-          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_B7_RED_FIX_20261203.md",
+          "blob_sha": "1710ff9352247c2393ebcd9459a57b85105f9fe6",
           "marker": "## B4"
         }
       ]
@@ -52,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md",
-          "blob_sha": "98447b8f18a6878aefa28359bde686843f46be47",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_B7_RED_FIX_20261203.md",
+          "blob_sha": "1710ff9352247c2393ebcd9459a57b85105f9fe6",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47075619788,
-  "pre_audit_head": "d1bb522783f368acd3c30be999d00e39ff3c272a",
+  "pre_audit_guard_run_id": 47077345956,
+  "pre_audit_head": "3f489ae1f1d3ff6ceff46576688fae75a9474a82",
   "last_code_review": {
     "sha": "3ecd9a74edb996cd475615158cbe632e20d88368",
     "result": "RED_FIX",
@@ -77,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Android runtime does not implement Files.writeString; SDK-only artifact verified.",
-  "next": "Guard then separate exact2 READY test/CI only and retry all three still unverified cases.",
+  "why": "Correct Android filesystem API compatibility and preserve failing XML, TEST_ONLY",
+  "next": "Exact2 then retry 3 not-yet-verified API35 cases",
   "unit_scoped_restrictions": {
-    "mode": "CORE_DEV_TERMINAL_RESTART_API35_TEST_ONLY",
+    "mode": "CORE_DEV_API35_FIXTURE_COMPATIBILITY_TEST_ONLY",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
