@@ -29,7 +29,7 @@ class FaroV5Household15DevStockReadHost(
         if (currentGrant() != admitted) return FaroV5StockReadResult.Hidden.DENIED
         if (!Files.isDirectory(storageRoot, NOFOLLOW_LINKS)) return FaroV5StockReadResult.Hidden.UNAVAILABLE
         val root = storageRoot.toRealPath()
-        gate.withMaterialWrite { readPinned(root) }
+        readPinned(root)
     }.getOrDefault(FaroV5StockReadResult.Hidden.UNAVAILABLE)
 
     private fun readPinned(root: Path): FaroV5StockReadResult {

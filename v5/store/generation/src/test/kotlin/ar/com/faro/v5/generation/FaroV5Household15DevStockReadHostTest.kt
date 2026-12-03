@@ -14,6 +14,10 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -159,5 +163,53 @@ class FaroV5Household15DevStockReadHostTest {
         val wal = f.reality.resolveSibling("reality.db-wal")
         Files.createSymbolicLink(wal, Files.writeString(root.resolve("fake-wal"), "not SQLite"))
         assertEquals(FaroV5StockReadResult.Hidden.UNAVAILABLE, reader.read())
+    }
+    @Test fun oneShotExcludesSecondGateDuringAdmissionAndReleasesAfterClose() {
+        val f = fixture()
+        val inside = CountDownLatch(1)
+        val resume = CountDownLatch(1)
+        val firstAdmission = AtomicBoolean(true)
+        val executor = Executors.newSingleThreadExecutor()
+        val otherGate = SingleProcessMaterialWriteGate()
+        val contender = FaroV5Household15DevStockReadHost(root, f.selected, otherGate, grant, { grant })
+        try {
+            val reading = executor.submit<RealityHousehold15ConsumptionRows> {
+                FaroV5GenerationStoreGraph.inspectActiveHousehold15DevReadOnly(
+                    root, f.selected, gate, {
+                        if (firstAdmission.getAndSet(false)) {
+                            inside.countDown()
+                            check(resume.await(15, TimeUnit.SECONDS))
+                        }
+                        true
+                    }, {
+                        FaroV5Household15Evidence2DevJournaledCutover.hasCompletedSelection(root, f.selected)
+                    },
+                )
+            }
+            assertTrue(inside.await(15, TimeUnit.SECONDS))
+            assertEquals(FaroV5StockReadResult.Hidden.UNAVAILABLE, contender.read())
+            resume.countDown()
+            assertNotNull(reading.get(15, TimeUnit.SECONDS))
+            assertEquals(FaroV5StockCoverage.EMPTY_CONFIRMED, contender.read().coverage)
+        } finally {
+            resume.countDown()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test fun invalidWalAfterPreflightBeginsRetainsRootQuarantine() {
+        val f = fixture()
+        val wal = f.reality.resolveSibling("reality.db-wal")
+        Files.createSymbolicLink(wal, Files.writeString(root.resolve("invalid-wal-target"), "not SQLite"))
+        assertEquals(FaroV5StockReadResult.Hidden.UNAVAILABLE, host(f.selected).read())
+        Files.delete(wal)
+        val otherGate = SingleProcessMaterialWriteGate()
+        FileChannel.open(root.resolve("finance9-dev-root.lock"), WRITE).use { channel ->
+            assertThrows(java.nio.channels.OverlappingFileLockException::class.java) {
+                channel.tryLock()?.release()
+            }
+        }
+        val contender = FaroV5Household15DevStockReadHost(root, f.selected, otherGate, grant, { grant })
+        assertEquals(FaroV5StockReadResult.Hidden.UNAVAILABLE, contender.read())
     }
 }

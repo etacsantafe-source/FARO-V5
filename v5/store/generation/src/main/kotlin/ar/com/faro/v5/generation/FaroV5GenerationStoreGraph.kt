@@ -13,6 +13,8 @@ import ar.com.faro.v5.kernel.contracts.PreparedOperation
 import ar.com.faro.v5.kernel.contracts.OperationContractDescriptor
 import ar.com.faro.v5.evidence.WebEvidenceStore
 import ar.com.faro.v5.maintenance.ExistingGenerationFormatReader
+import ar.com.faro.v5.maintenance.FileDevRootLease
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.FileBootstrapJournal
 import ar.com.faro.v5.maintenance.FileGenerationReplayFence
 import ar.com.faro.v5.maintenance.BootstrapPhase
@@ -1769,61 +1771,71 @@ class FaroV5GenerationStoreGraph private constructor(
             materialWriteGate: MaterialWriteGate,
             ownerAdmission: () -> Boolean,
             completedDevSelection: () -> Boolean,
-        ): RealityHousehold15ConsumptionRows = materialWriteGate.withMaterialWrite {
+        ): RealityHousehold15ConsumptionRows {
             check(selected.sequence > 0L && Files.isDirectory(storageRoot, NOFOLLOW_LINKS)) {
                 "SQL15 ACTIVE DEV requires a canonical root and full pointer"
             }
+            val gate = materialWriteGate as? SingleProcessMaterialWriteGate
+                ?: error("SQL15 ACTIVE DEV requires the shared single-process material gate")
             val root = storageRoot.toRealPath()
-            val lockPath = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS)
+            // Acquire under WRITE before entering READ admission. Never upgrade READ to WRITE.
+            val lease = FileDevRootLease.acquire(root, gate)
+            var openingStarted = false
             try {
-                check((Files.getAttribute(lockPath, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                val lease = try {
-                    checkNotNull(channel.tryLock()) { "SQL15 ACTIVE DEV root is already leased" }
-                } catch (occupied: OverlappingFileLockException) {
-                    throw IllegalStateException("SQL15 ACTIVE DEV root is already leased", occupied)
-                }
-                val pointer = FileActiveGenerationPointer(root)
-                val fence: () -> Boolean = {
-                    lease.isValid && ownerAdmission() && completedDevSelection() &&
-                        pointer.read() == selected
-                }
-                check(fence()) { "SQL15 ACTIVE DEV selection/owner admission absent" }
-                val canonical = FileStorageGenerationLayout(root).requireStaged(selected.generationId)
-                val directory = canonical.directory.toAbsolutePath().normalize()
-                check(directory.parent == root.resolve("generations") &&
-                    directory.toRealPath() == directory &&
-                    ExistingGenerationFormatReader.requireAndRead(canonical) ==
-                        GenerationStoreFormat.WORKSPACE_V2) {
-                    "SQL15 ACTIVE DEV generation format/path is not canonical"
-                }
-                for (name in GenerationStoreFiles.WORKSPACE_V2) {
-                    val file = directory.resolve(name)
-                    check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
-                        (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
-                        "SQL15 ACTIVE DEV cannot follow store links"
+                val snapshot = gate.withMaterialWrite {
+                    val pointer = FileActiveGenerationPointer(root)
+                    val fence: () -> Boolean = {
+                        lease.requireLiveForMaterialAdmission()
+                        ownerAdmission() && completedDevSelection() && pointer.read() == selected
+                    }
+                    check(fence()) { "SQL15 ACTIVE DEV selection/owner admission absent" }
+                    val canonical = FileStorageGenerationLayout(root).requireStaged(selected.generationId)
+                    val directory = canonical.directory.toAbsolutePath().normalize()
+                    check(directory.parent == root.resolve("generations") &&
+                        directory.toRealPath() == directory &&
+                        ExistingGenerationFormatReader.requireAndRead(canonical) ==
+                            GenerationStoreFormat.WORKSPACE_V2) {
+                        "SQL15 ACTIVE DEV generation format/path is not canonical"
+                    }
+                    for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                        val file = directory.resolve(name)
+                        check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
+                            (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
+                            "SQL15 ACTIVE DEV cannot follow store links"
+                        }
+                    }
+                    // NEVER immutable=1 on ACTIVE: committed frames may be in WAL.
+                    openingStarted = true
+                    requireStrictV2StoreSchemas(
+                        directory, activeGeneration = true, planningStage8 = true,
+                        financeStage9 = true, auxiliary4 = true,
+                        commercialEvidence2ActiveDev = true, householdActive15Dev = true,
+                    )
+                    check(fence()) { "SQL15 ACTIVE DEV selection changed during preflight" }
+                    RealityStore(
+                        directory.resolve(GenerationStoreFiles.REALITY).toString(),
+                        planningStage8 = true, materialWriteGate = materialWriteGate,
+                        householdActive15DevReadOnly = fence,
+                    ).use { reality ->
+                        val snapshot = reality.snapshotActiveHousehold15RowsForTrustedHost()
+                        check(fence() && reality.maintenance.inspect().schemaVersion == 15) {
+                            "SQL15 ACTIVE DEV read or selection changed"
+                        }
+                        snapshot
                     }
                 }
-                // NEVER immutable=1 on ACTIVE: committed frames may be in WAL.
-                requireStrictV2StoreSchemas(
-                    directory, activeGeneration = true, planningStage8 = true,
-                    financeStage9 = true, auxiliary4 = true,
-                    commercialEvidence2ActiveDev = true, householdActive15Dev = true,
-                )
-                check(fence()) { "SQL15 ACTIVE DEV selection changed during preflight" }
-                RealityStore(
-                    directory.resolve(GenerationStoreFiles.REALITY).toString(),
-                    planningStage8 = true, materialWriteGate = materialWriteGate,
-                    householdActive15DevReadOnly = fence,
-                ).use { reality ->
-                    val snapshot = reality.snapshotActiveHousehold15RowsForTrustedHost()
-                    check(fence() && reality.maintenance.inspect().schemaVersion == 15) {
-                        "SQL15 ACTIVE DEV read or selection changed"
-                    }
-                    snapshot
+                // RealityStore.use has closed the only owner. Revalidate and release outside READ.
+                lease.requireLive()
+                lease.close()
+                return snapshot
+            } catch (failure: Throwable) {
+                try {
+                    if (openingStarted) lease.quarantineAfterUnverifiedClose(failure)
+                    else lease.close()
+                } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
                 }
-            } finally {
-                channel.close()
+                throw failure
             }
         }
 
