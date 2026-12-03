@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P2_HARDENING_H1_H4_TEST_ONLY",
-  "reviewed_head": "119bd7e7be3efbd93dd30a7f1be0fd5eb768c63e",
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-p2-hardening-h1-h4-directed.yml"
-  ],
+  "reviewed_head": "9a49105d2648e47af4af7729b02efe058cdafd55",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_TEST_ONLY_H1_H4",
+    "B7": "PASS_4_OF_4_XML_ORIGINAL_VERIFIED_P2_HARDENING_CLOSED"
   },
   "pre_audit_head": "119bd7e7be3efbd93dd30a7f1be0fd5eb768c63e",
   "pre_audit_guard_run_id": 47160544108,
   "last_code_review": {
-    "sha": "249441d213e9b9872c62d4cfd66a9fd4245cf88e",
+    "sha": "9a49105d2648e47af4af7729b02efe058cdafd55",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P2_S1E_INTEGRAL_DEV_ACCEPTANCE",
+    "unit_id": "S4_W05_A3_P2_HARDENING_H1_H4_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P2_S1E_INTEGRAL_DEV_B7_FINAL_20261203.md",
-        "blob_sha": "9e3b99a7dccbc052fcc7e4044c0499760da2d5cc",
+        "path": "docs/v5/FARO_P2_HARDENING_H1_H5_FINAL_B7_CHECKPOINT_20261203.md",
+        "blob_sha": "19744d864859af33bd8dd08e868f7783d763a9d6",
         "marker": "## B7"
       }
     ]
@@ -86,6 +83,6 @@
     "stock_real": false,
     "productive_v2": false
   },
-  "last_ci_run_id": 47158757959,
-  "last_guard_run_id": 47160544108
+  "last_ci_run_id": 47161100767,
+  "last_guard_run_id": 47161100714
 }
