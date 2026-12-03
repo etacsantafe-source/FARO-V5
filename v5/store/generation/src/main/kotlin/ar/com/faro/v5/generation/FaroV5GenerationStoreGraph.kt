@@ -1662,72 +1662,99 @@ class FaroV5GenerationStoreGraph private constructor(
             operation: MaintenanceOperationId,
             materialWriteGate: MaterialWriteGate,
             ownerAdmission: () -> Boolean,
-        ): Household16KitchenBackupRows = materialWriteGate.withMaterialWrite {
+        ): Household16KitchenBackupRows {
             check(selectedSql15.sequence > 0L && Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
+            val gate = materialWriteGate as? SingleProcessMaterialWriteGate
+                ?: error("SQL16 STAGED diagnostic requires the shared single-process gate")
             val root = storageRoot.toRealPath()
-            val lockPath = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS)
-            try {
-                check((Files.getAttribute(lockPath, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                val lease = try {
-                    checkNotNull(channel.tryLock()) { "SQL16 candidate root lease occupied" }
-                } catch (occupied: OverlappingFileLockException) {
-                    throw IllegalStateException("SQL16 candidate root lease occupied", occupied)
-                }
-                val pointer = FileActiveGenerationPointer(root)
-                val journal = FileBootstrapJournal(root)
-                val targetId = stage16.descriptor.generationId
-                val fence: () -> Boolean = {
-                    val entry = journal.read(operation)
-                    lease.isValid && ownerAdmission() && pointer.read() == selectedSql15 &&
-                        entry != null && entry.kind == MaintenanceOperationKind.RESTORE &&
-                        entry.phase == BootstrapPhase.VALIDATED && !entry.materialWritesAccepted &&
-                        entry.previousGenerationId == selectedSql15.generationId &&
-                        entry.targetGenerationId == targetId &&
-                        !FileGenerationReplayFence(root).isInstalled(MaintenanceOperationKind.RESTORE, targetId)
-                }
-                check(fence() && selectedSql15.generationId != targetId)
-                check(FaroV5Household15Evidence2DevJournaledCutover
-                    .attestCompletedPredecessorForSuccessor(root, selectedSql15, operation) != null) {
-                    "SQL16 candidate lacks certified SQL15 COMPLETED predecessor"
-                }
-                val ticket = root.resolve("bootstrap/sql16-evidence2-cutover.ticket")
-                check(Files.isRegularFile(ticket, NOFOLLOW_LINKS) &&
-                    !Files.isSymbolicLink(ticket) &&
-                    (Files.getAttribute(ticket, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
-                    "SQL16 candidate requires a durable validated J1 ticket"
-                }
-                val canonical = FileStorageGenerationLayout(root).requireStaged(targetId)
-                val directory = canonical.directory.toAbsolutePath().normalize()
-                check(canonical == stage16 && directory.parent == root.resolve("generations") &&
-                    directory.toRealPath() == directory &&
-                    ExistingGenerationFormatReader.requireAndRead(canonical) ==
-                        GenerationStoreFormat.WORKSPACE_V2) {
-                    "SQL16 candidate descriptor, format or path changed"
-                }
-                // J1 authenticates a SEALED nonactive candidate. Opening its
-                // WAL-mode databases even READONLY may create -wal/-shm metadata.
-                // Such writes are forbidden on this sealed source; probe an
-                // isolated byte-for-byte scratch copy under the SAME root lease.
-                for (name in GenerationStoreFiles.WORKSPACE_V2) {
-                    val file = directory.resolve(name)
-                    check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
-                        (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
-                        "SQL16 candidate requires five unaliased stores"
+            val lease = try {
+                FileDevRootLease.acquire(root, gate)
+            } catch (occupied: OverlappingFileLockException) {
+                throw IllegalStateException("SQL16 candidate root lease occupied", occupied)
+            }
+            var scratch: Path? = null
+            var nativeReadOutstanding = false
+
+            fun disposeAndRelease() {
+                lease.requireLive()
+                scratch?.let { disposable ->
+                    Files.walk(disposable).use { entries ->
+                        entries.sorted(java.util.Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
                     }
-                    for (suffix in listOf("-wal", "-shm", "-journal")) {
-                        check(Files.notExists(directory.resolve(name + suffix), NOFOLLOW_LINKS)) {
-                            "SQL16 SEALED candidate cannot have an original SQLite sidecar"
+                    scratch = null
+                }
+                lease.requireLive()
+                lease.close()
+            }
+
+            fun retain(failure: Throwable) {
+                try {
+                    lease.quarantineAfterUnverifiedClose(failure)
+                } catch (quarantine: Throwable) {
+                    if (quarantine !== failure) failure.addSuppressed(quarantine)
+                }
+            }
+
+            try {
+                val rows = gate.withMaterialWrite {
+                    val pointer = FileActiveGenerationPointer(root)
+                    val journal = FileBootstrapJournal(root)
+                    val targetId = stage16.descriptor.generationId
+                    val fence: () -> Boolean = {
+                        lease.requireLiveForMaterialAdmission()
+                        val admitted = ownerAdmission()
+                        lease.requireLiveForMaterialAdmission()
+                        val entry = journal.read(operation)
+                        admitted && pointer.read() == selectedSql15 &&
+                            entry != null && entry.kind == MaintenanceOperationKind.RESTORE &&
+                            entry.phase == BootstrapPhase.VALIDATED && !entry.materialWritesAccepted &&
+                            entry.previousGenerationId == selectedSql15.generationId &&
+                            entry.targetGenerationId == targetId &&
+                            !FileGenerationReplayFence(root).isInstalled(MaintenanceOperationKind.RESTORE, targetId)
+                    }
+                    check(fence() && selectedSql15.generationId != targetId)
+                    check(FaroV5Household15Evidence2DevJournaledCutover
+                        .attestCompletedPredecessorForSuccessor(root, selectedSql15, operation) != null) {
+                        "SQL16 candidate lacks certified SQL15 COMPLETED predecessor"
+                    }
+                    val ticket = root.resolve("bootstrap/sql16-evidence2-cutover.ticket")
+                    check(Files.isRegularFile(ticket, NOFOLLOW_LINKS) &&
+                        !Files.isSymbolicLink(ticket) &&
+                        (Files.getAttribute(ticket, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
+                        "SQL16 candidate requires a durable validated J1 ticket"
+                    }
+                    val canonical = FileStorageGenerationLayout(root).requireStaged(targetId)
+                    val directory = canonical.directory.toAbsolutePath().normalize()
+                    check(canonical == stage16 && directory.parent == root.resolve("generations") &&
+                        directory.toRealPath() == directory &&
+                        ExistingGenerationFormatReader.requireAndRead(canonical) ==
+                            GenerationStoreFormat.WORKSPACE_V2) {
+                        "SQL16 candidate descriptor, format or path changed"
+                    }
+                    // J1 authenticates a SEALED nonactive candidate. Opening its
+                    // WAL-mode databases even READONLY may create -wal/-shm metadata.
+                    // Such writes are forbidden on this sealed source; probe an
+                    // isolated byte-for-byte scratch copy under the SAME root lease.
+                    for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                        val file = directory.resolve(name)
+                        check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
+                            (Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L) {
+                            "SQL16 candidate requires five unaliased stores"
+                        }
+                        for (suffix in listOf("-wal", "-shm", "-journal")) {
+                            check(Files.notExists(directory.resolve(name + suffix), NOFOLLOW_LINKS)) {
+                                "SQL16 SEALED candidate cannot have an original SQLite sidecar"
+                            }
                         }
                     }
-                }
-                val sealedFingerprint = FaroV5Household13Evidence2DevJournaledCutover
-                    .fingerprint(canonical, false)
-                val probe = Files.createTempDirectory(
-                    root, ".c4j2r-sql16-read-probe-",
-                    java.nio.file.attribute.PosixFilePermissions.asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")),
-                )
-                try {
+                    val sealedFingerprint = FaroV5Household13Evidence2DevJournaledCutover
+                        .fingerprint(canonical, false)
+                    check(fence()) { "SQL16 candidate owner revoked before scratch creation" }
+                    val probe = Files.createTempDirectory(
+                        root, ".c4j2r-sql16-read-probe-",
+                        java.nio.file.attribute.PosixFilePermissions.asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")),
+                    )
+                    scratch = probe
                     for (name in GenerationStoreFiles.WORKSPACE_V2) {
                         check(fence()) { "SQL16 candidate owner revoked during bounded copy" }
                         Files.copy(directory.resolve(name), probe.resolve(name), NOFOLLOW_LINKS)
@@ -1739,32 +1766,38 @@ class FaroV5GenerationStoreGraph private constructor(
                     // The copied five-store set alone is opened WAL-aware (never
                     // immutable=1). This is NOT certification of a selected
                     // ACTIVE SQL16 host: C4J2S must prove that separately.
+                    nativeReadOutstanding = true
                     requireStrictV2StoreSchemas(
                         probe, activeGeneration = false, planningStage8 = true,
                         financeStage9 = true, auxiliary4 = true, householdStage16 = true,
                         commercialEvidence2StagedDev = true, walAwareCandidate16 = true,
                     )
+                    nativeReadOutstanding = false
                     check(fence()) { "SQL16 candidate lost its SQL15 pointer or owner" }
+                    nativeReadOutstanding = true
                     RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(
                         probe.resolve(GenerationStoreFiles.REALITY),
                     ) { check(fence()) { "SQL16 probe lost its lease, journal or pointer" } }
                         .also {
+                            nativeReadOutstanding = false
                             check(fence() && sealedFingerprint ==
                                 FaroV5Household13Evidence2DevJournaledCutover.fingerprint(canonical, false)) {
                                 "SQL16 candidate changed during bounded WAL-aware inspection"
                             }
                         }
-                } finally {
-                    // Only the private diagnostic directory is disposable.
-                    // NEVER remove a sidecar from the source generation.
-                    Files.walk(probe).use { entries ->
-                        entries.sorted(java.util.Comparator.reverseOrder()).forEach {
-                            Files.deleteIfExists(it)
-                        }
-                    }
                 }
-            } finally {
-                channel.close()
+                disposeAndRelease()
+                return rows
+            } catch (failure: Throwable) {
+                // No cleanup of a scratch set whose SQLite handles may still be live.
+                if (nativeReadOutstanding) retain(failure)
+                else try {
+                    disposeAndRelease()
+                } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
+                    retain(failure)
+                }
+                throw failure
             }
         }
 

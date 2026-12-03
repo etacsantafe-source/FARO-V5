@@ -74,6 +74,60 @@ class FaroV5Household16WalReadinessTest {
         )
 
     @Test
+    fun c4j2rSecondGateCannotInspectUntilScratchAndLeaseAreClosed() {
+        val f = validatedFixture()
+        val otherGate = SingleProcessMaterialWriteGate()
+        fun inspectOther() = FaroV5GenerationStoreGraph.inspectSql16CandidateReadinessDevReadOnly(
+            root, f.selected, f.stage, op, otherGate, { true },
+        )
+        var checked = false
+        assertEquals(Household16KitchenBackupRows(), inspect(f) {
+            if (!checked) {
+                checked = true
+                assertThrows(IllegalStateException::class.java) { inspectOther() }
+            }
+            true
+        })
+        assertTrue(checked)
+        assertEquals(Household16KitchenBackupRows(), inspectOther())
+        assertEquals(f.selected, pointer.read())
+    }
+
+    @Test
+    fun c4j2rLeaseIdentityLossDoesNotTouchSealedOriginalsOrAdmitAnotherGate() {
+        val f = validatedFixture()
+        val mains = GenerationStoreFiles.WORKSPACE_V2.associateWith {
+            Files.readAllBytes(f.stage.directory.resolve(it))
+        }
+        var replaced = false
+        assertThrows(IllegalStateException::class.java) {
+            inspect(f) {
+                if (!replaced) {
+                    replaced = true
+                    val lock = root.resolve("finance9-dev-root.lock")
+                    Files.move(lock, root.resolve("readiness-original-lock"))
+                    Files.createFile(lock)
+                }
+                true
+            }
+        }
+        assertTrue(replaced)
+        assertThrows(IllegalStateException::class.java) {
+            FaroV5GenerationStoreGraph.inspectSql16CandidateReadinessDevReadOnly(
+                root, f.selected, f.stage, op, SingleProcessMaterialWriteGate(), { true },
+            )
+        }
+        assertEquals(f.selected, pointer.read())
+        assertEquals(BootstrapPhase.VALIDATED, FileBootstrapJournal(root).read(op)?.phase)
+        mains.forEach { (name, bytes) ->
+            assertArrayEquals(bytes, Files.readAllBytes(f.stage.directory.resolve(name)))
+            for (suffix in listOf("-wal", "-shm", "-journal")) {
+                assertTrue(Files.notExists(f.stage.directory.resolve(name + suffix), NOFOLLOW_LINKS))
+            }
+        }
+    }
+
+    @Test
     fun c4j2rRealJ1ValidatedCandidateReadOnlyPreservesFiveStoresAndSql15Pointer() {
         val f = validatedFixture()
         val before = GenerationStoreFiles.WORKSPACE_V2.associateWith {
