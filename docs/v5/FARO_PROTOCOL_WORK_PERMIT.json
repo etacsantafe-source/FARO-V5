@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_DEV_SHARED_LEASE",
   "reviewed_head": "889f5293f782fa4fef2e648d54abf5c3e30beee8",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockUndoDevApplyHostTest.kt",
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockConsumptionUndoDevApplyHostTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h13-h15-owned-stock-lease.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,31 +55,31 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47008900845,
   "pre_audit_head": "889f5293f782fa4fef2e648d54abf5c3e30beee8",
   "last_code_review": {
-    "sha": "f74a289109f089739be067a4b88a8f67cf06eddc",
+    "sha": "ab9873e1da7a5b13e6f780fb4ad51c9636be08bb",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_DEV_SHARED_LEASE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_B7_PASS_20261202.md",
-        "blob_sha": "e20510929f19a7067aa1d17abf979158f8bb2756",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B7_PASS_20261202.md",
+        "blob_sha": "2eb6fd17ac76f6e65c480bbcd98f3b2926e5e712",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Five owned DEV stock graph entrypoints H13–H15; no production authority",
-  "next": "Exact4 B6 when READY guard SUCCESS; directed JVM 38 original XML",
+  "why": "H13–H15 owned stock B7 PASS scoped JVM; permission consumed",
+  "next": "H14/H15 READONLY-health cutovers preaudit verified after separate guard",
   "unit_scoped_restrictions": {
-    "mode": "H13_H15_OWNED_STOCK_DEV_ONLY",
-    "functional_code": true,
-    "host_integration": true,
+    "mode": "H13_H15_OWNED_STOCK_B7_PASS_SCOPED_JVM",
+    "functional_code": false,
+    "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -94,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No cutovers, reader modification, common selector, API35 or SQL16 ACTIVE",
-  "current_code_sha": "f74a289109f089739be067a4b88a8f67cf06eddc",
-  "last_ci_run_id": 47008080595,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML28_OF28_TWO_COMMITS",
-  "last_guard_run_id": 47008080434
+  "current_code_sha": "ab9873e1da7a5b13e6f780fb4ad51c9636be08bb",
+  "last_ci_run_id": 47009354598,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML38_OF38",
+  "last_guard_run_id": 47009354800
 }
