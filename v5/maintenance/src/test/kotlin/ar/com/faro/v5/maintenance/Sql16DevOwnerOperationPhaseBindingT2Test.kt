@@ -2679,6 +2679,154 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(before, hardenP1OriginalSha256(image.root))
     }
 
+    @Test fun a3SessionReadsKitchenWhileSameRootLockExcludesOtherProcess() {
+        val (f, image, bound) = a3PinnedFixture("a3-session")
+        val originals = hardenP1OriginalSha256(f.root)
+        val (pointer, pin) = bound
+        val lock = image.root.resolve("finance9-dev-root.lock")
+        fun childCanLock(): Boolean {
+            val child = ProcessBuilder("python3", "-c", """
+                import errno, fcntl, sys
+                with open(sys.argv[1], 'r+b') as handle:
+                    try:
+                        fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except OSError as e:
+                        if e.errno not in (errno.EAGAIN, errno.EACCES):
+                            raise
+                        sys.exit(17)
+            """.trimIndent(), lock.toString()).redirectErrorStream(true).start()
+            try {
+                assertTrue(child.waitFor(10, java.util.concurrent.TimeUnit.SECONDS))
+                val code = child.exitValue()
+                assertTrue(code == 0 || code == 17, child.inputStream.bufferedReader().readText())
+                return code == 0
+            } finally {
+                child.destroyForcibly()
+            }
+        }
+        assertTrue(childCanLock())
+        p2CutoverOwner(image).use { owner ->
+            val rows = owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) {
+                assertFalse(childCanLock())
+                assertThrows(java.nio.channels.OverlappingFileLockException::class.java) { p2CutoverOwner(image).close() }
+                assertThrows(IllegalStateException::class.java) { owner.close() }
+                assertThrows(IllegalStateException::class.java) {
+                    owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) {
+                        error("Nested session must not run")
+                    }
+                }
+                it.snapshotKitchen()
+            }
+            assertEquals(Household16KitchenBackupRows(), rows)
+            assertFalse(childCanLock())
+        }
+        assertTrue(childCanLock())
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3SessionRejectsCrossThreadEscapedAndStickyRevokedScopes() {
+        val (f, image, bound) = a3PinnedFixture("a3-session-revoked")
+        val (pointer, pin) = bound
+        val foreground = AtomicBoolean(true)
+        lateinit var escaped: Sql16DevPinnedHouseholdSession
+        p2CutoverOwner(image).use { owner ->
+            assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, foreground::get) { scope ->
+                    escaped = scope
+                    val result = java.util.concurrent.FutureTask(
+                        java.util.concurrent.Callable { runCatching { scope.snapshotKitchen() }.exceptionOrNull() },
+                    )
+                    Thread(result).apply { isDaemon = true; start() }
+                    assertTrue(result.get(5, java.util.concurrent.TimeUnit.SECONDS) is IllegalStateException)
+                    foreground.set(false)
+                    assertThrows(IllegalStateException::class.java) { scope.snapshotKitchen() }
+                    foreground.set(true)
+                    assertThrows(IllegalStateException::class.java) { scope.snapshotKitchen() }
+                }
+            }
+            assertThrows(IllegalStateException::class.java) { escaped.snapshotKitchen() }
+            owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, foreground::get) {
+                assertEquals(Household16KitchenBackupRows(), it.snapshotKitchen())
+            }
+        }
+    }
+
+    @Test fun a3SessionDeniesWrongPinAndRevalidatesInodeBeforeReturningRows() {
+        val (f, image, bound) = a3PinnedFixture("a3-session-inode")
+        val (pointer, pin) = bound
+        val target = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
+        p2CutoverOwner(image).use { owner ->
+            assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, "0".repeat(64), { true }) {
+                    throw AssertionError("Untrusted pin admitted")
+                }
+            }
+            assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) { scope ->
+                    val replaced = Files.move(workspace, sandbox.resolve("owned-original.db"))
+                    Files.copy(replaced, workspace)
+                    assertThrows(IllegalStateException::class.java) { scope.snapshotKitchen() }
+                    Files.move(replaced, workspace, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                    assertThrows(IllegalStateException::class.java) { scope.snapshotKitchen() }
+                }
+            }
+        }
+    }
+
+    @Test fun a3SessionClosesNativePartialOpenBeforeOwnerReleases() {
+        val (f, image, bound) = a3PinnedFixture("a3-session-partial")
+        val (pointer, pin) = bound
+        val target = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        driver.open(workspace.toString()).use { it.execSQL("PRAGMA user_version=3") }
+        p2CutoverOwner(image).use { owner ->
+            val failure = assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) {
+                    throw AssertionError("Unhealthy Workspace admitted")
+                }
+            }
+            assertTrue(failure.message.orEmpty().contains("wrong copied schema version"))
+            Files.list(Path.of("/proc/self/fd")).use { descriptors ->
+                assertFalse(descriptors.anyMatch { fd ->
+                    runCatching { Files.readSymbolicLink(fd).startsWith(target) }.getOrDefault(false)
+                })
+            }
+            assertThrows(java.nio.channels.OverlappingFileLockException::class.java) { p2CutoverOwner(image).close() }
+        }
+        driver.open(workspace.toString()).use { it.execSQL("PRAGMA user_version=4") }
+        p2CutoverOwner(image).use { owner ->
+            owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) {
+                assertEquals(Household16KitchenBackupRows(), it.snapshotKitchen())
+            }
+        }
+    }
+
+    @Test fun a3SessionClosesAllInReverseAndQuarantinesWithoutMaskingPrimaryFailure() {
+        val completed = mutableListOf<Int>()
+        val primary = IllegalArgumentException("body")
+        val later = IllegalStateException("second close")
+        val first = IllegalStateException("third close")
+        var quarantineCause: Throwable? = null
+        closePinnedHouseholdStoresDevOnly(
+            listOf(AutoCloseable { completed += 1 }, AutoCloseable { completed += 2; throw later },
+                AutoCloseable { completed += 3; throw first }),
+            primary,
+        ) { quarantineCause = it }
+        assertEquals(listOf(3, 2, 1), completed)
+        assertTrue(quarantineCause === first)
+        assertEquals(listOf(first), primary.suppressed.toList())
+        assertEquals(listOf(later), first.suppressed.toList())
+        val closeOnly = IllegalStateException("only close")
+        assertTrue(assertThrows(IllegalStateException::class.java) {
+            closePinnedHouseholdStoresDevOnly(listOf(AutoCloseable { throw closeOnly }), null) {
+                quarantineCause = it
+            }
+        } === closeOnly)
+        assertTrue(quarantineCause === closeOnly)
+    }
+
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
         Files.list(image.root.resolve("bootstrap/active")).use { files ->
             files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()

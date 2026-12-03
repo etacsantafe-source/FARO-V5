@@ -35,12 +35,15 @@ class FileSql16DevRootLeaseOwner private constructor(
 
     private val closed = AtomicBoolean(false)
     private val compromised = AtomicBoolean(false)
+    private var householdSessionOpen = false // guarded by the exclusive gate
+    private var householdCloseUnverified = false
 
     /**
      * Observation only; returning Unit grants NO pointer, journal or storage authority.
      * Once a mismatch is detected the owner remains poisoned even if path is restored.
      */
     fun assertFilesystemLeaseLiveDevOnly(): Unit = gate.withQuiescedMaterialWrites {
+        check(!householdSessionOpen) { "Offline maintenance is unavailable during Household custody" }
         check(!closed.get()) { "S1B1D2A root owner already closed" }
         check(!compromised.get()) { "S1B1D2A root owner permanently compromised" }
         try {
@@ -54,6 +57,7 @@ class FileSql16DevRootLeaseOwner private constructor(
 
     /** Only this creator closes the owned channel. Safe to invoke repeatedly. */
     override fun close(): Unit = gate.withQuiescedMaterialWrites {
+        check(!householdSessionOpen && !householdCloseUnverified) { "Cannot release the Household root before verified close" }
         if (closed.compareAndSet(false, true)) {
             rootLease.close()
         }
@@ -1128,6 +1132,62 @@ class FileSql16DevRootLeaseOwner private constructor(
         canonicalRoot, gate, rootLease, ::assertFilesystemLeaseLiveDevOnly,
     ) { error("Pin cannot start a cutover") }
         .materialTargetPin(image, operation, expected, expectedPinSha256)
+
+    /**
+     * Mounts only the selected, externally pinned SQL16 DEV copy for synchronous reads.
+     * The closed-host check applies outside the scope; inside it the SAME lease stays borrowed.
+     * No production host, business receipt, SQLite write or rollback is authorized here.
+     */
+    internal fun <T> withPinnedHouseholdSessionDevOnly(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        expectedPinSha256: String,
+        foreground: () -> Boolean,
+        block: (Sql16DevPinnedHouseholdSession) -> T,
+    ): T = gate.withQuiescedMaterialWrites {
+        assertFilesystemLeaseLiveDevOnly()
+        materialTargetPinDevOnly(image, operation, expected, expectedPinSha256)
+        val target = canonicalRoot.resolve("generations")
+            .resolve(Sql16DevBootstrapImage.generationName(expected.generationId))
+        rootLease.withBorrowed(canonicalRoot, gate) {
+            householdSessionOpen = true
+            var revoked = false
+            fun requireAdmission() {
+                check(householdSessionOpen && !revoked && !closed.get() && !compromised.get()) {
+                    "Pinned Household session unavailable"
+                }
+                try {
+                    check(foreground()) { "Pinned Household foreground revoked" }
+                    rootLease.requireLiveForMaterialAdmission()
+                } catch (failure: Throwable) {
+                    revoked = true
+                    throw failure
+                }
+            }
+            val cutover = Sql16DevBootstrapCutover(
+                canonicalRoot, gate, rootLease, ::requireAdmission,
+            ) { error("Pinned Household cannot start a cutover") }
+            fun requireFresh() {
+                try {
+                    requireAdmission()
+                    cutover.materialTargetPin(image, operation, expected, expectedPinSha256)
+                } catch (failure: Throwable) {
+                    revoked = true
+                    throw failure
+                }
+            }
+            try {
+                useSql16DevPinnedHouseholdStores(target, gate, ::requireFresh, ::requireAdmission, { failure ->
+                    householdCloseUnverified = true
+                    compromised.set(true)
+                    rootLease.quarantineAfterUnverifiedClose(failure)
+                }, block).also { requireFresh() }
+            } finally {
+                householdSessionOpen = false
+            }
+        }.also { assertFilesystemLeaseLiveDevOnly() }
+    }
 
     private data class SnapshotEvidence(
         val phase: ObservedDevOwnerPointerPhaseFence,
