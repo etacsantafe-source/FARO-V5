@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_ARCHIVE_VERIFIED_CLOSE_DEV",
   "reviewed_head": "b00ff0012976e6efa4a8392d2583d5d1f87570bc",
   "paths": [
@@ -66,30 +66,30 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 47060654463,
   "pre_audit_head": "b00ff0012976e6efa4a8392d2583d5d1f87570bc",
   "last_code_review": {
-    "sha": "cf6890fe80e69890134623548efd30046b6112c6",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_PLANNING8_STAGE_VERIFIED_CLOSE_DEV",
+    "sha": "8d9525e4919acadd7ba699fe27b6f82cd4bb6cb0",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_ARCHIVE_VERIFIED_CLOSE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_PLANNING8_STAGE_VERIFIED_CLOSE_B7_PASS_20261203.md",
-        "blob_sha": "a3b77375e421a583ab35a09d799a03dd536b16fa",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12H13_ARCHIVE_CLOSE_B7_RED_FIX_20261203.md",
+        "blob_sha": "eb80a8bf6d6d32a821788c6b4809debd117d31f1",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H12 and H13 isolated archive owners close and preserve uncertainty on same root",
-  "next": "Exact10 after READY guard; 41 original JVM results",
+  "why": "Fixture expects raw overlapping lock instead of audited IllegalStateException with cause.",
+  "next": "Guard then separate READY exact2 test/CI only.",
   "unit_scoped_restrictions": {
     "mode": "H12_H13_ISOLATED_ARCHIVE_VERIFIED_CLOSE_ONLY",
-    "functional_code": true,
+    "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
@@ -100,8 +100,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "cf6890fe80e69890134623548efd30046b6112c6",
-  "last_ci_run_id": 47059930896,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML12_STAGE_AND_8_HOST",
-  "last_guard_run_id": 47059930489
+  "current_code_sha": "8d9525e4919acadd7ba699fe27b6f82cd4bb6cb0",
+  "last_ci_run_id": 47061121409,
+  "last_ci_conclusion": "ORIGINAL_XML40_OF41_ONE_STALE_FIXTURE",
+  "last_guard_run_id": 47061121058
 }
