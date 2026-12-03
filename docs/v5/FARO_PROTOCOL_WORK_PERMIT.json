@@ -1,19 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H11_TWO_PROFILE_CUTOVER_AUTH_AND_SWITCH_LEASE_DEV",
   "reviewed_head": "2c54e374d92a77c25d5c2a1b0109d00c00afb73b",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11DevCutoverAuthorization.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2DevCutoverAuthorization.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11DevJournaledCutover.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11DevCutoverAuthorizationTest.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2DevCutoverAuthorizationTest.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11DevJournaledCutoverTest.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2DevJournaledCutoverTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h11-auth-switch-lease.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -65,31 +55,31 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47014443371,
   "pre_audit_head": "2c54e374d92a77c25d5c2a1b0109d00c00afb73b",
   "last_code_review": {
-    "sha": "88d887ccd36376baf353dc795f77de41de70fea7",
+    "sha": "96dc0e7f6113a3ba6fff1c23aac422c13865c607",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_SHARED_LEASE_DEV",
+    "unit_id": "S4_W05_A3_P1_G1B1_H11_TWO_PROFILE_CUTOVER_AUTH_AND_SWITCH_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B7_PASS_20261202.md",
-        "blob_sha": "476f14ad794ffeb20c2ff9e35dc1843c23b07cfe",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_AUTH_SWITCH_BOTH_PROFILE_B7_PASS_20261202.md",
+        "blob_sha": "bbacfc69c9b328f9b22fedff93cab06bf8b5f3d1",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H11 DEV both authorization and journaled switch profiles, same fenced root owner",
-  "next": "Exact9 B6 after READY guard; 38 original JVM cases",
+  "why": "H11 auth/switch both DEV profiles B7 PASS scoped; permit consumed",
+  "next": "C4J2R SQL16 STAGED readiness B1–B5; guard then separate exact3 READY",
   "unit_scoped_restrictions": {
-    "mode": "H11_TWO_PROFILE_CUTOVER_AUTH_AND_SWITCH_DEV_ONLY",
-    "functional_code": true,
-    "host_integration": true,
+    "mode": "H11_AUTH_SWITCH_B7_PASS_JVM",
+    "functional_code": false,
+    "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -99,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No change to reader, common selector, API35 or SQL16 ACTIVE",
-  "current_code_sha": "88d887ccd36376baf353dc795f77de41de70fea7",
-  "last_ci_run_id": 47013951325,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML23_OF23",
-  "last_guard_run_id": 47013951164
+  "current_code_sha": "96dc0e7f6113a3ba6fff1c23aac422c13865c607",
+  "last_ci_run_id": 47014863635,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML38_OF38",
+  "last_guard_run_id": 47014863578
 }
