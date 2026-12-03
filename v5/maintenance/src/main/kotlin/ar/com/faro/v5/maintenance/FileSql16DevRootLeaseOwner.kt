@@ -1012,6 +1012,92 @@ class FileSql16DevRootLeaseOwner private constructor(
             }
         }
     }
+
+    internal enum class BootstrapAdmissionPhase { PRE, POST }
+
+    internal interface BootstrapAdmissionDevOnly {
+        fun requireFresh(operation: MaintenanceOperationId, origin: ActiveGenerationPointer, target: StorageGenerationId)
+    }
+
+    private data class BootstrapAdmissionEvidence(
+        val binding: ObservedDevOwnerPointerPhaseFence,
+        val selected: FileSql16DevTypedCoreRecordsReader.ObservedPointer,
+    )
+
+    /** Scoped observation of verified DEV bytes; no journal, pointer or material-write grant. */
+    internal fun <T> withBootstrapAdmissionDevOnly(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        phase: BootstrapAdmissionPhase,
+        observe: (BootstrapAdmissionDevOnly) -> T,
+    ): T = gate.withQuiescedMaterialWrites {
+        check(image.root == canonicalRoot) { "P2 bootstrap image belongs to another DEV root" }
+        val bound = requireBootstrapAdmission(image, operation, phase)
+        val thread = Thread.currentThread()
+        var live = true
+        val claimed = bound.binding.pointerPhase.operationPhase
+        val scope = object : BootstrapAdmissionDevOnly {
+            override fun requireFresh(
+                operation: MaintenanceOperationId, origin: ActiveGenerationPointer, target: StorageGenerationId,
+            ) {
+                check(Thread.currentThread() === thread) { "P2 admission belongs to its owner thread" }
+                check(live) { "P2 admission expired" }
+                check(operation == claimed.operationId && origin == claimed.origin && target == claimed.targetGenerationId)
+                try {
+                    check(requireBootstrapAdmission(image, operation, phase) == bound) { "P2 admission changed" }
+                } catch (failure: Throwable) {
+                    live = false
+                    throw failure
+                }
+            }
+        }
+        try {
+            observe(scope).also { scope.requireFresh(operation, claimed.origin, claimed.targetGenerationId) }
+        } finally {
+            live = false
+        }
+    }
+
+    private fun requireBootstrapAdmission(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        phase: BootstrapAdmissionPhase,
+    ): BootstrapAdmissionEvidence {
+        assertFilesystemLeaseLiveDevOnly()
+        val typed = FileSql16DevTypedCoreRecordsReader(canonicalRoot)
+        val selected = checkNotNull(typed.readPointerWithIdentity())
+        val binding = observeOriginalOperationPointerPhaseFenceDevOnly(operation)
+        val original = binding.pointerPhase.operationPhase
+        check(binding.pointerPhase.selected == selected.pointer && !original.materialWritesAccepted &&
+            binding.replayFence == OriginalDevReplayFenceState.ABSENT)
+        when (phase) {
+            BootstrapAdmissionPhase.PRE -> {
+                check(original.phase == BootstrapPhase.VALIDATED && selected.pointer == original.origin)
+                Sql16DevBootstrapImage.requirePristine(image)
+            }
+            BootstrapAdmissionPhase.POST -> {
+                val next = ActiveGenerationPointer(Math.addExact(original.origin.sequence, 1), original.targetGenerationId)
+                check(original.phase == BootstrapPhase.SWITCHED && selected.pointer == next && original.journalSequence > 2L)
+                val journal = checkNotNull(typed.readJournal(operation))
+                check(journal.sequence == original.journalSequence &&
+                    journal.entry.phase == BootstrapPhase.SWITCHED && !journal.entry.materialWritesAccepted)
+                val expectedStopped = journal.entry.copy(phase = BootstrapPhase.VALIDATED)
+                val prepared = BootstrapTransitionPolicy.transition(expectedStopped, BootstrapPhase.SWITCH_PREPARED)
+                check(BootstrapTransitionPolicy.transition(prepared, BootstrapPhase.SWITCHED) == journal.entry)
+                val prefix = "bootstrap/journal/journal-" + MaintenancePathIdentity.sha256Hex(operation.value) + "-"
+                fun seq(number: Long) = number.toString().padStart(20, '0') + ".bin"
+                Sql16DevBootstrapImage.requireExactAdditions(image, mapOf(
+                    "bootstrap/active/active-" + seq(next.sequence) to ActiveGenerationPointerCodec.encode(next),
+                    prefix + seq(journal.sequence - 1L) to BootstrapJournalCodec.encode(journal.sequence - 1L, prepared),
+                    prefix + seq(journal.sequence) to BootstrapJournalCodec.encode(journal.sequence, journal.entry),
+                ))
+            }
+        }
+        check(observeOriginalOperationPointerPhaseFenceDevOnly(operation) == binding &&
+            typed.readPointerWithIdentity() == selected) { "P2 admission control state changed during inspection" }
+        assertFilesystemLeaseLiveDevOnly()
+        return BootstrapAdmissionEvidence(binding, selected)
+    }
     private data class SnapshotEvidence(
         val phase: ObservedDevOwnerPointerPhaseFence,
         val ticket: FileSql16DevExistingRecordSnapshotReader.ObservedDevJ1TicketIntent,

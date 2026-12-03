@@ -2219,6 +2219,109 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertThrows(java.nio.file.NoSuchFileException::class.java) { Sql16DevBootstrapImage.requirePristine(result) }
     }
 
+
+    private fun p2AdmissionImage(label: String): Pair<Fixture, Sql16DevBootstrapImage.Result> {
+        val (f, _) = g3BMaterialFixture()
+        seedP2Descriptors(f)
+        val parent = Files.createDirectory(sandbox.resolve(label))
+        return f to owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+    }
+
+    @Test fun p2AdmissionPreIsOwnerAndOperationBoundAndExpires() {
+        val (f, image) = p2AdmissionImage("pre-admission")
+        lateinit var escaped: FileSql16DevRootLeaseOwner.BootstrapAdmissionDevOnly
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { true },
+        ).use { o ->
+            o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.PRE) {
+                escaped = it
+                it.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target)
+                assertThrows(IllegalStateException::class.java) {
+                    it.requireFresh(MaintenanceOperationId("foreign"), f.ticket.origin, f.ticket.target)
+                }
+            }
+            assertThrows(IllegalStateException::class.java) {
+                escaped.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.POST) {
+                    error("PRE cannot serve as POST")
+                }
+            }
+        }
+    }
+
+    @Test fun p2AdmissionPostAcceptsOnlyCanonicalPointerAndTwoJournalAdvances() {
+        val (f, image) = p2AdmissionImage("post-admission")
+        val gate = SingleProcessMaterialWriteGate()
+        val r = FileSql16DevTypedCoreRecordsReader(image.root)
+        val j = checkNotNull(r.readJournal(f.ticket.operation))
+        val prepare = BootstrapTransitionPolicy.transition(j.entry, BootstrapPhase.SWITCH_PREPARED)
+        val switched = BootstrapTransitionPolicy.transition(prepare, BootstrapPhase.SWITCHED)
+        val prefix = "journal-" + MaintenancePathIdentity.sha256Hex(f.ticket.operation.value)
+        val records = DurableRecordDirectory(image.root.resolve("bootstrap/journal"))
+        FileDevRootLease.acquire(image.root, gate).use { lease ->
+            records.publish(prefix, j.sequence + 1, BootstrapJournalCodec.encode(j.sequence + 1, prepare))
+            val pointer = checkNotNull(r.readPointerWithIdentity())
+            assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target),
+                Sql16DevExactPointerAppend(image.root, lease, gate).append(pointer, f.ticket.target))
+            records.publish(prefix, j.sequence + 2, BootstrapJournalCodec.encode(j.sequence + 2, switched))
+        }
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(image.root, gate, { true }).use { o ->
+            val mode = FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.POST
+            o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, mode) {
+                it.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target)
+            }
+            Files.writeString(image.root.resolve("unexpected"), "not in the sealed image")
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, mode) { error("must not enter") }
+            }
+        }
+    }
+
+    @Test fun p2AdmissionWrongSealOrRootCannotOpenScope() {
+        val (f, image) = p2AdmissionImage("wrong-admission")
+        val mode = FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.PRE
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, mode) { error("wrong root entered") }
+            }
+        }
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { true },
+        ).use { o ->
+            val bad = image.copy(expectedSealSha256 = "c".repeat(64))
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(bad, f.ticket.operation, mode) { error("wrong seal entered") }
+            }
+        }
+    }
+
+    @Test fun p2AdmissionForeignThreadAndRevocationFailClosed() {
+        val (f, image) = p2AdmissionImage("revoked-admission")
+        val allowed = AtomicBoolean(true)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { allowed.get() },
+        ).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.PRE) {
+                    val failure = java.util.concurrent.atomic.AtomicReference<Throwable>()
+                    val thread = Thread {
+                        failure.set(runCatching { it.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target) }.exceptionOrNull())
+                    }
+                    thread.start()
+                    thread.join(5_000)
+                    assertFalse(thread.isAlive)
+                    assertTrue(failure.get() is IllegalStateException)
+                    allowed.set(false)
+                    assertThrows(IllegalStateException::class.java) {
+                        it.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target)
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun g5P1FinalAuthenticatesTenStoresSixKitchenSectionsAndWalOnlyRow() {
         val (f, _) = g3BMaterialFixture()
         val rows = g5SeedAllKitchenSections(f)

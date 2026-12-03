@@ -92,7 +92,15 @@ internal object Sql16DevBootstrapImage {
     }
 
     /** Verify using the digest carried from the successful materializer, never self-attestation. */
-    fun requirePristine(result: Result, checkpoint: () -> Unit = {}) {
+    fun requirePristine(result: Result, checkpoint: () -> Unit = {}) =
+        requireExactAdditions(result, emptyMap(), checkpoint)
+
+    /** Exact additive control history only; no permission or resealing after mutation. */
+    fun requireExactAdditions(
+        result: Result,
+        additions: Map<String, ByteArray>,
+        checkpoint: () -> Unit = {},
+    ) {
         check(Regex("[a-f0-9]{64}").matches(result.expectedSealSha256))
         val root = result.root
         val rootKey = key(root)
@@ -103,7 +111,13 @@ internal object Sql16DevBootstrapImage {
         val bytes = Files.newInputStream(sealPath, READ, NOFOLLOW_LINKS).use { it.readNBytes(MAX_SEAL + 1) }
         same(before, fileStamp(sealPath))
         check(bytes.size.toLong() == before.size() && digest(bytes) == result.expectedSealSha256)
-        check(canonical(tree(root, checkpoint)).contentEquals(bytes)) { "P2 bootstrap was changed or has extra entries" }
+        val observed = tree(root, checkpoint)
+        check(additions.all { (path, expected) -> observed.first[path] == Entry(expected.size.toLong(), digest(expected)) }) {
+            "P2 bootstrap transition records differ from authorized additions"
+        }
+        check(canonical((observed.first - additions.keys) to observed.second).contentEquals(bytes)) {
+            "P2 bootstrap was changed or has extra entries"
+        }
         same(before, fileStamp(sealPath))
         check(key(root) == rootKey && Sql16DevPointerRoot.requireProtected(root) == marker)
     }
