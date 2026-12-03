@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P2_S1B_EXACT_APPEND_DEV",
-  "reviewed_head": "cc978bc78ff5c5866844204ec8e01b8c700a9cbc",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P2_S1B_ISOLATED_POINTER_ROOT_DEV",
+  "reviewed_head": "698863b6c6573467199c380e20732d5866e7f74f",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPointerRoot.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileActiveGenerationPointer.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevExactPointerAppend.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevExactPointerAppendT2Test.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevPointerRootT2Test.kt",
+    ".github/workflows/faro-v5-p2-s1b-isolated-root-directed.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_EXACT_APPEND_B1_B5_20261203.md",
-          "blob_sha": "596ea5b6e13eae2997969e895f2805495b5f6d9e",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_ROOT_B1_B5_20261203.md",
+          "blob_sha": "952a56a2f030fd3937338764fffe91b0767d8421",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_EXACT_APPEND_B1_B5_20261203.md",
-          "blob_sha": "596ea5b6e13eae2997969e895f2805495b5f6d9e",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_ROOT_B1_B5_20261203.md",
+          "blob_sha": "952a56a2f030fd3937338764fffe91b0767d8421",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_EXACT_APPEND_B1_B5_20261203.md",
-          "blob_sha": "596ea5b6e13eae2997969e895f2805495b5f6d9e",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_ROOT_B1_B5_20261203.md",
+          "blob_sha": "952a56a2f030fd3937338764fffe91b0767d8421",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_EXACT_APPEND_B1_B5_20261203.md",
-          "blob_sha": "596ea5b6e13eae2997969e895f2805495b5f6d9e",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_ROOT_B1_B5_20261203.md",
+          "blob_sha": "952a56a2f030fd3937338764fffe91b0767d8421",
           "marker": "## B4"
         }
       ]
@@ -49,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_EXACT_APPEND_B1_B5_20261203.md",
-          "blob_sha": "596ea5b6e13eae2997969e895f2805495b5f6d9e",
+          "path": "docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_ROOT_B1_B5_20261203.md",
+          "blob_sha": "952a56a2f030fd3937338764fffe91b0767d8421",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_EXACT_APPEND_TRANSPORT",
-    "B7": "PASS_6_OF_6_XML_ORIGINAL_VERIFIED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "f2efd35deefb6e372eec080d35ac286b744fb8f3",
-  "pre_audit_guard_run_id": 47124096195,
+  "pre_audit_head": "698863b6c6573467199c380e20732d5866e7f74f",
+  "pre_audit_guard_run_id": 47142081314,
   "last_code_review": {
     "sha": "cc978bc78ff5c5866844204ec8e01b8c700a9cbc",
     "result": "PASS",
@@ -75,7 +82,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "DEV_NO_REPLACE_TRANSPORT_FIXTURES_ONLY",
+    "mode": "DEV_POINTER_NAMESPACE_ONLY",
     "sql16_active": false,
     "host_wiring": false,
     "apply": false,
