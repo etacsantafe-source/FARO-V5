@@ -1,6 +1,8 @@
 package ar.com.faro.v5.maintenance
 
 import androidx.sqlite.execSQL
+import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit
+import ar.com.faro.v5.store.reality.*
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -2045,6 +2047,93 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             assertEquals(before, tree(f.root))
         }
     }
+    private fun g5SeedAllKitchenSections(f: Fixture): Household16KitchenBackupRows {
+        val reality = g3Generation(f, f.ticket.target).resolve(GenerationStoreFiles.REALITY)
+        // Synthetic, already sealed disposable SQL16. No runtime Apply or payment.
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(reality.toString()).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('purchase','item',10000,'UNIT','human',1,'MANUAL_EXPLICIT',1)")
+            db.execSQL("INSERT INTO household_stock_receipt VALUES ('r7','i7','purchase','item',7000,'UNIT',0,20,1)")
+            db.execSQL("UPDATE household_stock_receipt_state SET revision=1")
+            db.execSQL("INSERT INTO household_stock_consumption_event VALUES ('consume','consume-key','CONSUME','consume','item','UNIT',1000,'human','purchase',NULL,50,60,2)")
+            for (tx in listOf("fixture", "recipe-tx", "meal-tx", "prep-tx", "food-tx")) {
+                db.execSQL("INSERT INTO apply_attempt VALUES ('$tx','fingerprint-$tx','COMMITTED')")
+                db.execSQL("INSERT INTO execution_receipt VALUES ('receipt-$tx','$tx','fingerprint-$tx',1)")
+            }
+            db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use {
+                assertTrue(it.step())
+                assertEquals(0L, it.getLong(0))
+            }
+        }
+        val unit = HouseholdNeedUnit.UNIT
+        val expected = Household16KitchenBackupRows(
+            recipes = listOf(KitchenRecipeRow("r", "recipe", "human", 1, KitchenRecipeChange.SAVE, "Soup", 2, "recipe-tx")),
+            ingredients = listOf(KitchenIngredientRow("r", "human", 0, "item", unit, 1000, "purchase")),
+            meals = listOf(KitchenMealRow("m", "meal", "human", 1, KitchenMealChange.PLAN, "r", 0, 2, "meal-tx")),
+            preparations = listOf(KitchenPreparationRow(
+                "p", "human", KitchenPreparationChange.PREPARED, "r", "m", null, 2, "prep-tx",
+            )),
+            consumptionLinks = listOf(KitchenConsumptionLink("consume", "p", "human", KitchenPreparationChange.PREPARED)),
+            preparedFood = listOf(KitchenPreparedFoodRow(
+                "food", "p", "human", KitchenFoodChange.CONFIRM_LEFTOVER, null, unit, 500, 1, "food-tx",
+            )),
+        )
+        assertEquals(RealityHousehold16KitchenRestoreDisposition.INSTALLED,
+            RealityHousehold16KitchenRowsPort.restoreOrVerifyTrustedSealedStageSixteen(reality, expected) {})
+        g3BindOriginalBytes(f)
+        return expected
+    }
+
+    @Test fun g5P1FinalAuthenticatesTenStoresSixKitchenSectionsAndWalOnlyRow() {
+        val (f, _) = g3BMaterialFixture()
+        val rows = g5SeedAllKitchenSections(f)
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g5-accepted-copy"))
+        owner(f).use { o ->
+            val copy = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertEquals(listOf("source", "target").flatMap { role ->
+                GenerationStoreFiles.WORKSPACE_V2.map { role to it }
+            }.toSet(), copy.manifest.filter { it.name.endsWith(".db") }.map { it.generation to it.name }.toSet())
+            assertTrue(copy.manifest.any { it.generation == "source" && it.name.endsWith("-wal") && it.bytes > 32L })
+            assertTrue(copy.manifest.any { it.generation == "source" && it.name.endsWith("-shm") && it.bytes > 0L })
+            val copiedTarget = copy.path.resolve("target").resolve(GenerationStoreFiles.REALITY)
+            val copiedSource = copy.path.resolve("source").resolve(GenerationStoreFiles.WORKSPACE)
+            assertEquals(rows, RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(copiedTarget) {
+                assertTrue(copiedTarget.startsWith(dest) && !copiedTarget.startsWith(f.root))
+            })
+            assertEquals(1L, g3BMarkerCount(copiedSource))
+            assertEquals(f.ticket.origin, FileActiveGenerationPointer(f.root).read())
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g5P1FinalRejectsStagingAfterPostSwitchWritesWithoutMovingSelection() {
+        val (f, _) = g3BMaterialFixture()
+        val selected = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        writeSelected(f, selected)
+        val secondJournal = f.journalFile.resolveSibling(f.journalFile.fileName.toString()
+            .replace("00000000000000000001.bin", "00000000000000000002.bin"))
+        Files.write(secondJournal, BootstrapJournalCodec.encode(2L, BootstrapJournalEntry(
+            operationId = f.ticket.operation,
+            kind = MaintenanceOperationKind.RESTORE,
+            previousGenerationId = f.ticket.origin.generationId,
+            targetGenerationId = f.ticket.target,
+            phase = BootstrapPhase.COMPLETED,
+            materialWritesAccepted = true,
+        )))
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g5-rejected-copy"))
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertG3NoOutput(dest)
+            assertEquals(selected, FileActiveGenerationPointer(f.root).read())
+        }
+        assertEquals(before, tree(f.root))
+    }
+
 }
 
 /** Spawned only by the two disposable root tests above. */
