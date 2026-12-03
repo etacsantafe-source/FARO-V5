@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_DEV",
-  "reviewed_head": "02c5bed467e0714bff83f4a0775c4f25ae5f3750",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_DEV_SHARED_LEASE",
+  "reviewed_head": "889f5293f782fa4fef2e648d54abf5c3e30beee8",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockUndoDevApplyHostTest.kt",
+    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockConsumptionUndoDevApplyHostTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h13-h15-owned-stock-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_B7_RED_FIX_20261202.md",
-          "blob_sha": "f1061e0118569e829fb30ed87687463bff682c56",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
+          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_B7_RED_FIX_20261202.md",
-          "blob_sha": "f1061e0118569e829fb30ed87687463bff682c56",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
+          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_B7_RED_FIX_20261202.md",
-          "blob_sha": "f1061e0118569e829fb30ed87687463bff682c56",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
+          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_B7_RED_FIX_20261202.md",
-          "blob_sha": "f1061e0118569e829fb30ed87687463bff682c56",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
+          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_B7_RED_FIX_20261202.md",
-          "blob_sha": "f1061e0118569e829fb30ed87687463bff682c56",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_B1_B5_20261202.md",
+          "blob_sha": "8aa04a0f470dc7543d561f6258090dc54838164d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47007739537,
-  "pre_audit_head": "02c5bed467e0714bff83f4a0775c4f25ae5f3750",
+  "pre_audit_guard_run_id": 47008900845,
+  "pre_audit_head": "889f5293f782fa4fef2e648d54abf5c3e30beee8",
   "last_code_review": {
     "sha": "f74a289109f089739be067a4b88a8f67cf06eddc",
     "result": "PASS",
@@ -74,12 +79,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H12 B7 PASS scoped JVM; permit consumed",
-  "next": "H13–H15 owned stock DEV B1–B5 published; guard then separate READY",
+  "why": "Five owned DEV stock graph entrypoints H13–H15; no production authority",
+  "next": "Exact4 B6 when READY guard SUCCESS; directed JVM 38 original XML",
   "unit_scoped_restrictions": {
-    "mode": "H12_B7_PASS_SCOPED_JVM",
-    "functional_code": false,
-    "host_integration": false,
+    "mode": "H13_H15_OWNED_STOCK_DEV_ONLY",
+    "functional_code": true,
+    "host_integration": true,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -88,7 +93,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No Kotlin changes and no activation",
+  "reason": "No cutovers, reader modification, common selector, API35 or SQL16 ACTIVE",
   "current_code_sha": "f74a289109f089739be067a4b88a8f67cf06eddc",
   "last_ci_run_id": 47008080595,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML28_OF28_TWO_COMMITS",
