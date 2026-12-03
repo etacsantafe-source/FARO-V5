@@ -1867,9 +1867,11 @@ class FaroV5GenerationStoreGraph private constructor(
             expectedActive: ActiveGenerationPointer,
             evidence2: Boolean,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = openFinance9ArchiveStage(
             staged, expectedActive, auxiliary4 = true, planVerifier = planVerifier,
             commercialEvidence2StagedDev = evidence2, householdStage16 = true,
+            verifiedDevPartialClose = verifiedDevPartialClose,
         )
 
         /** SQL15 SEALED five-store semantic capture only: no ACTIVE/Apply admission. */
@@ -1878,9 +1880,11 @@ class FaroV5GenerationStoreGraph private constructor(
             expectedActive: ActiveGenerationPointer,
             evidence2: Boolean,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = openFinance9ArchiveStage(
             staged, expectedActive, auxiliary4 = true, planVerifier = planVerifier,
             commercialEvidence2StagedDev = evidence2, householdStage15 = true,
+            verifiedDevPartialClose = verifiedDevPartialClose,
         )
 
 
@@ -1968,9 +1972,11 @@ class FaroV5GenerationStoreGraph private constructor(
             expectedActive: ActiveGenerationPointer,
             evidence2: Boolean,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = openFinance9ArchiveStage(
             staged, expectedActive, auxiliary4 = true, planVerifier = planVerifier,
             commercialEvidence2StagedDev = evidence2, householdStage14 = true,
+            verifiedDevPartialClose = verifiedDevPartialClose,
         )
 
         internal fun openValidatedHousehold13ArchiveStage(

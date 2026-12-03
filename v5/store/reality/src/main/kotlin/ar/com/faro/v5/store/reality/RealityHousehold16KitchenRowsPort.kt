@@ -35,7 +35,7 @@ object RealityHousehold16KitchenRowsPort {
         return BundledSQLiteDriver().open(
             path.toUri().toString() + "?mode=ro&immutable=1",
             SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             db.execSQL("PRAGMA foreign_keys=ON")
             db.transaction("BEGIN DEFERRED") {
                 capture(db).also { requireExclusiveStage() }
@@ -70,7 +70,7 @@ object RealityHousehold16KitchenRowsPort {
         }
         return BundledSQLiteDriver().open(
             path.toString(), SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             db.execSQL("PRAGMA foreign_keys=ON")
             db.execSQL("PRAGMA query_only=ON")
             db.transaction("BEGIN DEFERRED") {

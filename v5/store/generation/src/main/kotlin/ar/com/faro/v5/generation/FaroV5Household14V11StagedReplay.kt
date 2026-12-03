@@ -25,6 +25,7 @@ internal class FaroV5Household14V11StagedReplay(
     assertExclusiveClosedDevHost: () -> Unit,
     private val afterPhase: (Household14StagePhase) -> Unit = {},
     planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+    verifiedArchiveClose: Boolean = false,
 ) {
     private val root = storageRoot.toAbsolutePath().normalize()
     private val files = FaroV5Household12PurchaseSql12Port(root, assertExclusiveClosedDevHost)
@@ -35,6 +36,7 @@ internal class FaroV5Household14V11StagedReplay(
     }
     private val base = FaroV5Household13V10StagedReplay(
         root, heldLease, assertExclusiveClosedDevHost, planVerifier = planVerifier,
+        verifiedArchiveClose = verifiedArchiveClose,
     )
 
     /**

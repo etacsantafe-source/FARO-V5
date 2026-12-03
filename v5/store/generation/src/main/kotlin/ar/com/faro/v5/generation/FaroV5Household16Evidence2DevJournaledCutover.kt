@@ -415,7 +415,17 @@ internal class FaroV5Household16Evidence2DevJournaledCutover private constructor
     private fun guarded(block: () -> Outcome): Outcome = try {
         gate.withQuiescedMaterialWrites {
             requireLive()
-            block()
+            try {
+                block()
+            } catch (failure: Throwable) {
+                val terminal = failure.terminalUnverifiedDevClose(rootLease) ?: throw failure
+                try {
+                    rootLease.quarantineAfterUnverifiedClose(terminal)
+                } catch (quarantine: Throwable) {
+                    if (quarantine !== terminal) terminal.addSuppressed(quarantine)
+                }
+                throw terminal
+            }
         }
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()

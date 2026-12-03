@@ -39,6 +39,7 @@ internal class FaroV5Household16PreCutoverReadback(
     }
     private val semantic = FaroV5Household13V10StagedReplay(
         root, underOuterLease, assertExclusiveClosedDevHost, planVerifier = planVerifier,
+        verifiedArchiveClose = true,
     )
 
     fun verifyOnly(

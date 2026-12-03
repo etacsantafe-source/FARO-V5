@@ -40,7 +40,7 @@ object RealityHousehold13CompensationRowsPort {
         return BundledSQLiteDriver().open(
             path.toUri().toString() + "?mode=ro&immutable=1",
             SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             db.execSQL("PRAGMA foreign_keys = ON")
             db.transaction("BEGIN DEFERRED TRANSACTION") { captureConnection(db) }
         }

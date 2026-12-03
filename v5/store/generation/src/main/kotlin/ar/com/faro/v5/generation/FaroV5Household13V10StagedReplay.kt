@@ -436,16 +436,19 @@ internal class FaroV5Household13V10StagedReplay(
         val reality = rows.requireSealedStage(stage, origin)
         val before = fingerprints(stage)
         if (verifiedArchiveClose) assertExclusiveClosedDevHost()
-        check(!verifiedArchiveClose || (!stageFourteen && !stageFifteen && !stageSixteen)) {
-            "verified close opt-in here is only for the closed SQL13 archive owner"
-        }
         val archiveGraph = when {
             stageSixteen ->
-                FaroV5GenerationStoreGraph.openValidatedHousehold16ArchiveStage(stage, origin, evidence2, planVerifier)
+                FaroV5GenerationStoreGraph.openValidatedHousehold16ArchiveStage(
+                    stage, origin, evidence2, planVerifier, verifiedDevPartialClose = verifiedArchiveClose,
+                )
             stageFifteen ->
-                FaroV5GenerationStoreGraph.openValidatedHousehold15ArchiveStage(stage, origin, evidence2, planVerifier)
+                FaroV5GenerationStoreGraph.openValidatedHousehold15ArchiveStage(
+                    stage, origin, evidence2, planVerifier, verifiedDevPartialClose = verifiedArchiveClose,
+                )
             stageFourteen ->
-                FaroV5GenerationStoreGraph.openValidatedHousehold14ArchiveStage(stage, origin, evidence2, planVerifier)
+                FaroV5GenerationStoreGraph.openValidatedHousehold14ArchiveStage(
+                    stage, origin, evidence2, planVerifier, verifiedDevPartialClose = verifiedArchiveClose,
+                )
             else ->
                 FaroV5GenerationStoreGraph.openValidatedHousehold13ArchiveStage(
                     stage, origin, evidence2, planVerifier, verifiedDevPartialClose = verifiedArchiveClose,

@@ -5,6 +5,7 @@ package ar.com.faro.v5.generation
 import ar.com.faro.v5.evidence.*
 import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.auxiliary.AuxiliaryBackupPort
 import ar.com.faro.v5.store.auxiliary.AuxiliaryBackupSnapshot
@@ -187,6 +188,31 @@ class FaroV5Household16TicketJournalPrepareTest {
     private val blocked get() = FaroV5Household16Evidence2DevJournaledCutover.Status.BLOCKED
     private fun ticket() = root.resolve("bootstrap/sql16-evidence2-cutover.ticket")
     private fun journal() = FileBootstrapJournal(root)
+
+    @Test
+    fun c4j1CloseUncertaintyDoesNotReleaseOwnerOrAdvanceJournal() {
+        val f = fixture()
+        val primary = IllegalStateException("simulated staged readback closure uncertainty")
+        primary.addSuppressed(StoreCloseUnverified(IllegalStateException("close unresolved"), AutoCloseable {}))
+        var checked = 0
+        val runtime = owner(afterTicket = {
+            checked++
+            throw primary
+        })
+        assertEquals(blocked, authorize(runtime, f).status)
+        assertEquals(1, checked)
+        assertTrue(Files.isRegularFile(ticket()))
+        assertEquals(f.selectedSql15, pointer.read())
+        assertNull(journal().read(op))
+        assertFalse(FileGenerationReplayFence(root).isInstalled(
+            MaintenanceOperationKind.RESTORE, f.stage16.descriptor.generationId,
+        ))
+        assertEquals(blocked, runtime.inspectPrepared(op, f.stage16, f.selectedSql15, f.originalV13, key).status)
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root.toRealPath(), SingleProcessMaterialWriteGate()).close()
+        }
+        assertThrows(IllegalStateException::class.java) { runtime.close() }
+    }
 
     @Test
     fun c4j1ExactSql15OriginalV13CanOnlyValidateJournalAndPreservePointer() {
