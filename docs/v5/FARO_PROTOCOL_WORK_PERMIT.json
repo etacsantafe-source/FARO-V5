@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_PLANNING8_CUTOVER_VERIFIED_HEALTH_DEV",
   "reviewed_head": "587287f608225f61a40d476c9fed29c49e2f2e15",
   "paths": [
@@ -63,30 +63,30 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47023731090,
   "pre_audit_head": "587287f608225f61a40d476c9fed29c49e2f2e15",
   "last_code_review": {
-    "sha": "094bb80a6d4bd6abf0402f2c89b0543fcb03506e",
+    "sha": "2fbcfbc29beb711397641b9b462ca6cb374f5bc4",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_AND_ROOT_LEASE_API35",
+    "unit_id": "S4_W05_A3_P1_G1B1_PLANNING8_CUTOVER_VERIFIED_HEALTH_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_ROOT_LEASE_API35_B7_PASS_20261203.md",
-        "blob_sha": "cd514baccd1dae5ca0c034d63b77faedc4edff14",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_PLANNING8_CUTOVER_VERIFIED_HEALTH_B7_PASS_20261203.md",
+        "blob_sha": "4acab56087260ad5f7402a9e76580ed944f30459",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Planning8 DEV cutover target and rollback probe lifecycle, no new authority",
-  "next": "Exact7 after READY guard; 5 generation + 8 host regressions with original XML",
+  "why": "Planning8 cutover B7 scoped, 13 original JVM XML results",
+  "next": "Planning8 STAGED verified close preaudit; guard then exact8 READY",
   "unit_scoped_restrictions": {
     "mode": "PLANNING8_DEV_CUTOVER_CLOSE_ONLY",
-    "functional_code": true,
+    "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
@@ -97,8 +97,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "094bb80a6d4bd6abf0402f2c89b0543fcb03506e",
-  "last_ci_run_id": 47022649359,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_API35_XML1_OF1",
-  "last_guard_run_id": 47022649252
+  "current_code_sha": "2fbcfbc29beb711397641b9b462ca6cb374f5bc4",
+  "last_ci_run_id": 47024238947,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML13_OF13",
+  "last_guard_run_id": 47024239198
 }
