@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_SHARED_LEASE_DEV",
-  "reviewed_head": "5084db2e2a7189c6baae1820f0ca15c0bcf484b0",
-  "paths": [],
+  "reviewed_head": "6a856c1cd77b309de4d3133700d70695847cfa5f",
+  "paths": [
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household15Evidence2DevJournaledCutoverTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h14-h15-cutover-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
+          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
+          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
+          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
+          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
           "marker": "## B4"
         }
       ]
@@ -49,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "f91441ccb60f34e9d55418956c0bb9c230cde696",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
+          "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47010415972,
-  "pre_audit_head": "5084db2e2a7189c6baae1820f0ca15c0bcf484b0",
+  "pre_audit_guard_run_id": 47011513179,
+  "pre_audit_head": "6a856c1cd77b309de4d3133700d70695847cfa5f",
   "last_code_review": {
     "sha": "59c8c03a34085d870fd2c15fb6ef1535d75018bd",
     "result": "RED_FIX",
@@ -74,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "21 originals verified; H15 exclusive denial assertion must check normalized exception and exact cause",
-  "next": "Guard then exact2 READY TEST_ONLY",
+  "why": "H15 cutover contention fixture and one-case workflow only",
+  "next": "Exact2 RED_FIX after guard; 1 XML original plus 21 previously verified",
   "unit_scoped_restrictions": {
-    "mode": "H14_H15_READ_HEALTH_CUTOVER_DEV_ONLY",
+    "mode": "H14_H15_CUTOVER_REDFIX_TEST_ONLY",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
