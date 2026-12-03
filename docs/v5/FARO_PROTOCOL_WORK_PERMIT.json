@@ -1,21 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_DEV",
-  "reviewed_head": "ae6aa9e8ea6b700349eb351bd18f5f5dddee5d0a",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_DEV",
+  "reviewed_head": "77e762ce0b5a0a770d505146d6dcb04b82a93caf",
   "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevStagePreparation.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Finance9DevCutoverRuntime.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Auxiliary4DevCutoverRuntimeTest.kt",
-    ".github/workflows/faro-v5-p1-g1b1-finance9-stage-close.yml"
+    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/SealedCommercialEvidence2SnapshotReader.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold10SealedRowsPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold11NeedsRowsPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold11ReceiptRowsPort.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11Evidence2DevCutoverAuthorizationTest.kt",
+    ".github/workflows/faro-v5-p1-g1b1-h11-sealed-sql-close.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "e4e323bdfecc46c3369b79cf807704801b4c9100",
           "marker": "## B1"
         }
       ]
@@ -24,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "e4e323bdfecc46c3369b79cf807704801b4c9100",
           "marker": "## B2"
         }
       ]
@@ -34,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "e4e323bdfecc46c3369b79cf807704801b4c9100",
           "marker": "## B3"
         }
       ]
@@ -44,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "e4e323bdfecc46c3369b79cf807704801b4c9100",
           "marker": "## B4"
         }
       ]
@@ -54,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "65d59dde83a997d02798c6df08d2e8d6e0a0d44a",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "e4e323bdfecc46c3369b79cf807704801b4c9100",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47065547758,
-  "pre_audit_head": "ae6aa9e8ea6b700349eb351bd18f5f5dddee5d0a",
+  "pre_audit_guard_run_id": 47066773064,
+  "pre_audit_head": "77e762ce0b5a0a770d505146d6dcb04b82a93caf",
   "last_code_review": {
     "sha": "8343dc0d0ae101049d788de15dedfaa34cdf1914",
     "result": "PASS",
@@ -79,11 +81,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Finance9/Aux4 staged owner standalone B7 with original 24/24.",
-  "next": "H11 sealed SQLite reader close preaudit; guard then exact6 READY",
+  "why": "Capture uncertain close of five readonly H11 sealed opens without altering modes",
+  "next": "Exact6 then 45 original XML results",
   "unit_scoped_restrictions": {
-    "mode": "FINANCE9_AUX4_STAGE_CLOSE_DEV_ONLY",
-    "functional_code": false,
+    "mode": "H11_SEALED_READ_ONLY_TRACKED_CLOSE_DEV",
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
