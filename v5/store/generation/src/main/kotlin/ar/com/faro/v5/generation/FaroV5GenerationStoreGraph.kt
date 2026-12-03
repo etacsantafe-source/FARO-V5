@@ -128,8 +128,10 @@ class FaroV5GenerationStoreGraph private constructor(
     class Household12PurchaseDevSession internal constructor(
         private val graph: FaroV5GenerationStoreGraph,
         private val gate: MaterialWriteGate,
-        private val channel: FileChannel,
+        private val lease: FileDevRootLease,
     ) : AutoCloseable {
+        private var closed = false
+
         val workspace: ConversationWorkspaceStore get() = checkNotNull(graph.workspace)
         val identities = graph.reality.applyAttemptIdentities
         val attempts = graph.reality.applyAttemptLookup
@@ -146,13 +148,20 @@ class FaroV5GenerationStoreGraph private constructor(
 
         fun snapshotPurchaseReceipts() = graph.reality.snapshotActiveHousehold12RowsForTrustedHost()
 
-        override fun close() = gate.withQuiescedMaterialWrites {
-            if (channel.isOpen) {
+        override fun close(): Unit = gate.withQuiescedMaterialWrites {
+            if (closed) return@withQuiescedMaterialWrites
+            try {
+                graph.closeVerifiedDev()
+                lease.requireLive()
+                lease.close()
+                closed = true
+            } catch (failure: Throwable) {
                 try {
-                    graph.close()
-                } finally {
-                    channel.close()
+                    lease.quarantineAfterUnverifiedClose(failure)
+                } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
                 }
+                throw failure
             }
         }
     }
@@ -1029,26 +1038,53 @@ class FaroV5GenerationStoreGraph private constructor(
             planVerifier: PreparedPlanEnvelopeVerificationPort,
             ownerAdmission: () -> Boolean,
             forStockReceive: Boolean,
-        ): Household12PurchaseDevSession = gate.withMaterialWrite {
+        ): Household12PurchaseDevSession {
             check(ownerAdmission() && Files.isDirectory(storageRoot, NOFOLLOW_LINKS))
+            val concreteGate = gate as? SingleProcessMaterialWriteGate
+                ?: error("Household12 DEV requires the shared single-process material gate")
             val root = storageRoot.toRealPath()
-            val lockPath = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS)
+            val lease = try {
+                FileDevRootLease.acquire(root, concreteGate)
+            } catch (occupied: OverlappingFileLockException) {
+                throw IllegalStateException("Household12 DEV root is already leased", occupied)
+            }
+            var opened: FaroV5GenerationStoreGraph? = null
             try {
-                check((Files.getAttribute(lockPath, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
-                val lease = checkNotNull(channel.tryLock()) { "Household12 DEV root is already leased" }
-                val fence = {
-                    lease.isValid && ownerAdmission() &&
-                        FaroV5Household12Evidence2DevJournaledCutover.hasCompletedSelection(root, selected)
+                return gate.withMaterialWrite {
+                    val fence = {
+                        lease.requireLiveForMaterialAdmission()
+                        ownerAdmission() &&
+                            FaroV5Household12Evidence2DevJournaledCutover.hasCompletedSelection(root, selected)
+                    }
+                    check(fence()) { "Household12 DEV Apply needs completed SQL12 cutover" }
+                    val graph = openActiveHousehold12ForHeldDevHost(
+                        FileStorageGenerationLayout(root).requireStaged(selected.generationId),
+                        gate, fence, planVerifier,
+                        purchaseWritable = !forStockReceive, stockReceiveWritable = forStockReceive,
+                    )
+                    opened = graph
+                    Household12PurchaseDevSession(graph, gate, lease)
                 }
-                check(fence()) { "Household12 DEV Apply needs completed SQL12 cutover" }
-                val graph = openActiveHousehold12ForHeldDevHost(
-                    FileStorageGenerationLayout(root).requireStaged(selected.generationId), gate, fence, planVerifier,
-                    purchaseWritable = !forStockReceive, stockReceiveWritable = forStockReceive,
-                )
-                Household12PurchaseDevSession(graph, gate, channel)
             } catch (failure: Throwable) {
-                channel.close()
+                // Partial-open cleanup is reported as suppressed exceptions by the owned graph.
+                val seen = mutableSetOf<Throwable>()
+                val uncertain = generateSequence(failure) { it.cause }.takeWhile { seen.add(it) }
+                    .any { it is StoreCloseUnverified || it.suppressed.isNotEmpty() }
+                try {
+                    opened?.closeVerifiedDev()
+                    if (uncertain) lease.quarantineAfterUnverifiedClose(failure)
+                    else {
+                        lease.requireLive()
+                        lease.close()
+                    }
+                } catch (cleanup: Throwable) {
+                    if (cleanup !== failure) failure.addSuppressed(cleanup)
+                    try {
+                        lease.quarantineAfterUnverifiedClose(cleanup)
+                    } catch (quarantine: Throwable) {
+                        if (quarantine !== cleanup && quarantine !== failure) cleanup.addSuppressed(quarantine)
+                    }
+                }
                 throw failure
             }
         }
@@ -1074,7 +1110,12 @@ class FaroV5GenerationStoreGraph private constructor(
                 check(graph.verifyHealthy() && liveFence()) { "Reality12 ACTIVE DEV graph lost its admission" }
                 return graph
             } catch (failure: Throwable) {
-                graph.close()
+                if (purchaseWritable || stockReceiveWritable) {
+                    // Owned writable caller retains any close uncertainty with the shared lease.
+                    failure.suppressResourceClose(AutoCloseable { graph.closeVerifiedDev() })
+                } else {
+                    graph.close()
+                }
                 throw failure
             }
         }

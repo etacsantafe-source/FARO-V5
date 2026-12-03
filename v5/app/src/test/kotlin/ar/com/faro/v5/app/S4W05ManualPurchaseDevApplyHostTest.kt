@@ -145,6 +145,36 @@ class S4W05ManualPurchaseDevApplyHostTest {
         assertThrows(IllegalStateException::class.java) { Rig(completed = false).close() }
     }
 
+    @Test
+    fun purchaseSessionExcludesReceiveOnAnotherGateUntilVerifiedClose() = Rig().use { rig ->
+        val otherGate = SingleProcessMaterialWriteGate()
+        fun openReceive() = FaroV5GenerationStoreGraph.openActiveHousehold12DevForStockReceiveHost(
+            root, rig.active, otherGate, CanonicalPreparedPlanEnvelopeVerifier, { true },
+        )
+        assertThrows(IllegalStateException::class.java) { openReceive().close() }
+        rig.host.close()
+        openReceive().close()
+        rig.graph().close()
+    }
+
+    @Test
+    fun replacedRootLockRevokesPurchaseSnapshotAndKeepsOtherOwnerOut() = Rig().use { rig ->
+        rig.host.close()
+        val graph = rig.graph()
+        val lock = root.resolve("finance9-dev-root.lock")
+        Files.move(lock, root.resolve("old-root-lock"))
+        Files.createFile(lock)
+        assertThrows(IllegalStateException::class.java) { graph.snapshotPurchaseReceipts() }
+        assertThrows(IllegalStateException::class.java) { graph.close() }
+        assertThrows(IllegalStateException::class.java) {
+            FaroV5GenerationStoreGraph.openActiveHousehold12DevForStockReceiveHost(
+                root, rig.active, SingleProcessMaterialWriteGate(),
+                CanonicalPreparedPlanEnvelopeVerifier, { true },
+            ).close()
+        }
+        Unit
+    }
+
     private inner class Rig(completed: Boolean = true) : AutoCloseable {
         val gate = SingleProcessMaterialWriteGate()
         val pointer = FileActiveGenerationPointer(root)
