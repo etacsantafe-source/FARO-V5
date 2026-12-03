@@ -68,13 +68,13 @@
   "pre_audit_head": "456530dfc306f499aa198028f9b1034fbd61c8ea",
   "pre_audit_guard_run_id": 47219904525,
   "last_code_review": {
-    "sha": "3874d3d07c079e108678450632a5760343fe505c",
-    "unit_id": "S4_W05_A3A2_SQL16_DEV_KITCHEN_LIFECYCLE",
-    "result": "PASS",
+    "sha": "75fdb4a0c03b341012091823a900820f702ee4cb",
+    "unit_id": "S4_W05_A3A2_SQL16_DEV_KITCHEN_UNDO",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3A2_KITCHEN_LIFECYCLE_B7_20261203.md",
-        "blob_sha": "c8421b3839f298808462740668842d8e69d23cf9",
+        "path": "docs/v5/FARO_W05_A3A2_KITCHEN_UNDO_COVERAGE_DELTA_20261203.md",
+        "blob_sha": "4e33d5f4f1218ab46cd190a600987bb33f55540a",
         "marker": "## B7"
       }
     ]
