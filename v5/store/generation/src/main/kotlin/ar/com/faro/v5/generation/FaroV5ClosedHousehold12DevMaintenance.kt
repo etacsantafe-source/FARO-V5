@@ -39,8 +39,8 @@ class FaroV5ClosedHousehold12DevMaintenance private constructor(
 
     private val quiescence = MaterialWriteGateQuiescence(gate)
     private val pointer = FileActiveGenerationPointer(root)
-    private val replay9 = FaroV5Household12V9StagedReplay(root, quiescence, cutover::assertClosedLease, planVerifier = verifier)
-    private val replay10 = FaroV5Household13V10StagedReplay(root, quiescence, cutover::assertClosedLease, planVerifier = verifier)
+    private val replay9 = FaroV5Household12V9StagedReplay(root, quiescence, cutover::assertClosedLease, planVerifier = verifier, verifiedArchiveClose = true)
+    private val replay10 = FaroV5Household13V10StagedReplay(root, quiescence, cutover::assertClosedLease, planVerifier = verifier, verifiedArchiveClose = true)
 
     /** Capture and authenticate the backups, then create a VALIDATED ticket. */
     fun prepare(
@@ -100,7 +100,9 @@ class FaroV5ClosedHousehold12DevMaintenance private constructor(
     }
 
     private fun requireSettledApply(copy: StagedStorageGeneration, origin: ActiveGenerationPointer) {
-        FaroV5GenerationStoreGraph.openValidatedHousehold12ArchiveStage(copy, origin, true, verifier).use { graph ->
+        FaroV5GenerationStoreGraph.openValidatedHousehold12ArchiveStage(
+            copy, origin, true, verifier, verifiedDevPartialClose = true,
+        ).useVerifiedStagedOwner(close = FaroV5GenerationStoreGraph::closeVerifiedDev) { graph ->
             val reality = graph.reality.maintenance.inspect()
             check(reality.applyAttemptCount == reality.executionReceiptCount) { "Recover pending Reality Apply before maintenance" }
             val reviews = checkNotNull(graph.workspace).backup.snapshot().planReviews
@@ -128,12 +130,12 @@ class FaroV5ClosedHousehold12DevMaintenance private constructor(
             MaintenanceOperationId(operation.value + "-finance9"), fresh, origin,
             sourceFingerprint, descriptor.createdAtEpochMillis,
         )
-        FaroV5GenerationStoreGraph.openQuarantinedAuxiliaryReceiptV4Stage(finance, pointer).close()
+        FaroV5GenerationStoreGraph.openQuarantinedAuxiliaryReceiptV4Stage(finance, pointer).useVerifiedStagedOwner {}
         CommercialEvidenceStore(
             fileName = finance.directory.resolve(GenerationStoreFiles.COMMERCIAL_EVIDENCE).toString(),
             stagedTypedTermsV2 = true,
             stagedSemanticBackupV2 = true,
-        ).close()
+        ).useVerifiedStagedOwner {}
         return finance
     }
 

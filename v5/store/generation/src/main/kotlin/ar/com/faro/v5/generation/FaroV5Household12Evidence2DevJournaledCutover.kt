@@ -142,7 +142,7 @@ internal class FaroV5Household12Evidence2DevJournaledCutover private constructor
         origin: ActiveGenerationPointer,
         archive: ByteArray,
         passphrase: CharArray,
-    ) = FaroV5Household12V9StagedReplay(root, quiescence, ::requireLive)
+    ) = FaroV5Household12V9StagedReplay(root, quiescence, ::requireLive, verifiedArchiveClose = true)
         .verifyForEvidence2Cutover(op, target, origin, archive, passphrase)
 
     private fun requireEntry(ticket: Ticket): BootstrapJournalEntry =

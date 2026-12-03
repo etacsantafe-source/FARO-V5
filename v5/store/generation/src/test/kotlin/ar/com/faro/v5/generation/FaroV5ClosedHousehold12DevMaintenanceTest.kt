@@ -13,6 +13,7 @@ import ar.com.faro.v5.store.reality.*
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import ar.com.faro.v5.workspace.WorkspaceBackupPlanReview
 import java.nio.channels.FileChannel
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
@@ -151,6 +152,28 @@ class FaroV5ClosedHousehold12DevMaintenanceTest {
         ConversationWorkspaceStore.openExistingWithPlanVerifier(
             active.directory.resolve(GenerationStoreFiles.WORKSPACE).toString(), verifier,
         ).use { assertEquals(expectedReview, it.backup.snapshot().planReviews.single()) }
+    }
+
+    @Test
+    fun linkedCloseUncertaintyQuarantinesExistingRootBeforeSelecting() {
+        val origin = sql12()
+        val service = FaroV5ClosedHousehold12DevMaintenance.acquire(root, gate, verifier) { true }
+        var checks = 0
+        val original = IllegalStateException("simulated close failure at the closed composition boundary")
+        original.addSuppressed(StoreCloseUnverified(IllegalStateException("close unresolved"), AutoCloseable {}))
+        assertThrows(StoreCloseUnverified::class.java) {
+            service.prepare(operation, origin, stages(), key) {
+                if (++checks == 2) throw original
+                true
+            }
+        }
+        assertEquals(2, checks)
+        assertEquals(origin, pointer.read())
+        assertNull(FileBootstrapJournal(root).read(operation))
+        assertThrows(OverlappingFileLockException::class.java) {
+            FileDevRootLease.acquire(root.toRealPath(), SingleProcessMaterialWriteGate()).close()
+        }
+        assertThrows(IllegalStateException::class.java) { service.close() }
     }
 
     @Test

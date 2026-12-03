@@ -6,6 +6,7 @@ import ar.com.faro.v5.evidence.*
 import ar.com.faro.v5.kernel.contracts.IdempotencyKey
 import ar.com.faro.v5.kernel.contracts.PayloadFingerprint
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.reality.RealityHousehold10StagedFilePort
 import ar.com.faro.v5.store.reality.RealityHousehold11NeedsRowsPort
@@ -219,6 +220,21 @@ class FaroV5Household12V9StagedReplayTest {
         val changed = crypto.sealWithHouseholdPurchases12(f.snapshot, key)
         assertEquals(FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT),
             restore(f, changed))
+    }
+
+    @Test
+    fun closeUncertaintyEscapesBothRestoreCatches() {
+        val f = fixture()
+        val original = IllegalArgumentException("simulated restore failure")
+        original.addSuppressed(StoreCloseUnverified(IllegalStateException("close unresolved"), AutoCloseable {}))
+        val owner = FaroV5Household12V9StagedReplay(root, gate, {}, afterPhase = {
+            if (it == Household12StagePhase.BEFORE_ROW_COMMIT) throw original
+        }, verifiedArchiveClose = true)
+        val failed = assertThrows(StoreCloseUnverified::class.java) {
+            owner.restoreAuthenticatedV9(op, f.target, f.origin, f.ciphertext, key)
+        }
+        assertEquals(original, failed.cause)
+        assertEquals(f.origin, pointer.read())
     }
 
     @Test

@@ -135,6 +135,7 @@ internal class FaroV5Household13V10StagedReplay(
     private val assertExclusiveClosedDevHost: () -> Unit,
     private val afterPhase: (Household13StagePhase) -> Unit = {},
     private val planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+    private val verifiedArchiveClose: Boolean = false,
 ) {
     private val root = storageRoot.toAbsolutePath().normalize()
     private val rows = FaroV5Household12PurchaseSql12Port(root, assertExclusiveClosedDevHost)
@@ -311,7 +312,7 @@ internal class FaroV5Household13V10StagedReplay(
         if (version !in 9L..13L) return@restoreUnderLease blocked(FiveStoreStagedRestoreBlock.TARGET_NOT_QUARANTINED)
         if (version <= 12L) {
             val result = FaroV5Household12V9StagedReplay(root, underLease,
-                assertExclusiveClosedDevHost, planVerifier = planVerifier)
+                assertExclusiveClosedDevHost, planVerifier = planVerifier, verifiedArchiveClose = verifiedArchiveClose)
                 .restoreAuthenticatedV9(operationId, stage, origin, frozen, passphrase)
             if (result !is FiveStoreStagedRestoreResult.StagedVerified) return@restoreUnderLease result
             requirePin(operationId, stage, frozen)
@@ -337,17 +338,24 @@ internal class FaroV5Household13V10StagedReplay(
                 body()
             } catch (interrupted: InterruptedException) {
                 throw interrupted
-            } catch (_: IllegalArgumentException) {
+            } catch (failure: IllegalArgumentException) {
+                rethrowUncertainClose(failure)
                 blocked(FiveStoreStagedRestoreBlock.INVALID_ARCHIVE)
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                rethrowUncertainClose(failure)
                 blocked(FiveStoreStagedRestoreBlock.STAGED_RESTORE_FAILED)
             }
         }
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
         blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        rethrowUncertainClose(failure)
         blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
+    }
+
+    private fun rethrowUncertainClose(failure: Throwable) {
+        if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
     }
 
     private fun migrate(
@@ -427,6 +435,10 @@ internal class FaroV5Household13V10StagedReplay(
         }
         val reality = rows.requireSealedStage(stage, origin)
         val before = fingerprints(stage)
+        if (verifiedArchiveClose) assertExclusiveClosedDevHost()
+        check(!verifiedArchiveClose || (!stageFourteen && !stageFifteen && !stageSixteen)) {
+            "verified close opt-in here is only for the closed SQL13 archive owner"
+        }
         val archiveGraph = when {
             stageSixteen ->
                 FaroV5GenerationStoreGraph.openValidatedHousehold16ArchiveStage(stage, origin, evidence2, planVerifier)
@@ -435,13 +447,19 @@ internal class FaroV5Household13V10StagedReplay(
             stageFourteen ->
                 FaroV5GenerationStoreGraph.openValidatedHousehold14ArchiveStage(stage, origin, evidence2, planVerifier)
             else ->
-                FaroV5GenerationStoreGraph.openValidatedHousehold13ArchiveStage(stage, origin, evidence2, planVerifier)
+                FaroV5GenerationStoreGraph.openValidatedHousehold13ArchiveStage(
+                    stage, origin, evidence2, planVerifier, verifiedDevPartialClose = verifiedArchiveClose,
+                )
         }
-        val (base, auxiliary) = archiveGraph.use { graph ->
+        val capture = { graph: FaroV5GenerationStoreGraph ->
             FaroV5FiveStoreBackupCapture(graph, underLease).captureReceiptProjection(
                 operationId, backupSetId, productVersion, createdAtMs,
             )
         }
+        val (base, auxiliary) = if (verifiedArchiveClose) archiveGraph.useVerifiedStagedOwner(
+            close = FaroV5GenerationStoreGraph::closeVerifiedDev, block = capture,
+        ) else archiveGraph.use(capture)
+        if (verifiedArchiveClose) assertExclusiveClosedDevHost()
         val finance = when {
             stageSixteen -> RealityFinance9SealedReadPort.readTrustedSealedStage16(reality) {
                 rows.requireLogicalStage(stage, origin)

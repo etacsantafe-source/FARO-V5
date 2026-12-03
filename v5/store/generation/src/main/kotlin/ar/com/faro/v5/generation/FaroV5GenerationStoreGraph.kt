@@ -1978,9 +1978,11 @@ class FaroV5GenerationStoreGraph private constructor(
             expectedActive: ActiveGenerationPointer,
             evidence2: Boolean,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = openFinance9ArchiveStage(
             staged, expectedActive, auxiliary4 = true, planVerifier = planVerifier,
             commercialEvidence2StagedDev = evidence2, householdStage13 = true,
+            verifiedDevPartialClose = verifiedDevPartialClose,
         )
 
         internal fun openValidatedHousehold12ArchiveStage(
@@ -1988,9 +1990,11 @@ class FaroV5GenerationStoreGraph private constructor(
             expectedActive: ActiveGenerationPointer,
             evidence2: Boolean,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = openFinance9ArchiveStage(
             staged, expectedActive, auxiliary4 = true, planVerifier = planVerifier,
             commercialEvidence2StagedDev = evidence2, householdStage12 = true,
+            verifiedDevPartialClose = verifiedDevPartialClose,
         )
 
         internal fun requireSealedHousehold16ArchiveStage(staged: StagedStorageGeneration, evidence2: Boolean) =
@@ -2109,6 +2113,7 @@ class FaroV5GenerationStoreGraph private constructor(
             householdStage14: Boolean = false,
             householdStage15: Boolean = false,
             householdStage16: Boolean = false,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph {
             check(listOf(householdStage12, householdStage13, householdStage14, householdStage15, householdStage16).count { it } <= 1)
             val generationsDir = staged.directory.toAbsolutePath().normalize().parent
@@ -2154,6 +2159,7 @@ class FaroV5GenerationStoreGraph private constructor(
                 householdStage13 = householdStage13,
                 householdStage14 = householdStage14, householdStage15 = householdStage15,
                 householdStage16 = householdStage16,
+                verifiedDevPartialClose = verifiedDevPartialClose,
             )
             try {
                 check(pointer.read() == expectedActive) {
