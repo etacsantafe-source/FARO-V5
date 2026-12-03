@@ -44,7 +44,10 @@ internal object FaroV5V2CoreDevPackagePolicy {
  * reviewed Apply, Search ACL bypass, delivery, OS dispatch or credentials.
  */
 open class FaroV5V2CoreDevActivity : ComponentActivity() {
-    internal open fun rootPath() = noBackupFilesDir.toPath().resolve("faro-v2-core-dev-root")
+    // Resolve only Android's trusted private parent (which may use a platform alias).
+    // Do not dereference the named root: Core admission still rejects symlinks/replacement.
+    protected fun canonicalNoBackupDevRoot(name: String) = noBackupFilesDir.toPath().toRealPath().resolve(name)
+    internal open fun rootPath() = canonicalNoBackupDevRoot("faro-v2-core-dev-root")
     internal open fun screenTitle() = "FARO V2 — Núcleo local aislado"
     internal open fun screenDescription() = "Workspace, Chat y Buscar local. Sin Groq/IA, Apply, notificaciones ni conexión a Internet. Los datos de FARO habitual no se comparten."
     internal open fun addAdmissionControls(column: LinearLayout) = Unit

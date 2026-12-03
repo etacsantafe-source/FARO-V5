@@ -32,7 +32,7 @@ class FaroV5S3FinalA4OpeningPointerTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("ar.com.faro.alpha.v2coredev", context.packageName)
         val app = context.applicationContext as Application
-        val root = context.noBackupFilesDir.toPath().resolve("faro-v2-core-dev-root")
+        val root = context.noBackupFilesDir.toPath().toRealPath().resolve("faro-v2-core-dev-root")
         check(!root.toFile().exists()) { "Fresh emulator root required; never reset existing data" }
         val zone = ZoneId.of("America/Argentina/Cordoba")
         val now = Instant.now()
@@ -44,20 +44,23 @@ class FaroV5S3FinalA4OpeningPointerTest {
             val pointer = FileActiveGenerationPointer(root)
             val pinned = checkNotNull(pointer.read())
             val staged = FileStorageGenerationLayout(root).requireStaged(pinned.generationId)
-            // Only this disposable emulator test seeds the canonical owner, before host Session opens.
-            RealityStore(staged.directory.resolve(GenerationStoreFiles.REALITY).toString(), planningStage8 = true).use { r ->
-                r.planningBackupRestore.restoreOrVerify(RealityPlanningBackupSnapshot(8,
-                    ReminderSnapshot(2L, listOf(ReminderRule(ReminderRuleId.of("a4-rule"), "private rule",
-                        zone.id, tomorrow, LocalTime.of(8, 0), ReminderRecurrence.ONCE, true, updatedAtEpochMillis = 20L)),
-                        listOf(ReminderOccurrence(ReminderOccurrenceId.of("a4-occ"), ReminderRuleId.of("a4-rule"),
-                            tomorrow.atTime(8, 0).atZone(zone).toInstant().toEpochMilli(), ReminderOccurrenceStatus.PENDING, updatedAtEpochMillis = 21L))),
-                    MonthlyPlanSnapshot(1L, listOf(MonthlyPlanItem(MonthlyPlanItemId.of("a4-bill"), "private bill",
-                        YearMonth.from(tomorrow), tomorrow, MonthlyPlanItemStatus.PLANNED, 14000L, "ARS", updatedAtEpochMillis = 22L)))))
-                r.run(TransactionId("a4-positive-fixture")) { scope ->
-                    r.matterPersistence.upsert(MatterRecord(MatterId.of("a4-matter"), MatterTitle.of("private matter"),
-                        MatterDetail.of("never expose"), MatterStatus.OPEN,
-                        tomorrow.atStartOfDay(zone).toInstant().toEpochMilli(), 30L), scope)
-                    AtomicApplyTransactionDecision.Commit(Unit)
+            // Seed the emulator fixture while holding the same cooperative root lock as the host.
+            FileDevRootLease.acquire(root, SingleProcessMaterialWriteGate()).use { fixtureLease ->
+                fixtureLease.requireLive()
+                RealityStore(staged.directory.resolve(GenerationStoreFiles.REALITY).toString(), planningStage8 = true).use { r ->
+                    r.planningBackupRestore.restoreOrVerify(RealityPlanningBackupSnapshot(8,
+                        ReminderSnapshot(2L, listOf(ReminderRule(ReminderRuleId.of("a4-rule"), "private rule",
+                            zone.id, tomorrow, LocalTime.of(8, 0), ReminderRecurrence.ONCE, true, updatedAtEpochMillis = 20L)),
+                            listOf(ReminderOccurrence(ReminderOccurrenceId.of("a4-occ"), ReminderRuleId.of("a4-rule"),
+                                tomorrow.atTime(8, 0).atZone(zone).toInstant().toEpochMilli(), ReminderOccurrenceStatus.PENDING, updatedAtEpochMillis = 21L))),
+                        MonthlyPlanSnapshot(1L, listOf(MonthlyPlanItem(MonthlyPlanItemId.of("a4-bill"), "private bill",
+                            YearMonth.from(tomorrow), tomorrow, MonthlyPlanItemStatus.PLANNED, 14000L, "ARS", updatedAtEpochMillis = 22L)))))
+                    r.run(TransactionId("a4-positive-fixture")) { scope ->
+                        r.matterPersistence.upsert(MatterRecord(MatterId.of("a4-matter"), MatterTitle.of("private matter"),
+                            MatterDetail.of("never expose"), MatterStatus.OPEN,
+                            tomorrow.atStartOfDay(zone).toInstant().toEpochMilli(), 30L), scope)
+                        AtomicApplyTransactionDecision.Commit(Unit)
+                    }
                 }
             }
             ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->

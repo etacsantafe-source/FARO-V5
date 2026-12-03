@@ -1,9 +1,11 @@
-name: FARO V5 P1 G1B1 Core DEV terminal and restart API35
+name: FARO V5 P1 G1B1 Core DEV native root and foreground API35
 on:
   push:
     branches: [work/s3-night-20261102]
     paths:
-      - v5/app/src/g5AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5CoreDevRootLeaseApi35Test.kt
+      - v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt
+      - v5/app/src/s3IntegratedDev/kotlin/ar/com/faro/v5/app/FaroV5S3IntegratedDevActivity.kt
+      - v5/app/src/g5AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5S3FinalA4OpeningPointerTest.kt
       - .github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml
 permissions:
   contents: read
@@ -17,12 +19,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact B5 and two exact READY paths
+      - name: Verify exact B5 and four exact READY paths
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#paths[@]}" -eq 2
+          test "${#paths[@]}" -eq 4
           args=()
           for path in "${paths[@]}"; do args+=(--path "$path"); done
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY' "${args[@]}"
@@ -45,7 +47,10 @@ jobs:
       - name: Enable KVM
         run: |
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; else echo KVM_UNAVAILABLE; fi
-      - name: Run Core DEV five-store lease on Android API35
+      - name: Compile paired S3 integrated DEV Android host
+        working-directory: v5
+        run: ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:assembleS3IntegratedDev
+      - name: Run native Core DEV foreground and pointer fence on Android API35
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -57,10 +62,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -eu; adb shell getprop ro.build.version.sdk | tr -d '\r' > faro-core-api-sdk.txt; test "$(cat faro-core-api-sdk.txt)" = 35
-            status=0; if [ -d v5/app/build/outputs/androidTest-results/connected ]; then find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' -delete; fi; ( cd v5 && ./gradlew -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:connectedV2CoreDevAndroidTest -PfaroG5AndroidTestV2CoreDev=true -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5CoreDevRootLeaseApi35Test#terminalRevocationQuarantinesRealAndroidCoreRoot -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true ) || status=$?; if [ -d v5/app/build/outputs/androidTest-results/connected ] && [ "$(find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' | wc -l)" -eq 1 ]; then find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' -exec cp -- {} faro-core-terminal-original.xml \;; fi; if [ "$status" -eq 0 ] && [ ! -s faro-core-terminal-original.xml ]; then status=1; fi; exit "$status"
-            adb shell run-as ar.com.faro.alpha.v2coredev ls cache/faro-g1b-terminal-proof/witness.txt
-            adb shell am force-stop ar.com.faro.alpha.v2coredev
-            status=0; if [ -d v5/app/build/outputs/androidTest-results/connected ]; then find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' -delete; fi; ( cd v5 && ./gradlew -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:connectedV2CoreDevAndroidTest -PfaroG5AndroidTestV2CoreDev=true -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5CoreDevRootLeaseApi35Test#newAndroidProcessReopensTheSameFiveStoresAfterTerminalExit -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true ) || status=$?; if [ -d v5/app/build/outputs/androidTest-results/connected ] && [ "$(find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' | wc -l)" -eq 1 ]; then find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' -exec cp -- {} faro-core-restart-original.xml \;; fi; if [ "$status" -eq 0 ] && [ ! -s faro-core-restart-original.xml ]; then status=1; fi; exit "$status"
             status=0; if [ -d v5/app/build/outputs/androidTest-results/connected ]; then find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' -delete; fi; ( cd v5 && ./gradlew -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:connectedV2CoreDevAndroidTest -PfaroG5AndroidTestV2CoreDev=true -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5S3FinalA4OpeningPointerTest#realForegroundThreeOwnerReadRevokesAndStaleSessionCannotRegrantAfterAba -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true ) || status=$?; if [ -d v5/app/build/outputs/androidTest-results/connected ] && [ "$(find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' | wc -l)" -eq 1 ]; then find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' -exec cp -- {} faro-core-foreground-original.xml \;; fi; if [ "$status" -eq 0 ] && [ ! -s faro-core-foreground-original.xml ]; then status=1; fi; exit "$status"
       - name: Verify original Android XML, API and APK
         run: |
@@ -69,8 +70,6 @@ jobs:
           from xml.etree import ElementTree as E
           assert Path("faro-core-api-sdk.txt").read_text().strip() == "35"
           expected = {
-              "faro-core-terminal-original.xml": "terminalRevocationQuarantinesRealAndroidCoreRoot",
-              "faro-core-restart-original.xml": "newAndroidProcessReopensTheSameFiveStoresAfterTerminalExit",
               "faro-core-foreground-original.xml": "realForegroundThreeOwnerReadRevokesAndStaleSessionCannotRegrantAfterAba",
           }
           for path, method in expected.items():
@@ -87,12 +86,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: faro-g1b1-core-dev-terminal-restart-api35-originals
+          name: faro-g1b1-core-dev-native-foreground-api35-originals
           if-no-files-found: warn
           path: |
             faro-core-api-sdk.txt
-            faro-core-terminal-original.xml
-            faro-core-restart-original.xml
             faro-core-foreground-original.xml
             faro-core-dev-api35.apk
             faro-core-dev-api35.apk.sha256

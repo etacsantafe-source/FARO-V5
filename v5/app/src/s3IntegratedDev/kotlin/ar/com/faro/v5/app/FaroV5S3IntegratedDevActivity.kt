@@ -16,7 +16,7 @@ class FaroV5S3IntegratedDevActivity : FaroV5V2CoreDevActivity() {
     private var admission: FaroV5DevOpenAdmission? = null
     private var paused = false
 
-    internal override fun rootPath() = noBackupFilesDir.toPath().resolve("faro-s3-integrated-dev-root")
+    internal override fun rootPath() = canonicalNoBackupDevRoot("faro-s3-integrated-dev-root")
     internal override fun screenTitle() = "FARO S3 INTEGRADA"
     internal override fun screenDescription() = "Entorno nuevo y separado. No importa datos ni claves de S2, CORE o X03. " +
         "Enviar guarda; Consultar FARO solicita IA. Revisar, confirmar y aplicar son acciones separadas."
