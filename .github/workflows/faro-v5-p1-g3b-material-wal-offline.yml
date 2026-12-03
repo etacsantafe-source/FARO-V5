@@ -1,0 +1,77 @@
+name: FARO V5 P1 G3B original material WAL offline DEV
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevOfflineWalValidation.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt
+      - .github/workflows/faro-v5-p1-g3b-material-wal-offline.yml
+permissions:
+  contents: read
+jobs:
+  material-wal-offline:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G3B_ATTEST_MATERIAL_WAL_OFFLINE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact4 READY and seven-block preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3_P1_G3B_ATTEST_MATERIAL_WAL_OFFLINE_DEV
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -eq 4
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 4
+          args=()
+          for path in "${paths[@]}"; do
+            git show HEAD^:$permit | jq -er --arg p "$path" '.paths | index($p) != null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Run only the five WAL tests and one affected strict regression
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :maintenance:test --tests 'ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.g3B*' --tests 'ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.b3c3c0MaterialSourceWalSidecarRejected'
+      - name: Verify six original Gradle JUnit cases, no skips or failures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          files=list(Path("v5/maintenance/build/test-results/test").glob("TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml"))
+          assert len(files)==1, files
+          root=E.parse(files[0]).getroot()
+          assert tuple(int(root.attrib[k]) for k in ("tests", "failures", "errors", "skipped")) == (6,0,0,0)
+          expected = {
+              "g3BPreservesCommittedWalOnlyRowAndRawShmWithoutTouchingOriginal",
+              "g3BRejectsDamagedWalChecksumWithoutLeakingStage",
+              "g3BRejectsPartialWalFrameWithoutLeakingStage",
+              "g3BMaterialSuccessNeverWidensLegacyEpochOrFingerprint",
+              "g3BRequiresOriginalIntentBeforeCreatingOutputEvenWithValidWal",
+              "b3c3c0MaterialSourceWalSidecarRejected",
+          }
+          assert {x.attrib["name"].removesuffix("()") for x in root.findall("testcase")} == expected
+          assert all(x.attrib["classname"] == "ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test" for x in root.findall("testcase"))
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-g3b-material-wal-offline-xml6
+          if-no-files-found: warn
+          path: v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml

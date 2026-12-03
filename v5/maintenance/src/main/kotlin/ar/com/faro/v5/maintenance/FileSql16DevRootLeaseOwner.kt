@@ -29,6 +29,10 @@ class FileSql16DevRootLeaseOwner private constructor(
     private val closedDevHost: () -> Boolean,
     private val rootLease: FileDevRootLease,
 ) : AutoCloseable {
+    private enum class SnapshotWalPolicy(val maxWal: Long, val material: Boolean) {
+        LEGACY(32L, false), OFFLINE_MATERIAL(Sql16DevOfflineWalValidation.MAX_WAL_BYTES, true),
+    }
+
     private val closed = AtomicBoolean(false)
     private val compromised = AtomicBoolean(false)
 
@@ -208,6 +212,11 @@ class FileSql16DevRootLeaseOwner private constructor(
 
     fun observeOriginalWalFileProfileDevOnly(
         operationId: MaintenanceOperationId,
+    ): ObservedDevWalFileProfile = observeOriginalWalFileProfileDevOnly(operationId, SnapshotWalPolicy.LEGACY)
+
+    private fun observeOriginalWalFileProfileDevOnly(
+        operationId: MaintenanceOperationId,
+        policy: SnapshotWalPolicy,
     ): ObservedDevWalFileProfile = gate.withQuiescedMaterialWrites {
         assertFilesystemLeaseLiveDevOnly()
         val before = observeOriginalOperationPointerPhaseFenceDevOnly(operationId)
@@ -294,7 +303,7 @@ class FileSql16DevRootLeaseOwner private constructor(
                         }
                         val main = checkNotNull(observedSize(name, false, Long.MAX_VALUE))
                         check(main > 0L) { "B3C3A requires nonempty original DB file" }
-                        val wal = observedSize(name + "-wal", true, 32L)
+                        val wal = observedSize(name + "-wal", true, policy.maxWal)
                         val shm = observedSize(name + "-shm", true, 1024L * 1024L)
                         ObservedDevWalFile(name, main, wal, shm)
                     }
@@ -325,10 +334,15 @@ class FileSql16DevRootLeaseOwner private constructor(
 
     fun observeOriginalTargetFingerprintDevOnly(
         operationId: MaintenanceOperationId,
+    ): ObservedDevOriginalTargetFingerprint = observeOriginalTargetFingerprintDevOnly(operationId, SnapshotWalPolicy.LEGACY)
+
+    private fun observeOriginalTargetFingerprintDevOnly(
+        operationId: MaintenanceOperationId,
+        policy: SnapshotWalPolicy,
     ): ObservedDevOriginalTargetFingerprint = gate.withQuiescedMaterialWrites {
         assertFilesystemLeaseLiveDevOnly()
         val phaseBefore = observeOriginalOperationPointerPhaseFenceDevOnly(operationId)
-        val profileBefore = observeOriginalWalFileProfileDevOnly(operationId)
+        val profileBefore = observeOriginalWalFileProfileDevOnly(operationId, policy)
         val ticketReader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
         val ticketBefore = checkNotNull(
             ticketReader.readOriginalJ1TicketAndIntentDevOnly(operationId)
@@ -445,7 +459,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         }
         check(ticketReader.readOriginalJ1TicketAndIntentDevOnly(operationId) == ticketBefore &&
             observeOriginalOperationPointerPhaseFenceDevOnly(operationId) == phaseBefore &&
-            observeOriginalWalFileProfileDevOnly(operationId) == profileBefore) {
+            observeOriginalWalFileProfileDevOnly(operationId, policy) == profileBefore) {
             "B3C3B original ticket, phase, fence, pointer or WAL profile changed"
         }
         assertFilesystemLeaseLiveDevOnly()
@@ -468,6 +482,11 @@ class FileSql16DevRootLeaseOwner private constructor(
 
     fun observeOriginalSourceFingerprintDevOnly(
         operationId: MaintenanceOperationId,
+    ): ObservedDevOriginalSourceFingerprint = observeOriginalSourceFingerprintDevOnly(operationId, SnapshotWalPolicy.LEGACY)
+
+    private fun observeOriginalSourceFingerprintDevOnly(
+        operationId: MaintenanceOperationId,
+        policy: SnapshotWalPolicy,
     ): ObservedDevOriginalSourceFingerprint = gate.withQuiescedMaterialWrites {
         assertFilesystemLeaseLiveDevOnly()
         val before = observeOriginalOperationPointerPhaseFenceDevOnly(operationId)
@@ -478,7 +497,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             before.replayFence == OriginalDevReplayFenceState.ABSENT) {
             "B3C3C0 requires original VALIDATED SQL15 origin under same owner"
         }
-        val targetBefore = observeOriginalTargetFingerprintDevOnly(operationId)
+        val targetBefore = observeOriginalTargetFingerprintDevOnly(operationId, policy)
         val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
         val ticketBefore = checkNotNull(
             reader.readOriginalJ1TicketAndIntentDevOnly(operationId)
@@ -557,7 +576,7 @@ class FileSql16DevRootLeaseOwner private constructor(
                             val path = Files.readAttributes(
                                 absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS
                             )
-                            val max = if (suffix == "-wal") 32L else 1024L * 1024L
+                            val max = if (suffix == "-wal") policy.maxWal else 1024L * 1024L
                             check(att.isRegularFile && !att.isSymbolicLink &&
                                 att.fileKey() != null && path.isRegularFile &&
                                 !path.isSymbolicLink &&
@@ -635,7 +654,7 @@ class FileSql16DevRootLeaseOwner private constructor(
                 it.entry.operationId == priorOp
             } == prior &&
             observeOriginalOperationPointerPhaseFenceDevOnly(operationId) == before &&
-            observeOriginalTargetFingerprintDevOnly(operationId) == targetBefore) {
+            observeOriginalTargetFingerprintDevOnly(operationId, policy) == targetBefore) {
             "B3C3C0 prior journal, J1, owner, pointer, fence or target changed"
         }
         assertFilesystemLeaseLiveDevOnly()
@@ -658,10 +677,15 @@ class FileSql16DevRootLeaseOwner private constructor(
 
     fun observeOriginalSql15PredecessorTicketFenceDevOnly(
         successorOperation: MaintenanceOperationId,
+    ): ObservedDevOriginalSql15Predecessor = observeOriginalSql15PredecessorTicketFenceDevOnly(successorOperation, SnapshotWalPolicy.LEGACY)
+
+    private fun observeOriginalSql15PredecessorTicketFenceDevOnly(
+        successorOperation: MaintenanceOperationId,
+        policy: SnapshotWalPolicy,
     ): ObservedDevOriginalSql15Predecessor = gate.withQuiescedMaterialWrites {
         assertFilesystemLeaseLiveDevOnly()
         val phaseBefore = observeOriginalOperationPointerPhaseFenceDevOnly(successorOperation)
-        val sourceBefore = observeOriginalSourceFingerprintDevOnly(successorOperation)
+        val sourceBefore = observeOriginalSourceFingerprintDevOnly(successorOperation, policy)
         val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
         val current = checkNotNull(reader.readOriginalJ1TicketAndIntentDevOnly(successorOperation)) {
             "B3C3C1A original J1/INTENT required"
@@ -698,7 +722,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             } == previous &&
             fenceReader.readOriginalRecordDevOnly(previousTicket.target) == requiredFence &&
             observeOriginalOperationPointerPhaseFenceDevOnly(successorOperation) == phaseBefore &&
-            observeOriginalSourceFingerprintDevOnly(successorOperation) == sourceBefore) {
+            observeOriginalSourceFingerprintDevOnly(successorOperation, policy) == sourceBefore) {
             "B3C3C1A original predecessor or owner changed during observation"
         }
         assertFilesystemLeaseLiveDevOnly()
@@ -721,9 +745,14 @@ class FileSql16DevRootLeaseOwner private constructor(
 
     fun observeOriginalSql14PredecessorTicketFenceDevOnly(
         successorOperation: MaintenanceOperationId,
+    ): ObservedDevOriginalSql14Predecessor = observeOriginalSql14PredecessorTicketFenceDevOnly(successorOperation, SnapshotWalPolicy.LEGACY)
+
+    private fun observeOriginalSql14PredecessorTicketFenceDevOnly(
+        successorOperation: MaintenanceOperationId,
+        policy: SnapshotWalPolicy,
     ): ObservedDevOriginalSql14Predecessor = gate.withQuiescedMaterialWrites {
         assertFilesystemLeaseLiveDevOnly()
-        val sql15ProofBefore = observeOriginalSql15PredecessorTicketFenceDevOnly(successorOperation)
+        val sql15ProofBefore = observeOriginalSql15PredecessorTicketFenceDevOnly(successorOperation, policy)
         val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
         val sql15 = checkNotNull(reader.readOriginalSql15TicketDevOnly()) {
             "B3C3C1B original SQL15 predecessor missing"
@@ -762,7 +791,7 @@ class FileSql16DevRootLeaseOwner private constructor(
                 it.entry.operationId == sql14.operation
             } == journal &&
             fenceReader.readOriginalRecordDevOnly(sql14.target) == requiredFence &&
-            observeOriginalSql15PredecessorTicketFenceDevOnly(successorOperation) ==
+            observeOriginalSql15PredecessorTicketFenceDevOnly(successorOperation, policy) ==
                 sql15ProofBefore) {
             "B3C3C1B predecessor or owner changed during observation"
         }
@@ -787,13 +816,19 @@ class FileSql16DevRootLeaseOwner private constructor(
     internal fun <T> withAuthenticatedSnapshotEpochDevOnly(
         operation: MaintenanceOperationId,
         observe: (SnapshotEpochDevOnly) -> T,
+    ): T = withSnapshotEpoch(operation, SnapshotWalPolicy.LEGACY, observe)
+
+    private fun <T> withSnapshotEpoch(
+        operation: MaintenanceOperationId,
+        policy: SnapshotWalPolicy,
+        observe: (SnapshotEpochDevOnly) -> T,
     ): T {
         // Reject another attempt before taking the gate: an observing thread might be
         // waiting for its test/worker to return, and re-entry is not a second epoch.
         check(snapshotEpochInUse.compareAndSet(false, true)) { "G2 snapshot owner already observing" }
         return try {
             gate.withQuiescedMaterialWrites {
-                val live = LiveSnapshotEpoch(operation, requireSnapshotEvidence(operation))
+                val live = LiveSnapshotEpoch(operation, policy, requireSnapshotEvidence(operation, policy))
                 try {
                     observe(live).also { live.requireCurrentDevOnly() }
                 } finally {
@@ -807,6 +842,7 @@ class FileSql16DevRootLeaseOwner private constructor(
 
     private inner class LiveSnapshotEpoch(
         private val operation: MaintenanceOperationId,
+        private val policy: SnapshotWalPolicy,
         private val evidence: SnapshotEvidence,
     ) : SnapshotEpochDevOnly {
         private val observationThread = Thread.currentThread()
@@ -819,7 +855,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             check(Thread.currentThread() === observationThread) { "G2 epoch belongs to the observation thread" }
             check(live && !compromisedEpoch) { "G2 epoch has expired or is compromised" }
             try {
-                check(requireSnapshotEvidence(operation) == evidence) {
+                check(requireSnapshotEvidence(operation, policy) == evidence) {
                     "G2 authenticated owner snapshot drift"
                 }
             } catch (failure: Throwable) {
@@ -834,7 +870,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             outsideParent: Path,
             created: (Pair<Path, Any>) -> Unit,
             quarantine: () -> Unit,
-        ): OfflineStage = stageOfflineCopy(evidence, outsideParent, created, quarantine, ::requireCurrentDevOnly)
+        ): OfflineStage = stageOfflineCopy(evidence, policy, outsideParent, created, quarantine, ::requireCurrentDevOnly)
 
         fun leave() { live = false }
     }
@@ -850,6 +886,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         val key: Any,
         val size: Long,
         val modified: java.nio.file.attribute.FileTime,
+        val sidecarSha256: String?,
     )
 
     private data class SnapshotFiles(
@@ -857,7 +894,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         val generationFiles: List<Map<String, SnapshotFileStamp>>,
     )
 
-    private fun requireSnapshotEvidence(operation: MaintenanceOperationId): SnapshotEvidence {
+    private fun requireSnapshotEvidence(operation: MaintenanceOperationId, policy: SnapshotWalPolicy): SnapshotEvidence {
         assertFilesystemLeaseLiveDevOnly()
         val phaseBefore = observeOriginalOperationPointerPhaseFenceDevOnly(operation)
         val record = phaseBefore.pointerPhase.operationPhase
@@ -866,18 +903,18 @@ class FileSql16DevRootLeaseOwner private constructor(
             phaseBefore.replayFence == OriginalDevReplayFenceState.ABSENT) {
             "G2 read-only epoch requires original VALIDATED SQL15 pin without successor fence"
         }
-        val before = snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId)
+        val before = snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId, policy)
         val reader = FileSql16DevExistingRecordSnapshotReader(canonicalRoot)
         val ticket = checkNotNull(reader.readOriginalJ1TicketAndIntentDevOnly(operation))
         // This existing capped reader verifies original SQL14/15 ticket, journals, and
         // fences, plus both original source/target fingerprints and the J1/INTENT.
-        val prior = observeOriginalSql14PredecessorTicketFenceDevOnly(operation)
+        val prior = observeOriginalSql14PredecessorTicketFenceDevOnly(operation, policy)
         check(prior.selectedSql15 == record.origin &&
             ticket.origin == record.origin && ticket.target == record.targetGenerationId &&
             ticket.ticketSha256 == record.ticketSha256 &&
             reader.readOriginalJ1TicketAndIntentDevOnly(operation) == ticket &&
             observeOriginalOperationPointerPhaseFenceDevOnly(operation) == phaseBefore &&
-            snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId) == before) {
+            snapshotMaterialFiles(record.origin.generationId, record.targetGenerationId, policy) == before) {
             "G2 generation, operation or original ticket changed during attestation"
         }
         assertFilesystemLeaseLiveDevOnly()
@@ -885,7 +922,11 @@ class FileSql16DevRootLeaseOwner private constructor(
     }
 
     /** Anchored identity/metadata only. The original fingerprint readers enforce the DEV WAL profiles. */
-    private fun snapshotMaterialFiles(source: StorageGenerationId, target: StorageGenerationId): SnapshotFiles {
+    private fun snapshotMaterialFiles(
+        source: StorageGenerationId,
+        target: StorageGenerationId,
+        policy: SnapshotWalPolicy,
+    ): SnapshotFiles {
         check(source != target) { "G2 source and target must differ" }
         val generationsPath = canonicalRoot.resolve("generations")
         val keys = mutableListOf<Any>()
@@ -920,12 +961,19 @@ class FileSql16DevRootLeaseOwner private constructor(
                 named.lastModifiedTime() == open.lastModifiedTime() && requireSingleLink(path)) {
                 "G2 material path alias or identity mismatch"
             }
+            val sidecarSha256 = if (policy.material && (name.endsWith("-wal") || name.endsWith("-shm"))) {
+                val max = if (name.endsWith("-wal")) policy.maxWal else 1024L * 1024L
+                check(open.size() in 0L..max) { "G3B sidecar exceeds its observation limit" }
+                stream.newByteChannel(Path.of(name), setOf<OpenOption>(
+                    java.nio.file.StandardOpenOption.READ, NOFOLLOW_LINKS,
+                )).use { streamDigest(it, open.size()) }
+            } else null
             val reaffirm = view.readAttributes()
             check(reaffirm.isRegularFile && reaffirm.fileKey() == key && reaffirm.size() == open.size() &&
                 reaffirm.lastModifiedTime() == open.lastModifiedTime() && uniqueFiles.add(key)) {
                 "G2 material file detached or aliased"
             }
-            return SnapshotFileStamp(key, open.size(), open.lastModifiedTime())
+            return SnapshotFileStamp(key, open.size(), open.lastModifiedTime(), sidecarSha256)
         }
 
         return Files.newDirectoryStream(canonicalRoot).use { opened ->
@@ -974,11 +1022,23 @@ class FileSql16DevRootLeaseOwner private constructor(
     internal fun stageAuthenticatedSnapshotDevOnly(
         operation: MaintenanceOperationId,
         outsideParent: Path,
+    ): OfflineStage = stageSnapshotWithWalPolicy(operation, outsideParent, SnapshotWalPolicy.LEGACY)
+
+    /** Private staging result only. Legacy and G2 readers keep their strict profile. */
+    internal fun stageMaterialWalSnapshotDevOnly(
+        operation: MaintenanceOperationId,
+        outsideParent: Path,
+    ): OfflineStage = stageSnapshotWithWalPolicy(operation, outsideParent, SnapshotWalPolicy.OFFLINE_MATERIAL)
+
+    private fun stageSnapshotWithWalPolicy(
+        operation: MaintenanceOperationId,
+        outsideParent: Path,
+        policy: SnapshotWalPolicy,
     ): OfflineStage {
         var scratch: Pair<Path, Any>? = null
         var quarantineCopiedTree = false
         return try {
-            withAuthenticatedSnapshotEpochDevOnly(operation) { epoch ->
+            withSnapshotEpoch(operation, policy) { epoch ->
                 check(epoch is LiveSnapshotEpoch)
                 epoch.stageOffline(outsideParent, { scratch = it }, { quarantineCopiedTree = true })
             }
@@ -1070,6 +1130,7 @@ class FileSql16DevRootLeaseOwner private constructor(
 
     private fun stageOfflineCopy(
         evidence: SnapshotEvidence,
+        policy: SnapshotWalPolicy,
         outsideParent: Path,
         created: (Pair<Path, Any>) -> Unit,
         quarantine: () -> Unit,
@@ -1129,6 +1190,9 @@ class FileSql16DevRootLeaseOwner private constructor(
                                         }
                                     }
                                     requireStageCopyStamp(original, dir, relative, stamp)
+                                    check(stamp.sidecarSha256 == null || digest == stamp.sidecarSha256) {
+                                        "G3B copied sidecar does not match its authenticated epoch"
+                                    }
                                     check(original.newByteChannel(relative, readOptions).use { streamDigest(it, stamp.size) } == digest)
                                     check(output.newByteChannel(relative, readOptions).use { streamDigest(it, stamp.size) } == digest)
                                     manifest += OfflineStageFile(role, key, stamp.size, digest)
@@ -1154,12 +1218,58 @@ class FileSql16DevRootLeaseOwner private constructor(
             }
         }
         requireEpoch()
-        fun requireStage(index: Int) {
+        fun requireRawStage(index: Int) {
             check(pathDirectoryKey(folder) == folderKey && pathDirectoryKey(parent) == parentKey)
             check(pathDirectoryKey(folder.resolve(roles[index])) == relativeOutputKeys[index])
         }
+        // Do not let SQLite rebuild the captured SHM. A private second copy validates
+        // the MAIN+WAL pair with its own reconstructed index; raw captures are retained.
+        val verificationRoot = if (policy.material) {
+            requireRawStage(0)
+            Files.createDirectory(folder.resolve(".verification"), posixAttribute("rwx------"))
+        } else folder
+        val verificationRootKey = pathDirectoryKey(verificationRoot)
+        val validationKeys = if (policy.material) {
+            roles.map { role ->
+                check(pathDirectoryKey(verificationRoot) == verificationRootKey)
+                pathDirectoryKey(Files.createDirectory(verificationRoot.resolve(role), posixAttribute("rwx------")))
+            }
+        } else relativeOutputKeys
+        fun requireStage(index: Int) {
+            requireRawStage(index)
+            check(pathDirectoryKey(verificationRoot) == verificationRootKey)
+            check(pathDirectoryKey(verificationRoot.resolve(roles[index])) == validationKeys[index])
+        }
+        if (policy.material) {
+            for (index in roles.indices) {
+                val role = roles[index]
+                requireStage(index)
+                stageDirectory(folder.resolve(role), relativeOutputKeys[index]) { captured ->
+                    stageDirectory(verificationRoot.resolve(role), validationKeys[index]) { scratch ->
+                        for (record in manifest.filter { it.generation == role && !it.name.endsWith("-shm") }) {
+                            val name = Path.of(record.name)
+                            captured.newByteChannel(name, readOptions).use { input ->
+                                scratch.newByteChannel(name, createOptions, posixAttribute("rw-------")).use { output ->
+                                    check(streamDigest(input, record.bytes, output) == record.sha256)
+                                }
+                            }
+                            check(scratch.newByteChannel(name, readOptions).use { streamDigest(it, record.bytes) } == record.sha256)
+                        }
+                        for (record in manifest.filter { it.generation == role && it.name.endsWith("-wal") && it.bytes > 32L }) {
+                            val wal = Path.of(record.name)
+                            val main = Path.of(record.name.removeSuffix("-wal"))
+                            scratch.newByteChannel(main, readOptions).use { db ->
+                                scratch.newByteChannel(wal, readOptions).use {
+                                    Sql16DevOfflineWalValidation.requireCommittedSnapshot(db, it)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         for (index in roles.indices) {
-            val stage = folder.resolve(roles[index])
+            val stage = verificationRoot.resolve(roles[index])
             for (db in GenerationStoreFiles.WORKSPACE_V2) {
                 requireStage(index)
                 val file = stage.resolve(db)
@@ -1192,7 +1302,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         }
         try {
             ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(
-                folder.resolve("target").resolve(GenerationStoreFiles.REALITY),
+                verificationRoot.resolve("target").resolve(GenerationStoreFiles.REALITY),
             ) { requireStage(1) }
         } catch (failure: Throwable) {
             // This port does not expose whether failure was opening, reading or closing.
@@ -1201,11 +1311,16 @@ class FileSql16DevRootLeaseOwner private constructor(
             throw failure
         }
         requireEpoch()
-        // SQLite may create/rebuild transitory SHM in this private validation sandbox.
-        // Recheck the persistent MAIN+WAL bytes against what actually went into it.
-        for (record in manifest.filter { !it.name.endsWith("-shm") }) {
+        if (policy.material) {
+            for (index in roles.indices) requireStage(index)
+            Files.walk(verificationRoot).use { paths ->
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+            }
+        }
+        // In material mode the raw copy (including original SHM) was never opened by SQLite.
+        for (record in manifest.filter { policy.material || !it.name.endsWith("-shm") }) {
             val index = roles.indexOf(record.generation)
-            requireStage(index)
+            requireRawStage(index)
             val file = folder.resolve(record.generation).resolve(record.name)
             check(Files.isRegularFile(file, NOFOLLOW_LINKS) && requireSingleLink(file))
             check(Files.newByteChannel(file, readOptions).use { streamDigest(it, record.bytes) } == record.sha256)

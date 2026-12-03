@@ -1723,4 +1723,141 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(before, tree(f.root))
         assertG3NoOutput(parent)
     }
+
+    private fun g3BMaterialFixture(): Pair<Fixture, Path> {
+        val f = g3NativeFixture()
+        val original = g3Generation(f, f.ticket.source).resolve(GenerationStoreFiles.WORKSPACE)
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        // Build real committed WAL in a separate fixture replica. Once files are copied
+        // into the DEV source fixture, no SQLite connection has that source open.
+        driver.open(original.toString()).use {
+            it.prepare("PRAGMA journal_mode=WAL").use { row ->
+                assertTrue(row.step())
+                assertEquals("wal", row.getText(0))
+            }
+        }
+        val replica = Files.createTempDirectory(sandbox, "g3b-replica-").resolve("fixture.db")
+        Files.copy(original, replica)
+        driver.open(replica.toString()).use { connection ->
+            connection.execSQL("PRAGMA wal_autocheckpoint=0")
+            connection.execSQL("INSERT INTO stage_probe VALUES (42, 'g3b-committed-in-sidecar')")
+            assertTrue(Files.readAllBytes(original).contentEquals(Files.readAllBytes(replica)))
+            for (suffix in listOf("-wal", "-shm")) {
+                val sidecar = replica.resolveSibling(replica.fileName.toString() + suffix)
+                assertTrue(Files.size(sidecar) > 32L)
+                Files.copy(sidecar, original.resolveSibling(original.fileName.toString() + suffix))
+            }
+        }
+        g3BindOriginalBytes(f)
+        return f to original
+    }
+
+    private fun g3BMarkerCount(database: Path): Long =
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(database.toString()).use { db ->
+            db.prepare("SELECT count(*) FROM stage_probe WHERE id=42 AND note='g3b-committed-in-sidecar'").use {
+                assertTrue(it.step())
+                it.getLong(0)
+            }
+        }
+
+    @Test fun g3BPreservesCommittedWalOnlyRowAndRawShmWithoutTouchingOriginal() {
+        val (f, db) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val bare = Files.createTempDirectory(sandbox, "g3b-main-only-").resolve("main.db")
+        Files.copy(db, bare)
+        assertEquals(0L, g3BMarkerCount(bare))
+        val dest = Files.createDirectory(sandbox.resolve("g3b-wal-dest"))
+        owner(f).use { o ->
+            val result = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertTrue(result.path.startsWith(dest))
+            val captured = result.path.resolve("source")
+            assertFalse(Files.exists(result.path.resolve(".verification"), NOFOLLOW_LINKS))
+            for (suffix in listOf("-wal", "-shm")) {
+                val name = db.fileName.toString() + suffix
+                val expected = Files.readAllBytes(db.resolveSibling(name))
+                assertTrue(Files.readAllBytes(captured.resolve(name)).contentEquals(expected))
+                assertEquals(hex(digest(expected)), result.manifest.single {
+                    it.generation == "source" && it.name == name
+                }.sha256)
+            }
+            val logical = Files.createTempDirectory(sandbox, "g3b-logical-")
+            for (suffix in listOf("", "-wal"))
+                Files.copy(captured.resolve(db.fileName.toString() + suffix), logical.resolve(db.fileName.toString() + suffix))
+            assertEquals(1L, g3BMarkerCount(logical.resolve(db.fileName)))
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3BRejectsDamagedWalChecksumWithoutLeakingStage() {
+        val (f, db) = g3BMaterialFixture()
+        val wal = db.resolveSibling(db.fileName.toString() + "-wal")
+        val bytes = Files.readAllBytes(wal)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(wal, bytes)
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g3b-corrupt-dest"))
+        owner(f).use { o ->
+            val e = assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(e.message.orEmpty().contains("invalid WAL checksum"))
+        }
+        assertG3NoOutput(dest)
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3BRejectsPartialWalFrameWithoutLeakingStage() {
+        val (f, db) = g3BMaterialFixture()
+        val wal = db.resolveSibling(db.fileName.toString() + "-wal")
+        val bytes = Files.readAllBytes(wal)
+        Files.write(wal, bytes.copyOf(bytes.size - 1))
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g3b-partial-dest"))
+        owner(f).use { o ->
+            val e = assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(e.message.orEmpty().contains("partial WAL frame"))
+        }
+        assertG3NoOutput(dest)
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3BMaterialSuccessNeverWidensLegacyEpochOrFingerprint() {
+        val (f, _) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g3b-full-dest"))
+        val strict = Files.createDirectory(sandbox.resolve("g3b-strict-dest"))
+        owner(f).use { o ->
+            o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, strict)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+            var legacyEntered = false
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { legacyEntered = true }
+            }
+            assertFalse(legacyEntered)
+        }
+        assertG3NoOutput(strict)
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3BRequiresOriginalIntentBeforeCreatingOutputEvenWithValidWal() {
+        val (f, _) = g3BMaterialFixture()
+        Files.delete(f.intentFile)
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g3b-no-intent-dest"))
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+        }
+        assertG3NoOutput(dest)
+        assertEquals(before, tree(f.root))
+    }
 }
