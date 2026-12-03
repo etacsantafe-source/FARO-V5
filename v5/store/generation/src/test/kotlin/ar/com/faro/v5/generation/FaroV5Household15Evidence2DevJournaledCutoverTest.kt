@@ -317,6 +317,26 @@ class FaroV5Household15Evidence2DevJournaledCutoverTest {
         owner.start(op, f.target, f.origin, f.ciphertext, key) { true }
 
     @Test
+    fun suppressedUnverifiedNativeCloseCannotRollbackNorRelease() {
+        val f = fixture()
+        val cutover = owner(healthy = {
+            val unsafe = ar.com.faro.v5.kernel.contracts.StoreCloseUnverified(
+                IllegalStateException("synthetic close fault"), AutoCloseable {},
+            )
+            throw IllegalStateException("synthetic primary health failure").apply { addSuppressed(unsafe) }
+        })
+        assertEquals(awaitForeground, authorize(cutover, f).status)
+        assertEquals(blocked, start(cutover, f).status)
+        assertEquals(f.target.descriptor.generationId, pointer.read()?.generationId)
+        val entry = checkNotNull(journal.read(op))
+        assertEquals(BootstrapPhase.SWITCHED, entry.phase)
+        assertFalse(entry.materialWritesAccepted)
+        assertFalse(replayFence.isInstalled(MaintenanceOperationKind.RESTORE, f.target.descriptor.generationId))
+        assertThrows(IllegalStateException::class.java) { cutover.close() }
+        assertThrows(IllegalStateException::class.java) { owner().close() }
+    }
+
+    @Test
     fun needsForegroundAndAcceptsOnlyARealCompletedSelection() {
         val f = fixture()
         val expected = ActiveGenerationPointer(f.origin.sequence + 1, f.target.descriptor.generationId)

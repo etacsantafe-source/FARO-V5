@@ -30,7 +30,6 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -47,9 +46,7 @@ import java.security.MessageDigest
 internal class FaroV5Household15Evidence2DevJournaledCutover private constructor(
     private val root: Path,
     private val gate: SingleProcessMaterialWriteGate,
-    private val channel: FileChannel,
-    private val lease: FileLock,
-    private val closedDevHost: () -> Boolean,
+    private val leaseFence: FaroV5DevCutoverLeaseFence,
     private val fault: (GenerationSwitchFaultPoint) -> Unit,
     private val runtimeHealthy: () -> Boolean,
     private val afterSwitchPrepared: () -> Unit,
@@ -80,9 +77,9 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
         val rolledBack get() = ActiveGenerationPointer(Math.addExact(origin.sequence, 2), origin.generationId)
     }
 
-    private val pointer = FileActiveGenerationPointer(root)
+    private val pointer = leaseFence.pointer(FileActiveGenerationPointer(root))
     private val layout = FileStorageGenerationLayout(root)
-    private val journal = FileBootstrapJournal(root)
+    private val journal = leaseFence.journal(FileBootstrapJournal(root))
     private val fence = FileGenerationReplayFence(root)
     private val quiescence = MaterialWriteGateQuiescence(gate)
 
@@ -94,7 +91,7 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
         passphrase: CharArray,
         confirmForeground: () -> Boolean,
     ): Outcome = guarded {
-        check(confirmForeground() && pointer.read() == origin && layout.requireStaged(target.descriptor.generationId) == target)
+        check(leaseFence.checked { confirmForeground() } && pointer.read() == origin && layout.requireStaged(target.descriptor.generationId) == target)
         val bytes = archive.copyOf()
         val source = verifyStage(operation, target, origin, bytes, passphrase)
         val old = layout.requireStaged(origin.generationId)
@@ -107,14 +104,14 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
             FaroV5Household13Evidence2DevJournaledCutover.fingerprint(old, true),
             FaroV5Household13Evidence2DevJournaledCutover.fingerprint(target, false),
             prior.second, prior.first)
-        check(confirmForeground())
+        check(leaseFence.checked { confirmForeground() })
         check(verifyStage(operation, target, origin, bytes, passphrase) == source)
         requireBackingFiles(ticket, null)
-        check(confirmForeground())
+        check(leaseFence.checked { confirmForeground() })
         val existing = readTicket(root)
         if (existing == null) {
             check(journal.pending().isEmpty() && journal.read(operation) == null)
-            publishTicket(root, ticket)
+            leaseFence.checked { publishTicket(root, ticket) }
         } else check(existing == ticket) { "SQL15 ticket cannot be replaced" }
         advanceValidation(ticket)
         Outcome(Status.AWAITING_FOREGROUND, origin)
@@ -129,7 +126,7 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
         confirmForeground: () -> Boolean,
     ): Outcome = guarded {
         val ticket = checkNotNull(readTicket(root))
-        check(confirmForeground() && ticket.operation == operation && ticket.origin == origin &&
+        check(leaseFence.checked { confirmForeground() } && ticket.operation == operation && ticket.origin == origin &&
             target.descriptor.generationId == ticket.target && layout.requireStaged(ticket.target) == target)
         // A C2 VALIDATED journal is pending, so C14's global "no pending journals"
         // check intentionally no longer applies. Revalidate the exact prior
@@ -139,7 +136,7 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
         check(entry.phase == BootstrapPhase.VALIDATED && !entry.materialWritesAccepted)
         val bytes = archive.copyOf()
         check(hash(bytes) == ticket.archiveHash && verifyStage(operation, target, origin, bytes, passphrase) == ticket.source)
-        check(confirmForeground())
+        check(leaseFence.checked { confirmForeground() })
         requireBackingFiles(ticket, entry)
         activate(ticket, recovery = false)
     }
@@ -284,43 +281,49 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
 
     private fun activate(ticket: Ticket, recovery: Boolean): Outcome {
         val coordinator = ValidatedGenerationActivationCoordinator(
-            journal, pointer, layout, quiescence, GenerationSwitchCoordinator(journal, pointer, layout, fault),
+            journal, pointer, layout, quiescence, GenerationSwitchCoordinator(journal, pointer, layout) { point -> leaseFence.checked { fault(point) } },
             runtime = GenerationRuntimeActivationPort { kind, id ->
-                check(kind == RESTORE)
-                val entry = requireEntry(ticket)
-                requireBackingFiles(ticket, entry)
-                when (id) {
-                    ticket.target -> {
-                        check(pointer.read() == ticket.selected)
-                        // Stage semantics were authenticated before CAS. Reopen READONLY with WAL support.
-                        requireHealthyGeneration(layout.requireStaged(ticket.target), realityVersion = 15)
-                        requireBackingFiles(ticket, entry)
-                        runtimeHealthy()
+                leaseFence.checked {
+                    check(kind == RESTORE)
+                    val entry = requireEntry(ticket)
+                    requireBackingFiles(ticket, entry)
+                    when (id) {
+                        ticket.target -> {
+                            check(pointer.read() == ticket.selected)
+                            // Stage semantics were authenticated before CAS. Reopen READONLY with WAL support.
+                            requireHealthyGeneration(layout.requireStaged(ticket.target), realityVersion = 15)
+                            requireBackingFiles(ticket, entry)
+                            runtimeHealthy()
+                        }
+                        ticket.origin.generationId -> {
+                            check(pointer.read() == ticket.rolledBack)
+                            requireHealthyGeneration(layout.requireStaged(id), realityVersion = 14)
+                            true
+                        }
+                        else -> false
                     }
-                    ticket.origin.generationId -> {
-                        check(pointer.read() == ticket.rolledBack)
-                        requireHealthyGeneration(layout.requireStaged(id), realityVersion = 14)
-                        true
-                    }
-                    else -> false
                 }
             },
-            replayFence = fence,
+            replayFence = leaseFence.replay(fence),
             projections = GenerationProjectionReconciliationPort { kind, id ->
-                check(kind == RESTORE)
-                val entry = requireEntry(ticket)
-                requireBackingFiles(ticket, entry)
-                check((id == ticket.target && pointer.read() == ticket.selected) ||
-                    (id == ticket.origin.generationId && pointer.read() == ticket.rolledBack))
+                leaseFence.checked {
+                    check(kind == RESTORE)
+                    val entry = requireEntry(ticket)
+                    requireBackingFiles(ticket, entry)
+                    check((id == ticket.target && pointer.read() == ticket.selected) ||
+                        (id == ticket.origin.generationId && pointer.read() == ticket.rolledBack))
+                }
             },
             preSwitchAdmission = GenerationPreSwitchAdmissionPort { kind, id ->
-                if (kind != RESTORE || id != ticket.target) false else {
-                    val entry = requireEntry(ticket)
-                    if (!recovery && entry.phase == BootstrapPhase.SWITCH_PREPARED && pointer.read() == ticket.origin) {
-                        afterSwitchPrepared()
+                leaseFence.checked {
+                    if (kind != RESTORE || id != ticket.target) false else {
+                        val entry = requireEntry(ticket)
+                        if (!recovery && entry.phase == BootstrapPhase.SWITCH_PREPARED && pointer.read() == ticket.origin) {
+                            afterSwitchPrepared()
+                        }
+                        requireBackingFiles(ticket, entry)
+                        true
                     }
-                    requireBackingFiles(ticket, entry)
-                    true
                 }
             },
         )
@@ -341,10 +344,7 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
     }
 
     private fun guarded(block: () -> Outcome): Outcome = try {
-        gate.withQuiescedMaterialWrites {
-            requireLive()
-            block()
-        }
+        gate.withQuiescedMaterialWrites { leaseFence.checked(block) }
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
         Outcome(Status.BLOCKED, null)
@@ -352,10 +352,9 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
         Outcome(Status.BLOCKED, null)
     }
 
-    private fun currentLease(): Boolean = channel.isOpen && lease.isValid && closedDevHost()
-    private fun requireLive() = check(currentLease()) { "SQL15 cutover requires an exclusive closed DEV host" }
+    private fun requireLive() = leaseFence.requireLive()
 
-    override fun close() = gate.withQuiescedMaterialWrites { channel.close() }
+    override fun close() = leaseFence.close()
 
     companion object {
         private val RESTORE = MaintenanceOperationKind.RESTORE
@@ -373,17 +372,15 @@ internal class FaroV5Household15Evidence2DevJournaledCutover private constructor
         ): FaroV5Household15Evidence2DevJournaledCutover {
             check(Files.isDirectory(storageRoot, NOFOLLOW_LINKS) && closedDevHost())
             val root = storageRoot.toRealPath()
-            val path = root.resolve("finance9-dev-root.lock")
-            val channel = FileChannel.open(path, CREATE, WRITE, NOFOLLOW_LINKS)
+            val leaseFence = FaroV5DevCutoverLeaseFence.acquire(root, gate, closedDevHost)
             try {
-                check(singleLink(path))
-                val lease = checkNotNull(channel.tryLock())
                 return FaroV5Household15Evidence2DevJournaledCutover(
-                    root, gate, channel, lease, closedDevHost, fault, runtimeHealthy, afterSwitchPrepared,
-                    planVerifier,
+                    root, gate, leaseFence, fault, runtimeHealthy, afterSwitchPrepared, planVerifier,
                 )
             } catch (failure: Throwable) {
-                channel.close()
+                runCatching { leaseFence.close() }.exceptionOrNull()?.let {
+                    if (it !== failure) failure.addSuppressed(it)
+                }
                 throw failure
             }
         }

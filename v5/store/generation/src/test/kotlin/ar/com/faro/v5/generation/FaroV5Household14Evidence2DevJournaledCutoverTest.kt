@@ -244,6 +244,25 @@ class FaroV5Household14Evidence2DevJournaledCutoverTest {
         owner.start(op, f.target, f.origin, f.ciphertext, key) { true }
 
     @Test
+    fun inodeChangeBeforeCutoverCasStopsAndRetainsRoot() {
+        val f = fixture()
+        val cutover = owner(prepared = {
+            val lock = root.resolve("finance9-dev-root.lock")
+            Files.move(lock, root.resolve("cutover-original-root-lock"))
+            Files.createFile(lock)
+        })
+        assertEquals(awaitForeground, authorize(cutover, f).status)
+        assertEquals(blocked, start(cutover, f).status)
+        assertEquals(f.origin, pointer.read())
+        val entry = checkNotNull(journal.read(op))
+        assertEquals(BootstrapPhase.SWITCH_PREPARED, entry.phase)
+        assertFalse(entry.materialWritesAccepted)
+        assertFalse(replayFence.isInstalled(MaintenanceOperationKind.RESTORE, f.target.descriptor.generationId))
+        assertThrows(IllegalStateException::class.java) { cutover.close() }
+        assertThrows(IllegalStateException::class.java) { owner().close() }
+    }
+
+    @Test
     fun needsForegroundAndAcceptsOnlyARealCompletedSelection() {
         val f = fixture()
         val expected = ActiveGenerationPointer(f.origin.sequence + 1, f.target.descriptor.generationId)
