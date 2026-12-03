@@ -1,19 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3A2_SQL16_DEV_RECIPE_SAVE",
-  "reviewed_head": "f6d793b2c3b88a4ad80badd08ff37134f7a85992",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16RecipeSave.kt",
-    "v5/owner/household/src/main/kotlin/ar/com/faro/v5/owner/household/api/HouseholdRecipeSaveReview.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w05-a3a2-recipe-save.yml"
-  ],
+  "reviewed_head": "2fe4c5c2d9fc3832baabfb487a4ee2743c3c83da",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -65,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SQL16_DEV_RECIPE_SAVE",
+    "B7": "PASS_5_OF_5_XML_ORIGINAL"
   },
   "pre_audit_head": "f6d793b2c3b88a4ad80badd08ff37134f7a85992",
   "pre_audit_guard_run_id": 47215996061,
   "last_code_review": {
-    "sha": "5a547dddc4610ae694ff218de7bfc541b2402708",
+    "sha": "2fe4c5c2d9fc3832baabfb487a4ee2743c3c83da",
     "unit_id": "S4_W05_A3A2_SQL16_DEV_RECIPE_SAVE",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3A2_RECIPE_SAVE_RED_FIX_20261203.md",
-        "blob_sha": "fde565cd5c2ae69edc51183efa85462b33287e2b",
+        "path": "docs/v5/FARO_W05_A3A2_RECIPE_SAVE_B7_20261203.md",
+        "blob_sha": "a37dede965fa34b84a8ac1c76f8db6665efdb70f",
         "marker": "## B7"
       }
     ]
@@ -93,6 +83,6 @@
     "broad_apply": false,
     "auto_night": false
   },
-  "last_ci_run_id": 47213938293,
-  "last_guard_run_id": 47213938400
+  "last_ci_run_id": 47218040761,
+  "last_guard_run_id": 47218040807
 }
