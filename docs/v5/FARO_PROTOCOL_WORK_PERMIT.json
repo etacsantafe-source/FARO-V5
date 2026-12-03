@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_DEV",
   "reviewed_head": "cc4ac7ca474e831ba353a5675bb4db67531207f1",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05ManualPurchaseDevApplyHostTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h12-purchase-receive-lease.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,31 +55,31 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 47006672695,
   "pre_audit_head": "cc4ac7ca474e831ba353a5675bb4db67531207f1",
   "last_code_review": {
-    "sha": "9c266492e3d43d355a35de414e103e5def9b2964",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_DEV",
+    "sha": "5b62a2da92636a5880992db05bef8072a2118abb",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_SHARED_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B7_PASS_20261202.md",
-        "blob_sha": "74cdcf9b768a513a7a7382c89ffda5e821ff6362",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_PURCHASE_RECEIVE_B7_RED_FIX_20261202.md",
+        "blob_sha": "f1061e0118569e829fb30ed87687463bff682c56",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H12 purchase/receive owned DEV graph lease; no new Apply authority",
-  "next": "Exact3 B6 when READY guard SUCCESS; directed JVM 28 original XML",
+  "why": "H12 27/27 Debug verified; RED_FIX workflow missing V2 Core DEV opt-in",
+  "next": "Guard then exact1 READY for workflow only",
   "unit_scoped_restrictions": {
     "mode": "H12_PURCHASE_RECEIVE_OWNED_DEV_ONLY",
-    "functional_code": true,
-    "host_integration": true,
+    "functional_code": false,
+    "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -93,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No read/borrowed cutover changes, selector, API35, SQL16 ACTIVE or V2 productive activation",
-  "current_code_sha": "9c266492e3d43d355a35de414e103e5def9b2964",
-  "last_ci_run_id": 47005634259,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML58_OF58_ATTEMPT2",
-  "last_guard_run_id": 47005634207
+  "current_code_sha": "5b62a2da92636a5880992db05bef8072a2118abb",
+  "last_ci_run_id": 47007058174,
+  "last_ci_conclusion": "FAILURE_VARIANT_TASK_NOT_FOUND_DEBUG_XML27_OF27",
+  "last_guard_run_id": 47007057165
 }
