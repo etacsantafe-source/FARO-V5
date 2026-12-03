@@ -1,15 +1,67 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
-  "reviewed_head": "b42d924bf3099bb52c03881d1af88896d73127b9",
-  "paths": [],
+  "reviewed_head": "0d97450093b34b0f153113b68dacb48596031171",
+  "paths": [
+    ".github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
+          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
+          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
+          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
+          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_NATIVE_FOREGROUND_CI_HEAP_RED_FIX_20261203.md",
+          "blob_sha": "b4377b0613ab56626b180a5fa0d59c6a76769570",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47080141174,
-  "pre_audit_head": "ac3559d4696887e9b5f3cf31dc7249f48dc5197a",
+  "pre_audit_guard_run_id": 47081155220,
+  "pre_audit_head": "0d97450093b34b0f153113b68dacb48596031171",
   "last_code_review": {
     "sha": "b42d924bf3099bb52c03881d1af88896d73127b9",
     "result": "RED_FIX",
@@ -24,11 +76,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Gradle heap exhaustion before foreground, original no run",
-  "next": "Same unit READY exact1 workflow only; foreground then paired compile",
+  "why": "Correct heap only and run foreground first; retain evidence, compile isolated S3 Kotlin only",
+  "next": "Exact1 CI; no runtime change",
   "unit_scoped_restrictions": {
-    "mode": "ANDROID_DEV_NATIVE_TRUSTED_PARENT_CANONICAL_NO_NEW_AUTHORITY",
-    "functional_code": true,
+    "mode": "ANDROID_DEV_NATIVE_DIRECTED_RUNNER_RED_FIX_TEST_ONLY",
+    "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
