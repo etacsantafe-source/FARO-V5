@@ -1,31 +1,31 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H14_H16_READBACK_VERIFIED_CLOSE_DEV",
-  "reviewed_head": "1a71fd34cb46934b56bc698325d50c6fdcc59481",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_CLOSED_ARCHIVE_ANCESTOR_RESTORE_CLOSE_DEV",
+  "reviewed_head": "eb0abb4268542e82f825c9959dcbe77dad36dbf1",
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold12PurchaseRowsPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold13CompensationRowsPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold14ReservationRowsPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold15ConsumptionRowsPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenRowsPort.kt",
     "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11V8BaseReplay.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household11V8FullStageReplay.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5FiveStoreStagedRestore.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household12V9StagedReplay.kt",
     "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household13V10StagedReplay.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household14V11StagedReplay.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household14Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15PreCutoverReadback.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16PreCutoverReadback.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16Evidence2DevJournaledCutover.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16TicketJournalPrepareTest.kt",
-    ".github/workflows/faro-v5-p1-g1b1-h14-h16-readback-close.yml"
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9StagedRowsRestorePort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold10StagedRowsRestorePort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold11ReceiptRowsPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold10StagedFilePort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold11StagedFilePort.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11V8BaseReplayTest.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household11V8Evidence2FullStageReplayTest.kt",
+    ".github/workflows/faro-v5-p1-g1b1-archive-base-staged-close.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H16_READBACK_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1669a12ce8c91d6d226bd02c7a2f9bac7c7f4f15",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CLOSED_ARCHIVE_ANCESTOR_RESTORE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "6f0cdaa7e3e66708f0d5de7355965411fbb809a8",
           "marker": "## B1"
         }
       ]
@@ -34,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H16_READBACK_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1669a12ce8c91d6d226bd02c7a2f9bac7c7f4f15",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CLOSED_ARCHIVE_ANCESTOR_RESTORE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "6f0cdaa7e3e66708f0d5de7355965411fbb809a8",
           "marker": "## B2"
         }
       ]
@@ -44,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H16_READBACK_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1669a12ce8c91d6d226bd02c7a2f9bac7c7f4f15",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CLOSED_ARCHIVE_ANCESTOR_RESTORE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "6f0cdaa7e3e66708f0d5de7355965411fbb809a8",
           "marker": "## B3"
         }
       ]
@@ -54,8 +54,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H16_READBACK_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1669a12ce8c91d6d226bd02c7a2f9bac7c7f4f15",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CLOSED_ARCHIVE_ANCESTOR_RESTORE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "6f0cdaa7e3e66708f0d5de7355965411fbb809a8",
           "marker": "## B4"
         }
       ]
@@ -64,17 +64,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H16_READBACK_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "1669a12ce8c91d6d226bd02c7a2f9bac7c7f4f15",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CLOSED_ARCHIVE_ANCESTOR_RESTORE_CLOSE_B1_B5_20261203.md",
+          "blob_sha": "6f0cdaa7e3e66708f0d5de7355965411fbb809a8",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47068324444,
-  "pre_audit_head": "1a71fd34cb46934b56bc698325d50c6fdcc59481",
+  "pre_audit_guard_run_id": 47069702065,
+  "pre_audit_head": "eb0abb4268542e82f825c9959dcbe77dad36dbf1",
   "last_code_review": {
     "sha": "826bf1fe6280fd4b5474abd4972fc013d844ed65",
     "result": "PASS",
@@ -89,11 +89,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H14–H16 readback 42 originals including C4J1 fail-closed signal.",
-  "next": "Closed archive base restore preaudit; guard then exact14 READY",
+  "why": "Close only authorized ancestor staged restore owners under existing root",
+  "next": "Exact14, targeted 28 original XML cases; shipping and ACTIVE unchanged",
   "unit_scoped_restrictions": {
-    "mode": "H14_H16_STAGED_READBACK_CLOSE_DEV_ONLY",
-    "functional_code": false,
+    "mode": "CLOSED_ARCHIVE_ANCESTOR_RESTORE_CLOSE_DEV_ONLY",
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
