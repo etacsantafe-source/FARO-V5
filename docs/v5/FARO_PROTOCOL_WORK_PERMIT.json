@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS",
-  "reviewed_head": "d467edd3acc5c30318e9530407e454241f1669fe",
-  "paths": [],
+  "reviewed_head": "375e0dc720694eb5123af8e95568b0c38feac602",
+  "paths": [
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-core-dev-selector.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
-          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
+          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
-          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
+          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
-          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
+          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
-          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
+          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
           "marker": "## B4"
         }
       ]
@@ -49,17 +51,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B1_B5_20261202.md",
-          "blob_sha": "07f2953b1432ad1945ecee3519bccc0403bf8599",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_RED_FIX_20261202.md",
+          "blob_sha": "a099ea3420c0bc1441a10413ea6d6b2cfdab1a5d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47016726339,
-  "pre_audit_head": "d467edd3acc5c30318e9530407e454241f1669fe",
+  "pre_audit_guard_run_id": 47017980364,
+  "pre_audit_head": "375e0dc720694eb5123af8e95568b0c38feac602",
   "last_code_review": {
     "sha": "bcedbeef3cbc0660d7674d064bc1b43a0f96594a",
     "result": "RED_FIX",
@@ -74,10 +76,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "41 XML cases passed; two characterization methods live in a separate class",
-  "next": "Guard then exact1 workflow READY",
+  "why": "Core DEV workflow-only missing two-case characterization suite",
+  "next": "Exact1 after READY guard; 2 original plus 41 prior originals",
   "unit_scoped_restrictions": {
-    "mode": "CORE_DEV_HELD_SELECTOR_ONLY",
+    "mode": "CORE_DEV_SELECTOR_REDFIX_WORKFLOW_ONLY",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
@@ -88,7 +90,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No shipping V2 enablement, F2 inspector, API35 certification or SQL16 ACTIVE",
+  "reason": "No Kotlin change or activation",
   "current_code_sha": "bcedbeef3cbc0660d7674d064bc1b43a0f96594a",
   "last_ci_run_id": 47017201067,
   "last_ci_conclusion": "XML_VALIDATION_WRONG_SUITE_COUNT_41_PASS",
