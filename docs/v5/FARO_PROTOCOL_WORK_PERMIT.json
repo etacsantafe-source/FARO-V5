@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_SHARED_LEASE_DEV",
   "reviewed_head": "6a856c1cd77b309de4d3133700d70695847cfa5f",
-  "paths": [
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household15Evidence2DevJournaledCutoverTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h14-h15-cutover-lease.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,29 +55,29 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47011513179,
   "pre_audit_head": "6a856c1cd77b309de4d3133700d70695847cfa5f",
   "last_code_review": {
-    "sha": "59c8c03a34085d870fd2c15fb6ef1535d75018bd",
-    "result": "RED_FIX",
+    "sha": "6ff0a506cb85d36da5b1d5cf5ceccbda822342e3",
+    "result": "PASS",
     "unit_id": "S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_SHARED_LEASE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_RED_FIX_20261202.md",
-        "blob_sha": "12a3d7a2b0e039ddac9a38335a902797bfbfe81e",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H14_H15_READ_HEALTH_CUTOVER_B7_PASS_20261202.md",
+        "blob_sha": "5af3e31f5d72d1be1c0b802ccfa02aae2e048b68",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H15 cutover contention fixture and one-case workflow only",
-  "next": "Exact2 RED_FIX after guard; 1 XML original plus 21 previously verified",
+  "why": "H14/H15 DEV cutovers B7 PASS scoped; permit consumed",
+  "next": "H12/H13 borrowed-health B1–B5 published; guard then separate exact7 READY",
   "unit_scoped_restrictions": {
-    "mode": "H14_H15_CUTOVER_REDFIX_TEST_ONLY",
+    "mode": "H14_H15_CUTOVER_B7_PASS_JVM",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
@@ -92,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No other cutovers, common selector, API35, SQL16 ACTIVE or new authority",
-  "current_code_sha": "59c8c03a34085d870fd2c15fb6ef1535d75018bd",
-  "last_ci_run_id": 47010852366,
-  "last_ci_conclusion": "FAILURE_21_OF22_ONE_EXPECTED_EXCEPTION_ASSERTION",
-  "last_guard_run_id": 47010852015
+  "current_code_sha": "6ff0a506cb85d36da5b1d5cf5ceccbda822342e3",
+  "last_ci_run_id": 47011840748,
+  "last_ci_conclusion": "SUCCESS_XML22_OF22_TWO_COMMITS",
+  "last_guard_run_id": 47011840786
 }
