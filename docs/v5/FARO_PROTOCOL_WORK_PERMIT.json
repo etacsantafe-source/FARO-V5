@@ -1,15 +1,68 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G5_OFFLINE_INTEGRAL_FINAL_ACCEPTANCE_TEST_ONLY",
-  "reviewed_head": "e8a121989a97b80bdb3837b2551675df173c9bd9",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_HARDENING_H1_H2_H3_TEST_ONLY",
+  "reviewed_head": "45fe5caa672ca4eaaa7d876671c4d2989ccdf218",
+  "paths": [
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-p1-hardening-h1-h3-directed.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED_TEST_ONLY",
-    "B7": "PASS"
+    "B1": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
+          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "marker": "## B1"
+        }
+      ]
+    },
+    "B2": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
+          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "marker": "## B2"
+        }
+      ]
+    },
+    "B3": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
+          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "marker": "## B3"
+        }
+      ]
+    },
+    "B4": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
+          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "marker": "## B4"
+        }
+      ]
+    },
+    "B5": {
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
+          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "marker": "## B5"
+        }
+      ]
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47090237705,
-  "pre_audit_head": "ba02b03718907b43ffeb2f7b4635062477f8d6ae",
+  "pre_audit_guard_run_id": 47095876997,
+  "pre_audit_head": "45fe5caa672ca4eaaa7d876671c4d2989ccdf218",
   "last_code_review": {
     "sha": "e8a121989a97b80bdb3837b2551675df173c9bd9",
     "result": "PASS",
@@ -24,10 +77,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "P1 accepted in isolated DEV only; P2 no permission and no implementation",
-  "next": "Verify checkpoint guard and live RELEASED; P2 READ_ONLY, no code",
+  "why": "P1 hardening H1-H3 directed TEST_ONLY, H4 documentary reconciliation and H5 certification; P2 READ_ONLY",
+  "next": "B6 test/workflow only, followed by CI originals and B7",
   "unit_scoped_restrictions": {
-    "mode": "G5_INTEGRAL_ACCEPTANCE_TEST_ONLY_NO_ACTIVATION",
+    "mode": "P1_HARDENING_DIRECTED_TEST_ONLY",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
@@ -38,9 +91,5 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "e8a121989a97b80bdb3837b2551675df173c9bd9",
-  "last_ci_run_id": 47090676194,
-  "last_ci_conclusion": "SUCCESS_EXACT_ORIGINAL_G5_2_OF_2",
-  "last_guard_run_id": 47090675861
+  "reason": "Only two exact test/CI paths, no P2 nor production authority"
 }
