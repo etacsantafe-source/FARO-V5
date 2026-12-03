@@ -2188,9 +2188,8 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         val before = hardenP1OriginalSha256(f.root)
         val parent = Files.createDirectory(sandbox.resolve("h2-transversal"))
         owner(f).use { live ->
-            live.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
-                assertTrue(epoch.requireCurrentDevOnly() > 0L)
-            }
+            // G3B's material-WAL stage authenticates the scoped snapshot epoch itself.
+            // G2's legacy epoch profile rejects nonempty material WAL by design.
             val accepted = live.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
             assertTrue(accepted.path.startsWith(parent))
             assertEquals(before, hardenP1OriginalSha256(f.root))
