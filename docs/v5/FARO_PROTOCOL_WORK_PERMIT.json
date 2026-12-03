@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_HARDENING_H1_H2_H3_TEST_ONLY",
-  "reviewed_head": "45fe5caa672ca4eaaa7d876671c4d2989ccdf218",
+  "reviewed_head": "0941643ba470698751678ae672837c04c6465c67",
   "paths": [
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
     ".github/workflows/faro-v5-p1-hardening-h1-h3-directed.yml"
@@ -58,19 +58,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_TEST_ONLY",
+    "B7": "PASS_4_OF_4_XML_ORIGINAL_VERIFIED"
   },
   "pre_audit_guard_run_id": 47095876997,
   "pre_audit_head": "45fe5caa672ca4eaaa7d876671c4d2989ccdf218",
   "last_code_review": {
-    "sha": "f3665135141035bdcefd51e3abc8250a9a0b21de",
-    "result": "RED_FIX",
+    "sha": "0941643ba470698751678ae672837c04c6465c67",
+    "result": "PASS",
     "unit_id": "S4_W05_A3_P1_HARDENING_H1_H2_H3_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_P1_HARDENING_H1_H3_RED_FIX2_20261203.md",
-        "blob_sha": "b8e5d2c28e5afbf3d1671cf9736e1ef86cbe2dbf",
+        "path": "docs/v5/FARO_P1_HARDENING_H1_H3_B7_PASS_20261203.md",
+        "blob_sha": "dc54d38994ec4717a2fcf60fa30ddd874a1ac3b0",
         "marker": "## B7"
       }
     ]
@@ -78,7 +78,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "P1 hardening H1-H3 directed TEST_ONLY, H4 documentary reconciliation and H5 certification; P2 READ_ONLY",
-  "next": "RED_FIX2 remove recovered G2 LEGACY epoch from H2 material WAL test; B7 still open",
+  "next": "H3 atomic disk-seal differential requires own READY and prior B7",
   "unit_scoped_restrictions": {
     "mode": "P1_HARDENING_DIRECTED_TEST_ONLY",
     "functional_code": false,
@@ -92,6 +92,7 @@
     "stock_real": false
   },
   "reason": "Only two exact test/CI paths, no P2 nor production authority",
-  "last_ci_run_id": 47097621434,
-  "last_ci_conclusion": "FAILURE_3_OF_4_H2_SECOND_LEGACY_CALL"
+  "last_ci_run_id": 47098430117,
+  "last_ci_conclusion": "SUCCESS_4_OF_4_ORIGINAL_XML_RECHECKED",
+  "last_guard_run_id": 47098430026
 }
