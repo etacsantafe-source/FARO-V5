@@ -28,6 +28,7 @@ internal class Sql16DevRecipeActor(
     val todayEpochDay: () -> Long = { java.time.LocalDate.now(java.time.Clock.systemUTC()).toEpochDay() },
     val confirmationMs: () -> Long = System::currentTimeMillis,
     val afterBatchLineFixture: (Int) -> Unit = {},
+    val mayMeasureLeftover: (String) -> Boolean = { false },
 ) {
     init { require(principal.isNotBlank() && epoch > 0L) }
 }
@@ -37,6 +38,7 @@ internal interface Sql16DevRecipeSaveHost {
     suspend fun submitLifecycle(chat: ConversationId, requestId: String, change: HouseholdKitchenLifecycleChange): ConversationPlanReviewSnapshot?
     suspend fun submitUndo(source: ConversationPlanReviewContext, requestId: String): ConversationPlanReviewSnapshot?
     suspend fun submitPreparation(chat: ConversationId, requestId: String, review: HouseholdKitchenPreparationReview): ConversationPlanReviewSnapshot?
+    suspend fun submitPreparedFood(chat: ConversationId, requestId: String, review: HouseholdPreparedFoodReview): ConversationPlanReviewSnapshot?
     suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot?
     suspend fun reviews(chat: ConversationId): List<ConversationPlanReviewSnapshot>
     fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
@@ -183,7 +185,7 @@ private class RecipeHost(
         val prepared = checked.node.preparedOperation
         val operation = prepared.contract.operationId
         if (operation !in HouseholdKitchenUndoReview.SOURCES) return null
-        val ref = checked.save?.recipe?.id?.value ?: checked.lifecycle?.change?.ref ?: checked.preparation?.recipe?.value ?: return null
+        val ref = checked.save?.recipe?.id?.value ?: checked.lifecycle?.change?.ref ?: checked.preparation?.recipe?.value ?: checked.food?.prepRef ?: return null
         val attempt = reality.applyAttemptLookup.find(r.transactionId) ?: return null
         if (attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != r.planFingerprint ||
             reality.executionReceiptLookup.find(r.transactionId) != r) return null
@@ -219,6 +221,25 @@ private class RecipeHost(
         val descriptor = descriptor(operation) ?: return null
         return draft(chat, requestId, descriptor, review.payload, "Confirmar preparación: " + review.recipe.value) {
             reality.canPrepareHousehold16KitchenDev(review)
+        }
+    }
+
+    private fun foodAllowed(r: HouseholdPreparedFoodReview): Boolean =
+        if (r.action == HouseholdPreparedFoodAction.CONFIRM_LEFTOVER)
+            actor.mayMeasureLeftover(r.prepRef)
+        else actor.mayChange(r.action.operation, r.prepRef)
+
+    override suspend fun submitPreparedFood(
+        chat: ConversationId, requestId: String, review: HouseholdPreparedFoodReview,
+    ): ConversationPlanReviewSnapshot? {
+        if (!selected(chat) || review.principal != actor.principal || review.chat != chat.value ||
+            review.generation != generation || review.epoch != actor.epoch ||
+            requestId.length !in 1..128 || requestId.any { it <= ' ' || it.code == 127 } ||
+            !foodAllowed(review)) return null
+        val descriptor = descriptor(review.action.operation) ?: return null
+        val label = if (review.action == HouseholdPreparedFoodAction.CONFIRM_LEFTOVER) "Confirmar sobrante medido" else "Usar preparado"
+        return draft(chat, requestId, descriptor, review.payload, label + ": " + review.thousandths + " milésimas " + review.unit.name) {
+            reality.canWriteHousehold16PreparedFoodDev(review)
         }
     }
 
@@ -260,6 +281,7 @@ private class RecipeHost(
         val node: ApplyPlanNode, val save: HouseholdRecipeSaveReview?, val lifecycle: HouseholdKitchenLifecycleReview?,
         val undo: HouseholdKitchenUndoReview? = null,
         val preparation: HouseholdKitchenPreparationReview? = null,
+        val food: HouseholdPreparedFoodReview? = null,
     )
 
     private fun descriptor(operation: OperationId) = catalog.current(operation)?.takeIf {
@@ -281,6 +303,11 @@ private class RecipeHost(
         if (node.dependsOn.isNotEmpty() || prepared.contract != descriptor(operation) ||
             prepared.idempotencyKey != IdempotencyKey(context.reviewId) ||
             prepared.dependencyStamps != DependencyStampSet.empty()) return null
+        HouseholdPreparedFoodReview.decode(prepared.payload)?.let { r ->
+            if (r.action.operation != operation || r.principal != actor.principal || r.chat != context.conversationId.value ||
+                r.generation != generation || (exactEpoch && r.epoch != actor.epoch) || (enforceGrant && !foodAllowed(r))) return null
+            return Decoded(node, null, null, food = r)
+        }
         if (operation == HouseholdKitchenPreparationReview.OPERATION) {
             val r = HouseholdKitchenPreparationReview.decode(prepared.payload) ?: return null
             if (r.principal != actor.principal || r.chat != context.conversationId.value || r.generation != generation ||
@@ -310,6 +337,7 @@ private class RecipeHost(
     private fun canApply(decoded: Decoded): Boolean =
         decoded.save?.let(reality::canSaveHousehold16RecipeDev)
             ?: decoded.preparation?.let(reality::canPrepareHousehold16KitchenDev)
+            ?: decoded.food?.let(reality::canWriteHousehold16PreparedFoodDev)
             ?: decoded.undo?.let { reality.canUndoHousehold16KitchenDev(it, actor.todayEpochDay()) }
             ?: reality.canChangeHousehold16KitchenDev(checkNotNull(decoded.lifecycle), actor.todayEpochDay())
 
@@ -317,6 +345,7 @@ private class RecipeHost(
         decoded.save?.let { reality.saveHousehold16RecipeDev(it, scope) }
             ?: decoded.preparation?.let { reality.prepareHousehold16KitchenDev(it, scope,
                 actor.confirmationMs(), actor.afterBatchLineFixture) }
+            ?: decoded.food?.let { reality.writeHousehold16PreparedFoodDev(it, scope) }
             ?: decoded.undo?.let { reality.undoHousehold16KitchenDev(it, actor.todayEpochDay(), scope, actor.confirmationMs()) }
             ?: reality.changeHousehold16KitchenDev(checkNotNull(decoded.lifecycle), actor.todayEpochDay(), scope)
 
@@ -354,7 +383,7 @@ private class RecipeHost(
         val operation = decoded.node.preparedOperation.contract.operationId
         fun exactPermission(): Boolean {
             requireHost()
-            return decoded.save?.let { actor.maySave(it.recipe.id) }
+            return decoded.food?.let(::foodAllowed) ?: decoded.save?.let { actor.maySave(it.recipe.id) }
                 ?: actor.mayChange(operation, decoded.undo?.target ?: decoded.preparation?.recipe?.value ?: checkNotNull(decoded.lifecycle).change.ref)
         }
         val trusted = object : TrustedConversationApplyReviewPort by workspace {

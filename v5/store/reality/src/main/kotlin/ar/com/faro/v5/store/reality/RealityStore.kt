@@ -8,6 +8,8 @@ import ar.com.faro.v5.owner.household.api.HouseholdRecipeSaveReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenUndoReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenPreparationReview
+import ar.com.faro.v5.owner.household.api.HouseholdPreparedFoodReview
+import ar.com.faro.v5.owner.household.api.HouseholdPreparedFoodAction
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
@@ -376,8 +378,13 @@ class RealityStore(
                     check(householdRecipeSaveWriteDev.matches(checkNotNull(HouseholdRecipeSaveReview.decode(payload))))
                 } else if (operation == HouseholdKitchenUndoReview.OPERATION) {
                     check(verifiedKitchenUndoOrigin(checkNotNull(HouseholdKitchenUndoReview.decode(payload))))
-                } else if (operation == HouseholdKitchenPreparationReview.OPERATION) {
-                    check(verifyHousehold16Preparation(checkNotNull(HouseholdKitchenPreparationReview.decode(payload))))
+                } else if (operation == HouseholdPreparedFoodAction.USE.operation || operation == HouseholdKitchenPreparationReview.OPERATION) {
+                    val food = HouseholdPreparedFoodReview.decode(payload)
+                    if (food != null) check(food.action.operation == operation && verifyHousehold16Food(food))
+                    else {
+                        check(operation == HouseholdKitchenPreparationReview.OPERATION)
+                        check(verifyHousehold16Preparation(checkNotNull(HouseholdKitchenPreparationReview.decode(payload))))
+                    }
                 } else {
                     val command = checkNotNull(HouseholdKitchenLifecycleReview.decode(payload))
                     check(command.change.action.operationId == operation && householdRecipeSaveWriteDev.matches(command))
@@ -1148,7 +1155,10 @@ class RealityStore(
 
     fun canUndoHousehold16KitchenDev(review: HouseholdKitchenUndoReview, today: Long): Boolean =
         withMaterialAdmission { synchronized(lock) {
-            verifiedKitchenUndoOrigin(review) && (if (review.originalOperation == HouseholdKitchenPreparationReview.OPERATION)
+            val food = RealityHousehold16PreparedFoodApplyPort(connection)
+            verifiedKitchenUndoOrigin(review) && (if (review.originalOperation == HouseholdPreparedFoodAction.USE.operation || food.isFoodOrigin(review))
+                food.canUndo(review)
+            else if (review.originalOperation == HouseholdKitchenPreparationReview.OPERATION)
                 RealityHousehold16KitchenPreparationApplyPort(connection).canUndoPreparation(review)
             else RealityHousehold16KitchenUndo(connection).canUndo(review, today))
         } }
@@ -1159,7 +1169,10 @@ class RealityStore(
     ): Boolean = synchronized(lock) {
         requireActiveScope(scope)
         check(recipeSavedInTransaction == null)
-        (verifiedKitchenUndoOrigin(review) && (if (review.originalOperation == HouseholdKitchenPreparationReview.OPERATION)
+        val food = RealityHousehold16PreparedFoodApplyPort(connection)
+        (verifiedKitchenUndoOrigin(review) && (if (review.originalOperation == HouseholdPreparedFoodAction.USE.operation || food.isFoodOrigin(review))
+            food.undo(review, scope.transactionId)
+        else if (review.originalOperation == HouseholdKitchenPreparationReview.OPERATION)
             RealityHousehold16KitchenPreparationApplyPort(connection).undoPreparation(review, scope.transactionId,
                 at, checkNotNull(householdRecipeSaveWriteDev)::checkLive)
         else RealityHousehold16KitchenUndo(connection).undo(review, today, scope.transactionId))).also {
@@ -1192,6 +1205,29 @@ class RealityStore(
             if (it) recipeSavedInTransaction = scope.transactionId
         }
     }
+
+    private fun verifyHousehold16Food(review: HouseholdPreparedFoodReview): Boolean {
+        checkOpen()
+        val admission = checkNotNull(householdRecipeSaveWriteDev)
+        admission.checkLive()
+        return review.principal == admission.principal && review.generation == admission.generation &&
+            review.epoch == admission.epoch
+    }
+
+    fun canWriteHousehold16PreparedFoodDev(review: HouseholdPreparedFoodReview): Boolean =
+        withMaterialAdmission { synchronized(lock) {
+            verifyHousehold16Food(review) && RealityHousehold16PreparedFoodApplyPort(connection).canWrite(review)
+        } }
+
+    fun writeHousehold16PreparedFoodDev(review: HouseholdPreparedFoodReview, scope: RealityTransactionScope): Boolean =
+        synchronized(lock) {
+            requireActiveScope(scope)
+            check(recipeSavedInTransaction == null)
+            (verifyHousehold16Food(review) && RealityHousehold16PreparedFoodApplyPort(connection)
+                .write(review, scope.transactionId)).also {
+                if (it) recipeSavedInTransaction = scope.transactionId
+            }
+        }
 
     /** SQL15 reservation/release DEV: distinct transactional lease, no consumption or Undo grant. */
     fun household15ReservationForTrustedDev(

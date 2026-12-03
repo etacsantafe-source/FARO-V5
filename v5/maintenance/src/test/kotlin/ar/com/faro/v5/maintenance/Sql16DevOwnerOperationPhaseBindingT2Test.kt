@@ -3329,6 +3329,100 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(original, hardenP1OriginalSha256(rig.f.root))
     }
 
+    private fun foodActor() = Sql16DevRecipeActor("household-dev", 11L, { 11L }, { true }, { true },
+        mayChange = { _, _ -> true }, todayEpochDay = { 20_000L }, mayMeasureLeftover = { true })
+
+    private fun RecipeRig.kitchenRows() = p2CutoverOwner(image).use {
+        it.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, selected, pin, { true }) { session ->
+            session.snapshotKitchen()
+        }
+    }
+
+    private fun confirmedFoodPrep(label: String): Pair<RecipeRig, ConversationPlanReviewContext> {
+        val rig = recipeRig(label, ::seedBatchStock)
+        lateinit var source: ConversationPlanReviewContext
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            source = host.confirmKitchen(checkNotNull(recipeSynchronous {
+                host.submitPreparation(RECIPE_CHAT, "prep", rig.batch(1000L))
+            })).review.context()
+        }
+        return rig to source
+    }
+
+    private fun RecipeRig.food(
+        prep: KitchenPreparationRow, action: HouseholdPreparedFoodAction,
+        rev: Long, qty: Int, origin: String? = null,
+    ) = HouseholdPreparedFoodReview(action, "household-dev", RECIPE_CHAT.value,
+        HouseholdReviewGeneration(selected.generationId.value, selected.sequence), 11L,
+        prep.eventRef, prep.transactionRef, rev, HouseholdNeedUnit.GRAM, qty, origin)
+
+    @Test fun a3PreparedFoodMeasuresExplicitlyAndUseUndoStayOutOfIngredientLedger() {
+        val (rig, _) = confirmedFoodPrep("a3-food-measure")
+        val original = hardenP1OriginalSha256(rig.f.root)
+        val before = rig.kitchenRows()
+        val prep = before.preparations.single()
+        assertTrue(before.preparedFood.isEmpty())
+        val measure = rig.food(prep, HouseholdPreparedFoodAction.CONFIRM_LEFTOVER, 0L, 1500)
+        rig.withRecipe(kitchenActor()) { host ->
+            assertEquals(null, recipeSynchronous { host.submitPreparedFood(RECIPE_CHAT, "no-grant", measure) })
+        }
+        rig.withRecipe(foodActor()) { host ->
+            assertEquals(null, recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "untrusted", measure.copy(prepTransactionRef = "not-prep-receipt"))
+            })
+            val draft = checkNotNull(recipeSynchronous { host.submitPreparedFood(RECIPE_CHAT, "measure", measure) })
+            assertTrue(host.apply(draft.context()) is ReviewedConversationApplyResult.Denied)
+            val saved = host.confirmKitchen(draft)
+            assertEquals(saved, host.apply(saved.review.context()))
+        }
+        val lot = rig.kitchenRows().preparedFood.single()
+        rig.withRecipe(foodActor()) { host ->
+            val use = rig.food(prep, HouseholdPreparedFoodAction.USE, 1L, 600, lot.eventRef)
+            val first = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitPreparedFood(RECIPE_CHAT, "use", use) }))
+            assertEquals(null, recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "too-much", use.copy(expectedRevision = 2L, thousandths = 901))
+            })
+            val undo = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(first.review.context(), "undo-use") }))
+            assertEquals(undo, host.apply(undo.review.context()))
+            host.confirmKitchen(checkNotNull(recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "restored-amount", use.copy(expectedRevision = 3L, thousandths = 1500))
+            }))
+        }
+        val after = rig.kitchenRows()
+        assertEquals(before.consumptionLinks, after.consumptionLinks)
+        assertEquals(listOf(KitchenFoodChange.CONFIRM_LEFTOVER, KitchenFoodChange.USE,
+            KitchenFoodChange.UNDO, KitchenFoodChange.USE), after.preparedFood.sortedBy { it.revision }.map { it.type })
+        assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(6L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3PreparedFoodUndoMeasurementErasesAvailableLotNotHistoricalEvents() {
+        val (rig, source) = confirmedFoodPrep("a3-food-measure-undo")
+        val prep = rig.kitchenRows().preparations.single()
+        rig.withRecipe(foodActor()) { host ->
+            val draft = checkNotNull(recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "measure", rig.food(prep, HouseholdPreparedFoodAction.CONFIRM_LEFTOVER, 0L, 1200))
+            })
+            val measure = host.confirmKitchen(draft)
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(measure.review.context(), "undo-measure") }))
+            assertEquals(null, recipeSynchronous { host.submitUndo(source, "prep-has-food-history") })
+        }
+        val rows = rig.kitchenRows().preparedFood.sortedBy { it.revision }
+        assertEquals(listOf(KitchenFoodChange.CONFIRM_LEFTOVER, KitchenFoodChange.UNDO), rows.map { it.type })
+        assertEquals(rows[0].eventRef, rows[1].originRef)
+        rig.withRecipe(foodActor()) { host ->
+            assertEquals(null, recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "no-lot-left",
+                    rig.food(prep, HouseholdPreparedFoodAction.USE, 2L, 1, rows[0].eventRef))
+            })
+        }
+        assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(4L, recipeCount(rig, "execution_receipt"))
+    }
+
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
         Files.list(image.root.resolve("bootstrap/active")).use { files ->
             files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()

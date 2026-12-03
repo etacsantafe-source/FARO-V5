@@ -50,7 +50,7 @@ data class HouseholdKitchenUndoReview(
     companion object {
         val OPERATION = OperationId("undo.execute")
         val SOURCES = HouseholdKitchenLifecycleAction.entries.map { it.operationId }.toSet() +
-            setOf(HouseholdRecipeSaveReview.OPERATION, HouseholdKitchenPreparationReview.OPERATION)
+            setOf(HouseholdRecipeSaveReview.OPERATION, HouseholdKitchenPreparationReview.OPERATION, HouseholdPreparedFoodAction.USE.operation)
         private const val FORMAT = "faro.household.kitchen.undo.locator.v1"
 
         fun sourceDigest(payload: CanonicalPayload): String = payload.fingerprint.value
