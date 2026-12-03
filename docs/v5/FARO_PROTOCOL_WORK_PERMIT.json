@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
-  "reviewed_head": "3f489ae1f1d3ff6ceff46576688fae75a9474a82",
-  "paths": [
-    "v5/app/src/g5AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5CoreDevRootLeaseApi35Test.kt",
-    ".github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml"
-  ],
+  "reviewed_head": "23afca5707e20fb6ac3ece712c722625639006a6",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,27 +55,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 47077345956,
   "pre_audit_head": "3f489ae1f1d3ff6ceff46576688fae75a9474a82",
   "last_code_review": {
-    "sha": "3ecd9a74edb996cd475615158cbe632e20d88368",
+    "sha": "23afca5707e20fb6ac3ece712c722625639006a6",
     "result": "RED_FIX",
     "unit_id": "S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_TEST_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_B7_RED_FIX_20261203.md",
-        "blob_sha": "1710ff9352247c2393ebcd9459a57b85105f9fe6",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_B1_B5_20261203.md",
+        "blob_sha": "51c012d8eb792962e0f68db3d9dc6f7d25efdb83",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Correct Android filesystem API compatibility and preserve failing XML, TEST_ONLY",
-  "next": "Exact2 then retry 3 not-yet-verified API35 cases",
+  "why": "Android launcher alias at trusted parent; root lease remains fail closed",
+  "next": "S4_W05_A3_P1_G1B1_ANDROID_DEV_HOST_ROOT_CANONICAL_DELTA_DEV exact4 after guard",
   "unit_scoped_restrictions": {
     "mode": "CORE_DEV_API35_FIXTURE_COMPATIBILITY_TEST_ONLY",
     "functional_code": false,
@@ -92,8 +89,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "3ecd9a74edb996cd475615158cbe632e20d88368",
-  "last_ci_run_id": 47076115100,
-  "last_ci_conclusion": "FAIL_FIXTURE_ANDROID_FILES_WRITESTRING_NO_ORIGINAL_XML",
-  "last_guard_run_id": 47076115365
+  "current_code_sha": "23afca5707e20fb6ac3ece712c722625639006a6",
+  "last_ci_run_id": 47077856384,
+  "last_ci_conclusion": "FAIL_NATIVE_CANONICAL_PATH_2_OF_3_ORIGINAL_PASS",
+  "last_guard_run_id": 47077856312
 }
