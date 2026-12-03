@@ -23,9 +23,13 @@ internal class Sql16DevExactPointerAppendT2Test {
 
     private class Fixture(val root: Path) {
         val gate = SingleProcessMaterialWriteGate()
-        val legacy = FileActiveGenerationPointer(root)
         val reader = FileSql16DevTypedCoreRecordsReader(root)
         fun acquire() = FileDevRootLease.acquire(root, gate)
+        fun seedFixture(pointer: ActiveGenerationPointer) {
+            DurableRecordDirectory(record(pointer.sequence).parent).publish(
+                "active", pointer.sequence, ActiveGenerationPointerCodec.encode(pointer),
+            )
+        }
         fun record(sequence: Long): Path =
             root.resolve("bootstrap/active/active-" + sequence.toString().padStart(20, '0') + ".bin")
         fun temps(): List<Path> = Files.list(record(1).parent).use { list ->
@@ -33,8 +37,8 @@ internal class Sql16DevExactPointerAppendT2Test {
         }
     }
 
-    private fun setup(): Fixture = Fixture(Files.createDirectory(sandbox.resolve("isolated-dev"))).also {
-        assertEquals(ActiveGenerationPointer(1, source), it.legacy.compareAndSet(null, source))
+    private fun setup(): Fixture = Fixture(Sql16DevPointerRoot.allocate(sandbox)).also {
+        it.seedFixture(ActiveGenerationPointer(1, source))
     }
 
     @Test fun publishesNextFullPointerWithoutChangingPriorBytes() {
@@ -53,8 +57,8 @@ internal class Sql16DevExactPointerAppendT2Test {
     @Test fun rejectsOldIdentityAfterGenerationIdAba() {
         val f = setup()
         val stale = checkNotNull(f.reader.readPointerWithIdentity())
-        f.legacy.compareAndSet(source, peer)
-        f.legacy.compareAndSet(peer, source)
+        f.seedFixture(ActiveGenerationPointer(2, peer))
+        f.seedFixture(ActiveGenerationPointer(3, source))
         f.acquire().use { lease ->
             assertNull(Sql16DevExactPointerAppend(f.root, lease, f.gate).append(stale, target))
             assertEquals(ActiveGenerationPointer(3, source), f.reader.readPointerFull())

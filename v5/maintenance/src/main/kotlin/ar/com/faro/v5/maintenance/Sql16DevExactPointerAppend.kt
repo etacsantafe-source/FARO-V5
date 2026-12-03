@@ -36,6 +36,7 @@ internal class Sql16DevExactPointerAppend(
         target: StorageGenerationId,
     ): ActiveGenerationPointer? = lease.withBorrowed(root, gate) {
         check(root.isAbsolute && root.normalize() == root)
+        val marker = Sql16DevPointerRoot.requireProtected(root)
         require(target != expected.pointer.generationId)
         val next = ActiveGenerationPointer(Math.addExact(expected.pointer.sequence, 1L), target)
         val reader = FileSql16DevTypedCoreRecordsReader(root)
@@ -54,6 +55,9 @@ internal class Sql16DevExactPointerAppend(
                 boot.newDirectoryStream(Path.of("active"), NOFOLLOW_LINKS).use { dir ->
                     fun requireBound() {
                         lease.requireLive()
+                        check(Sql16DevPointerRoot.requireProtected(root) == marker) {
+                            "SQL16 DEV root marker identity changed"
+                        }
                         check(directoryKey(boot, bootstrap) == expected.identity.bootstrapKey &&
                             directoryKey(dir, active) == expected.identity.directoryKey) {
                             "DEV pointer directory identity changed"

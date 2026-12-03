@@ -63,6 +63,9 @@ class FileActiveGenerationPointer(
         expectedGenerationId: StorageGenerationId?,
         targetGenerationId: StorageGenerationId,
     ): ActiveGenerationPointer? {
+        check(!Sql16DevPointerRoot.rejectsLegacy(rootKey)) {
+            "Legacy pointer publication is forbidden in the isolated SQL16 DEV namespace"
+        }
         require(targetGenerationId != expectedGenerationId) {
             "active generation switch must change generation"
         }
