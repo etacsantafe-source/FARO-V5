@@ -2944,7 +2944,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         val paths = (generateSequence(javaClass.classLoader) { it.parent }
             .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
             .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
-            listOf(FaroSql16DevCutoverChild::class.java, kotlin.Unit::class.java,
+            listOf(FaroSql16DevCutoverChild::class.java, FileSql16DevRootLeaseOwner::class.java, kotlin.Unit::class.java,
                 SingleProcessMaterialWriteGate::class.java, androidx.sqlite.SQLiteConnection::class.java,
                 androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
                 ar.com.faro.v5.kernel.runtime.PreparedPlan::class.java,
@@ -2953,7 +2953,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 RealityStore::class.java, HouseholdRecipe::class.java).map {
                 Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
             }).distinct()
-        val child = ProcessBuilder(javaBin.toString(), "-cp", paths.joinToString(java.io.File.pathSeparator),
+        val testClasspath = System.getProperty("faro.maintenance.test.runtimeClasspath").orEmpty()
+            .split(java.io.File.pathSeparator).filter { it.isNotBlank() }
+        val child = ProcessBuilder(javaBin.toString(), "-cp",
+            (testClasspath + paths).distinct().joinToString(java.io.File.pathSeparator),
             FaroSql16DevCutoverChild::class.java.name, rig.image.root.toString(), rig.image.expectedSealSha256,
             rig.f.ticket.operation.value, "RECIPE_CRASH", rig.pin).redirectErrorStream(true).start()
         g4ProcessOutput(child, 76)

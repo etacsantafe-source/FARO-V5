@@ -17,3 +17,8 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
+
+// The forked crash fixture needs all main/test outputs and runtime dependencies.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    doFirst { systemProperty("faro.maintenance.test.runtimeClasspath", classpath.asPath) }
+}

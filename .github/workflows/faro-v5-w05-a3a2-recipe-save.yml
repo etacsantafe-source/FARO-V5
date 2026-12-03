@@ -38,7 +38,7 @@ jobs:
           cache-dependency-path: |
             v5/gradle/wrapper/gradle-wrapper.properties
             v5/gradle/libs.versions.toml
-      - name: Prove Household session against native SQLite and the same OS lock
+      - name: Prove SQL16 recipe receipt, subprocess recovery and custody regressions
         working-directory: v5
         run: >-
           ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
