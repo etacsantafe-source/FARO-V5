@@ -1,85 +1,31 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G2_OWNER_BOUND_SNAPSHOT_EPOCH_DEV",
-  "reviewed_head": "4557afe7808af9999aa5af7c8c7eb755870f797b",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-p1-g2-owner-snapshot-epoch.yml"
-  ],
+  "reviewed_head": "31faa58638db38eddb16749a7860d39556e47b91",
+  "paths": [],
   "stages": {
-    "B1": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
-          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
-          "marker": "## B1"
-        }
-      ]
-    },
-    "B2": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
-          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
-          "marker": "## B2"
-        }
-      ]
-    },
-    "B3": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
-          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
-          "marker": "## B3"
-        }
-      ]
-    },
-    "B4": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
-          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
-          "marker": "## B4"
-        }
-      ]
-    },
-    "B5": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B1_B5_20261203.md",
-          "blob_sha": "643c1ff67353fe47b49d2648c6fa2b3fad32dc58",
-          "marker": "## B5"
-        }
-      ]
-    },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47084971227,
   "pre_audit_head": "4557afe7808af9999aa5af7c8c7eb755870f797b",
   "last_code_review": {
-    "sha": "607d1eac99f4535bf8dc69bdb02b83c519a1755f",
+    "sha": "31faa58638db38eddb16749a7860d39556e47b91",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_S3_INTEGRATED_ANDROID_CANONICAL_REGRESSION_TEST_ONLY",
+    "unit_id": "S4_W05_A3_P1_G2_OWNER_BOUND_SNAPSHOT_EPOCH_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_S3_INTEGRATED_API35_B7_PASS_20261203.md",
-        "blob_sha": "9b7bae86ce8d37f516b01ba28550bf419d2e4323",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B7_PASS_20261203.md",
+        "blob_sha": "9f503bdce5af81a31acd48e780a92e2f9b313ac5",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "G1 scoped DEV closed, G2 inert owner-bound epoch only, no copying or activation",
-  "next": "Exact3 G2 JVM with original XML eight new cases",
+  "why": "G2 PASS; next G3A restricted offline staging under existing profile",
+  "next": "Check G2 closure guard then G3A exact5 with separate READY",
   "unit_scoped_restrictions": {
     "mode": "G2_AUTHENTICATED_SNAPSHOT_EPOCH_DEV_INERT_NO_ACTIVATION",
     "functional_code": true,
@@ -93,8 +39,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "607d1eac99f4535bf8dc69bdb02b83c519a1755f",
-  "last_ci_run_id": 47083608428,
-  "last_ci_conclusion": "SUCCESS_EXACT_NATIVE_S3_ORIGINAL_2_OF_2",
-  "last_guard_run_id": 47083613195
+  "current_code_sha": "31faa58638db38eddb16749a7860d39556e47b91",
+  "last_ci_run_id": 47085484052,
+  "last_ci_conclusion": "SUCCESS_SCOPED_ORIGINAL_8_OF_8",
+  "last_guard_run_id": 47085483805
 }
