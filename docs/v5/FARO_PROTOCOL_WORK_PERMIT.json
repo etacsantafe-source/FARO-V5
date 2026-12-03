@@ -1,87 +1,31 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G3A_AUTHENTICATED_OFFLINE_STAGING_DEV",
-  "reviewed_head": "f8f00ab1c44659b3e9cc37b3b1661c43d4b6090a",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevOfflineStageValidation.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/maintenance/build.gradle.kts",
-    ".github/workflows/faro-v5-p1-g3a-authenticated-offline-staging.yml"
-  ],
+  "reviewed_head": "69de38aa86e708eab304344913d1f10304bbdf67",
+  "paths": [],
   "stages": {
-    "B1": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G3A_AUTHENTICATED_OFFLINE_STAGING_B1_B5_20261203.md",
-          "blob_sha": "cb2cf71483e4107030025c0073066813431c3536",
-          "marker": "## B1"
-        }
-      ]
-    },
-    "B2": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G3A_AUTHENTICATED_OFFLINE_STAGING_B1_B5_20261203.md",
-          "blob_sha": "cb2cf71483e4107030025c0073066813431c3536",
-          "marker": "## B2"
-        }
-      ]
-    },
-    "B3": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G3A_AUTHENTICATED_OFFLINE_STAGING_B1_B5_20261203.md",
-          "blob_sha": "cb2cf71483e4107030025c0073066813431c3536",
-          "marker": "## B3"
-        }
-      ]
-    },
-    "B4": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G3A_AUTHENTICATED_OFFLINE_STAGING_B1_B5_20261203.md",
-          "blob_sha": "cb2cf71483e4107030025c0073066813431c3536",
-          "marker": "## B4"
-        }
-      ]
-    },
-    "B5": {
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G3A_AUTHENTICATED_OFFLINE_STAGING_B1_B5_20261203.md",
-          "blob_sha": "cb2cf71483e4107030025c0073066813431c3536",
-          "marker": "## B5"
-        }
-      ]
-    },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "pre_audit_guard_run_id": 47086212728,
   "pre_audit_head": "f8f00ab1c44659b3e9cc37b3b1661c43d4b6090a",
   "last_code_review": {
-    "sha": "31faa58638db38eddb16749a7860d39556e47b91",
+    "sha": "69de38aa86e708eab304344913d1f10304bbdf67",
     "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G2_OWNER_BOUND_SNAPSHOT_EPOCH_DEV",
+    "unit_id": "S4_W05_A3_P1_G3A_AUTHENTICATED_OFFLINE_STAGING_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G2_OWNER_SNAPSHOT_EPOCH_B7_PASS_20261203.md",
-        "blob_sha": "9f503bdce5af81a31acd48e780a92e2f9b313ac5",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G3A_OFFLINE_STAGING_B7_PASS_20261203.md",
+        "blob_sha": "2d9e434bccc0c6583b55c999e24204478b042d72",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Authenticated capped-profile descriptor staging, offline verification only, no material WAL expansion",
-  "next": "Exact5 G3A under owner G2; no G3 global until material WAL evidence",
+  "why": "G3A strict profile PASS; G3B original/material WAL staged only with fresh exact permit",
+  "next": "Check G3A closure guard then G3B exact4 with separate READY",
   "unit_scoped_restrictions": {
     "mode": "G3A_DEV_OFFLINE_STAGING_EXISTING_AUTH_PROFILE_NO_ACTIVATION",
     "functional_code": true,
@@ -95,8 +39,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "31faa58638db38eddb16749a7860d39556e47b91",
-  "last_ci_run_id": 47085484052,
-  "last_ci_conclusion": "SUCCESS_SCOPED_ORIGINAL_8_OF_8",
-  "last_guard_run_id": 47085483805
+  "current_code_sha": "69de38aa86e708eab304344913d1f10304bbdf67",
+  "last_ci_run_id": 47087078457,
+  "last_ci_conclusion": "SUCCESS_SCOPED_ORIGINAL_5_OF_5",
+  "last_guard_run_id": 47087078341
 }
