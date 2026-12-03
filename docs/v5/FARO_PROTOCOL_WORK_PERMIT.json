@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_DEV",
-  "reviewed_head": "e6f0440b3afcf79d496134c1973b941a5ad2ca9a",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_DEV",
+  "reviewed_head": "18af4e3376597a4dd0a11a0445ebb6b9fb2efc9a",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household10ActiveGraphTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h10-graph-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "6590370fecf3a5477698b6244669f63714a135b3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "6590370fecf3a5477698b6244669f63714a135b3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "6590370fecf3a5477698b6244669f63714a135b3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "6590370fecf3a5477698b6244669f63714a135b3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H15_ONESHOT_SHARED_LEASE_B1_B5_20261202.md",
-          "blob_sha": "6590370fecf3a5477698b6244669f63714a135b3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_GRAPH_SESSIONS_SHARED_LEASE_B1_B5_20261202.md",
+          "blob_sha": "40b529d3e013fdf215d0d497b47421461f552993",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 46921924894,
-  "pre_audit_head": "56836c1fcc4854751007ad54ff7958fc13c0349b",
+  "pre_audit_guard_run_id": 47005274275,
+  "pre_audit_head": "18af4e3376597a4dd0a11a0445ebb6b9fb2efc9a",
   "last_code_review": {
     "sha": "a11547a4af841878f0adf549c83d8e2f7cc2b62d",
     "result": "PASS",
@@ -74,12 +78,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H15 one-shot DEV B7 PASS; permission consumed",
-  "next": "H10 five-store DEV graph session B1–B5 differential only",
+  "why": "H10 owned DEV graph sessions, existing authority only",
+  "next": "Exact3 B6 when READY guard SUCCESS; directed JVM 58 original XML",
   "unit_scoped_restrictions": {
-    "mode": "H15_ONESHOT_DEV_B7_PASS_ONLY",
-    "functional_code": false,
-    "host_integration": false,
+    "mode": "H10_OWNED_DEV_GRAPH_SESSIONS",
+    "functional_code": true,
+    "host_integration": true,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -88,7 +92,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No H15 cutover or Household sessions/cutovers, V2 common selector, API35, G2–G5",
+  "reason": "No cutovers, selector, API35, SQL16 ACTIVE or V2 productive activation",
   "current_code_sha": "a11547a4af841878f0adf549c83d8e2f7cc2b62d",
   "last_ci_run_id": 47004421790,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML8_OF8",
