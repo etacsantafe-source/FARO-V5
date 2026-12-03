@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE",
-  "reviewed_head": "81a4a64a4c39dc3c756e53dc9b526d332fbd14f3",
+  "reviewed_head": "bc8c7fb80932bae49841260f18c29f4ac9ad2f97",
   "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevRootLeaseTest.kt",
     ".github/workflows/faro-v5-p1-g1b1-core-dev-revocation-close.yml"
   ],
   "stages": {
@@ -13,8 +11,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fc95cfb09a9bc2a59bd76034b553b26b08e0a5fe",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
           "marker": "## B1"
         }
       ]
@@ -23,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fc95cfb09a9bc2a59bd76034b553b26b08e0a5fe",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
           "marker": "## B2"
         }
       ]
@@ -33,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fc95cfb09a9bc2a59bd76034b553b26b08e0a5fe",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
           "marker": "## B3"
         }
       ]
@@ -43,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fc95cfb09a9bc2a59bd76034b553b26b08e0a5fe",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
           "marker": "## B4"
         }
       ]
@@ -53,17 +51,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B1_B5_20261203.md",
-          "blob_sha": "fc95cfb09a9bc2a59bd76034b553b26b08e0a5fe",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_CLOSE_B7_RED_FIX_20261203.md",
+          "blob_sha": "c1eca4af20a8820bdb6767f124631f2d36ba42dc",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47063101273,
-  "pre_audit_head": "81a4a64a4c39dc3c756e53dc9b526d332fbd14f3",
+  "pre_audit_guard_run_id": 47064368310,
+  "pre_audit_head": "bc8c7fb80932bae49841260f18c29f4ac9ad2f97",
   "last_code_review": {
     "sha": "eebbacecd68d0052c298031cb93933d95bae1715",
     "result": "RED_FIX",
@@ -78,10 +76,10 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "Two root characterization cases belong to a separate class.",
-  "next": "Separate READY exact1 workflow only.",
+  "why": "Run only two missing Core root characterization methods; no product edits",
+  "next": "Exact1 workflow and two original XML cases",
   "unit_scoped_restrictions": {
-    "mode": "CORE_DEV_REVOCATION_CLOSE_ONLY",
+    "mode": "CORE_DEV_REVOCATION_CI_CHARACTERIZATION_ONLY",
     "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
