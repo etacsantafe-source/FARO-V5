@@ -181,9 +181,10 @@ class FaroV5ClosedHousehold12DevMaintenanceTest {
         val origin = sql12()
         FileChannel.open(root.resolve("finance9-dev-root.lock"), WRITE).use { channel ->
             channel.lock().use {
-                assertThrows(java.nio.channels.OverlappingFileLockException::class.java) {
+                val occupied = assertThrows(IllegalStateException::class.java) {
                     FaroV5ClosedHousehold12DevMaintenance.acquire(root, gate, verifier) { true }.close()
                 }
+                assertInstanceOf(OverlappingFileLockException::class.java, occupied.cause)
             }
         }
         val active = FileStorageGenerationLayout(root).requireStaged(origin.generationId)

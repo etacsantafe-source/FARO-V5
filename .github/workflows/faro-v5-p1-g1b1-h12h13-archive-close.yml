@@ -16,12 +16,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify ten exact READY paths
+      - name: Verify two exact fixture READY paths
         run: |
           python3 - <<'PREFLIGHT'
           import subprocess as sp
           paths=sp.check_output(["git","diff","--name-only","--no-renames","HEAD^","HEAD"],text=True).splitlines()
-          assert len(paths)==10, paths
+          assert len(paths)==2, paths
           args=[item for path in paths for item in ("--path",path)]
           sp.run(["python3","scripts/quality/faro-protocol-gate.py","--mode","preflight","--head","HEAD^","--unit","S4_W05_A3_P1_G1B1_H12_H13_ARCHIVE_VERIFIED_CLOSE_DEV",*args],check=True)
           PREFLIGHT
@@ -37,31 +37,24 @@ jobs:
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
           if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
-      - name: Run scoped archive and cutover regressions
+      - name: Run only the corrected foreign lease regression
         working-directory: v5
         run: |
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :store:generation:test --tests '*FaroV5Household12V9StagedReplayTest' --tests '*FaroV5Household13V10StagedReplayTest' --tests '*FaroV5ClosedHousehold12DevMaintenanceTest' --tests '*FaroV5Household12Evidence2DevJournaledCutoverTest' --tests '*FaroV5Household13Evidence2DevJournaledCutoverTest'
-      - name: Verify original suites
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :store:generation:test \
+            --tests '*FaroV5ClosedHousehold12DevMaintenanceTest.blocksLiveLeaseAndPreparedApplyBeforeSelecting'
+      - name: Verify original method XML
         run: |
           python3 - <<'CHECK_XML'
-          from pathlib import Path
           from xml.etree import ElementTree as E
-          suites={'FaroV5Household12V9StagedReplayTest': 9, 'FaroV5Household13V10StagedReplayTest': 9, 'FaroV5ClosedHousehold12DevMaintenanceTest': 3, 'FaroV5Household12Evidence2DevJournaledCutoverTest': 9, 'FaroV5Household13Evidence2DevJournaledCutoverTest': 11}
-          root=Path("v5/store/generation/build/test-results/test")
-          for name,n in suites.items():
-              r=E.parse(root/("TEST-ar.com.faro.v5.generation."+name+".xml")).getroot()
-              assert tuple(int(r.attrib[k]) for k in ("tests","failures","errors","skipped"))==(n,0,0,0)
-              cases=list(r.iter("testcase"))
-              assert len(cases)==n==len({c.attrib["name"] for c in cases})
+          file="v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5ClosedHousehold12DevMaintenanceTest.xml"
+          r=E.parse(file).getroot()
+          assert tuple(int(r.attrib[x]) for x in ("tests","failures","errors","skipped")) == (1,0,0,0)
+          cases=list(r.iter("testcase"))
+          assert len(cases)==1 and cases[0].attrib["name"].removesuffix("()")=="blocksLiveLeaseAndPreparedApplyBeforeSelecting"
           CHECK_XML
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: faro-h12-h13-archive-close-original-xml
+          name: faro-h12-h13-archive-fix-original-xml
           if-no-files-found: warn
-          path: |
-            v5/store/generation/build/test-results/test/TEST-*FaroV5Household12V9StagedReplayTest.xml
-            v5/store/generation/build/test-results/test/TEST-*FaroV5Household13V10StagedReplayTest.xml
-            v5/store/generation/build/test-results/test/TEST-*FaroV5ClosedHousehold12DevMaintenanceTest.xml
-            v5/store/generation/build/test-results/test/TEST-*FaroV5Household12Evidence2DevJournaledCutoverTest.xml
-            v5/store/generation/build/test-results/test/TEST-*FaroV5Household13Evidence2DevJournaledCutoverTest.xml
+          path: v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5ClosedHousehold12DevMaintenanceTest.xml
