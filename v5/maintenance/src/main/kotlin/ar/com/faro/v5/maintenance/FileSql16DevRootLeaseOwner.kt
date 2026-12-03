@@ -829,6 +829,13 @@ class FileSql16DevRootLeaseOwner private constructor(
             return capturedAtNanos
         }
 
+
+        fun stageOffline(
+            outsideParent: Path,
+            created: (Pair<Path, Any>) -> Unit,
+            quarantine: () -> Unit,
+        ): OfflineStage = stageOfflineCopy(evidence, outsideParent, created, quarantine, ::requireCurrentDevOnly)
+
         fun leave() { live = false }
     }
 
@@ -955,6 +962,260 @@ class FileSql16DevRootLeaseOwner private constructor(
             }
         }
     }
+
+    /**
+     * Offline staging for the existing authenticated WAL profile only. The only public
+     * material in this result lives in the caller's isolated output, never in FARO.
+     */
+    internal data class OfflineStageFile(val generation: String, val name: String, val bytes: Long, val sha256: String)
+
+    internal data class OfflineStage(val path: Path, val manifest: List<OfflineStageFile>)
+
+    internal fun stageAuthenticatedSnapshotDevOnly(
+        operation: MaintenanceOperationId,
+        outsideParent: Path,
+    ): OfflineStage {
+        var scratch: Pair<Path, Any>? = null
+        var quarantineCopiedTree = false
+        return try {
+            withAuthenticatedSnapshotEpochDevOnly(operation) { epoch ->
+                check(epoch is LiveSnapshotEpoch)
+                epoch.stageOffline(outsideParent, { scratch = it }, { quarantineCopiedTree = true })
+            }
+        } catch (failure: Throwable) {
+            scratch?.takeUnless { quarantineCopiedTree }?.let { (folder, key) ->
+                runCatching {
+                    check(pathDirectoryKey(folder) == key)
+                    Files.walk(folder).use { paths ->
+                        paths.sorted(java.util.Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+                    }
+                }.exceptionOrNull()?.let { if (it !== failure) failure.addSuppressed(it) }
+            }
+            throw failure
+        }
+    }
+
+    private fun pathDirectoryKey(path: Path): Any {
+        val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        check(attrs.isDirectory && !attrs.isSymbolicLink && path.toRealPath() == path) {
+            "G3A requires a canonical existing directory"
+        }
+        return checkNotNull(attrs.fileKey())
+    }
+
+    private fun streamDirectoryKey(directory: SecureDirectoryStream<Path>, path: Path): Any {
+        val attrs = checkNotNull(directory.getFileAttributeView(BasicFileAttributeView::class.java)).readAttributes()
+        val key = pathDirectoryKey(path)
+        check(attrs.isDirectory && attrs.fileKey() == key) { "G3A opened directory lost its binding" }
+        return key
+    }
+
+    private fun <T> stageDirectory(
+        path: Path,
+        key: Any,
+        block: (SecureDirectoryStream<Path>) -> T,
+    ): T = Files.newDirectoryStream(path).use { opened ->
+        check(opened is SecureDirectoryStream<*>) { "G3A requires SecureDirectoryStream" }
+        @Suppress("UNCHECKED_CAST")
+        val directory = opened as SecureDirectoryStream<Path>
+        check(streamDirectoryKey(directory, path) == key)
+        block(directory).also { check(streamDirectoryKey(directory, path) == key) }
+    }
+
+    private fun requireStageCopyStamp(
+        directory: SecureDirectoryStream<Path>,
+        folder: Path,
+        name: Path,
+        expected: SnapshotFileStamp,
+    ) {
+        val byDescriptor = checkNotNull(directory.getFileAttributeView(
+            name, BasicFileAttributeView::class.java, NOFOLLOW_LINKS,
+        )).readAttributes()
+        val absolute = folder.resolve(name)
+        val byPath = Files.readAttributes(absolute, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        check(byDescriptor.isRegularFile && !byDescriptor.isSymbolicLink &&
+            byPath.isRegularFile && !byPath.isSymbolicLink && requireSingleLink(absolute) &&
+            byDescriptor.fileKey() == expected.key && byPath.fileKey() == expected.key &&
+            byDescriptor.size() == expected.size && byPath.size() == expected.size &&
+            byDescriptor.lastModifiedTime() == expected.modified && byPath.lastModifiedTime() == expected.modified) {
+            "G3A source file changed or linked"
+        }
+    }
+
+    private fun streamDigest(
+        input: java.nio.channels.SeekableByteChannel,
+        expectedSize: Long,
+        output: java.nio.channels.SeekableByteChannel? = null,
+    ): String {
+        check(input.size() == expectedSize)
+        val hash = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteBuffer.allocate(64 * 1024)
+        var copied = 0L
+        while (true) {
+            buffer.clear()
+            val count = input.read(buffer)
+            if (count < 0) break
+            check(count > 0)
+            copied += count
+            check(copied <= expectedSize)
+            buffer.flip()
+            hash.update(buffer.asReadOnlyBuffer())
+            if (output != null) while (buffer.hasRemaining()) {
+                check(output.write(buffer) > 0)
+            }
+        }
+        check(copied == expectedSize && input.size() == expectedSize)
+        return java.util.HexFormat.of().formatHex(hash.digest())
+    }
+
+    private fun stageOfflineCopy(
+        evidence: SnapshotEvidence,
+        outsideParent: Path,
+        created: (Pair<Path, Any>) -> Unit,
+        quarantine: () -> Unit,
+        requireEpoch: () -> Long,
+    ): OfflineStage {
+        val parent = outsideParent.toAbsolutePath().normalize()
+        check(outsideParent.toAbsolutePath() == parent && !parent.startsWith(canonicalRoot)) {
+            "G3A staging must be outside the original DEV tree"
+        }
+        val parentKey = pathDirectoryKey(parent)
+        for (ancestor in generateSequence(parent) { it.parent }) {
+            check(pathDirectoryKey(ancestor) !in evidence.files.directoryKeys) {
+                "G3A refuses output aliasing an authenticated tree"
+            }
+        }
+        requireEpoch()
+        val folder = Files.createTempDirectory(parent, "faro-g3a-offline-", posixAttribute("rwx------"))
+        val folderKey = pathDirectoryKey(folder)
+        created(folder to folderKey)
+        check(pathDirectoryKey(parent) == parentKey)
+        val roles = listOf("source", "target")
+        val ids = listOf(evidence.ticket.origin.generationId, evidence.ticket.target)
+        val relativeOutputKeys = roles.map { role ->
+            check(pathDirectoryKey(folder) == folderKey)
+            pathDirectoryKey(Files.createDirectory(folder.resolve(role), posixAttribute("rwx------")))
+        }
+        val manifest = mutableListOf<OfflineStageFile>()
+        val readOptions = setOf<OpenOption>(java.nio.file.StandardOpenOption.READ, NOFOLLOW_LINKS)
+        val createOptions = setOf<OpenOption>(
+            java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE, NOFOLLOW_LINKS,
+        )
+        val authenticatedKeys = evidence.files.directoryKeys
+        stageDirectory(canonicalRoot, authenticatedKeys[0]) { root ->
+            val generationsPath = canonicalRoot.resolve("generations")
+            root.newDirectoryStream(Path.of("generations"), NOFOLLOW_LINKS).use { generations ->
+                check(streamDirectoryKey(generations, generationsPath) == authenticatedKeys[1])
+                stageDirectory(folder, folderKey) { outputRoot ->
+                    for (index in roles.indices) {
+                        val role = roles[index]
+                        val token = "generation-" + MaintenancePathIdentity.sha256Hex(ids[index].value)
+                        val dir = generationsPath.resolve(token)
+                        val staged = folder.resolve(role)
+                        generations.newDirectoryStream(Path.of(token), NOFOLLOW_LINKS).use { original ->
+                            outputRoot.newDirectoryStream(Path.of(role), NOFOLLOW_LINKS).use { output ->
+                                check(streamDirectoryKey(original, dir) == authenticatedKeys[2 + index])
+                                check(streamDirectoryKey(output, staged) == relativeOutputKeys[index])
+                                val files = evidence.files.generationFiles[index]
+                                for ((key, stamp) in files) {
+                                    val relative = Path.of(key)
+                                    requireStageCopyStamp(original, dir, relative, stamp)
+                                    val digest = original.newByteChannel(relative, readOptions).use { input ->
+                                        output.newByteChannel(relative, createOptions, posixAttribute("rw-------")).use { dest ->
+                                            streamDigest(input, stamp.size, dest).also {
+                                                check(dest is java.nio.channels.FileChannel)
+                                                dest.force(true)
+                                            }
+                                        }
+                                    }
+                                    requireStageCopyStamp(original, dir, relative, stamp)
+                                    check(original.newByteChannel(relative, readOptions).use { streamDigest(it, stamp.size) } == digest)
+                                    check(output.newByteChannel(relative, readOptions).use { streamDigest(it, stamp.size) } == digest)
+                                    manifest += OfflineStageFile(role, key, stamp.size, digest)
+                                }
+                                check(streamDirectoryKey(original, dir) == authenticatedKeys[2 + index])
+                                check(streamDirectoryKey(output, staged) == relativeOutputKeys[index])
+                            }
+                        }
+                    }
+                }
+                check(streamDirectoryKey(generations, generationsPath) == authenticatedKeys[1])
+            }
+        }
+        for (role in roles) {
+            val compound = MessageDigest.getInstance("SHA-256")
+            for (db in GenerationStoreFiles.WORKSPACE_V2) {
+                val hash = manifest.single { it.generation == role && it.name == db }.sha256
+                compound.update(java.util.HexFormat.of().parseHex(hash))
+            }
+            val want = if (role == "source") evidence.ticket.sourceHash else evidence.ticket.targetHash
+            check(java.util.HexFormat.of().formatHex(compound.digest()) == want) {
+                "G3A captured MAIN bytes do not match the original ticket"
+            }
+        }
+        requireEpoch()
+        fun requireStage(index: Int) {
+            check(pathDirectoryKey(folder) == folderKey && pathDirectoryKey(parent) == parentKey)
+            check(pathDirectoryKey(folder.resolve(roles[index])) == relativeOutputKeys[index])
+        }
+        for (index in roles.indices) {
+            val stage = folder.resolve(roles[index])
+            for (db in GenerationStoreFiles.WORKSPACE_V2) {
+                requireStage(index)
+                val file = stage.resolve(db)
+                val attr = Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                check(attr.isRegularFile && !attr.isSymbolicLink && requireSingleLink(file))
+                val connection = androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+                    file.toString(),
+                    androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+                )
+                var validationFailure: Throwable? = null
+                try {
+                    Sql16DevOfflineStageValidation.requireHealthyDatabase(
+                        connection, Sql16DevOfflineStageValidation.expectedVersion(db, target = index == 1),
+                    )
+                } catch (failure: Throwable) {
+                    validationFailure = failure
+                    throw failure
+                } finally {
+                    try {
+                        connection.close()
+                    } catch (failure: Throwable) {
+                        quarantine()
+                        val original = validationFailure
+                        if (original == null) throw failure
+                        if (original !== failure) original.addSuppressed(failure)
+                    }
+                }
+                requireStage(index)
+            }
+        }
+        try {
+            ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(
+                folder.resolve("target").resolve(GenerationStoreFiles.REALITY),
+            ) { requireStage(1) }
+        } catch (failure: Throwable) {
+            // This port does not expose whether failure was opening, reading or closing.
+            // Leave the private copy quarantined; never return it or touch the originals.
+            quarantine()
+            throw failure
+        }
+        requireEpoch()
+        // SQLite may create/rebuild transitory SHM in this private validation sandbox.
+        // Recheck the persistent MAIN+WAL bytes against what actually went into it.
+        for (record in manifest.filter { !it.name.endsWith("-shm") }) {
+            val index = roles.indexOf(record.generation)
+            requireStage(index)
+            val file = folder.resolve(record.generation).resolve(record.name)
+            check(Files.isRegularFile(file, NOFOLLOW_LINKS) && requireSingleLink(file))
+            check(Files.newByteChannel(file, readOptions).use { streamDigest(it, record.bytes) } == record.sha256)
+        }
+        return OfflineStage(folder, manifest.toList())
+    }
+
+    private fun posixAttribute(mode: String) = java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
+        java.nio.file.attribute.PosixFilePermissions.fromString(mode)
+    )
 
     companion object {
         private const val ROOT_LOCK_FILE = "finance9-dev-root.lock"

@@ -1,5 +1,6 @@
 package ar.com.faro.v5.maintenance
 
+import androidx.sqlite.execSQL
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -1566,5 +1567,160 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             assertFalse(observed)
             o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { it.requireCurrentDevOnly() }
         }
+    }
+
+    private fun g3Generation(f: Fixture, id: StorageGenerationId): Path =
+        f.root.resolve("generations").resolve("generation-" + MaintenancePathIdentity.sha256Hex(id.value))
+
+    private fun g3NativeFifteen(file: Path) {
+        ar.com.faro.v5.store.reality.RealityStore(file.toString(), planningStage8 = true).close()
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { sql ->
+            sql.execSQL("PRAGMA foreign_keys=ON")
+            sql.execSQL("INSERT INTO finance_account VALUES ('g3-fixture','Efectivo','ARS','CASH')")
+            sql.execSQL("INSERT INTO finance_account_opening VALUES ('g3-fixture','opening',100)")
+        }
+        ar.com.faro.v5.store.reality.RealityFinance9StagedFilePort.migrateTrustedStagedEight(
+            file, "g3-fixture", "e".repeat(64), 1L
+        )
+        ar.com.faro.v5.store.reality.RealityHousehold10StagedFilePort.migrateTrustedStagedNine(file)
+        ar.com.faro.v5.store.reality.RealityHousehold11StagedFilePort.migrateTrustedStagedTen(file)
+        ar.com.faro.v5.store.reality.RealityHousehold12StagedFilePort.migrateTrustedStagedEleven(file) {}
+        ar.com.faro.v5.store.reality.RealityHousehold13StagedFilePort.migrateTrustedStagedTwelve(file)
+        ar.com.faro.v5.store.reality.RealityHousehold14StagedFilePort.migrateOrVerifyTrustedStagedFourteen(file) {}
+        ar.com.faro.v5.store.reality.RealityHousehold15StagedFilePort.migrateOrVerifyTrustedStagedFifteen(file) {}
+    }
+
+    private fun g3BindOriginalBytes(f: Fixture) {
+        fun compound(dir: Path): String {
+            val sum = MessageDigest.getInstance("SHA-256")
+            GenerationStoreFiles.WORKSPACE_V2.forEach { sum.update(digest(Files.readAllBytes(dir.resolve(it)))) }
+            return hex(sum.digest())
+        }
+        val before = checkNotNull(
+            FileSql16DevExistingRecordSnapshotReader(f.root).readOriginalJ1TicketAndIntentDevOnly(f.ticket.operation)
+        )
+        val ticket = f.ticket.copy(
+            sourceHash = compound(g3Generation(f,f.ticket.source)),
+            targetHash = compound(g3Generation(f,f.ticket.target)),
+            priorTicketHash = before.priorTicketHash,
+        )
+        val raw = ticketBytes(ticket)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(Sql16OriginalIntent(ticket, hex(digest(raw)))))
+    }
+
+    private fun g3NativeFixture(): Fixture = validG2EpochFixture().also { f ->
+        val source = g3Generation(f, f.ticket.source)
+        val target = g3Generation(f, f.ticket.target)
+        for (dir in listOf(source, target))
+            GenerationStoreFiles.WORKSPACE_V2.forEach { Files.delete(dir.resolve(it)) }
+        val sourceReality = source.resolve(GenerationStoreFiles.REALITY)
+        val targetReality = target.resolve(GenerationStoreFiles.REALITY)
+        g3NativeFifteen(sourceReality)
+        Files.copy(sourceReality, targetReality)
+        ar.com.faro.v5.store.reality.RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(targetReality) {}
+        for (dir in listOf(source, target)) for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            if (name == GenerationStoreFiles.REALITY) continue
+            val version = Sql16DevOfflineStageValidation.expectedVersion(name, dir == target)
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(dir.resolve(name).toString()).use { sql ->
+                sql.execSQL("PRAGMA user_version=$version")
+                sql.execSQL("CREATE TABLE stage_probe(id INTEGER PRIMARY KEY, note TEXT NOT NULL)")
+                sql.execSQL("INSERT INTO stage_probe VALUES (1, 'fixture')")
+            }
+        }
+        g3BindOriginalBytes(f)
+    }
+
+    private fun assertG3NoOutput(parent: Path) = Files.list(parent).use { assertEquals(0L, it.count()) }
+
+    @Test fun g3AStagesTenActualDatabasesAndPreservesAllOriginals() {
+        val f = g3NativeFixture()
+        // Empty optional WAL: supported by the existing authenticated profile.
+        val walName = GenerationStoreFiles.WORKSPACE + "-wal"
+        Files.createFile(g3Generation(f, f.ticket.source).resolve(walName))
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-private-dest"))
+        owner(f).use { o ->
+            val staged = o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, parent)
+            assertTrue(staged.path.startsWith(parent))
+            assertFalse(staged.path.startsWith(f.root))
+            assertEquals(11, staged.manifest.size)
+            assertEquals(0L, staged.manifest.single { it.generation == "source" && it.name == walName }.bytes)
+            for (m in staged.manifest) {
+                assertEquals(m.sha256, hex(digest(Files.readAllBytes(staged.path.resolve(m.generation).resolve(m.name)))))
+            }
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3ARejectsWrongCopiedUserVersionWithoutLeavingOutput() {
+        val f = g3NativeFixture()
+        val db = g3Generation(f,f.ticket.target).resolve(GenerationStoreFiles.WORKSPACE)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(db.toString()).use { it.execSQL("PRAGMA user_version=3") }
+        g3BindOriginalBytes(f)
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-version-dest"))
+        owner(f).use { o ->
+            val e = assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, parent)
+            }
+            assertTrue(e.message.orEmpty().contains("wrong copied schema version"))
+        }
+        assertEquals(before, tree(f.root))
+        assertG3NoOutput(parent)
+    }
+
+    @Test fun g3ARejectsForeignKeyViolationsOnCopiedDatabase() {
+        val f = g3NativeFixture()
+        val db = g3Generation(f,f.ticket.target).resolve(GenerationStoreFiles.WORKSPACE)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(db.toString()).use { sql ->
+            sql.execSQL("PRAGMA foreign_keys=OFF")
+            sql.execSQL("CREATE TABLE g3_parent(id INTEGER PRIMARY KEY)")
+            sql.execSQL("CREATE TABLE g3_child(id INTEGER REFERENCES g3_parent(id))")
+            sql.execSQL("INSERT INTO g3_child VALUES (17)")
+        }
+        g3BindOriginalBytes(f)
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-fk-dest"))
+        owner(f).use { o ->
+            val e = assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, parent)
+            }
+            assertTrue(e.message.orEmpty().contains("foreign-key violations"))
+        }
+        assertEquals(before, tree(f.root))
+        assertG3NoOutput(parent)
+    }
+
+    @Test fun g3ARejectsOutputInsideOriginalTreeOrAliasedParent() {
+        val f = g3NativeFixture()
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-alias-dest"))
+        val alias = Files.createSymbolicLink(sandbox.resolve("g3-dest-link"), parent)
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, f.root.resolve("generations"))
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, alias)
+            }
+        }
+        assertEquals(before, tree(f.root))
+        assertG3NoOutput(parent)
+    }
+
+    @Test fun g3ARejectsRollbackJournalBeforeCreatingPrivateCopy() {
+        val f = g3NativeFixture()
+        Files.createFile(g3Generation(f,f.ticket.source).resolve(GenerationStoreFiles.WORKSPACE + "-journal"))
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-journal-dest"))
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, parent)
+            }
+        }
+        assertEquals(before, tree(f.root))
+        assertG3NoOutput(parent)
     }
 }

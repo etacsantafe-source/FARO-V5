@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation(libs.androidx.sqlite.bundled)
     implementation(project(":kernel:contracts"))
     implementation(project(":store:reality"))
     implementation(project(":evidence"))
