@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV",
   "reviewed_head": "b0a97c463f500c9b07d0713eea3f8efe86caed9a",
   "paths": [
@@ -60,30 +60,30 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "COMPLETED",
+    "B7": "RED_FIX"
   },
   "pre_audit_guard_run_id": 47018901443,
   "pre_audit_head": "b0a97c463f500c9b07d0713eea3f8efe86caed9a",
   "last_code_review": {
-    "sha": "a5a6917e66847b27a23a220e2e5dbbe6c437b75c",
-    "result": "PASS",
-    "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_BORROWED_CLOSE_AND_LIVENESS",
+    "sha": "04e9996169be4fb47fcc05dfe99f7b4c9568d1db",
+    "result": "RED_FIX",
+    "unit_id": "S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_SELECTOR_B7_PASS_20261202.md",
-        "blob_sha": "6bfe444f03d363c22f159355ae57e97acebd36dc",
+        "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
+        "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
         "marker": "## B7"
       }
     ]
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "F2 post-switch isolated READ health and disposable API35 instrumentation",
-  "next": "Exact4 after READY guard; 14 JVM + six Android originals",
+  "why": "Original 20/20 pass; partial resource cleanup can suppress a raw exception and release F2 root lease.",
+  "next": "After documentary guard, exact5 READY for same-unit verified-partial-close delta.",
   "unit_scoped_restrictions": {
     "mode": "F2_ISOLATED_POST_SWITCH_API35_DEV_ONLY",
-    "functional_code": true,
+    "functional_code": false,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
@@ -94,8 +94,8 @@
     "stock_real": false
   },
   "reason": "No production startup, G2–G5, SQL16 ACTIVE or authorization changes",
-  "current_code_sha": "a5a6917e66847b27a23a220e2e5dbbe6c437b75c",
-  "last_ci_run_id": 47018263748,
-  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML43_OF43_TWO_COMMITS",
-  "last_guard_run_id": 47018263734
+  "current_code_sha": "04e9996169be4fb47fcc05dfe99f7b4c9568d1db",
+  "last_ci_run_id": 47019496726,
+  "last_ci_conclusion": "SUCCESS_ORIGINAL_XML20_OF20_B7_RED_FIX_PARTIAL_CLOSE_AUDIT",
+  "last_guard_run_id": 47019496556
 }
