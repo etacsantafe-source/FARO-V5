@@ -1,16 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_SHARED_LEASE",
-  "reviewed_head": "db48e8181d5df36a0b6e286fc02538d2e3df7b1d",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_SHARED_LEASE_DEV",
+  "reviewed_head": "3eac62ce9b7abf3eafdaf2d526fd580a5ebe8778",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household10DevCutoverRuntime.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household10DevCutoverOwner.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household10DevCutoverPreflight.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household10DevCutoverRuntimeTest.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household10Evidence2CutoverRuntimeTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h10-cutover-lease.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
           "marker": "## B1"
         }
       ]
@@ -19,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
           "marker": "## B2"
         }
       ]
@@ -29,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
           "marker": "## B3"
         }
       ]
@@ -39,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
           "marker": "## B4"
         }
       ]
@@ -49,17 +57,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H12_H13_BORROWED_HEALTH_CUTOVER_B1_B5_20261202.md",
-          "blob_sha": "d5cadfba4a7680045016c83bb0e32aa7129be80d",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_H10_BOTH_PROFILE_CUTOVER_B1_B5_20261202.md",
+          "blob_sha": "8de2ea8dbddfb1e9321b3d891fa66ad683607615",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47012345325,
-  "pre_audit_head": "db48e8181d5df36a0b6e286fc02538d2e3df7b1d",
+  "pre_audit_guard_run_id": 47013415944,
+  "pre_audit_head": "3eac62ce9b7abf3eafdaf2d526fd580a5ebe8778",
   "last_code_review": {
     "sha": "bbea4d533e28f2b4692249c3206af4a95dd32885",
     "result": "PASS",
@@ -74,12 +82,12 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "H12/H13 borrowed cutovers B7 PASS scoped; permit consumed",
-  "next": "H10 two-profile cutover B1–B5 published; guard then separate exact7 READY",
+  "why": "H10 DEV cutover both profiles same lease and verified closure, no active production",
+  "next": "Exact7 B6 after READY guard; 23 original checks",
   "unit_scoped_restrictions": {
-    "mode": "H12_H13_CUTOVER_B7_PASS_JVM",
-    "functional_code": false,
-    "host_integration": false,
+    "mode": "H10_BOTH_PROFILE_CUTOVER_DEV_ONLY",
+    "functional_code": true,
+    "host_integration": true,
     "lease_transfer": false,
     "sql16_active": false,
     "productive_v2": false,
@@ -88,7 +96,7 @@
     "payments": false,
     "stock_real": false
   },
-  "reason": "No other cutovers, common selector, API35, SQL16 ACTIVE or new authority",
+  "reason": "No H11 cutover or selector/API35 changes",
   "current_code_sha": "bbea4d533e28f2b4692249c3206af4a95dd32885",
   "last_ci_run_id": 47012897740,
   "last_ci_conclusion": "SUCCESS_ORIGINAL_XML20_OF20",
