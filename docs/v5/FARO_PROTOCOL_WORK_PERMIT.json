@@ -1,22 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV",
-  "reviewed_head": "1c30551edf743de52863ca5c6eabb5fc274778bd",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_AND_ROOT_LEASE_API35",
+  "reviewed_head": "f5bd7af59dbda5c8e2c0e08aa1cf4274e5183b91",
   "paths": [
     "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5DevPartialCloseFailureTest.kt",
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5V2RecoveryRuntimeHealthOwner.kt",
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/FaroV5V2RecoveryRuntimeHealthOwnerT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-p1-g1b1-f2-health-lease-api35.yml"
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5ActiveGenerationGraphOwner.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/g5AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5CoreDevRootLeaseApi35Test.kt",
+    ".github/workflows/faro-v5-p1-g1b1-core-dev-root-lease-api35.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
-          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_ROOT_LEASE_API35_B1_B5_20261203.md",
+          "blob_sha": "8a2d024e84d8a995fb48ed517abf4336065ec62b",
           "marker": "## B1"
         }
       ]
@@ -25,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
-          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_ROOT_LEASE_API35_B1_B5_20261203.md",
+          "blob_sha": "8a2d024e84d8a995fb48ed517abf4336065ec62b",
           "marker": "## B2"
         }
       ]
@@ -35,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
-          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_ROOT_LEASE_API35_B1_B5_20261203.md",
+          "blob_sha": "8a2d024e84d8a995fb48ed517abf4336065ec62b",
           "marker": "## B3"
         }
       ]
@@ -45,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
-          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_ROOT_LEASE_API35_B1_B5_20261203.md",
+          "blob_sha": "8a2d024e84d8a995fb48ed517abf4336065ec62b",
           "marker": "## B4"
         }
       ]
@@ -55,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_F2_POST_SWITCH_HEALTH_B7_RED_FIX_20261203.md",
-          "blob_sha": "9ddef039253d9a69b2aba8e7ea415cfa25d6add3",
+          "path": "docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_DEV_PARTIAL_CLOSE_ROOT_LEASE_API35_B1_B5_20261203.md",
+          "blob_sha": "8a2d024e84d8a995fb48ed517abf4336065ec62b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "COMPLETED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47020598269,
-  "pre_audit_head": "1c30551edf743de52863ca5c6eabb5fc274778bd",
+  "pre_audit_guard_run_id": 47022270225,
+  "pre_audit_head": "f5bd7af59dbda5c8e2c0e08aa1cf4274e5183b91",
   "last_code_review": {
     "sha": "c2b5106677ce48e307babbb7110ea9b51df8dd44",
     "result": "PASS",
@@ -80,11 +80,11 @@
   },
   "productive_v2_enabled": false,
   "no_auto_night": true,
-  "why": "F2 B7 scoped with 22 distinct methods across originals and verified API35 delta; permit consumed.",
-  "next": "Following Core DEV partial close/API35 preaudit requires documentary guard and exact5 READY.",
+  "why": "Core DEV only: partial V2 opener cleanup plus API35 original five-store lease evidence",
+  "next": "Implement exact5 after READY guard, without rerunning certified packages",
   "unit_scoped_restrictions": {
-    "mode": "F2_ISOLATED_POST_SWITCH_API35_DEV_ONLY",
-    "functional_code": false,
+    "mode": "CORE_DEV_PARTIAL_CLOSE_API35_ONLY",
+    "functional_code": true,
     "host_integration": false,
     "lease_transfer": false,
     "sql16_active": false,
