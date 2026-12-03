@@ -6,6 +6,7 @@ import ar.com.faro.v5.evidence.*
 import ar.com.faro.v5.kernel.contracts.IdempotencyKey
 import ar.com.faro.v5.kernel.contracts.PayloadFingerprint
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.reality.RealityHousehold10StagedFilePort
 import ar.com.faro.v5.store.reality.RealityHousehold11NeedsRowsPort
@@ -191,6 +192,23 @@ class FaroV5Household11V8Evidence2FullStageReplayTest {
         val f = fixture()
         assertEquals(verified(f), restore(f))
         assertEquals(verified(f), restore(f))
+        assertEquals(f.origin, pointer.read())
+    }
+
+    @Test fun typedFullStageCloseStopsSubsequentMigrationAndKeepsOrigin() {
+        val f = fixture()
+        val primary = IllegalStateException("simulated unverified close after SQL10 migration")
+        primary.addSuppressed(StoreCloseUnverified(IllegalStateException("close unresolved"), AutoCloseable {}))
+        val owner = FaroV5Household11V8FullStageReplay(root, gate, {}, afterPhase = {
+            if (it == Household11FullStagePhase.MIGRATED_TO_TEN) throw primary
+        }, verifiedArchiveClose = true)
+        val failure = assertThrows(StoreCloseUnverified::class.java) {
+            owner.restoreAuthenticatedStagedEleven(op, f.target, f.origin, f.ciphertext, key)
+        }
+        assertEquals(primary, failure.cause)
+        assertEquals(10L, RealityHousehold11NeedsRowsPort.readTrustedSealedSchemaVersion(
+            f.target.directory.resolve(GenerationStoreFiles.REALITY),
+        ))
         assertEquals(f.origin, pointer.read())
     }
 

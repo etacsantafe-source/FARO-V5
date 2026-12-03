@@ -66,6 +66,7 @@ internal class FaroV5Household11V8BaseReplay(
     private val afterFinance: () -> Unit = {},
     private val afterAdmission: () -> Unit = {},
     private val planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+    private val verifiedArchiveClose: Boolean = false,
 ) {
     private val root = storageRoot.toAbsolutePath().normalize()
     private val pointer = FileActiveGenerationPointer(root)
@@ -94,7 +95,8 @@ internal class FaroV5Household11V8BaseReplay(
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
         FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
         FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
     }
 
@@ -110,7 +112,8 @@ internal class FaroV5Household11V8BaseReplay(
 
         try {
             requireOneSealedFinance9Profile(target, expectedActive)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             return blocked(FiveStoreStagedRestoreBlock.TARGET_NOT_QUARANTINED)
         }
         val originalBytes = encryptedArchive.copyOf()
@@ -118,7 +121,8 @@ internal class FaroV5Household11V8BaseReplay(
             val authenticated = when (
                 val opened = try {
                     AuthenticatedHousehold11RestoreArchive.open(originalBytes, passphrase)
-                } catch (_: IllegalArgumentException) {
+                } catch (failure: IllegalArgumentException) {
+                    if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                     return blocked(FiveStoreStagedRestoreBlock.INVALID_ARCHIVE)
                 }
             ) {
@@ -196,7 +200,8 @@ internal class FaroV5Household11V8BaseReplay(
             afterAdmission() // test seam: pointer ABA / host revocation
             requirePinned(target, expectedActive)
             requireTargetProfile(target, expectedActive, evidence)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             return blocked(FiveStoreStagedRestoreBlock.TARGET_NOT_QUARANTINED)
         }
 
@@ -205,20 +210,21 @@ internal class FaroV5Household11V8BaseReplay(
         // passphrase, operation ID or target identity.
         try {
             archiveIdentity.pinOrVerify(operationId, targetId, originalBytes)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             return blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT)
         }
 
         return try {
             val graph = if (evidence == 2)
                 FaroV5GenerationStoreGraph.openValidatedV2Finance9Auxiliary4Evidence2Stage(
-                    target, expectedActive, planVerifier,
+                    target, expectedActive, planVerifier, verifiedDevPartialClose = verifiedArchiveClose,
                 )
             else
                 FaroV5GenerationStoreGraph.openValidatedV2Finance9Auxiliary4Stage(
-                    target, expectedActive, planVerifier,
+                    target, expectedActive, planVerifier, verifiedDevPartialClose = verifiedArchiveClose,
                 )
-            val restored = graph.use { opened ->
+            val restored = graph.useWithArchiveClose { opened ->
                 FaroV5FiveStoreStagedRestore(
                     root, target, opened, alreadyQuiesced,
                     afterSection = { section ->
@@ -227,7 +233,7 @@ internal class FaroV5Household11V8BaseReplay(
                     },
                     archiveIdentity = archiveIdentity,
                 ).restoreVerifiedHousehold11BaseStageOnly(
-                    operationId, authenticated, expectedActive,
+                    operationId, authenticated, expectedActive, verifiedArchiveClose,
                 )
             }
             if (restored !is FiveStoreStagedRestoreResult.StagedVerified) return restored
@@ -250,7 +256,8 @@ internal class FaroV5Household11V8BaseReplay(
             archiveIdentity.requireExistingPinnedArchive(operationId, targetId, originalBytes)
             requirePinned(target, expectedActive)
             FiveStoreStagedRestoreResult.StagedVerified(targetId.value)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             blocked(FiveStoreStagedRestoreBlock.STAGED_RESTORE_FAILED)
         }
     }
@@ -265,12 +272,12 @@ internal class FaroV5Household11V8BaseReplay(
         val manifest = expected.base.fourStore.manifest
         val graph = if (evidence == 2)
             FaroV5GenerationStoreGraph.openValidatedV2Finance9Auxiliary4Evidence2Stage(
-                target, origin, planVerifier,
+                target, origin, planVerifier, verifiedDevPartialClose = verifiedArchiveClose,
             )
         else FaroV5GenerationStoreGraph.openValidatedV2Finance9Auxiliary4Stage(
-            target, origin, planVerifier,
+            target, origin, planVerifier, verifiedDevPartialClose = verifiedArchiveClose,
         )
-        val (captured, auxiliary) = graph.use { opened ->
+        val (captured, auxiliary) = graph.useWithArchiveClose { opened ->
             FaroV5FiveStoreBackupCapture(opened, alreadyQuiesced).captureReceiptProjection(
                 operationId, manifest.backupSetId, manifest.productVersion,
                 manifest.createdAtEpochMillis,
@@ -353,6 +360,12 @@ internal class FaroV5Household11V8BaseReplay(
             "FBS2v8 base replay detected altered origin pointer"
         }
     }
+
+    private fun <T> FaroV5GenerationStoreGraph.useWithArchiveClose(
+        block: (FaroV5GenerationStoreGraph) -> T,
+    ): T = if (verifiedArchiveClose) useVerifiedStagedOwner(
+        close = FaroV5GenerationStoreGraph::closeVerifiedDev, block = block,
+    ) else use(block)
 
     private fun requireHost() = assertExclusiveClosedDevHost()
 }

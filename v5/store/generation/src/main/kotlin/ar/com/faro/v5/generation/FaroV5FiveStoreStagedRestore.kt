@@ -144,11 +144,12 @@ class FaroV5FiveStoreStagedRestore(
         operationId: MaintenanceOperationId,
         archive: AuthenticatedHouseholdReceiptBaseArchive,
         expectedActive: ActiveGenerationPointer,
+        verifiedArchiveClose: Boolean = false,
     ): FiveStoreStagedRestoreResult = restoreAuthenticatedImpl(
         operationId, archive.copyEncryptedBytes(), CharArray(0),
         allowG4StageOnly = true, allowPlanningStageOnly = true,
         allowFinance9BaseStageOnly = true, auxiliary4Origin = expectedActive,
-        household11Archive = archive,
+        household11Archive = archive, verifiedArchiveClose = verifiedArchiveClose,
     )
 
     private fun restoreAuthenticatedImpl(
@@ -161,12 +162,14 @@ class FaroV5FiveStoreStagedRestore(
         auxiliary4Origin: ActiveGenerationPointer? = null,
         householdArchive: AuthenticatedHousehold10RestoreArchive? = null,
         household11Archive: AuthenticatedHouseholdReceiptBaseArchive? = null,
+        verifiedArchiveClose: Boolean = false,
     ): FiveStoreStagedRestoreResult {
         return try {
             quiescence.withMaterialWritesQuiesced(operationId) {
                 try {
                     requireStagedNonActiveTarget(auxiliary4Origin)
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                     return@withMaterialWritesQuiesced FiveStoreStagedRestoreResult.Blocked(
                         FiveStoreStagedRestoreBlock.TARGET_NOT_QUARANTINED,
                     )
@@ -207,7 +210,8 @@ class FaroV5FiveStoreStagedRestore(
                                 )
                         }
                     }
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                     return@withMaterialWritesQuiesced FiveStoreStagedRestoreResult.Blocked(
                         FiveStoreStagedRestoreBlock.INVALID_ARCHIVE,
                     )
@@ -264,7 +268,8 @@ class FaroV5FiveStoreStagedRestore(
                         archiveIdentity.pinOrVerify(
                             operationId, target.descriptor.generationId, encryptedArchive,
                         )
-                    } catch (_: Exception) {
+                    } catch (failure: Exception) {
+                        if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                         return@withMaterialWritesQuiesced FiveStoreStagedRestoreResult.Blocked(
                             FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT,
                         )
@@ -369,13 +374,15 @@ class FaroV5FiveStoreStagedRestore(
                     ) { "five-store restored snapshot differs from authenticated backup" }
                     requireStagedNonActiveTarget(auxiliary4Origin)
                     FiveStoreStagedRestoreResult.StagedVerified(target.descriptor.generationId.value)
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                     FiveStoreStagedRestoreResult.Blocked(
                         FiveStoreStagedRestoreBlock.STAGED_RESTORE_FAILED,
                     )
                 }
             }
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
             // No store is deliberately written if admission itself fails.
             // Even after a partial staging fault the active pointer is untouched.
             FiveStoreStagedRestoreResult.Blocked(

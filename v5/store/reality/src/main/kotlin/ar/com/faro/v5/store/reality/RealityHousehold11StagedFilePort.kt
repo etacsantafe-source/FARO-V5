@@ -24,7 +24,7 @@ object RealityHousehold11StagedFilePort {
         }
         BundledSQLiteDriver().open(
             physical.toString(), SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW,
-        ).use { db ->
+        ).trackBundledResources().use { db ->
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL("PRAGMA synchronous = FULL")
             RealityHousehold11ReceiptSchema.installOnStagedTenConnection(db)

@@ -851,8 +851,10 @@ class FaroV5GenerationStoreGraph private constructor(
             staged: StagedStorageGeneration,
             expectedActive: ActiveGenerationPointer,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph =
-            openFinance9ArchiveStage(staged, expectedActive, auxiliary4 = true, planVerifier = planVerifier)
+            openFinance9ArchiveStage(staged, expectedActive, auxiliary4 = true, planVerifier = planVerifier,
+                verifiedDevPartialClose = verifiedDevPartialClose)
 
         internal fun openValidatedHousehold10ArchiveStage(
             staged: StagedStorageGeneration,
@@ -877,9 +879,10 @@ class FaroV5GenerationStoreGraph private constructor(
             staged: StagedStorageGeneration,
             expectedActive: ActiveGenerationPointer,
             planVerifier: PreparedPlanEnvelopeVerificationPort? = null,
+            verifiedDevPartialClose: Boolean = false,
         ): FaroV5GenerationStoreGraph = openFinance9ArchiveStage(
             staged, expectedActive, auxiliary4 = true, planVerifier = planVerifier,
-            commercialEvidence2StagedDev = true,
+            commercialEvidence2StagedDev = true, verifiedDevPartialClose = verifiedDevPartialClose,
         )
 
         /** The runtime host keeps the same DEV root lease as the cutover owner. */

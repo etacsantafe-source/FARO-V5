@@ -12,6 +12,7 @@ import ar.com.faro.v5.delivery.api.NoticeSummary
 import ar.com.faro.v5.delivery.api.OccurrenceRef
 import ar.com.faro.v5.delivery.api.SourceRef
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.BackupSetId
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileRestoreArchiveIdentity
@@ -181,6 +182,26 @@ class FaroV5Household11V8BaseReplayTest {
             restore(f, secondNonce))
         pinned(f)
         assertEquals(f.origin, pointer.read())
+    }
+
+    @Test fun typedRestoreCloseCrossesAllBaseBoundariesWithoutBecomingBlocked() {
+        val f = fixture()
+        val primary = IllegalArgumentException("simulated lower store close fault")
+        primary.addSuppressed(StoreCloseUnverified(IllegalStateException("unverified SQLite close"), AutoCloseable {}))
+        var hit = 0
+        val owner = FaroV5Household11V8BaseReplay(root, gate, {}, afterStore = {
+            if (it == FiveStoreStagedRestoreSection.AUXILIARY) {
+                hit++
+                throw primary
+            }
+        }, verifiedArchiveClose = true)
+        val failure = assertThrows(StoreCloseUnverified::class.java) {
+            owner.restoreAuthenticatedBaseToNine(restoreOp, f.target, f.origin, f.archive, passphrase)
+        }
+        assertEquals(primary, failure.cause)
+        assertEquals(1, hit)
+        assertEquals(f.origin, pointer.read())
+        pinned(f)
     }
 
     @Test fun retryAfterFaultDuringAuxiliaryReplayFinishesUnderSameIdentity() {

@@ -40,6 +40,7 @@ internal class FaroV5Household11V8FullStageReplay(
     private val quiescence: MaterialWriteQuiescencePort,
     private val assertExclusiveClosedDevHost: () -> Unit,
     private val afterPhase: (Household11FullStagePhase) -> Unit = {},
+    private val verifiedArchiveClose: Boolean = false,
 ) {
     private val root = storageRoot.toAbsolutePath().normalize()
     private val pointer = FileActiveGenerationPointer(root)
@@ -65,7 +66,8 @@ internal class FaroV5Household11V8FullStageReplay(
     } catch (interrupted: InterruptedException) {
         Thread.currentThread().interrupt()
         FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
         FiveStoreStagedRestoreResult.Blocked(FiveStoreStagedRestoreBlock.WRITE_PAUSE_UNAVAILABLE)
     }
 
@@ -81,13 +83,15 @@ internal class FaroV5Household11V8FullStageReplay(
         return try {
             try {
                 requirePinnedStage(stage, origin)
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                 return blocked(FiveStoreStagedRestoreBlock.TARGET_NOT_QUARANTINED)
             }
             val authenticated = when (
                 val opened = try {
                     AuthenticatedHousehold11RestoreArchive.open(bytes, passphrase)
-                } catch (_: IllegalArgumentException) {
+                } catch (failure: IllegalArgumentException) {
+                    if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                     return blocked(FiveStoreStagedRestoreBlock.INVALID_ARCHIVE)
                 }
             ) {
@@ -117,11 +121,13 @@ internal class FaroV5Household11V8FullStageReplay(
                 try {
                     requireFinance9EvidenceStage(stage, evidenceSchema)
                     requirePinnedStage(stage, origin)
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                     return blocked(FiveStoreStagedRestoreBlock.TARGET_NOT_QUARANTINED)
                 }
                 val baseResult = FaroV5Household11V8BaseReplay(
                     root, alreadyQuiesced, assertExclusiveClosedDevHost,
+                    verifiedArchiveClose = verifiedArchiveClose,
                 ).restoreAuthenticatedBaseToNine(
                     operationId, stage, origin, bytes, passphrase,
                 )
@@ -134,7 +140,8 @@ internal class FaroV5Household11V8FullStageReplay(
                 // A crash cannot substitute a new authenticated archive after SQL10/11 exists.
                 try {
                     requirePin(operationId, stage, bytes)
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                     return blocked(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT)
                 }
             }
@@ -199,7 +206,8 @@ internal class FaroV5Household11V8FullStageReplay(
                 requirePin(operationId, stage, bytes)
                 requirePinnedStage(stage, origin)
                 FiveStoreStagedRestoreResult.StagedVerified(id.value)
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                if (verifiedArchiveClose) failure.terminalUnverifiedDevClose()?.let { throw it }
                 blocked(FiveStoreStagedRestoreBlock.STAGED_RESTORE_FAILED)
             }
         } finally {

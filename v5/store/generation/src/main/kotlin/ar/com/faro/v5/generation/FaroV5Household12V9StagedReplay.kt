@@ -139,6 +139,7 @@ internal class FaroV5Household12V9StagedReplay(
         if (version == 9L) {
             val replay = FaroV5Household11V8BaseReplay(
                 root, underLease, assertExclusiveClosedDevHost, planVerifier = planVerifier,
+                verifiedArchiveClose = verifiedArchiveClose,
             ).restoreVerifiedV9BaseToNine(operationId, stage, origin, authenticated)
             if (replay !is FiveStoreStagedRestoreResult.StagedVerified) return@restoreUnderLease replay
             afterPhase(Household12StagePhase.BASE_RESTORED)
@@ -199,7 +200,8 @@ internal class FaroV5Household12V9StagedReplay(
         val bytes = authenticated.copyEncryptedBytes()
         val version = RealityHousehold11NeedsRowsPort.readTrustedSealedSchemaVersion(rows.requireSealedStage(stage, origin))
         if (version != 12L) {
-            val replay = FaroV5Household11V8FullStageReplay(root, underLease, assertExclusiveClosedDevHost)
+            val replay = FaroV5Household11V8FullStageReplay(root, underLease, assertExclusiveClosedDevHost,
+                verifiedArchiveClose = verifiedArchiveClose)
                 .restoreAuthenticatedStagedEleven(operationId, stage, origin, bytes, passphrase)
             if (replay !is FiveStoreStagedRestoreResult.StagedVerified) return@restoreUnderLease replay
             migrate(operationId, stage, origin, bytes)

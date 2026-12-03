@@ -228,6 +228,7 @@ internal class FaroV5Household13V10StagedReplay(
         if (version == 9L) {
             val replay = FaroV5Household11V8BaseReplay(
                 root, underLease, assertExclusiveClosedDevHost, planVerifier = planVerifier,
+                verifiedArchiveClose = verifiedArchiveClose,
             ).restoreVerifiedV10BaseToNine(operationId, stage, origin, authenticated)
             if (replay !is FiveStoreStagedRestoreResult.StagedVerified) return replay
             afterPhase(Household13StagePhase.BASE_RESTORED)
