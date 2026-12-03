@@ -3058,6 +3058,75 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(2L, recipeCount(rig, "execution_receipt"))
     }
 
+    @Test fun a3KitchenUndoRestoresEditAndDeleteAndReplansOnlyExactCancelledMenu() {
+        val rig = recipeRig("a3-kitchen-undo")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        rig.withRecipe(kitchenActor()) { host ->
+            fun save(key: String, rev: Long) = host.confirmKitchen(checkNotNull(recipeSynchronous {
+                host.submit(RECIPE_CHAT, key, testRecipe(rev))
+            }))
+            fun undo(key: String, src: ReviewedConversationApplyResult.Committed) =
+                host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(src.review.context(), key) }))
+            fun act(key: String, change: HouseholdKitchenLifecycleChange) =
+                host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, key, change) }))
+
+            save("save", 0L)
+            val updated = save("edit", 1L)
+            val restored = undo("undo-edit", updated)
+            assertEquals(restored, host.apply(restored.review.context()))
+            val planned = act("plan", mealPlan(recipeRevision = 3L))
+            val cancelled = act("cancel", HouseholdKitchenLifecycleChange(
+                HouseholdKitchenLifecycleAction.CANCEL_MEAL, "lunch", 1L))
+            undo("undo-cancel", cancelled)
+            assertEquals(null, recipeSynchronous { host.submitUndo(planned.review.context(), "stale-plan-origin") })
+            act("cancel-again", HouseholdKitchenLifecycleChange(
+                HouseholdKitchenLifecycleAction.CANCEL_MEAL, "lunch", 3L))
+            val deleted = act("delete", HouseholdKitchenLifecycleChange(
+                HouseholdKitchenLifecycleAction.DELETE_RECIPE, "recipes:rice", 3L))
+            undo("undo-delete", deleted)
+        }
+        val rows = p2CutoverOwner(rig.image).use { o ->
+            o.withPinnedHouseholdSessionDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) {
+                it.snapshotKitchen()
+            }
+        }
+        assertEquals("Arroz", rows.recipes.single { it.revision == 3L }.title)
+        assertEquals("Arroz", rows.recipes.single { it.revision == 5L }.title)
+        assertEquals(KitchenMealChange.PLAN, rows.meals.single { it.revision == 3L }.type)
+        assertEquals(KitchenMealChange.CANCEL, rows.meals.single { it.revision == 4L }.type)
+        assertEquals(9L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3KitchenUndoRequiresIndependentGrantAndAuthenticCurrentOrigin() {
+        val rig = recipeRig("a3-kitchen-undo-source")
+        lateinit var origin: ConversationPlanReviewContext
+        rig.withRecipe(kitchenActor(mayChange = { _, _ -> false })) { host ->
+            val large = HouseholdRecipe(HouseholdRecipeId("recipes:rice"), "Receta con muchos ingredientes", 4,
+                (1..90).map { line ->
+                    HouseholdRecipeIngredient(HouseholdRecipeStockItemRef("ingredient-" + line + "-"+ "x".repeat(92)),
+                        HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT))
+                }, 0L)
+            val created = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "save", large) }))
+            origin = created.review.context()
+            assertEquals(null, recipeSynchronous { host.submitUndo(origin, "no-grant") })
+        }
+        rig.withRecipe(kitchenActor("other-household")) { host ->
+            assertEquals(null, recipeSynchronous { host.submitUndo(origin, "other-principal") })
+        }
+        rig.withRecipe(kitchenActor()) { host ->
+            assertEquals(null, recipeSynchronous { host.submitUndo(origin.copy(planFingerprint = PlanFingerprint("a".repeat(64))), "forged") })
+            val undo = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(origin, "undo-create") }))
+            assertEquals(undo, host.apply(undo.review.context()))
+            assertEquals(null, recipeSynchronous { host.submitUndo(origin, "old-origin") })
+            assertEquals(null, recipeSynchronous { host.submitUndo(undo.review.context(), "undo-the-undo") })
+        }
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+        assertEquals(2L, recipeCount(rig, "household_kitchen_recipe_revision"))
+    }
+
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
         Files.list(image.root.resolve("bootstrap/active")).use { files ->
             files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()

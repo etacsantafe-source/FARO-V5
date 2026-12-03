@@ -6,6 +6,7 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.owner.household.api.HouseholdRecipeSaveReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleReview
+import ar.com.faro.v5.owner.household.api.HouseholdKitchenUndoReview
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
@@ -367,6 +368,8 @@ class RealityStore(
                 val payload = node.preparedOperation.payload
                 if (operation == HouseholdRecipeSaveReview.OPERATION) {
                     check(householdRecipeSaveWriteDev.matches(checkNotNull(HouseholdRecipeSaveReview.decode(payload))))
+                } else if (operation == HouseholdKitchenUndoReview.OPERATION) {
+                    check(verifiedKitchenUndoOrigin(checkNotNull(HouseholdKitchenUndoReview.decode(payload))))
                 } else {
                     val command = checkNotNull(HouseholdKitchenLifecycleReview.decode(payload))
                     check(command.change.action.operationId == operation && householdRecipeSaveWriteDev.matches(command))
@@ -1120,6 +1123,33 @@ class RealityStore(
         check(recipeSavedInTransaction == null)
         (admission.matches(review) && RealityHousehold16RecipeSave(connection)
             .change(review, today, scope.transactionId)).also {
+            if (it) recipeSavedInTransaction = scope.transactionId
+        }
+    }
+
+    private fun verifiedKitchenUndoOrigin(review: HouseholdKitchenUndoReview): Boolean = synchronized(lock) {
+        checkOpen()
+        val admission = checkNotNull(householdRecipeSaveWriteDev)
+        admission.checkLive()
+        val receipt = review.receipt
+        if (review.principal != admission.principal || review.generation != admission.generation ||
+            review.epoch != admission.epoch || findReceipt(receipt.transactionId) != receipt) return@synchronized false
+        val attempt = findAttempt(receipt.transactionId)
+        attempt?.state == ApplyAttemptJournalState.COMMITTED && attempt.planFingerprint == receipt.planFingerprint
+    }
+
+    fun canUndoHousehold16KitchenDev(review: HouseholdKitchenUndoReview, today: Long): Boolean =
+        withMaterialAdmission { synchronized(lock) {
+            verifiedKitchenUndoOrigin(review) && RealityHousehold16KitchenUndo(connection).canUndo(review, today)
+        } }
+
+    fun undoHousehold16KitchenDev(
+        review: HouseholdKitchenUndoReview, today: Long, scope: RealityTransactionScope,
+    ): Boolean = synchronized(lock) {
+        requireActiveScope(scope)
+        check(recipeSavedInTransaction == null)
+        (verifiedKitchenUndoOrigin(review) && RealityHousehold16KitchenUndo(connection)
+            .undo(review, today, scope.transactionId)).also {
             if (it) recipeSavedInTransaction = scope.transactionId
         }
     }

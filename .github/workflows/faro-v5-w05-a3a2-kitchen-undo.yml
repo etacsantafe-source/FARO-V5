@@ -1,0 +1,67 @@
+name: FARO V5 W05 A3A2 SQL16 DEV kitchen Undo
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-w05-a3a2-kitchen-undo.yml
+permissions:
+  contents: read
+jobs:
+  kitchen-undo:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A2_SQL16_DEV_KITCHEN_UNDO')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Confirm exact unit parent and paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#changed[@]}" -gt 0
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 6
+          args=()
+          for p in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$p" '.paths | index($p) != null' >/dev/null
+            args+=(--path "$p")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_W05_A3A2_SQL16_DEV_KITCHEN_UNDO "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prove origin receipts and compensating Undo in SQL16
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :maintenance:test
+          --tests 'ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.a3KitchenUndo*'
+          --tests 'ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.a3KitchenLifecyclePlansCancelsAndBlocksRecipeDeletionUntilReferenceEnds'
+      - name: Enforce exact three original XML cases
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          report=Path("v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml")
+          root=E.parse(report).getroot()
+          assert tuple(int(root.attrib[k]) for k in ("tests", "failures", "errors", "skipped")) == (3,0,0,0)
+          assert {c.attrib["name"].removesuffix("()") for c in root.findall("testcase")} == {
+              "a3KitchenUndoRestoresEditAndDeleteAndReplansOnlyExactCancelledMenu",
+              "a3KitchenUndoRequiresIndependentGrantAndAuthenticCurrentOrigin",
+              "a3KitchenLifecyclePlansCancelsAndBlocksRecipeDeletionUntilReferenceEnds",
+          }
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w05-a3a2-kitchen-undo-original-xml
+          if-no-files-found: warn
+          path: v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml

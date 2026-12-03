@@ -33,6 +33,7 @@ internal class Sql16DevRecipeActor(
 internal interface Sql16DevRecipeSaveHost {
     suspend fun submit(chat: ConversationId, requestId: String, recipe: HouseholdRecipe): ConversationPlanReviewSnapshot?
     suspend fun submitLifecycle(chat: ConversationId, requestId: String, change: HouseholdKitchenLifecycleChange): ConversationPlanReviewSnapshot?
+    suspend fun submitUndo(source: ConversationPlanReviewContext, requestId: String): ConversationPlanReviewSnapshot?
     suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot?
     suspend fun reviews(chat: ConversationId): List<ConversationPlanReviewSnapshot>
     fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
@@ -168,6 +169,42 @@ private class RecipeHost(
         }
     }
 
+    private data class Origin(val operation: OperationId, val ref: String, val digest: String, val receipt: ExecutionReceipt)
+
+    private fun origin(context: ConversationPlanReviewContext): Origin? {
+        if (!owns(context)) return null
+        val committed = workspace.loadCommitted(context) ?: return null
+        val r = committed.review.receipt ?: return null
+        val checked = decode(context, committed.envelope(), exactEpoch = false, enforceGrant = false, allowUndo = false)
+            ?: return null
+        val prepared = checked.node.preparedOperation
+        val operation = prepared.contract.operationId
+        if (operation !in HouseholdKitchenUndoReview.SOURCES) return null
+        val ref = checked.save?.recipe?.id?.value ?: checked.lifecycle?.change?.ref ?: return null
+        val attempt = reality.applyAttemptLookup.find(r.transactionId) ?: return null
+        if (attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != r.planFingerprint ||
+            reality.executionReceiptLookup.find(r.transactionId) != r) return null
+        return Origin(operation, ref, HouseholdKitchenUndoReview.sourceDigest(prepared.payload), r)
+    }
+
+    private fun verifiedUndo(review: HouseholdKitchenUndoReview): Boolean {
+        val source = origin(review.source) ?: return false
+        return source.operation == review.originalOperation && source.ref == review.target &&
+            source.digest == review.sourcePayloadSha256 && source.receipt == review.receipt
+    }
+
+    override suspend fun submitUndo(source: ConversationPlanReviewContext, requestId: String): ConversationPlanReviewSnapshot? {
+        val o = origin(source) ?: return null
+        if (!actor.mayChange(HouseholdKitchenUndoReview.OPERATION, o.ref) ||
+            requestId.length !in 1..128 || requestId.any { it <= ' ' || it.code == 127 }) return null
+        val descriptor = descriptor(HouseholdKitchenUndoReview.OPERATION) ?: return null
+        val review = HouseholdKitchenUndoReview(actor.principal, generation, actor.epoch, source,
+            o.receipt, o.operation, o.ref, o.digest)
+        return draft(source.conversationId, requestId, descriptor, review.payload, "Deshacer cambio de Cocina: " + o.ref) {
+            reality.canUndoHousehold16KitchenDev(review, actor.todayEpochDay())
+        }
+    }
+
     private suspend fun draft(
         chat: ConversationId, requestId: String, descriptor: OperationContractDescriptor,
         payload: CanonicalPayload, description: String, allowed: () -> Boolean,
@@ -204,14 +241,20 @@ private class RecipeHost(
 
     private data class Decoded(
         val node: ApplyPlanNode, val save: HouseholdRecipeSaveReview?, val lifecycle: HouseholdKitchenLifecycleReview?,
+        val undo: HouseholdKitchenUndoReview? = null,
     )
 
     private fun descriptor(operation: OperationId) = catalog.current(operation)?.takeIf {
-        it.capabilityId == CapabilityId("N-037") && it.canonicalExecutor == ExecutorId("household") &&
+        val undo = operation == HouseholdKitchenUndoReview.OPERATION
+        it.capabilityId == CapabilityId(if (undo) "N-016" else "N-037") &&
+            it.canonicalExecutor == ExecutorId(if (undo) "undo-coordinator" else "household") &&
             it.executionProfile == ExecutionProfile.REALITY_MUTATION && it.exposure == ContractExposure.BINDABLE
     }
 
-    private fun decode(context: ConversationPlanReviewContext, bytes: ByteArray, exactEpoch: Boolean): Decoded? {
+    private fun decode(
+        context: ConversationPlanReviewContext, bytes: ByteArray, exactEpoch: Boolean,
+        enforceGrant: Boolean = true, allowUndo: Boolean = true,
+    ): Decoded? {
         val plan = runCatching { PreparedPlanEnvelopeCodec.decode(bytes) }.getOrNull() ?: return null
         if (plan.planFingerprint != context.planFingerprint) return null
         val node = plan.applyPlan.nodesInTopologicalOrder().singleOrNull() ?: return null
@@ -220,25 +263,34 @@ private class RecipeHost(
         if (node.dependsOn.isNotEmpty() || prepared.contract != descriptor(operation) ||
             prepared.idempotencyKey != IdempotencyKey(context.reviewId) ||
             prepared.dependencyStamps != DependencyStampSet.empty()) return null
+        if (operation == HouseholdKitchenUndoReview.OPERATION) {
+            if (!allowUndo) return null
+            val r = HouseholdKitchenUndoReview.decode(prepared.payload) ?: return null
+            if (r.principal != actor.principal || r.source.conversationId != context.conversationId || r.generation != generation ||
+                (exactEpoch && r.epoch != actor.epoch) || !actor.mayChange(operation, r.target) || !verifiedUndo(r)) return null
+            return Decoded(node, null, null, r)
+        }
         if (operation == op) {
             val r = HouseholdRecipeSaveReview.decode(prepared.payload) ?: return null
             if (r.principal != actor.principal || r.conversation != context.conversationId.value ||
-                r.generation != generation || (exactEpoch && r.epoch != actor.epoch) || !actor.maySave(r.recipe.id)) return null
+                r.generation != generation || (exactEpoch && r.epoch != actor.epoch) || (enforceGrant && !actor.maySave(r.recipe.id))) return null
             return Decoded(node, r, null)
         }
         val r = HouseholdKitchenLifecycleReview.decode(prepared.payload) ?: return null
         if (r.change.action.operationId != operation || r.principal != actor.principal ||
             r.chat != context.conversationId.value || r.generation != generation ||
-            (exactEpoch && r.epoch != actor.epoch) || !actor.mayChange(operation, r.change.ref)) return null
+            (exactEpoch && r.epoch != actor.epoch) || (enforceGrant && !actor.mayChange(operation, r.change.ref))) return null
         return Decoded(node, null, r)
     }
 
     private fun canApply(decoded: Decoded): Boolean =
         decoded.save?.let(reality::canSaveHousehold16RecipeDev)
+            ?: decoded.undo?.let { reality.canUndoHousehold16KitchenDev(it, actor.todayEpochDay()) }
             ?: reality.canChangeHousehold16KitchenDev(checkNotNull(decoded.lifecycle), actor.todayEpochDay())
 
     private fun mutate(decoded: Decoded, scope: RealityTransactionScope): Boolean =
         decoded.save?.let { reality.saveHousehold16RecipeDev(it, scope) }
+            ?: decoded.undo?.let { reality.undoHousehold16KitchenDev(it, actor.todayEpochDay(), scope) }
             ?: reality.changeHousehold16KitchenDev(checkNotNull(decoded.lifecycle), actor.todayEpochDay(), scope)
 
     private fun denied() = ReviewedConversationApplyResult.Denied("recipe_save_not_admitted")
@@ -276,7 +328,7 @@ private class RecipeHost(
         fun exactPermission(): Boolean {
             requireHost()
             return decoded.save?.let { actor.maySave(it.recipe.id) }
-                ?: actor.mayChange(operation, checkNotNull(decoded.lifecycle).change.ref)
+                ?: actor.mayChange(operation, decoded.undo?.target ?: checkNotNull(decoded.lifecycle).change.ref)
         }
         val trusted = object : TrustedConversationApplyReviewPort by workspace {
             override fun advance(
@@ -290,7 +342,8 @@ private class RecipeHost(
         }
         val binding = object : OperationBindingPort, OperationRevalidationPort {
             override val operationId = operation
-            override val descriptor = OperationBindingDescriptor(operation, ExecutorId("household"), ExecutionProfile.REALITY_MUTATION)
+            override val descriptor = OperationBindingDescriptor(operation,
+                decoded.node.preparedOperation.contract.canonicalExecutor, ExecutionProfile.REALITY_MUTATION)
             override fun revalidate(preparedOperation: PreparedOperation): OperationRevalidationResult =
                 if (preparedOperation == decoded.node.preparedOperation && exactPermission() &&
                     canApply(decoded)) OperationRevalidationResult.Valid
@@ -315,6 +368,7 @@ private class RecipeHost(
             check(plan.planFingerprint == context.planFingerprint && selected(context.conversationId) && exactPermission())
             val current = workspace.load(context)
             check(current?.review?.state == ConversationPlanReviewState.APPROVED && current.envelope().contentEquals(envelope))
+            check(decoded.undo?.let(::verifiedUndo) != false)
             reality.applyAttemptIdentities.resolve(plan)
         }
         return ReviewedConversationApplyCoordinator(
@@ -328,7 +382,7 @@ private class RecipeHost(
             val ok = applying.state == ConversationPlanReviewState.APPLYING &&
                 applying.transactionId == identity.transactionId && applying.planFingerprint == context.planFingerprint &&
                 current?.review == applying && current.envelope().contentEquals(envelope) &&
-                selected(context.conversationId) && exactPermission()
+                selected(context.conversationId) && exactPermission() && (decoded.undo?.let(::verifiedUndo) != false)
             if (ok) promoted = identity
             ok
         }
