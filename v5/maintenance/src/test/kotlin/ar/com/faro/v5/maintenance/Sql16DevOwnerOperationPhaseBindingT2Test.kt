@@ -2231,6 +2231,47 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(before, hardenP1OriginalSha256(f.root))
     }
 
+    @Test fun hardenP1H3SealVerifiedStageOnlyAfterFullValidation() {
+        val (f, _) = g3BMaterialFixture()
+        val original = hardenP1OriginalSha256(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("h3-seal-positive"))
+        owner(f).use { o ->
+            val stage = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertTrue(stage.path.fileName.toString().startsWith("faro-g3a-verified-"))
+            assertFalse(Files.exists(stage.path.resolve(".verification"), NOFOLLOW_LINKS))
+            assertEquals(1L, Files.list(dest).use { it.count() })
+            assertTrue(stage.manifest.any { it.name.endsWith("-wal") && it.bytes > 32L })
+            for (entry in stage.manifest) {
+                assertEquals(entry.sha256, hex(digest(
+                    Files.readAllBytes(stage.path.resolve(entry.generation).resolve(entry.name))
+                )))
+            }
+            assertEquals(original, hardenP1OriginalSha256(f.root))
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP1H3SealCrashKeepsPendingAndFreshStagePublishesVerified() {
+        val (f, _) = g3BMaterialFixture()
+        val original = hardenP1OriginalSha256(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("h3-seal-crash"))
+        assertEquals("G4_CHILD_HALTED_BEFORE_STAGE_RETURN", g4ProcessOutput(g4Child("crash", f, dest), 79))
+        val orphan = Files.list(dest).use { it.toList().single() }
+        assertTrue(orphan.fileName.toString().startsWith("faro-g3a-pending-"))
+        assertTrue(Files.isDirectory(orphan.resolve("source"), NOFOLLOW_LINKS))
+        val orphanHash = hardenP1OriginalSha256(orphan)
+        owner(f).use { fresh ->
+            val stage = fresh.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertTrue(stage.path.fileName.toString().startsWith("faro-g3a-verified-"))
+            assertFalse(stage.path == orphan)
+            assertEquals(2L, Files.list(dest).use { it.count() })
+            assertEquals(orphanHash, hardenP1OriginalSha256(orphan))
+            assertEquals(original, hardenP1OriginalSha256(f.root))
+        }
+        assertTrue(Files.isDirectory(orphan, NOFOLLOW_LINKS))
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
 }
 
 /** Spawned only by the two disposable root tests above. */

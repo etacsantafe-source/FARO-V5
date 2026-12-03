@@ -1190,7 +1190,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             }
         }
         requireEpoch()
-        val folder = Files.createTempDirectory(parent, "faro-g3a-offline-", posixAttribute("rwx------"))
+        val folder = Files.createTempDirectory(parent, "faro-g3a-pending-", posixAttribute("rwx------"))
         val folderKey = pathDirectoryKey(folder)
         created(folder to folderKey)
         check(pathDirectoryKey(parent) == parentKey)
@@ -1369,7 +1369,22 @@ class FileSql16DevRootLeaseOwner private constructor(
             check(Files.isRegularFile(file, NOFOLLOW_LINKS) && requireSingleLink(file))
             check(Files.newByteChannel(file, readOptions).use { streamDigest(it, record.bytes, checkpoint = checkpoint) } == record.sha256)
         }
-        return OfflineStage(folder, manifest.toList())
+        // Only fully validated material receives a VERIFIED disk identity. A JVM crash
+        // before this single same-directory atomic move leaves a PENDING orphan.
+        // VERIFIED is NOT a token to import/Apply or an authenticity guarantee.
+        val originalName = folder.fileName.toString()
+        check(originalName.startsWith("faro-g3a-pending-"))
+        val verified = parent.resolve(
+            "faro-g3a-verified-" + originalName.removePrefix("faro-g3a-pending-")
+        )
+        checkpoint()
+        requireEpoch()
+        check(pathDirectoryKey(folder) == folderKey && pathDirectoryKey(parent) == parentKey)
+        check(Files.notExists(verified, NOFOLLOW_LINKS)) { "H3 verified output name already exists" }
+        Files.move(folder, verified, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+        check(pathDirectoryKey(verified) == folderKey && pathDirectoryKey(parent) == parentKey)
+        created(verified to folderKey)
+        return OfflineStage(verified, manifest.toList())
     }
 
     private fun posixAttribute(mode: String) = java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
