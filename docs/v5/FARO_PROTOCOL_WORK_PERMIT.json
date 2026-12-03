@@ -1,19 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3_P1_HARDENING_H1_H2_H3_TEST_ONLY",
-  "reviewed_head": "0941643ba470698751678ae672837c04c6465c67",
+  "status": "READY",
+  "unit_id": "S4_W05_A3_P1_H3_ATOMIC_OFFLINE_STAGE_SEAL_DEV",
+  "reviewed_head": "a1ce790c43b5cc68f37276c635d2a14237c4db3e",
   "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-p1-hardening-h1-h3-directed.yml"
+    ".github/workflows/faro-v5-p1-h3-atomic-seal-directed.yml"
   ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
-          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "path": "docs/v5/FARO_P1_H3_CRASH_ORPHAN_ATOMIC_SEAL_B1_B5_20261203.md",
+          "blob_sha": "ecf40ab86617ab12306d8f1691d55eb9074fdbc7",
           "marker": "## B1"
         }
       ]
@@ -22,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
-          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "path": "docs/v5/FARO_P1_H3_CRASH_ORPHAN_ATOMIC_SEAL_B1_B5_20261203.md",
+          "blob_sha": "ecf40ab86617ab12306d8f1691d55eb9074fdbc7",
           "marker": "## B2"
         }
       ]
@@ -32,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
-          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "path": "docs/v5/FARO_P1_H3_CRASH_ORPHAN_ATOMIC_SEAL_B1_B5_20261203.md",
+          "blob_sha": "ecf40ab86617ab12306d8f1691d55eb9074fdbc7",
           "marker": "## B3"
         }
       ]
@@ -42,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
-          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "path": "docs/v5/FARO_P1_H3_CRASH_ORPHAN_ATOMIC_SEAL_B1_B5_20261203.md",
+          "blob_sha": "ecf40ab86617ab12306d8f1691d55eb9074fdbc7",
           "marker": "## B4"
         }
       ]
@@ -52,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_P1_HARDENING_H1_H5_INTEGRAL_B1_B5_20261203.md",
-          "blob_sha": "e621c13342a56c6980ab801e9fe8d85baa8131dc",
+          "path": "docs/v5/FARO_P1_H3_CRASH_ORPHAN_ATOMIC_SEAL_B1_B5_20261203.md",
+          "blob_sha": "ecf40ab86617ab12306d8f1691d55eb9074fdbc7",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY",
-    "B7": "PASS_4_OF_4_XML_ORIGINAL_VERIFIED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_guard_run_id": 47095876997,
-  "pre_audit_head": "45fe5caa672ca4eaaa7d876671c4d2989ccdf218",
+  "pre_audit_guard_run_id": 47098858735,
+  "pre_audit_head": "a1ce790c43b5cc68f37276c635d2a14237c4db3e",
   "last_code_review": {
     "sha": "0941643ba470698751678ae672837c04c6465c67",
     "result": "PASS",
@@ -78,18 +79,16 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "why": "P1 hardening H1-H3 directed TEST_ONLY, H4 documentary reconciliation and H5 certification; P2 READ_ONLY",
-  "next": "H3 atomic disk-seal differential requires own READY and prior B7",
+  "next": "Only H3 atomic PENDING to VERIFIED with 2 new JVM tests, no P2",
   "unit_scoped_restrictions": {
-    "mode": "P1_HARDENING_DIRECTED_TEST_ONLY",
-    "functional_code": false,
-    "host_integration": false,
-    "lease_transfer": false,
-    "sql16_active": false,
+    "mode": "P1_H3_ATOMIC_OFFLINE_PUBLISH_DEV",
     "productive_v2": false,
+    "sql16_active": false,
     "apply": false,
     "auto_night": false,
     "payments": false,
-    "stock_real": false
+    "stock_real": false,
+    "orphan_auto_delete": false
   },
   "reason": "Only two exact test/CI paths, no P2 nor production authority",
   "last_ci_run_id": 47098430117,
