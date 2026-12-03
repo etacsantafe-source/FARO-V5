@@ -71,13 +71,13 @@
   "pre_audit_head": "f6d793b2c3b88a4ad80badd08ff37134f7a85992",
   "pre_audit_guard_run_id": 47215996061,
   "last_code_review": {
-    "sha": "45f01f4bf3748ad1d9c55641d78e7a12fd4022ae",
-    "unit_id": "S4_W05_A3A2_SQL16_DEV_HOUSEHOLD_SESSION",
-    "result": "PASS",
+    "sha": "5a547dddc4610ae694ff218de7bfc541b2402708",
+    "unit_id": "S4_W05_A3A2_SQL16_DEV_RECIPE_SAVE",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3A2_SQL16_DEV_HOUSEHOLD_SESSION_B7_20261203.md",
-        "blob_sha": "18d9f6826fa4cf0c61dd28ed0c1de833239d3bc0",
+        "path": "docs/v5/FARO_W05_A3A2_RECIPE_SAVE_RED_FIX_20261203.md",
+        "blob_sha": "fde565cd5c2ae69edc51183efa85462b33287e2b",
         "marker": "## B7"
       }
     ]
