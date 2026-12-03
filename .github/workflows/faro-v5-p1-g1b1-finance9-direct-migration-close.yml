@@ -1,0 +1,66 @@
+name: FARO V5 P1 G1B1 Finance9 direct staged migration close
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - ".github/workflows/faro-v5-p1-g1b1-finance9-direct-migration-close.yml"
+permissions:
+  contents: read
+jobs:
+  finance9-direct-migration:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_STAGE_MIGRATION_CLOSE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify three exact READY paths
+        run: |
+          python3 - <<'PREFLIGHT'
+          import subprocess as sp
+          paths=sp.check_output(["git","diff","--name-only","--no-renames","HEAD^","HEAD"],text=True).splitlines()
+          assert len(paths)==3, paths
+          args=[item for path in paths for item in ("--path",path)]
+          sp.run(["python3","scripts/quality/faro-protocol-gate.py","--mode","preflight","--head","HEAD^","--unit","S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_STAGE_MIGRATION_CLOSE_DEV",*args],check=True)
+          PREFLIGHT
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK configuration
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Run Finance9 direct migration and root lifecycle regressions
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :store:generation:test --tests '*FaroV5Finance9DevStagePreparationTest' --tests '*FaroV5Finance9DevCutoverRuntimeTest'
+      - name: Verify original suites
+        run: |
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          suites={'FaroV5Finance9DevStagePreparationTest': 8, 'FaroV5Finance9DevCutoverRuntimeTest': 10}
+          root=Path("v5/store/generation/build/test-results/test")
+          for name,n in suites.items():
+              r=E.parse(root/("TEST-ar.com.faro.v5.generation."+name+".xml")).getroot()
+              assert tuple(int(r.attrib[k]) for k in ("tests","failures","errors","skipped"))==(n,0,0,0)
+              cs=list(r.iter("testcase"))
+              names={c.attrib["name"].removesuffix("()") for c in cs}
+              assert len(cs)==n==len(names)
+              if n==8: assert "directMigrationPreservesFiveStoreOriginAndTheRealOwningLease" in names
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-finance9-direct-stage-close-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Finance9DevStagePreparationTest.xml
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Finance9DevCutoverRuntimeTest.xml

@@ -3,6 +3,7 @@ package ar.com.faro.v5.generation
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.maintenance.FileDevRootLease
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.BootstrapJournalEntry
 import ar.com.faro.v5.maintenance.BootstrapPhase
@@ -16,10 +17,12 @@ import ar.com.faro.v5.maintenance.MaterialWriteGateQuiescence
 import ar.com.faro.v5.maintenance.StagedStorageGeneration
 import ar.com.faro.v5.maintenance.StorageGenerationDescriptor
 import ar.com.faro.v5.maintenance.StorageGenerationId
+import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -62,6 +65,31 @@ class FaroV5Finance9DevStagePreparationTest {
     private fun requireUnpublished(origin: ActiveGenerationPointer) {
         assertEquals(origin, pointer.read())
         assertNull(journal.read(operation))
+    }
+
+    @Test fun directMigrationPreservesFiveStoreOriginAndTheRealOwningLease() {
+        val (origin, source) = source()
+        val frozen = GenerationStoreFiles.WORKSPACE_V2.associateWith {
+            Files.readAllBytes(source.directory.resolve(it))
+        }
+        val canonicalRoot = root.toRealPath()
+        val other = SingleProcessMaterialWriteGate()
+        FileDevRootLease.acquire(canonicalRoot, gate).use { held ->
+            val prepared = preparation(lease = held::requireLive).prepare(operation, target, origin, 120L)
+            held.requireLive()
+            assertEquals(BootstrapPhase.VALIDATED, journal.read(operation)?.phase)
+            assertFalse(checkNotNull(journal.read(operation)).materialWritesAccepted)
+            assertEquals(origin, pointer.read())
+            for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                assertTrue(Files.isRegularFile(prepared.target.directory.resolve(name)))
+                assertArrayEquals(frozen.getValue(name), Files.readAllBytes(source.directory.resolve(name)))
+            }
+            assertThrows(OverlappingFileLockException::class.java) {
+                FileDevRootLease.acquire(canonicalRoot, other).close()
+            }
+        }
+        FileDevRootLease.acquire(canonicalRoot, other).use { it.requireLive() }
+        assertEquals(origin, pointer.read())
     }
 
     @Test fun copiesFiveStoresAndPreservesAccountAndMovementBeforeCutover() {
