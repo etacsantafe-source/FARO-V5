@@ -191,7 +191,7 @@ class FaroV5MaintenanceRuntime(
     // Not used by V1 startup, active pointer switching, replay or readmission.
     private val isolatedV2RuntimeHealth by lazy {
         FaroV5V2RecoveryRuntimeHealthOwner.canonical(
-            layout, journal, pointer, quiescence, root.materialWriteGate
+            storageRoot, layout, journal, pointer, root.materialWriteGate,
         )
     }
 

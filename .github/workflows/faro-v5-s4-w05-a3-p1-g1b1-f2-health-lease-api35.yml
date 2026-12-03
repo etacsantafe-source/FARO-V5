@@ -1,0 +1,157 @@
+name: FARO V5 P1 G1B1 F2 isolated post-switch health lease API35
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5V2RecoveryRuntimeHealthOwner.kt
+      - v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5MaintenanceRuntime.kt
+      - v5/app/src/androidTest/kotlin/ar/com/faro/v5/app/FaroV5F2IsolatedActivationRecoveryInstrumentationTest.kt
+      - .github/workflows/faro-v5-s4-w05-a3-p1-g1b1-f2-health-lease-api35.yml
+permissions:
+  contents: read
+jobs:
+  f2-jvm:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact B5 and four READY paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -eq 4
+          args=()
+          for path in "${paths[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV' "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Test isolated health JVM contracts
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:testDebugUnitTest \
+            --tests ar.com.faro.v5.app.FaroV5V2ExclusiveRuntimeHealthT2Test \
+            --tests ar.com.faro.v5.app.FaroV5V2RecoveryRuntimeHealthOwnerT2Test
+      - name: Verify original JVM XML
+        run: |
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          expected = {'ar.com.faro.v5.app.FaroV5V2ExclusiveRuntimeHealthT2Test': 3, 'ar.com.faro.v5.app.FaroV5V2RecoveryRuntimeHealthOwnerT2Test': 11}
+          for name, n in expected.items():
+              f = Path("v5/app/build/test-results/testDebugUnitTest", f"TEST-{name}.xml")
+              suite = ElementTree.parse(f).getroot()
+              counts = tuple(int(suite.attrib[k]) for k in ("tests", "failures", "errors", "skipped"))
+              cases = suite.findall("testcase")
+              assert suite.attrib["name"] == name and counts == (n, 0, 0, 0), (f, counts)
+              assert len(cases) == n == len({x.attrib["name"] for x in cases})
+              assert not any(x.find(t) is not None for x in cases for t in ("failure", "error", "skipped"))
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-g1b1-f2-health-jvm-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/app/build/test-results/testDebugUnitTest/TEST-ar.com.faro.v5.app.FaroV5V2ExclusiveRuntimeHealthT2Test.xml
+            v5/app/build/test-results/testDebugUnitTest/TEST-ar.com.faro.v5.app.FaroV5V2RecoveryRuntimeHealthOwnerT2Test.xml
+  f2-api35:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact B5 and four READY paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -eq 4
+          args=()
+          for path in "${paths[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_F2_POST_SWITCH_READ_HEALTH_LEASE_API35_DEV' "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Enable KVM
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; else echo KVM_UNAVAILABLE; fi
+      - name: Run isolated F2 lease on Android API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -eu; adb shell getprop ro.build.version.sdk | tr -d '\r' > faro-f2-api-sdk.txt; test "$(cat faro-f2-api-sdk.txt)" = 35
+            cd v5 && ./gradlew -Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5F2IsolatedActivationRecoveryInstrumentationTest
+      - name: Verify original Android XML and API
+        run: |
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          assert Path("faro-f2-api-sdk.txt").read_text().strip() == "35"
+          expected = {
+              "crashAfterPointerPublishRecoversFiveStoresAndDoesNotReplayTwice",
+              "missingWorkspaceBlocksActivationWithoutMovingV1PointerOrAdmittingWrites",
+              "postSwitchHealthReadsActiveCommittedWalAndKeepsWriteGateClosed",
+              "postSwitchHealthIsBlockedByAnotherRootOwnerUntilVerifiedRelease",
+              "targetHealthFailureRollsBackRealFiveStorePointerBeforeAnyWriteAdmission",
+              "crashAfterRollbackPointerPublicationRecoversWithoutTargetReplay",
+          }
+          cases = []
+          for f in Path("v5/app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml"):
+              for c in E.parse(f).getroot().iter("testcase"):
+                  if c.attrib.get("classname") == "ar.com.faro.v5.app.FaroV5F2IsolatedActivationRecoveryInstrumentationTest":
+                      cases.append(c)
+          assert len(cases) == 6 and {c.attrib["name"] for c in cases} == expected
+          assert not any(c.find(t) is not None for c in cases for t in ("failure", "error", "skipped"))
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-g1b1-f2-health-api35-original-xml
+          if-no-files-found: warn
+          path: |
+            faro-f2-api-sdk.txt
+            v5/app/build/outputs/androidTest-results/connected/**/TEST-*.xml

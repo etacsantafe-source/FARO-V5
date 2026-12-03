@@ -223,7 +223,7 @@ class FaroV5F2IsolatedActivationRecoveryInstrumentationTest {
                 GenerationStoreFiles.WORKSPACE + "-wal",
             )))
             val health = FaroV5V2RecoveryRuntimeHealthOwner.canonical(
-                f.layout, f.journal, f.pointer, f.quiescence, f.gate,
+                f.root, f.layout, f.journal, f.pointer, f.gate,
             )
             assertEquals(V2RuntimeHealth.Verified(f.target.value),
                 health.verify(f.operation))
@@ -233,6 +233,31 @@ class FaroV5F2IsolatedActivationRecoveryInstrumentationTest {
                 f.gate.isMaterialWriteAdmissionOpen())
             assertFalse(FaroV5HostCertification.V2_ACTIVE_ENABLED)
         }
+    }
+
+    @Test
+    fun postSwitchHealthIsBlockedByAnotherRootOwnerUntilVerifiedRelease() = isolated { f ->
+        val validated = checkNotNull(f.journal.read(f.operation))
+        val prepared = BootstrapTransitionPolicy.transition(validated, BootstrapPhase.SWITCH_PREPARED)
+        assertTrue(f.journal.compareAndSet(validated, prepared))
+        val switched = GenerationSwitchCoordinator(f.journal, f.pointer, f.layout).switch(f.operation)
+        val pinned = checkNotNull(f.pointer.read())
+        assertEquals(BootstrapPhase.SWITCHED, switched.phase)
+        val health = FaroV5V2RecoveryRuntimeHealthOwner.canonical(
+            f.root, f.layout, f.journal, f.pointer, f.gate,
+        )
+        val other = SingleProcessMaterialWriteGate()
+        FileDevRootLease.acquire(f.root.toRealPath(), other).use { rootOwner ->
+            assertEquals(V2RuntimeHealth.Blocked, health.verify(f.operation))
+            rootOwner.requireLive()
+            assertEquals(switched, f.journal.read(f.operation))
+        }
+        assertEquals(V2RuntimeHealth.Verified(f.target.value), health.verify(f.operation))
+        FileDevRootLease.acquire(f.root.toRealPath(), other).use { it.requireLive() }
+        assertEquals(pinned, f.pointer.read())
+        assertEquals(switched, f.journal.read(f.operation))
+        assertFalse(f.gate.isMaterialWriteAdmissionOpen())
+        assertFalse(FaroV5HostCertification.V2_ACTIVE_ENABLED)
     }
 
     @Test
