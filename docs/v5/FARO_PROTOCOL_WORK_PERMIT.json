@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3_A3C0_PREPARED_FOOD_SQL16_DEV",
-  "reviewed_head": "6257e0469c8fe93cd8bccf49be30da2cd10366ef",
-  "paths": [
-    "v5/owner/household/src/main/kotlin/ar/com/faro/v5/owner/household/api/HouseholdPreparedFoodReview.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16PreparedFoodApplyPort.kt",
-    "v5/owner/household/src/main/kotlin/ar/com/faro/v5/owner/household/api/HouseholdKitchenUndoReview.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3c0-prepared-food.yml"
-  ],
+  "reviewed_head": "fd5601f624cd36bc7d47215d31cb20ff37f69224",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_PREPARED_FOOD",
+    "B7": "PASS_3_OF_3_XML_ORIGINAL"
   },
   "pre_audit_head": "6257e0469c8fe93cd8bccf49be30da2cd10366ef",
   "pre_audit_guard_run_id": 47225855015,
   "last_code_review": {
-    "sha": "01d3b2a3f5e52e027f470256bf67094256c2ee82",
-    "unit_id": "S4_W05_A3_A3B1_KITCHEN_BATCH_UNDO_RECOVERY_DEV",
+    "sha": "fd5601f624cd36bc7d47215d31cb20ff37f69224",
+    "unit_id": "S4_W05_A3_A3C0_PREPARED_FOOD_SQL16_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3B1_BATCH_UNDO_RECOVERY_B7_20261203.md",
-        "blob_sha": "44ab390553a78d71422c91d838c94cacb1b41fc8",
+        "path": "docs/v5/FARO_W05_A3C0_PREPARED_FOOD_B7_20261203.md",
+        "blob_sha": "b70a9427da22d4e082753f4d4b234370be3f2465",
         "marker": "## B7"
       }
     ]
@@ -91,6 +83,6 @@
     "broad_apply": false,
     "auto_night": false
   },
-  "last_ci_run_id": 47224965226,
-  "last_guard_run_id": 47224966328
+  "last_ci_run_id": 47226259932,
+  "last_guard_run_id": 47226259992
 }
