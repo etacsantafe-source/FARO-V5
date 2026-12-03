@@ -2974,6 +2974,90 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
     }
 
+    private fun kitchenActor(
+        principal: String = "household-dev",
+        mayChange: (OperationId, String) -> Boolean = { _, _ -> true },
+    ) = Sql16DevRecipeActor(principal, 11L, { 11L }, { true }, { true }, mayChange, { 20_000L })
+
+    private fun Sql16DevRecipeSaveHost.confirmKitchen(
+        draft: ConversationPlanReviewSnapshot,
+    ): ReviewedConversationApplyResult.Committed {
+        val approved = checkNotNull(recipeSynchronous { approve(draft.context()) })
+        return apply(approved.context()) as ReviewedConversationApplyResult.Committed
+    }
+
+    private fun mealPlan(
+        day: Long = 20_001L, revision: Long = 0L, recipeRevision: Long = 1L,
+    ) = HouseholdKitchenLifecycleChange(
+        HouseholdKitchenLifecycleAction.PLAN_MEAL, "lunch", revision,
+        HouseholdRecipeId("recipes:rice"), recipeRevision, day, 3,
+    )
+
+    @Test fun a3KitchenLifecyclePlansCancelsAndBlocksRecipeDeletionUntilReferenceEnds() {
+        val rig = recipeRig("a3-kitchen-lifecycle")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        rig.withRecipe(kitchenActor()) { host ->
+            fun save(key: String, revision: Long) {
+                host.confirmKitchen(checkNotNull(recipeSynchronous {
+                    host.submit(RECIPE_CHAT, key, testRecipe(revision))
+                }))
+            }
+            fun draft(key: String, command: HouseholdKitchenLifecycleChange) =
+                recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, key, command) }
+            save("save", 0L)
+            val planned = host.confirmKitchen(checkNotNull(draft("plan", mealPlan())))
+            assertEquals(planned, host.apply(planned.review.context()))
+            save("edit", 1L)
+            val delete = HouseholdKitchenLifecycleChange(
+                HouseholdKitchenLifecycleAction.DELETE_RECIPE, "recipes:rice", 2L)
+            assertEquals(null, draft("still-referenced", delete))
+            val cancel = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.CANCEL_MEAL, "lunch", 1L)
+            val cancelled = host.confirmKitchen(checkNotNull(draft("cancel", cancel)))
+            assertEquals(cancelled, host.apply(cancelled.review.context()))
+            assertEquals(null, draft("cancel-stale", cancel))
+            val deleted = host.confirmKitchen(checkNotNull(draft("delete", delete)))
+            assertEquals(deleted, host.apply(deleted.review.context()))
+            assertEquals(null, draft("deleted-recipe", mealPlan(revision = 2L, recipeRevision = 2L)))
+        }
+        val rows = p2CutoverOwner(rig.image).use { o ->
+            o.withPinnedHouseholdSessionDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) {
+                it.snapshotKitchen()
+            }
+        }
+        assertEquals(KitchenRecipeChange.DELETE, rows.recipes.single { it.revision == 3L }.type)
+        val planned = rows.meals.single { it.type == KitchenMealChange.PLAN }
+        val cancelled = rows.meals.single { it.type == KitchenMealChange.CANCEL }
+        assertEquals(planned.recipeEventRef, cancelled.recipeEventRef)
+        assertEquals(planned.day, cancelled.day)
+        assertEquals(planned.servings, cancelled.servings)
+        assertEquals(5L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(1L, recipeCount(rig, "finance_account"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3KitchenLifecycleRejectsPastStaleForeignPrincipalAndUnapprovedOperation() {
+        val rig = recipeRig("a3-kitchen-negative")
+        val planOp = HouseholdKitchenLifecycleAction.PLAN_MEAL.operationId
+        rig.withRecipe(kitchenActor(mayChange = { op, _ -> op == planOp })) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "save", testRecipe()) }))
+            assertEquals(null, recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "past", mealPlan(day = 19_999L)) })
+            val planned = checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "stale-plan", mealPlan()) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(planned.context()) })
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "edit", testRecipe(1L)) }))
+            assertTrue(host.apply(approved.context()) is ReviewedConversationApplyResult.Denied)
+            assertEquals(null, recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "delete",
+                HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.DELETE_RECIPE, "recipes:rice", 2L)) })
+        }
+        rig.withRecipe(kitchenActor("another-household")) { host ->
+            assertEquals(null, recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "foreign",
+                mealPlan(recipeRevision = 2L)) })
+        }
+        assertEquals(2L, recipeCount(rig, "apply_attempt"))
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+    }
+
     private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
         Files.list(image.root.resolve("bootstrap/active")).use { files ->
             files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()

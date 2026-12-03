@@ -5,6 +5,7 @@ import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.owner.household.api.HouseholdRecipeSaveReview
+import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleReview
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
@@ -362,9 +363,14 @@ class RealityStore(
             else withMaterialAdmission {
                 householdRecipeSaveWriteDev.checkLive()
                 val node = plan.applyPlan.nodesInTopologicalOrder().single()
-                val review = checkNotNull(HouseholdRecipeSaveReview.decode(node.preparedOperation.payload))
-                check(node.preparedOperation.contract.operationId == HouseholdRecipeSaveReview.OPERATION &&
-                    householdRecipeSaveWriteDev.matches(review))
+                val operation = node.preparedOperation.contract.operationId
+                val payload = node.preparedOperation.payload
+                if (operation == HouseholdRecipeSaveReview.OPERATION) {
+                    check(householdRecipeSaveWriteDev.matches(checkNotNull(HouseholdRecipeSaveReview.decode(payload))))
+                } else {
+                    val command = checkNotNull(HouseholdKitchenLifecycleReview.decode(payload))
+                    check(command.change.action.operationId == operation && householdRecipeSaveWriteDev.matches(command))
+                }
                 resolveAttemptIdentity(plan)
             }
         }
@@ -1092,6 +1098,28 @@ class RealityStore(
         admission.checkLive()
         check(recipeSavedInTransaction == null)
         (admission.matches(review) && RealityHousehold16RecipeSave(connection).insert(review, scope.transactionId)).also {
+            if (it) recipeSavedInTransaction = scope.transactionId
+        }
+    }
+
+    fun canChangeHousehold16KitchenDev(review: HouseholdKitchenLifecycleReview, today: Long): Boolean =
+        withMaterialAdmission { synchronized(lock) {
+            checkOpen()
+            val admission = checkNotNull(householdRecipeSaveWriteDev)
+            admission.checkLive()
+            admission.matches(review) && RealityHousehold16RecipeSave(connection).canChange(review, today)
+        } }
+
+    fun changeHousehold16KitchenDev(
+        review: HouseholdKitchenLifecycleReview, today: Long, scope: RealityTransactionScope,
+    ): Boolean = synchronized(lock) {
+        checkOpen()
+        requireActiveScope(scope)
+        val admission = checkNotNull(householdRecipeSaveWriteDev)
+        admission.checkLive()
+        check(recipeSavedInTransaction == null)
+        (admission.matches(review) && RealityHousehold16RecipeSave(connection)
+            .change(review, today, scope.transactionId)).also {
             if (it) recipeSavedInTransaction = scope.transactionId
         }
     }
