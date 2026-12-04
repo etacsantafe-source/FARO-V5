@@ -36,6 +36,7 @@ internal data class RealityW06Sql16Authorization(
     val expiresAt: Long,
     val householdAllows: (HouseholdManualPurchaseReview) -> Boolean,
     val clock: () -> Long,
+    val financeLeaseAllows: () -> Boolean = { true },
 ) {
     init {
         require(amountMinor > 0 && quoteRevision >= 0 && financeRevision in 0L until Long.MAX_VALUE)

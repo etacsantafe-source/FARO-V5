@@ -32,7 +32,7 @@ internal class Sql16DevW06HouseholdAuthority(
         terms(purchase)?.let(block)
 }
 
-/** Independent Finance administration, never invoked by an approval or a business Apply. */
+/** Independent Finance administration and live session fence; neither approves a Review. */
 internal class Sql16DevW06FinanceAdministrator(
     private val allowed: (FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean,
 ) {
@@ -43,6 +43,12 @@ internal class Sql16DevW06FinanceAdministrator(
         block: (() -> Boolean) -> T,
     ): T? {
         fun current() = !revoked && allowed(account, currency, change)
+        return if (current()) block(::current) else null
+    }
+
+    /** Only deny an otherwise valid grant; the durable policy and claim are still mandatory. */
+    @Synchronized fun <T> holdBusiness(block: (() -> Boolean) -> T): T? {
+        fun current() = !revoked
         return if (current()) block(::current) else null
     }
 }
@@ -170,9 +176,12 @@ private class PinnedW06Host(
             if (prepared == null || prepared.quote != quote || prepared.canonical.key.value != context.reviewId ||
                 prepared.canonical.plan.planFingerprint != context.planFingerprint)
                 return@hold ReviewedConversationApplyResult.Denied("w06_current_terms_mismatch")
-            core.applyReviewed(context, workspace, PreparedPlanEnvelopeCodec::decode, ::selected,
-                command.expense.accountId, quote.currency, quote.totalMinor, quote.revision, prepared.financeRevision,
-            ) { it == command.purchase && household.terms(it) == quote }
+            finance.holdBusiness { financeLive ->
+                core.applyReviewed(context, workspace, PreparedPlanEnvelopeCodec::decode, ::selected,
+                    command.expense.accountId, quote.currency, quote.totalMinor, quote.revision, prepared.financeRevision,
+                    financeLive,
+                ) { it == command.purchase && household.terms(it) == quote }
+            } ?: ReviewedConversationApplyResult.Denied("w06_finance_runtime_lease_unavailable")
         } ?: ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable")
     }
 

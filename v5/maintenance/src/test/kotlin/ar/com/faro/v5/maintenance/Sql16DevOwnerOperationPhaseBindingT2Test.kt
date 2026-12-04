@@ -3171,6 +3171,48 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         verifyW06Rows(rig, 0L)
     }
 
+    @Test fun w06MatrixAbsentFinanceAccountNeverPrepares() {
+        val rig = w06HostRig("w06-matrix-account-absent")
+        val cmd = w06Command(rig)
+        val missing = cmd.copy(expense=cmd.expense.copy(accountId=ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("absent-finance")))
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            assertNull(recipeSynchronous { host.submit(RECIPE_CHAT, missing) })
+        }
+        assertEquals(0L, recipeCount(rig, "apply_attempt"))
+        verifyW06Rows(rig, 0L)
+    }
+
+    @Test fun w06MatrixLateFinanceOwnerRevocationRollsBackBothAndReceipt() {
+        val rig = w06HostRig("w06-final-finance-live-revoke")
+        val command = w06Command(rig)
+        val authority = w06Admin(true)
+        val household = w06Household()
+        var revokedInCommitWindow = false
+        p2CutoverOwner(rig.image).use { owner ->
+            owner.withPinnedW06ReviewApplyDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin,
+                { true }, household, authority, { 100L }, beforeCommitFixture = {
+                    check(household.terms(command.purchase) != null)
+                    authority.revoke()
+                    revokedInCommitWindow = true
+                }) { host ->
+                assertEquals(1L, host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+                val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+                val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+                assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.apply(approved.context(), command))
+            }
+        }
+        assertTrue(revokedInCommitWindow)
+        verifyW06Rows(rig, 0L)
+        val path = rig.target.resolve(GenerationStoreFiles.REALITY)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+            fun count(sql: String) = db.prepare(sql).use { check(it.step()); it.getLong(0) }
+            assertEquals(1L, count("SELECT count(*) FROM finance_acl_policy WHERE revoked=0"))
+            assertEquals(0L, count("SELECT count(*) FROM finance_apply_grant"))
+            assertEquals(1L, count("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'"))
+        }
+        assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, w06CrashReview(rig).state)
+    }
+
     @Test fun w06FinalGateRejectsGrantExpiry() {
         val rig = w06HostRig("w06-final-finance-expired")
         var now = 100L

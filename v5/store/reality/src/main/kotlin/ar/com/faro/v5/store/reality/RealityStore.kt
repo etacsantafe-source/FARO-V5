@@ -2275,7 +2275,7 @@ class RealityStore(
             owner.checkLive()
             val shape = RealityW06Sql16Shape.verify(plan, owner, approval)
                 ?: return@withMaterialAdmission denied("w06_plan_mismatch")
-            if (!approval.householdAllows(shape.purchase) || approval.clock() !in approval.issuedAt until approval.expiresAt)
+            if (!approval.householdAllows(shape.purchase) || !approval.financeLeaseAllows() || approval.clock() !in approval.issuedAt until approval.expiresAt)
                 return@withMaterialAdmission denied("w06_household_or_clock_denied")
             if (findAttemptByPlan(plan.planFingerprint) != null)
                 return@withMaterialAdmission denied("w06_prior_attempt_requires_reconciliation")
@@ -2291,7 +2291,7 @@ class RealityStore(
                 check(w06Reserved === reserved && activeApplyScope == null && w06InFlight == null)
                 owner.checkLive()
                 if (beforeBusiness != null &&
-                    (!approval.householdAllows(shape.purchase) || approval.clock() !in approval.issuedAt until approval.expiresAt))
+                    (!approval.householdAllows(shape.purchase) || !approval.financeLeaseAllows() || approval.clock() !in approval.issuedAt until approval.expiresAt))
                     return@synchronized denied("w06_owner_revoked_after_review")
                 val attempt = findAttempt(reserved.identity.transactionId)
                 if (attempt == null || attempt.state != ApplyAttemptJournalState.PREPARED ||
@@ -2371,12 +2371,12 @@ class RealityStore(
         }
         val authorization = ApplyTransactionAuthorizationPort { checkedPlan, attempt, node, scope ->
             requireExact(scope)
-            checkedPlan === plan && attempt == identity && node in shape.nodes && householdCurrent()
+            checkedPlan === plan && attempt == identity && node in shape.nodes && householdCurrent() && approval.financeLeaseAllows()
         }
         val finalGate = ApplyTransactionFinalCommitGate { checkedPlan, attempt, receipt, nodes, scope ->
             requireExact(scope)
             if (checkedPlan !== plan || attempt != identity || nodes != shape.nodes ||
-                !recordedPurchase || !recordedExpense || !householdCurrent() ||
+                !recordedPurchase || !recordedExpense || !householdCurrent() || !approval.financeLeaseAllows() ||
                 !exactFinance(approval.financeRevision + 1L) ||
                 !financeGate(scope).consume(claim, receipt, approval.clock())) {
                 false
@@ -2399,7 +2399,7 @@ class RealityStore(
                 if (inFlight.finalized) {
                     inFlight.revalidateBeforeCommit = {
                         requireExact(scope)
-                        householdCurrent() && financeGate(scope).spentStillCurrent(claim, receipt, approval.clock())
+                        householdCurrent() && approval.financeLeaseAllows() && financeGate(scope).spentStillCurrent(claim, receipt, approval.clock())
                     }
                     owner.beforeCommitFixture()
                 }

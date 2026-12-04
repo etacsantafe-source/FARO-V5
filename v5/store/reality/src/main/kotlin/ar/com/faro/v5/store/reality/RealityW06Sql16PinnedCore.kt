@@ -44,9 +44,11 @@ class RealityW06Sql16PinnedCore private constructor(
         decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
         account: FinanceAccountId, currency: FinanceCurrencyCode, amountMinor: Long,
         quoteRevision: Long, financeRevision: Long,
+        financeLeaseAllows: () -> Boolean,
         householdLeaseAllows: (HouseholdManualPurchaseReview) -> Boolean,
     ): ReviewedConversationApplyResult {
         requireLive()
+        if (!financeLeaseAllows()) return ReviewedConversationApplyResult.Denied("w06_finance_runtime_lease_unavailable")
         val epoch = store.withW06FinancePolicy(account, currency, { false }, clock) { it.currentEpoch() }
             ?: return ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable")
         val now = clock()
@@ -54,7 +56,7 @@ class RealityW06Sql16PinnedCore private constructor(
             .string("review", context.reviewId).string("plan", context.planFingerprint.value)
             .string("epoch", epoch.toString()).sha256Hex()
         val approval = RealityW06Sql16Authorization(context.planFingerprint, currency, amountMinor, quoteRevision,
-            financeRevision, epoch, grantId, now, Math.addExact(now, 5_000L), householdLeaseAllows, clock)
+            financeRevision, epoch, grantId, now, Math.addExact(now, 5_000L), householdLeaseAllows, clock, financeLeaseAllows)
         return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).apply(context, approval, afterCommitFixture)
     }
 
