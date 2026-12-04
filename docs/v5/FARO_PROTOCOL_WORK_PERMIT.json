@@ -64,13 +64,13 @@
   "pre_audit_head": "52302bf015f5a81c87a7ed62ebbc220d2f281707",
   "pre_audit_guard_run_id": 47318384974,
   "last_code_review": {
-    "sha": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
-    "unit_id": "S4_W06_1_CANONICAL_PURCHASE_EXPENSE_REVIEW_DEV",
-    "result": "PASS",
+    "sha": "02e37cffae6d3878e5a12df25592629cda00758e",
+    "unit_id": "S4_W06_2A_SQL16_RESTORE_PROVENANCE_TEST_ONLY",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_1_CANONICAL_REVIEW_B7_AND_W06_2_DELTA_20261204.md",
-        "blob_sha": "0f7c1f3ae3d10ad00baef819e5faf43b6c1fbab7",
+        "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_RED_FIX_20261204.md",
+        "blob_sha": "ca8ae6e4f7bb7729738072e6da46b04e76b78ef9",
         "marker": "## B7"
       }
     ]
@@ -89,7 +89,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-2A: prueba dirigida de restore auténtico. W06-2 runtime y W07 no autorizados."
+  "last_ci_run_id": 47318762927,
+  "last_guard_run_id": 47318765878,
+  "next": "W06-2A RED_FIX: lector sellado sin sidecars. Sin permiso para el host W06-2."
 }
