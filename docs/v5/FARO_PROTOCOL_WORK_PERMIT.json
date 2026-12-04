@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_0B_SQL16_PHYSICAL_SCOPE_TEST_ONLY",
   "reviewed_head": "866f0abebd1989b4f096929e8a95c183b43544eb",
-  "paths": [
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PhysicalScopeTest.kt",
-    ".github/workflows/faro-v5-w06-sql16-physical-scope.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_TEST_ONLY",
+    "B7": "PASS_3_OF_3_XML_ORIGINAL_VERIFIED_TEST_ONLY"
   },
   "pre_audit_head": "866f0abebd1989b4f096929e8a95c183b43544eb",
   "pre_audit_guard_run_id": 47309630857,
   "last_code_review": {
-    "sha": "3009634048b6c9d8e65f254edb6cff30ad81265e",
-    "unit_id": "S4_W05_POST_DOT_HARDENING_H1_H4_TEST_ONLY",
+    "sha": "a420857c8baea756a05d2e0220bac3b468adfd9d",
+    "unit_id": "S4_W06_0B_SQL16_PHYSICAL_SCOPE_TEST_ONLY",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_FINAL_B7_20261204.md",
-        "blob_sha": "2af69acaad382cae2c390de48d612fe2d7a9d3c3",
+        "path": "docs/v5/FARO_S4_W06_0B_PHYSICAL_SCOPE_B7_20261204.md",
+        "blob_sha": "f832f0a38138a38b70104d4f4f43a114c74a44b7",
         "marker": "## B7"
       }
     ]
@@ -78,7 +75,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_SQL16_PHYSICAL_SCOPE_TEST_ONLY",
+    "mode": "W06_0B_TEST_ONLY_CONSUMED",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -88,7 +85,7 @@
     "moto_g15": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47270188233,
-  "last_guard_run_id": 47270188069,
-  "next": "B6 TEST_ONLY exact2; no abrir grants ni W07"
+  "last_ci_run_id": 47310031758,
+  "last_guard_run_id": 47310031639,
+  "next": "W06-0C: nueva admisión dual SQL16 DEV, B1-B5 y READY propios. W07 BLOCKED."
 }
