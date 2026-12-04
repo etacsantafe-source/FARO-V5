@@ -51,6 +51,11 @@ class S4W05KitchenGlobalDevAcceptanceTest {
         FaroV5Household13Fbs2Snapshot {
         val aux = base.base.base.base
         val five = aux.base
+        val visible = five.workspace.planReviews
+        assertEquals(5, visible.count { it.state == ConversationPlanReviewState.COMMITTED })
+        assertTrue(visible.filter { it.state == ConversationPlanReviewState.COMMITTED }.all {
+            !it.transactionId.isNullOrBlank() && !it.receiptId.isNullOrBlank()
+        })
         val old = five.fourStore
         val bound = SemanticBackupCaptureCoordinator(gate,
             object : RealityBackupPort {
@@ -105,9 +110,9 @@ class S4W05KitchenGlobalDevAcceptanceTest {
             val originalPurchases = stock.historical.historical.historical.purchases
             assertEquals(mapOf("purchase" to 10000, "beans-lot" to 5000),
                 originalPurchases.associate { it.purchaseRef to it.quantityThousandths })
-            assertEquals(2, canonical.base.receipts.receipts.size)
-            val visible = canonical.base.base.base.base.workspace.planReviews
-            assertEquals(5, visible.count { it.state == ConversationPlanReviewState.COMMITTED })
+            val originalReceipts = stock.historical.historical.historical.receipts.receipts
+            assertEquals(mapOf("purchase" to 7000, "beans-lot" to 3000),
+                originalReceipts.associate { it.purchaseRef to it.quantityThousandths })
             assertEquals(1, stock.historical.reservations.size)
             FaroV5Household15Fbs2Snapshot(
                 FaroV5Household14Fbs2Snapshot(canonical, stock.historical.reservations.map {
