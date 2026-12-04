@@ -113,6 +113,50 @@ internal class FaroV5W06DevUndoStaging(private val verifier: PreparedPlanEnvelop
         }
     }
 
+    /** Compose Workspace with the same sealed DEV root; no normal graph registration. */
+    fun <T> withPreparedUndo(
+        prepared: Prepared,
+        catalog: ar.com.faro.v5.kernel.contracts.OperationContractLookupPort,
+        decode: (ByteArray) -> ar.com.faro.v5.kernel.contracts.PreparedPlanView,
+        clock: () -> Long = System::currentTimeMillis,
+        block: (ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession,
+                ar.com.faro.v5.workspace.ConversationWorkspaceStore) -> T,
+    ): T {
+        val gate = SingleProcessMaterialWriteGate()
+        return FileDevRootLease.acquireExisting(prepared.root, gate).use { lock ->
+            lock.withBorrowed(prepared.root, gate) {
+                val witness = lock.issueW06UndoStageWitness(gate, prepared.selection, prepared.pinSha256)
+                fun ready() = witness.requireReadyStage(gate, prepared.selection, prepared.archiveSha256,
+                    prepared.pinSha256, prepared.readySealSha256)
+                ready()
+                val workspacePath = witness.requireCurrentWorkspaceFile(gate, prepared.selection)
+                val workspace = ar.com.faro.v5.workspace.ConversationWorkspaceStore.withPlanVerifier(workspacePath.toString(), verifier)
+                var cause: Throwable? = null
+                try {
+                    ready()
+                    val session = ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession(
+                        witness, gate, prepared.selection, workspace, workspace, catalog, decode,
+                        { workspace.snapshot().workspace.activeConversationId == it },
+                        prepared.archiveSha256, prepared.pinSha256, prepared.readySealSha256, clock,
+                    )
+                    block(session, workspace).also { ready() }
+                } catch (failure: Throwable) {
+                    cause = failure
+                    throw failure
+                } finally {
+                    try { workspace.close() } catch (close: Throwable) {
+                        try { witness.retainAfterUnverifiedClose(gate, close) } catch (quarantine: Throwable) {
+                            if (quarantine !== close) close.addSuppressed(quarantine)
+                        }
+                        val before = cause
+                        if (before == null) throw close
+                        if (before !== close) before.addSuppressed(close)
+                    }
+                }
+            }
+        }
+    }
+
     private fun digest(path: Path): String {
         check(Files.isRegularFile(path, NOFOLLOW_LINKS))
         val size = Files.size(path)

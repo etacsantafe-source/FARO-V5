@@ -259,6 +259,37 @@ class FileDevRootLease private constructor(
             return stage.resolve("reality.db")
         }
 
+        /** Ready-stage seal is expected from the authenticated creator, not self-attested from disk. */
+        fun requireReadyStage(
+            expectedGate: SingleProcessMaterialWriteGate,
+            expected: W06UndoStageSelection,
+            expectedArchiveSha256: String,
+            expectedManifestSha256: String,
+            expectedReadySha256: String,
+        ) {
+            requireCurrentStage(expectedGate, expected)
+            check(expectedManifestSha256 == expectedPinSha256 && expectedArchiveSha256.matches(Regex("[0-9a-f]{64}")) &&
+                expectedReadySha256.matches(Regex("[0-9a-f]{64}"))) { "Wrong expected Undo seal scope" }
+            try {
+                val ready = root.resolve(".w06-undo-stage-ready")
+                val key = owner.undoInode(ready, directory = false)
+                val bytes = Files.newInputStream(ready, READ, NOFOLLOW_LINKS).use { it.readNBytes(4097) }
+                val canonical = listOf("FARO_W06_UNDO_READY_DEV_V1", expectedArchiveSha256, expectedManifestSha256)
+                    .joinToString("\n", postfix = "\n").toByteArray(Charsets.US_ASCII)
+                check(bytes.contentEquals(canonical) && owner.undoPinDigest(bytes) == expectedReadySha256 &&
+                    owner.undoInode(ready, directory = false) == key) { "Undo stage READY seal changed" }
+                requireCurrentStage(expectedGate, expected)
+            } catch (failure: Exception) {
+                poisoned = true
+                throw failure
+            }
+        }
+
+        fun requireCurrentWorkspaceFile(expectedGate: SingleProcessMaterialWriteGate, expected: W06UndoStageSelection): Path {
+            requireCurrentStage(expectedGate, expected)
+            return stage.resolve("workspace.db")
+        }
+
         /** An uncertain native close must keep its OS lock, even if this pin was invalidated. */
         fun retainAfterUnverifiedClose(expectedGate: SingleProcessMaterialWriteGate, cause: Throwable) {
             val current = owner.borrowStamp

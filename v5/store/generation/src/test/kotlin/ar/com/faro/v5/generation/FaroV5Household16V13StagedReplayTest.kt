@@ -23,6 +23,7 @@ import ar.com.faro.v5.store.reality.RealityHousehold14ReservationRowsPort
 import ar.com.faro.v5.store.reality.RealityHousehold15ConsumptionRowsPort
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.coroutines.startCoroutine
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -251,6 +252,153 @@ class FaroV5Household16V13StagedReplayTest {
         Files.list(out).use { assertTrue(it.toList().isEmpty()) }
         sameBytes(receiver, before)
         assertEquals(fixture.original, pointer.read())
+    }
+
+    private fun <T> syncUndo(block: suspend () -> T): T {
+        var result: Result<T>? = null
+        block.startCoroutine(object : kotlin.coroutines.Continuation<T> {
+            override val context = kotlin.coroutines.EmptyCoroutineContext
+            override fun resumeWith(value: Result<T>) { result = value }
+        })
+        return checkNotNull(result).getOrThrow()
+    }
+
+    private fun draftUndoOnRestoredWorkspace(
+        engine: ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession,
+        workspace: ar.com.faro.v5.workspace.ConversationWorkspaceStore,
+    ): Pair<ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession.OriginHandle,
+            ar.com.faro.v5.kernel.contracts.ConversationPlanReviewSnapshot> {
+        val chat = checkNotNull(workspace.snapshot().workspace.activeConversationId)
+        val original = syncUndo { workspace.reviews(chat) }.single()
+        assertEquals(ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.APPLYING, original.state)
+        val origin = checkNotNull(engine.observeOriginal("w06-human", original.context()))
+        val observed = syncUndo { workspace.reviews(chat) }.single()
+        assertEquals(ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.COMMITTED, observed.state)
+        assertEquals(original.transactionId, observed.receipt?.transactionId)
+        val draft = checkNotNull(engine.draft(origin))
+        val timeline = checkNotNull(syncUndo { workspace.readTimeline(chat) })
+        val plan = ar.com.faro.v5.kernel.runtime.PreparedPlan.of(*draft.nodes.toTypedArray())
+        val envelope = ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec.encode(plan)
+        val row = syncUndo { workspace.createPlanReview(ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest(
+            chat, draft.key.value, timeline.authorityToken, timeline.revision, plan.planFingerprint,
+            draft.summary, envelope, IdempotencyKey("undo-live-stage-new-review"))) }
+            as ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult.Saved
+        val approved = syncUndo { workspace.decide(ar.com.faro.v5.kernel.contracts.ConversationPlanReviewIntent.Approve(row.review.context()),
+            IdempotencyKey("undo-live-stage-approve-review")) } as ar.com.faro.v5.kernel.contracts.ConversationReviewDecision.Saved
+        assertEquals(ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.APPROVED, approved.review.state)
+        assertFalse(original.reviewId == approved.review.reviewId)
+        return origin to approved.review
+    }
+
+    private fun authenticatedUndoForRun(out: Path): Triple<FaroV5W06DevUndoStaging, FaroV5W06DevUndoStaging.Prepared, UndoArchiveFixture> {
+        val fixture = undoArchiveFromRealExport()
+        val receiver = target(fixture.original, evidence2 = true)
+        val gate = SingleProcessMaterialWriteGate()
+        val stager = FaroV5W06DevUndoStaging(ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier)
+        val stage = FileDevRootLease.acquire(root, gate).use {
+            stager.authenticateAndStage(it, gate, op, receiver, fixture.original, fixture.ciphertext, key, out)
+        }
+        return Triple(stager, stage, fixture)
+    }
+
+    @Test
+    fun w06UndoFullStageReconcilesAndReversesBothOwners(@TempDir out: Path) {
+        val (stager, stage, fixture) = authenticatedUndoForRun(out)
+        val catalog = ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create()
+        var hAsked = false
+        var fAsked = false
+        lateinit var undoContext: ar.com.faro.v5.kernel.contracts.ConversationPlanReviewContext
+        lateinit var originalContext: ar.com.faro.v5.kernel.contracts.ConversationPlanReviewContext
+        val now = System.currentTimeMillis()
+        stager.withPreparedUndo(stage, catalog, ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode, { now }) { engine, workspace ->
+            val (origin, approved) = draftUndoOnRestoredWorkspace(engine, workspace)
+            val checks = ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession.OwnerChecks(
+                { request -> hAsked = true; request.principal == "w06-human" && request.purchaseRef == "w06-purchase" &&
+                    request.receipt.receiptId.value == fixture.receiptId &&
+                    request.target.id == stage.selection.targetGeneration && request.target.sequence == stage.selection.targetSequence },
+                { request -> fAsked = true; request.accountId == "w06-cash" && request.currency == "ARS" &&
+                    request.amountMinor == 125L && request.fingerprint == approved.planFingerprint &&
+                    request.receipt.receiptId.value == fixture.receiptId },
+            )
+            val result = engine.apply(origin, approved.context(), checks)
+                as ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession.Result.Committed
+            assertTrue(hAsked && fAsked)
+            assertEquals("w06-purchase", result.projection.purchaseRef)
+            assertTrue(result.projection.purchaseVoided)
+            assertEquals("w06-cash", result.projection.accountId)
+            assertEquals(125L, result.projection.reversedMinor)
+            assertEquals(0L, result.projection.netExpenseMinor)
+            assertEquals(fixture.receiptId, result.projection.originalReceipt.value)
+            assertEquals(result.receipt.receiptId, result.projection.undoReceipt)
+            val restored = syncUndo { workspace.reviews(approved.conversationId) }
+            assertEquals(2, restored.size)
+            assertTrue(restored.all { it.state == ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.COMMITTED })
+            assertEquals(2, restored.map { it.receipt!!.receiptId }.distinct().size)
+            undoContext = result.review.context()
+            originalContext = restored.single { it.reviewId != result.review.reviewId }.context()
+        }
+        stager.withPreparedUndo(stage, catalog, ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode,
+            { error("projection cannot use a new grant clock") }) { engine, _ ->
+            val proof = checkNotNull(engine.readCommittedProjection("w06-human", originalContext, undoContext))
+            assertTrue(proof.purchaseVoided)
+            assertEquals(0L, proof.netExpenseMinor)
+            assertEquals(fixture.receiptId, proof.originalReceipt.value)
+        }
+        assertUndoStageCounts(stage, fixture, expectedUndo = 1L)
+    }
+
+    @Test
+    fun w06UndoFullStageRejectsMissingFinanceAuthorityWithoutAnAttempt(@TempDir out: Path) {
+        val (stager, stage, fixture) = authenticatedUndoForRun(out)
+        val catalog = ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create()
+        var fAsked = false
+        val now = System.currentTimeMillis()
+        stager.withPreparedUndo(stage, catalog, ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode, { now }) { engine, workspace ->
+            val (origin, approved) = draftUndoOnRestoredWorkspace(engine, workspace)
+            val checks = ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession.OwnerChecks(
+                { it.purchaseRef == "w06-purchase" }, { fAsked = true; false },
+            )
+            val denied = engine.apply(origin, approved.context(), checks)
+                as ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession.Result.Denied
+            assertTrue(fAsked)
+            assertEquals("finance_permission_missing", denied.code)
+            assertEquals(approved, syncUndo { workspace.reviews(approved.conversationId) }.single { it.reviewId == approved.reviewId })
+        }
+        assertUndoStageCounts(stage, fixture, expectedUndo = 0L)
+        val marker = stage.root.resolve(".w06-undo-stage-ready")
+        Files.writeString(marker, "fixture invalidated READY")
+        assertThrows(IllegalStateException::class.java) {
+            stager.withPreparedUndo(stage, catalog, ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode) { _, _ ->
+                error("unverified ready seal admitted")
+            }
+        }
+        assertUndoStageCounts(stage, fixture, expectedUndo = 0L)
+    }
+
+    private fun assertUndoStageCounts(stage: FaroV5W06DevUndoStaging.Prepared, fixture: UndoArchiveFixture, expectedUndo: Long) {
+        assertEquals(fixture.original, pointer.read())
+        for ((name, bytes) in fixture.originalFiles) {
+            assertArrayEquals(bytes, Files.readAllBytes(fixture.exported.resolve(name)))
+        }
+        val file = stage.root.resolve("stage/reality.db")
+        assertTrue(listOf("-wal", "-shm", "-journal").all { Files.notExists(file.resolveSibling("reality.db" + it)) })
+        BundledSQLiteDriver().open(file.toUri().toString() + "?mode=ro&immutable=1",
+            SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI).use { db ->
+            fun count(expr: String) = db.prepare(expr).use { check(it.step()); it.getLong(0) }
+            assertEquals(1L + expectedUndo, count("SELECT count(*) FROM execution_receipt"))
+            assertEquals(1L + expectedUndo, count("SELECT count(*) FROM apply_attempt WHERE state='COMMITTED'"))
+            assertEquals(0L, count("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'"))
+            for (table in listOf("w06_undo_bundle", "w06_undo_finance", "w06_undo_household")) {
+                assertEquals(expectedUndo, count("SELECT count(*) FROM " + table))
+            }
+            for (table in listOf("household_stock_receipt", "household_stock_consumption_event",
+                "finance_plan_item_payment", "finance_transfer", "reality_outbox", "finance_apply_grant")) {
+                assertEquals(0L, count("SELECT count(*) FROM " + table))
+            }
+            assertEquals(1L, count("SELECT count(*) FROM household_confirmed_purchase"))
+            assertEquals(1L, count("SELECT count(*) FROM finance_entry WHERE kind='EXPENSE'"))
+            assertEquals(0L, count("SELECT count(*) FROM finance_entry WHERE kind='INCOME'"))
+        }
     }
 
     private val w06Fingerprint = "2".repeat(64)
