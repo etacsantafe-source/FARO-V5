@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_DEV",
-  "reviewed_head": "3a028750e5863a720d61a498fadf43ba5115d5b7",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_DEV",
+  "reviewed_head": "5d9feea761d97f90c2f7f999971acc92dcd062cd",
+  "paths": [
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoAuthenticatedSession.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5W06DevUndoStaging.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt",
+    ".github/workflows/faro-v5-w06-dev-undo-full-stage.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_B1_B5_20261204.md",
-          "blob_sha": "d604aad509bcc0934c3eeed5f9a5bec12107ab02",
+          "path": "docs/v5/FARO_S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_B1_B5_20261204.md",
+          "blob_sha": "b2c0c287da0d88eb0c4017ddcb05d994f1c293a1",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_B1_B5_20261204.md",
-          "blob_sha": "d604aad509bcc0934c3eeed5f9a5bec12107ab02",
+          "path": "docs/v5/FARO_S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_B1_B5_20261204.md",
+          "blob_sha": "b2c0c287da0d88eb0c4017ddcb05d994f1c293a1",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_B1_B5_20261204.md",
-          "blob_sha": "d604aad509bcc0934c3eeed5f9a5bec12107ab02",
+          "path": "docs/v5/FARO_S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_B1_B5_20261204.md",
+          "blob_sha": "b2c0c287da0d88eb0c4017ddcb05d994f1c293a1",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_B1_B5_20261204.md",
-          "blob_sha": "d604aad509bcc0934c3eeed5f9a5bec12107ab02",
+          "path": "docs/v5/FARO_S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_B1_B5_20261204.md",
+          "blob_sha": "b2c0c287da0d88eb0c4017ddcb05d994f1c293a1",
           "marker": "## B4"
         }
       ]
@@ -49,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_B1_B5_20261204.md",
-          "blob_sha": "d604aad509bcc0934c3eeed5f9a5bec12107ab02",
+          "path": "docs/v5/FARO_S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_B1_B5_20261204.md",
+          "blob_sha": "b2c0c287da0d88eb0c4017ddcb05d994f1c293a1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_2_OF_2_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "3a028750e5863a720d61a498fadf43ba5115d5b7",
-  "pre_audit_guard_run_id": 47425827511,
+  "pre_audit_head": "5d9feea761d97f90c2f7f999971acc92dcd062cd",
+  "pre_audit_guard_run_id": 47428137674,
   "last_code_review": {
     "sha": "89f96494c043d3ee2c99caf46960c283a0ac7e2d",
     "unit_id": "S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_DEV",
@@ -75,7 +81,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_AUTHENTICATED_CLOSED_UNDO_COPY_MIGRATION_DEV",
+    "mode": "W06_AUTHENTICATED_ATOMIC_UNDO_COMPOSITION_DEV_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +92,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47427287850,
-  "last_guard_run_id": 47427288119,
-  "next": "W06-3E4C auditado; READY exact5 separado tras guardia."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "Integra Undo de dos owners sobre stage DEV autenticado, no selector activo."
 }
