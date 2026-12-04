@@ -25,7 +25,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 2961
+    "epoch": 2962
   },
   "automation": {
     "activation_authorized": false,
@@ -9209,6 +9209,8 @@
     "ci_run_id": 47237090806,
     "guard_run_id": 47237090343,
     "artifact": 15790316417,
-    "doc": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_RED_FIX_20261203.md"
+    "doc": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_RED_FIX_20261203.md",
+    "original_android_xml": "5aa495d355e8dbecc0b2f168053867bbc73c8fc3ac89a343240ef8b0d47a517a",
+    "original_jvm_xml": "b8dfaa1008f0abd80e55027abe1e1a931934a1a5405814debf8f3aa464deb858"
   }
 }
