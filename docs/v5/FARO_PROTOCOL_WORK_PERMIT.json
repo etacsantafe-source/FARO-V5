@@ -1,16 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3C1_ANDROID_AUTHENTICATED_KITCHEN_PANEL",
-  "reviewed_head": "8b6fe48cf4c360943d0c4aef166d50dcf0eeced5",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3C1_ANDROID_RECIPE_MENU_OPERATOR_DEV",
+  "reviewed_head": "ea7b8b0f5e5e066530de3c661207c4eed33c2ab7",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenOperator.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPanel.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevOperator.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenAccessibilityAndroidTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3c1-kitchen-operator-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
-          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
+          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
+          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
           "marker": "## B1"
         }
       ]
@@ -19,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
-          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
+          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
+          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
           "marker": "## B2"
         }
       ]
@@ -29,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
-          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
+          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
+          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
           "marker": "## B3"
         }
       ]
@@ -39,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
-          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
+          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
+          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
           "marker": "## B4"
         }
       ]
@@ -49,17 +59,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
-          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
+          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
+          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "DONE",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "8b6fe48cf4c360943d0c4aef166d50dcf0eeced5",
-  "pre_audit_guard_run_id": 47232729379,
+  "pre_audit_head": "ea7b8b0f5e5e066530de3c661207c4eed33c2ab7",
+  "pre_audit_guard_run_id": 47236438866,
   "last_code_review": {
     "sha": "d71a280e5d3af7fd14a07f6684da1710d0c33f58",
     "unit_id": "S4_W05_A3C1_ANDROID_AUTHENTICATED_KITCHEN_PANEL",
@@ -75,12 +85,14 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "ISOLATED_API35_AUTHENTICATED_KITCHEN_READ_ONLY",
+    "mode": "ISOLATED_API35_SQL16_RECIPE_MENU_OPERATOR",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
     "stock_real": false,
-    "apply": false,
+    "apply_productive_or_expanded": false,
+    "prepared_food": false,
+    "stock_consumption": false,
     "auto_night": false,
     "moto_g15": false
   },
