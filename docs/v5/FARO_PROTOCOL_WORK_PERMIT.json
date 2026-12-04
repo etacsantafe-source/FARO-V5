@@ -1,19 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3C1_ANDROID_RECIPE_MENU_OPERATOR_DEV",
   "reviewed_head": "ea7b8b0f5e5e066530de3c661207c4eed33c2ab7",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenOperator.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPanel.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevOperator.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenAccessibilityAndroidTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3c1-kitchen-operator-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -65,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_RECIPE_MENU_OPERATOR",
+    "B7": "PASS_3_API35_1_LINUX_XML_ORIGINAL"
   },
   "pre_audit_head": "ea7b8b0f5e5e066530de3c661207c4eed33c2ab7",
   "pre_audit_guard_run_id": 47236438866,
   "last_code_review": {
-    "sha": "77893c7e6144a0ef4e808595c8560d4aeefa0e9d",
+    "sha": "18fd7d040ac5fe3a28f9ec086f652ad5289fe45f",
     "unit_id": "S4_W05_A3C1_ANDROID_RECIPE_MENU_OPERATOR_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_RED_FIX_20261203.md",
-        "blob_sha": "b348b86e9bcb215a5501f812ec01e049a3e710ef",
+        "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B7_20261203.md",
+        "blob_sha": "513e682a9ba3f0547672c2c14e9e7a7d8ac1354d",
         "marker": "## B7"
       }
     ]
@@ -98,5 +88,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "RED_FIX devolver al inicio de las acciones tras COMMITTED"
+  "next": "S4_W05_A3C1_ANDROID_PREPARATION_AND_HISTORY_DEV"
 }
