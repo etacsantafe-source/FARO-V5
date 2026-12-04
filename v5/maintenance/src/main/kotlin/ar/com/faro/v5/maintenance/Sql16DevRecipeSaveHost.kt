@@ -322,7 +322,10 @@ private class RecipeHost(
         if (operation == HouseholdKitchenPreparationReview.OPERATION) {
             val r = HouseholdKitchenPreparationReview.decode(prepared.payload) ?: return null
             if (r.principal != actor.principal || r.chat != context.conversationId.value || r.generation != generation ||
-                (exactEpoch && r.epoch != actor.epoch) || !actor.mayChange(operation, r.recipe.value)) return null
+                (exactEpoch && r.epoch != actor.epoch) ||
+                (enforceGrant && !actor.mayChange(operation, r.recipe.value))) return null
+            // Undo verifies a historical COMMITTED preparation without granting another preparation.
+            // Every live preparation decoder still uses enforceGrant=true and rechecks the current grant.
             return Decoded(node, null, null, preparation = r)
         }
         if (operation == HouseholdKitchenUndoReview.OPERATION) {

@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/faro-v5-s4-w05-a3c1-kitchen-undo-ux-android.yml
       - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenSurface.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt
 permissions:
   contents: read
 jobs:
