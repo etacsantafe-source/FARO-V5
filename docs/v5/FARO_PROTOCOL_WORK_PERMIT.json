@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3E4A_UNDO_OWNER_GRANTS_DEV",
   "reviewed_head": "203f0b1e00e9fedcab8f970197f4a947a9af9207",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoOwnerGrants.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    ".github/workflows/faro-v5-w06-dev-undo-owner-grants.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_4_OF_4_ORIGINAL_XML"
   },
   "pre_audit_head": "203f0b1e00e9fedcab8f970197f4a947a9af9207",
   "pre_audit_guard_run_id": 47424786154,
   "last_code_review": {
-    "sha": "ca3e501148a460088ecc8cff1034f5cdcc0e2936",
-    "unit_id": "S4_W06_3E3D_UNDO_PROCESS_CRASH_DEV",
+    "sha": "c0ea65f49dd107afc7fb6faea00423f61b3bb042",
+    "unit_id": "S4_W06_3E4A_UNDO_OWNER_GRANTS_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B7_20261204.md",
-        "blob_sha": "a6186c7d3314789cf4190ad0862ce0e8a18bde66",
+        "path": "docs/v5/FARO_S4_W06_3E4A_UNDO_OWNER_GRANTS_B7_20261204.md",
+        "blob_sha": "bc3bfedd84a339e5decd0af22536bd5a0805c016",
         "marker": "## B7"
       }
     ]
@@ -91,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "Grants Undo tipados, en memoria por owner y préstamo DEV; sin autoridades nuevas de UI."
+  "last_ci_run_id": 47425190629,
+  "last_guard_run_id": 47425190430,
+  "next": "W06-3E4B preauditado: READY exact5 sólo tras guardia."
 }
