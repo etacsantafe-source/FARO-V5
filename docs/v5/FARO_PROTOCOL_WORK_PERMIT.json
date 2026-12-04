@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_0B_SQL16_PHYSICAL_SCOPE_TEST_ONLY",
-  "reviewed_head": "866f0abebd1989b4f096929e8a95c183b43544eb",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_0C_FINANCE_SQL16_SCOPED_GRANT_DEV",
+  "reviewed_head": "2b52d3c6d0d7f70de8fb7ee87ce61b428b5773fd",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinanceGrant.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinanceGrantTest.kt",
+    ".github/workflows/faro-v5-w06-sql16-finance-grant.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
-          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
+          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_SQL16_SCOPED_GRANT_B1_B5_20261204.md",
+          "blob_sha": "f095530e78b80d9f7617d6d1fe1b6cdb5ed24b01",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
-          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
+          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_SQL16_SCOPED_GRANT_B1_B5_20261204.md",
+          "blob_sha": "f095530e78b80d9f7617d6d1fe1b6cdb5ed24b01",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
-          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
+          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_SQL16_SCOPED_GRANT_B1_B5_20261204.md",
+          "blob_sha": "f095530e78b80d9f7617d6d1fe1b6cdb5ed24b01",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
-          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
+          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_SQL16_SCOPED_GRANT_B1_B5_20261204.md",
+          "blob_sha": "f095530e78b80d9f7617d6d1fe1b6cdb5ed24b01",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
-          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
+          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_SQL16_SCOPED_GRANT_B1_B5_20261204.md",
+          "blob_sha": "f095530e78b80d9f7617d6d1fe1b6cdb5ed24b01",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY",
-    "B7": "PASS_3_OF_3_XML_ORIGINAL_VERIFIED_TEST_ONLY"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "866f0abebd1989b4f096929e8a95c183b43544eb",
-  "pre_audit_guard_run_id": 47309630857,
+  "pre_audit_head": "2b52d3c6d0d7f70de8fb7ee87ce61b428b5773fd",
+  "pre_audit_guard_run_id": 47313626960,
   "last_code_review": {
     "sha": "a420857c8baea756a05d2e0220bac3b468adfd9d",
     "unit_id": "S4_W06_0B_SQL16_PHYSICAL_SCOPE_TEST_ONLY",
@@ -75,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_0B_TEST_ONLY_CONSUMED",
+    "mode": "W06_0C_FINANCE_SQL16_SCOPED_GRANT_DEV",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -87,5 +91,5 @@
   },
   "last_ci_run_id": 47310031758,
   "last_guard_run_id": 47310031639,
-  "next": "W06-0C: nueva admisión dual SQL16 DEV, B1-B5 y READY propios. W07 BLOCKED."
+  "next": "B6 exact3: derivación y consumo acotado en SQL16 DEV, sin nuevo opener ni policy writer"
 }
