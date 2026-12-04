@@ -138,6 +138,140 @@ class RealityW06Sql16AtomicCoreTest {
         assertRolledBack(file)
     }
 
+    private data class UndoFixture(
+        val original: Path, val before: ByteArray, val isolated: Path, val originalReceipt: String,
+    )
+
+    private fun stagedUndoFixture(): UndoFixture {
+        val original = migrated()
+        val p = plan()
+        val receipt = session(original).use {
+            assertInstanceOf(ApplyTransactionExecution.Completed::class.java, it.applyW06Sql16Atomic(p, auth(p))).receipt
+        }
+        val noFollow = java.nio.file.LinkOption.NOFOLLOW_LINKS
+        check(listOf("-wal", "-shm", "-journal").all {
+            java.nio.file.Files.notExists(original.resolveSibling(original.fileName.toString() + it), noFollow)
+        })
+        val before = java.nio.file.Files.readAllBytes(original)
+        val isolated = java.nio.file.Files.copy(original, sandbox.resolve("undo-quarantined.sqlite"), noFollow)
+        open(isolated).use {
+            RealityW06DevUndoLedgerSchema.installOnInactiveSixteenStage(it) {
+                check(isolated.parent == sandbox && isolated != original && java.nio.file.Files.isRegularFile(isolated, noFollow))
+            }
+        }
+        return UndoFixture(original, before, isolated, receipt.receiptId.value)
+    }
+
+    private fun SQLiteConnection.provisionalUndoReceipt(id: String, digit: Char) {
+        val fingerprint = digit.toString().repeat(64)
+        val transaction = "tx-" + id
+        prepare("INSERT INTO apply_attempt(transaction_id,plan_fingerprint,state) VALUES (?,?,'COMMITTED')").use {
+            it.bindText(1, transaction); it.bindText(2, fingerprint); check(!it.step())
+        }
+        prepare("INSERT INTO execution_receipt(receipt_id,transaction_id,plan_fingerprint,commit_recorded_at_epoch_millis) VALUES (?,?,?,200)").use {
+            it.bindText(1, id); it.bindText(2, transaction); it.bindText(3, fingerprint); check(!it.step())
+        }
+    }
+
+    private fun SQLiteConnection.bundle(id: String, original: String) {
+        prepare("INSERT INTO w06_undo_bundle VALUES (?,?,'purchase',?)").use {
+            it.bindText(1, id); it.bindText(2, original); it.bindText(3, intent); check(!it.step())
+        }
+    }
+
+    private fun SQLiteConnection.householdReversal(id: String) {
+        prepare("INSERT INTO w06_undo_household VALUES (?,'purchase')").use { it.bindText(1, id); check(!it.step()) }
+    }
+
+    private fun SQLiteConnection.financeReversal(id: String, amount: Long = 125L) {
+        prepare("INSERT INTO w06_undo_finance VALUES (?,?,'cash','ARS',?)").use {
+            it.bindText(1, id); it.bindText(2, intent); it.bindLong(3, amount); check(!it.step())
+        }
+    }
+
+    private fun SQLiteConnection.appendPair(original: String) {
+        execSQL("BEGIN IMMEDIATE")
+        provisionalUndoReceipt("undo-ok", 'b')
+        bundle("undo-ok", original)
+        householdReversal("undo-ok")
+        financeReversal("undo-ok")
+        execSQL("COMMIT")
+    }
+
+    @Test fun w06UndoSchemaMigratesOnlyTheCopyAndPreservesAnAtomicPair() {
+        val f = stagedUndoFixture()
+        assertThrows(IllegalStateException::class.java) {
+            RealityFinance9SealedReadPort.readTrustedSealedStage16(f.isolated) {}
+        }
+        open(f.isolated).use {
+            RealityW06DevUndoLedgerSchema.requireDefinitions(it)
+            it.assertCounts(1L, 1L, 1L, 1L)
+            it.appendPair(f.originalReceipt)
+        }
+        open(f.isolated).use {
+            RealityW06DevUndoLedgerSchema.requireDefinitions(it)
+            it.assertCounts(1L, 1L, 2L, 1L)
+            assertEquals(f.originalReceipt, it.text("SELECT original_receipt_id FROM w06_undo_bundle"))
+            assertEquals("purchase", it.text("SELECT purchase_ref FROM w06_undo_household"))
+            assertEquals(125L, it.number("SELECT amount_minor FROM w06_undo_finance"))
+            assertEquals(0L, it.number("SELECT count(*) FROM finance_entry WHERE kind='INCOME'"))
+        }
+        assertArrayEquals(f.before, java.nio.file.Files.readAllBytes(f.original))
+    }
+
+    @Test fun w06UndoSchemaRefusesACommitWithoutBothOwnerRows() {
+        val f = stagedUndoFixture()
+        open(f.isolated).use {
+            it.execSQL("BEGIN IMMEDIATE")
+            it.provisionalUndoReceipt("undo-partial", 'c')
+            it.bundle("undo-partial", f.originalReceipt)
+            it.householdReversal("undo-partial")
+            val stopped = assertThrows(Exception::class.java) { it.execSQL("COMMIT") }
+            assertTrue(stopped.message.orEmpty().contains("FOREIGN KEY", ignoreCase = true))
+            it.execSQL("ROLLBACK")
+        }
+        open(f.isolated).use {
+            it.assertCounts(1L, 1L, 1L, 1L)
+            assertEquals(0L, it.number("SELECT count(*) FROM w06_undo_bundle"))
+            assertEquals(0L, it.number("SELECT count(*) FROM w06_undo_household"))
+            assertEquals(0L, it.number("SELECT count(*) FROM w06_undo_finance"))
+        }
+        assertArrayEquals(f.before, java.nio.file.Files.readAllBytes(f.original))
+    }
+
+    @Test fun w06UndoSchemaRejectsWrongTermsUnknownReceiptAndDuplicate() {
+        val f = stagedUndoFixture()
+        open(f.isolated).use {
+            it.execSQL("BEGIN IMMEDIATE")
+            it.provisionalUndoReceipt("undo-failed", 'd')
+            val absent = assertThrows(Exception::class.java) { it.bundle("undo-failed", "absent") }
+            assertTrue(absent.message.orEmpty().contains("committed receipts"))
+            it.bundle("undo-failed", f.originalReceipt)
+            it.householdReversal("undo-failed")
+            val wrong = assertThrows(Exception::class.java) { it.financeReversal("undo-failed", 126L) }
+            assertTrue(wrong.message.orEmpty().contains("expense mismatch"))
+            it.execSQL("ROLLBACK")
+            it.appendPair(f.originalReceipt)
+            it.execSQL("BEGIN IMMEDIATE")
+            it.provisionalUndoReceipt("undo-duplicate", 'e')
+            val duplicate = assertThrows(Exception::class.java) { it.bundle("undo-duplicate", f.originalReceipt) }
+            assertTrue(duplicate.message.orEmpty().contains("UNIQUE", ignoreCase = true))
+            it.execSQL("ROLLBACK")
+            val immutable = assertThrows(Exception::class.java) {
+                it.execSQL("UPDATE w06_undo_finance SET amount_minor=126")
+            }
+            assertTrue(immutable.message.orEmpty().contains("append-only"))
+            val replace = assertThrows(Exception::class.java) {
+                it.execSQL("INSERT OR REPLACE INTO w06_undo_finance VALUES ('undo-ok','" + intent + "','cash','ARS',125)")
+            }
+            assertTrue(replace.message.orEmpty().contains("append-only"))
+            it.assertCounts(1L, 1L, 2L, 1L)
+            assertEquals(1L, it.number("SELECT count(*) FROM w06_undo_bundle"))
+            assertEquals(125L, it.number("SELECT amount_minor FROM w06_undo_finance"))
+        }
+        assertArrayEquals(f.before, java.nio.file.Files.readAllBytes(f.original))
+    }
+
     private fun session(file: Path) = RealityStore(
         file.toString(), planningStage8 = true, materialWriteGate = SingleProcessMaterialWriteGate(),
         householdActive16DevReadOnly = { true }, w06AtomicDev = owner, receiptClockEpochMillis = { 101L },
