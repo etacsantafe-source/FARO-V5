@@ -1,0 +1,85 @@
+package ar.com.faro.v5.store.reality
+
+import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.maintenance.FileDevRootLease
+import ar.com.faro.v5.owner.finance.api.*
+import ar.com.faro.v5.owner.household.api.HouseholdManualPurchaseReview
+import ar.com.faro.v5.owner.household.api.HouseholdReviewGeneration
+
+/** Only a live W06 DEV root witness can open this narrow session; no store or SQLite handle escapes. */
+class RealityW06Sql16PinnedCore private constructor(
+    private val store: RealityStore,
+    private val requireLive: () -> Unit,
+    private val clock: () -> Long,
+) : AutoCloseable {
+    data class AccountFact(val account: FinanceAccountSnapshot, val revision: Long)
+    sealed interface PolicyChange {
+        data class Admit(val expectedRevokedEpoch: Long?, val expiresAt: Long) : PolicyChange
+        data class Revoke(val expectedEpoch: Long) : PolicyChange
+    }
+
+    fun account(account: FinanceAccountId): AccountFact? {
+        requireLive()
+        val snapshot = store.financePersistence.read()
+        requireLive()
+        return snapshot.accounts.singleOrNull { it.accountId == account }?.let { AccountFact(it, snapshot.revision) }
+    }
+
+    fun changePolicy(
+        account: FinanceAccountId, currency: FinanceCurrencyCode, change: PolicyChange,
+        hasIndependentAdminLease: () -> Boolean,
+    ): Long? {
+        requireLive()
+        val command = when (change) {
+            is PolicyChange.Admit -> RealityW06Sql16FinancePolicyOwner.Change.Admit(change.expectedRevokedEpoch, change.expiresAt)
+            is PolicyChange.Revoke -> RealityW06Sql16FinancePolicyOwner.Change.Revoke(change.expectedEpoch)
+        }
+        return store.withW06FinancePolicy(account, currency, { hasIndependentAdminLease() }, clock) { it.transition(command) }
+    }
+
+    fun applyReviewed(
+        context: ConversationPlanReviewContext, workspace: TrustedConversationApplyReviewPort,
+        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
+        account: FinanceAccountId, currency: FinanceCurrencyCode, amountMinor: Long,
+        quoteRevision: Long, financeRevision: Long,
+        householdLeaseAllows: (HouseholdManualPurchaseReview) -> Boolean,
+    ): ReviewedConversationApplyResult {
+        requireLive()
+        val epoch = store.withW06FinancePolicy(account, currency, { false }, clock) { it.currentEpoch() }
+            ?: return ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable")
+        val now = clock()
+        val grantId = "w06:" + CanonicalHashBuilder.domain("faro.w06.pinned-grant.v1")
+            .string("review", context.reviewId).string("plan", context.planFingerprint.value)
+            .string("epoch", epoch.toString()).sha256Hex()
+        val approval = RealityW06Sql16Authorization(context.planFingerprint, currency, amountMinor, quoteRevision,
+            financeRevision, epoch, grantId, now, Math.addExact(now, 5_000L), householdLeaseAllows, clock)
+        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).apply(context, approval)
+    }
+
+    override fun close() = store.close()
+
+    companion object {
+        fun open(
+            witness: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: HouseholdReviewGeneration, principal: String, clock: () -> Long,
+            quarantine: (Throwable) -> Unit,
+        ): RealityW06Sql16PinnedCore {
+            val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
+            fun requireLive() { check(witness.requireRealityFile(gate, generation.id, generation.sequence) == file) }
+            val store = RealityStore(file.toString(), planningStage8 = true, materialWriteGate = gate,
+                householdActive16DevReadOnly = { requireLive(); true },
+                w06AtomicDev = RealityW06Sql16AtomicAdmission(generation, principal, { requireLive(); true }, quarantine),
+                receiptClockEpochMillis = clock)
+            return try {
+                val health = store.maintenance.inspect()
+                check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
+                requireLive()
+                RealityW06Sql16PinnedCore(store, ::requireLive, clock)
+            } catch (failure: Throwable) {
+                failure.suppressResourceClose(store)
+                throw failure
+            }
+        }
+    }
+}

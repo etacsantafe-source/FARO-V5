@@ -2403,6 +2403,23 @@ class RealityStore(
         }
     }
 
+    private fun requireIdleW06PolicyOwner(): RealityW06Sql16AtomicAdmission {
+        checkOpen()
+        check(w06Reserved == null && w06InFlight == null && activeApplyScope == null)
+        return checkNotNull(w06AtomicDev).also { it.checkLive() }
+    }
+
+    internal fun <T> withW06FinancePolicy(
+        account: FinanceAccountId, currency: FinanceCurrencyCode,
+        allowed: (RealityW06Sql16FinancePolicyOwner.Change) -> Boolean, clock: () -> Long,
+        block: (RealityW06Sql16FinancePolicyOwner) -> T,
+    ): T = withMaterialAdmission { synchronized(lock) {
+        val owner = requireIdleW06PolicyOwner()
+        val key = Finance9AclScope(owner.financePrincipalHash(), owner.generation.id,
+            owner.generation.sequence, FinanceOperations.ENTRY_RECORD.value, account.value)
+        block(RealityW06Sql16FinancePolicyOwner(connection, key, currency, owner::checkLive, allowed, clock, owner.quarantine))
+    } }
+
     /** Exact durable witness; does not grant policy, write, or admit a retry. */
     internal fun hasExactW06Sql16Commit(
         plan: PreparedPlanView, approval: RealityW06Sql16Authorization, receipt: ExecutionReceipt,

@@ -2954,6 +2954,101 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+    private val w06Currency get() = ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS")
+    private val w06Cash get() = ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("w06-cash")
+
+    private fun w06HostRig(label: String) = recipeRig(label) { path ->
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+            db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+        }
+    }
+
+    private fun w06Command(rig: RecipeRig) = Sql16DevW06PurchaseExpense(
+        HouseholdManualPurchaseReview(
+            HouseholdReviewGeneration(rig.selected.generationId.value, rig.selected.sequence),
+            "w06-human", "host-w06", "w06-purchase", "rice", HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT),
+        ),
+        ar.com.faro.v5.owner.finance.api.FinanceEntryRecord(
+            ar.com.faro.v5.owner.finance.api.FinanceEntryId.of("draft"), w06Cash, 125L,
+            ar.com.faro.v5.owner.finance.api.FinanceEntryKind.EXPENSE,
+            ar.com.faro.v5.owner.finance.api.FinanceEntryConcept.of("Compra"),
+            ar.com.faro.v5.owner.finance.api.FinanceEntryCategory.of("Cocina"), 1L, 1L,
+        ),
+    )
+
+    private fun w06Household() = Sql16DevW06HouseholdAuthority("w06-human", "host-w06") {
+        Sql16DevW06HouseholdAuthority.Quote(w06Currency, 125L, 7L).takeIf { _ -> it.purchaseRef == "w06-purchase" }
+    }
+
+    private fun w06Admin(allow: Boolean) = Sql16DevW06FinanceAdministrator { account, currency, _ ->
+        allow && account == w06Cash && currency == w06Currency
+    }
+
+    private fun <T> withW06Host(
+        rig: RecipeRig, household: Sql16DevW06HouseholdAuthority, finance: Sql16DevW06FinanceAdministrator,
+        block: (Sql16DevW06PinnedHost) -> T,
+    ): T = p2CutoverOwner(rig.image).use { owner ->
+        owner.withPinnedW06ReviewApplyDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin,
+            { true }, household, finance, { 100L }, block)
+    }
+
+    private fun verifyW06Rows(rig: RecipeRig, expected: Long) {
+        val path = rig.target.resolve(GenerationStoreFiles.REALITY)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+            fun count(sql: String) = db.prepare(sql).use { check(it.step()); it.getLong(0) }
+            assertEquals(expected, count("SELECT count(*) FROM household_confirmed_purchase WHERE purchase_ref='w06-purchase'"))
+            assertEquals(expected, count("SELECT count(*) FROM finance_entry WHERE account_id='w06-cash' AND amount_minor=125 AND provenance_label GLOB 'w06:v1:*'"))
+            assertEquals(expected, count("SELECT count(*) FROM finance_apply_grant WHERE receipt_id IS NOT NULL"))
+            assertEquals(expected, count("SELECT count(*) FROM execution_receipt"))
+            assertEquals(0L, count("SELECT count(*) FROM reality_outbox"))
+            assertEquals(0L, count("SELECT count(*) FROM household_stock_receipt"))
+        }
+    }
+
+    @Test fun w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot() {
+        val rig = w06HostRig("w06-host-positive")
+        val command = w06Command(rig)
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            val epoch = checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            assertTrue(epoch > 0)
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            assertEquals(ConversationPlanReviewState.PENDING, pending.state)
+            assertTrue(host.apply(pending.context(), command) is ReviewedConversationApplyResult.Denied)
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            val committed = host.apply(approved.context(), command) as ReviewedConversationApplyResult.Committed
+            assertEquals(ConversationPlanReviewState.COMMITTED, committed.review.state)
+            assertEquals(committed.receipt, committed.review.receipt)
+            assertTrue(host.apply(approved.context(), command) is ReviewedConversationApplyResult.Denied)
+        }
+        verifyW06Rows(rig, 1L)
+    }
+
+    @Test fun w06HostReviewCannotIssueFinancePolicyOrApplyWithoutIt() {
+        val rig = w06HostRig("w06-host-no-finance")
+        val command = w06Command(rig)
+        withW06Host(rig, w06Household(), w06Admin(false)) { host ->
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            assertEquals(null, host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable"), host.apply(approved.context(), command))
+        }
+        verifyW06Rows(rig, 0L)
+    }
+
+    @Test fun w06HostFinancePolicyCannotReplaceARevokedHouseholdLease() {
+        val rig = w06HostRig("w06-host-home-revoked")
+        val command = w06Command(rig)
+        val household = w06Household()
+        withW06Host(rig, household, w06Admin(true)) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            household.revoke()
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable"), host.apply(approved.context(), command))
+        }
+        verifyW06Rows(rig, 0L)
+    }
+
     private fun recipeImage(label: String, seed: (Path) -> Unit): Pair<Fixture, Sql16DevBootstrapImage.Result> {
         val f = g3NativeFixture()
         val target = g3Generation(f, f.ticket.target)

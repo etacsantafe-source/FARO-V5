@@ -1215,6 +1215,22 @@ class FileSql16DevRootLeaseOwner private constructor(
         block(witness)
     }
 
+    /** Explicit DEV composition. No ordinary shipping host selects this path. */
+    internal fun <T> withPinnedW06ReviewApplyDevOnly(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        expectedPinSha256: String,
+        foreground: () -> Boolean,
+        household: Sql16DevW06HouseholdAuthority,
+        finance: Sql16DevW06FinanceAdministrator,
+        clock: () -> Long = System::currentTimeMillis,
+        block: (Sql16DevW06PinnedHost) -> T,
+    ): T = withPinnedHouseholdCustody(image, operation, expected, expectedPinSha256, foreground) { _, requireFresh, _, quarantine ->
+        val witness = rootLease.issueW06RealityWitness(gate, expected.generationId.value, expected.sequence, expectedPinSha256, requireFresh)
+        useSql16DevW06PinnedHost(witness, expected, gate, household, finance, clock, quarantine, block)
+    }
+
     private fun <T> withPinnedHouseholdCustody(
         image: Sql16DevBootstrapImage.Result,
         operation: MaintenanceOperationId,

@@ -1,0 +1,183 @@
+package ar.com.faro.v5.maintenance
+
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
+import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog
+import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
+import ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec
+import ar.com.faro.v5.owner.finance.api.*
+import ar.com.faro.v5.owner.household.api.HouseholdManualPurchaseReview
+import ar.com.faro.v5.owner.household.api.HouseholdReviewGeneration
+import ar.com.faro.v5.store.reality.RealityW06Sql16PinnedCore
+import ar.com.faro.v5.workspace.ConversationWorkspaceStore
+import ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest
+import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
+
+/** Trusted DEV Household owner. Its exact scoped permission is held through Reality COMMIT. */
+internal class Sql16DevW06HouseholdAuthority(
+    val principal: String, private val epoch: String,
+    private val quote: (HouseholdManualPurchaseReview) -> Quote?,
+) {
+    data class Quote(val currency: FinanceCurrencyCode, val totalMinor: Long, val revision: Long)
+    private var revoked = false
+
+    @Synchronized fun revoke() { revoked = true }
+    @Synchronized fun terms(purchase: HouseholdManualPurchaseReview): Quote? =
+        if (!revoked && purchase.principal == principal && purchase.hostEpoch == epoch) quote(purchase) else null
+
+    @Synchronized fun <T> hold(purchase: HouseholdManualPurchaseReview, block: (Quote) -> T): T? =
+        terms(purchase)?.let(block)
+}
+
+/** Independent Finance administration, never invoked by an approval or a business Apply. */
+internal class Sql16DevW06FinanceAdministrator(
+    private val allowed: (FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean,
+) {
+    private var revoked = false
+    @Synchronized fun revoke() { revoked = true }
+    @Synchronized fun <T> hold(
+        account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange,
+        block: (() -> Boolean) -> T,
+    ): T? {
+        fun current() = !revoked && allowed(account, currency, change)
+        return if (current()) block(::current) else null
+    }
+}
+
+internal data class Sql16DevW06PurchaseExpense(val purchase: HouseholdManualPurchaseReview, val expense: FinanceEntryRecord)
+
+internal interface Sql16DevW06PinnedHost {
+    suspend fun submit(chat: ConversationId, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot?
+    suspend fun approve(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot?
+    fun apply(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ReviewedConversationApplyResult
+    fun financePolicy(
+        account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange,
+    ): Long?
+}
+
+internal fun <T> useSql16DevW06PinnedHost(
+    witness: FileDevRootLease.W06RealityWitness, expected: ActiveGenerationPointer, gate: SingleProcessMaterialWriteGate,
+    household: Sql16DevW06HouseholdAuthority, finance: Sql16DevW06FinanceAdministrator,
+    clock: () -> Long, quarantine: (Throwable) -> Unit, block: (Sql16DevW06PinnedHost) -> T,
+): T {
+    val generation = HouseholdReviewGeneration(expected.generationId.value, expected.sequence)
+    val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
+    val directory = file.parent
+    var live = true
+    fun requireLive() {
+        check(live && witness.requireRealityFile(gate, generation.id, generation.sequence) == file)
+    }
+    val resources = mutableListOf<AutoCloseable>()
+    var primary: Throwable? = null
+    fun <R : AutoCloseable> retain(open: () -> R): R = try {
+        open().also { resources.add(it) }
+    } catch (failure: Throwable) {
+        if (failure.suppressed.isNotEmpty()) {
+            try { quarantine(failure) } catch (close: Throwable) {
+                if (close !== failure) failure.addSuppressed(close)
+            }
+        }
+        throw failure
+    }
+    try {
+        for (name in GenerationStoreFiles.WORKSPACE_V2 - setOf(GenerationStoreFiles.REALITY, GenerationStoreFiles.WORKSPACE)) {
+            requireLive()
+            val db = retain { BundledSQLiteDriver().open(directory.resolve(name).toString(), SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW) }
+            Sql16DevOfflineStageValidation.requireHealthyDatabase(db, Sql16DevOfflineStageValidation.expectedVersion(name, target = true))
+        }
+        requireLive()
+        val workspace = retain {
+            ConversationWorkspaceStore.openExistingWithPlanVerifier(directory.resolve(GenerationStoreFiles.WORKSPACE).toString(),
+                CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate = gate)
+        }
+        val core = retain { RealityW06Sql16PinnedCore.open(witness, gate, generation, household.principal, clock, quarantine) }
+        requireLive()
+        return block(PinnedW06Host(workspace, core, generation, household, finance, ::requireLive)).also { requireLive() }
+    } catch (failure: Throwable) {
+        primary = failure
+        throw failure
+    } finally {
+        live = false
+        closePinnedHouseholdStoresDevOnly(resources, primary, quarantine)
+    }
+}
+
+private class PinnedW06Host(
+    private val workspace: ConversationWorkspaceStore,
+    private val core: RealityW06Sql16PinnedCore,
+    private val generation: HouseholdReviewGeneration,
+    private val household: Sql16DevW06HouseholdAuthority,
+    private val finance: Sql16DevW06FinanceAdministrator,
+    private val requireLive: () -> Unit,
+) : Sql16DevW06PinnedHost {
+    private val review = Sql16DevW06CanonicalReview(BuiltInContractCatalog.create())
+
+    private data class Intent(
+        val canonical: Sql16DevW06CanonicalReview.Intent,
+        val quote: Sql16DevW06HouseholdAuthority.Quote,
+        val financeRevision: Long,
+    )
+
+    private fun selected(chat: ConversationId): Boolean {
+        requireLive()
+        return workspace.snapshot().workspace.activeConversationId == chat
+    }
+
+    private fun intent(command: Sql16DevW06PurchaseExpense): Intent? {
+        requireLive()
+        if (command.purchase.generation != generation) return null
+        val quote = household.terms(command.purchase) ?: return null
+        val account = core.account(command.expense.accountId) ?: return null
+        val canonical = review.prepare(
+            Sql16DevW06CanonicalReview.HouseholdFact(command.purchase, quote.currency, quote.totalMinor, quote.revision),
+            Sql16DevW06CanonicalReview.FinanceFact(household.principal, generation, account.account, account.revision, command.expense),
+        ) ?: return null
+        return Intent(canonical, quote, account.revision)
+    }
+
+    override suspend fun submit(chat: ConversationId, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot? {
+        if (!selected(chat)) return null
+        val prepared = intent(command) ?: return null
+        val planned = prepared.canonical
+        val timeline = workspace.readTimeline(chat) ?: return null
+        if (!selected(chat) || timeline.revision != workspace.snapshot().revision) return null
+        val existing = workspace.reviews(chat).singleOrNull { it.reviewId == planned.key.value }
+        if (existing != null) return existing.takeIf { it.planFingerprint == planned.plan.planFingerprint && selected(chat) }
+        return (workspace.createPlanReview(WorkspacePlanReviewCreateRequest(chat, planned.key.value,
+            timeline.authorityToken, timeline.revision, planned.plan.planFingerprint,
+            "Registrar compra de " + command.purchase.itemRef + " y gasto " +
+                prepared.quote.currency.value + " " + prepared.quote.totalMinor + " (unidades menores)",
+            planned.envelope(), IdempotencyKey("draft:" + planned.key.value))) as? WorkspacePlanReviewWriteResult.Saved)?.review
+    }
+
+    override suspend fun approve(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot? {
+        if (!selected(context.conversationId)) return null
+        val planned = intent(command)?.canonical ?: return null
+        if (planned.key.value != context.reviewId || planned.plan.planFingerprint != context.planFingerprint) return null
+        return (workspace.decide(ConversationPlanReviewIntent.Approve(context),
+            IdempotencyKey("approve:" + planned.key.value)) as? ConversationReviewDecision.Saved)?.review
+    }
+
+    override fun apply(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ReviewedConversationApplyResult {
+        if (!selected(context.conversationId)) return ReviewedConversationApplyResult.Denied("w06_conversation_not_selected")
+        return household.hold(command.purchase) { quote ->
+            val prepared = intent(command)
+            if (prepared == null || prepared.quote != quote || prepared.canonical.key.value != context.reviewId ||
+                prepared.canonical.plan.planFingerprint != context.planFingerprint)
+                return@hold ReviewedConversationApplyResult.Denied("w06_current_terms_mismatch")
+            core.applyReviewed(context, workspace, PreparedPlanEnvelopeCodec::decode, ::selected,
+                command.expense.accountId, quote.currency, quote.totalMinor, quote.revision, prepared.financeRevision,
+            ) { it == command.purchase && household.terms(it) == quote }
+        } ?: ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable")
+    }
+
+    override fun financePolicy(
+        account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange,
+    ): Long? {
+        requireLive()
+        return finance.hold(account, currency, change) { owned -> core.changePolicy(account, currency, change, owned) }
+    }
+}
