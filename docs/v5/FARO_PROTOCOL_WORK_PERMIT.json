@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3E3D_UNDO_PROCESS_CRASH_DEV",
   "reviewed_head": "8c71f74ad51213300585c5db1da43cff74bbf82a",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReviewedHost.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoCrashWorker.kt",
-    "v5/store/reality/build.gradle.kts",
-    ".github/workflows/faro-v5-w06-dev-undo-process.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_3_OF_3_ORIGINAL_XML"
   },
   "pre_audit_head": "8c71f74ad51213300585c5db1da43cff74bbf82a",
   "pre_audit_guard_run_id": 47423736552,
   "last_code_review": {
-    "sha": "f341abd8764f9267a87fd81be94ccf284d5690cc",
-    "unit_id": "S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_DEV",
+    "sha": "ca3e501148a460088ecc8cff1034f5cdcc0e2936",
+    "unit_id": "S4_W06_3E3D_UNDO_PROCESS_CRASH_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_B7_20261204.md",
-        "blob_sha": "0197d41956c51ebb630e3406c57439babd596c1c",
+        "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B7_20261204.md",
+        "blob_sha": "a6186c7d3314789cf4190ad0862ce0e8a18bde66",
         "marker": "## B7"
       }
     ]
@@ -93,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "Apertura sin CREATE y pruebas físicas de caída JVM/custodia Undo DEV."
+  "last_ci_run_id": 47424088731,
+  "last_guard_run_id": 47424088583,
+  "next": "W06-3E4A preauditado; READY exact4 separado sólo tras guardia."
 }
