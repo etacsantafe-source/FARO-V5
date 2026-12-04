@@ -63,8 +63,9 @@ jobs:
       - name: Run authentic five-store JVM acceptance and native interruption regressions
         working-directory: v5
         run: >-
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
           -Pkotlin.compiler.execution.strategy=in-process
+          -PfaroW05AndroidTest=true
           "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
           :app:testV2CoreDevUnitTest --tests 'ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest'
           :maintenance:test --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.a3KitchenBatchCrash*'
