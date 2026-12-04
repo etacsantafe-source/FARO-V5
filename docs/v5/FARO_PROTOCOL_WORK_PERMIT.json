@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3E2_FRESH_DUAL_UNDO_REVIEW_DEV",
   "reviewed_head": "e7d3f78323c8721a69bfcbd5cac20b514e81e216",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReview.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    ".github/workflows/faro-v5-w06-dev-undo-review.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_3_OF_3_ORIGINAL_XML"
   },
   "pre_audit_head": "e7d3f78323c8721a69bfcbd5cac20b514e81e216",
   "pre_audit_guard_run_id": 47408878723,
   "last_code_review": {
-    "sha": "8a8954ebdc4ee1a4173d0584467a6c067c3f1dfc",
-    "unit_id": "S4_W06_3E1_UNDO_ORIGIN_VERIFICATION_DEV",
+    "sha": "7308ff887b4421bffeeddf4982b62a6041f1e09d",
+    "unit_id": "S4_W06_3E2_FRESH_DUAL_UNDO_REVIEW_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B7_20261204.md",
-        "blob_sha": "fa72c761712508e6dc378839d4888c0087b871a9",
+        "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B7_20261204.md",
+        "blob_sha": "239f4bccece97cd782b199995f8b68cfcf4daf6f",
         "marker": "## B7"
       }
     ]
@@ -90,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "Nueva Review W06 Undo, sin otorgar ni ejecutar reversa."
+  "last_ci_run_id": 47409296090,
+  "last_guard_run_id": 47409295971,
+  "next": "W06-3E3 sólo READ_ONLY hasta nuevo B1–B5/READY."
 }
