@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_POST_DOT_HARDENING_H1_H4_TEST_ONLY",
-  "reviewed_head": "3f57749483d582fe9027af6c6007f201424bcaa0",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_0B_SQL16_PHYSICAL_SCOPE_TEST_ONLY",
+  "reviewed_head": "866f0abebd1989b4f096929e8a95c183b43544eb",
+  "paths": [
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PhysicalScopeTest.kt",
+    ".github/workflows/faro-v5-w06-sql16-physical-scope.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
-          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
+          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
+          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
-          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
+          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
+          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
-          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
+          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
+          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
-          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
+          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
+          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
           "marker": "## B4"
         }
       ]
@@ -49,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
-          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
+          "path": "docs/v5/FARO_S4_W06_0B_SQL16_PHYSICAL_SCOPE_B1_B5_20261204.md",
+          "blob_sha": "29e84cbb9b5ae08dd7fcb5301a2ef17efbe43275",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY",
-    "B7": "PASS_4_OF_4_XML_ORIGINAL_VERIFIED_W05_HARDENING_CLOSED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "3f57749483d582fe9027af6c6007f201424bcaa0",
-  "pre_audit_guard_run_id": 47269676027,
+  "pre_audit_head": "866f0abebd1989b4f096929e8a95c183b43544eb",
+  "pre_audit_guard_run_id": 47309630857,
   "last_code_review": {
     "sha": "3009634048b6c9d8e65f254edb6cff30ad81265e",
     "unit_id": "S4_W05_POST_DOT_HARDENING_H1_H4_TEST_ONLY",
@@ -75,7 +78,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W05_HARDENING_CLOSED_TEST_ONLY",
+    "mode": "W06_SQL16_PHYSICAL_SCOPE_TEST_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -87,5 +90,5 @@
   },
   "last_ci_run_id": 47270188233,
   "last_guard_run_id": 47270188069,
-  "next": "W06 B1-B5 PRECOOK READ_ONLY only; W06 own GO/READY after evidence and guard, W07/payment BLOCKED"
+  "next": "B6 TEST_ONLY exact2; no abrir grants ni W07"
 }
