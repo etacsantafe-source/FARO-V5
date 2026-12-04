@@ -13,6 +13,8 @@ class RealityW06Sql16AtomicAdmission internal constructor(
     internal val generation: HouseholdReviewGeneration,
     internal val principal: String,
     private val rootLive: () -> Boolean,
+    internal val historicalSeal: Boolean = false,
+    internal val beforeCommitFixture: () -> Unit = {},
     internal val quarantine: (Throwable) -> Unit,
 ) {
     internal fun checkLive() = check(rootLive()) { "W06 SQL16 root custody lost" }
@@ -60,12 +62,18 @@ internal data class RealityW06Sql16Shape(
             .string("receipt", receipt.receiptId.value)
             .string("fingerprint", receipt.planFingerprint.value).sha256Hex()
 
+    fun historicalSeal(receipt: ExecutionReceipt, currency: FinanceCurrencyCode, confirmedAt: Long, committedAt: Long): String =
+        "w06:v2:" + CanonicalHashBuilder.domain("faro.w06.receipt-link.v2")
+            .string("identity", sealLabel(receipt))
+            .string("currency", currency.value)
+            .string("confirmed", confirmedAt.toString())
+            .string("committed", committedAt.toString()).sha256Hex()
+
     companion object {
-        fun verify(
-            plan: PreparedPlanView, owner: RealityW06Sql16AtomicAdmission, approval: RealityW06Sql16Authorization,
+        fun fromCanonicalPlan(
+            plan: PreparedPlanView, owner: RealityW06Sql16AtomicAdmission,
         ): RealityW06Sql16Shape? {
-            if (plan.planFingerprint != approval.fingerprint ||
-                !Regex("[0-9a-f]{64}").matches(plan.planFingerprint.value)) return null
+            if (!Regex("[0-9a-f]{64}").matches(plan.planFingerprint.value)) return null
             val nodes = plan.applyPlan.nodesInTopologicalOrder()
             if (nodes.map { it.nodeId.value } != listOf("w06.purchase", "w06.expense") ||
                 nodes[0].dependsOn.isNotEmpty() || nodes[1].dependsOn != setOf(nodes[0].nodeId)) return null
@@ -79,7 +87,7 @@ internal data class RealityW06Sql16Shape(
             val purchase = HouseholdManualPurchaseReview.decode(hp.payload) ?: return null
             val expense = FinanceEntryRecordPayload.decode(fp.payload) ?: return null
             if (purchase.generation != owner.generation || purchase.principal != owner.principal ||
-                expense.kind != FinanceEntryKind.EXPENSE || expense.amountMinor != approval.amountMinor ||
+                expense.kind != FinanceEntryKind.EXPENSE ||
                 expense.effectiveAtEpochMillis < 0 || FinanceEntryRecordPayload.payload(expense) != fp.payload) return null
             val intent = "w06:" + CanonicalHashBuilder.domain("faro.w06.intent.v1")
                 .string("principal", purchase.principal)
@@ -88,6 +96,18 @@ internal data class RealityW06Sql16Shape(
                 .string("purchaseRef", purchase.purchaseRef).sha256Hex()
             if (expense.entryId.value != intent || expense.provenanceLabel != intent ||
                 hp.idempotencyKey.value != intent + ":purchase" || fp.idempotencyKey.value != intent + ":expense") return null
+            return RealityW06Sql16Shape(nodes.toList(), purchase, expense, intent)
+        }
+
+        fun verify(
+            plan: PreparedPlanView, owner: RealityW06Sql16AtomicAdmission, approval: RealityW06Sql16Authorization,
+        ): RealityW06Sql16Shape? {
+            if (plan.planFingerprint != approval.fingerprint) return null
+            val shape = fromCanonicalPlan(plan, owner) ?: return null
+            val (nodes, _, expense, intent) = shape
+            if (expense.amountMinor != approval.amountMinor) return null
+            val hp = nodes[0].preparedOperation
+            val fp = nodes[1].preparedOperation
             val expectedHousehold = DependencyStamp(
                 AuthorityBoundaryId("household"), DependencyKey(intent + ":quote"),
                 DependencyStampValue(CanonicalHashBuilder.domain("faro.w06.quote.v1")
@@ -104,7 +124,7 @@ internal data class RealityW06Sql16Shape(
             )
             if (hp.dependencyStamps.asCanonicalList() != listOf(expectedHousehold) ||
                 fp.dependencyStamps.asCanonicalList() != listOf(expectedFinance)) return null
-            return RealityW06Sql16Shape(nodes.toList(), purchase, expense, intent)
+            return shape
         }
     }
 }

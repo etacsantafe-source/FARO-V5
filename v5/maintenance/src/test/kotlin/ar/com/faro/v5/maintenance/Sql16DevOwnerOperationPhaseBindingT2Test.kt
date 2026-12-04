@@ -2989,7 +2989,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         block: (Sql16DevW06PinnedHost) -> T,
     ): T = p2CutoverOwner(rig.image).use { owner ->
         owner.withPinnedW06ReviewApplyDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin,
-            { true }, household, finance, { 100L }, block)
+            { true }, household, finance, { 100L }, block = block)
     }
 
     private fun verifyW06Rows(rig: RecipeRig, expected: Long) {
@@ -2997,7 +2997,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
             fun count(sql: String) = db.prepare(sql).use { check(it.step()); it.getLong(0) }
             assertEquals(expected, count("SELECT count(*) FROM household_confirmed_purchase WHERE purchase_ref='w06-purchase'"))
-            assertEquals(expected, count("SELECT count(*) FROM finance_entry WHERE account_id='w06-cash' AND amount_minor=125 AND provenance_label GLOB 'w06:v1:*'"))
+            assertEquals(expected, count("SELECT count(*) FROM finance_entry WHERE account_id='w06-cash' AND amount_minor=125 AND provenance_label GLOB 'w06:v2:*'"))
             assertEquals(expected, count("SELECT count(*) FROM finance_apply_grant WHERE receipt_id IS NOT NULL"))
             assertEquals(expected, count("SELECT count(*) FROM execution_receipt"))
             assertEquals(0L, count("SELECT count(*) FROM reality_outbox"))
@@ -3047,6 +3047,91 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             assertEquals(ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable"), host.apply(approved.context(), command))
         }
         verifyW06Rows(rig, 0L)
+    }
+
+    private fun w06CrashChild(rig: RecipeRig, before: Boolean) {
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val classpath = checkNotNull(System.getProperty("faro.maintenance.test.runtimeClasspath"))
+        val child = ProcessBuilder(javaBin.toString(), "-cp", classpath, FaroSql16DevCutoverChild::class.java.name,
+            rig.image.root.toString(), rig.image.expectedSealSha256, rig.f.ticket.operation.value,
+            if (before) "W06_CRASH_BEFORE" else "W06_CRASH_AFTER", rig.pin).redirectErrorStream(true).start()
+        g4ProcessOutput(child, if (before) 78 else 79)
+    }
+
+    private fun w06CrashReview(rig: RecipeRig): ConversationPlanReviewSnapshot {
+        val gate = SingleProcessMaterialWriteGate()
+        return FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                val dir = proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence).parent
+                ar.com.faro.v5.workspace.ConversationWorkspaceStore.openExistingWithPlanVerifier(
+                    dir.resolve(GenerationStoreFiles.WORKSPACE).toString(),
+                    ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate = gate,
+                ).use { ws -> recipeSynchronous { ws.reviews(RECIPE_CHAT) }.single() }
+            }
+        }
+    }
+
+    @Test fun w06CrashAfterCommitReconcilesWithoutOwnerGrantsOrCurrentClock() {
+        val rig = w06HostRig("w06-crash-after")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        w06CrashChild(rig, before = false)
+        val applying = w06CrashReview(rig)
+        assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+        verifyW06Rows(rig, 1L)
+        withW06Host(rig, w06Household(), w06Admin(true)) {
+            assertEquals(2L, it.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Revoke(1L)))
+        }
+        val deniedHousehold = w06Household().also { it.revoke() }
+        p2CutoverOwner(rig.image).use { owner ->
+            owner.withPinnedW06ReviewApplyDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin,
+                { true }, deniedHousehold, w06Admin(false), clock = { error("Recovery must not depend on a new clock") }) { host ->
+                val committed = host.reconcile(applying.context()) as ReviewedConversationApplyResult.Committed
+                assertEquals(applying.transactionId, committed.receipt.transactionId)
+                assertEquals(applying.planFingerprint, committed.receipt.planFingerprint)
+                assertEquals(committed.receipt, committed.review.receipt)
+                assertTrue(host.apply(committed.review.context(), w06Command(rig)) is ReviewedConversationApplyResult.Denied)
+            }
+        }
+        assertEquals(ConversationPlanReviewState.COMMITTED, w06CrashReview(rig).state)
+        verifyW06Rows(rig, 1L)
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun w06CrashBeforeCommitLeavesNoEffectsAndNeverReplaysApplying() {
+        val rig = w06HostRig("w06-crash-before")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        w06CrashChild(rig, before = true)
+        val applying = w06CrashReview(rig)
+        assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.reconcile(applying.context()))
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.apply(applying.context(), w06Command(rig)))
+        }
+        assertEquals(applying, w06CrashReview(rig))
+        verifyW06Rows(rig, 0L)
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun w06CrashRecoveryRejectsAChangedDurableSealWithoutApplyingAgain() {
+        val rig = w06HostRig("w06-crash-tamper")
+        w06CrashChild(rig, before = false)
+        val applying = w06CrashReview(rig)
+        val gate = SingleProcessMaterialWriteGate()
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                val file = proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                // Intentional corruption of this disposable test fixture only.
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+                    db.execSQL("UPDATE finance_entry SET provenance_label='w06:v2:forged' WHERE account_id='w06-cash'")
+                }
+            }
+        }
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.reconcile(applying.context()))
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_current_terms_mismatch"), host.apply(applying.context(), w06Command(rig)))
+        }
+        assertEquals(applying, w06CrashReview(rig))
+        verifyW06Rows(rig, 1L)
     }
 
     private fun recipeImage(label: String, seed: (Path) -> Unit): Pair<Fixture, Sql16DevBootstrapImage.Result> {
@@ -4130,6 +4215,39 @@ internal object FaroSql16DevCutoverChild {
                         .single { it.state == ConversationPlanReviewState.APPROVED }
                     host.apply(approved.context())
                     error("Batch did not hit durability edge")
+                }
+                return
+            }
+            if (args.getOrNull(3) == "W06_CRASH_BEFORE" || args.getOrNull(3) == "W06_CRASH_AFTER") {
+                val before = args[3] == "W06_CRASH_BEFORE"
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                val currency = ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS")
+                val cash = ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("w06-cash")
+                val purchase = HouseholdManualPurchaseReview(
+                    HouseholdReviewGeneration(pointer.generationId.value, pointer.sequence), "w06-human", "host-w06",
+                    "w06-purchase", "rice", HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT),
+                )
+                val expense = ar.com.faro.v5.owner.finance.api.FinanceEntryRecord(
+                    ar.com.faro.v5.owner.finance.api.FinanceEntryId.of("draft"), cash, 125L,
+                    ar.com.faro.v5.owner.finance.api.FinanceEntryKind.EXPENSE,
+                    ar.com.faro.v5.owner.finance.api.FinanceEntryConcept.of("Compra"),
+                    ar.com.faro.v5.owner.finance.api.FinanceEntryCategory.of("Cocina"), 1L, 1L,
+                )
+                val command = Sql16DevW06PurchaseExpense(purchase, expense)
+                val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06") {
+                    Sql16DevW06HouseholdAuthority.Quote(currency, 125L, 7L).takeIf { _ -> it == purchase }
+                }
+                val finance = Sql16DevW06FinanceAdministrator { account, code, _ -> account == cash && code == currency }
+                owner.withPinnedW06ReviewApplyDevOnly(image, operation, pointer, args[4], { true }, household, finance,
+                    clock = { 100L },
+                    beforeCommitFixture = { if (before) Runtime.getRuntime().halt(78) },
+                    afterCommitFixture = { if (!before) Runtime.getRuntime().halt(79) },
+                ) { host ->
+                    check(host.financePolicy(cash, currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)) == 1L)
+                    val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+                    val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+                    val outcome = host.apply(approved.context(), command)
+                    error("W06 child did not reach requested transaction edge: " + outcome)
                 }
                 return
             }

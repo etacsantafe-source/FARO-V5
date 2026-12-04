@@ -53,6 +53,7 @@ internal interface Sql16DevW06PinnedHost {
     suspend fun submit(chat: ConversationId, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot?
     suspend fun approve(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot?
     fun apply(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ReviewedConversationApplyResult
+    fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
     fun financePolicy(
         account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange,
     ): Long?
@@ -61,7 +62,8 @@ internal interface Sql16DevW06PinnedHost {
 internal fun <T> useSql16DevW06PinnedHost(
     witness: FileDevRootLease.W06RealityWitness, expected: ActiveGenerationPointer, gate: SingleProcessMaterialWriteGate,
     household: Sql16DevW06HouseholdAuthority, finance: Sql16DevW06FinanceAdministrator,
-    clock: () -> Long, quarantine: (Throwable) -> Unit, block: (Sql16DevW06PinnedHost) -> T,
+    clock: () -> Long, quarantine: (Throwable) -> Unit, beforeCommitFixture: () -> Unit,
+    afterCommitFixture: () -> Unit, block: (Sql16DevW06PinnedHost) -> T,
 ): T {
     val generation = HouseholdReviewGeneration(expected.generationId.value, expected.sequence)
     val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
@@ -93,7 +95,7 @@ internal fun <T> useSql16DevW06PinnedHost(
             ConversationWorkspaceStore.openExistingWithPlanVerifier(directory.resolve(GenerationStoreFiles.WORKSPACE).toString(),
                 CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate = gate)
         }
-        val core = retain { RealityW06Sql16PinnedCore.open(witness, gate, generation, household.principal, clock, quarantine) }
+        val core = retain { RealityW06Sql16PinnedCore.open(witness, gate, generation, household.principal, clock, quarantine, beforeCommitFixture, afterCommitFixture) }
         requireLive()
         return block(PinnedW06Host(workspace, core, generation, household, finance, ::requireLive)).also { requireLive() }
     } catch (failure: Throwable) {
@@ -173,6 +175,9 @@ private class PinnedW06Host(
             ) { it == command.purchase && household.terms(it) == quote }
         } ?: ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable")
     }
+
+    override fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult =
+        core.reconcileReviewed(context, workspace, PreparedPlanEnvelopeCodec::decode, ::selected)
 
     override fun financePolicy(
         account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange,

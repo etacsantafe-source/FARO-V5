@@ -12,6 +12,7 @@ class RealityW06Sql16PinnedCore private constructor(
     private val store: RealityStore,
     private val requireLive: () -> Unit,
     private val clock: () -> Long,
+    private val afterCommitFixture: () -> Unit,
 ) : AutoCloseable {
     data class AccountFact(val account: FinanceAccountSnapshot, val revision: Long)
     sealed interface PolicyChange {
@@ -54,7 +55,15 @@ class RealityW06Sql16PinnedCore private constructor(
             .string("epoch", epoch.toString()).sha256Hex()
         val approval = RealityW06Sql16Authorization(context.planFingerprint, currency, amountMinor, quoteRevision,
             financeRevision, epoch, grantId, now, Math.addExact(now, 5_000L), householdLeaseAllows, clock)
-        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).apply(context, approval)
+        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).apply(context, approval, afterCommitFixture)
+    }
+
+    fun reconcileReviewed(
+        context: ConversationPlanReviewContext, workspace: TrustedConversationApplyReviewPort,
+        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
+    ): ReviewedConversationApplyResult {
+        requireLive()
+        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).reconcile(context)
     }
 
     override fun close() = store.close()
@@ -64,18 +73,21 @@ class RealityW06Sql16PinnedCore private constructor(
             witness: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
             generation: HouseholdReviewGeneration, principal: String, clock: () -> Long,
             quarantine: (Throwable) -> Unit,
+            beforeCommitFixture: () -> Unit = {},
+            afterCommitFixture: () -> Unit = {},
         ): RealityW06Sql16PinnedCore {
             val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
             fun requireLive() { check(witness.requireRealityFile(gate, generation.id, generation.sequence) == file) }
             val store = RealityStore(file.toString(), planningStage8 = true, materialWriteGate = gate,
                 householdActive16DevReadOnly = { requireLive(); true },
-                w06AtomicDev = RealityW06Sql16AtomicAdmission(generation, principal, { requireLive(); true }, quarantine),
+                w06AtomicDev = RealityW06Sql16AtomicAdmission(generation, principal, { requireLive(); true },
+                    historicalSeal = true, beforeCommitFixture = beforeCommitFixture, quarantine = quarantine),
                 receiptClockEpochMillis = clock)
             return try {
                 val health = store.maintenance.inspect()
                 check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
                 requireLive()
-                RealityW06Sql16PinnedCore(store, ::requireLive, clock)
+                RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture)
             } catch (failure: Throwable) {
                 failure.suppressResourceClose(store)
                 throw failure

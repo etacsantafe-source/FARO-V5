@@ -2384,13 +2384,19 @@ class RealityStore(
                 connection.prepare(
                     "UPDATE finance_entry SET provenance_label=? WHERE entry_id=? AND account_id=? AND provenance_label=?",
                 ).use {
-                    it.bindText(1, shape.sealLabel(receipt))
+                    val label = if (owner.historicalSeal) {
+                        val committedAt = checkNotNull(w06ReceiptTime(receipt))
+                        check(committedAt >= approval.issuedAt)
+                        shape.historicalSeal(receipt, approval.currency, approval.issuedAt, committedAt)
+                    } else shape.sealLabel(receipt)
+                    it.bindText(1, label)
                     it.bindText(2, shape.expense.entryId.value)
                     it.bindText(3, shape.expense.accountId.value)
                     it.bindText(4, shape.intent)
                     check(!it.step())
                 }
                 inFlight.finalized = connection.prepare("SELECT changes()").use { it.step() && it.getLong(0) == 1L }
+                if (inFlight.finalized) owner.beforeCommitFixture()
                 inFlight.finalized
             }
         }
@@ -2428,22 +2434,61 @@ class RealityStore(
         val owner = checkNotNull(w06AtomicDev)
         owner.checkLive()
         val shape = RealityW06Sql16Shape.verify(plan, owner, approval) ?: return@synchronized false
-        val attempt = findAttempt(receipt.transactionId)
-        if (activeApplyScope != null || w06Reserved != null || attempt == null ||
-            attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != plan.planFingerprint ||
-            receipt.planFingerprint != plan.planFingerprint || findReceipt(receipt.transactionId) != receipt) return@synchronized false
-        val purchase = RealityHousehold12PurchaseRowsWriter(connection).find(shape.purchase.purchaseRef)
-            ?: return@synchronized false
-        val expense = readFinance().entries.singleOrNull { it.entryId == shape.expense.entryId } ?: return@synchronized false
+        val found = readW06Effects(plan, shape, receipt) ?: return@synchronized false
+        val (purchase, expense) = found
         owner.checkLive()
-        purchase.stockItemRef == shape.purchase.itemRef && purchase.quantityThousandths.toLong() == shape.purchase.quantity.thousandths &&
-            purchase.unit == shape.purchase.quantity.unit.name && purchase.confirmedBy == shape.purchase.principal &&
-            purchase.confirmedAtMs == approval.issuedAt && purchase.provenance == HouseholdManualPurchaseReview.PROVENANCE &&
-            purchase.revision == 1L && expense.accountId == shape.expense.accountId && expense.amountMinor == shape.expense.amountMinor &&
-            expense.kind == shape.expense.kind && expense.currency == approval.currency && expense.concept == shape.expense.concept &&
-            expense.category == shape.expense.category && expense.effectiveAtEpochMillis == shape.expense.effectiveAtEpochMillis &&
-            expense.recordedAtEpochMillis == shape.expense.recordedAtEpochMillis && expense.provenanceLabel == shape.sealLabel(receipt)
+        val label = if (owner.historicalSeal)
+            shape.historicalSeal(receipt, expense.currency, purchase.confirmedAtMs, w06ReceiptTime(receipt) ?: return@synchronized false)
+        else shape.sealLabel(receipt)
+        purchase.confirmedAtMs == approval.issuedAt && expense.currency == approval.currency && expense.provenanceLabel == label
     } }
+
+    /** No current clock, grants, owner quote or attempt identity resolution. Same generation only. */
+    internal fun findHistoricalW06Sql16Commit(
+        plan: PreparedPlanView, reviewId: String, tx: TransactionId,
+    ): ExecutionReceipt? = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val owner = checkNotNull(w06AtomicDev)
+        owner.checkLive()
+        val shape = RealityW06Sql16Shape.fromCanonicalPlan(plan, owner) ?: return@synchronized null
+        if (reviewId != shape.intent) return@synchronized null
+        val receipt = findReceipt(tx) ?: return@synchronized null
+        val (purchase, expense) = readW06Effects(plan, shape, receipt) ?: return@synchronized null
+        val committedAt = w06ReceiptTime(receipt) ?: return@synchronized null
+        if (purchase.confirmedAtMs < 0L || committedAt < purchase.confirmedAtMs ||
+            expense.provenanceLabel != shape.historicalSeal(receipt, expense.currency, purchase.confirmedAtMs, committedAt))
+            return@synchronized null
+        owner.checkLive()
+        receipt
+    } }
+
+    private fun readW06Effects(
+        plan: PreparedPlanView, shape: RealityW06Sql16Shape, receipt: ExecutionReceipt,
+    ): Pair<RealityHousehold12PurchaseRow, FinanceEntrySnapshot>? {
+        val attempt = findAttempt(receipt.transactionId)
+        if (activeApplyScope != null || w06Reserved != null || w06InFlight != null || attempt == null ||
+            attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != plan.planFingerprint ||
+            receipt.planFingerprint != plan.planFingerprint || findReceipt(receipt.transactionId) != receipt) return null
+        val purchase = RealityHousehold12PurchaseRowsWriter(connection).find(shape.purchase.purchaseRef) ?: return null
+        val expense = readFinance().entries.singleOrNull { it.entryId == shape.expense.entryId } ?: return null
+        if (purchase.stockItemRef != shape.purchase.itemRef || purchase.quantityThousandths.toLong() != shape.purchase.quantity.thousandths ||
+            purchase.unit != shape.purchase.quantity.unit.name || purchase.confirmedBy != shape.purchase.principal ||
+            purchase.provenance != HouseholdManualPurchaseReview.PROVENANCE || purchase.revision != 1L ||
+            expense.accountId != shape.expense.accountId || expense.amountMinor != shape.expense.amountMinor ||
+            expense.kind != shape.expense.kind || expense.concept != shape.expense.concept || expense.category != shape.expense.category ||
+            expense.effectiveAtEpochMillis != shape.expense.effectiveAtEpochMillis ||
+            expense.recordedAtEpochMillis != shape.expense.recordedAtEpochMillis) return null
+        return purchase to expense
+    }
+
+    private fun w06ReceiptTime(receipt: ExecutionReceipt): Long? = connection.prepare(
+        "SELECT commit_recorded_at_epoch_millis FROM execution_receipt WHERE receipt_id=? AND transaction_id=? AND plan_fingerprint=?",
+    ).use {
+        it.bindText(1, receipt.receiptId.value)
+        it.bindText(2, receipt.transactionId.value)
+        it.bindText(3, receipt.planFingerprint.value)
+        if (!it.step() || it.isNull(0)) null else it.getLong(0).also { _ -> check(!it.step()) }
+    }
 
     override fun <T> run(
         transactionId: TransactionId,

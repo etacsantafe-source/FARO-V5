@@ -1225,10 +1225,12 @@ class FileSql16DevRootLeaseOwner private constructor(
         household: Sql16DevW06HouseholdAuthority,
         finance: Sql16DevW06FinanceAdministrator,
         clock: () -> Long = System::currentTimeMillis,
+        beforeCommitFixture: () -> Unit = {},
+        afterCommitFixture: () -> Unit = {},
         block: (Sql16DevW06PinnedHost) -> T,
     ): T = withPinnedHouseholdCustody(image, operation, expected, expectedPinSha256, foreground) { _, requireFresh, _, quarantine ->
         val witness = rootLease.issueW06RealityWitness(gate, expected.generationId.value, expected.sequence, expectedPinSha256, requireFresh)
-        useSql16DevW06PinnedHost(witness, expected, gate, household, finance, clock, quarantine, block)
+        useSql16DevW06PinnedHost(witness, expected, gate, household, finance, clock, quarantine, beforeCommitFixture, afterCommitFixture, block)
     }
 
     private fun <T> withPinnedHouseholdCustody(

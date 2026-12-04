@@ -11,7 +11,10 @@ internal class RealityW06Sql16ReviewedApply(
     private val decodeCanonical: (ByteArray) -> PreparedPlanView,
     private val isSelected: (ConversationId) -> Boolean,
 ) {
-    fun apply(context: ConversationPlanReviewContext, approval: RealityW06Sql16Authorization): ReviewedConversationApplyResult {
+    fun apply(
+        context: ConversationPlanReviewContext, approval: RealityW06Sql16Authorization,
+        afterCommitFixture: () -> Unit = {},
+    ): ReviewedConversationApplyResult {
         val recovery = ReviewedConversationApplyResult.RecoveryRequired
         fun denied(code: String) = ReviewedConversationApplyResult.Denied(code)
         fun selected() = isSelected(context.conversationId)
@@ -61,6 +64,7 @@ internal class RealityW06Sql16ReviewedApply(
             if (outcome is ApplyTransactionExecution.Completed &&
                 outcome.receipt.transactionId == start.transactionId && outcome.receipt.planFingerprint == start.planFingerprint &&
                 reality.hasExactW06Sql16Commit(plan, approval, outcome.receipt) && selected()) {
+                afterCommitFixture()
                 val observed = workspace.advance(
                     ConversationPlanReviewIntent.ObserveCommitted(start.context(), outcome.receipt),
                     key("commit", start.context(), outcome.receipt.transactionId),
@@ -79,6 +83,31 @@ internal class RealityW06Sql16ReviewedApply(
                 )
                 recovery
             }
+        } catch (_: Exception) { recovery }
+    }
+
+    /** Reconcile only an already-started exact canonical review; never reserve or execute Apply. */
+    fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult {
+        val recovery = ReviewedConversationApplyResult.RecoveryRequired
+        return try {
+            if (!isSelected(context.conversationId)) return ReviewedConversationApplyResult.Denied("w06_conversation_not_selected")
+            val loaded = workspace.load(context) ?: return ReviewedConversationApplyResult.Denied("w06_recovery_context_unavailable")
+            val review = loaded.review
+            if (review.context() != context || review.state !in setOf(
+                    ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN))
+                return ReviewedConversationApplyResult.Denied("w06_recovery_not_started")
+            val plan = decodeCanonical(loaded.envelope())
+            if (plan.planFingerprint != context.planFingerprint) return recovery
+            val receipt = reality.findHistoricalW06Sql16Commit(plan, context.reviewId, review.transactionId ?: return recovery)
+                ?: return recovery
+            if (!isSelected(context.conversationId)) return recovery
+            val observed = workspace.advance(ConversationPlanReviewIntent.ObserveCommitted(context, receipt),
+                key("commit", context, receipt.transactionId), reality.applyAttemptLookup, reality.executionReceiptLookup,
+            ) as? ConversationReviewDecision.Saved
+            val done = observed?.review ?: return recovery
+            if (done.state == ConversationPlanReviewState.COMMITTED && done.receipt == receipt && successor(context, done))
+                ReviewedConversationApplyResult.Committed(receipt, done)
+            else recovery
         } catch (_: Exception) { recovery }
     }
 
