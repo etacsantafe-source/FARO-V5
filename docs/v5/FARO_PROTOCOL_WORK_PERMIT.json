@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_0C_FINANCE_SQL16_SCOPED_GRANT_DEV",
   "reviewed_head": "2b52d3c6d0d7f70de8fb7ee87ce61b428b5773fd",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinanceGrant.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinanceGrantTest.kt",
-    ".github/workflows/faro-v5-w06-sql16-finance-grant.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_SCOPED",
+    "B7": "PASS_5_OF_5_XML_ORIGINAL_VERIFIED"
   },
   "pre_audit_head": "2b52d3c6d0d7f70de8fb7ee87ce61b428b5773fd",
   "pre_audit_guard_run_id": 47313626960,
   "last_code_review": {
-    "sha": "a420857c8baea756a05d2e0220bac3b468adfd9d",
-    "unit_id": "S4_W06_0B_SQL16_PHYSICAL_SCOPE_TEST_ONLY",
+    "sha": "e3492b260b703b10f7f21a70c283c6ea955c1673",
+    "unit_id": "S4_W06_0C_FINANCE_SQL16_SCOPED_GRANT_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_0B_PHYSICAL_SCOPE_B7_20261204.md",
-        "blob_sha": "f832f0a38138a38b70104d4f4f43a114c74a44b7",
+        "path": "docs/v5/FARO_S4_W06_0C_FINANCE_GRANT_B7_AND_W06_1_REVIEW_B1_B5_20261204.md",
+        "blob_sha": "661da01e33079f692daea6f0d60f240520f38d20",
         "marker": "## B7"
       }
     ]
@@ -89,7 +85,7 @@
     "moto_g15": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47310031758,
-  "last_guard_run_id": 47310031639,
-  "next": "B6 exact3: derivación y consumo acotado en SQL16 DEV, sin nuevo opener ni policy writer"
+  "last_ci_run_id": 47314042663,
+  "last_guard_run_id": 47314042526,
+  "next": "W06-1 READY exact3 tras guardia de este delta B1–B5. W07 BLOCKED."
 }
