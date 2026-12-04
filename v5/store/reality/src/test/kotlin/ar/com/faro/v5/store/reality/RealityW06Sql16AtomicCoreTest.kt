@@ -9,6 +9,7 @@ import ar.com.faro.v5.kernel.runtime.PreparedPlan
 import ar.com.faro.v5.owner.finance.api.*
 import ar.com.faro.v5.owner.household.api.*
 import java.nio.file.Path
+import kotlin.coroutines.startCoroutine
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -357,6 +358,122 @@ class RealityW06Sql16AtomicCoreTest {
             db.assertCounts(1L, 1L, 2L, 1L)
         }
         assertArrayEquals(f.before, java.nio.file.Files.readAllBytes(f.original))
+    }
+
+    private class UndoReviewFixture(
+        val storage: UndoFixture,
+        val original: RealityW06DevUndoOriginReader.Origin,
+        val household: RealityW06DevUndoReview.HouseholdFact,
+        val finance: RealityW06DevUndoReview.FinanceFact,
+        val builder: RealityW06DevUndoReview,
+    )
+
+    private fun undoReviewFixture(): UndoReviewFixture {
+        val f = stagedUndoFixture(historical = true)
+        val p = plan()
+        val codec = ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec
+        val origin = open(f.isolated).use { db ->
+            checkNotNull(RealityW06DevUndoOriginReader(db, {}, codec::decode)
+                .read(generation, "local", undoOriginReview(db, f, p), codec.encode(p)))
+        }
+        val target = HouseholdReviewGeneration("w06-undo-stage", 11L)
+        return UndoReviewFixture(f, origin,
+            RealityW06DevUndoReview.HouseholdFact(target, origin.principal, origin.purchaseRef, 1L),
+            RealityW06DevUndoReview.FinanceFact(target, origin.principal, origin.expenseId,
+                origin.accountId, origin.currency, origin.amountMinor, 7L),
+            RealityW06DevUndoReview(ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create()))
+    }
+
+    private fun <T> immediateUndoReview(block: suspend () -> T): T {
+        var outcome: Result<T>? = null
+        block.startCoroutine(object : kotlin.coroutines.Continuation<T> {
+            override val context = kotlin.coroutines.EmptyCoroutineContext
+            override fun resumeWith(result: Result<T>) { outcome = result }
+        })
+        return checkNotNull(outcome).getOrThrow()
+    }
+
+    @Test fun w06UndoReviewSavesOneFreshReviewWithoutWritingReality() {
+        val f = undoReviewFixture()
+        val before = java.nio.file.Files.readAllBytes(f.storage.isolated)
+        val d = checkNotNull(f.builder.prepare(f.original, f.household, f.finance))
+        val plan = PreparedPlan.of(*d.nodes.toTypedArray())
+        val codec = ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec
+        val envelope = codec.encode(plan)
+        val decoded = codec.decode(envelope)
+        assertEquals(listOf("w06.undo.household", "w06.undo.finance"),
+            decoded.applyPlan.topologicalOrder.map { it.value })
+        assertEquals(setOf(d.nodes.first().nodeId), d.nodes.last().dependsOn)
+        assertTrue(d.nodes.all { it.preparedOperation.contract.operationId == OperationId("undo.execute") })
+        assertTrue(d.nodes.all { UndoExecutePayload.decode(it.preparedOperation.payload) == null })
+        assertEquals(d, f.builder.verify(decoded, plan.planFingerprint, f.original, f.household, f.finance))
+        assertNull(f.builder.verify(decoded, PlanFingerprint("f".repeat(64)), f.original, f.household, f.finance))
+
+        val storePath = sandbox.resolve("undo-workspace.sqlite").toString()
+        ar.com.faro.v5.workspace.ConversationWorkspaceStore.withPlanVerifier(storePath,
+            ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier).use { workspace ->
+            val chat = ConversationId("undo-chat")
+            check(immediateUndoReview { workspace.createAndSelect(chat, 200L, IdempotencyKey("select-undo")) }
+                is ConversationSelectionResult.Saved)
+            val timeline = checkNotNull(immediateUndoReview { workspace.readTimeline(chat) })
+            val request = ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest(
+                chat, d.key.value, timeline.authorityToken, timeline.revision, plan.planFingerprint, d.reviewText,
+                envelope, IdempotencyKey("draft:" + d.key.value),
+            )
+            val first = assertInstanceOf(ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult.Saved::class.java,
+                immediateUndoReview { workspace.createPlanReview(request) })
+            assertFalse(first.replayed)
+            val duplicate = assertInstanceOf(ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult.Saved::class.java,
+                immediateUndoReview { workspace.createPlanReview(request) })
+            assertTrue(duplicate.replayed)
+            assertEquals(first.review, duplicate.review)
+            assertEquals(ConversationPlanReviewState.PENDING, first.review.state)
+            val approved = assertInstanceOf(ConversationReviewDecision.Saved::class.java, immediateUndoReview {
+                workspace.decide(ConversationPlanReviewIntent.Approve(first.review.context()),
+                    IdempotencyKey("approve:" + d.key.value))
+            }).review
+            assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
+            assertNull(approved.transactionId)
+            assertNull(approved.receipt)
+            assertEquals(approved, immediateUndoReview { workspace.reviews(chat) }.single())
+        }
+        assertArrayEquals(before, java.nio.file.Files.readAllBytes(f.storage.isolated))
+        assertArrayEquals(f.storage.before, java.nio.file.Files.readAllBytes(f.storage.original))
+    }
+
+    @Test fun w06UndoReviewRejectsFactsFromTheWrongOwnerOrObject() {
+        val f = undoReviewFixture()
+        fun prepare(h: RealityW06DevUndoReview.HouseholdFact = f.household,
+                    finance: RealityW06DevUndoReview.FinanceFact = f.finance) = f.builder.prepare(f.original, h, finance)
+        assertNotNull(prepare())
+        assertNull(prepare(h = f.household.copy(purchaseRef = "other-purchase")))
+        assertNull(prepare(finance = f.finance.copy(expenseId = "forged-expense")))
+        assertNull(prepare(finance = f.finance.copy(principal = "other-principal")))
+        assertNull(prepare(finance = f.finance.copy(accountId = "other-account")))
+        assertNull(prepare(finance = f.finance.copy(currency = FinanceCurrencyCode.of("USD"))))
+        assertNull(prepare(finance = f.finance.copy(amountMinor = 126L)))
+        assertNull(prepare(finance = f.finance.copy(target = f.finance.target.copy(sequence = 12L))))
+        val original = f.original.source
+        assertNull(prepare(f.household.copy(target = original), f.finance.copy(target = original)))
+    }
+
+    @Test fun w06UndoReviewInvalidatesStaleFactsWithoutChangingBusinessKey() {
+        val f = undoReviewFixture()
+        val draft = checkNotNull(f.builder.prepare(f.original, f.household, f.finance))
+        val plan = PreparedPlan.of(*draft.nodes.toTypedArray())
+        val nextRevision = f.finance.copy(revision = f.finance.revision + 1)
+        val changed = checkNotNull(f.builder.prepare(f.original, f.household, nextRevision))
+        assertEquals(draft.key, changed.key)
+        assertNotEquals(plan.planFingerprint, PreparedPlan.of(*changed.nodes.toTypedArray()).planFingerprint)
+        assertNull(f.builder.verify(plan, plan.planFingerprint, f.original, f.household, nextRevision))
+
+        val advancedPointer = f.household.target.copy(sequence = f.household.target.sequence + 1)
+        val h = f.household.copy(target = advancedPointer)
+        val fin = f.finance.copy(target = advancedPointer)
+        val aba = checkNotNull(f.builder.prepare(f.original, h, fin))
+        assertEquals(draft.key, aba.key)
+        assertNotEquals(plan.planFingerprint, PreparedPlan.of(*aba.nodes.toTypedArray()).planFingerprint)
+        assertNull(f.builder.verify(plan, plan.planFingerprint, f.original, h, fin))
     }
 
     private fun session(file: Path, admission: RealityW06Sql16AtomicAdmission = owner) = RealityStore(
