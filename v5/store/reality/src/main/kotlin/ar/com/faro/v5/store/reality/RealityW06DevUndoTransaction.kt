@@ -31,6 +31,7 @@ internal object RealityW06DevUndoTransaction {
         val clock: () -> Long,
         val household: (Terms, RealityW06DevUndoReview.HouseholdFact) -> Boolean,
         val finance: (Terms, RealityW06DevUndoReview.FinanceFact) -> Boolean,
+        val finalScopeCurrent: () -> Boolean = { true },
     ) {
         init {
             require(issuedAt >= 0L && expiresAt > issuedAt && expiresAt - issuedAt <= 30_000L)
@@ -293,7 +294,7 @@ internal object RealityW06DevUndoTransaction {
                             is AtomicApplyTransactionDecision.Commit -> {
                                 check(completed)
                                 beforeCommitFixture()
-                                check(nodes.all(allowed) && auth.current())
+                                check(nodes.all(allowed) && auth.current() && auth.finalScopeCurrent())
                                 live()
                                 true to decision.value
                             }

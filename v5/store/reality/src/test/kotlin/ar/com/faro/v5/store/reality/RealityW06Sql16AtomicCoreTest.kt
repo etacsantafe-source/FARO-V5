@@ -825,6 +825,132 @@ class RealityW06Sql16AtomicCoreTest {
         verifyAtomicUndo(f, true)
     }
 
+    private data class OwnerRig(
+        val grants: RealityW06DevUndoOwnerGrants,
+        val h: RealityW06DevUndoOwnerGrants.HouseholdScope,
+        val f: RealityW06DevUndoOwnerGrants.FinanceScope,
+        val host: RealityW06DevUndoReviewedHost,
+        val workspace: ar.com.faro.v5.workspace.ConversationWorkspaceStore,
+    )
+
+    private fun <T> withUndoOwners(
+        f: AtomicUndoFixture, clock: () -> Long = { 200L },
+        approvesHouse: (RealityW06DevUndoOwnerGrants.HouseholdScope) -> Boolean = { true },
+        approvesFinance: (RealityW06DevUndoOwnerGrants.FinanceScope) -> Boolean = { true },
+        block: (OwnerRig) -> T,
+    ): T {
+        val gate = SingleProcessMaterialWriteGate()
+        return ar.com.faro.v5.maintenance.FileDevRootLease.acquire(f.root, gate).use { lease ->
+            lease.withBorrowed(f.root, gate) {
+                val witness = lease.issueW06UndoStageWitness(gate, f.selection, f.digest)
+                val target = HouseholdReviewGeneration(f.selection.targetGeneration, f.selection.targetSequence)
+                val receipt = checkNotNull(f.candidate.sourceReview.receipt)
+                val terms = RealityW06DevUndoTransaction.Terms(IdempotencyKey(f.candidate.approvedUndo.reviewId),
+                    receipt, f.candidate.approvedUndo.planFingerprint)
+                val (h, finance) = open(f.database).use { db ->
+                    RealityW06DevUndoOwnerGrants.HouseholdScope(terms,
+                        RealityW06DevUndoReview.HouseholdFact(target, "local", "purchase",
+                            db.number("SELECT revision FROM household_confirmed_purchase"))) to
+                    RealityW06DevUndoOwnerGrants.FinanceScope(terms,
+                        RealityW06DevUndoReview.FinanceFact(target, "local", intent, "cash", ars, 125L,
+                            db.number("SELECT revision FROM finance_state")))
+                }
+                val grants = RealityW06DevUndoOwnerGrants(witness, gate, f.selection, clock,
+                    { it == h && approvesHouse(it) }, { it == finance && approvesFinance(it) })
+                ar.com.faro.v5.workspace.ConversationWorkspaceStore.withPlanVerifier(
+                    f.database.resolveSibling("workspace.db").toString(),
+                    ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier).use { workspace ->
+                    val host = RealityW06DevUndoReviewedHost(witness, gate, f.selection, workspace,
+                        ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create(),
+                        ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode
+                    ) { workspace.snapshot().workspace.activeConversationId == it }
+                    block(OwnerRig(grants, h, finance, host, workspace))
+                }
+            }
+        }
+    }
+
+    @Test fun w06UndoOwnerGrantsRequireTwoIndependentIssuersNotAReview() {
+        val f = atomicUndoFixture("grants-independent")
+        var householdChecks = 0
+        var financeChecks = 0
+        withUndoOwners(f, approvesHouse={ householdChecks++; true }, approvesFinance={ financeChecks++; false }) { rig ->
+            val approved = readyUndoReview(f, rig.workspace)
+            assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
+            assertNotNull(rig.grants.issueHousehold(rig.h, 210L))
+            assertEquals(1, householdChecks)
+            assertEquals(0, financeChecks)
+            assertNull(rig.grants.issueFinance(rig.f, 210L))
+            assertEquals(1, financeChecks)
+        }
+        open(f.database).use {
+            it.assertCounts(1L, 1L, 1L, 1L)
+            assertEquals(0L, it.number("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'"))
+        }
+    }
+
+    @Test fun w06UndoOwnerGrantsAdmitOneExactUndoAndCannotBeReused() {
+        val f = atomicUndoFixture("grants-commit")
+        withUndoOwners(f) { rig ->
+            val approved = readyUndoReview(f, rig.workspace)
+            val h = checkNotNull(rig.grants.issueHousehold(rig.h, 210L))
+            val finance = checkNotNull(rig.grants.issueFinance(rig.f, 210L))
+            val done = rig.grants.withClaims(h, finance) { auth -> rig.host.apply(f.origin(), approved.context(), auth) }
+            assertInstanceOf(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.Committed::class.java, done)
+            assertNull(rig.grants.withClaims(h, finance) { error("consumed grants were reused") })
+        }
+        verifyAtomicUndo(f, true)
+    }
+
+    @Test fun w06UndoOwnerGrantsRevokeFinanceOrHouseholdWhileTransactionRuns() {
+        val f = atomicUndoFixture("grants-f-revoke")
+        withUndoOwners(f) { rig ->
+            val approved = readyUndoReview(f, rig.workspace)
+            val h = checkNotNull(rig.grants.issueHousehold(rig.h, 210L))
+            val finance = checkNotNull(rig.grants.issueFinance(rig.f, 210L))
+            var reachedFirst = false
+            assertEquals(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.RecoveryRequired,
+                rig.grants.withClaims(h, finance) { a -> rig.host.apply(f.origin(), approved.context(), a,
+                    afterHouseholdFixture={ reachedFirst=true; check(rig.grants.revokeFinance(finance)) }) })
+            assertTrue(reachedFirst)
+        }
+        verifyAtomicUndo(f, false)
+        val g = atomicUndoFixture("grants-h-revoke", f.storage)
+        withUndoOwners(g) { rig ->
+            val approved = readyUndoReview(g, rig.workspace)
+            val h = checkNotNull(rig.grants.issueHousehold(rig.h, 210L))
+            val finance = checkNotNull(rig.grants.issueFinance(rig.f, 210L))
+            var reachedFinal = false
+            assertEquals(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.RecoveryRequired,
+                rig.grants.withClaims(h, finance) { a -> rig.host.apply(g.origin(), approved.context(), a,
+                    beforeCommitFixture={ reachedFinal=true; check(rig.grants.revokeHousehold(h)) }) })
+            assertTrue(reachedFinal)
+        }
+        verifyAtomicUndo(g, false)
+    }
+
+    @Test fun w06UndoOwnerGrantsRejectForeignFactsOldEpochAndEscapedBorrow() {
+        val f = atomicUndoFixture("grants-stale")
+        val escaped = withUndoOwners(f) { rig ->
+            val bad = rig.f.copy(fact=rig.f.fact.copy(accountId="other"))
+            assertNull(rig.grants.issueFinance(bad, 210L))
+            val h1 = checkNotNull(rig.grants.issueHousehold(rig.h, 210L))
+            val h2 = checkNotNull(rig.grants.issueHousehold(rig.h, 210L))
+            val finance = checkNotNull(rig.grants.issueFinance(rig.f, 210L))
+            assertTrue(h1.epoch < h2.epoch)
+            assertFalse(rig.grants.revokeHousehold(h1))
+            assertNull(rig.grants.withClaims(h1, finance) { error("replaced grant was accepted") })
+            Triple(rig.grants, h2, finance)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            escaped.first.withClaims(escaped.second, escaped.third) { error("escaped active stage") }
+        }
+        open(f.database).use {
+            it.assertCounts(1L, 1L, 1L, 1L)
+            assertEquals(0L, it.number("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'"))
+        }
+    }
+
     private fun session(file: Path, admission: RealityW06Sql16AtomicAdmission = owner) = RealityStore(
         file.toString(), planningStage8 = true, materialWriteGate = SingleProcessMaterialWriteGate(),
         householdActive16DevReadOnly = { true }, w06AtomicDev = admission, receiptClockEpochMillis = { 101L },
