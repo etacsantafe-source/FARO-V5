@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_3E1_UNDO_ORIGIN_VERIFICATION_DEV",
-  "reviewed_head": "3e3ac569262afe357eb9ebbe517cc146618e6730",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3E2_FRESH_DUAL_UNDO_REVIEW_DEV",
+  "reviewed_head": "e7d3f78323c8721a69bfcbd5cac20b514e81e216",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReview.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
+    ".github/workflows/faro-v5-w06-dev-undo-review.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
+          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
+          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
+          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
+          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
+          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
+          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
+          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
+          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
+          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
+          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_EXACT_UNDO_ORIGIN_DEV_READER",
-    "B7": "PASS_3_OF_3_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "3e3ac569262afe357eb9ebbe517cc146618e6730",
-  "pre_audit_guard_run_id": 47407524506,
+  "pre_audit_head": "e7d3f78323c8721a69bfcbd5cac20b514e81e216",
+  "pre_audit_guard_run_id": 47408878723,
   "last_code_review": {
     "sha": "8a8954ebdc4ee1a4173d0584467a6c067c3f1dfc",
     "unit_id": "S4_W06_3E1_UNDO_ORIGIN_VERIFICATION_DEV",
@@ -75,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_VERIFIED_ORIGIN_QUARANTINED_DEV_READ_ONLY_RUNTIME",
+    "mode": "W06_UNDO_REVIEW_NO_APPLY_DEV_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +90,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47407985929,
-  "last_guard_run_id": 47407985742,
-  "next": "W06-3E2: preparar Review compuesta de Undo con origen verificado, dos hechos y permiso nuevo; no READY."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "Nueva Review W06 Undo, sin otorgar ni ejecutar reversa."
 }
