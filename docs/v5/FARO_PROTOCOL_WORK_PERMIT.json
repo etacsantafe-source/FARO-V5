@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_3E3A_UNDO_STAGE_CUSTODY_DEV",
-  "reviewed_head": "6d02d485ef6be5fca88e987776890a8056602f19",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3E3B_ATOMIC_UNDO_TRANSACTION_DEV",
+  "reviewed_head": "815b8dc910a0762210706775072ae22b05d749fe",
+  "paths": [
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
+    ".github/workflows/faro-v5-w06-dev-undo-transaction.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
-          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
+          "path": "docs/v5/FARO_S4_W06_3E3B_ATOMIC_UNDO_TRANSACTION_B1_B5_20261204.md",
+          "blob_sha": "00fead67c3f0c36ed9426ec2dedb9b9280a3f252",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
-          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
+          "path": "docs/v5/FARO_S4_W06_3E3B_ATOMIC_UNDO_TRANSACTION_B1_B5_20261204.md",
+          "blob_sha": "00fead67c3f0c36ed9426ec2dedb9b9280a3f252",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
-          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
+          "path": "docs/v5/FARO_S4_W06_3E3B_ATOMIC_UNDO_TRANSACTION_B1_B5_20261204.md",
+          "blob_sha": "00fead67c3f0c36ed9426ec2dedb9b9280a3f252",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
-          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
+          "path": "docs/v5/FARO_S4_W06_3E3B_ATOMIC_UNDO_TRANSACTION_B1_B5_20261204.md",
+          "blob_sha": "00fead67c3f0c36ed9426ec2dedb9b9280a3f252",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
-          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
+          "path": "docs/v5/FARO_S4_W06_3E3B_ATOMIC_UNDO_TRANSACTION_B1_B5_20261204.md",
+          "blob_sha": "00fead67c3f0c36ed9426ec2dedb9b9280a3f252",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_4_OF_4_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "6d02d485ef6be5fca88e987776890a8056602f19",
-  "pre_audit_guard_run_id": 47420756487,
+  "pre_audit_head": "815b8dc910a0762210706775072ae22b05d749fe",
+  "pre_audit_guard_run_id": 47421738528,
   "last_code_review": {
     "sha": "a018c933e6d7409f6118885d0bbe3f6d6f21efa3",
     "unit_id": "S4_W06_3E3A_UNDO_STAGE_CUSTODY_DEV",
@@ -75,7 +80,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_UNDO_STAGE_PHYSICAL_EVIDENCE_NO_SQL_OR_AUTHORITY",
+    "mode": "W06_UNDO_ATOMIC_TRANSACTION_TESTED_DEV_NO_HOST",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +91,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47421182318,
-  "last_guard_run_id": 47421182228,
-  "next": "W06-3E3B auditado; exact4 READY separado después de guardia SUCCESS."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "Núcleo Undo v17 interno y aislado en SQLite, no host ni grants."
 }
