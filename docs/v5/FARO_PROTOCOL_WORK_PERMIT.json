@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
-  "reviewed_head": "de2cde4f2e3af121877f6d41128d5d720eded055",
-  "paths": [],
+  "reviewed_head": "a81a59cb44f944f147579d490aa756ea140e72cd",
+  "paths": [
+    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05InventoryGlobalDevAcceptanceTest.kt",
+    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05KitchenGlobalDevAcceptanceTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3-global-kitchen-acceptance.yml",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_GLOBAL_AUTHENTIC_ACCEPTANCE_B1_B5_DELTA_20261203.md",
-          "blob_sha": "82a5bedbd6dc0cc2ed5bb1db57b1ee2d2f826c23",
+          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
+          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_GLOBAL_AUTHENTIC_ACCEPTANCE_B1_B5_DELTA_20261203.md",
-          "blob_sha": "82a5bedbd6dc0cc2ed5bb1db57b1ee2d2f826c23",
+          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
+          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_GLOBAL_AUTHENTIC_ACCEPTANCE_B1_B5_DELTA_20261203.md",
-          "blob_sha": "82a5bedbd6dc0cc2ed5bb1db57b1ee2d2f826c23",
+          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
+          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_GLOBAL_AUTHENTIC_ACCEPTANCE_B1_B5_DELTA_20261203.md",
-          "blob_sha": "82a5bedbd6dc0cc2ed5bb1db57b1ee2d2f826c23",
+          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
+          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
           "marker": "## B4"
         }
       ]
@@ -49,8 +56,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_GLOBAL_AUTHENTIC_ACCEPTANCE_B1_B5_DELTA_20261203.md",
-          "blob_sha": "82a5bedbd6dc0cc2ed5bb1db57b1ee2d2f826c23",
+          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
+          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
           "marker": "## B5"
         }
       ]
@@ -58,8 +65,8 @@
     "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "de2cde4f2e3af121877f6d41128d5d720eded055",
-  "pre_audit_guard_run_id": 47252907827,
+  "pre_audit_head": "a81a59cb44f944f147579d490aa756ea140e72cd",
+  "pre_audit_guard_run_id": 47259237362,
   "last_code_review": {
     "sha": "35cf9a80a4ac8594cfaf8f488373843fd2fb1fd2",
     "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
@@ -75,14 +82,15 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "ISOLATED_AUTHENTIC_DEV_GLOBAL_TESTS_AND_APK_ONLY",
+    "mode": "ISOLATED_GLOBAL_ACCEPTANCE_AND_SQL14_PROVENANCE_COMPATIBILITY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
     "stock_real": false,
     "apply_productive_or_expanded": false,
     "auto_night": false,
-    "moto_g15": false
+    "moto_g15": false,
+    "write_authority_expanded": false
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
