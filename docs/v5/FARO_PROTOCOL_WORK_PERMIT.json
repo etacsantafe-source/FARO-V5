@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_1_CANONICAL_PURCHASE_EXPENSE_REVIEW_DEV",
-  "reviewed_head": "61ad3fbbe2fcbca213fd09e9223f06cd9f226721",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_2A_SQL16_RESTORE_PROVENANCE_TEST_ONLY",
+  "reviewed_head": "52302bf015f5a81c87a7ed62ebbc220d2f281707",
+  "paths": [
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt",
+    ".github/workflows/faro-v5-w06-sql16-restore.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_GRANT_B7_AND_W06_1_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "661da01e33079f692daea6f0d60f240520f38d20",
+          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_GRANT_B7_AND_W06_1_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "661da01e33079f692daea6f0d60f240520f38d20",
+          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_GRANT_B7_AND_W06_1_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "661da01e33079f692daea6f0d60f240520f38d20",
+          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_GRANT_B7_AND_W06_1_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "661da01e33079f692daea6f0d60f240520f38d20",
+          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
           "marker": "## B4"
         }
       ]
@@ -49,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_0C_FINANCE_GRANT_B7_AND_W06_1_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "661da01e33079f692daea6f0d60f240520f38d20",
+          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_REVIEW_CANONICAL_ONLY",
-    "B7": "PASS_5_OF_5_XML_ORIGINAL_VERIFIED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "61ad3fbbe2fcbca213fd09e9223f06cd9f226721",
-  "pre_audit_guard_run_id": 47314652195,
+  "pre_audit_head": "52302bf015f5a81c87a7ed62ebbc220d2f281707",
+  "pre_audit_guard_run_id": 47318384974,
   "last_code_review": {
     "sha": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
     "unit_id": "S4_W06_1_CANONICAL_PURCHASE_EXPENSE_REVIEW_DEV",
@@ -75,7 +78,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_1_CANONICAL_PURCHASE_EXPENSE_REVIEW_DEV",
+    "mode": "TEST_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -83,9 +86,10 @@
     "apply_productive_or_expanded": false,
     "auto_night": false,
     "moto_g15": false,
-    "write_authority_expanded": false
+    "write_authority_expanded": false,
+    "android": false
   },
-  "last_ci_run_id": 47315019602,
-  "last_guard_run_id": 47315019412,
-  "next": "W06-2: delta de integración atómica, READ_ONLY hasta B5 y READY. W07 BLOCKED."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "W06-2A: prueba dirigida de restore auténtico. W06-2 runtime y W07 no autorizados."
 }
