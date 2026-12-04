@@ -8,6 +8,7 @@ import ar.com.faro.v5.kernel.apply.ApplyTransactionFinalCommitGate
 import ar.com.faro.v5.kernel.apply.ApplyTransactionRejection
 import ar.com.faro.v5.kernel.apply.ResolvedApplyBinding
 import ar.com.faro.v5.kernel.contracts.CanonicalHashBuilder
+import ar.com.faro.v5.kernel.contracts.ExecutionProfile
 import ar.com.faro.v5.kernel.contracts.ApplyPlanNode
 import ar.com.faro.v5.kernel.contracts.OperationBindingDescriptor
 import ar.com.faro.v5.kernel.contracts.OperationBindingExecutionResult
