@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_2B2C1_SQL16_ROOT_CUSTODY_WITNESS_DEV",
   "reviewed_head": "e12ed3b19da1160f9abde095653bf2565ade1838",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
-    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w06-sql16-root-witness.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SQL16_ROOT_CUSTODY_WITNESS_DEV",
+    "B7": "PASS_3_OF_3_ORIGINAL_XML"
   },
   "pre_audit_head": "e12ed3b19da1160f9abde095653bf2565ade1838",
   "pre_audit_guard_run_id": 47338994166,
   "last_code_review": {
-    "sha": "72a28962330429f51a6e4ddb28789ce6db85b7f8",
-    "unit_id": "S4_W06_2B2B_FINANCE_POLICY_CAS_SQL16_DEV",
+    "sha": "d10fa42e34d4be1f89e8d832bed2ffa9de6312d6",
+    "unit_id": "S4_W06_2B2C1_SQL16_ROOT_CUSTODY_WITNESS_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_2B2B_FINANCE_SQL16_POLICY_B7_AND_ROOT_DELTA_20261204.md",
-        "blob_sha": "0a7a4ab3bb3fed965c9aada8386b5371c8cbb2d4",
+        "path": "docs/v5/FARO_S4_W06_2B2C1_ROOT_WITNESS_B7_AND_HOST_DELTA_20261204.md",
+        "blob_sha": "e2b45ef68d6a4b446926c8f4583d58c2f6d11e53",
         "marker": "## B7"
       }
     ]
@@ -92,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-2B2C1 prueba física; no autoriza montar Review/Apply."
+  "last_ci_run_id": 47339442353,
+  "last_guard_run_id": 47339442223,
+  "next": "W06-2B2C2: montaje concreto Review/Apply y ambos dueños bajo root. READ_ONLY hasta B5/READY."
 }
