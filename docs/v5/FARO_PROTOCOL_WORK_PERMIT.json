@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_DEV",
   "reviewed_head": "0ab8eeb127b3b47015ae6931938ac2afef87fa90",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoOriginReader.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReviewedHost.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    ".github/workflows/faro-v5-w06-dev-undo-workspace-recovery.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_4_OF_4_ORIGINAL_XML"
   },
   "pre_audit_head": "0ab8eeb127b3b47015ae6931938ac2afef87fa90",
   "pre_audit_guard_run_id": 47422700281,
   "last_code_review": {
-    "sha": "7e81f92487674f778b0cb8e94cadc829d3849fd9",
-    "unit_id": "S4_W06_3E3B_ATOMIC_UNDO_TRANSACTION_DEV",
+    "sha": "f341abd8764f9267a87fd81be94ccf284d5690cc",
+    "unit_id": "S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3E3B_ATOMIC_UNDO_TRANSACTION_B7_20261204.md",
-        "blob_sha": "e69d3ec0d1e2eb5483963ade6840b6015386dc7e",
+        "path": "docs/v5/FARO_S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_B7_20261204.md",
+        "blob_sha": "0197d41956c51ebb630e3406c57439babd596c1c",
         "marker": "## B7"
       }
     ]
@@ -92,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "Workspace CAS y reconciliación exacta de Undo DEV; sin registro ni nuevas grants."
+  "last_ci_run_id": 47423073780,
+  "last_guard_run_id": 47423073729,
+  "next": "W06-3E3D preauditado; READY exact6 separado sólo tras guardia."
 }
