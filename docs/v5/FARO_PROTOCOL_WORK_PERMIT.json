@@ -1,21 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W07_D2_FINANCED_PURCHASE_DEV",
   "reviewed_head": "5fa20b7f6cc7643350f02d16048fb6fc57ccce4f",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinanceGrant.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinancePolicyOwner.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW07FinancedTerms.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06CanonicalReview.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06PinnedHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w07-financed-purchase.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -67,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_5_OF_5_ORIGINAL_DEV"
   },
   "pre_audit_head": "5fa20b7f6cc7643350f02d16048fb6fc57ccce4f",
   "pre_audit_guard_run_id": 47443736564,
   "last_code_review": {
-    "sha": "9b6cc8f4bf4dd50ea32b18161e554b1c5942a1c0",
+    "sha": "923e4bd249e92ce55a85180e0198c0fe59ab05c6",
     "unit_id": "S4_W07_D2_FINANCED_PURCHASE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_D2_CATALOG_RED_FIX_20261204.md",
-        "blob_sha": "7e390836f7443fe296aab960fdbeac6d06559980",
+        "path": "docs/v5/FARO_S4_W07_D2_FINANCED_PURCHASE_B7_20261204.md",
+        "blob_sha": "9608d4697ad922b7dda954ff99d47e6ffc05cefb",
         "marker": "## B7"
       }
     ]
@@ -96,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47444271038,
-  "last_guard_run_id": 47444270834,
-  "next": "W07-D2 RED_FIX capability de SCHEDULE_CREATE"
+  "last_ci_run_id": 47445594947,
+  "last_guard_run_id": 47445595173,
+  "next": "Control de origen postventa D3A sin mutación"
 }
