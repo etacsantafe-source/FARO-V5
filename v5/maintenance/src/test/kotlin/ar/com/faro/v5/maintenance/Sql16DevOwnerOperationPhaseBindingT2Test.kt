@@ -18,6 +18,7 @@ import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -3003,6 +3004,98 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             assertEquals(0L, count("SELECT count(*) FROM reality_outbox"))
             assertEquals(0L, count("SELECT count(*) FROM household_stock_receipt"))
         }
+    }
+
+    private fun w06FromChat(cmd: Sql16DevW06PurchaseExpense) = Sql16DevW06Intake.ChatProposal(
+        cmd.purchase.payload, ar.com.faro.v5.owner.finance.api.FinanceEntryRecordPayload.payload(cmd.expense))
+    private fun w06Selection(cmd: Sql16DevW06PurchaseExpense) = Sql16DevW06Intake.Selection(
+        cmd.purchase.generation, cmd.purchase.principal, cmd.purchase.purchaseRef)
+
+    @Test fun w06MatrixChatAndSmartCompraConvergeOnOneRealReviewAndReceipt() {
+        for (chatFirst in listOf(true, false)) {
+            val rig = w06HostRig("w06-matrix-order-" + chatFirst)
+            val cmd = w06Command(rig)
+            var selections = 0
+            withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+                assertEquals(1L, host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+                val intake = Sql16DevW06Intake(host) { s ->
+                    selections++
+                    cmd.purchase.takeIf { it.purchaseRef == s.purchaseRef && it.generation == s.target }
+                }
+                fun chat() = recipeSynchronous { intake.fromChat(RECIPE_CHAT, w06FromChat(cmd)) }
+                fun smart() = recipeSynchronous { intake.fromSmartCompra(RECIPE_CHAT, w06Selection(cmd),
+                    cmd.expense.copy(entryId=ar.com.faro.v5.owner.finance.api.FinanceEntryId.of("smart-ui-draft"))) }
+                val first = checkNotNull(if (chatFirst) chat() else smart())
+                val second = checkNotNull(if (chatFirst) smart() else chat())
+                assertEquals(first, second)
+                assertEquals(ConversationPlanReviewState.PENDING, second.state)
+                val approved = checkNotNull(recipeSynchronous { host.approve(second.context(), cmd) })
+                val done = host.apply(approved.context(), cmd) as ReviewedConversationApplyResult.Committed
+                assertEquals(approved.planFingerprint, done.receipt.planFingerprint)
+                assertTrue(host.apply(approved.context(), cmd) is ReviewedConversationApplyResult.Denied)
+            }
+            assertEquals(1, selections)
+            verifyW06Rows(rig, 1L)
+            assertEquals(ConversationPlanReviewState.COMMITTED, w06CrashReview(rig).state)
+        }
+    }
+
+    @Test fun w06MatrixIngressRejectsConflictingTermsAndMalformedPayload() {
+        val rig = w06HostRig("w06-matrix-conflict")
+        val cmd = w06Command(rig)
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            val intake = Sql16DevW06Intake(host) { s -> cmd.purchase.takeIf { it.purchaseRef == s.purchaseRef } }
+            val first = checkNotNull(recipeSynchronous { intake.fromSmartCompra(RECIPE_CHAT, w06Selection(cmd), cmd.expense) })
+            val malformed = w06FromChat(cmd).copy(expense=CanonicalPayload.fromEncoded("wrong.intent", byteArrayOf(0)))
+            assertNull(recipeSynchronous { intake.fromChat(RECIPE_CHAT, malformed) })
+            val mismatch = cmd.copy(purchase=cmd.purchase.copy(quantity=HouseholdNeedQuantity(2000L, HouseholdNeedUnit.UNIT)))
+            assertNull(recipeSynchronous { intake.fromChat(RECIPE_CHAT, w06FromChat(mismatch)) })
+            assertNull(recipeSynchronous { intake.fromSmartCompra(RECIPE_CHAT, w06Selection(cmd).copy(principal="wrong"), cmd.expense) })
+            assertEquals(first, recipeSynchronous { intake.fromChat(RECIPE_CHAT, w06FromChat(cmd)) })
+        }
+        verifyW06Rows(rig, 0L)
+        assertEquals(ConversationPlanReviewState.PENDING, w06CrashReview(rig).state)
+    }
+
+    @Test fun w06MatrixFirstOwnerConflictLeavesNoFinanceMutationOrReceipt() {
+        val rig = recipeRig("w06-first-binding-conflict") { path ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+                db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+                db.execSQL("INSERT INTO household_confirmed_purchase(purchase_ref,stock_item_ref,quantity_thousandths,unit,confirmed_by,confirmed_at_ms,provenance,revision) " +
+                    "VALUES ('w06-purchase','rice',1000,'UNIT','fixture-existing',0,'" + HouseholdManualPurchaseReview.PROVENANCE + "',1)")
+            }
+        }
+        val command = w06Command(rig)
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.apply(approved.context(), command))
+        }
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(rig.target.resolve(GenerationStoreFiles.REALITY).toString()).use { db ->
+            for (table in listOf("finance_entry","finance_apply_grant","execution_receipt","household_stock_receipt","reality_outbox")) {
+                db.prepare("SELECT count(*) FROM " + table).use { assertTrue(it.step()); assertEquals(0L, it.getLong(0)) }
+            }
+            db.prepare("SELECT confirmed_by FROM household_confirmed_purchase WHERE purchase_ref='w06-purchase'").use {
+                assertTrue(it.step()); assertEquals("fixture-existing", it.getText(0)); assertFalse(it.step())
+            }
+        }
+        assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, w06CrashReview(rig).state)
+    }
+
+    @Test fun w06MatrixFinanceRevokedAfterReviewBeforeApplyDoesNotEnterReality() {
+        val rig = w06HostRig("w06-matrix-revoked")
+        val cmd = w06Command(rig)
+        val approved = withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            val epoch = checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, cmd) })
+            val ready = checkNotNull(recipeSynchronous { host.approve(pending.context(), cmd) })
+            assertTrue(checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Revoke(epoch))) > epoch)
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable"), host.apply(ready.context(), cmd))
+            ready
+        }
+        assertEquals(approved, w06CrashReview(rig))
+        verifyW06Rows(rig, 0L)
     }
 
     @Test fun w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot() {
