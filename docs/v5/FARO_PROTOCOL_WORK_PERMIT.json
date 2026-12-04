@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_DEV",
   "reviewed_head": "5d9feea761d97f90c2f7f999971acc92dcd062cd",
-  "paths": [
-    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoAuthenticatedSession.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5W06DevUndoStaging.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt",
-    ".github/workflows/faro-v5-w06-dev-undo-full-stage.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_2_OF_2_ORIGINAL_XML"
   },
   "pre_audit_head": "5d9feea761d97f90c2f7f999971acc92dcd062cd",
   "pre_audit_guard_run_id": 47428137674,
   "last_code_review": {
-    "sha": "89f96494c043d3ee2c99caf46960c283a0ac7e2d",
-    "unit_id": "S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_DEV",
+    "sha": "a79c69b7b770bb1bbf321719cd7430a0be637ea8",
+    "unit_id": "S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_B7_20261204.md",
-        "blob_sha": "4e2a5fafe07062d16d6ac0271edc71b2b9db6f94",
+        "path": "docs/v5/FARO_S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_B7_20261204.md",
+        "blob_sha": "eda7de0db497f0cde467af67f01f2782a899ce2c",
         "marker": "## B7"
       }
     ]
@@ -92,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "Integra Undo de dos owners sobre stage DEV autenticado, no selector activo."
+  "last_ci_run_id": 47428543306,
+  "last_guard_run_id": 47428542642,
+  "next": "W06-4A preauditado, READY exact3 tras guardia."
 }

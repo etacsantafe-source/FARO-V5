@@ -1,0 +1,368 @@
+{
+  "schema": 1,
+  "state": "INCOMPLETE_NO_GLOBAL_PASS",
+  "remaining": [
+    "T03",
+    "T05_SCOPE_DELTA",
+    "T06_SCOPE_DELTA",
+    "T11"
+  ],
+  "rows": {
+    "T01": [
+      [
+        "pinned_apply",
+        "w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot"
+      ]
+    ],
+    "T02": [
+      [
+        "atomic_core",
+        "missingFinancePolicyInSecondBindingRollsBackFirstOwner"
+      ]
+    ],
+    "T03": null,
+    "T04": [
+      [
+        "final_authorization",
+        "w06FinalGateRejectsReentrantHouseholdRevocation"
+      ]
+    ],
+    "T05": [
+      [
+        "finance_policy",
+        "revokedEpochNoLongerAdmitsTheExistingTransactionGrantBridge"
+      ],
+      [
+        "final_authorization",
+        "w06FinalGateRejectsGrantExpiry"
+      ],
+      [
+        "final_authorization",
+        "w06FinalGateExcludesCompetingFinanceProcess"
+      ]
+    ],
+    "T06": [
+      [
+        "pinned_apply",
+        "w06HostFinancePolicyCannotReplaceARevokedHouseholdLease"
+      ],
+      [
+        "durable_review",
+        "unapprovedReviewCannotEvenReservePreparedAttempt"
+      ]
+    ],
+    "T07": [
+      [
+        "canonical_review",
+        "refusesCrossOwnerFactsWrongCapabilityAndIncome"
+      ],
+      [
+        "pinned_apply",
+        "w06HostReviewCannotIssueFinancePolicyOrApplyWithoutIt"
+      ]
+    ],
+    "T08": [
+      [
+        "root_custody",
+        "w06WitnessRejectsWrongGateEpochThreadAndEscapedBorrow"
+      ],
+      [
+        "root_custody",
+        "w06WitnessRefusesAByteIdenticalReplacementOfReality"
+      ]
+    ],
+    "T09": [
+      [
+        "canonical_review",
+        "priceAndCurrencyAreBoundButDoNotChangePurchaseIdentity"
+      ],
+      [
+        "canonical_review",
+        "accountAndRevisionsInvalidateAnExistingReview"
+      ]
+    ],
+    "T10": [
+      [
+        "atomic_core",
+        "reopeningDoesNotExecuteAnAlreadyRecordedIntentAgain"
+      ],
+      [
+        "pinned_apply",
+        "w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot"
+      ]
+    ],
+    "T11": null,
+    "T12": [
+      [
+        "reconcile_crash",
+        "w06CrashBeforeCommitLeavesNoEffectsAndNeverReplaysApplying"
+      ]
+    ],
+    "T13": [
+      [
+        "reconcile_crash",
+        "w06CrashAfterCommitReconcilesWithoutOwnerGrantsOrCurrentClock"
+      ]
+    ],
+    "T14": [
+      [
+        "reconcile_crash",
+        "w06CrashBeforeCommitLeavesNoEffectsAndNeverReplaysApplying"
+      ],
+      [
+        "durable_review",
+        "realWorkspaceRejectsStaleBeginAndPreparedIsNotAReplayGrant"
+      ]
+    ],
+    "T15": [
+      [
+        "reconcile_crash",
+        "w06CrashRecoveryRejectsAChangedDurableSealWithoutApplyingAgain"
+      ],
+      [
+        "authentic_fbs2_restore",
+        "authenticV13RestoresRealW06CommitFromWalWithoutGrantAuthority"
+      ]
+    ],
+    "T16": [
+      [
+        "authentic_fbs2_restore",
+        "authenticV13RestoresRealW06CommitFromWalWithoutGrantAuthority"
+      ]
+    ],
+    "T17": [
+      [
+        "authenticated_undo",
+        "w06UndoFullStageReconcilesAndReversesBothOwners"
+      ],
+      [
+        "authenticated_undo",
+        "w06UndoFullStageRejectsMissingFinanceAuthorityWithoutAnAttempt"
+      ]
+    ],
+    "T18": [
+      [
+        "finance_policy",
+        "wrongCurrencyForeignGenerationAndExpiryCannotRenewPolicy"
+      ],
+      [
+        "atomic_core",
+        "staleAccountAndGenericTransactionAreDenied"
+      ],
+      [
+        "canonical_review",
+        "priceAndCurrencyAreBoundButDoNotChangePurchaseIdentity"
+      ]
+    ],
+    "T19": [
+      [
+        "pinned_apply",
+        "w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot"
+      ],
+      [
+        "final_authorization",
+        "w06FinalGateExcludesCompetingFinanceProcess"
+      ]
+    ],
+    "T20": [
+      [
+        "pinned_apply",
+        "w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot"
+      ],
+      [
+        "authentic_fbs2_restore",
+        "authenticV13RestoresRealW06CommitFromWalWithoutGrantAuthority"
+      ]
+    ]
+  },
+  "originals": {
+    "authentic_fbs2_restore": {
+      "code": "4ce71962afce5bf0af59143c625ceeb14754028a",
+      "guard": 47404789510,
+      "ci": 47404790112,
+      "artifact": 15879952014,
+      "b7": "docs/v5/FARO_S4_W06_3D_AUTHENTIC_FBS2_WAL_RESTORE_B7_20261204.md",
+      "writer_release_epoch": 3060,
+      "zip": "1806f0051df6118334bbc5852f214180e7fd18dac60359688af0d7b97c69be4b",
+      "reports": [
+        {
+          "xml": "72810d5995449c2bf53321224de25e75f9d90a00b1cc9b549aef36bf4c44c0f1",
+          "cases": [
+            "authenticV13RestoresRealW06CommitFromWalWithoutGrantAuthority"
+          ]
+        }
+      ]
+    },
+    "atomic_core": {
+      "code": "c8d94ca298ad27a45ac162793b33158d844a02a3",
+      "ci": 47329115487,
+      "guard": 47329115284,
+      "artifact": 15839322116,
+      "b7": "docs/v5/FARO_S4_W06_2B1_ATOMIC_CORE_B7_AND_W06_2B2_DELTA_20261204.md",
+      "zip": "819e6c1d1bd1586858c51e9bec220e37437f3b070202b862e459c58df6590093",
+      "reports": [
+        {
+          "xml": "a191ce9f0e8f38d94a27ca0a96b62157c5a44740051ada76dc24fcdbf0dd04ef",
+          "cases": [
+            "reopeningDoesNotExecuteAnAlreadyRecordedIntentAgain",
+            "missingFinancePolicyInSecondBindingRollsBackFirstOwner",
+            "expirationAtFinalGateRollsBackBothOwnersAndProvisionalReceipt",
+            "staleAccountAndGenericTransactionAreDenied",
+            "recordsBothRealOwnersAndOneLinkedReceipt"
+          ]
+        }
+      ]
+    },
+    "canonical_review": {
+      "code": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
+      "ci": 47315019602,
+      "artifact": 15830857685,
+      "guard": 47315019412,
+      "b7": "docs/v5/FARO_S4_W06_1_CANONICAL_REVIEW_B7_AND_W06_2_DELTA_20261204.md",
+      "zip": "3e9bf57cc5f2ecf8ff11403b67ceedb67405342cd694ebd69710c04221e01080",
+      "reports": [
+        {
+          "xml": "9d9a0f86262e8f27816b61ec4d1d42fcc4ffde34a10de367cafe515cc766aaa6",
+          "cases": [
+            "priceAndCurrencyAreBoundButDoNotChangePurchaseIdentity",
+            "hasTwoStableOrderedNodesAndDeterministicExpenseIdentity",
+            "refusesCrossOwnerFactsWrongCapabilityAndIncome",
+            "verifiesOnlyExactEnvelopeAndCurrentContracts",
+            "accountAndRevisionsInvalidateAnExistingReview"
+          ]
+        }
+      ]
+    },
+    "final_authorization": {
+      "code": "2ba39186b151151ebbcd285cb2ffe699dfa6e58f",
+      "guard": 47401466788,
+      "ci": 47401466928,
+      "artifact": 15876109600,
+      "b7": "docs/v5/FARO_S4_W06_3B_FINAL_AUTHORIZATION_PROCESS_B7_20261204.md",
+      "writer_release_epoch": 3051,
+      "zip": "e063034520befe8b494f7a870f2548d159aeea859b96eec59cd7283e566ba0a5",
+      "reports": [
+        {
+          "xml": "ae1765588c6db867762b4d3e4c998469e28b804ad26486d3397a71f13b6ae2f4",
+          "cases": [
+            "w06FinalGateRejectsGrantExpiry",
+            "w06FinalGateExcludesCompetingFinanceProcess",
+            "w06FinalGateRejectsReentrantHouseholdRevocation"
+          ]
+        }
+      ]
+    },
+    "finance_policy": {
+      "code": "72a28962330429f51a6e4ddb28789ce6db85b7f8",
+      "ci": 47338090844,
+      "guard": 47338090863,
+      "artifact": 15841899854,
+      "b7": "docs/v5/FARO_S4_W06_2B2B_FINANCE_SQL16_POLICY_B7_AND_ROOT_DELTA_20261204.md",
+      "zip": "df48ee0e306c043d5e8e25d51137cea53f82a6450eb230a21a7c427b252044ff",
+      "reports": [
+        {
+          "xml": "89f22575e9b66f4d90697f0472495f49141a7464a26d29f7f337018b30ec395f",
+          "cases": [
+            "revokedEpochNoLongerAdmitsTheExistingTransactionGrantBridge",
+            "independentlyAdmitsRevokesAndReissuesWithoutEpochAba",
+            "revocationOfAdministrativePermissionBeforeCommitRollsBackAllWrites",
+            "wrongCurrencyForeignGenerationAndExpiryCannotRenewPolicy",
+            "schemaNineFkOffAndANestedTransactionAreRefusedWithoutTakingOver"
+          ]
+        }
+      ]
+    },
+    "durable_review": {
+      "code": "b1e63bbd7386d732ac83ec3416c453aabecef6d3",
+      "ci": 47335841779,
+      "guard": 47335841484,
+      "artifact": 15841793458,
+      "b7": "docs/v5/FARO_S4_W06_2B2A_REVIEW_CAS_B7_AND_PINNED_HOST_DELTA_20261204.md",
+      "zip": "2ca00d00410f24c3d7f553adb9c200f920a0fb531b7bc8119c2f9ab546186f36",
+      "reports": [
+        {
+          "xml": "be1b2692d75a88de84d940ecedf7aadf61da727aec03cdf4cc29f6bb3ff3c1d6",
+          "cases": [
+            "durableApplyCasRunsOutsideRealityMonitorAndBindsOneReceipt",
+            "unapprovedReviewCannotEvenReservePreparedAttempt",
+            "failureAfterRealityCommitKeepsApplyingAndReopenNeverRepeatsEffects",
+            "realWorkspaceRejectsStaleBeginAndPreparedIsNotAReplayGrant"
+          ]
+        }
+      ]
+    },
+    "root_custody": {
+      "code": "d10fa42e34d4be1f89e8d832bed2ffa9de6312d6",
+      "ci": 47339442353,
+      "guard": 47339442223,
+      "artifact": 15844610260,
+      "b7": "docs/v5/FARO_S4_W06_2B2C1_ROOT_WITNESS_B7_AND_HOST_DELTA_20261204.md",
+      "zip": "f6208a3faecbbbd5d24b31277e2dc5c7d888d53d91beef49ca5e5df3a4d0aa45",
+      "reports": [
+        {
+          "xml": "7926c446289727d2265ae4233c7bf7a745e0845875792519cab2faaf898aef27",
+          "cases": [
+            "w06WitnessUsesThePinnedRealityOfTheAuthenticFiveStoreRoot",
+            "w06WitnessRejectsWrongGateEpochThreadAndEscapedBorrow",
+            "w06WitnessRefusesAByteIdenticalReplacementOfReality"
+          ]
+        }
+      ]
+    },
+    "reconcile_crash": {
+      "code": "7ca9821287329c9b1bced1d03dbfef7829cbdbb1",
+      "ci": 47343204442,
+      "guard": 47343204161,
+      "artifact": 15846597428,
+      "b7": "docs/v5/FARO_S4_W06_3A_CRASH_RECONCILIATION_B7_AND_HARDENING_DELTA_20261204.md",
+      "writer_release_epoch": 3047,
+      "zip": "a56acb7ad832f02daf72fcb563595eb74f7399461f9670925c2a4e8f47b8b0b7",
+      "reports": [
+        {
+          "xml": "5e33212b64919b86957cbc6585521eda05bdadd60be07489438e292252640f3f",
+          "cases": [
+            "w06CrashAfterCommitReconcilesWithoutOwnerGrantsOrCurrentClock",
+            "w06CrashRecoveryRejectsAChangedDurableSealWithoutApplyingAgain",
+            "w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot",
+            "w06CrashBeforeCommitLeavesNoEffectsAndNeverReplaysApplying"
+          ]
+        }
+      ]
+    },
+    "pinned_apply": {
+      "code": "895e13f407f4fb5416863faf04cfffbe3f66f42d",
+      "ci": 47340995672,
+      "guard": 47340995776,
+      "artifact": 15846285134,
+      "b7": "docs/v5/FARO_S4_W06_2B2C2_PINNED_HOST_B7_AND_RECOVERY_DELTA_20261204.md",
+      "zip": "9d5b6ca1d4d809f1f8cbbfbee10491964eff055b151bdd2d0bb93be1e798ce8e",
+      "reports": [
+        {
+          "xml": "3374a0b62b86006efe7a1efd8d41eb3bb870a4c78a963854fea84983eb6f0c6a",
+          "cases": [
+            "w06HostReviewCannotIssueFinancePolicyOrApplyWithoutIt",
+            "w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot",
+            "w06HostFinancePolicyCannotReplaceARevokedHouseholdLease"
+          ]
+        }
+      ]
+    },
+    "authenticated_undo": {
+      "code": "a79c69b7b770bb1bbf321719cd7430a0be637ea8",
+      "guard": 47428542642,
+      "ci": 47428543306,
+      "artifact": 15890812491,
+      "b7": "docs/v5/FARO_S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_B7_20261204.md",
+      "zip": "8fa693828467384f4882a88fa193428f1fc5d2504c74c75ecdf641fde5267371",
+      "reports": [
+        {
+          "xml": "987cf7f65cae1425de8a505403a35b7f25c495ce6db2781ce8e351f92b3da5d2",
+          "cases": [
+            "w06UndoFullStageReconcilesAndReversesBothOwners",
+            "w06UndoFullStageRejectsMissingFinanceAuthorityWithoutAnAttempt"
+          ]
+        }
+      ]
+    }
+  }
+}
