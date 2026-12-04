@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W07_D1_DEFERRED_TERMS_DEV",
   "reviewed_head": "0fa15e50f08eedfe42900388f0c6004016647444",
-  "paths": [
-    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/W07DeferredFinance.kt",
-    "v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W07DeferredFinanceTest.kt",
-    ".github/workflows/faro-v5-w07-deferred-terms.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_6_OF_6_ORIGINAL_DEV"
   },
   "pre_audit_head": "0fa15e50f08eedfe42900388f0c6004016647444",
   "pre_audit_guard_run_id": 47442918938,
   "last_code_review": {
-    "sha": "f7565e72bd85d87ffb989424df302d1f1ac133e3",
-    "unit_id": "S4_W07_BC_PAID_CASH_DEV",
+    "sha": "3262a04ec6a34866f4cc1c438772faad533bc634",
+    "unit_id": "S4_W07_D1_DEFERRED_TERMS_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_BC_PAID_CASH_B7_20261204.md",
-        "blob_sha": "e26204406abf8b677b842e134d5c5955b5bae57b",
+        "path": "docs/v5/FARO_S4_W07_D1_DEFERRED_TERMS_B7_20261204.md",
+        "blob_sha": "e4da18aa26328e12720541e13fdebff7a929798f",
         "marker": "## B7"
       }
     ]
@@ -88,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo modo DEV W07-D1"
+  "last_ci_run_id": 47443273700,
+  "last_guard_run_id": 47443273230,
+  "next": "W07-D2 guardia de preauditoría y READY exact11 de financiación DEV"
 }
