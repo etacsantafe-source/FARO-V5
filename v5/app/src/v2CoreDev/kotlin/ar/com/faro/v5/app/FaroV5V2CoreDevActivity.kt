@@ -26,7 +26,8 @@ import kotlinx.coroutines.runBlocking
 /** DEV-only app: no FARO shipping CompositionRoot, WorkManager, or model bootstrap. */
 class FaroV5V2CoreDevApplication : Application() {
     // In-process handoff from trusted provisioning only; never restored from an Intent or state.
-    internal var kitchenDevTicket: FaroV5KitchenDevTicket? = null
+    @Volatile internal var kitchenDevTicket: FaroV5KitchenDevTicket? = null
+    @Volatile internal var kitchenOperatorHandoff: FaroV5KitchenDevOperatorHandoff? = null
 }
 
 internal object FaroV5V2CoreDevPackagePolicy {
@@ -75,6 +76,7 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     private val pendingBookmarkReadRequest = AtomicBoolean(false)
     private var session: FaroV5V2CoreDevAuthority.Session? = null
     private var stockPanel: FaroV5W05StockReceiveDevPanel? = null
+    private var kitchenOperator: FaroV5W05KitchenDevOperator? = null
     private var kitchenPanel: FaroV5W05KitchenDevPanel? = null
     private var stockOverview: S4W05StockReadDevBinding? = null
     private val stockReadGate = SingleProcessMaterialWriteGate()
@@ -243,11 +245,18 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
         )
         stockOverview = overview
         closeKitchenPanel()
-        val ticket = (application as FaroV5V2CoreDevApplication).kitchenDevTicket
+        val dev = application as FaroV5V2CoreDevApplication
+        val ticket = dev.kitchenDevTicket
         val kitchen = FaroV5W05KitchenDevPanel(this, ticket, executor, foreground)
         kitchenPanel = kitchen
+        val operator = dev.kitchenOperatorHandoff?.takeIf { android.os.Build.VERSION.SDK_INT >= 35 && it.read == ticket }?.let { handed ->
+            FaroV5W05KitchenDevOperator(this, handed, executor, foreground,
+                { dev.kitchenDevTicket == ticket && dev.kitchenOperatorHandoff === handed }, kitchen::refresh)
+        }
+        kitchenOperator = operator
         FaroV5SurfaceHost.install(
             activity = this, stockReadState = overview.state, kitchenReadState = kitchen.state, onOpenKitchen = kitchen::open,
+            kitchenOperatorState = operator?.state, kitchenActions = operator?.actions,
         )
     }
 
@@ -693,6 +702,8 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     }
 
     private fun closeKitchenPanel() {
+        kitchenOperator?.close()
+        kitchenOperator = null
         kitchenPanel?.close()
         kitchenPanel = null
     }

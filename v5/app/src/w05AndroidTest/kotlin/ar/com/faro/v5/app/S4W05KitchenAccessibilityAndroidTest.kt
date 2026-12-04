@@ -13,11 +13,14 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -55,6 +58,7 @@ class S4W05KitchenAccessibilityAndroidTest {
             ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->
                 openKitchen(scenario)
                 waitForText("Arroz de prueba")
+                compose.onNodeWithText("Nueva receta").assertDoesNotExist()
                 compose.onNodeWithText("Cocina").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
                     .assertIsDisplayed()
                 val tomorrow = LocalDate.now().plusDays(1)
@@ -89,6 +93,131 @@ class S4W05KitchenAccessibilityAndroidTest {
             compose.onNodeWithText("Recetas").assertDoesNotExist()
             assertEquals(before, kitchenRoots(context))
         }
+    }
+
+    @Test fun recipeAndMenuEditsRequireThreeGesturesAndBackgroundRevokesApprovedDraft() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEnvironment(context)
+        val app = context.applicationContext as FaroV5V2CoreDevApplication
+        val ticket = prepareAndroidKitchen(context)
+        app.kitchenDevTicket = ticket
+        app.kitchenOperatorHandoff = FaroV5KitchenDevOperatorHandoff(ticket, ConversationId("kitchen-dev-chat"))
+        try {
+            ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->
+                openKitchen(scenario)
+                waitForText("Nueva receta")
+                tap("Nueva receta")
+                fill("Nombre de la receta", "Sopa DEV")
+                fill("Porciones", "4")
+                fill("Ingredientes y cantidades", "papa; 1,5; kg")
+                tap("Revisar receta")
+                waitForText("Aprobar cambio")
+                assertReality(ticket, 1, 1)
+                tap("Aprobar cambio")
+                waitForText("Confirmar cambio DEV")
+                assertReality(ticket, 1, 1)
+                tap("Confirmar cambio DEV")
+                waitForReceipt(ticket, 2, 1)
+
+                tap("Volver a Cocina")
+                tap("Elegir receta")
+                tap("Editar Sopa DEV")
+                fill("Nombre de la receta", "Sopa editada")
+                fill("Porciones", "6")
+                tap("Revisar receta")
+                approveAndConfirm()
+                waitForReceipt(ticket, 3, 1)
+
+                tap("Volver a Cocina")
+                tap("Elegir receta")
+                tap("Planificar Sopa editada")
+                val day = LocalDate.now().plusDays(1)
+                fill("Fecha: AAAA-MM-DD", day.toString())
+                fill("Porciones", "4")
+                tap("Revisar menú")
+                approveAndConfirm()
+                waitForReceipt(ticket, 3, 2)
+
+                tap("Volver a Cocina")
+                tap("Elegir menú")
+                tap("Cancelar Sopa editada · " + day + " · 4 porciones")
+                approveAndConfirm()
+                waitForReceipt(ticket, 3, 3)
+
+                tap("Volver a Cocina")
+                tap("Elegir receta")
+                tap("Eliminar Sopa editada")
+                approveAndConfirm()
+                waitForReceipt(ticket, 4, 3)
+                assertTrue(readRows(ticket).recipes.any { it.type == ar.com.faro.v5.store.reality.KitchenRecipeChange.DELETE })
+
+                tap("Volver a Cocina")
+                tap("Nueva receta")
+                fill("Nombre de la receta", "No debe persistir")
+                fill("Porciones", "1")
+                fill("Ingredientes y cantidades", "arroz; 1; u")
+                tap("Revisar receta")
+                waitForText("Aprobar cambio")
+                tap("Aprobar cambio")
+                waitForText("Confirmar cambio DEV")
+                scenario.moveToState(Lifecycle.State.CREATED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                waitForText("Cocina no disponible. Falta autorización de lectura.")
+                compose.onNodeWithText("Confirmar cambio DEV").assertDoesNotExist()
+                assertReality(ticket, 4, 3)
+            }
+        } finally {
+            app.kitchenOperatorHandoff = null
+            app.kitchenDevTicket = null
+        }
+    }
+
+    private fun approveAndConfirm() {
+        waitForText("Aprobar cambio")
+        tap("Aprobar cambio")
+        waitForText("Confirmar cambio DEV")
+        tap("Confirmar cambio DEV")
+    }
+
+    private fun tap(label: String) {
+        compose.onNodeWithTag("kitchen:list").performScrollToNode(hasText(label))
+        compose.onNodeWithText(label).performClick()
+    }
+
+    private fun fill(label: String, value: String) {
+        compose.onNodeWithTag("kitchen:list").performScrollToNode(hasText(label))
+        compose.onNode(hasSetTextAction() and hasText(label)).performTextReplacement(value)
+    }
+
+    private fun readRows(ticket: FaroV5KitchenDevTicket): ar.com.faro.v5.store.reality.Household16KitchenBackupRows {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        return FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(
+            ticket.root, SingleProcessMaterialWriteGate(), { true }, FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(context),
+        ).use { owner ->
+            owner.withPinnedKitchenPlanningReadDevOnly(ticket.operation, ticket.pointer, ticket.seal, ticket.pin, { true }) {
+                it.kitchen
+            }
+        }
+    }
+
+    private fun assertReality(ticket: FaroV5KitchenDevTicket, recipes: Int, menus: Int) {
+        val rows = readRows(ticket)
+        assertEquals(recipes, rows.recipes.size)
+        assertEquals(menus, rows.meals.size)
+        assertTrue(rows.preparations.isEmpty() && rows.consumptionLinks.isEmpty() && rows.preparedFood.isEmpty())
+        assertEquals(recipes + menus, (rows.recipes.map { it.transactionRef } + rows.meals.map { it.transactionRef }).toSet().size)
+    }
+
+    private fun waitForReceipt(ticket: FaroV5KitchenDevTicket, recipes: Int, menus: Int) {
+        compose.waitUntil(25_000) {
+            compose.onAllNodes(hasText("Confirmado. Recibo:", substring = true), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        val count = "Recibos confirmados: " + (recipes + menus)
+        compose.waitUntil(25_000) {
+            runCatching { compose.onNodeWithTag("kitchen:list").performScrollToNode(hasText(count)) }.isSuccess
+        }
+        assertReality(ticket, recipes, menus)
     }
 
     private fun kitchenRoots(context: Context): List<String> =

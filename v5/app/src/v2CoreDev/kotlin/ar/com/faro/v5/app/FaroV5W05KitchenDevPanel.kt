@@ -11,6 +11,8 @@ import ar.com.faro.v5.maintenance.FileSql16DevRootLeaseOwner
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
 import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit
 import ar.com.faro.v5.store.reality.KitchenRecipeChange
+import ar.com.faro.v5.surface.FaroV5KitchenMealChoice
+import ar.com.faro.v5.surface.FaroV5KitchenRecipeChoice
 import ar.com.faro.v5.surface.FaroV5KitchenUiState
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -38,6 +40,14 @@ internal class FaroV5W05KitchenDevPanel(
 
     fun open() {
         if (!live() || !started.compareAndSet(false, true)) return
+        read()
+    }
+
+    fun refresh() {
+        if (started.get() && live()) read()
+    }
+
+    private fun read() {
         val admitted = ticket
         if (admitted == null) {
             result.value = FaroV5KitchenUiState.Hidden("Cocina DEV no disponible. Falta una copia SQL16 validada.")
@@ -60,22 +70,44 @@ internal class FaroV5W05KitchenDevPanel(
                             val plan = projectKitchenPlanning(rows, admitted.principal, admitted.pointer,
                                 System.currentTimeMillis(), today, today + 6L) as? KitchenPlanningPreview.Verified
                                 ?: error("Unverified planning")
-                            val recipes = rows.kitchen.recipes.filter { it.principal == admitted.principal }
-                                .groupBy { it.recipeRef }.values.mapNotNull {
-                                    it.maxByOrNull { row -> row.revision }?.takeIf { row -> row.type == KitchenRecipeChange.SAVE }?.title
-                                }.sorted()
+                            val ownRecipes = rows.kitchen.recipes.filter { it.principal == admitted.principal }
+                            val ingredients = rows.kitchen.ingredients.filter { it.principal == admitted.principal }
+                                .groupBy { it.recipeEventRef }
+                            val recipes = ownRecipes.groupBy { it.recipeRef }.values.mapNotNull {
+                                it.maxByOrNull { row -> row.revision }?.takeIf { row -> row.type == KitchenRecipeChange.SAVE }
+                            }.sortedWith(compareBy({ it.title }, { it.recipeRef }))
+                            val meals = rows.kitchen.meals.filter { it.principal == admitted.principal }
+                                .groupBy { it.mealRef }.mapValues { (_, rows) -> checkNotNull(rows.maxByOrNull { it.revision }) }
+                            fun menuLabel(p: ar.com.faro.v5.generation.KitchenMenuPreview) =
+                                p.title + " · " + LocalDate.ofEpochDay(p.day) + " · " + p.servings + " porciones"
                             val receipts = rows.kitchen.recipes.filter { it.principal == admitted.principal }.map { it.transactionRef } +
                                 rows.kitchen.meals.filter { it.principal == admitted.principal }.map { it.transactionRef } +
                                 rows.kitchen.preparations.filter { it.principal == admitted.principal }.map { it.transactionRef } +
                                 rows.kitchen.preparedFood.filter { it.principal == admitted.principal }.map { it.transactionRef }
                             FaroV5KitchenUiState.Ready(
-                                recipes,
-                                plan.menus.map { it.title + " · " + LocalDate.ofEpochDay(it.day) + " · " + it.servings + " porciones" },
+                                recipes.map { checkNotNull(it.title) },
+                                plan.menus.map(::menuLabel),
                                 plan.ingredients.map {
                                     it.item + " · Faltan: " + amount(it.missing, it.unit) +
                                         (if (it.requiresLotValidation) " · Lote a confirmar" else "")
                                 },
-                                rows.kitchen.preparations.count { it.principal == admitted.principal }, receipts.toSet().size,
+                                rows.kitchen.preparations.count {
+                                    it.principal == admitted.principal &&
+                                        it.type == ar.com.faro.v5.store.reality.KitchenPreparationChange.PREPARED
+                                },
+                                receipts.toSet().size,
+                                recipes.map { r ->
+                                    FaroV5KitchenRecipeChoice(r.recipeRef, r.revision, checkNotNull(r.title),
+                                        checkNotNull(r.baseServings), ingredients.getValue(r.eventRef)
+                                            .sortedBy { it.line }.joinToString("\n") { line ->
+                                                line.stockItemRef + "; " +
+                                                    BigDecimal.valueOf(line.thousandths.toLong(), 3).stripTrailingZeros().toPlainString() +
+                                                    "; " + unitToken(line.unit) + (line.sourceRef?.let { "; " + it } ?: "")
+                                            })
+                                },
+                                plan.menus.map { p ->
+                                    FaroV5KitchenMealChoice(p.mealRef, meals.getValue(p.mealRef).revision, menuLabel(p))
+                                },
                             )
                         }
                     }
@@ -98,6 +130,15 @@ internal class FaroV5W05KitchenDevPanel(
             HouseholdNeedUnit.LITER -> "l"
             HouseholdNeedUnit.PACKAGE -> "paquetes"
         }
+
+    private fun unitToken(unit: HouseholdNeedUnit) = when (unit) {
+        HouseholdNeedUnit.UNIT -> "u"
+        HouseholdNeedUnit.GRAM -> "g"
+        HouseholdNeedUnit.KILOGRAM -> "kg"
+        HouseholdNeedUnit.MILLILITER -> "ml"
+        HouseholdNeedUnit.LITER -> "l"
+        HouseholdNeedUnit.PACKAGE -> "paquetes"
+    }
 
     override fun close() = synchronized(result) {
         closed.set(true)

@@ -51,6 +51,8 @@ object FaroV5SurfaceHost {
         stockReadState: StateFlow<FaroV5StockUiState>? = null,
         kitchenReadState: StateFlow<FaroV5KitchenUiState>? = null,
         onOpenKitchen: (() -> Unit)? = null,
+        kitchenOperatorState: StateFlow<FaroV5KitchenOperatorUi>? = null,
+        kitchenActions: FaroV5KitchenOperatorActions? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(LocalFaroV5BookmarkChatActions provides bookmarkChatActions) {
@@ -79,7 +81,10 @@ object FaroV5SurfaceHost {
                                     if (tab.intValue == 0) {
                                         FaroV5StockReadSurface(stockReadState.collectAsState().value, Modifier.weight(1f))
                                     } else {
-                                        FaroV5KitchenSurface(kitchenReadState.collectAsState().value, Modifier.weight(1f))
+                                        FaroV5KitchenSurface(
+                                            kitchenReadState.collectAsState().value, Modifier.weight(1f),
+                                            kitchenOperatorState?.collectAsState()?.value, kitchenActions,
+                                        )
                                     }
                                 }
                             }
