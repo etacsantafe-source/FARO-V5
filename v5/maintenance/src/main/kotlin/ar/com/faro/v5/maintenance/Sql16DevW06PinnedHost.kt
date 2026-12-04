@@ -19,6 +19,7 @@ import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
 /** Trusted DEV Household owner. Its exact scoped permission is held through Reality COMMIT. */
 internal class Sql16DevW06HouseholdAuthority(
     val principal: String, private val epoch: String,
+    private val archiveReader: ((HouseholdManualPurchaseReview) -> Sql16DevW07PaidTerms.Offer?)? = null,
     private val quote: (HouseholdManualPurchaseReview) -> Quote?,
 ) {
     data class Quote(
@@ -31,6 +32,9 @@ internal class Sql16DevW06HouseholdAuthority(
     @Synchronized fun terms(purchase: HouseholdManualPurchaseReview): Quote? =
         if (!revoked && purchase.principal == principal && purchase.hostEpoch == epoch) quote(purchase) else null
 
+    @Synchronized fun archivedOffer(purchase: HouseholdManualPurchaseReview): Sql16DevW07PaidTerms.Offer? =
+        if (!revoked && purchase.principal == principal && purchase.hostEpoch == epoch) archiveReader?.invoke(purchase) else null
+
     @Synchronized fun <T> hold(purchase: HouseholdManualPurchaseReview, block: (Quote) -> T): T? =
         terms(purchase)?.let(block)
 }
@@ -39,6 +43,7 @@ internal class Sql16DevW06HouseholdAuthority(
 internal class Sql16DevW06FinanceAdministrator(
     private val paidReader: ((String) -> Sql16DevW07PaidTerms.ConfirmedLocal?)? = null,
     private val financingReader: ((String) -> W07DeferredFinance.Financing?)? = null,
+    private val accreditationReader: ((ReceiptId) -> W07DeferredFinance.Accreditation?)? = null,
     private val scheduleAdminAllowed: ((FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean)? = null,
     private val allowed: (FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean,
 ) {
@@ -60,6 +65,9 @@ internal class Sql16DevW06FinanceAdministrator(
     @Synchronized fun financing(reference: String): W07DeferredFinance.Financing? =
         if (revoked) null else financingReader?.invoke(reference)
 
+    @Synchronized fun accreditation(receipt: ReceiptId): W07DeferredFinance.Accreditation? =
+        if (revoked) null else accreditationReader?.invoke(receipt)
+
     /** Only deny an otherwise valid grant; the durable policy and claim are still mandatory. */
     @Synchronized fun <T> holdBusiness(block: (() -> Boolean) -> T): T? {
         fun current() = !revoked
@@ -75,6 +83,7 @@ internal data class Sql16DevW06PurchaseExpense(
 internal data class Sql16DevW07FinancedPurchase(val purchase: HouseholdManualPurchaseReview, val account: FinanceAccountId)
 
 internal interface Sql16DevW06PinnedHost {
+    fun previewW07Benefit(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): W07DeferredFinance.BenefitAssessment
     suspend fun submitFinanced(chat: ConversationId, command: Sql16DevW07FinancedPurchase): ConversationPlanReviewSnapshot?
     suspend fun approveFinanced(context: ConversationPlanReviewContext, command: Sql16DevW07FinancedPurchase): ConversationPlanReviewSnapshot?
     fun applyFinanced(context: ConversationPlanReviewContext, command: Sql16DevW07FinancedPurchase): ReviewedConversationApplyResult
@@ -226,6 +235,25 @@ private class PinnedW06Host(
                 }
             } ?: ReviewedConversationApplyResult.Denied("w06_finance_runtime_lease_unavailable")
         } ?: ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable")
+    }
+
+    override fun previewW07Benefit(
+        context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense,
+    ): W07DeferredFinance.BenefitAssessment {
+        val denied = W07DeferredFinance.BenefitAssessment.Denied
+        if (!w07PaidMode || command.purchase.generation != generation || !selected(context.conversationId)) return denied
+        val ref = command.paymentRef ?: return denied
+        val archived = household.archivedOffer(command.purchase) ?: return denied
+        val fact = finance.confirmedLocal(ref) ?: return denied
+        val asOf = clock()
+        val inspected = Sql16DevW07AfterSaleTerms.inspect(command, archived, fact, asOf) { seal ->
+            core.proveW07CashOrigin(context, workspace, PreparedPlanEnvelopeCodec::decode, seal)
+        } ?: return denied
+        val event = finance.accreditation(inspected.origin.receipt)
+        val result = W07DeferredFinance.benefit(inspected, inspected.origin.purchase.scope, asOf, event)
+        if (!selected(context.conversationId) || household.archivedOffer(command.purchase) != archived ||
+            finance.confirmedLocal(ref) != fact || finance.accreditation(inspected.origin.receipt) != event) return denied
+        return result
     }
 
     private data class FinancedIntent(

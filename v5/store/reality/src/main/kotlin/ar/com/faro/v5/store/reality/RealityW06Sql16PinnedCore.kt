@@ -75,6 +75,31 @@ class RealityW06Sql16PinnedCore private constructor(
         return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).reconcile(context)
     }
 
+    /** Read-only origin proof from an exact COMMITTED paid Review and its two durable Reality rows. */
+    fun proveW07CashOrigin(
+        context: ConversationPlanReviewContext,
+        history: TrustedCommittedConversationPlanReadPort,
+        decode: (ByteArray) -> PreparedPlanView,
+        expectedTermsSeal: String,
+    ): ExecutionReceipt? {
+        requireLive()
+        if (!w07PaidMode || !Regex("[0-9a-f]{64}").matches(expectedTermsSeal)) return null
+        val proof = history.loadCommitted(context) ?: return null
+        val review = proof.review
+        val receipt = review.receipt ?: return null
+        if (review.context() != context || review.state != ConversationPlanReviewState.COMMITTED ||
+            review.transactionId != receipt.transactionId || receipt.planFingerprint != context.planFingerprint) return null
+        val plan = try { decode(proof.envelope()) } catch (_: Exception) { return null }
+        if (plan.planFingerprint != receipt.planFingerprint) return null
+        val first = plan.applyPlan.nodesInTopologicalOrder().firstOrNull() ?: return null
+        val required = DependencyStamp(AuthorityBoundaryId("w07-paid-terms"), DependencyKey(context.reviewId + ":settled"),
+            DependencyStampValue(expectedTermsSeal))
+        if (first.nodeId.value != "w06.purchase" || required !in first.preparedOperation.dependencyStamps.asCanonicalList()) return null
+        val found = store.findHistoricalW06Sql16Commit(plan, context.reviewId, receipt.transactionId)
+        requireLive()
+        return receipt.takeIf { found == it }
+    }
+
     override fun close() = store.close()
 
     companion object {

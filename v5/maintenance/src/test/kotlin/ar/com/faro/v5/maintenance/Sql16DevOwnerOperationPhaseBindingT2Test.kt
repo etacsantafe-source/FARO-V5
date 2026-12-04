@@ -3124,16 +3124,20 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     }
 
     private fun <T> withW07Cash(
-        f: W07CashFixture, beforeCommit: () -> Unit = {}, block: (Sql16DevW06PinnedHost) -> T,
+        f: W07CashFixture, beforeCommit: () -> Unit = {}, now: Long = 100L,
+        accreditation: ((ReceiptId) -> ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Accreditation?)? = null,
+        block: (Sql16DevW06PinnedHost) -> T,
     ): T = p2CutoverOwner(f.rig.image).use { owner ->
-        val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06") { purchase ->
+        val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06",
+            archiveReader = { purchase -> f.offer.takeIf { purchase == f.command.purchase } }) { purchase ->
             Sql16DevW06HouseholdAuthority.Quote(w06Currency, f.amount, 7L, f.offer).takeIf { purchase == f.command.purchase }
         }
-        val finance = Sql16DevW06FinanceAdministrator(paidReader = { ref -> f.paid?.takeIf { it.paymentRef == ref } }) { account, currency, _ ->
+        val finance = Sql16DevW06FinanceAdministrator(paidReader = { ref -> f.paid?.takeIf { it.paymentRef == ref } },
+            accreditationReader = accreditation) { account, currency, _ ->
             account == w06Cash && currency == w06Currency
         }
         owner.withPinnedW06ReviewApplyDevOnly(f.rig.image, f.rig.f.ticket.operation, f.rig.selected, f.rig.pin,
-            { true }, household, finance, clock = { 100L }, beforeCommitFixture = beforeCommit, w07PaidMode = true, block = block)
+            { true }, household, finance, clock = { now }, beforeCommitFixture = beforeCommit, w07PaidMode = true, block = block)
     }
 
     private fun verifyW07Cash(f: W07CashFixture, count: Long) {
@@ -3297,6 +3301,79 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             assertEquals(0L, scalar("SELECT count(*) FROM finance_entry"))
             assertEquals(0L, scalar("SELECT count(*) FROM household_stock_receipt"))
         }
+    }
+
+
+    private fun commitW07AfterSaleCash(f: W07CashFixture): ConversationPlanReviewSnapshot = withW07Cash(f) { host ->
+        checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+        val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, f.command) })
+        val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), f.command) })
+        assertEquals(ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.Denied,
+            host.previewW07Benefit(approved.context(), f.command))
+        (host.apply(approved.context(), f.command) as ReviewedConversationApplyResult.Committed).review
+    }
+
+    private fun w07AfterSaleEvent(
+        f: W07CashFixture, receipt: ReceiptId,
+    ): ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Accreditation {
+        val fact = checkNotNull(f.paid)
+        val s = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Scope(fact.principal, fact.generation.id,
+            fact.generation.sequence, fact.account, fact.currency)
+        val purchase = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Purchase(s, fact.purchaseRef)
+        val origin = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.PaidOrigin(purchase, receipt, fact.amountMinor, fact.paidAt)
+        return ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Accreditation(origin, "cashback-recorded", 20_000L,
+            590L, ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Observation("dev-finance-credit", 1L, 595L))
+    }
+
+    @Test fun w07AfterSaleReadsCommittedOriginAfterOfferExpiryAndNeverPostsCandidate() {
+        val f = w07CashFixture("w07-aftersale-present", cashback = true)
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("cashback-recorded", 110L, 1000L))
+        val original = commitW07AfterSaleCash(f)
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, now = 600L) { host ->
+            val projected = host.previewW07Benefit(original.context(), f.command)
+                as ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.Expected
+            assertEquals(id, projected.benefit.origin.receipt)
+            assertEquals(1000L, projected.benefit.deadlineExclusive)
+        }
+        withW07Cash(f, now = 600L, accreditation = { if (it == id) w07AfterSaleEvent(f, id) else null }) { host ->
+            val projected = host.previewW07Benefit(original.context(), f.command)
+                as ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.AccreditedCandidate
+            assertEquals(id, projected.fact.origin.receipt)
+            assertEquals(20_000L, projected.fact.amountMinor)
+        }
+        verifyW07Cash(f, 1L)
+    }
+
+    @Test fun w07AfterSaleRejectsAnotherReceiptAndReplacementCommercialWindow() {
+        val f = w07CashFixture("w07-aftersale-altered", cashback = true)
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("cashback-recorded", 110L, 1000L))
+        val original = commitW07AfterSaleCash(f)
+        val id = checkNotNull(original.receipt).receiptId
+        val denied = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.Denied
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, ReceiptId("foreign-receipt")) }) { host ->
+            assertEquals(denied, host.previewW07Benefit(original.context(), f.command))
+        }
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("cashback-recorded", 110L, 1001L))
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }) { host ->
+            assertEquals(denied, host.previewW07Benefit(original.context(), f.command))
+        }
+        verifyW07Cash(f, 1L)
+    }
+
+    @Test fun w07AfterSaleUnsealedWindowCannotBecomeMoney() {
+        val f = w07CashFixture("w07-aftersale-no-window", cashback = true)
+        val original = commitW07AfterSaleCash(f)
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }) { host ->
+            assertEquals(ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.Denied,
+                host.previewW07Benefit(original.context(), f.command))
+        }
+        verifyW07Cash(f, 1L)
+    }
+
+    @Test fun w07AfterSaleRegressionCashDoesNotPostEstimatedIncome() {
+        w07CashDeferredBenefitDoesNotReducePaidAmountOrBecomeIncome()
     }
 
     @Test fun w07FinancedOnePurchaseAndMonthlyScheduleCommitWithoutExpense() {

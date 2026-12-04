@@ -10,7 +10,11 @@ import ar.com.faro.v5.owner.household.api.W07EconomicQuote as E
 
 /** Trusted local DEV snapshots only. This never initiates money movement. */
 internal object Sql16DevW07PaidTerms {
-    data class Offer(val price: E.Price, val immediate: E.Immediate? = null, val deferred: E.Deferred? = null)
+    data class BenefitWindow(val campaign: String, val earliestAt: Long, val deadlineExclusive: Long)
+    data class Offer(
+        val price: E.Price, val immediate: E.Immediate? = null, val deferred: E.Deferred? = null,
+        val accrualWindow: BenefitWindow? = null,
+    )
 
     /** Acquired from the separate Finance owner; never decoded from a proposal. */
     data class ConfirmedLocal(
@@ -44,6 +48,10 @@ internal object Sql16DevW07PaidTerms {
             quote.quotedDueMinor != fact.amountMinor
         ) return null
 
+        val window = offer.accrualWindow
+        if (window != null && (offer.deferred == null || !literal(window.campaign) || window.earliestAt < fact.paidAt ||
+                window.deadlineExclusive <= window.earliestAt)) return null
+
         val h = CanonicalHashBuilder.domain("faro.w07.local-settled-terms.v1")
             .string("purchase", purchase.purchaseRef).string("payment", ref).string("principal", purchase.principal)
             .string("target", purchase.generation.id).string("sequence", purchase.generation.sequence.toString())
@@ -64,6 +72,11 @@ internal object Sql16DevW07PaidTerms {
                 .string("deferred-condition", it.condition)
             h.source("deferred", it.source)
         }
+        // No metadata leaves the original W07 evidence format and fingerprint unchanged.
+        window?.let {
+            h.string("after-sale-campaign", it.campaign).string("after-sale-earliest", it.earliestAt.toString())
+                .string("after-sale-deadline", it.deadlineExclusive.toString())
+        }
         val message = buildString {
             append("Compra ").append(purchase.itemRef).append(": base ").append(offer.price.baseMinor)
             append(", descuento inmediato ").append(offer.immediate?.amountMinor ?: 0L)
@@ -73,6 +86,7 @@ internal object Sql16DevW07PaidTerms {
             offer.deferred?.let {
                 append(". Reintegro condicionado esperado ").append(it.amountMinor)
                 append(", no acreditado: ").append(it.condition)
+                window?.let { period -> append(" (campaña ").append(period.campaign).append(")") }
             }
         }
         return Review(h.sha256Hex(), quote.quotedDueMinor, message)
