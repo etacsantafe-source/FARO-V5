@@ -1,16 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3C1_ANDROID_RECIPE_MENU_OPERATOR_DEV",
-  "reviewed_head": "ea7b8b0f5e5e066530de3c661207c4eed33c2ab7",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3C1_ANDROID_PREPARATION_AND_HISTORY_DEV",
+  "reviewed_head": "c80582d8b52204f202b17d6ebcc3d9ce4660bf9c",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenPreparationOperator.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPreparation.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPanel.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenAccessibilityAndroidTest.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenPreparationAndroidTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3c1-kitchen-preparation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
-          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_PREPARATION_HISTORY_B1_B5_20261203.md",
+          "blob_sha": "5813e10fc1874dd26c766149f68e521caec5dee7",
           "marker": "## B1"
         }
       ]
@@ -19,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
-          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_PREPARATION_HISTORY_B1_B5_20261203.md",
+          "blob_sha": "5813e10fc1874dd26c766149f68e521caec5dee7",
           "marker": "## B2"
         }
       ]
@@ -29,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
-          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_PREPARATION_HISTORY_B1_B5_20261203.md",
+          "blob_sha": "5813e10fc1874dd26c766149f68e521caec5dee7",
           "marker": "## B3"
         }
       ]
@@ -39,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
-          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_PREPARATION_HISTORY_B1_B5_20261203.md",
+          "blob_sha": "5813e10fc1874dd26c766149f68e521caec5dee7",
           "marker": "## B4"
         }
       ]
@@ -49,17 +62,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B1_B5_20261203.md",
-          "blob_sha": "e2a847fc956a1683af2e5d54adba28aad4b768b5",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_PREPARATION_HISTORY_B1_B5_20261203.md",
+          "blob_sha": "5813e10fc1874dd26c766149f68e521caec5dee7",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_RECIPE_MENU_OPERATOR",
-    "B7": "PASS_3_API35_1_LINUX_XML_ORIGINAL"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "ea7b8b0f5e5e066530de3c661207c4eed33c2ab7",
-  "pre_audit_guard_run_id": 47236438866,
+  "pre_audit_head": "c80582d8b52204f202b17d6ebcc3d9ce4660bf9c",
+  "pre_audit_guard_run_id": 47243151008,
   "last_code_review": {
     "sha": "18fd7d040ac5fe3a28f9ec086f652ad5289fe45f",
     "unit_id": "S4_W05_A3C1_ANDROID_RECIPE_MENU_OPERATOR_DEV",
@@ -75,14 +88,12 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "ISOLATED_API35_SQL16_RECIPE_MENU_OPERATOR",
+    "mode": "ISOLATED_API35_SQL16_PREPARATION_AND_HISTORY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
     "stock_real": false,
     "apply_productive_or_expanded": false,
-    "prepared_food": false,
-    "stock_consumption": false,
     "auto_night": false,
     "moto_g15": false
   },
