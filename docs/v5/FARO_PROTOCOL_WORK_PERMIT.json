@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3D_REAL_WAL_TO_AUTHENTICATED_FBS2_V13_TEST_ONLY",
   "reviewed_head": "0eb859c89151726b4af7292506030d9075750181",
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt",
-    ".github/workflows/faro-v5-w06-sql16-authenticated-wal-restore.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_REAL_WAL_AUTHENTIC_RESTORE_TEST_ONLY",
+    "B7": "PASS_1_OF_1_ORIGINAL_XML"
   },
   "pre_audit_head": "0eb859c89151726b4af7292506030d9075750181",
   "pre_audit_guard_run_id": 47404206892,
   "last_code_review": {
-    "sha": "9f97cc7bcdf864cc85d46eddc2c612126087bb25",
-    "unit_id": "S4_W06_3C_POST_MATERIAL_WAL_REAL_COMMIT_RESTORE_TEST_ONLY",
+    "sha": "4ce71962afce5bf0af59143c625ceeb14754028a",
+    "unit_id": "S4_W06_3D_REAL_WAL_TO_AUTHENTICATED_FBS2_V13_TEST_ONLY",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3C_POST_MATERIAL_WAL_RESTORE_B7_20261204.md",
-        "blob_sha": "166ef3fc508f62052b95aaabc598e51549d453b9",
+        "path": "docs/v5/FARO_S4_W06_3D_AUTHENTIC_FBS2_WAL_RESTORE_B7_20261204.md",
+        "blob_sha": "4c5512cb5cbe86366bffacd0544e51efd8857c1c",
         "marker": "## B7"
       }
     ]
@@ -91,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-3D test-only T16 restore auténtico; no autoridad al destino."
+  "last_ci_run_id": 47404790112,
+  "last_guard_run_id": 47404789510,
+  "next": "W06-3E: Undo indivisible, ledger tipado, frontera de schema/restore y dos autoridades; no READY."
 }
