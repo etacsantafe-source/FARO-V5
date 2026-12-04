@@ -77,7 +77,7 @@ jobs:
           assert len(reports) == 1, reports
           suite = E.parse(reports[0]).getroot()
           assert tuple(int(suite.attrib[key]) for key in ('tests','failures','errors','skipped')) == (2,0,0,0)
-          assert {c.attrib['name'].removesuffix('()') for c in suite.findall('testcase')} == {
+          assert {c.attrib['name'].removesuffix('(Path)') for c in suite.findall('testcase')} == {
               'w06UndoAuthStageKeepsRealCommitAndAllFiveStores',
               'w06UndoAuthStageRejectsBadArchiveAndSequenceWithoutPublishing',
           }
