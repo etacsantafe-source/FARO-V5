@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   api35-platform:
-    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3C1_ANDROID_PREPARATION_UNDO_ACCESSIBILITY_DEV')
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3C1_ANDROID_PREPARATION_UNDO_ACCESSIBILITY_DEV') && !contains(github.event.head_commit.message, 'FARO-XML-RECHECK:47250864658')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -110,7 +110,7 @@ jobs:
              "recipeAndMenuEditsRequireThreeGesturesAndBackgroundRevokesApprovedDraft",
              "preparationConsumesBothLotsOnlyAfterExplicitConfirmationAndRendersAuthenticatedHistory",
              "recipeOnlyGrantAndBackgroundDoNotAdmitPreparation",
-             "undoUsesExactReceiptRestoresBothLotsOnceAndRemainsAccessibleOnRotate",
+             "undoUsesExactReceiptRestoresBothLotsOnceAndIsAccessibleAfterRotation",
           }
           assert len(cases)==6
           j=Path("v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml")
@@ -130,3 +130,61 @@ jobs:
           path: |
             v5/app/build/outputs/androidTest-results/**/TEST-*.xml
             v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml
+  verify-exact-xml:
+    if: contains(github.event.head_commit.message, 'FARO-XML-RECHECK:47250864658')
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify unchanged code and exact historical artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old=5d44b889e6696a9b1c04fb53f526fc832b9dde26
+          git merge-base --is-ancestor "$old" HEAD
+          git diff --exit-code "$old" HEAD -- v5 scripts
+          mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
+          test "${#changed[@]}" -eq 1
+          test "${changed[0]}" = ".github/workflows/faro-v5-s4-w05-a3c1-kitchen-undo-ux-android.yml"
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_W05_A3C1_ANDROID_PREPARATION_UNDO_ACCESSIBILITY_DEV --path "${changed[0]}"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47250864658/artifacts?name=faro-w05-a3c1-kitchen-undo-ux-original-xml" \
+            | jq -e --arg old "$old" '.artifacts[] | select(.id==15802671212 and .workflow_run.id==47250864658 and .workflow_run.head_sha==$old and .digest=="sha256:46cb0825fb3ccd6215449b54d611505d4e6fceea1b59c972b74f3c23a1bda472" and .expired==false)' >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: faro-w05-a3c1-kitchen-undo-ux-original-xml
+          repository: ${{ github.repository }}
+          run-id: 47250864658
+          github-token: ${{ github.token }}
+          path: original-xml
+      - name: Validate immutable original Android and Linux reports
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          root=Path("original-xml")
+          expected={
+              "app/build/outputs/androidTest-results/connected/v2CoreDev/TEST-test(AVD) - 15-_app-.xml": ("5bf9f647be8682fdd54734f0d4e1840c40b1f6c7146f4b4c50f68dce800094fc", [["ar.com.faro.v5.app.S4W05KitchenAccessibilityAndroidTest","kitchenReadsRealSql16ReceiptsAtFont200AndRevokesOnPause"],["ar.com.faro.v5.app.S4W05KitchenAccessibilityAndroidTest","kitchenDeniesMissingTicketAndDoesNotCreateSql16Root"],["ar.com.faro.v5.app.S4W05KitchenAccessibilityAndroidTest","recipeAndMenuEditsRequireThreeGesturesAndBackgroundRevokesApprovedDraft"],["ar.com.faro.v5.app.S4W05KitchenPreparationAndroidTest","preparationConsumesBothLotsOnlyAfterExplicitConfirmationAndRendersAuthenticatedHistory"],["ar.com.faro.v5.app.S4W05KitchenPreparationAndroidTest","undoUsesExactReceiptRestoresBothLotsOnceAndIsAccessibleAfterRotation"],["ar.com.faro.v5.app.S4W05KitchenPreparationAndroidTest","recipeOnlyGrantAndBackgroundDoNotAdmitPreparation"]]),
+              "maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml": ("29e12956ec32bdf554220fc03ef6ef5118f1149034d5828a03855c58b241aa91", [["ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test","a3KitchenBatchCrashAfterCommitReconcilesAndUndoReturnsBothLotsInOneReceipt()"]]),
+          }
+          assert {str(p.relative_to(root)) for p in root.rglob("TEST-*.xml")}==set(expected)
+          for name,(digest,names) in expected.items():
+              raw=(root/name).read_bytes()
+              assert sha256(raw).hexdigest()==digest,name
+              suite=E.fromstring(raw)
+              cases=list(suite.iter("testcase"))
+              assert sorted((c.attrib["classname"],c.attrib["name"]) for c in cases)==sorted(map(tuple,names)),name
+              assert len(cases)==len(names),name
+              assert int(suite.attrib["tests"])==len(names),name
+              assert all(int(suite.attrib[k])==0 for k in ("failures","errors","skipped")),name
+              assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped")),name
+              print(name,"PASS",len(cases),digest)
+          PY
