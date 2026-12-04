@@ -7,6 +7,10 @@ import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
 import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
 import ar.com.faro.v5.maintenance.*
+import ar.com.faro.v5.maintenance.FileDevRootLease
+import ar.com.faro.v5.maintenance.Sql16DevBootstrapImage
+import ar.com.faro.v5.maintenance.Sql16DevRecipeActor
+import ar.com.faro.v5.maintenance.Sql16DevRecipeSaveHost
 import ar.com.faro.v5.owner.household.api.*
 import ar.com.faro.v5.store.auxiliary.AuxiliaryBackupPort
 import ar.com.faro.v5.store.auxiliary.AuxiliaryBackupSnapshot
@@ -47,41 +51,6 @@ class S4W05KitchenGlobalDevAcceptanceTest {
             java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(stage.directory.resolve(name))))
         }
 
-    private fun rebound(base: FaroV5Household13Fbs2Snapshot, origin: ActiveGenerationPointer, gate: MaterialWriteQuiescencePort):
-        FaroV5Household13Fbs2Snapshot {
-        val aux = base.base.base.base
-        val five = aux.base
-        val visible = five.workspace.planReviews
-        assertEquals(5, visible.count { it.state == ConversationPlanReviewState.COMMITTED })
-        assertTrue(visible.filter { it.state == ConversationPlanReviewState.COMMITTED }.all {
-            !it.transactionId.isNullOrBlank() && !it.receiptId.isNullOrBlank()
-        })
-        val old = five.fourStore
-        val bound = SemanticBackupCaptureCoordinator(gate,
-            object : RealityBackupPort {
-                override fun snapshot() = old.reality
-                override fun restoreOrVerify(snapshot: RealityBackupSnapshot): RealityBackupSnapshot = error("capture only")
-            },
-            object : CommercialEvidenceBackupPort {
-                override fun snapshot() = old.commercialEvidence
-                override fun restoreOrVerify(snapshot: CommercialEvidenceBackupSnapshot): CommercialEvidenceBackupSnapshot = error("capture only")
-            },
-            object : WebEvidenceBackupPort {
-                override fun snapshot() = old.webEvidence
-                override fun restoreOrVerify(snapshot: WebEvidenceBackupSnapshot): WebEvidenceBackupSnapshot = error("capture only")
-            },
-            object : AuxiliaryBackupPort {
-                override fun snapshot() = old.auxiliary
-                override fun restoreOrVerify(snapshot: AuxiliaryBackupSnapshot): AuxiliaryBackupSnapshot = error("capture only")
-            },
-        ).capture(MaintenanceOperationId("w05-a3d-bind-original"), old.manifest.backupSetId, origin.generationId,
-            old.manifest.productVersion, old.manifest.createdAtEpochMillis)
-        check(SemanticBackupSetIntegrity.matches(bound))
-        return base.copy(base = base.base.copy(base = base.base.base.copy(
-            base = aux.copy(base = five.copy(fourStore = bound)),
-        )))
-    }
-
     private fun mount(): Mounted {
         val oldRoot = Files.createDirectory(sandbox.resolve("actual-sql15"))
         val source = S4W05InventoryGlobalDevAcceptanceTest().apply { root = oldRoot }.prepareAuthenticSourceForA3D()
@@ -103,7 +72,40 @@ class S4W05KitchenGlobalDevAcceptanceTest {
             val replay = FaroV5Household13V10StagedReplay(oldRoot, gate, {}, planVerifier = CanonicalPreparedPlanEnvelopeVerifier)
             val captured = replay.capture(operation, copy, old, true, BackupSetId("a3d-native-five"),
                 "5.0-dev", 25_000L, stageFifteen = true)
-            val canonical = rebound(captured, old, gate)
+            val canonical = run {
+                val base = captured
+                val aux = base.base.base.base
+                val five = aux.base
+                val visible = five.workspace.planReviews
+                assertEquals(5, visible.count { it.state == ConversationPlanReviewState.COMMITTED })
+                assertTrue(visible.filter { it.state == ConversationPlanReviewState.COMMITTED }.all {
+                    !it.transactionId.isNullOrBlank() && !it.receiptId.isNullOrBlank()
+                })
+                val old = five.fourStore
+                val bound = SemanticBackupCaptureCoordinator(gate,
+                    object : RealityBackupPort {
+                        override fun snapshot() = old.reality
+                        override fun restoreOrVerify(snapshot: RealityBackupSnapshot): RealityBackupSnapshot = error("capture only")
+                    },
+                    object : CommercialEvidenceBackupPort {
+                        override fun snapshot() = old.commercialEvidence
+                        override fun restoreOrVerify(snapshot: CommercialEvidenceBackupSnapshot): CommercialEvidenceBackupSnapshot = error("capture only")
+                    },
+                    object : WebEvidenceBackupPort {
+                        override fun snapshot() = old.webEvidence
+                        override fun restoreOrVerify(snapshot: WebEvidenceBackupSnapshot): WebEvidenceBackupSnapshot = error("capture only")
+                    },
+                    object : AuxiliaryBackupPort {
+                        override fun snapshot() = old.auxiliary
+                        override fun restoreOrVerify(snapshot: AuxiliaryBackupSnapshot): AuxiliaryBackupSnapshot = error("capture only")
+                    },
+                ).capture(MaintenanceOperationId("w05-a3d-bind-original"), old.manifest.backupSetId, origin.generationId,
+                    old.manifest.productVersion, old.manifest.createdAtEpochMillis)
+                check(SemanticBackupSetIntegrity.matches(bound))
+                base.copy(base = base.base.copy(base = base.base.base.copy(
+                    base = aux.copy(base = five.copy(fourStore = bound)),
+                )))
+            }
             val stock = RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageFifteen(
                 copy.directory.resolve(GenerationStoreFiles.REALITY),
             ) { check(digest(copy) == before && FileActiveGenerationPointer(oldRoot).read() == old) }
