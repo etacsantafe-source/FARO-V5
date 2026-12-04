@@ -38,7 +38,8 @@ internal class FaroV5W05KitchenDevPanel(
 
     fun open() {
         if (!live() || !started.compareAndSet(false, true)) return
-        if (ticket == null) {
+        val admitted = ticket
+        if (admitted == null) {
             result.value = FaroV5KitchenUiState.Hidden("Cocina DEV no disponible. Falta una copia SQL16 validada.")
         } else {
             executor.execute {
@@ -46,27 +47,27 @@ internal class FaroV5W05KitchenDevPanel(
                     check(live() && app.packageName == "ar.com.faro.alpha.v2coredev" &&
                         (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
                         app.applicationInfo.uid == Process.myUid() && !FaroV5HostCertification.V2_ACTIVE_ENABLED &&
-                        ticket.principal == FaroV5W05StockPanelPolicy.principal(app.packageName, app.applicationInfo.uid))
+                        admitted.principal == FaroV5W05StockPanelPolicy.principal(app.packageName, app.applicationInfo.uid))
                     val privateRoot = app.noBackupFilesDir.toPath().toRealPath()
-                    check(ticket.root.toRealPath() == ticket.root && ticket.root.parent == privateRoot)
+                    check(admitted.root.toRealPath() == admitted.root && admitted.root.parent == privateRoot)
                     val transport = FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(app)
                     FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(
-                        ticket.root, SingleProcessMaterialWriteGate(), ::live, transport,
+                        admitted.root, SingleProcessMaterialWriteGate(), ::live, transport,
                     ).use { owner ->
-                        owner.withPinnedKitchenPlanningReadDevOnly(ticket.operation, ticket.pointer, ticket.seal, ticket.pin,
+                        owner.withPinnedKitchenPlanningReadDevOnly(admitted.operation, admitted.pointer, admitted.seal, admitted.pin,
                             ::live) { rows ->
                             val today = LocalDate.now().toEpochDay()
-                            val plan = projectKitchenPlanning(rows, ticket.principal, ticket.pointer,
+                            val plan = projectKitchenPlanning(rows, admitted.principal, admitted.pointer,
                                 System.currentTimeMillis(), today, today + 6L) as? KitchenPlanningPreview.Verified
                                 ?: error("Unverified planning")
-                            val recipes = rows.kitchen.recipes.filter { it.principal == ticket.principal }
+                            val recipes = rows.kitchen.recipes.filter { it.principal == admitted.principal }
                                 .groupBy { it.recipeRef }.values.mapNotNull {
                                     it.maxByOrNull { row -> row.revision }?.takeIf { row -> row.type == KitchenRecipeChange.SAVE }?.title
                                 }.sorted()
-                            val receipts = rows.kitchen.recipes.filter { it.principal == ticket.principal }.map { it.transactionRef } +
-                                rows.kitchen.meals.filter { it.principal == ticket.principal }.map { it.transactionRef } +
-                                rows.kitchen.preparations.filter { it.principal == ticket.principal }.map { it.transactionRef } +
-                                rows.kitchen.preparedFood.filter { it.principal == ticket.principal }.map { it.transactionRef }
+                            val receipts = rows.kitchen.recipes.filter { it.principal == admitted.principal }.map { it.transactionRef } +
+                                rows.kitchen.meals.filter { it.principal == admitted.principal }.map { it.transactionRef } +
+                                rows.kitchen.preparations.filter { it.principal == admitted.principal }.map { it.transactionRef } +
+                                rows.kitchen.preparedFood.filter { it.principal == admitted.principal }.map { it.transactionRef }
                             FaroV5KitchenUiState.Ready(
                                 recipes,
                                 plan.menus.map { it.title + " · " + LocalDate.ofEpochDay(it.day) + " · " + it.servings + " porciones" },
@@ -74,7 +75,7 @@ internal class FaroV5W05KitchenDevPanel(
                                     it.item + " · Faltan: " + amount(it.missing, it.unit) +
                                         (if (it.requiresLotValidation) " · Lote a confirmar" else "")
                                 },
-                                rows.kitchen.preparations.count { it.principal == ticket.principal }, receipts.toSet().size,
+                                rows.kitchen.preparations.count { it.principal == admitted.principal }, receipts.toSet().size,
                             )
                         }
                     }

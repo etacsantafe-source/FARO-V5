@@ -2,7 +2,9 @@ name: FARO V5 W05 A3C1 authenticated Cocina Android read panel
 on:
   push:
     branches: [work/s3-night-20261102]
-    paths: [.github/workflows/faro-v5-s4-w05-a3c1-kitchen-android.yml]
+    paths:
+      - .github/workflows/faro-v5-s4-w05-a3c1-kitchen-android.yml
+      - v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPanel.kt
 permissions:
   contents: read
 jobs:
