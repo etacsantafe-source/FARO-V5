@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3C_POST_MATERIAL_WAL_REAL_COMMIT_RESTORE_TEST_ONLY",
   "reviewed_head": "4fb2c6fa5178572f50e0936fe0c4a765f12ed5e6",
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w06-sql16-material-wal-restore.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_POST_MATERIAL_WAL_RESTORE_TEST_ONLY",
+    "B7": "PASS_1_OF_1_ORIGINAL_XML"
   },
   "pre_audit_head": "4fb2c6fa5178572f50e0936fe0c4a765f12ed5e6",
   "pre_audit_guard_run_id": 47402565326,
   "last_code_review": {
-    "sha": "2ba39186b151151ebbcd285cb2ffe699dfa6e58f",
-    "unit_id": "S4_W06_3B_FINAL_COMMIT_AUTHORIZATION_PROCESS_DEV",
+    "sha": "9f97cc7bcdf864cc85d46eddc2c612126087bb25",
+    "unit_id": "S4_W06_3C_POST_MATERIAL_WAL_REAL_COMMIT_RESTORE_TEST_ONLY",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3B_FINAL_AUTHORIZATION_PROCESS_B7_20261204.md",
-        "blob_sha": "cc4714079749ca37ebef97ad96f03d068f0857e7",
+        "path": "docs/v5/FARO_S4_W06_3C_POST_MATERIAL_WAL_RESTORE_B7_20261204.md",
+        "blob_sha": "166ef3fc508f62052b95aaabc598e51549d453b9",
         "marker": "## B7"
       }
     ]
@@ -89,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-3C fixture real WAL-only. TEST_ONLY, sin Apply sobre copia ni restablecer autorización."
+  "last_ci_run_id": 47403247702,
+  "last_guard_run_id": 47403247707,
+  "next": "W06-3D: T16 autenticado FBS2v13 desde COMMIT real, cinco stores canónicos; recuperar la preauditoría antes de READY."
 }
