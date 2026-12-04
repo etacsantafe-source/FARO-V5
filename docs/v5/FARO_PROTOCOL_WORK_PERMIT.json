@@ -73,13 +73,13 @@
   "pre_audit_head": "5fa20b7f6cc7643350f02d16048fb6fc57ccce4f",
   "pre_audit_guard_run_id": 47443736564,
   "last_code_review": {
-    "sha": "3262a04ec6a34866f4cc1c438772faad533bc634",
-    "unit_id": "S4_W07_D1_DEFERRED_TERMS_DEV",
-    "result": "PASS",
+    "sha": "9b6cc8f4bf4dd50ea32b18161e554b1c5942a1c0",
+    "unit_id": "S4_W07_D2_FINANCED_PURCHASE_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_D1_DEFERRED_TERMS_B7_20261204.md",
-        "blob_sha": "e4da18aa26328e12720541e13fdebff7a929798f",
+        "path": "docs/v5/FARO_S4_W07_D2_CATALOG_RED_FIX_20261204.md",
+        "blob_sha": "7e390836f7443fe296aab960fdbeac6d06559980",
         "marker": "## B7"
       }
     ]
@@ -96,7 +96,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo modo DEV W07-D2"
+  "last_ci_run_id": 47444271038,
+  "last_guard_run_id": 47444270834,
+  "next": "W07-D2 RED_FIX capability de SCHEDULE_CREATE"
 }
