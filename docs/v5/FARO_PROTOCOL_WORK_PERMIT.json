@@ -58,8 +58,8 @@
         }
       ]
     },
-    "B6": "PENDING_TEST_ONLY",
-    "B7": "NOT_RUN"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "pre_audit_head": "3f57749483d582fe9027af6c6007f201424bcaa0",
   "pre_audit_guard_run_id": 47269676027,
