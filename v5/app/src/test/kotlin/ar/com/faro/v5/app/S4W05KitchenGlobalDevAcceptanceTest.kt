@@ -102,7 +102,9 @@ class S4W05KitchenGlobalDevAcceptanceTest {
             val stock = RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageFifteen(
                 copy.directory.resolve(GenerationStoreFiles.REALITY),
             ) { check(digest(copy) == before && FileActiveGenerationPointer(oldRoot).read() == old) }
-            assertEquals(2, canonical.purchases.size)
+            val originalPurchases = stock.historical.historical.historical.purchases
+            assertEquals(mapOf("purchase" to 10000, "beans-lot" to 5000),
+                originalPurchases.associate { it.purchaseRef to it.quantityThousandths })
             assertEquals(2, canonical.base.receipts.receipts.size)
             val visible = canonical.base.base.base.base.workspace.planReviews
             assertEquals(5, visible.count { it.state == ConversationPlanReviewState.COMMITTED })
