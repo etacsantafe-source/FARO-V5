@@ -280,6 +280,103 @@ class FaroV5Household16V13StagedReplayTest {
         assertArrayEquals(originalBytes, original)
     }
 
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "FARO_W06_RECOVERY_FIXTURE", matches = ".+")
+    fun authenticV13RestoresRealW06CommitFromWalWithoutGrantAuthority() {
+        val exported = Path.of(checkNotNull(System.getenv("FARO_W06_RECOVERY_FIXTURE")))
+        val (sourceId, rawSequence) = Files.readAllLines(exported.resolve("source.txt")).also { check(it.size == 2) }
+        val source = ActiveGenerationPointer(rawSequence.toLong(), StorageGenerationId(sourceId))
+        check(source.sequence in 1L..64L)
+        val copied = exported.resolve("five-stores")
+        val verifier = ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
+
+        // Same logical source identity, but this separate archive root keeps the copy inactive.
+        val archiveRoot = Files.createDirectory(root.resolve("archive-fixture"))
+        val archivePointer = FileActiveGenerationPointer(archiveRoot)
+        val isolated = checkNotNull(archivePointer.compareAndSet(null, StorageGenerationId("w06-archive-isolation")))
+        val archivedStage = FaroV5WorkspaceV2StageOwner(archiveRoot).stageFreshPlanning8AndVerify(
+            StorageGenerationDescriptor(source.generationId, "w06-archive-source-copy", 100L),
+        )
+        val input = GenerationStoreFiles.WORKSPACE_V2.associateWith { name ->
+            val file = copied.resolve(name)
+            val noFollow = java.nio.file.LinkOption.NOFOLLOW_LINKS
+            check(Files.isRegularFile(file, noFollow) && Files.size(file) in 1L..8_388_608L)
+            check(listOf("-wal", "-shm", "-journal").all { Files.notExists(copied.resolve(name + it), noFollow) })
+            Files.readAllBytes(file).also { Files.write(archivedStage.directory.resolve(name), it) }
+        }
+        fun pinnedArchive() { check(archivePointer.read() == isolated) }
+        val committed = FaroV5Household13V10StagedReplay(archiveRoot, gate, ::pinnedArchive, planVerifier = verifier)
+            .capture(op, archivedStage, isolated, true, BackupSetId("w06-real-wal-fbs2"), "w06-dev", 800L, stageSixteen = true)
+        val stock = RealityHousehold15ConsumptionRowsPort.captureTrustedSealedStageSixteen(reality(archivedStage), ::pinnedArchive)
+        check(stock.consumptions.isEmpty() && stock.historical.reservations.isEmpty())
+        val kitchenRows = RealityHousehold16KitchenRowsPort.captureTrustedSealedStageSixteen(reality(archivedStage), ::pinnedArchive)
+        val snapshot = FaroV5Household16Fbs2Snapshot(
+            FaroV5Household15Fbs2Snapshot(FaroV5Household14Fbs2Snapshot(committed, emptyList()), emptyList()),
+            source.sequence, kitchenRows,
+        )
+        check(snapshot.matchesSource(source))
+        val originalReceipt = snapshot.fiveStores.fourStore.reality.committedReceipts.single()
+        val originalReview = snapshot.fiveStores.workspace.planReviews.single()
+        assertEquals(ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.APPLYING, originalReview.state)
+        assertEquals(originalReceipt.transactionId, originalReview.transactionId)
+        assertEquals(originalReceipt.planFingerprint, originalReview.planFingerprint.value)
+        val originalExpense = snapshot.fiveStores.fourStore.reality.domain.entries.single()
+        assertTrue(checkNotNull(originalExpense.provenanceLabel).matches(Regex("w06:v2:[0-9a-f]{64}")))
+        assertEquals("w06-purchase", committed.purchases.single().purchaseRef)
+        val ciphertext = crypto.sealWithHouseholdKitchen16(snapshot, key)
+
+        // Reconstruct only the true origin pointer in a second test root, never select the restored stage.
+        var previous: ActiveGenerationPointer? = null
+        for (n in 1L..source.sequence) {
+            val id = if (n == source.sequence) source.generationId else StorageGenerationId("w06-history-" + n)
+            previous = checkNotNull(pointer.compareAndSet(previous?.generationId, id))
+        }
+        assertEquals(source, previous)
+        val receiver = target(source, evidence2 = true)
+        val initial = bytes(receiver)
+        val restore = FaroV5Household16V13StagedReplay(root, gate, { check(pointer.read() == source) }, planVerifier = verifier)
+        fun rejected(data: ByteArray, identity: ActiveGenerationPointer) =
+            (restore.restoreAuthenticatedV13(op, receiver, identity, data, key) as FiveStoreStagedRestoreResult.Blocked).reason
+        assertEquals(FiveStoreStagedRestoreBlock.INVALID_ARCHIVE,
+            rejected(ciphertext.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }, source))
+        assertEquals(FiveStoreStagedRestoreBlock.ARCHIVE_IDENTITY_CONFLICT,
+            rejected(ciphertext, source.copy(sequence = source.sequence + 1)))
+        sameBytes(receiver, initial)
+        assertEquals(FiveStoreStagedRestoreResult.StagedVerified(receiver.descriptor.generationId.value),
+            restore.restoreAuthenticatedV13(op, receiver, source, ciphertext, key))
+        BundledSQLiteDriver().open(reality(receiver).toUri().toString() + "?mode=ro&immutable=1",
+            SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI).use { db ->
+            fun result(sql: String) = db.prepare(sql).use { check(it.step()); it.getLong(0) }
+            assertEquals(1L, result("SELECT count(*) FROM execution_receipt"))
+            assertEquals(1L, result("SELECT count(*) FROM finance_entry"))
+            assertEquals(1L, result("SELECT count(*) FROM household_confirmed_purchase WHERE purchase_ref='w06-purchase'"))
+            assertEquals(0L, result("SELECT count(*) FROM finance_acl_policy"))
+            assertEquals(0L, result("SELECT count(*) FROM finance_apply_grant"))
+            assertEquals(1L, result("SELECT count(*) FROM finance_acl_state WHERE policy_revision=0 AND next_policy_epoch=1"))
+            db.prepare("""
+                SELECT r.receipt_id, a.state, e.provenance_label, e.amount_minor, e.currency_code
+                FROM execution_receipt r JOIN apply_attempt a ON a.transaction_id=r.transaction_id AND a.plan_fingerprint=r.plan_fingerprint
+                CROSS JOIN finance_entry e
+                WHERE r.transaction_id=?1 AND r.plan_fingerprint=?2 AND e.entry_id=?3 AND e.kind='EXPENSE'
+            """.trimIndent()).use { row ->
+                row.bindText(1, originalReceipt.transactionId)
+                row.bindText(2, originalReceipt.planFingerprint)
+                row.bindText(3, originalExpense.entryId)
+                assertTrue(row.step())
+                assertEquals(originalReceipt.receiptId, row.getText(0))
+                assertEquals("COMMITTED", row.getText(1))
+                assertEquals(originalExpense.provenanceLabel, row.getText(2))
+                assertEquals(125L, row.getLong(3))
+                assertEquals("ARS", row.getText(4))
+                assertFalse(row.step())
+            }
+        }
+        assertEquals(source, pointer.read())
+        pinnedArchive()
+        sameBytes(archivedStage, input)
+        input.forEach { (name, content) -> assertArrayEquals(content, Files.readAllBytes(copied.resolve(name))) }
+    }
+
     /** Archive contract only: fixture rows are not a Review, Apply, or Undo certification. */
     @Test
     fun authenticW06RestoreKeepsProvenanceAndBothLedgersButNotAuthority() {

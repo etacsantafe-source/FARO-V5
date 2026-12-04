@@ -33,3 +33,13 @@ tasks.register<JavaExec>("exportKitchenAndroidFixture") {
         providers.environmentVariable("FARO_KITCHEN_ANDROID_UID").orNull?.let { args(it) }
     }
 }
+
+tasks.register<JavaExec>("exportW06RecoveryFixture") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroSql16W06RecoveryFixtureExport")
+    doFirst {
+        systemProperty("faro.maintenance.test.runtimeClasspath", classpath.asPath)
+        args(providers.environmentVariable("FARO_W06_RECOVERY_FIXTURE").get())
+    }
+}

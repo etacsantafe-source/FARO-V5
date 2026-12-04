@@ -3154,12 +3154,14 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
     }
 
-    @Test fun w06PostMaterialWalRestoresRealCommitWithoutMutatingOriginals() {
-        val rig = w06HostRig("w06-real-wal")
+    private data class W06PhysicalRecovery(
+        val mainOnly: Path, val replay: Path, val originals: Map<String, String>, val predecessor: Map<String, String>,
+    )
+
+    private fun recoverW06PhysicalCopy(rig: RecipeRig, dest: Path): W06PhysicalRecovery {
         val predecessor = hardenP1OriginalSha256(rig.f.root)
         w06CrashChild(rig, before = false)
         val original = hardenP1OriginalSha256(rig.image.root)
-        val dest = Files.createTempDirectory(sandbox, "w06-recovery-only-")
         val mainOnly = dest.resolve("reality-main-only.db")
         val replay = Files.createDirectory(dest.resolve("five-stores"))
         check(!replay.startsWith(rig.image.root) && !replay.startsWith(rig.f.root))
@@ -3196,6 +3198,15 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 assertEquals(original, hardenP1OriginalSha256(rig.image.root))
             }
         }
+        return W06PhysicalRecovery(mainOnly, replay, original, predecessor)
+    }
+
+    @Test fun w06PostMaterialWalRestoresRealCommitWithoutMutatingOriginals() {
+        val rig = w06HostRig("w06-real-wal")
+        val (mainOnly, replay, original, predecessor) = recoverW06PhysicalCopy(
+            rig, Files.createTempDirectory(sandbox, "w06-recovery-only-"),
+        )
+        val gate = SingleProcessMaterialWriteGate()
         val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
         driver.open(mainOnly.toUri().toString() + "?mode=ro&immutable=1",
             androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW or
@@ -3259,6 +3270,49 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
         assertEquals(original, hardenP1OriginalSha256(rig.image.root))
         assertEquals(predecessor, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    /** Bridge for the generation module's authenticated archive test; no production callers. */
+    internal fun exportCanonicalW06RecoveryFixture(out: Path) {
+        val rig = recipeRig("w06-native-archive") { reality ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(reality.toString()).use { db ->
+                db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+            }
+            fun replaceProbe(name: String): String =
+                reality.resolveSibling(name).also { Files.delete(it) }.toString()
+            val commercial = replaceProbe(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
+            ar.com.faro.v5.evidence.CommercialEvidenceStore(commercial).close()
+            ar.com.faro.v5.evidence.CommercialEvidenceStore(commercial,
+                stagedTypedTermsV2 = true, stagedSemanticBackupV2 = true).close()
+            ar.com.faro.v5.evidence.WebEvidenceStore(replaceProbe(GenerationStoreFiles.WEB_EVIDENCE)).close()
+            val auxiliary = replaceProbe(GenerationStoreFiles.AUXILIARY)
+            ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore(auxiliary).close()
+            ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore
+                .openQuarantinedStagedReceiptV4ForTrustedGeneration(auxiliary) { true }.close()
+        }
+        val copy = recoverW06PhysicalCopy(rig, out)
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        driver.open(copy.mainOnly.toUri().toString() + "?mode=ro&immutable=1",
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_URI or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+            db.prepare("SELECT count(*) FROM execution_receipt").use { row ->
+                check(row.step() && row.getLong(0) == 0L && !row.step())
+            }
+        }
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            val file = copy.replay.resolve(name)
+            driver.open(file.toString(), androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+                db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use { status ->
+                    check(status.step() && status.getLong(0) == 0L && !status.step())
+                }
+                Sql16DevOfflineStageValidation.requireHealthyDatabase(db, Sql16DevOfflineStageValidation.expectedVersion(name, true))
+            }
+            check(listOf("-wal", "-shm", "-journal").all { Files.notExists(file.resolveSibling(name + it), NOFOLLOW_LINKS) })
+        }
+        assertEquals(copy.originals, hardenP1OriginalSha256(rig.image.root))
+        assertEquals(copy.predecessor, hardenP1OriginalSha256(rig.f.root))
+        Files.write(out.resolve("source.txt"), listOf(rig.selected.generationId.value, rig.selected.sequence.toString()))
     }
 
     @Test fun w06CrashBeforeCommitLeavesNoEffectsAndNeverReplaysApplying() {
@@ -4359,6 +4413,16 @@ private fun <T> recipeSynchronous(block: suspend () -> T): T {
         override fun resumeWith(resumed: Result<T>) { result = resumed }
     })
     return checkNotNull(result) { "DEV recipe test expected a synchronous SQLite port" }.getOrThrow()
+}
+
+internal object FaroSql16W06RecoveryFixtureExport {
+    @JvmStatic fun main(args: Array<String>) {
+        val out = Files.createDirectory(Path.of(args.single()))
+        Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+            sandbox = Files.createTempDirectory(out, "synthetic-original-")
+            exportCanonicalW06RecoveryFixture(out)
+        }
+    }
 }
 
 internal object FaroSql16DevCutoverChild {
