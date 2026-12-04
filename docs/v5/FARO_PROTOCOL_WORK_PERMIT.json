@@ -1,22 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3C1_ANDROID_PREPARATION_AND_HISTORY_DEV",
   "reviewed_head": "c80582d8b52204f202b17d6ebcc3d9ce4660bf9c",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenPreparationOperator.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPreparation.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPanel.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenAccessibilityAndroidTest.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenPreparationAndroidTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3c1-kitchen-preparation-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -68,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_PREPARATION_HISTORY",
+    "B7": "PASS_5_API35_1_LINUX_XML_ORIGINAL"
   },
   "pre_audit_head": "c80582d8b52204f202b17d6ebcc3d9ce4660bf9c",
   "pre_audit_guard_run_id": 47243151008,
   "last_code_review": {
-    "sha": "18fd7d040ac5fe3a28f9ec086f652ad5289fe45f",
-    "unit_id": "S4_W05_A3C1_ANDROID_RECIPE_MENU_OPERATOR_DEV",
+    "sha": "028a3d4c962d4a3bd235e3bf7fe2014a7badcd42",
+    "unit_id": "S4_W05_A3C1_ANDROID_PREPARATION_AND_HISTORY_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_B7_20261203.md",
-        "blob_sha": "513e682a9ba3f0547672c2c14e9e7a7d8ac1354d",
+        "path": "docs/v5/FARO_W05_A3C1_ANDROID_PREPARATION_HISTORY_B7_20261203.md",
+        "blob_sha": "bb641f066b41ea3dd78bccac48703b58f1bfdfee",
         "marker": "## B7"
       }
     ]
@@ -99,5 +86,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "S4_W05_A3C1_ANDROID_PREPARATION_AND_HISTORY_DEV"
+  "next": "S4_W05_A3C1_ANDROID_PREPARATION_UNDO_ACCESSIBILITY_DEV"
 }
