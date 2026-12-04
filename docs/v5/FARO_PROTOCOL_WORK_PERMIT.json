@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_POST_DOT_HARDENING_H1_H4_TEST_ONLY",
   "reviewed_head": "3f57749483d582fe9027af6c6007f201424bcaa0",
-  "paths": [
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05KitchenGlobalDevAcceptanceTest.kt",
-    ".github/workflows/faro-v5-w05-post-dot-hardening-h1-h4.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_TEST_ONLY",
+    "B7": "PASS_4_OF_4_XML_ORIGINAL_VERIFIED_W05_HARDENING_CLOSED"
   },
   "pre_audit_head": "3f57749483d582fe9027af6c6007f201424bcaa0",
   "pre_audit_guard_run_id": 47269676027,
   "last_code_review": {
-    "sha": "07f274ceffee26f04c4cd76b4f1b2dbb34eb2de7",
-    "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
+    "sha": "3009634048b6c9d8e65f254edb6cff30ad81265e",
+    "unit_id": "S4_W05_POST_DOT_HARDENING_H1_H4_TEST_ONLY",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W05_A3D_GLOBAL_AND_W05_CLOSED_DEV_B7_20261204.md",
-        "blob_sha": "24fe737777fbdd9f49abddaf740978c5b92ac7db",
+        "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_FINAL_B7_20261204.md",
+        "blob_sha": "2af69acaad382cae2c390de48d612fe2d7a9d3c3",
         "marker": "## B7"
       }
     ]
@@ -78,7 +75,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W05_POST_DOT_HARDENING_TEST_ONLY",
+    "mode": "W05_HARDENING_CLOSED_TEST_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -88,7 +85,7 @@
     "moto_g15": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47231066564,
-  "last_guard_run_id": 47231066200,
-  "next": "Run H1-H4 preflight exact2, targeted JVM CI original XML, final B7; W06 READ_ONLY"
+  "last_ci_run_id": 47270188233,
+  "last_guard_run_id": 47270188069,
+  "next": "W06 B1-B5 PRECOOK READ_ONLY only; W06 own GO/READY after evidence and guard, W07/payment BLOCKED"
 }
