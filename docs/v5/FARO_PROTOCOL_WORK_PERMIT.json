@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_3E2_FRESH_DUAL_UNDO_REVIEW_DEV",
-  "reviewed_head": "e7d3f78323c8721a69bfcbd5cac20b514e81e216",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3E3A_UNDO_STAGE_CUSTODY_DEV",
+  "reviewed_head": "6d02d485ef6be5fca88e987776890a8056602f19",
+  "paths": [
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/kernel/contracts/src/test/kotlin/ar/com/faro/v5/maintenance/W06UndoStageWitnessTest.kt",
+    ".github/workflows/faro-v5-w06-dev-undo-stage-witness.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
+          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
+          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
+          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
+          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
+          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
+          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
+          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
+          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E2_DUAL_UNDO_REVIEW_B1_B5_20261204.md",
-          "blob_sha": "dc5405ac59eedeea080d63abed87d33268be027b",
+          "path": "docs/v5/FARO_S4_W06_3E3A_UNDO_STAGE_CUSTODY_B1_B5_20261204.md",
+          "blob_sha": "1056aadb72caf08d8e7373b88a1b7254491196a1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_3_OF_3_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "e7d3f78323c8721a69bfcbd5cac20b514e81e216",
-  "pre_audit_guard_run_id": 47408878723,
+  "pre_audit_head": "6d02d485ef6be5fca88e987776890a8056602f19",
+  "pre_audit_guard_run_id": 47420756487,
   "last_code_review": {
     "sha": "7308ff887b4421bffeeddf4982b62a6041f1e09d",
     "unit_id": "S4_W06_3E2_FRESH_DUAL_UNDO_REVIEW_DEV",
@@ -75,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_UNDO_REVIEW_NO_APPLY_DEV_ONLY",
+    "mode": "W06_UNDO_STAGE_PHYSICAL_EVIDENCE_NO_SQL_OR_AUTHORITY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +90,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47409296090,
-  "last_guard_run_id": 47409295971,
-  "next": "W06-3E3 sólo READ_ONLY hasta nuevo B1–B5/READY."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "Testigo físico sin autoridad para stage de Undo DEV, exact3."
 }
