@@ -32,7 +32,8 @@ internal class Sql16DevW06CanonicalReview(private val catalog: OperationContract
         fun envelope(): ByteArray = PreparedPlanEnvelopeCodec.encode(plan)
     }
 
-    fun prepare(household: HouseholdFact, finance: FinanceFact): Intent? {
+    fun prepare(household: HouseholdFact, finance: FinanceFact, paidTermsSeal: String? = null): Intent? {
+        if (paidTermsSeal != null && !Regex("[0-9a-f]{64}").matches(paidTermsSeal)) return null
         val purchase = household.purchase
         val expense = finance.expense
         if (finance.principal != purchase.principal || finance.generation != purchase.generation ||
@@ -59,6 +60,10 @@ internal class Sql16DevW06CanonicalReview(private val catalog: OperationContract
                 .string("minor", household.totalMinor.toString())
                 .string("revision", household.quoteRevision.toString()).sha256Hex()),
         )
+        val paidStamp = paidTermsSeal?.let {
+            DependencyStamp(AuthorityBoundaryId("w07-paid-terms"), DependencyKey(intent.value + ":settled"),
+                DependencyStampValue(it))
+        }
         val expenseStamp = DependencyStamp(
             AuthorityBoundaryId("finance"), DependencyKey(intent.value + ":account"),
             DependencyStampValue(CanonicalHashBuilder.domain("faro.w06.account.v1")
@@ -72,7 +77,7 @@ internal class Sql16DevW06CanonicalReview(private val catalog: OperationContract
         return Intent(intent, PreparedPlan.of(
             ApplyPlanNode(purchaseNode, PreparedOperation(
                 purchaseContract, purchase.payload,
-                DependencyStampSet.of(purchaseStamp), IdempotencyKey(intent.value + ":purchase"),
+                DependencyStampSet.of(*listOfNotNull(purchaseStamp, paidStamp).toTypedArray()), IdempotencyKey(intent.value + ":purchase"),
             ), emptySet()),
             ApplyPlanNode(expenseNode, PreparedOperation(
                 expenseContract, FinanceEntryRecordPayload.payload(boundExpense),

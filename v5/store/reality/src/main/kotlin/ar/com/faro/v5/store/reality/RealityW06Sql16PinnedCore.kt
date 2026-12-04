@@ -13,6 +13,7 @@ class RealityW06Sql16PinnedCore private constructor(
     private val requireLive: () -> Unit,
     private val clock: () -> Long,
     private val afterCommitFixture: () -> Unit,
+    private val w07PaidMode: Boolean,
 ) : AutoCloseable {
     data class AccountFact(val account: FinanceAccountSnapshot, val revision: Long)
     sealed interface PolicyChange {
@@ -45,9 +46,11 @@ class RealityW06Sql16PinnedCore private constructor(
         account: FinanceAccountId, currency: FinanceCurrencyCode, amountMinor: Long,
         quoteRevision: Long, financeRevision: Long,
         financeLeaseAllows: () -> Boolean,
+        paidTermsSeal: String? = null,
         householdLeaseAllows: (HouseholdManualPurchaseReview) -> Boolean,
     ): ReviewedConversationApplyResult {
         requireLive()
+        if (w07PaidMode != (paidTermsSeal != null)) return ReviewedConversationApplyResult.Denied("dev_paid_mode_mismatch")
         if (!financeLeaseAllows()) return ReviewedConversationApplyResult.Denied("w06_finance_runtime_lease_unavailable")
         val epoch = store.withW06FinancePolicy(account, currency, { false }, clock) { it.currentEpoch() }
             ?: return ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable")
@@ -56,7 +59,7 @@ class RealityW06Sql16PinnedCore private constructor(
             .string("review", context.reviewId).string("plan", context.planFingerprint.value)
             .string("epoch", epoch.toString()).sha256Hex()
         val approval = RealityW06Sql16Authorization(context.planFingerprint, currency, amountMinor, quoteRevision,
-            financeRevision, epoch, grantId, now, Math.addExact(now, 5_000L), householdLeaseAllows, clock, financeLeaseAllows)
+            financeRevision, epoch, grantId, now, Math.addExact(now, 5_000L), householdLeaseAllows, clock, financeLeaseAllows, paidTermsSeal)
         return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).apply(context, approval, afterCommitFixture)
     }
 
@@ -77,6 +80,7 @@ class RealityW06Sql16PinnedCore private constructor(
             quarantine: (Throwable) -> Unit,
             beforeCommitFixture: () -> Unit = {},
             afterCommitFixture: () -> Unit = {},
+            w07PaidMode: Boolean = false,
         ): RealityW06Sql16PinnedCore {
             val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
             fun requireLive() { check(witness.requireRealityFile(gate, generation.id, generation.sequence) == file) }
@@ -89,7 +93,7 @@ class RealityW06Sql16PinnedCore private constructor(
                 val health = store.maintenance.inspect()
                 check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
                 requireLive()
-                RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture)
+                RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture, w07PaidMode)
             } catch (failure: Throwable) {
                 failure.suppressResourceClose(store)
                 throw failure

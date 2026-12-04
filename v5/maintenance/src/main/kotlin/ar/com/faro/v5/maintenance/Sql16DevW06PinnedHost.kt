@@ -21,7 +21,10 @@ internal class Sql16DevW06HouseholdAuthority(
     val principal: String, private val epoch: String,
     private val quote: (HouseholdManualPurchaseReview) -> Quote?,
 ) {
-    data class Quote(val currency: FinanceCurrencyCode, val totalMinor: Long, val revision: Long)
+    data class Quote(
+        val currency: FinanceCurrencyCode, val totalMinor: Long, val revision: Long,
+        val offer: Sql16DevW07PaidTerms.Offer? = null,
+    )
     private var revoked = false
 
     @Synchronized fun revoke() { revoked = true }
@@ -34,6 +37,7 @@ internal class Sql16DevW06HouseholdAuthority(
 
 /** Independent Finance administration and live session fence; neither approves a Review. */
 internal class Sql16DevW06FinanceAdministrator(
+    private val paidReader: ((String) -> Sql16DevW07PaidTerms.ConfirmedLocal?)? = null,
     private val allowed: (FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean,
 ) {
     private var revoked = false
@@ -46,6 +50,9 @@ internal class Sql16DevW06FinanceAdministrator(
         return if (current()) block(::current) else null
     }
 
+    @Synchronized fun confirmedLocal(reference: String): Sql16DevW07PaidTerms.ConfirmedLocal? =
+        if (revoked) null else paidReader?.invoke(reference)
+
     /** Only deny an otherwise valid grant; the durable policy and claim are still mandatory. */
     @Synchronized fun <T> holdBusiness(block: (() -> Boolean) -> T): T? {
         fun current() = !revoked
@@ -53,7 +60,10 @@ internal class Sql16DevW06FinanceAdministrator(
     }
 }
 
-internal data class Sql16DevW06PurchaseExpense(val purchase: HouseholdManualPurchaseReview, val expense: FinanceEntryRecord)
+internal data class Sql16DevW06PurchaseExpense(
+    val purchase: HouseholdManualPurchaseReview, val expense: FinanceEntryRecord,
+    val paymentRef: String? = null,
+)
 
 internal interface Sql16DevW06PinnedHost {
     suspend fun submit(chat: ConversationId, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot?
@@ -69,7 +79,7 @@ internal fun <T> useSql16DevW06PinnedHost(
     witness: FileDevRootLease.W06RealityWitness, expected: ActiveGenerationPointer, gate: SingleProcessMaterialWriteGate,
     household: Sql16DevW06HouseholdAuthority, finance: Sql16DevW06FinanceAdministrator,
     clock: () -> Long, quarantine: (Throwable) -> Unit, beforeCommitFixture: () -> Unit,
-    afterCommitFixture: () -> Unit, block: (Sql16DevW06PinnedHost) -> T,
+    afterCommitFixture: () -> Unit, w07PaidMode: Boolean, block: (Sql16DevW06PinnedHost) -> T,
 ): T {
     val generation = HouseholdReviewGeneration(expected.generationId.value, expected.sequence)
     val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
@@ -101,9 +111,9 @@ internal fun <T> useSql16DevW06PinnedHost(
             ConversationWorkspaceStore.openExistingWithPlanVerifier(directory.resolve(GenerationStoreFiles.WORKSPACE).toString(),
                 CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate = gate)
         }
-        val core = retain { RealityW06Sql16PinnedCore.open(witness, gate, generation, household.principal, clock, quarantine, beforeCommitFixture, afterCommitFixture) }
+        val core = retain { RealityW06Sql16PinnedCore.open(witness, gate, generation, household.principal, clock, quarantine, beforeCommitFixture, afterCommitFixture, w07PaidMode) }
         requireLive()
-        return block(PinnedW06Host(workspace, core, generation, household, finance, ::requireLive)).also { requireLive() }
+        return block(PinnedW06Host(workspace, core, generation, household, finance, ::requireLive, clock, w07PaidMode)).also { requireLive() }
     } catch (failure: Throwable) {
         primary = failure
         throw failure
@@ -120,6 +130,8 @@ private class PinnedW06Host(
     private val household: Sql16DevW06HouseholdAuthority,
     private val finance: Sql16DevW06FinanceAdministrator,
     private val requireLive: () -> Unit,
+    private val clock: () -> Long,
+    private val w07PaidMode: Boolean,
 ) : Sql16DevW06PinnedHost {
     private val review = Sql16DevW06CanonicalReview(BuiltInContractCatalog.create())
 
@@ -127,6 +139,7 @@ private class PinnedW06Host(
         val canonical: Sql16DevW06CanonicalReview.Intent,
         val quote: Sql16DevW06HouseholdAuthority.Quote,
         val financeRevision: Long,
+        val paid: Sql16DevW07PaidTerms.Review?,
     )
 
     private fun selected(chat: ConversationId): Boolean {
@@ -134,16 +147,30 @@ private class PinnedW06Host(
         return workspace.snapshot().workspace.activeConversationId == chat
     }
 
+    private fun paidTerms(command: Sql16DevW06PurchaseExpense, quote: Sql16DevW06HouseholdAuthority.Quote): Sql16DevW07PaidTerms.Review? {
+        val ref = command.paymentRef ?: return null
+        val offer = quote.offer ?: return null
+        val confirmed = finance.confirmedLocal(ref) ?: return null
+        if (quote.currency != confirmed.currency) return null
+        return Sql16DevW07PaidTerms.review(command.purchase, command.expense, ref, offer, confirmed, clock())
+            ?.takeIf { it.quotedDueMinor == quote.totalMinor }
+    }
+
     private fun intent(command: Sql16DevW06PurchaseExpense): Intent? {
         requireLive()
         if (command.purchase.generation != generation) return null
         val quote = household.terms(command.purchase) ?: return null
+        val paid = if (w07PaidMode) paidTerms(command, quote) ?: return null else {
+            if (command.paymentRef != null || quote.offer != null) return null
+            null
+        }
         val account = core.account(command.expense.accountId) ?: return null
         val canonical = review.prepare(
             Sql16DevW06CanonicalReview.HouseholdFact(command.purchase, quote.currency, quote.totalMinor, quote.revision),
             Sql16DevW06CanonicalReview.FinanceFact(household.principal, generation, account.account, account.revision, command.expense),
+            paid?.seal,
         ) ?: return null
-        return Intent(canonical, quote, account.revision)
+        return Intent(canonical, quote, account.revision, paid)
     }
 
     override suspend fun submit(chat: ConversationId, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot? {
@@ -156,8 +183,8 @@ private class PinnedW06Host(
         if (existing != null) return existing.takeIf { it.planFingerprint == planned.plan.planFingerprint && selected(chat) }
         return (workspace.createPlanReview(WorkspacePlanReviewCreateRequest(chat, planned.key.value,
             timeline.authorityToken, timeline.revision, planned.plan.planFingerprint,
-            "Registrar compra de " + command.purchase.itemRef + " y gasto " +
-                prepared.quote.currency.value + " " + prepared.quote.totalMinor + " (unidades menores)",
+            prepared.paid?.description ?: ("Registrar compra de " + command.purchase.itemRef + " y gasto " +
+                prepared.quote.currency.value + " " + prepared.quote.totalMinor + " (unidades menores)"),
             planned.envelope(), IdempotencyKey("draft:" + planned.key.value))) as? WorkspacePlanReviewWriteResult.Saved)?.review
     }
 
@@ -179,8 +206,11 @@ private class PinnedW06Host(
             finance.holdBusiness { financeLive ->
                 core.applyReviewed(context, workspace, PreparedPlanEnvelopeCodec::decode, ::selected,
                     command.expense.accountId, quote.currency, quote.totalMinor, quote.revision, prepared.financeRevision,
-                    financeLive,
-                ) { it == command.purchase && household.terms(it) == quote }
+                    financeLive, prepared.paid?.seal,
+                ) { purchase ->
+                    purchase == command.purchase && household.terms(purchase) == quote &&
+                        (!w07PaidMode || paidTerms(command, quote) == prepared.paid)
+                }
             } ?: ReviewedConversationApplyResult.Denied("w06_finance_runtime_lease_unavailable")
         } ?: ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable")
     }

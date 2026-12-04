@@ -37,8 +37,10 @@ internal data class RealityW06Sql16Authorization(
     val householdAllows: (HouseholdManualPurchaseReview) -> Boolean,
     val clock: () -> Long,
     val financeLeaseAllows: () -> Boolean = { true },
+    val paidTermsSeal: String? = null,
 ) {
     init {
+        require(paidTermsSeal == null || Regex("[0-9a-f]{64}").matches(paidTermsSeal))
         require(amountMinor > 0 && quoteRevision >= 0 && financeRevision in 0L until Long.MAX_VALUE)
         require(policyEpoch > 0 && issuedAt >= 0 && expiresAt > issuedAt && expiresAt - issuedAt <= 30_000L)
         require(grantId.length in 1..128 && grantId == grantId.trim() && grantId.none(Char::isISOControl))
@@ -127,7 +129,12 @@ internal data class RealityW06Sql16Shape(
                     .string("currency", approval.currency.value)
                     .string("revision", approval.financeRevision.toString()).sha256Hex()),
             )
-            if (hp.dependencyStamps.asCanonicalList() != listOf(expectedHousehold) ||
+            val paidStamp = approval.paidTermsSeal?.let {
+                DependencyStamp(AuthorityBoundaryId("w07-paid-terms"), DependencyKey(intent + ":settled"),
+                    DependencyStampValue(it))
+            }
+            val householdStamps = DependencyStampSet.of(*listOfNotNull(expectedHousehold, paidStamp).toTypedArray())
+            if (hp.dependencyStamps.asCanonicalList() != householdStamps.asCanonicalList() ||
                 fp.dependencyStamps.asCanonicalList() != listOf(expectedFinance)) return null
             return shape
         }
