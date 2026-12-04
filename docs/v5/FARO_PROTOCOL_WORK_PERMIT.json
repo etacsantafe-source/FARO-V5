@@ -69,13 +69,13 @@
   "pre_audit_head": "59b11a62a216d518f58923416d19947cc663f3ab",
   "pre_audit_guard_run_id": 47245706744,
   "last_code_review": {
-    "sha": "a9b024b2f51e06f045934bd9f5c1760b154ba230",
+    "sha": "5a88a9145a4617adabb71f9904495539ac41b092",
     "unit_id": "S4_W05_A3C1_ANDROID_PREPARATION_UNDO_ACCESSIBILITY_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C1_ANDROID_UNDO_UX_RED_FIX_20261203.md",
-        "blob_sha": "f13539f24daae2120bff0bd579e5cd0be37d2d36",
+        "path": "docs/v5/FARO_W05_A3C1_ANDROID_UNDO_UX_RED_FIX2_20261203.md",
+        "blob_sha": "4a20b93955c541d33bbfc6c5809c89b3fc0fa343",
         "marker": "## B7"
       }
     ]
@@ -94,5 +94,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "RED_FIX conservar prueba nativa y hacer explícita la semántica del control"
+  "next": "RED_FIX de lectura histórica en decoder de preparación; preservar chequeo de permiso real"
 }
