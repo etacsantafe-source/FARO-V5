@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "FARO.DOT.W07.D2.FIX1.20261204",
-  "token_hash": "26851c17bd3068623fc8528c4e61a743dacd047996a3fea0b63d92698757bb5f",
-  "target_head": "36b9a1f1799ec4c322d49ed3b7567d09f1f929a2",
+  "status": "HELD",
+  "owner": "FARO.DOT.W07.D2.B7.20261204",
+  "token_hash": "93c7780da493cd26e0ccadf3ef9aa7399544e60724db064fa0c5e37b109bd61c",
+  "target_head": "923e4bd249e92ce55a85180e0198c0fe59ab05c6",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3119,
-  "timestamp": 1796426280
+  "epoch": 3120,
+  "timestamp": 1796426489
 }
