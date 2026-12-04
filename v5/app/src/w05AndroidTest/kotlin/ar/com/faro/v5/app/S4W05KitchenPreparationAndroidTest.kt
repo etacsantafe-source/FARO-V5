@@ -1,9 +1,14 @@
 package ar.com.faro.v5.app
 
+import android.app.UiAutomation
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -57,6 +62,8 @@ class S4W05KitchenPreparationAndroidTest {
             assertEquals(setOf(prep.eventRef), after.kitchen.consumptionLinks.map { it.preparationEventRef }.toSet())
             assertEquals(events.map { it.eventId }.toSet(), after.kitchen.consumptionLinks.map { it.stockEventRef }.toSet())
             assertTrue(after.kitchen.preparedFood.isEmpty())
+            show("Preparar un menú (DEV)")
+            compose.onNodeWithText("Deshacer preparación: Arroz con porotos DEV · 2 porciones").assertDoesNotExist()
             assertEquals(3, setOf(after.kitchen.recipes.single().transactionRef,
                 after.kitchen.meals.single().transactionRef, prep.transactionRef).size)
         }
@@ -86,8 +93,80 @@ class S4W05KitchenPreparationAndroidTest {
         }
     }
 
+    @Test fun undoUsesExactReceiptRestoresBothLotsOnceAndIsAccessibleAfterRotation() {
+        withKitchen(undoGrant = true) { ticket, scenario ->
+            val name = "Arroz con porotos DEV · 2 porciones"
+            val menu = "Arroz con porotos DEV · " + LocalDate.now().plusDays(1) + " · 2 porciones"
+            tap("Preparar " + menu)
+            tap("Revisar preparación")
+            tap("Aprobar preparación")
+            tap("Confirmar preparación DEV")
+            waitToShow("Preparada: " + name)
+            val source = rows(ticket).kitchen.preparations.single()
+            waitToShow("Recibo de preparación: " + source.transactionRef)
+            val undo = "Deshacer preparación: " + name
+            waitToShow(undo)
+            assertAccessibleButton(undo)
+            tap(undo)
+            tap("Aprobar devolución")
+            waitToShow("Confirmar devolución DEV")
+            assertEquals(2, rows(ticket).stock.consumptions.size)
+            tap("Confirmar devolución DEV")
+            waitToShow("Deshecha: " + name)
+            waitToShow("Recibos confirmados: 4")
+            val after = rows(ticket)
+            val compensation = after.kitchen.preparations.single { it.type == KitchenPreparationChange.UNDO }
+            assertEquals(source.eventRef, compensation.originRef)
+            assertNotEquals(source.transactionRef, compensation.transactionRef)
+            assertTrue(after.kitchen.preparations.contains(source))
+            assertEquals(4, after.stock.consumptions.size)
+            assertEquals(4, after.kitchen.consumptionLinks.size)
+            val balance = after.stock.consumptions.groupBy { it.sourceRef }.mapValues { (_, events) ->
+                events.sumOf { if (it.type == RealityHousehold15ConsumptionType.CONSUME) it.quantityThousandths else -it.quantityThousandths }
+            }
+            assertEquals(mapOf("rice-lot" to 0, "beans-lot" to 0), balance)
+            waitToShow("Recibo de compensación: " + compensation.transactionRef)
+            waitToShow("Preparar un menú (DEV)")
+            compose.onNodeWithText(undo).assertDoesNotExist()
+
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            compose.waitUntil(25_000) {
+                var started = false
+                scenario.onActivity {
+                    started = it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                        findEntry(it.window.decorView) != null
+                }
+                started
+            }
+            open(scenario)
+            waitToShow("Deshecha: " + name)
+            waitToShow("Recibo de compensación: " + compensation.transactionRef)
+            assertEquals(after.kitchen.preparations, rows(ticket).kitchen.preparations)
+            assertEquals(after.stock.consumptions, rows(ticket).stock.consumptions)
+        }
+    }
+
+    private fun assertAccessibleButton(label: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val bridge = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        fun candidate(): AccessibilityNodeInfo? = bridge.rootInActiveWindow
+            ?.findAccessibilityNodeInfosByText(label).orEmpty().asSequence()
+            .flatMap { leaf -> generateSequence(leaf) { it.parent }.take(4) }
+            .firstOrNull {
+                it.isVisibleToUser && it.actionList.any { action -> action.id == AccessibilityNodeInfo.ACTION_CLICK }
+            }
+        compose.waitUntil(12_000) { candidate() != null }
+        val node = checkNotNull(candidate())
+        val bounds = Rect().also(node::getBoundsInScreen)
+        val scale = instrumentation.targetContext.resources.displayMetrics.density
+        assertTrue("Undo target smaller than 48dp: " + bounds.height() / scale, bounds.height() >= 47.5f * scale)
+        assertTrue("Undo accessibility focus not exposed",
+            node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS ||
+                it.id == AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS })
+    }
+
     private fun withKitchen(
-        prepGrant: Boolean = true,
+        prepGrant: Boolean = true, undoGrant: Boolean = false,
         test: (FaroV5KitchenDevTicket, ActivityScenario<FaroV5V2CoreDevActivity>) -> Unit,
     ) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -100,7 +179,7 @@ class S4W05KitchenPreparationAndroidTest {
         val chat = ConversationId("kitchen-dev-chat")
         app.kitchenDevTicket = ticket
         app.kitchenOperatorHandoff = if (prepGrant) null else FaroV5KitchenDevOperatorHandoff(ticket, chat)
-        app.kitchenPreparationHandoff = if (prepGrant) FaroV5KitchenDevPreparationHandoff(ticket, chat) else null
+        app.kitchenPreparationHandoff = if (prepGrant) FaroV5KitchenDevPreparationHandoff(ticket, chat, undoGrant) else null
         try {
             ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->
                 open(scenario)

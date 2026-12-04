@@ -34,6 +34,8 @@ sealed interface FaroV5KitchenUiState {
         val mealChoices: List<FaroV5KitchenMealChoice> = emptyList(),
         val preparationChoices: List<FaroV5KitchenPrepChoice> = emptyList(),
         val preparationHistory: List<String> = emptyList(),
+        val preparationUndo: List<FaroV5KitchenPrepUndoChoice> = emptyList(),
+        val preparationReceipts: List<String> = emptyList(),
     ) : FaroV5KitchenUiState
 }
 
@@ -51,9 +53,11 @@ data class FaroV5KitchenPrepChoice(
     val servings: Int, val ledgerRevision: Long, val label: String, val needs: List<FaroV5KitchenPrepNeed>,
 )
 data class FaroV5KitchenPrepDraft(val menu: FaroV5KitchenPrepChoice, val lots: List<String>)
+data class FaroV5KitchenPrepUndoChoice(val recipeRef: String, val transactionRef: String, val label: String)
 data class FaroV5KitchenPrepActions(
     val submit: (FaroV5KitchenPrepDraft) -> Unit, val approve: () -> Unit,
     val confirm: () -> Unit, val checkReceipt: () -> Unit, val discard: () -> Unit,
+    val undo: ((FaroV5KitchenPrepUndoChoice) -> Unit)? = null,
 )
 
 sealed interface FaroV5KitchenEdit {
@@ -67,6 +71,7 @@ sealed interface FaroV5KitchenEdit {
 data class FaroV5KitchenOperatorUi(
     val live: Boolean = true, val busy: Boolean = false, val message: String = "",
     val draft: String? = null, val approved: Boolean = false, val recovery: Boolean = false,
+    val compensating: Boolean = false,
 )
 
 data class FaroV5KitchenOperatorActions(
@@ -126,11 +131,12 @@ fun FaroV5KitchenSurface(
                 items(state.forecast) { Text(it) }
                 if (preparation?.live == true && preparationActions != null) {
                     item {
-                        KitchenPreparationForm(state.preparationChoices, preparation, preparationActions, prepFields)
+                        KitchenPreparationForm(state.preparationChoices, state.preparationUndo, preparation, preparationActions, prepFields)
                     }
                 }
                 item { KitchenHeading("Preparaciones e historial") }
                 items(state.preparationHistory) { Text(it) }
+                items(state.preparationReceipts) { Text(it) }
                 item { Text("Preparaciones registradas: " + state.preparationCount) }
                 item { Text("Recibos confirmados: " + state.receiptCount) }
             }
@@ -253,8 +259,8 @@ private class KitchenPreparationFields {
 
 @Composable
 private fun KitchenPreparationForm(
-    choices: List<FaroV5KitchenPrepChoice>, state: FaroV5KitchenOperatorUi,
-    actions: FaroV5KitchenPrepActions, fields: KitchenPreparationFields,
+    choices: List<FaroV5KitchenPrepChoice>, undoChoices: List<FaroV5KitchenPrepUndoChoice>,
+    state: FaroV5KitchenOperatorUi, actions: FaroV5KitchenPrepActions, fields: KitchenPreparationFields,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         KitchenHeading("Preparar un menú (DEV)")
@@ -265,8 +271,12 @@ private fun KitchenPreparationForm(
             Text(draft)
             when {
                 state.recovery -> Button(actions.checkReceipt, enabled = !state.busy) { Text("Consultar recibo de preparación") }
-                state.approved -> Button(actions.confirm, enabled = !state.busy) { Text("Confirmar preparación DEV") }
-                else -> Button(actions.approve, enabled = !state.busy) { Text("Aprobar preparación") }
+                state.approved -> Button(actions.confirm, enabled = !state.busy) {
+                    Text(if (state.compensating) "Confirmar devolución DEV" else "Confirmar preparación DEV")
+                }
+                else -> Button(actions.approve, enabled = !state.busy) {
+                    Text(if (state.compensating) "Aprobar devolución" else "Aprobar preparación")
+                }
             }
             if (!state.recovery) TextButton(actions.discard, enabled = !state.busy) { Text("Cerrar revisión de preparación") }
         } else if (active != null) {
@@ -291,6 +301,10 @@ private fun KitchenPreparationForm(
             if (choices.isEmpty()) Text("No hay menús vigentes listos para revisar.")
             for (choice in choices) {
                 TextButton(onClick = { fields.start(choice) }, enabled = !state.busy) { Text("Preparar " + choice.label) }
+            }
+            val undo = actions.undo
+            if (undo != null) for (choice in undoChoices) {
+                Button(onClick = { undo(choice) }, enabled = !state.busy) { Text("Deshacer preparación: " + choice.label) }
             }
         }
     }

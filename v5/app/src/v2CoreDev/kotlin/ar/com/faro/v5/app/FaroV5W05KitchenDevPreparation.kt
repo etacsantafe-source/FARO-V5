@@ -14,6 +14,7 @@ import ar.com.faro.v5.maintenance.Sql16DevKitchenPrepReview
 import ar.com.faro.v5.owner.household.api.*
 import ar.com.faro.v5.surface.FaroV5KitchenPrepDraft
 import ar.com.faro.v5.surface.FaroV5KitchenPrepActions
+import ar.com.faro.v5.surface.FaroV5KitchenPrepUndoChoice
 import ar.com.faro.v5.surface.FaroV5KitchenOperatorUi
 import java.security.SecureRandom
 import java.util.UUID
@@ -23,7 +24,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Not restored by UI or inferred from read permission; installed only by trusted DEV provisioning. */
-internal class FaroV5KitchenDevPreparationHandoff(val read: FaroV5KitchenDevTicket, val chat: ConversationId)
+internal class FaroV5KitchenDevPreparationHandoff(
+    val read: FaroV5KitchenDevTicket, val chat: ConversationId, val undoAuthorized: Boolean = false,
+)
 
 internal class FaroV5W05KitchenDevPreparation(
     context: Context,
@@ -38,13 +41,17 @@ internal class FaroV5W05KitchenDevPreparation(
     private val busy = AtomicBoolean()
     private val gate = SingleProcessMaterialWriteGate()
     private val epoch = generateSequence { entropy.nextLong().ushr(1) }.first { it > 0 }
-    private val grant = Sql16DevKitchenPrepAdmission(handoff.chat, handoff.read.principal, epoch, ::live)
+    private val grant = Sql16DevKitchenPrepAdmission(handoff.chat, handoff.read.principal, epoch, ::live) {
+        live() && handoff.undoAuthorized
+    }
     private val updates = MutableStateFlow(FaroV5KitchenOperatorUi())
     val state: StateFlow<FaroV5KitchenOperatorUi> get() = updates
     private data class Pending(val draft: Sql16DevKitchenPrepReview, val description: String)
     @Volatile private var pending: Pending? = null
 
-    val actions = FaroV5KitchenPrepActions(::submit, ::approve, ::confirm, ::checkReceipt, ::discard)
+    val actions = FaroV5KitchenPrepActions(
+        ::submit, ::approve, ::confirm, ::checkReceipt, ::discard, if (handoff.undoAuthorized) ::undo else null,
+    )
 
     private fun live(): Boolean = !closed.get() && foreground() && isCurrentHandoff() &&
         Build.VERSION.SDK_INT >= 35 && app.packageName == "ar.com.faro.alpha.v2coredev" &&
@@ -78,6 +85,21 @@ internal class FaroV5W05KitchenDevPreparation(
         }
     }
 
+    private fun undo(choice: FaroV5KitchenPrepUndoChoice) = submitTask {
+        if (!handoff.undoAuthorized || pending != null) return@submitTask
+        val draft = useOperator { it.reviewUndo(choice.transactionRef, choice.recipeRef, "prep-undo-ui:" + UUID.randomUUID()) }
+        val description = "Deshacer " + choice.label + "\nRecibo de origen: " + choice.transactionRef
+        synchronized(updates) {
+            if (!live()) return@synchronized
+            if (draft == null) {
+                updates.value = FaroV5KitchenOperatorUi(busy = true, message = "No se pudo deshacer esta preparación.")
+            } else {
+                pending = Pending(draft, description)
+                updates.value = FaroV5KitchenOperatorUi(busy = true, draft = description, compensating = true)
+            }
+        }
+    }
+
     private fun approve() = submitTask {
         val before = pending ?: return@submitTask
         if (before.draft.approved || updates.value.recovery) return@submitTask
@@ -89,7 +111,8 @@ internal class FaroV5W05KitchenDevPreparation(
                 updates.value = FaroV5KitchenOperatorUi(busy = true, message = "La revisión ya no se puede aprobar.")
             } else {
                 pending = before.copy(draft = approved)
-                updates.value = FaroV5KitchenOperatorUi(busy = true, draft = before.description, approved = true)
+                updates.value = FaroV5KitchenOperatorUi(busy = true, draft = before.description, approved = true,
+                    compensating = approved.compensating)
             }
         }
     }
@@ -110,7 +133,8 @@ internal class FaroV5W05KitchenDevPreparation(
             when (outcome) {
                 is Sql16DevRecipeMenuOutcome.Committed -> {
                     pending = null
-                    updates.value = FaroV5KitchenOperatorUi(busy = true, message = "Preparación confirmada. Recibo: " + outcome.receipt)
+                    val verb = if (before.draft.compensating) "Preparación deshecha." else "Preparación confirmada."
+                    updates.value = FaroV5KitchenOperatorUi(busy = true, message = verb + " Recibo: " + outcome.receipt)
                     refresh()
                 }
                 Sql16DevRecipeMenuOutcome.Denied -> {
@@ -121,7 +145,7 @@ internal class FaroV5W05KitchenDevPreparation(
                 }
                 Sql16DevRecipeMenuOutcome.CheckRequired -> updates.value = FaroV5KitchenOperatorUi(
                     busy = true, message = "Resultado incierto. Consultá el recibo sin volver a aplicar.",
-                    draft = before.description, approved = true, recovery = true,
+                    draft = before.description, approved = true, recovery = true, compensating = before.draft.compensating,
                 )
             }
         }

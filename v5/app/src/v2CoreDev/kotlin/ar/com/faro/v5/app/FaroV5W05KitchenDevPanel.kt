@@ -15,6 +15,7 @@ import ar.com.faro.v5.surface.FaroV5KitchenMealChoice
 import ar.com.faro.v5.surface.FaroV5KitchenRecipeChoice
 import ar.com.faro.v5.surface.FaroV5KitchenPrepChoice
 import ar.com.faro.v5.surface.FaroV5KitchenPrepNeed
+import ar.com.faro.v5.surface.FaroV5KitchenPrepUndoChoice
 import ar.com.faro.v5.surface.FaroV5KitchenUiState
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -134,6 +135,18 @@ internal class FaroV5W05KitchenDevPanel(
                                 }
                                 "$verb · " + checkNotNull(r.title) + " · " + amount(food.thousandths.toLong(), food.unit)
                             }
+                            val undoChoices = preparations.filter {
+                                it.type == ar.com.faro.v5.store.reality.KitchenPreparationChange.PREPARED &&
+                                    it.eventRef !in undone
+                            }.map { row ->
+                                val recipe = originalRecipes.getValue(row.recipeEventRef)
+                                FaroV5KitchenPrepUndoChoice(recipe.recipeRef, row.transactionRef,
+                                    checkNotNull(recipe.title) + " · " + row.servings + " porciones")
+                            }
+                            val preparationReceipts = preparations.map { row ->
+                                val undoRow = row.type == ar.com.faro.v5.store.reality.KitchenPreparationChange.UNDO
+                                (if (undoRow) "Recibo de compensación: " else "Recibo de preparación: ") + row.transactionRef
+                            }
                             val receipts = rows.kitchen.recipes.filter { it.principal == admitted.principal }.map { it.transactionRef } +
                                 rows.kitchen.meals.filter { it.principal == admitted.principal }.map { it.transactionRef } +
                                 rows.kitchen.preparations.filter { it.principal == admitted.principal }.map { it.transactionRef } +
@@ -160,7 +173,7 @@ internal class FaroV5W05KitchenDevPanel(
                                             })
                                 },
                                 ownMeals.map { m -> FaroV5KitchenMealChoice(m.mealRef, m.revision, label(m)) },
-                                prepChoices, history,
+                                prepChoices, history, undoChoices, preparationReceipts,
                             )
                         }
                     }

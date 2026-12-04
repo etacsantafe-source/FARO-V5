@@ -37,6 +37,9 @@ internal interface Sql16DevRecipeSaveHost {
     suspend fun submit(chat: ConversationId, requestId: String, recipe: HouseholdRecipe): ConversationPlanReviewSnapshot?
     suspend fun submitLifecycle(chat: ConversationId, requestId: String, change: HouseholdKitchenLifecycleChange): ConversationPlanReviewSnapshot?
     suspend fun submitUndo(source: ConversationPlanReviewContext, requestId: String): ConversationPlanReviewSnapshot?
+    suspend fun submitBoundPreparationUndo(
+        source: ConversationPlanReviewContext, expectedRecipe: String, requestId: String,
+    ): ConversationPlanReviewSnapshot?
     suspend fun submitPreparation(chat: ConversationId, requestId: String, review: HouseholdKitchenPreparationReview): ConversationPlanReviewSnapshot?
     suspend fun submitPreparedFood(chat: ConversationId, requestId: String, review: HouseholdPreparedFoodReview): ConversationPlanReviewSnapshot?
     suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot?
@@ -196,6 +199,14 @@ private class RecipeHost(
         val source = origin(review.source) ?: return false
         return source.operation == review.originalOperation && source.ref == review.target &&
             source.digest == review.sourcePayloadSha256 && source.receipt == review.receipt
+    }
+
+    override suspend fun submitBoundPreparationUndo(
+        source: ConversationPlanReviewContext, expectedRecipe: String, requestId: String,
+    ): ConversationPlanReviewSnapshot? {
+        val o = origin(source) ?: return null
+        if (o.operation != HouseholdKitchenPreparationReview.OPERATION || o.ref != expectedRecipe) return null
+        return submitUndo(source, requestId)
     }
 
     override suspend fun submitUndo(source: ConversationPlanReviewContext, requestId: String): ConversationPlanReviewSnapshot? {
