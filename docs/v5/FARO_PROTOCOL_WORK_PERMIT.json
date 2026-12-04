@@ -71,13 +71,13 @@
   "pre_audit_head": "ea7b8b0f5e5e066530de3c661207c4eed33c2ab7",
   "pre_audit_guard_run_id": 47236438866,
   "last_code_review": {
-    "sha": "d71a280e5d3af7fd14a07f6684da1710d0c33f58",
-    "unit_id": "S4_W05_A3C1_ANDROID_AUTHENTICATED_KITCHEN_PANEL",
-    "result": "PASS",
+    "sha": "77893c7e6144a0ef4e808595c8560d4aeefa0e9d",
+    "unit_id": "S4_W05_A3C1_ANDROID_RECIPE_MENU_OPERATOR_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B7_20261203.md",
-        "blob_sha": "82e73a5867c698f5edb56e2745c67c4e5b62fbd7",
+        "path": "docs/v5/FARO_W05_A3C1_RECIPE_MENU_OPERATOR_RED_FIX_20261203.md",
+        "blob_sha": "d7f68cc4cd7d53d3978c6c069c9bcf5875a43cab",
         "marker": "## B7"
       }
     ]
@@ -98,5 +98,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "S4_W05_A3C1_ANDROID_RECIPE_MENU_OPERATOR_DEV"
+  "next": "RED_FIX devolver al inicio de las acciones tras COMMITTED"
 }
