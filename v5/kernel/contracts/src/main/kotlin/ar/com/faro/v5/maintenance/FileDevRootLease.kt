@@ -260,6 +260,19 @@ class FileDevRootLease private constructor(
             }
         }
 
+        /** Path evidence only. No connection, write authority or live-owner role is exported. */
+        fun requireCurrentRealityFile(expectedGate: SingleProcessMaterialWriteGate, expected: W06UndoStageSelection): Path {
+            requireCurrentStage(expectedGate, expected)
+            return stage.resolve("reality.db")
+        }
+
+        /** An uncertain native close must keep its OS lock, even if this pin was invalidated. */
+        fun retainAfterUnverifiedClose(expectedGate: SingleProcessMaterialWriteGate, cause: Throwable) {
+            val current = owner.borrowStamp
+            check(expectedGate === gate && current === stamp && current?.thread === Thread.currentThread())
+            owner.quarantineAfterUnverifiedClose(cause)
+        }
+
         private fun snapshot(): List<String> {
             check(stage.toRealPath() == stage) { "Undo stage directory must be canonical" }
             val rootIdentity = inode(root, directory = true)
