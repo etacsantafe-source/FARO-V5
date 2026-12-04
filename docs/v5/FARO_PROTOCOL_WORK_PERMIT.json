@@ -67,13 +67,13 @@
   "pre_audit_head": "3a028750e5863a720d61a498fadf43ba5115d5b7",
   "pre_audit_guard_run_id": 47425827511,
   "last_code_review": {
-    "sha": "c0ea65f49dd107afc7fb6faea00423f61b3bb042",
-    "unit_id": "S4_W06_3E4A_UNDO_OWNER_GRANTS_DEV",
-    "result": "PASS",
+    "sha": "4a624c5d848af37d530a9b3239b029bffc21b48d",
+    "unit_id": "S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3E4A_UNDO_OWNER_GRANTS_B7_20261204.md",
-        "blob_sha": "bc3bfedd84a339e5decd0af22536bd5a0805c016",
+        "path": "docs/v5/FARO_S4_W06_3E4B_AUTHENTICATED_STAGE_RED_FIX_20261204.md",
+        "blob_sha": "2cf8b2568aea94e24ed6f9f7ee77ea4da426744f",
         "marker": "## B7"
       }
     ]
@@ -92,7 +92,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "Autenticar y preparar copia privada v17 sin promocionar o llamar a Apply."
+  "last_ci_run_id": 47426204552,
+  "last_guard_run_id": 47426204165,
+  "next": "RED_FIX misma unidad: cambiar sólo normalización exacta (Path) del workflow."
 }
