@@ -1,5 +1,16 @@
 package ar.com.faro.v5.store.reality
 
+import ar.com.faro.v5.kernel.apply.ApplyBindingResolution
+import ar.com.faro.v5.kernel.apply.ApplyTransactionAuthorizationPort
+import ar.com.faro.v5.kernel.apply.ApplyTransactionExecution
+import ar.com.faro.v5.kernel.apply.ApplyTransactionExecutor
+import ar.com.faro.v5.kernel.apply.ApplyTransactionFinalCommitGate
+import ar.com.faro.v5.kernel.apply.ApplyTransactionRejection
+import ar.com.faro.v5.kernel.apply.ResolvedApplyBinding
+import ar.com.faro.v5.kernel.contracts.ApplyPlanNode
+import ar.com.faro.v5.kernel.contracts.OperationBindingDescriptor
+import ar.com.faro.v5.kernel.contracts.OperationBindingExecutionResult
+import ar.com.faro.v5.kernel.contracts.PreparedOperation
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLiteDriver
@@ -173,6 +184,7 @@ class RealityStore(
     /** Isolated SQL15 Undo-only admission; never inherited from consumption. */
     private val householdStockConsumptionUndoWritableDev: Boolean = false,
     private val householdRecipeSaveWriteDev: Household16RecipeDevWriteAdmission? = null,
+    private val w06AtomicDev: RealityW06Sql16AtomicAdmission? = null,
 ) : AtomicApplyTransactionPort,
     ApplyCommitPort,
     DependencyStampLookupPort,
@@ -185,6 +197,9 @@ class RealityStore(
     private fun <T> withMaterialAdmission(block: () -> T): T =
         materialWriteGate?.withMaterialWrite(block) ?: block()
     private val connection: SQLiteConnection = run {
+        check(w06AtomicDev == null || (householdActive16DevReadOnly != null && householdRecipeSaveWriteDev == null)) {
+            "W06 requires its own SQL16 DEV profile"
+        }
         check(householdRecipeSaveWriteDev == null || householdActive16DevReadOnly != null) {
             "SQL16 recipe profile requires the selected DEV generation fence"
         }
@@ -304,7 +319,10 @@ class RealityStore(
                 check(householdActive16DevReadOnly.invoke()) {
                     "SQL16 ACTIVE-compatible DEV reader lost its owner or lease"
                 }
-                if (householdRecipeSaveWriteDev == null) openHouseholdActiveRead(Path.of(fileName))
+                if (w06AtomicDev != null) {
+                    w06AtomicDev.checkLive()
+                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
+                } else if (householdRecipeSaveWriteDev == null) openHouseholdActiveRead(Path.of(fileName))
                 else {
                     householdRecipeSaveWriteDev.checkLive()
                     BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
@@ -355,6 +373,8 @@ class RealityStore(
         }
     }
     private var closed = false
+    private var w06InFlight: RealityW06Sql16InFlight? = null
+    private var w06Poisoned = false
     private var activeTransactionId: TransactionId? = null
     /** Exact lease identity prevents stale scope reuse when a transaction ID repeats. */
     private var activeApplyScope: RealityTransactionScope? = null
@@ -368,6 +388,7 @@ class RealityStore(
      */
     val applyAttemptIdentities: ApplyAttemptIdentityPort =
         ApplyAttemptIdentityPort { plan ->
+            check(w06AtomicDev == null) { "W06 attempt creation requires its exact two-owner admission" }
             if (householdRecipeSaveWriteDev == null) resolveAttemptIdentity(plan)
             else withMaterialAdmission {
                 householdRecipeSaveWriteDev.checkLive()
@@ -895,7 +916,12 @@ class RealityStore(
                     when {
                         householdActive16DevReadOnly != null -> {
                             check(householdActive16DevReadOnly.invoke())
-                            if (householdRecipeSaveWriteDev == null) connection.execSQL("PRAGMA query_only = ON")
+                            if (w06AtomicDev != null) {
+                                w06AtomicDev.checkLive()
+                                validateExistingFinanceLayout(16)
+                                configure(fileName)
+                                w06AtomicDev.checkLive()
+                            } else if (householdRecipeSaveWriteDev == null) connection.execSQL("PRAGMA query_only = ON")
                             else {
                                 householdRecipeSaveWriteDev.checkLive()
                                 validateExistingFinanceLayout(16)
@@ -2234,6 +2260,119 @@ class RealityStore(
         }
     }
 
+    /** Internal DEV core; Workspace admission and the real root owner are not mounted here. */
+    internal fun applyW06Sql16Atomic(
+        plan: PreparedPlanView, approval: RealityW06Sql16Authorization,
+    ): ApplyTransactionExecution = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val owner = checkNotNull(w06AtomicDev)
+        check(activeApplyScope == null && w06InFlight == null)
+        owner.checkLive()
+        fun denied(code: String) = ApplyTransactionExecution.Rejected(
+            ApplyTransactionRejection.AUTHORIZATION_REJECTED, code = code,
+        )
+        val shape = RealityW06Sql16Shape.verify(plan, owner, approval)
+            ?: return@synchronized denied("w06_plan_mismatch")
+        fun householdCurrent(): Boolean {
+            owner.checkLive()
+            return approval.householdAllows(shape.purchase)
+        }
+        if (!householdCurrent() || approval.clock() !in approval.issuedAt until approval.expiresAt)
+            return@synchronized denied("w06_household_or_clock_denied")
+        if (findAttemptByPlan(plan.planFingerprint) != null)
+            return@synchronized denied("w06_prior_attempt_requires_reconciliation")
+
+        val identity = resolveAttemptIdentity(plan)
+        val inFlight = RealityW06Sql16InFlight(identity)
+        val purchaseWriter = RealityHousehold12PurchaseRowsWriter(connection)
+        val claim = RealityW06Sql16FinanceGrant.Claim(
+            Finance9AclScope(owner.financePrincipalHash(), owner.generation.id, owner.generation.sequence,
+                FinanceOperations.ENTRY_RECORD.value, shape.expense.accountId.value),
+            approval.policyEpoch, approval.grantId, shape.intent, identity, approval.issuedAt, approval.expiresAt,
+        )
+        fun requireExact(scope: RealityTransactionScope) {
+            checkOpen()
+            requireActiveScope(scope)
+            check(w06InFlight === inFlight && activeApplyScope === scope && scope.transactionId == identity.transactionId)
+            owner.checkLive()
+        }
+        fun exactFinance(revision: Long): Boolean {
+            val snapshot = readFinance()
+            return snapshot.revision == revision &&
+                snapshot.accounts.singleOrNull { it.accountId == shape.expense.accountId }?.currency == approval.currency
+        }
+        fun binding(node: ApplyPlanNode, action: (RealityTransactionScope) -> String?): ResolvedApplyBinding =
+            ResolvedApplyBinding(node.nodeId, object : OperationBindingPort {
+                override val descriptor = node.preparedOperation.contract.let {
+                    OperationBindingDescriptor(it.operationId, it.canonicalExecutor, it.executionProfile)
+                }
+                override fun execute(preparedOperation: PreparedOperation, transactionScope: RealityTransactionScope): OperationBindingExecutionResult {
+                    requireExact(transactionScope)
+                    if (preparedOperation != node.preparedOperation)
+                        return OperationBindingExecutionResult.Rejected("w06_binding_mismatch")
+                    return action(transactionScope)?.let { OperationBindingExecutionResult.Rejected(it) }
+                        ?: OperationBindingExecutionResult.Completed
+                }
+            })
+
+        var recordedPurchase = false
+        var recordedExpense = false
+        fun financeGate(scope: RealityTransactionScope) =
+            RealityW06Sql16FinanceGrant(connection) { wanted ->
+                requireExact(scope)
+                check(wanted == identity)
+            }
+        val purchaseBinding = binding(shape.nodes[0]) {
+            if (!exactFinance(approval.financeRevision) || !purchaseWriter.insert(shape.purchase, approval.issuedAt))
+                "w06_purchase_or_finance_stale"
+            else {
+                recordedPurchase = true
+                null
+            }
+        }
+        val financeBinding = binding(shape.nodes[1]) { scope ->
+            if (!recordedPurchase || !exactFinance(approval.financeRevision) || !financeGate(scope).reserve(claim))
+                "w06_finance_policy_denied"
+            else {
+                recordFinanceEntry(shape.expense, scope)
+                recordedExpense = true
+                null
+            }
+        }
+        val authorization = ApplyTransactionAuthorizationPort { checkedPlan, attempt, node, scope ->
+            requireExact(scope)
+            checkedPlan === plan && attempt == identity && node in shape.nodes && householdCurrent()
+        }
+        val finalGate = ApplyTransactionFinalCommitGate { checkedPlan, attempt, receipt, nodes, scope ->
+            requireExact(scope)
+            if (checkedPlan !== plan || attempt != identity || nodes != shape.nodes ||
+                !recordedPurchase || !recordedExpense || !householdCurrent() ||
+                !exactFinance(approval.financeRevision + 1L) ||
+                !financeGate(scope).consume(claim, receipt, approval.clock())) {
+                false
+            } else {
+                connection.prepare(
+                    "UPDATE finance_entry SET provenance_label=? WHERE entry_id=? AND account_id=? AND provenance_label=?",
+                ).use {
+                    it.bindText(1, shape.sealLabel(receipt))
+                    it.bindText(2, shape.expense.entryId.value)
+                    it.bindText(3, shape.expense.accountId.value)
+                    it.bindText(4, shape.intent)
+                    check(!it.step())
+                }
+                inFlight.finalized = connection.prepare("SELECT changes()").use { it.step() && it.getLong(0) == 1L }
+                inFlight.finalized
+            }
+        }
+        w06InFlight = inFlight
+        try {
+            ApplyTransactionExecutor(this, this, authorization, finalGate)
+                .execute(plan, identity, ApplyBindingResolution.Resolved(listOf(purchaseBinding, financeBinding)))
+        } finally {
+            w06InFlight = null
+        }
+    } }
+
     override fun <T> run(
         transactionId: TransactionId,
         block: (RealityTransactionScope) -> AtomicApplyTransactionDecision<T>,
@@ -2267,7 +2406,12 @@ class RealityStore(
                 "SQL15 ACTIVE DEV has no default Apply authority"
             }
         }
-        if (householdActive16DevReadOnly != null) checkNotNull(householdRecipeSaveWriteDev).checkLive()
+        val w06 = if (w06AtomicDev == null) null else checkNotNull(w06InFlight).also {
+            check(!it.started && it.identity.transactionId == transactionId) { "W06 transaction was not admitted" }
+            it.started = true
+            w06AtomicDev.checkLive()
+        }
+        if (householdActive16DevReadOnly != null && w06 == null) checkNotNull(householdRecipeSaveWriteDev).checkLive()
         connection.execSQL("BEGIN IMMEDIATE TRANSACTION")
         activeTransactionId = transactionId
         val scope = SqliteRealityTransactionScope(
@@ -2292,6 +2436,10 @@ class RealityStore(
                         RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(connection)
                         it.checkLive()
                     }
+                    if (w06 != null) {
+                        check(w06.finalized && activeApplyScope === scope && findReceipt(transactionId) != null)
+                        checkNotNull(w06AtomicDev).checkLive()
+                    }
                     connection.execSQL("COMMIT TRANSACTION")
                     decision.value
                 }
@@ -2302,7 +2450,16 @@ class RealityStore(
                 }
             }
         } catch (failure: Throwable) {
-            runCatching { connection.execSQL("ROLLBACK TRANSACTION") }
+            val rollbackFailure = runCatching { connection.execSQL("ROLLBACK TRANSACTION") }.exceptionOrNull()
+            if (w06 != null && rollbackFailure != null) {
+                if (rollbackFailure !== failure) failure.addSuppressed(rollbackFailure)
+                w06Poisoned = true
+                try {
+                    checkNotNull(w06AtomicDev).quarantine(failure)
+                } catch (quarantineFailure: Throwable) {
+                    if (quarantineFailure !== failure) failure.addSuppressed(quarantineFailure)
+                }
+            }
             throw failure
         } finally {
             recipeSavedInTransaction = null
@@ -2387,6 +2544,10 @@ class RealityStore(
         requireActiveScope(transactionScope)
         check(transactionScope.transactionId == identity.transactionId) {
             "Apply commit transaction identity mismatch"
+        }
+        if (w06AtomicDev != null) {
+            check(w06InFlight?.identity == identity && activeApplyScope === transactionScope && outboxIntents.isEmpty())
+            w06AtomicDev.checkLive()
         }
 
         householdRecipeSaveWriteDev?.let {
@@ -4952,13 +5113,14 @@ class RealityStore(
         check(sqliteScope.owner === this) {
             "Reality transaction scope belongs to another store"
         }
-        check(activeTransactionId == sqliteScope.transactionId) {
+        check(activeTransactionId == sqliteScope.transactionId &&
+            (w06AtomicDev == null || activeApplyScope === sqliteScope)) {
             "Reality transaction identity mismatch"
         }
     }
 
     private fun checkOpen() {
-        check(!closed) { "RealityStore is closed" }
+        check(!closed && !w06Poisoned) { "RealityStore is closed or W06 transaction is quarantined" }
     }
 
     private class SqliteRealityTransactionScope(

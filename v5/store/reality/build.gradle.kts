@@ -12,11 +12,11 @@ dependencies {
     api(project(":owner:reminders"))
     api(project(":owner:monthlyplan"))
 
+    implementation(project(":kernel:apply"))
     implementation(libs.androidx.sqlite)
     implementation(libs.androidx.sqlite.bundled)
 
     testImplementation(project(":kernel:runtime"))
-    testImplementation(project(":kernel:apply"))
     testImplementation(project(":workspace"))
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

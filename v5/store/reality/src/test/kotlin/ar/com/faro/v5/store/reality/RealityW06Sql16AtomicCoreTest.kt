@@ -1,0 +1,195 @@
+package ar.com.faro.v5.store.reality
+
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
+import ar.com.faro.v5.kernel.apply.ApplyTransactionExecution
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.kernel.runtime.PreparedPlan
+import ar.com.faro.v5.owner.finance.api.*
+import ar.com.faro.v5.owner.household.api.*
+import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+class RealityW06Sql16AtomicCoreTest {
+    @TempDir lateinit var sandbox: Path
+    private val generation = HouseholdReviewGeneration("w06-generation", 5L)
+    private val ars = FinanceCurrencyCode.of("ARS")
+    private val purchase = HouseholdManualPurchaseReview(
+        generation, "local", "fixture-epoch", "purchase", "rice", HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT),
+    )
+    private val intent = "w06:" + CanonicalHashBuilder.domain("faro.w06.intent.v1")
+        .string("principal", "local").string("generation", generation.id)
+        .string("sequence", "5").string("purchaseRef", "purchase").sha256Hex()
+    private val expense = FinanceEntryRecord(FinanceEntryId.of(intent), FinanceAccountId.of("cash"), 125L,
+        FinanceEntryKind.EXPENSE, FinanceEntryConcept.of("Compra"), FinanceEntryCategory.of("Cocina"), 1L, 1L, intent)
+    private val owner = RealityW06Sql16AtomicAdmission(generation, "local", { true }) {
+        throw AssertionError("unexpected quarantine", it)
+    }
+
+    private fun plan(financeRevision: Long = 0): PreparedPlan {
+        val p = PlanNodeId("w06.purchase")
+        val e = PlanNodeId("w06.expense")
+        val h = OperationContractDescriptor(HouseholdManualPurchaseReview.OPERATION, CapabilityId("N-036"),
+            ExecutorId("household"), ExecutionProfile.REALITY_MUTATION, ContractVersion("1"),
+            ContractFingerprint("fixture-household"), ContractExposure.BINDABLE)
+        val f = OperationContractDescriptor(FinanceOperations.ENTRY_RECORD, FinanceOperations.CAPABILITY_ID,
+            FinanceOperations.EXECUTOR_ID, ExecutionProfile.REALITY_MUTATION, ContractVersion("1"),
+            ContractFingerprint("fixture-finance"), ContractExposure.BINDABLE)
+        val quote = DependencyStamp(AuthorityBoundaryId("household"), DependencyKey(intent + ":quote"),
+            DependencyStampValue(CanonicalHashBuilder.domain("faro.w06.quote.v1").string("currency", "ARS")
+                .string("minor", "125").string("revision", "19").sha256Hex()))
+        val acct = DependencyStamp(AuthorityBoundaryId("finance"), DependencyKey(intent + ":account"),
+            DependencyStampValue(CanonicalHashBuilder.domain("faro.w06.account.v1").string("account", "cash")
+                .string("currency", "ARS").string("revision", financeRevision.toString()).sha256Hex()))
+        return PreparedPlan.of(
+            ApplyPlanNode(p, PreparedOperation(h, purchase.payload, DependencyStampSet.of(quote), IdempotencyKey(intent + ":purchase")), emptySet()),
+            ApplyPlanNode(e, PreparedOperation(f, FinanceEntryRecordPayload.payload(expense), DependencyStampSet.of(acct),
+                IdempotencyKey(intent + ":expense")), setOf(p)),
+        )
+    }
+
+    private fun auth(
+        plan: PreparedPlan, revision: Long = 0L, clock: () -> Long = { 101L },
+        household: (HouseholdManualPurchaseReview) -> Boolean = { it == purchase },
+    ) = RealityW06Sql16Authorization(plan.planFingerprint, ars, 125L, 19L, revision, 1L,
+        "w06-grant", 100L, 200L, household, clock)
+
+    @Test
+    fun recordsBothRealOwnersAndOneLinkedReceipt() {
+        val file = migrated()
+        val plan = plan()
+        val receipt = session(file).use {
+            assertInstanceOf(ApplyTransactionExecution.Completed::class.java, it.applyW06Sql16Atomic(plan, auth(plan))).receipt
+        }
+        open(file).use { db ->
+            db.assertCounts(1L, 1L, 1L, 1L)
+            assertEquals(1L, db.number("SELECT revision FROM finance_state"))
+            assertEquals(1000L, db.number("SELECT quantity_thousandths FROM household_confirmed_purchase"))
+            assertEquals(125L, db.number("SELECT amount_minor FROM finance_entry"))
+            assertEquals("ARS", db.text("SELECT currency_code FROM finance_entry"))
+            assertEquals("COMMITTED", db.text("SELECT state FROM apply_attempt"))
+            assertEquals(receipt.receiptId.value, db.text("SELECT receipt_id FROM finance_apply_grant"))
+            assertEquals(receipt.receiptId.value, db.text("SELECT receipt_id FROM execution_receipt"))
+            assertEquals(receipt.transactionId.value, db.text("SELECT transaction_id FROM execution_receipt"))
+            assertEquals(plan.planFingerprint.value, db.text("SELECT plan_fingerprint FROM execution_receipt"))
+            val label = db.text("SELECT provenance_label FROM finance_entry")
+            val shape = requireNotNull(RealityW06Sql16Shape.verify(plan, owner, auth(plan)))
+            assertEquals(shape.sealLabel(receipt), label)
+            assertTrue(Regex("w06:v1:[0-9a-f]{64}").matches(label))
+        }
+    }
+
+    @Test
+    fun missingFinancePolicyInSecondBindingRollsBackFirstOwner() {
+        val file = migrated(policy = false)
+        val p = plan()
+        session(file).use {
+            val denied = assertInstanceOf(ApplyTransactionExecution.Rejected::class.java, it.applyW06Sql16Atomic(p, auth(p)))
+            assertEquals("w06.expense", denied.nodeId?.value)
+            assertEquals("w06_finance_policy_denied", denied.code)
+        }
+        assertRolledBack(file)
+    }
+
+    @Test
+    fun expirationAtFinalGateRollsBackBothOwnersAndProvisionalReceipt() {
+        val file = migrated()
+        val p = plan()
+        var probes = 0
+        val a = auth(p, clock = { if (++probes == 1) 101L else 200L })
+        session(file).use {
+            assertInstanceOf(ApplyTransactionExecution.Rejected::class.java, it.applyW06Sql16Atomic(p, a))
+        }
+        assertEquals(2, probes)
+        assertRolledBack(file)
+    }
+
+    @Test
+    fun reopeningDoesNotExecuteAnAlreadyRecordedIntentAgain() {
+        val file = migrated()
+        val p = plan()
+        session(file).use {
+            assertInstanceOf(ApplyTransactionExecution.Completed::class.java, it.applyW06Sql16Atomic(p, auth(p)))
+        }
+        session(file).use {
+            val denied = assertInstanceOf(ApplyTransactionExecution.Rejected::class.java, it.applyW06Sql16Atomic(p, auth(p)))
+            assertEquals("w06_prior_attempt_requires_reconciliation", denied.code)
+        }
+        open(file).use { it.assertCounts(1L, 1L, 1L, 1L) }
+    }
+
+    @Test
+    fun staleAccountAndGenericTransactionAreDenied() {
+        val file = migrated()
+        val p = plan(financeRevision = 7L)
+        session(file).use { store ->
+            assertThrows(IllegalStateException::class.java) {
+                store.run(TransactionId("outside-core")) { AtomicApplyTransactionDecision.Commit(Unit) }
+            }
+            val denied = assertInstanceOf(
+                ApplyTransactionExecution.Rejected::class.java, store.applyW06Sql16Atomic(p, auth(p, 7L)),
+            )
+            assertEquals("w06.purchase", denied.nodeId?.value)
+            assertEquals("w06_purchase_or_finance_stale", denied.code)
+        }
+        assertRolledBack(file)
+    }
+
+    private fun session(file: Path) = RealityStore(
+        file.toString(), planningStage8 = true, materialWriteGate = SingleProcessMaterialWriteGate(),
+        householdActive16DevReadOnly = { true }, w06AtomicDev = owner, receiptClockEpochMillis = { 101L },
+    )
+
+    private fun migrated(policy: Boolean = true): Path {
+        val file = sandbox.resolve("core.sqlite")
+        RealityStore(file.toString(), planningStage8 = true).close()
+        open(file).use { db ->
+            db.execSQL("INSERT INTO finance_account VALUES ('cash','Efectivo','ARS','CASH')")
+            db.execSQL("INSERT INTO finance_account_opening VALUES ('cash','opening',500)")
+            RealityFinance9Schema.installOnStagedEightConnection(db, "w06-core", "a".repeat(64), 1L)
+            RealityHousehold10Schema.installOnStagedNineConnection(db)
+            RealityHousehold11ReceiptSchema.installOnStagedTenConnection(db)
+            RealityHousehold12PurchaseSchema.installOnStagedElevenConnection(db)
+            RealityHousehold13CompensationSchema.installOnStagedTwelveConnection(db) {}
+            RealityHousehold14ReservationSchema.installOnStagedThirteenConnection(db) {}
+            RealityHousehold15ConsumptionSchema.installOnStagedFourteenConnection(db) {}
+            assertEquals(0L, db.number("PRAGMA wal_checkpoint(TRUNCATE)"))
+        }
+        RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(file) {}
+        if (policy) open(file).use { db ->
+            db.prepare("INSERT INTO finance_acl_policy VALUES (?, ?, ?, ?, ?, 1, 0, 500)").use {
+                it.bindText(1, owner.financePrincipalHash())
+                it.bindText(2, generation.id)
+                it.bindLong(3, generation.sequence)
+                it.bindText(4, FinanceOperations.ENTRY_RECORD.value)
+                it.bindText(5, "cash")
+                check(!it.step())
+            }
+        }
+        return file
+    }
+
+    private fun open(file: Path) = BundledSQLiteDriver().open(file.toString()).also { it.execSQL("PRAGMA foreign_keys=ON") }
+    private fun SQLiteConnection.number(sql: String) = prepare(sql).use { check(it.step()); it.getLong(0) }
+    private fun SQLiteConnection.text(sql: String) = prepare(sql).use { check(it.step()); it.getText(0) }
+
+    private fun assertRolledBack(file: Path) = open(file).use { db ->
+        db.assertCounts(0L, 0L, 0L, 0L)
+        assertEquals(0L, db.number("SELECT revision FROM finance_state"))
+        assertEquals(1L, db.number("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'"))
+    }
+
+    private fun SQLiteConnection.assertCounts(purchases: Long, expenses: Long, receipts: Long, grants: Long) {
+        assertEquals(purchases, number("SELECT count(*) FROM household_confirmed_purchase"))
+        assertEquals(expenses, number("SELECT count(*) FROM finance_entry"))
+        assertEquals(receipts, number("SELECT count(*) FROM execution_receipt"))
+        assertEquals(grants, number("SELECT count(*) FROM finance_apply_grant"))
+        for (table in listOf("reality_outbox", "household_stock_receipt", "household_stock_consumption_event")) {
+            assertEquals(0L, number("SELECT count(*) FROM " + table), table)
+        }
+        assertEquals(0L, number("SELECT count(*) FROM pragma_foreign_key_check"))
+    }
+}
