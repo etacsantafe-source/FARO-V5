@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_DEV",
   "reviewed_head": "3a028750e5863a720d61a498fadf43ba5115d5b7",
-  "paths": [
-    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoStageMigration.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5W06DevUndoStaging.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt",
-    ".github/workflows/faro-v5-w06-dev-undo-authenticated-stage.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_2_OF_2_ORIGINAL_XML"
   },
   "pre_audit_head": "3a028750e5863a720d61a498fadf43ba5115d5b7",
   "pre_audit_guard_run_id": 47425827511,
   "last_code_review": {
-    "sha": "4a624c5d848af37d530a9b3239b029bffc21b48d",
+    "sha": "89f96494c043d3ee2c99caf46960c283a0ac7e2d",
     "unit_id": "S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3E4B_AUTHENTICATED_STAGE_RED_FIX_20261204.md",
-        "blob_sha": "2cf8b2568aea94e24ed6f9f7ee77ea4da426744f",
+        "path": "docs/v5/FARO_S4_W06_3E4B_AUTHENTICATED_UNDO_STAGE_B7_20261204.md",
+        "blob_sha": "4e2a5fafe07062d16d6ac0271edc71b2b9db6f94",
         "marker": "## B7"
       }
     ]
@@ -92,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47426204552,
-  "last_guard_run_id": 47426204165,
-  "next": "RED_FIX misma unidad: cambiar sólo normalización exacta (Path) del workflow."
+  "last_ci_run_id": 47427287850,
+  "last_guard_run_id": 47427288119,
+  "next": "W06-3E4C auditado; READY exact5 separado tras guardia."
 }
