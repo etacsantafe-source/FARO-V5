@@ -3154,6 +3154,113 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
     }
 
+    @Test fun w06PostMaterialWalRestoresRealCommitWithoutMutatingOriginals() {
+        val rig = w06HostRig("w06-real-wal")
+        val predecessor = hardenP1OriginalSha256(rig.f.root)
+        w06CrashChild(rig, before = false)
+        val original = hardenP1OriginalSha256(rig.image.root)
+        val dest = Files.createTempDirectory(sandbox, "w06-recovery-only-")
+        val mainOnly = dest.resolve("reality-main-only.db")
+        val replay = Files.createDirectory(dest.resolve("five-stores"))
+        check(!replay.startsWith(rig.image.root) && !replay.startsWith(rig.f.root))
+        val gate = SingleProcessMaterialWriteGate()
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                fun exactTarget() = proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                val reality = exactTarget()
+                assertEquals(rig.target.resolve(GenerationStoreFiles.REALITY), reality)
+                val wal = reality.resolveSibling(reality.fileName.toString() + "-wal")
+                assertTrue(Files.isRegularFile(wal, NOFOLLOW_LINKS) && Files.size(wal) > 32)
+                fun copyExact(source: Path, target: Path) {
+                    val initial = Files.readAttributes(source, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                    check(initial.isRegularFile && initial.fileKey() != null && initial.size() in 0L..8_388_608L)
+                    check((Files.getAttribute(source, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+                    val before = digest(Files.newInputStream(source, NOFOLLOW_LINKS).use { it.readAllBytes() })
+                    Files.copy(source, target, NOFOLLOW_LINKS)
+                    val copied = Files.readAttributes(target, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                    check(copied.isRegularFile && copied.fileKey() != initial.fileKey() && copied.size() == initial.size())
+                    assertTrue(before.contentEquals(digest(Files.readAllBytes(target))))
+                    assertTrue(before.contentEquals(digest(Files.newInputStream(source, NOFOLLOW_LINKS).use { it.readAllBytes() })))
+                    assertEquals(initial.fileKey(), Files.readAttributes(source, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey())
+                }
+                copyExact(reality, mainOnly)
+                for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                    copyExact(reality.parent.resolve(name), replay.resolve(name))
+                    check(Files.notExists(reality.parent.resolve(name + "-journal"), NOFOLLOW_LINKS))
+                    for (suffix in listOf("-wal", "-shm")) {
+                        val sidecar = reality.parent.resolve(name + suffix)
+                        if (!Files.notExists(sidecar, NOFOLLOW_LINKS)) copyExact(sidecar, replay.resolve(name + suffix))
+                    }
+                    assertEquals(reality, exactTarget())
+                }
+                assertEquals(original, hardenP1OriginalSha256(rig.image.root))
+            }
+        }
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        driver.open(mainOnly.toUri().toString() + "?mode=ro&immutable=1",
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_URI,
+        ).use { db ->
+            db.prepare("SELECT count(*) FROM execution_receipt").use {
+                assertTrue(it.step()); assertEquals(0L, it.getLong(0)); assertFalse(it.step())
+            }
+        }
+        val writableCopy = androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            driver.open(replay.resolve(name).toString(), writableCopy).use { db ->
+                Sql16DevOfflineStageValidation.requireHealthyDatabase(db, Sql16DevOfflineStageValidation.expectedVersion(name, true))
+            }
+        }
+        val review = ar.com.faro.v5.workspace.ConversationWorkspaceStore.openExistingWithPlanVerifier(
+            replay.resolve(GenerationStoreFiles.WORKSPACE).toString(),
+            ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate = gate,
+        ).use { ws -> recipeSynchronous { ws.reviews(RECIPE_CHAT) }.single() }
+        assertEquals(ConversationPlanReviewState.APPLYING, review.state)
+        assertEquals(null, review.receipt)
+        val tx = checkNotNull(review.transactionId).value
+        val fp = review.planFingerprint.value
+        driver.open(replay.resolve(GenerationStoreFiles.REALITY).toString(), writableCopy).use { db ->
+            fun count(table: String) = db.prepare("SELECT count(*) FROM " + table).use {
+                check(it.step()); it.getLong(0)
+            }
+            assertEquals(1L, count("execution_receipt"))
+            assertEquals(1L, count("household_confirmed_purchase"))
+            assertEquals(1L, count("finance_entry"))
+            assertEquals(0L, count("household_stock_receipt"))
+            assertEquals(0L, count("reality_outbox"))
+            db.prepare("""
+                SELECT r.receipt_id, r.commit_recorded_at_epoch_millis, p.purchase_ref, p.confirmed_by,
+                       p.confirmed_at_ms, e.entry_id, e.currency_code, e.provenance_label
+                FROM execution_receipt r JOIN apply_attempt a ON a.transaction_id=r.transaction_id
+                JOIN finance_apply_grant g ON g.receipt_id=r.receipt_id AND g.fingerprint=r.plan_fingerprint
+                JOIN finance_entry e ON e.account_id=g.object_scope
+                CROSS JOIN household_confirmed_purchase p
+                WHERE a.state='COMMITTED' AND a.plan_fingerprint=r.plan_fingerprint
+                  AND r.transaction_id=?1 AND r.plan_fingerprint=?2 AND g.intent_key=?3
+                  AND e.kind='EXPENSE' AND e.amount_minor=125 AND e.account_id='w06-cash'
+                  AND p.stock_item_ref='rice' AND p.quantity_thousandths=1000 AND p.unit='UNIT'
+            """.trimIndent()).use { row ->
+                row.bindText(1, tx); row.bindText(2, fp); row.bindText(3, review.reviewId)
+                assertTrue(row.step())
+                assertEquals("w06-purchase", row.getText(2))
+                assertEquals("w06-human", row.getText(3))
+                assertEquals("ARS", row.getText(6))
+                val link = "w06:v1:" + CanonicalHashBuilder.domain("faro.w06.receipt-link.v1")
+                    .string("intent", review.reviewId).string("principal", row.getText(3))
+                    .string("generation", rig.selected.generationId.value).string("sequence", rig.selected.sequence.toString())
+                    .string("purchase", row.getText(2)).string("expense", row.getText(5))
+                    .string("transaction", tx).string("receipt", row.getText(0)).string("fingerprint", fp).sha256Hex()
+                val seal = "w06:v2:" + CanonicalHashBuilder.domain("faro.w06.receipt-link.v2")
+                    .string("identity", link).string("currency", row.getText(6))
+                    .string("confirmed", row.getLong(4).toString()).string("committed", row.getLong(1).toString()).sha256Hex()
+                assertEquals(seal, row.getText(7))
+                assertFalse(row.step())
+            }
+        }
+        assertEquals(original, hardenP1OriginalSha256(rig.image.root))
+        assertEquals(predecessor, hardenP1OriginalSha256(rig.f.root))
+    }
+
     @Test fun w06CrashBeforeCommitLeavesNoEffectsAndNeverReplaysApplying() {
         val rig = w06HostRig("w06-crash-before")
         val originals = hardenP1OriginalSha256(rig.f.root)
