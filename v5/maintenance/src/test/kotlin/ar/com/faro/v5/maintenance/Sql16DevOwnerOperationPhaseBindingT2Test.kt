@@ -2890,6 +2890,70 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             Sql16DevBootstrapImage.generationName(selected.generationId))
     }
 
+    @Test fun w06WitnessUsesThePinnedRealityOfTheAuthenticFiveStoreRoot() {
+        val rig = recipeRig("w06-physical-witness")
+        val gate = SingleProcessMaterialWriteGate()
+        val before = tree(rig.image.root)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                assertEquals(rig.target.resolve(GenerationStoreFiles.REALITY),
+                    proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence))
+            }
+        }
+        assertEquals(before, tree(rig.image.root))
+    }
+
+    @Test fun w06WitnessRejectsWrongGateEpochThreadAndEscapedBorrow() {
+        val rig = recipeRig("w06-witness-lifetime")
+        val gate = SingleProcessMaterialWriteGate()
+        lateinit var escaped: FileDevRootLease.W06RealityWitness
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                escaped = proof
+                val generation = rig.selected.generationId.value
+                val seq = rig.selected.sequence
+                assertThrows(IllegalStateException::class.java) { proof.requireRealityFile(SingleProcessMaterialWriteGate(), generation, seq) }
+                assertThrows(IllegalStateException::class.java) { proof.requireRealityFile(gate, generation, seq + 1) }
+                val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+                try {
+                    assertTrue(worker.submit<Boolean> {
+                        try { proof.requireRealityFile(gate, generation, seq); false }
+                        catch (_: IllegalStateException) { true }
+                    }.get(5, java.util.concurrent.TimeUnit.SECONDS))
+                } finally { worker.shutdownNow() }
+            }
+            assertThrows(IllegalStateException::class.java) {
+                escaped.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+            }
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) {
+                assertThrows(IllegalStateException::class.java) {
+                    escaped.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                }
+            }
+        }
+    }
+
+    @Test fun w06WitnessRefusesAByteIdenticalReplacementOfReality() {
+        val rig = recipeRig("w06-witness-inode")
+        val gate = SingleProcessMaterialWriteGate()
+        val backup = sandbox.resolve("w06-original-reality.db")
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                val original = proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                Files.move(original, backup)
+                try {
+                    Files.copy(backup, original)
+                    assertThrows(IllegalStateException::class.java) {
+                        proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                    }
+                } finally {
+                    Files.deleteIfExists(original)
+                    Files.move(backup, original)
+                }
+            }
+        }
+    }
+
     private fun recipeImage(label: String, seed: (Path) -> Unit): Pair<Fixture, Sql16DevBootstrapImage.Result> {
         val f = g3NativeFixture()
         val target = g3Generation(f, f.ticket.target)

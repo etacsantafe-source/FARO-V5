@@ -1202,6 +1202,19 @@ class FileSql16DevRootLeaseOwner private constructor(
             afterRealityCommitFixture, block)
     }
 
+    /** Read-only proof transport for the future W06 scoped mount; does not open SQLite. */
+    internal fun <T> withPinnedW06RealityWitnessDevOnly(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        expectedPinSha256: String,
+        foreground: () -> Boolean,
+        block: (FileDevRootLease.W06RealityWitness) -> T,
+    ): T = withPinnedHouseholdCustody(image, operation, expected, expectedPinSha256, foreground) { _, requireFresh, _, _ ->
+        val witness = rootLease.issueW06RealityWitness(gate, expected.generationId.value, expected.sequence, expectedPinSha256, requireFresh)
+        block(witness)
+    }
+
     private fun <T> withPinnedHouseholdCustody(
         image: Sql16DevBootstrapImage.Result,
         operation: MaintenanceOperationId,

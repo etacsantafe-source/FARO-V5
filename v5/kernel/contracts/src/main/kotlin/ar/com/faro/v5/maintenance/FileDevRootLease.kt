@@ -8,6 +8,8 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.StandardOpenOption.READ
+import java.security.MessageDigest
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
 
@@ -20,6 +22,8 @@ class FileDevRootLease private constructor(
     private val channel: FileChannel,
     private val lock: FileLock,
 ) : AutoCloseable {
+    private class BorrowStamp(val thread: Thread)
+    @Volatile private var borrowStamp: BorrowStamp? = null
     private var borrowed = false
     private val identityMonitor = Any()
     private var compromised = false
@@ -45,7 +49,7 @@ class FileDevRootLease private constructor(
         }
     }
 
-    internal fun <T> withBorrowed(
+    fun <T> withBorrowed(
         expectedRoot: Path,
         expectedGate: SingleProcessMaterialWriteGate,
         block: () -> T,
@@ -57,9 +61,11 @@ class FileDevRootLease private constructor(
             check(!borrowed) { "DEV root lease is already borrowed" }
             requireLive()
             borrowed = true
+            borrowStamp = BorrowStamp(Thread.currentThread())
             try {
                 block().also { requireLive() }
             } finally {
+                borrowStamp = null
                 borrowed = false
             }
         }
@@ -86,6 +92,117 @@ class FileDevRootLease private constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Cross-module physical evidence, not SQL/write authority. Usable only in
+     * the original synchronous borrow and with the exact selected material pin.
+     */
+    class W06RealityWitness internal constructor(
+        private val owner: FileDevRootLease,
+        private val stamp: Any,
+        private val gate: SingleProcessMaterialWriteGate,
+        private val generation: String,
+        private val sequence: Long,
+        private val expectedPinSha256: String,
+        private val requireSelection: () -> Unit,
+    ) {
+        private val root = owner.root
+        private val pointer = root.resolve("bootstrap/active/active-" + sequence.toString().padStart(20, '0') + ".bin")
+        private val generationName = "generation-" + digest(generation.toByteArray(Charsets.UTF_8))
+        private val directory = root.resolve("generations").resolve(generationName)
+        private val pin = root.resolve(".sql16-dev-material-pin")
+        private val marker = root.resolve(".sql16-p2-dev-pointer")
+        private val markerKey = regularKey(marker)
+        private val pinKey = regularKey(pin)
+
+        fun requireRealityFile(
+            expectedGate: SingleProcessMaterialWriteGate, selectedGeneration: String, selectedSequence: Long,
+        ): Path {
+            check(expectedGate === gate && selectedGeneration == generation && selectedSequence == sequence) {
+                "W06 witness belongs to a different gate or full pointer"
+            }
+            owner.requireW06Borrow(stamp, gate)
+            requirePinnedFiles()
+            requireSelection()
+            owner.requireW06Borrow(stamp, gate)
+            requirePinnedFiles()
+            return directory.resolve("reality.db")
+        }
+
+        private fun requirePinnedFiles() {
+            check(root.fileName.toString().startsWith("faro-p2-sql16-") && root.toRealPath() == root)
+            check(regularKey(marker) == markerKey)
+            check(readBounded(marker, 64).contentEquals("FARO_P2_SQL16_POINTER_DEV_V1\n".toByteArray(Charsets.US_ASCII)))
+            check(regularKey(marker) == markerKey && regularKey(pin) == pinKey)
+            val bytes = readBounded(pin, 4096)
+            check(digest(bytes) == expectedPinSha256 && regularKey(pin) == pinKey) { "W06 material pin changed" }
+            val lines = bytes.toString(Charsets.US_ASCII).removeSuffix("\n").split('\n')
+            val names = listOf("auxiliary.db", "commercial-evidence.db", "reality.db", "web-evidence.db", "workspace.db")
+            check(lines.size == 8 + names.size && lines[0] == "FARO_SQL16_DEV_MATERIAL_PIN_V1" &&
+                lines[1].matches(HEX) && lines[2].matches(HEX) && lines[3] == sequence.toString() && lines[4] == generationName)
+            check(directory.toRealPath() == directory)
+            directoryKey(directory)
+            check(pointer.toRealPath() == pointer)
+            regularKey(pointer)
+            check(lines[5] == inode(root) && lines[6] == inode(directory) && lines[7] == inode(pointer)) {
+                "W06 selected root, generation or active record inode changed"
+            }
+            names.forEachIndexed { index, name ->
+                val file = directory.resolve(name)
+                regularKey(file)
+                check(lines[8 + index] == name + "\t" + inode(file)) { "W06 selected store inode changed" }
+            }
+            check(regularKey(pin) == pinKey)
+        }
+
+        private fun readBounded(path: Path, length: Int): ByteArray =
+            Files.newInputStream(path, READ, NOFOLLOW_LINKS).use { it.readNBytes(length + 1) }
+                .also { check(it.size in 1..length) }
+
+        private fun regularKey(path: Path): Any {
+            val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            check(attrs.isRegularFile && (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+            return checkNotNull(attrs.fileKey())
+        }
+
+        private fun inode(path: Path): String {
+            val attrs = Files.readAttributes(path, "unix:dev,ino", NOFOLLOW_LINKS)
+            return (attrs.getValue("dev") as Number).toLong().toString() + ":" +
+                (attrs.getValue("ino") as Number).toLong().toString()
+        }
+
+        private fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+            .digest(bytes).joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+
+        private companion object {
+            val HEX = Regex("[0-9a-f]{64}")
+        }
+    }
+
+    fun issueW06RealityWitness(
+        expectedGate: SingleProcessMaterialWriteGate,
+        generation: String,
+        sequence: Long,
+        expectedPinSha256: String,
+        requireSelection: () -> Unit,
+    ): W06RealityWitness {
+        require(generation.isNotBlank() && generation.length <= 256 && sequence > 0L)
+        require(expectedPinSha256.matches(Regex("[0-9a-f]{64}")))
+        val stamp = checkNotNull(borrowStamp) { "W06 requires an active root borrow" }
+        requireW06Borrow(stamp, expectedGate)
+        requireSelection()
+        return W06RealityWitness(this, stamp, expectedGate, generation, sequence, expectedPinSha256, requireSelection)
+            .also { it.requireRealityFile(expectedGate, generation, sequence) }
+    }
+
+    private fun requireW06Borrow(stamp: Any, expectedGate: SingleProcessMaterialWriteGate) {
+        val active = borrowStamp
+        // Fail before acquiring the gate on another thread; no scope can escape.
+        check(active === stamp && active?.thread === Thread.currentThread() && expectedGate === gate) {
+            "W06 root borrow expired or belongs to another thread or gate"
+        }
+        requireLiveForMaterialAdmission()
     }
 
     override fun close(): Unit = gate.withQuiescedMaterialWrites {
@@ -117,7 +234,7 @@ class FileDevRootLease private constructor(
         fun acquire(storageRoot: Path, gate: SingleProcessMaterialWriteGate): FileDevRootLease =
             acquire(storageRoot, gate, existingOnly = false)
 
-        internal fun acquireExisting(
+        fun acquireExisting(
             storageRoot: Path,
             gate: SingleProcessMaterialWriteGate,
         ): FileDevRootLease = acquire(storageRoot, gate, existingOnly = true)
