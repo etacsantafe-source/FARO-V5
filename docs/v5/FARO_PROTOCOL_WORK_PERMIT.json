@@ -1,18 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3C1_SQL16_DEV_ANDROID_NATIVE_POINTER_TRANSPORT",
-  "reviewed_head": "cb4242922f92b08e8aa25f64816696ec2b21e99d",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevNoReplacePublisher.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevExactPointerAppend.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapCutover.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
-    "v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenSql16PointerTransportApi35Test.kt",
-    ".github/workflows/faro-v5-s4-w05-a3c1-sql16-android-transport.yml"
-  ],
+  "reviewed_head": "c69d2bb79895531914aa39c5f266c0248c281025",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -64,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_ISOLATED_ANDROID_POINTER_TRANSPORT",
+    "B7": "PASS_2_API35_6_LINUX_XML_ORIGINAL"
   },
   "pre_audit_head": "cb4242922f92b08e8aa25f64816696ec2b21e99d",
   "pre_audit_guard_run_id": 47230601540,
   "last_code_review": {
-    "sha": "86ddbc876d5394303982f14889bcf410a5edfb67",
-    "unit_id": "S4_W05_A3_A3C1_SQL16_DEV_API35_PLATFORM_PREFLIGHT",
+    "sha": "c69d2bb79895531914aa39c5f266c0248c281025",
+    "unit_id": "S4_W05_A3C1_SQL16_DEV_ANDROID_NATIVE_POINTER_TRANSPORT",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C1_API35_NO_CLOBBER_B7_20261203.md",
-        "blob_sha": "ae6e6dcfd7410346b129f4eaa4f87f5544ff0230",
+        "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B7_20261203.md",
+        "blob_sha": "1dca4fa083acd6798e6bcc49041959595b37a897",
         "marker": "## B7"
       }
     ]
@@ -93,6 +84,6 @@
     "auto_night": false,
     "moto_g15": false
   },
-  "last_ci_run_id": 47229113382,
-  "last_guard_run_id": 47229113451
+  "last_ci_run_id": 47231066564,
+  "last_guard_run_id": 47231066200
 }
