@@ -25,7 +25,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 3126
+    "epoch": 3128
   },
   "automation": {
     "activation_authorized": false,
@@ -9478,7 +9478,7 @@
   "w07": {
     "next_audit": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_B1_B5_20261204.md",
     "permit": "READY",
-    "writer_release_epoch": 3126,
+    "writer_release_epoch": 3128,
     "audit_guard": 47447393237,
     "a": {
       "code": "f607de92bd52273b754d9a90ddf491811e66b4b1",
