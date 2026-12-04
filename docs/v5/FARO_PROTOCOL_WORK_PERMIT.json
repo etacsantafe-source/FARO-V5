@@ -1,16 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W07_D3A_AFTERSALE_ORIGIN_DEV",
-  "reviewed_head": "5fc373b9bcf58e83845ed34da3a6191e0c396cc6",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W07_D3B_LINKED_CREDIT_DEV",
+  "reviewed_head": "ab6d273fd7f2da29022bbaecb22e994502fd0c53",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinanceGrant.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16ReviewedApply.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW07AfterSaleCredit.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06PinnedHost.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06CanonicalReview.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-w07-linked-credit.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3A_AFTERSALE_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "5d8c9413a9f655d6f573732c3f396aadcd90f9df",
+          "path": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_B1_B5_20261204.md",
+          "blob_sha": "2cdab11247dbd7ac0e9cca88410007542c6fcd3e",
           "marker": "## B1"
         }
       ]
@@ -19,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3A_AFTERSALE_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "5d8c9413a9f655d6f573732c3f396aadcd90f9df",
+          "path": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_B1_B5_20261204.md",
+          "blob_sha": "2cdab11247dbd7ac0e9cca88410007542c6fcd3e",
           "marker": "## B2"
         }
       ]
@@ -29,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3A_AFTERSALE_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "5d8c9413a9f655d6f573732c3f396aadcd90f9df",
+          "path": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_B1_B5_20261204.md",
+          "blob_sha": "2cdab11247dbd7ac0e9cca88410007542c6fcd3e",
           "marker": "## B3"
         }
       ]
@@ -39,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3A_AFTERSALE_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "5d8c9413a9f655d6f573732c3f396aadcd90f9df",
+          "path": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_B1_B5_20261204.md",
+          "blob_sha": "2cdab11247dbd7ac0e9cca88410007542c6fcd3e",
           "marker": "## B4"
         }
       ]
@@ -49,17 +59,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3A_AFTERSALE_ORIGIN_B1_B5_20261204.md",
-          "blob_sha": "5d8c9413a9f655d6f573732c3f396aadcd90f9df",
+          "path": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_B1_B5_20261204.md",
+          "blob_sha": "2cdab11247dbd7ac0e9cca88410007542c6fcd3e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_4_OF_4_ORIGINAL_DEV"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "5fc373b9bcf58e83845ed34da3a6191e0c396cc6",
-  "pre_audit_guard_run_id": 47446097903,
+  "pre_audit_head": "ab6d273fd7f2da29022bbaecb22e994502fd0c53",
+  "pre_audit_guard_run_id": 47447393237,
   "last_code_review": {
     "sha": "1f994fa90f29d9f47561f30068fc5d88b10069ad",
     "unit_id": "S4_W07_D3A_AFTERSALE_ORIGIN_DEV",
@@ -75,7 +85,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W07_D3A_AFTERSALE_ORIGIN_DEV_ONLY",
+    "mode": "W07_D3B_LINKED_CREDIT_DEV_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -84,7 +94,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47446524670,
-  "last_guard_run_id": 47446524036,
-  "next": "D3B guardia y READY de acreditación local"
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "B6 sólo DEV"
 }
