@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_2B2A_SQL16_DURABLE_REVIEW_CAS_DEV",
-  "reviewed_head": "febe0e87bec8f63cc6d760d508e1501c971cf48a",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_2B2B_FINANCE_POLICY_CAS_SQL16_DEV",
+  "reviewed_head": "939dfb4bee5a687c6c6897b489599b34af0129c0",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinancePolicyOwner.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinancePolicyOwnerTest.kt",
+    ".github/workflows/faro-v5-w06-sql16-policy-cas.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2A_REVIEW_CAS_B1_B5_20261204.md",
-          "blob_sha": "423c94932fa3bbe469934098745c6041609cbcd6",
+          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
+          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2A_REVIEW_CAS_B1_B5_20261204.md",
-          "blob_sha": "423c94932fa3bbe469934098745c6041609cbcd6",
+          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
+          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2A_REVIEW_CAS_B1_B5_20261204.md",
-          "blob_sha": "423c94932fa3bbe469934098745c6041609cbcd6",
+          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
+          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2A_REVIEW_CAS_B1_B5_20261204.md",
-          "blob_sha": "423c94932fa3bbe469934098745c6041609cbcd6",
+          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
+          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2A_REVIEW_CAS_B1_B5_20261204.md",
-          "blob_sha": "423c94932fa3bbe469934098745c6041609cbcd6",
+          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
+          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_SQL16_DURABLE_REVIEW_CAS",
-    "B7": "PASS_4_OF_4_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "febe0e87bec8f63cc6d760d508e1501c971cf48a",
-  "pre_audit_guard_run_id": 47335273085,
+  "pre_audit_head": "939dfb4bee5a687c6c6897b489599b34af0129c0",
+  "pre_audit_guard_run_id": 47337610656,
   "last_code_review": {
     "sha": "b1e63bbd7386d732ac83ec3416c453aabecef6d3",
     "unit_id": "S4_W06_2B2A_SQL16_DURABLE_REVIEW_CAS_DEV",
@@ -75,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_SQL16_DURABLE_REVIEW_CAS_DEV_ONLY",
+    "mode": "W06_SQL16_FINANCE_POLICY_CAS_DEV_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +90,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47335841779,
-  "last_guard_run_id": 47335841484,
-  "next": "W06-2B2B root SQL16 y authorities DEV. READ_ONLY hasta B5/READY."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "W06-2B2B SQL16: policy independiente, no abrir el host sin su propio READY."
 }
