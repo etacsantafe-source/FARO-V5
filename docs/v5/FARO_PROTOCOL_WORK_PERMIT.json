@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_2A_SQL16_RESTORE_PROVENANCE_TEST_ONLY",
-  "reviewed_head": "52302bf015f5a81c87a7ed62ebbc220d2f281707",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_2B1_SQL16_ATOMIC_CORE_DEV",
+  "reviewed_head": "61bb8d04f4959bb8e31694ca3476940a0a103750",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
+    "v5/store/reality/build.gradle.kts",
+    ".github/workflows/faro-v5-w06-sql16-atomic-core.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
+          "path": "docs/v5/FARO_S4_W06_2B1_SQL16_ATOMIC_CORE_B1_B5_20261204.md",
+          "blob_sha": "9f4749af4f3fda7f17a09476e647cfc6aab22eb1",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
+          "path": "docs/v5/FARO_S4_W06_2B1_SQL16_ATOMIC_CORE_B1_B5_20261204.md",
+          "blob_sha": "9f4749af4f3fda7f17a09476e647cfc6aab22eb1",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
+          "path": "docs/v5/FARO_S4_W06_2B1_SQL16_ATOMIC_CORE_B1_B5_20261204.md",
+          "blob_sha": "9f4749af4f3fda7f17a09476e647cfc6aab22eb1",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
+          "path": "docs/v5/FARO_S4_W06_2B1_SQL16_ATOMIC_CORE_B1_B5_20261204.md",
+          "blob_sha": "9f4749af4f3fda7f17a09476e647cfc6aab22eb1",
           "marker": "## B4"
         }
       ]
@@ -49,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "b148492cbf30ef5abcee1522a2dc36c1bee683f7",
+          "path": "docs/v5/FARO_S4_W06_2B1_SQL16_ATOMIC_CORE_B1_B5_20261204.md",
+          "blob_sha": "9f4749af4f3fda7f17a09476e647cfc6aab22eb1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY",
-    "B7": "PASS_1_OF_1_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "52302bf015f5a81c87a7ed62ebbc220d2f281707",
-  "pre_audit_guard_run_id": 47318384974,
+  "pre_audit_head": "61bb8d04f4959bb8e31694ca3476940a0a103750",
+  "pre_audit_guard_run_id": 47328637244,
   "last_code_review": {
     "sha": "b4e291f61df474e4cd3a1dc2f2e5371d6975a24a",
     "unit_id": "S4_W06_2A_SQL16_RESTORE_PROVENANCE_TEST_ONLY",
@@ -75,7 +81,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "TEST_ONLY",
+    "mode": "SQL16_W06_ATOMIC_CORE_DEV_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +92,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47319645902,
-  "last_guard_run_id": 47319645824,
-  "next": "W06-2B: host atómico SQL16 compuesto; solo READ_ONLY hasta B5, guardia y READY exacto."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "W06-2B1 exact5 sólo núcleo aislado, sin host, Android, W07 ni producción."
 }
