@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_3E3D_UNDO_PROCESS_CRASH_DEV",
-  "reviewed_head": "8c71f74ad51213300585c5db1da43cff74bbf82a",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3E4A_UNDO_OWNER_GRANTS_DEV",
+  "reviewed_head": "203f0b1e00e9fedcab8f970197f4a947a9af9207",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoOwnerGrants.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
+    ".github/workflows/faro-v5-w06-dev-undo-owner-grants.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
-          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
+          "path": "docs/v5/FARO_S4_W06_3E4A_UNDO_OWNER_GRANTS_B1_B5_20261204.md",
+          "blob_sha": "0a7a789fe732b64f97c776f761d5b1ff45c18ede",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
-          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
+          "path": "docs/v5/FARO_S4_W06_3E4A_UNDO_OWNER_GRANTS_B1_B5_20261204.md",
+          "blob_sha": "0a7a789fe732b64f97c776f761d5b1ff45c18ede",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
-          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
+          "path": "docs/v5/FARO_S4_W06_3E4A_UNDO_OWNER_GRANTS_B1_B5_20261204.md",
+          "blob_sha": "0a7a789fe732b64f97c776f761d5b1ff45c18ede",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
-          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
+          "path": "docs/v5/FARO_S4_W06_3E4A_UNDO_OWNER_GRANTS_B1_B5_20261204.md",
+          "blob_sha": "0a7a789fe732b64f97c776f761d5b1ff45c18ede",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
-          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
+          "path": "docs/v5/FARO_S4_W06_3E4A_UNDO_OWNER_GRANTS_B1_B5_20261204.md",
+          "blob_sha": "0a7a789fe732b64f97c776f761d5b1ff45c18ede",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_3_OF_3_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "8c71f74ad51213300585c5db1da43cff74bbf82a",
-  "pre_audit_guard_run_id": 47423736552,
+  "pre_audit_head": "203f0b1e00e9fedcab8f970197f4a947a9af9207",
+  "pre_audit_guard_run_id": 47424786154,
   "last_code_review": {
     "sha": "ca3e501148a460088ecc8cff1034f5cdcc0e2936",
     "unit_id": "S4_W06_3E3D_UNDO_PROCESS_CRASH_DEV",
@@ -75,7 +80,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_UNDO_PROCESS_TESTS_AND_PINNED_FILE_OPEN_DEV",
+    "mode": "W06_UNDO_INDEPENDENT_OWNER_GRANTS_INACTIVE_DEV",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +91,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47424088731,
-  "last_guard_run_id": 47424088583,
-  "next": "W06-3E4A preauditado; READY exact4 separado sólo tras guardia."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "Grants Undo tipados, en memoria por owner y préstamo DEV; sin autoridades nuevas de UI."
 }
