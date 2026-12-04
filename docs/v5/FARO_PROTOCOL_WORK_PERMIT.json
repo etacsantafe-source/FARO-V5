@@ -69,13 +69,13 @@
   "pre_audit_head": "59b11a62a216d518f58923416d19947cc663f3ab",
   "pre_audit_guard_run_id": 47245706744,
   "last_code_review": {
-    "sha": "5a88a9145a4617adabb71f9904495539ac41b092",
+    "sha": "5d44b889e6696a9b1c04fb53f526fc832b9dde26",
     "unit_id": "S4_W05_A3C1_ANDROID_PREPARATION_UNDO_ACCESSIBILITY_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C1_ANDROID_UNDO_UX_RED_FIX2_20261203.md",
-        "blob_sha": "4a20b93955c541d33bbfc6c5809c89b3fc0fa343",
+        "path": "docs/v5/FARO_W05_A3C1_ANDROID_UNDO_UX_ORIGINAL_XML_RED_FIX_20261203.md",
+        "blob_sha": "2e076d29e261a78e4878f1c66ec98fccbe56dab9",
         "marker": "## B7"
       }
     ]
@@ -94,5 +94,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "RED_FIX de lectura histórica en decoder de preparación; preservar chequeo de permiso real"
+  "next": "Revalidar originales del Undo; no retocar fuente ni pruebas certificables"
 }
