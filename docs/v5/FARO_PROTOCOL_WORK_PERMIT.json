@@ -1,18 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3A_SQL16_PINNED_CRASH_RECONCILIATION_DEV",
   "reviewed_head": "b187fa997cad8b49ad581f1965f560dc7543ee5c",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16ReviewedApply.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06PinnedHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w06-sql16-crash-recovery.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -64,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SQL16_PINNED_CRASH_RECONCILIATION_DEV",
+    "B7": "PASS_4_OF_4_ORIGINAL_XML"
   },
   "pre_audit_head": "b187fa997cad8b49ad581f1965f560dc7543ee5c",
   "pre_audit_guard_run_id": 47342657810,
   "last_code_review": {
-    "sha": "895e13f407f4fb5416863faf04cfffbe3f66f42d",
-    "unit_id": "S4_W06_2B2C2_PINNED_REVIEW_APPLY_DUAL_AUTHORITY_DEV",
+    "sha": "7ca9821287329c9b1bced1d03dbfef7829cbdbb1",
+    "unit_id": "S4_W06_3A_SQL16_PINNED_CRASH_RECONCILIATION_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_2B2C2_PINNED_HOST_B7_AND_RECOVERY_DELTA_20261204.md",
-        "blob_sha": "64a3c790bc7c51d8646ac6d131168726e4d78025",
+        "path": "docs/v5/FARO_S4_W06_3A_CRASH_RECONCILIATION_B7_AND_HARDENING_DELTA_20261204.md",
+        "blob_sha": "5fbddeead3e65602edb5e0bbbb3e8bf3805d841a",
         "marker": "## B7"
       }
     ]
@@ -95,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-3A crash/reconcile misma generación; ni Undo ni W07."
+  "last_ci_run_id": 47343204442,
+  "last_guard_run_id": 47343204161,
+  "next": "W06-3B: último gate y exclusión interproceso; READ_ONLY hasta B5/READY."
 }
