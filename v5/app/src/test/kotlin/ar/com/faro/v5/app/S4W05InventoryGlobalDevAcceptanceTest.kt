@@ -136,7 +136,7 @@ class S4W05InventoryGlobalDevAcceptanceTest {
             }
         }
 
-    private fun fixture(): Fixture {
+    private fun fixture(includeKitchenIngredient: Boolean = false): Fixture {
         val evidence2 = true
         val initial = checkNotNull(pointer.compareAndSet(null, StorageGenerationId("w05-cutover-initial")))
         val old = stage("w05-cutover-origin", initial)
@@ -228,6 +228,31 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         }
         assertFalse(purchaseCommitted.receipt == receiveCommitted.receipt)
 
+        if (includeKitchenIngredient) {
+            S4W05ManualPurchaseDevApplyHost(
+                root, selected12, writeGate, catalog, "local-human", "a3d-purchase-beans-epoch",
+                { "a3d-purchase-beans-epoch" }, { true }, { true },
+                { actor, operation, ref -> actor == "local-human" &&
+                    operation == HouseholdManualPurchaseReview.OPERATION && ref == "beans-lot" },
+                { 6_000L },
+            ).use { host ->
+                val pending = checkNotNull(host.submit(chat, "a3d-live-purchase-beans", "beans-lot", "beans", qty(5_000L)))
+                assertTrue(host.executeAfterExplicitConfirmation(approveAny(host.reviewDecisions, pending).context())
+                    is ReviewedConversationApplyResult.Committed)
+            }
+            S4W05StockReceiveDevApplyHost(
+                root, selected12, writeGate, catalog, "local-human", 12L,
+                { 12L }, { true }, { true },
+                { actor, operation, ref -> actor == "local-human" &&
+                    operation == HouseholdStockReceiveReview.OPERATION && ref == "beans-lot" },
+                { 7_000L },
+            ).use { host ->
+                val pending = checkNotNull(host.submit(chat, "a3d-live-receipt-beans", "beans-lot", "beans", qty(3_000L)))
+                assertTrue(host.executeAfterExplicitConfirmation(approveAny(host.reviewDecisions, pending).context())
+                    is ReviewedConversationApplyResult.Committed)
+            }
+        }
+
         // Real SQL12 snapshot is captured from its CLOSED, sealed five-store
         // owner; never reconstruct purchases or receipts as synthetic FBS2 rows.
         val liveSource12 = FileStorageGenerationLayout(root).requireStaged(selected12.generationId)
@@ -249,8 +274,8 @@ class S4W05InventoryGlobalDevAcceptanceTest {
             is FiveStoreAuthenticatedPayload.Opened -> opened.payload
             is FiveStoreAuthenticatedPayload.Rejected -> error(opened.reason)
         }
-        val livePurchase = liveSql12.purchases.single()
-        val liveReceipt = liveSql12.base.receipts.receipts.single()
+        val livePurchase = liveSql12.purchases.single { it.purchaseRef == "purchase" }
+        val liveReceipt = liveSql12.base.receipts.receipts.single { it.purchaseRef == "purchase" }
         assertEquals("purchase", livePurchase.purchaseRef)
         assertEquals("yerba", livePurchase.stockItemRef)
         assertEquals("local-human", livePurchase.confirmedBy)
@@ -259,11 +284,15 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         assertEquals("purchase", liveReceipt.purchaseRef)
         assertEquals("yerba", liveReceipt.stockItemRef)
         assertEquals(7_000, liveReceipt.quantityThousandths)
-        assertEquals(1L, liveSql12.base.receipts.revision)
+        assertEquals(if (includeKitchenIngredient) 2L else 1L, liveSql12.base.receipts.revision)
+        if (includeKitchenIngredient) {
+            assertEquals(5000, liveSql12.purchases.single { it.purchaseRef == "beans-lot" }.quantityThousandths)
+            assertEquals(3000, liveSql12.base.receipts.receipts.single { it.purchaseRef == "beans-lot" }.quantityThousandths)
+        }
         val committedInWorkspace = liveSql12.base.base.base.base.workspace.planReviews.filter {
             it.conversationId == chat && it.state == ConversationPlanReviewState.COMMITTED
         }
-        assertEquals(2, committedInWorkspace.size)
+        assertEquals(if (includeKitchenIngredient) 4 else 2, committedInWorkspace.size)
         assertTrue(committedInWorkspace.all {
             !it.transactionId.isNullOrBlank() && !it.receiptId.isNullOrBlank()
         })
@@ -372,8 +401,8 @@ class S4W05InventoryGlobalDevAcceptanceTest {
 
     private val chat = ConversationId("reservation15-dev-chat")
     private val catalog = BuiltInContractCatalog.create()
-    private fun prepareSelection(): ActiveGenerationPointer {
-        val fixture = fixture()
+    private fun prepareSelection(includeKitchenIngredient: Boolean = false): ActiveGenerationPointer {
+        val fixture = fixture(includeKitchenIngredient)
         owner().use {
             check(authorize(it, fixture).status == awaitForeground)
             check(start(it, fixture).status == active)
@@ -381,6 +410,19 @@ class S4W05InventoryGlobalDevAcceptanceTest {
         return checkNotNull(pointer.read()).also {
             check(FaroV5Household15Evidence2DevJournaledCutover.hasCompletedSelection(root, it))
         }
+    }
+
+    internal data class A3DKitchenSource(
+        val selected: ActiveGenerationPointer, val chat: ConversationId, val gate: SingleProcessMaterialWriteGate,
+    )
+
+    internal fun prepareAuthenticSourceForA3D(): A3DKitchenSource {
+        val selected = prepareSelection(includeKitchenIngredient = true)
+        open(selected).use { host ->
+            select(host)
+            commit(host, "a3d-reserve-two-real", HouseholdStockReservationAction.RESERVE, 2_000L)
+        }
+        return A3DKitchenSource(selected, chat, writeGate)
     }
 
     private fun qty(value: Long) = HouseholdNeedQuantity(value, HouseholdNeedUnit.UNIT)

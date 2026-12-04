@@ -1,0 +1,156 @@
+name: FARO V5 W05 A3D global authentic Cocina DEV acceptance
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-s4-w05-a3-global-kitchen-acceptance.yml
+permissions:
+  contents: read
+jobs:
+  api35-platform:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate exact permit
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 3
+          mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
+          test "${#changed[@]}" -gt 0
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build native transport only for isolated V2CoreDev
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/v2CoreDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+      - name: Run authentic five-store JVM acceptance and native interruption regressions
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          -Pkotlin.compiler.execution.strategy=in-process
+          "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          :app:testV2CoreDevUnitTest --tests 'ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest'
+          :maintenance:test --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.a3KitchenBatchCrash*'
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Exercise real Cocina UI at font scale 200% on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c 'adb shell settings put system font_scale 2.0; cd v5;
+            common=(--no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8");
+            ./gradlew "${common[@]}" :app:assembleV2CoreDev;
+            devapk="$(find app/build/outputs/apk/v2CoreDev -maxdepth 1 -type f -name "*.apk" -print -quit)";
+            test -f "$devapk";
+            adb install -r "$devapk";
+            FARO_KITCHEN_ANDROID_UID="$(adb shell pm list packages -U ar.com.faro.alpha.v2coredev | tr -d "\r" | cut -d: -f3)";
+            [[ "$FARO_KITCHEN_ANDROID_UID" =~ ^[1-9][0-9]{3,6}$ ]];
+            export FARO_KITCHEN_ANDROID_UID;
+            export FARO_KITCHEN_ANDROID_ASSETS="$GITHUB_WORKSPACE/v5/app/src/w05AndroidTest/assets";
+            ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :maintenance:exportKitchenAndroidFixture;
+            test -s "$FARO_KITCHEN_ANDROID_ASSETS/faro-kitchen-prep-fixture.zip";
+            ./gradlew "${common[@]}" -PfaroW05AndroidTest=true
+            -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4W05KitchenAccessibilityAndroidTest,ar.com.faro.v5.app.S4W05KitchenPreparationAndroidTest
+            :app:connectedV2CoreDevAndroidTest'
+      - name: Verify original isolated API35 XML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          fs=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          assert len(fs)==1,fs
+          cases=list(E.parse(fs[0]).getroot().iter("testcase"))
+          assert {x.attrib["name"].removesuffix("()") for x in cases}=={
+             "kitchenReadsRealSql16ReceiptsAtFont200AndRevokesOnPause",
+             "kitchenDeniesMissingTicketAndDoesNotCreateSql16Root",
+             "recipeAndMenuEditsRequireThreeGesturesAndBackgroundRevokesApprovedDraft",
+             "preparationConsumesBothLotsOnlyAfterExplicitConfirmationAndRendersAuthenticatedHistory",
+             "recipeOnlyGrantAndBackgroundDoNotAdmitPreparation",
+             "undoUsesExactReceiptRestoresBothLotsOnceAndIsAccessibleAfterRotation",
+          }
+          assert len(cases)==6
+          j=Path("v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml")
+          result=E.parse(j).getroot()
+          assert tuple(int(result.attrib[k]) for k in ("tests","failures","errors","skipped"))==(2,0,0,0)
+          app=Path("v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest.xml")
+          assert tuple(int(E.parse(app).getroot().attrib[k]) for k in ("tests","failures","errors","skipped"))==(1,0,0,0)
+          assert {c.attrib["classname"] for c in cases}=={
+              "ar.com.faro.v5.app.S4W05KitchenAccessibilityAndroidTest",
+              "ar.com.faro.v5.app.S4W05KitchenPreparationAndroidTest",
+          }
+          assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w05-a3d-global-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml
+            v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest.xml
+      - name: Package and verify isolated DEV APK identity
+        run: |
+          set -euo pipefail
+          mkdir -p acceptance-apk
+          apk="$(find v5/app/build/outputs/apk/v2CoreDev -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -s "$apk"
+          cp "$apk" acceptance-apk/FARO-V5-W05-Cocina-DEV.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > acceptance-apk/manifest-badging.txt
+          grep -q "^package: name='ar.com.faro.alpha.v2coredev'" acceptance-apk/manifest-badging.txt
+          ! grep -q "android.permission.INTERNET" acceptance-apk/manifest-badging.txt
+          unzip -Z1 "$apk" > /tmp/faro-a3d-apk-contents
+          grep -q '^lib/x86_64/libfaro_sql16_android_noreplace.so$' /tmp/faro-a3d-apk-contents
+          grep -q '^lib/arm64-v8a/libfaro_sql16_android_noreplace.so$' /tmp/faro-a3d-apk-contents
+          ! grep -q 'faro-kitchen-.*fixture' /tmp/faro-a3d-apk-contents
+          (cd acceptance-apk; sha256sum FARO-V5-W05-Cocina-DEV.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faro-w05-a3d-isolated-dev-apk
+          if-no-files-found: error
+          path: acceptance-apk/
