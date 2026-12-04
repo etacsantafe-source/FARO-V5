@@ -104,7 +104,7 @@ internal data class RealityW06Sql16Shape(
                     c.executionProfile == ExecutionProfile.REALITY_MUTATION && c.exposure == ContractExposure.BINDABLE
             if (!matches(hp.contract, HouseholdManualPurchaseReview.OPERATION, CapabilityId("N-036"), ExecutorId("household")) ||
                 !matches(fp.contract, if (financed) FinanceOperations.SCHEDULE_CREATE else FinanceOperations.ENTRY_RECORD,
-                    FinanceOperations.CAPABILITY_ID, FinanceOperations.EXECUTOR_ID)) return null
+                    if (financed) CapabilityId("N-027") else FinanceOperations.CAPABILITY_ID, FinanceOperations.EXECUTOR_ID)) return null
             val purchase = HouseholdManualPurchaseReview.decode(hp.payload) ?: return null
             if (purchase.generation != sourceGeneration || purchase.principal != sourcePrincipal) return null
             val intent = "w06:" + CanonicalHashBuilder.domain("faro.w06.intent.v1")

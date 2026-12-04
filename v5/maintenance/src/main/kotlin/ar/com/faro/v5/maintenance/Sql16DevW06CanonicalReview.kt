@@ -96,7 +96,7 @@ internal class Sql16DevW06CanonicalReview(private val catalog: OperationContract
         if (household.totalMinor != financed.schedule.totalMinor || household.currency != account.currency ||
             schedule.currency != account.currency || household.quoteRevision < 0L || accountRevision < 0L) return null
         val hp = descriptor(HouseholdManualPurchaseReview.OPERATION, CapabilityId("N-036"), ExecutorId("household")) ?: return null
-        val fp = descriptor(FinanceOperations.SCHEDULE_CREATE, FinanceOperations.CAPABILITY_ID, FinanceOperations.EXECUTOR_ID) ?: return null
+        val fp = descriptor(FinanceOperations.SCHEDULE_CREATE, CapabilityId("N-027"), FinanceOperations.EXECUTOR_ID) ?: return null
         val intent = IdempotencyKey("w06:" + CanonicalHashBuilder.domain("faro.w06.intent.v1")
             .string("principal", purchase.principal).string("generation", purchase.generation.id)
             .string("sequence", purchase.generation.sequence.toString()).string("purchaseRef", purchase.purchaseRef).sha256Hex())
