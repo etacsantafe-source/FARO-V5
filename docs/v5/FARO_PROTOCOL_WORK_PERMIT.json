@@ -71,13 +71,13 @@
   "pre_audit_head": "ab6d273fd7f2da29022bbaecb22e994502fd0c53",
   "pre_audit_guard_run_id": 47447393237,
   "last_code_review": {
-    "sha": "1f994fa90f29d9f47561f30068fc5d88b10069ad",
-    "unit_id": "S4_W07_D3A_AFTERSALE_ORIGIN_DEV",
-    "result": "PASS",
+    "sha": "f2ab00f7d8f3f3d4490a45ee388e7edb8a16b5e5",
+    "unit_id": "S4_W07_D3B_LINKED_CREDIT_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_D3A_AFTERSALE_ORIGIN_B7_20261204.md",
-        "blob_sha": "67af6f5b7fda049d89700c2f79f75a09b70e8444",
+        "path": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_DEV_RED_FIX_3125.md",
+        "blob_sha": "14545f6799d566abe6aeb5a580cbe9a73eb1f81e",
         "marker": "## B7"
       }
     ]
@@ -94,7 +94,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo DEV"
+  "last_ci_run_id": 47447908225,
+  "last_guard_run_id": 47447908327,
+  "next": "RED_FIX de ruta exacta"
 }
