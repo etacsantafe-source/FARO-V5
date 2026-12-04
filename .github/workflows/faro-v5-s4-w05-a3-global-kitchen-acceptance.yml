@@ -63,13 +63,26 @@ jobs:
           done
       - name: Run authentic five-store JVM acceptance and native interruption regressions
         working-directory: v5
-        run: >-
-          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
-          -Pkotlin.compiler.execution.strategy=in-process
-          -PfaroW05AndroidTest=true
-          "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
-          :app:testV2CoreDevUnitTest --tests 'ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest'
-          :maintenance:test --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.a3KitchenBatchCrash*'
+        run: |
+          set -euo pipefail
+          tests=(
+            --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process -PfaroW05AndroidTest=true
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            :app:testV2CoreDevUnitTest --tests ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest
+            :maintenance:test --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.a3KitchenBatchCrash*'
+          )
+          offline_log="$RUNNER_TEMP/faro-a3d-offline.log"
+          if ./gradlew --offline "${tests[@]}" 2>&1 | tee "$offline_log"; then
+            echo "A3D JVM used existing pinned dependency cache"
+          elif grep -Eiq '(No cached version|No cached resource|not available for offline mode)' "$offline_log" &&
+               ! grep -Eq '^> Task .*test.* FAILED' "$offline_log"; then
+            echo "Pinned cache incomplete; keep the existing repositories and back off before one attempt"
+            sleep 90
+            ./gradlew "${tests[@]}"
+          else
+            exit 1
+          fi
       - name: Enable emulator KVM
         run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
       - name: Exercise real Cocina UI at font scale 200% on API35
