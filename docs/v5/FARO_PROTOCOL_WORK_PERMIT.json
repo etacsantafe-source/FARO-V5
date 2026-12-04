@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3E0_QUARANTINED_DUAL_UNDO_LEDGER_SCHEMA_DEV",
   "reviewed_head": "26166ccdea8976646d00b1150e6c68259c9de4c8",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoLedgerSchema.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    ".github/workflows/faro-v5-w06-dev-undo-ledger.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_W06_UNDO_QUARANTINED_LEDGER_SCHEMA_DEV",
+    "B7": "PASS_3_OF_3_ORIGINAL_XML"
   },
   "pre_audit_head": "26166ccdea8976646d00b1150e6c68259c9de4c8",
   "pre_audit_guard_run_id": 47406167551,
   "last_code_review": {
-    "sha": "4ce71962afce5bf0af59143c625ceeb14754028a",
-    "unit_id": "S4_W06_3D_REAL_WAL_TO_AUTHENTICATED_FBS2_V13_TEST_ONLY",
+    "sha": "5805c4ce84839bd6b016ba535dd58cbbbadbc2b2",
+    "unit_id": "S4_W06_3E0_QUARANTINED_DUAL_UNDO_LEDGER_SCHEMA_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3D_AUTHENTIC_FBS2_WAL_RESTORE_B7_20261204.md",
-        "blob_sha": "4c5512cb5cbe86366bffacd0544e51efd8857c1c",
+        "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B7_20261204.md",
+        "blob_sha": "c8bcfd1eeb27ad2ad01483b0b0a1382393280e69",
         "marker": "## B7"
       }
     ]
@@ -90,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-3E0 esquema interno en copia inactiva. No host ni Apply/Undo productivo."
+  "last_ci_run_id": 47406607865,
+  "last_guard_run_id": 47406607759,
+  "next": "W06-3E1: verificar origen exacto v2 y contrato de Review Undo, sin habilitar host ni autoridad."
 }
