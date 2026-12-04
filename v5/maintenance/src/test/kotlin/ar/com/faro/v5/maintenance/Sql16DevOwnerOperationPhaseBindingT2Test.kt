@@ -2862,10 +2862,24 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         return f to image
     }
 
-    internal fun exportKitchenAndroidFixture(assets: Path) {
-        val (f, image) = recipeImage("api35-kitchen-sealed") {}
+    internal fun exportKitchenAndroidFixture(assets: Path, observedUid: String?) {
+        exportKitchenAndroidImage(assets, "faro-kitchen-fixture", principal = null) {}
+        if (observedUid != null) {
+            require(observedUid.matches(Regex("[1-9][0-9]{3,6}")))
+            val principal = CanonicalHashBuilder.domain("w05.stock.panel.principal")
+                .string("package", "ar.com.faro.alpha.v2coredev").string("uid", observedUid).sha256Hex()
+            exportKitchenAndroidImage(assets, "faro-kitchen-prep-fixture", principal) {
+                seedBatchStockForDevFixture(it, principal)
+            }
+        }
+    }
+
+    private fun exportKitchenAndroidImage(
+        assets: Path, name: String, principal: String?, seed: (Path) -> Unit,
+    ) {
+        val (f, image) = recipeImage(name, seed)
         Files.createDirectories(assets)
-        val zip = assets.resolve("faro-kitchen-fixture.zip")
+        val zip = assets.resolve("$name.zip")
         java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
             Files.walk(image.root).use { tree ->
                 tree.filter { it != image.root }.sorted().forEach { file ->
@@ -2881,6 +2895,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         java.util.Properties().apply {
             setProperty("operation", f.ticket.operation.value)
             setProperty("seal", image.expectedSealSha256)
+            if (principal != null) setProperty("principal", principal)
             setProperty("bundle", Files.newInputStream(zip).use { source ->
                 val sha = MessageDigest.getInstance("SHA-256")
                 val bytes = ByteArray(8192)
@@ -2892,7 +2907,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 hex(sha.digest())
             })
         }.let { manifest ->
-            Files.newOutputStream(assets.resolve("faro-kitchen-fixture.properties")).use {
+            Files.newOutputStream(assets.resolve("$name.properties")).use {
                 manifest.store(it, "Pre-cutover sealed test image; no Linux inode pin")
             }
         }
@@ -3201,11 +3216,15 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
     }
 
-    private fun seedBatchStock(file: Path) {
+    private fun seedBatchStock(file: Path) = seedBatchStockForDevFixture(file, "household-dev")
+
+    // DEV test setup only: these are inputs to preparation, not certified purchases or receipts.
+    private fun seedBatchStockForDevFixture(file: Path, principal: String) {
+        require(principal == "household-dev" || principal.matches(Regex("[a-f0-9]{64}")))
         androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
             db.execSQL("PRAGMA foreign_keys=ON")
-            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('rice-lot','rice',10000,'UNIT','household-dev',1,'MANUAL_EXPLICIT',1)")
-            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('beans-lot','beans',5000,'UNIT','household-dev',2,'MANUAL_EXPLICIT',2)")
+            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('rice-lot','rice',10000,'UNIT','$principal',1,'MANUAL_EXPLICIT',1)")
+            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('beans-lot','beans',5000,'UNIT','$principal',2,'MANUAL_EXPLICIT',2)")
             db.execSQL("INSERT INTO household_stock_receipt VALUES ('r-rice','i-rice','rice-lot','rice',7000,'UNIT',0,20,1)")
             db.execSQL("INSERT INTO household_stock_receipt VALUES ('r-beans','i-beans','beans-lot','beans',3000,'UNIT',0,21,2)")
             db.execSQL("UPDATE household_stock_receipt_state SET revision=2")
@@ -3963,12 +3982,12 @@ internal object FaroSql16DevCutoverChild {
 
 internal object FaroSql16KitchenDevFixtureExport {
     @JvmStatic fun main(args: Array<String>) {
-        require(args.size == 1)
+        require(args.size in 1..2)
         val sandbox = Files.createTempDirectory("faro-w05-android-fixture-")
         try {
             Sql16DevOwnerOperationPhaseBindingT2Test().apply {
                 this.sandbox = sandbox
-                exportKitchenAndroidFixture(Path.of(args.single()))
+                exportKitchenAndroidFixture(Path.of(args[0]), args.getOrNull(1))
             }
         } finally {
             Files.walk(sandbox).use { tree -> tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }

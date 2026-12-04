@@ -28,6 +28,7 @@ class FaroV5V2CoreDevApplication : Application() {
     // In-process handoff from trusted provisioning only; never restored from an Intent or state.
     @Volatile internal var kitchenDevTicket: FaroV5KitchenDevTicket? = null
     @Volatile internal var kitchenOperatorHandoff: FaroV5KitchenDevOperatorHandoff? = null
+    @Volatile internal var kitchenPreparationHandoff: FaroV5KitchenDevPreparationHandoff? = null
 }
 
 internal object FaroV5V2CoreDevPackagePolicy {
@@ -76,6 +77,7 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     private val pendingBookmarkReadRequest = AtomicBoolean(false)
     private var session: FaroV5V2CoreDevAuthority.Session? = null
     private var stockPanel: FaroV5W05StockReceiveDevPanel? = null
+    private var kitchenPreparation: FaroV5W05KitchenDevPreparation? = null
     private var kitchenOperator: FaroV5W05KitchenDevOperator? = null
     private var kitchenPanel: FaroV5W05KitchenDevPanel? = null
     private var stockOverview: S4W05StockReadDevBinding? = null
@@ -254,9 +256,17 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                 { dev.kitchenDevTicket == ticket && dev.kitchenOperatorHandoff === handed }, kitchen::refresh)
         }
         kitchenOperator = operator
+        val prep = dev.kitchenPreparationHandoff?.takeIf {
+            android.os.Build.VERSION.SDK_INT >= 35 && it.read == ticket
+        }?.let { handed ->
+            FaroV5W05KitchenDevPreparation(this, handed, executor, foreground,
+                { dev.kitchenDevTicket == ticket && dev.kitchenPreparationHandoff === handed }, kitchen::refresh)
+        }
+        kitchenPreparation = prep
         FaroV5SurfaceHost.install(
             activity = this, stockReadState = overview.state, kitchenReadState = kitchen.state, onOpenKitchen = kitchen::open,
             kitchenOperatorState = operator?.state, kitchenActions = operator?.actions,
+            kitchenPreparationState = prep?.state, kitchenPreparationActions = prep?.actions,
         )
     }
 
@@ -702,6 +712,8 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     }
 
     private fun closeKitchenPanel() {
+        kitchenPreparation?.close()
+        kitchenPreparation = null
         kitchenOperator?.close()
         kitchenOperator = null
         kitchenPanel?.close()

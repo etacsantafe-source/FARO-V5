@@ -9,10 +9,12 @@ import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileSql16DevRootLeaseOwner
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
-import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit
+import ar.com.faro.v5.owner.household.api.*
 import ar.com.faro.v5.store.reality.KitchenRecipeChange
 import ar.com.faro.v5.surface.FaroV5KitchenMealChoice
 import ar.com.faro.v5.surface.FaroV5KitchenRecipeChoice
+import ar.com.faro.v5.surface.FaroV5KitchenPrepChoice
+import ar.com.faro.v5.surface.FaroV5KitchenPrepNeed
 import ar.com.faro.v5.surface.FaroV5KitchenUiState
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -80,6 +82,58 @@ internal class FaroV5W05KitchenDevPanel(
                                 .groupBy { it.mealRef }.mapValues { (_, rows) -> checkNotNull(rows.maxByOrNull { it.revision }) }
                             fun menuLabel(p: ar.com.faro.v5.generation.KitchenMenuPreview) =
                                 p.title + " · " + LocalDate.ofEpochDay(p.day) + " · " + p.servings + " porciones"
+                            val originalRecipes = ownRecipes.associateBy { it.eventRef }
+                            val currentRecipes = recipes.associateBy { it.eventRef }
+                            val ownMeals = meals.values.filter {
+                                it.type == ar.com.faro.v5.store.reality.KitchenMealChange.PLAN && it.day >= today
+                            }.sortedWith(compareBy({ it.day }, { it.mealRef }))
+                            fun label(m: ar.com.faro.v5.store.reality.KitchenMealRow) =
+                                checkNotNull(originalRecipes.getValue(m.recipeEventRef).title) + " · " +
+                                    LocalDate.ofEpochDay(m.day) + " · " + m.servings + " porciones"
+                            val preparations = rows.kitchen.preparations.filter { it.principal == admitted.principal }
+                            val byPrep = preparations.associateBy { it.eventRef }
+                            val undone = preparations.filter {
+                                it.type == ar.com.faro.v5.store.reality.KitchenPreparationChange.UNDO
+                            }.mapNotNull { it.originRef }.toSet()
+                            val ownLots = rows.stock.historical.historical.historical.purchases
+                                .filter { it.confirmedBy == admitted.principal }
+                                .groupBy { it.stockItemRef to it.unit }
+                            val prepChoices = ownMeals.mapNotNull { m ->
+                                val recipe = currentRecipes[m.recipeEventRef] ?: return@mapNotNull null
+                                if (preparations.any {
+                                    it.mealEventRef == m.eventRef &&
+                                        it.type == ar.com.faro.v5.store.reality.KitchenPreparationChange.PREPARED &&
+                                        it.eventRef !in undone
+                                }) return@mapNotNull null
+                                val model = HouseholdRecipe(HouseholdRecipeId(recipe.recipeRef), checkNotNull(recipe.title),
+                                    checkNotNull(recipe.baseServings), ingredients.getValue(recipe.eventRef).map {
+                                        HouseholdRecipeIngredient(HouseholdRecipeStockItemRef(it.stockItemRef),
+                                            HouseholdNeedQuantity(it.thousandths.toLong(), it.unit),
+                                            it.sourceRef?.let(::HouseholdRecipeSourceRef))
+                                    }, recipe.revision)
+                                FaroV5KitchenPrepChoice(m.mealRef, m.revision, recipe.recipeRef, recipe.revision,
+                                    m.servings, plan.ledgerRevision, label(m), model.preview(m.servings).ingredients.map {
+                                        val key = it.stockItemRef.value to it.quantity.unit.name
+                                        FaroV5KitchenPrepNeed(it.stockItemRef.value, it.quantity.unit.name,
+                                            it.quantity.thousandths, it.sourceRef?.value,
+                                            ownLots[key].orEmpty().map { lot -> lot.purchaseRef }.sorted().take(12))
+                                    })
+                            }
+                            val history = preparations.filter {
+                                it.type == ar.com.faro.v5.store.reality.KitchenPreparationChange.PREPARED
+                            }.map { row ->
+                                val title = checkNotNull(originalRecipes.getValue(row.recipeEventRef).title)
+                                (if (row.eventRef in undone) "Deshecha: " else "Preparada: ") +
+                                    title + " · " + row.servings + " porciones"
+                            } + rows.kitchen.preparedFood.filter { it.principal == admitted.principal }.map { food ->
+                                val r = originalRecipes.getValue(byPrep.getValue(food.preparationEventRef).recipeEventRef)
+                                val verb = when (food.type) {
+                                    ar.com.faro.v5.store.reality.KitchenFoodChange.CONFIRM_LEFTOVER -> "Sobrante medido"
+                                    ar.com.faro.v5.store.reality.KitchenFoodChange.USE -> "Preparado utilizado"
+                                    ar.com.faro.v5.store.reality.KitchenFoodChange.UNDO -> "Movimiento compensado"
+                                }
+                                "$verb · " + checkNotNull(r.title) + " · " + amount(food.thousandths.toLong(), food.unit)
+                            }
                             val receipts = rows.kitchen.recipes.filter { it.principal == admitted.principal }.map { it.transactionRef } +
                                 rows.kitchen.meals.filter { it.principal == admitted.principal }.map { it.transactionRef } +
                                 rows.kitchen.preparations.filter { it.principal == admitted.principal }.map { it.transactionRef } +
@@ -105,9 +159,8 @@ internal class FaroV5W05KitchenDevPanel(
                                                     "; " + unitToken(line.unit) + (line.sourceRef?.let { "; " + it } ?: "")
                                             })
                                 },
-                                plan.menus.map { p ->
-                                    FaroV5KitchenMealChoice(p.mealRef, meals.getValue(p.mealRef).revision, menuLabel(p))
-                                },
+                                ownMeals.map { m -> FaroV5KitchenMealChoice(m.mealRef, m.revision, label(m)) },
+                                prepChoices, history,
                             )
                         }
                     }

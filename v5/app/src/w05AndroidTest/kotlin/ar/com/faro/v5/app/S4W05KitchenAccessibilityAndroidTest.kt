@@ -52,7 +52,7 @@ class S4W05KitchenAccessibilityAndroidTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEnvironment(context)
         val app = context.applicationContext as FaroV5V2CoreDevApplication
-        val ticket = prepareAndroidKitchen(context)
+        val ticket = S4W05KitchenAndroidFixture.prepare(context)
         app.kitchenDevTicket = ticket
         try {
             ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->
@@ -99,7 +99,7 @@ class S4W05KitchenAccessibilityAndroidTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEnvironment(context)
         val app = context.applicationContext as FaroV5V2CoreDevApplication
-        val ticket = prepareAndroidKitchen(context)
+        val ticket = S4W05KitchenAndroidFixture.prepare(context)
         app.kitchenDevTicket = ticket
         app.kitchenOperatorHandoff = FaroV5KitchenDevOperatorHandoff(ticket, ConversationId("kitchen-dev-chat"))
         try {
@@ -232,20 +232,56 @@ class S4W05KitchenAccessibilityAndroidTest {
             .requestedPermissions.orEmpty().contains("android.permission.INTERNET"))
     }
 
-    private fun prepareAndroidKitchen(context: Context): FaroV5KitchenDevTicket {
+    private fun openKitchen(scenario: ActivityScenario<FaroV5V2CoreDevActivity>) {
+        scenario.onActivity { activity ->
+            checkNotNull(findStockEntry(activity.window.decorView)).performClick()
+        }
+        compose.onNodeWithText("Ver Cocina").performClick()
+    }
+
+    private fun waitForText(text: String) {
+        compose.waitUntil(25_000) {
+            compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun show(text: String) {
+        compose.onNode(hasScrollAction() and hasAnyDescendant(
+            hasText("Cocina") or hasText("Recetas") or hasText("Menús") or hasText("Faltantes estimados") or
+                hasText("Preparaciones e historial") or hasText("Arroz de prueba"),
+        )).performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).assertIsDisplayed()
+    }
+
+    private fun findStockEntry(view: View): Button? {
+        if (view is Button && view.text == "Leer stock en SmartCompra (DEV)") return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                findStockEntry(view.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
+    }
+}
+
+/** Provision isolated test assets; all Kitchen receipts are produced on-device by the native host. */
+internal object S4W05KitchenAndroidFixture {
+    fun prepare(context: Context, withLots: Boolean = false): FaroV5KitchenDevTicket {
+        val name = if (withLots) "faro-kitchen-prep-fixture" else "faro-kitchen-fixture"
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        val manifest = Properties().apply { assets.open("faro-kitchen-fixture.properties").use { load(it) } }
+        val manifest = Properties().apply { assets.open("$name.properties").use { load(it) } }
+        val principal = FaroV5W05StockPanelPolicy.principal(context.packageName, context.applicationInfo.uid)
+        if (withLots) check(manifest.getProperty("principal") == principal)
         val operation = MaintenanceOperationId(checkNotNull(manifest.getProperty("operation")))
         val seal = checkNotNull(manifest.getProperty("seal"))
         val expectedZip = checkNotNull(manifest.getProperty("bundle"))
-        val raw = assets.open("faro-kitchen-fixture.zip").use { it.readNBytes(16 * 1024 * 1024 + 1) }
+        val raw = assets.open("$name.zip").use { it.readNBytes(16 * 1024 * 1024 + 1) }
         check(raw.size <= 16 * 1024 * 1024)
         check(MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) } == expectedZip)
         val root = Files.createTempDirectory(context.noBackupFilesDir.toPath().toRealPath(), "faro-p2-sql16-")
         expandPrivateImage(root, ZipInputStream(raw.inputStream()))
         val transport = FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(context)
         val image = Sql16DevBootstrapImage.Result(root, seal)
-        val principal = FaroV5W05StockPanelPolicy.principal(context.packageName, context.applicationInfo.uid)
         return FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(
             root, SingleProcessMaterialWriteGate(), { true }, transport,
         ).use { owner ->
@@ -253,7 +289,15 @@ class S4W05KitchenAccessibilityAndroidTest {
             owner.reserveBootstrapMaterialFenceDevOnly(image, operation, pointer)
             val pin = owner.materialTargetPinDevOnly(image, operation, pointer)
             val chat = ConversationId("kitchen-dev-chat")
-            val recipeId = HouseholdRecipeId("recipes:rice")
+            val recipeId = HouseholdRecipeId(if (withLots) "recipes:rice-beans" else "recipes:rice")
+            val title = if (withLots) "Arroz con porotos DEV" else "Arroz de prueba"
+            val baseServings = if (withLots) 2 else 4
+            val rice = HouseholdRecipeIngredient(HouseholdRecipeStockItemRef("rice"),
+                HouseholdNeedQuantity(if (withLots) 2000L else 1000L, HouseholdNeedUnit.UNIT),
+                if (withLots) HouseholdRecipeSourceRef("rice-lot") else null)
+            val lines = if (!withLots) listOf(rice) else listOf(rice,
+                HouseholdRecipeIngredient(HouseholdRecipeStockItemRef("beans"),
+                    HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT), HouseholdRecipeSourceRef("beans-lot")))
             val actor = Sql16DevRecipeActor(principal, 1L, { 1L }, { true }, { it == recipeId }, { _, _ -> true })
             owner.withPinnedRecipeSaveDevOnly(image, operation, pointer, pin, actor) { host ->
                 fun committed(draft: ar.com.faro.v5.kernel.contracts.ConversationPlanReviewSnapshot?) {
@@ -261,14 +305,12 @@ class S4W05KitchenAccessibilityAndroidTest {
                     check(host.apply(checkNotNull(approved).context()) is ReviewedConversationApplyResult.Committed)
                 }
                 committed(runBlocking {
-                    host.submit(chat, "ui-fixture-recipe", HouseholdRecipe(recipeId, "Arroz de prueba", 4,
-                        listOf(HouseholdRecipeIngredient(HouseholdRecipeStockItemRef("rice"),
-                            HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT))), 0L))
+                    host.submit(chat, "ui-fixture-recipe", HouseholdRecipe(recipeId, title, baseServings, lines, 0L))
                 })
                 committed(runBlocking {
                     host.submitLifecycle(chat, "ui-fixture-menu", HouseholdKitchenLifecycleChange(
                         HouseholdKitchenLifecycleAction.PLAN_MEAL, "ui-test-menu", 0L, recipeId, 1L,
-                        LocalDate.now().plusDays(1).toEpochDay(), 8,
+                        LocalDate.now().plusDays(1).toEpochDay(), if (withLots) 2 else 8,
                     ))
                 })
             }
@@ -306,34 +348,4 @@ class S4W05KitchenAccessibilityAndroidTest {
         check(entries > 20)
     }
 
-    private fun openKitchen(scenario: ActivityScenario<FaroV5V2CoreDevActivity>) {
-        scenario.onActivity { activity ->
-            checkNotNull(findStockEntry(activity.window.decorView)).performClick()
-        }
-        compose.onNodeWithText("Ver Cocina").performClick()
-    }
-
-    private fun waitForText(text: String) {
-        compose.waitUntil(25_000) {
-            compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
-
-    private fun show(text: String) {
-        compose.onNode(hasScrollAction() and hasAnyDescendant(
-            hasText("Cocina") or hasText("Recetas") or hasText("Menús") or hasText("Faltantes estimados") or
-                hasText("Preparaciones e historial") or hasText("Arroz de prueba"),
-        )).performScrollToNode(hasText(text))
-        compose.onNodeWithText(text).assertIsDisplayed()
-    }
-
-    private fun findStockEntry(view: View): Button? {
-        if (view is Button && view.text == "Leer stock en SmartCompra (DEV)") return view
-        if (view is ViewGroup) {
-            for (index in 0 until view.childCount) {
-                findStockEntry(view.getChildAt(index))?.let { return it }
-            }
-        }
-        return null
-    }
 }

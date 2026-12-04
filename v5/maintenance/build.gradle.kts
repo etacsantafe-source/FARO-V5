@@ -28,5 +28,8 @@ tasks.register<JavaExec>("exportKitchenAndroidFixture") {
     dependsOn(tasks.named("testClasses"))
     classpath = sourceSets.getByName("test").runtimeClasspath
     mainClass.set("ar.com.faro.v5.maintenance.FaroSql16KitchenDevFixtureExport")
-    doFirst { args(providers.environmentVariable("FARO_KITCHEN_ANDROID_ASSETS").get()) }
+    doFirst {
+        args(providers.environmentVariable("FARO_KITCHEN_ANDROID_ASSETS").get())
+        providers.environmentVariable("FARO_KITCHEN_ANDROID_UID").orNull?.let { args(it) }
+    }
 }

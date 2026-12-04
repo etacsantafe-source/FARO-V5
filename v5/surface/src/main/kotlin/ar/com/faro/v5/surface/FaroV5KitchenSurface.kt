@@ -32,6 +32,8 @@ sealed interface FaroV5KitchenUiState {
         val preparationCount: Int, val receiptCount: Int,
         val recipeChoices: List<FaroV5KitchenRecipeChoice> = emptyList(),
         val mealChoices: List<FaroV5KitchenMealChoice> = emptyList(),
+        val preparationChoices: List<FaroV5KitchenPrepChoice> = emptyList(),
+        val preparationHistory: List<String> = emptyList(),
     ) : FaroV5KitchenUiState
 }
 
@@ -39,6 +41,20 @@ data class FaroV5KitchenRecipeChoice(
     val key: String, val revision: Long, val title: String, val servings: Int, val ingredients: String,
 )
 data class FaroV5KitchenMealChoice(val key: String, val revision: Long, val label: String)
+
+data class FaroV5KitchenPrepNeed(
+    val item: String, val unit: String, val thousandths: Long, val pinnedLot: String?,
+    val knownLots: List<String> = emptyList(),
+)
+data class FaroV5KitchenPrepChoice(
+    val mealRef: String, val mealRevision: Long, val recipeRef: String, val recipeRevision: Long,
+    val servings: Int, val ledgerRevision: Long, val label: String, val needs: List<FaroV5KitchenPrepNeed>,
+)
+data class FaroV5KitchenPrepDraft(val menu: FaroV5KitchenPrepChoice, val lots: List<String>)
+data class FaroV5KitchenPrepActions(
+    val submit: (FaroV5KitchenPrepDraft) -> Unit, val approve: () -> Unit,
+    val confirm: () -> Unit, val checkReceipt: () -> Unit, val discard: () -> Unit,
+)
 
 sealed interface FaroV5KitchenEdit {
     data class Save(val base: FaroV5KitchenRecipeChoice?, val title: String, val servings: String, val ingredients: String) :
@@ -63,6 +79,7 @@ data class FaroV5KitchenOperatorActions(
 fun FaroV5KitchenSurface(
     state: FaroV5KitchenUiState, modifier: Modifier = Modifier, operator: FaroV5KitchenOperatorUi? = null,
     actions: FaroV5KitchenOperatorActions? = null,
+    preparation: FaroV5KitchenOperatorUi? = null, preparationActions: FaroV5KitchenPrepActions? = null,
 ) {
     // Lazy list items may be recycled at 200% font scale while checking receipt history.
     // Keep the editor state above that lifetime, but never save it across Activity recreation.
@@ -74,6 +91,16 @@ fun FaroV5KitchenSurface(
             editor.hadReview = true
         } else if (editor.hadReview) {
             editor.reset()
+        }
+    }
+    val prepFields = remember(preparationActions) { KitchenPreparationFields() }
+    LaunchedEffect(preparation?.live, preparation?.draft, state is FaroV5KitchenUiState.Hidden) {
+        if (preparation?.live != true || state is FaroV5KitchenUiState.Hidden) {
+            prepFields.reset()
+        } else if (preparation?.draft != null) {
+            prepFields.hadReview = true
+        } else if (prepFields.hadReview) {
+            prepFields.reset()
         }
     }
     LazyColumn(modifier.fillMaxSize().testTag("kitchen:list"), contentPadding = PaddingValues(16.dp),
@@ -97,7 +124,13 @@ fun FaroV5KitchenSurface(
                 item { KitchenHeading("Faltantes estimados") }
                 if (state.forecast.isEmpty()) item { Text("No hay ingredientes requeridos en este período.") }
                 items(state.forecast) { Text(it) }
+                if (preparation?.live == true && preparationActions != null) {
+                    item {
+                        KitchenPreparationForm(state.preparationChoices, preparation, preparationActions, prepFields)
+                    }
+                }
                 item { KitchenHeading("Preparaciones e historial") }
+                items(state.preparationHistory) { Text(it) }
                 item { Text("Preparaciones registradas: " + state.preparationCount) }
                 item { Text("Recibos confirmados: " + state.receiptCount) }
             }
@@ -200,6 +233,65 @@ private fun KitchenOperatorForm(
         }
         if (draft == null && mode.isNotBlank()) {
             TextButton(onClick = { mode = ""; selected = null }, enabled = !state.busy) { Text("Volver a Cocina") }
+        }
+    }
+}
+
+private class KitchenPreparationFields {
+    var selected by mutableStateOf<FaroV5KitchenPrepChoice?>(null)
+    var lots by mutableStateOf<List<String>>(emptyList())
+    var hadReview = false
+    fun start(choice: FaroV5KitchenPrepChoice) {
+        selected = choice
+        lots = choice.needs.map { it.pinnedLot.orEmpty() }
+    }
+    fun change(index: Int, lot: String) {
+        lots = lots.toMutableList().apply { this[index] = lot }
+    }
+    fun reset() { selected = null; lots = emptyList(); hadReview = false }
+}
+
+@Composable
+private fun KitchenPreparationForm(
+    choices: List<FaroV5KitchenPrepChoice>, state: FaroV5KitchenOperatorUi,
+    actions: FaroV5KitchenPrepActions, fields: KitchenPreparationFields,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        KitchenHeading("Preparar un menú (DEV)")
+        if (state.message.isNotBlank()) Text(state.message)
+        val active = fields.selected
+        val draft = state.draft
+        if (draft != null) {
+            Text(draft)
+            when {
+                state.recovery -> Button(actions.checkReceipt, enabled = !state.busy) { Text("Consultar recibo de preparación") }
+                state.approved -> Button(actions.confirm, enabled = !state.busy) { Text("Confirmar preparación DEV") }
+                else -> Button(actions.approve, enabled = !state.busy) { Text("Aprobar preparación") }
+            }
+            if (!state.recovery) TextButton(actions.discard, enabled = !state.busy) { Text("Cerrar revisión de preparación") }
+        } else if (active != null) {
+            Text(active.label)
+            for ((index, need) in active.needs.withIndex()) {
+                val amount = java.math.BigDecimal.valueOf(need.thousandths, 3).stripTrailingZeros().toPlainString()
+                Text(need.item + " · " + amount + " " + need.unit)
+                val pinnedLot = need.pinnedLot
+                if (pinnedLot != null) {
+                    Text("Lote: " + pinnedLot)
+                } else {
+                    if (need.knownLots.isNotEmpty()) Text("Lotes vinculados: " + need.knownLots.joinToString(", "))
+                    OutlinedTextField(fields.lots[index], { if (it.length <= 128) fields.change(index, it) },
+                        label = { Text("Lote para " + need.item) }, singleLine = true,
+                        enabled = !state.busy, modifier = Modifier.fillMaxWidth())
+                }
+            }
+            Button(onClick = { actions.submit(FaroV5KitchenPrepDraft(active, fields.lots)) },
+                enabled = !state.busy && fields.lots.all { it.isNotBlank() }) { Text("Revisar preparación") }
+            TextButton(fields::reset, enabled = !state.busy) { Text("Cancelar revisión de preparación") }
+        } else {
+            if (choices.isEmpty()) Text("No hay menús vigentes listos para revisar.")
+            for (choice in choices) {
+                TextButton(onClick = { fields.start(choice) }, enabled = !state.busy) { Text("Preparar " + choice.label) }
+            }
         }
     }
 }

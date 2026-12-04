@@ -1167,6 +1167,16 @@ class FileSql16DevRootLeaseOwner private constructor(
             FileSql16DevTypedCoreRecordsReader(canonicalRoot).readPointerFull() == expected
         }
 
+    fun bindKitchenPreparationDevOnly(
+        operation: MaintenanceOperationId, expected: ActiveGenerationPointer,
+        expectedSealSha256: String, expectedPinSha256: String, admission: Sql16DevKitchenPrepAdmission,
+    ): Sql16DevKitchenPreparationOperator {
+        assertFilesystemLeaseLiveDevOnly()
+        check(admission.isCurrent())
+        return Sql16DevKitchenPreparationOperator(this, Sql16DevBootstrapImage.Result(canonicalRoot, expectedSealSha256),
+            operation, expected, expectedPinSha256, admission)
+    }
+
     fun bindRecipeMenuOperatorDevOnly(
         operation: MaintenanceOperationId, expected: ActiveGenerationPointer,
         expectedSealSha256: String, expectedPinSha256: String, admission: Sql16DevRecipeMenuAdmission,

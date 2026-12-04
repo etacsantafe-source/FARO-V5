@@ -53,6 +53,8 @@ object FaroV5SurfaceHost {
         onOpenKitchen: (() -> Unit)? = null,
         kitchenOperatorState: StateFlow<FaroV5KitchenOperatorUi>? = null,
         kitchenActions: FaroV5KitchenOperatorActions? = null,
+        kitchenPreparationState: StateFlow<FaroV5KitchenOperatorUi>? = null,
+        kitchenPreparationActions: FaroV5KitchenPrepActions? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(LocalFaroV5BookmarkChatActions provides bookmarkChatActions) {
@@ -84,6 +86,7 @@ object FaroV5SurfaceHost {
                                         FaroV5KitchenSurface(
                                             kitchenReadState.collectAsState().value, Modifier.weight(1f),
                                             kitchenOperatorState?.collectAsState()?.value, kitchenActions,
+                                            kitchenPreparationState?.collectAsState()?.value, kitchenPreparationActions,
                                         )
                                     }
                                 }
