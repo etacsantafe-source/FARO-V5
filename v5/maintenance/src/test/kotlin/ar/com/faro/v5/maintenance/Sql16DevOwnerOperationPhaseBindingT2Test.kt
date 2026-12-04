@@ -1236,6 +1236,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         f: Fixture,
         operation: MaintenanceOperationId = MaintenanceOperationId("sql14-prior"),
         target: StorageGenerationId = StorageGenerationId("sql14-previous"),
+        archiveSource: StorageGenerationId = StorageGenerationId("sql13-previous"),
     ): Path {
         val sql13 = StorageGenerationId("sql13-previous")
         val origin = ActiveGenerationPointer(f.ticket.origin.sequence - 2L, sql13)
@@ -1246,7 +1247,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 out.writeLong(origin.sequence)
                 out.writeUTF(origin.generationId.value)
                 out.writeUTF(target.value)
-                out.writeUTF(sql13.value)
+                out.writeUTF(archiveSource.value)
                 out.writeUTF("a".repeat(64))
                 out.writeUTF("b".repeat(64))
                 out.writeUTF("c".repeat(64))
@@ -1265,6 +1266,47 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         ))
         installOriginalFence(f, generation = target)
         return path
+    }
+
+    @Test fun b3c3c1bArchiveSourceDistinctFromLiveOriginUsesTheOriginalLinkedTicket() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val provenance = StorageGenerationId("sql13-archived-copy")
+        val ticket = b3c3c1bOriginalSql14Ticket(f, archiveSource = provenance)
+        val before = tree(f.root)
+        owner(f).use { hold ->
+            val record = checkNotNull(FileSql16DevExistingRecordSnapshotReader(f.root).readOriginalSql14TicketDevOnly())
+            assertEquals(provenance, record.source)
+            assertEquals(StorageGenerationId("sql13-previous"), record.origin.generationId)
+            val attested = hold.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            assertEquals(hex(digest(Files.readAllBytes(ticket))), attested.originalSql14TicketSha256)
+            assertEquals(record.selectedSql14, attested.selectedSql14)
+            assertEquals(f.ticket.origin, attested.selectedSql15)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c1bArchiveSourceCannotBeTheTargetEvenWithLinkedChecksums() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f, archiveSource = StorageGenerationId("sql14-previous"))
+        owner(f).use { hold ->
+            assertThrows(IllegalStateException::class.java) {
+                hold.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bLiveOriginCannotBeTheTargetEvenWithDifferentArchiveSource() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f, target = StorageGenerationId("sql13-previous"),
+            archiveSource = StorageGenerationId("sql13-archived-copy"))
+        owner(f).use {
+            assertThrows(IllegalStateException::class.java) {
+                FileSql16DevExistingRecordSnapshotReader(f.root).readOriginalSql14TicketDevOnly()
+            }
+        }
     }
 
     @Test fun b3c3c1bOriginalSql14TicketFenceTreeUnchanged() {

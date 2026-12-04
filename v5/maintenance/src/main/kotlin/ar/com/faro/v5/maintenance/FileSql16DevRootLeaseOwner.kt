@@ -781,7 +781,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             sql14.ticketSha256 == sql15.priorTicketHash &&
             sql14.selectedSql14 == sql15.origin &&
             sql14.target == sql15.source &&
-            sql14.source == sql14.origin.generationId &&
+            sql14.origin.generationId != sql14.target && sql14.source != sql14.target &&
             journal.entry.kind == MaintenanceOperationKind.RESTORE &&
             journal.entry.phase == BootstrapPhase.COMPLETED &&
             journal.entry.materialWritesAccepted &&

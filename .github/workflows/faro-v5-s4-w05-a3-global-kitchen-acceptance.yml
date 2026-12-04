@@ -21,7 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 3
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 6
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
           test "${#changed[@]}" -gt 0
           args=()
@@ -69,8 +69,9 @@ jobs:
             --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
             -Pkotlin.compiler.execution.strategy=in-process -PfaroW05AndroidTest=true
             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
-            :app:testV2CoreDevUnitTest --tests ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest
             :maintenance:test --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.a3KitchenBatchCrash*'
+            --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.b3c3c1b*'
+            :app:testV2CoreDevUnitTest --tests ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest
           )
           offline_log="$RUNNER_TEMP/faro-a3d-offline.log"
           if ./gradlew --offline "${tests[@]}" 2>&1 | tee "$offline_log"; then
@@ -131,7 +132,10 @@ jobs:
           assert len(cases)==6
           j=Path("v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml")
           result=E.parse(j).getroot()
-          assert tuple(int(result.attrib[k]) for k in ("tests","failures","errors","skipped"))==(2,0,0,0)
+          assert tuple(int(result.attrib[k]) for k in ("tests","failures","errors","skipped"))==(17,0,0,0)
+          names={c.attrib["name"].removesuffix("()") for c in result.iter("testcase")}
+          assert len([n for n in names if n.startswith("b3c3c1b")])==15
+          assert len([n for n in names if n.startswith("a3KitchenBatchCrash")])==2
           app=Path("v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest.xml")
           assert tuple(int(E.parse(app).getroot().attrib[k]) for k in ("tests","failures","errors","skipped"))==(1,0,0,0)
           assert {c.attrib["classname"] for c in cases}=={

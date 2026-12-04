@@ -202,7 +202,9 @@ internal class FileSql16DevExistingRecordSnapshotReader(root: Path) {
             val target = StorageGenerationId(input.readUTF())
             val source = StorageGenerationId(input.readUTF())
             val hashes = List(3) { input.readUTF() }
-            check(input.available() == 0 && source == origin.generationId &&
+            // SQL14 V1 records two different identities: the authenticated archive source and
+            // the selected SQL13 origin. Both differ from target; only origin is a live pointer.
+            check(input.available() == 0 && origin.generationId != target &&
                 source != target && hashes.all { it.matches(Regex("[0-9a-f]{64}")) }) {
                 "B3C3C1B original SQL14 ticket fields invalid"
             }
