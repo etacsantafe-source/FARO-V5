@@ -68,13 +68,13 @@
   "pre_audit_head": "a81a59cb44f944f147579d490aa756ea140e72cd",
   "pre_audit_guard_run_id": 47259237362,
   "last_code_review": {
-    "sha": "35cf9a80a4ac8594cfaf8f488373843fd2fb1fd2",
+    "sha": "777b6f6482955ff8f5b87a89a166664ce2f3c4ed",
     "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
-        "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
+        "path": "docs/v5/FARO_W05_A3D_NEGATIVE_ALIAS_FIXTURE_RED_FIX_20261204.md",
+        "blob_sha": "93e79964f1af3b3c11693fee11ad230dc0f5ce1f",
         "marker": "## B7"
       }
     ]
@@ -94,5 +94,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "Revalidar delta seis rutas; ticket SQL14 original distingue dos identidades"
+  "next": "A3D test-only: bytes de ticket negativo sin journal imposible"
 }
