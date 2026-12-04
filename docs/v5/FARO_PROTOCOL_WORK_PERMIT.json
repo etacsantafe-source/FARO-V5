@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
   "reviewed_head": "a81a59cb44f944f147579d490aa756ea140e72cd",
-  "paths": [
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05InventoryGlobalDevAcceptanceTest.kt",
-    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05KitchenGlobalDevAcceptanceTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3-global-kitchen-acceptance.yml",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_ACCEPTANCE_AND_SCOPED_COMPATIBILITY",
+    "B7": "PASS_GLOBAL_A3D_24_ORIGINAL_XML_AND_APK"
   },
   "pre_audit_head": "a81a59cb44f944f147579d490aa756ea140e72cd",
   "pre_audit_guard_run_id": 47259237362,
   "last_code_review": {
-    "sha": "3b851aecd26813d3512d8c00f4cc8bf1b1449113",
+    "sha": "07f274ceffee26f04c4cd76b4f1b2dbb34eb2de7",
     "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3D_EXACT_STALE_SELECTION_RED_FIX_20261204.md",
-        "blob_sha": "52acfda9a5bf945dcb93e8727992f32488a0517e",
+        "path": "docs/v5/FARO_S4_W05_A3D_GLOBAL_AND_W05_CLOSED_DEV_B7_20261204.md",
+        "blob_sha": "24fe737777fbdd9f49abddaf740978c5b92ac7db",
         "marker": "## B7"
       }
     ]
@@ -94,5 +87,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "A3D test-only: probar puntero real anterior y registro inexistente por separado"
+  "next": "W06 READ_ONLY; no READY ni activación"
 }
