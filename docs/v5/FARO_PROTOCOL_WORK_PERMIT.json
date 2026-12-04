@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_2B2B_FINANCE_POLICY_CAS_SQL16_DEV",
   "reviewed_head": "939dfb4bee5a687c6c6897b489599b34af0129c0",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinancePolicyOwner.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinancePolicyOwnerTest.kt",
-    ".github/workflows/faro-v5-w06-sql16-policy-cas.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SQL16_FINANCE_POLICY_CAS_DEV",
+    "B7": "PASS_5_OF_5_ORIGINAL_XML"
   },
   "pre_audit_head": "939dfb4bee5a687c6c6897b489599b34af0129c0",
   "pre_audit_guard_run_id": 47337610656,
   "last_code_review": {
-    "sha": "b1e63bbd7386d732ac83ec3416c453aabecef6d3",
-    "unit_id": "S4_W06_2B2A_SQL16_DURABLE_REVIEW_CAS_DEV",
+    "sha": "72a28962330429f51a6e4ddb28789ce6db85b7f8",
+    "unit_id": "S4_W06_2B2B_FINANCE_POLICY_CAS_SQL16_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_2B2A_REVIEW_CAS_B7_AND_PINNED_HOST_DELTA_20261204.md",
-        "blob_sha": "4f63ac2774c7ba1eebfabc7929309e78247d9314",
+        "path": "docs/v5/FARO_S4_W06_2B2B_FINANCE_SQL16_POLICY_B7_AND_ROOT_DELTA_20261204.md",
+        "blob_sha": "0a7a4ab3bb3fed965c9aada8386b5371c8cbb2d4",
         "marker": "## B7"
       }
     ]
@@ -90,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-2B2B SQL16: policy independiente, no abrir el host sin su propio READY."
+  "last_ci_run_id": 47338090844,
+  "last_guard_run_id": 47338090863,
+  "next": "W06-2B2C testigo físico y montaje root DEV, sólo READ_ONLY hasta siguiente B5/READY."
 }
