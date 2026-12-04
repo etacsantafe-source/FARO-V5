@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "state": "INCOMPLETE_NO_GLOBAL_PASS",
+  "state": "READY_FOR_FINAL_W06_VALIDATION",
   "remaining": [
-    "T03",
-    "T05_SCOPE_DELTA",
-    "T06_SCOPE_DELTA",
-    "T11"
+    "T05_LATE",
+    "T18_ABSENT_ACCOUNT"
   ],
   "rows": {
     "T01": [
@@ -20,7 +18,12 @@
         "missingFinancePolicyInSecondBindingRollsBackFirstOwner"
       ]
     ],
-    "T03": null,
+    "T03": [
+      [
+        "matrix_intakes",
+        "w06MatrixFirstOwnerConflictLeavesNoFinanceMutationOrReceipt"
+      ]
+    ],
     "T04": [
       [
         "final_authorization",
@@ -39,6 +42,10 @@
       [
         "final_authorization",
         "w06FinalGateExcludesCompetingFinanceProcess"
+      ],
+      [
+        "matrix_intakes",
+        "w06MatrixFinanceRevokedAfterReviewBeforeApplyDoesNotEnterReality"
       ]
     ],
     "T06": [
@@ -49,6 +56,10 @@
       [
         "durable_review",
         "unapprovedReviewCannotEvenReservePreparedAttempt"
+      ],
+      [
+        "matrix_intakes",
+        "w06MatrixFinanceRevokedAfterReviewBeforeApplyDoesNotEnterReality"
       ]
     ],
     "T07": [
@@ -91,7 +102,16 @@
         "w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot"
       ]
     ],
-    "T11": null,
+    "T11": [
+      [
+        "matrix_intakes",
+        "w06MatrixChatAndSmartCompraConvergeOnOneRealReviewAndReceipt"
+      ],
+      [
+        "matrix_intakes",
+        "w06MatrixIngressRejectsConflictingTermsAndMalformedPayload"
+      ]
+    ],
     "T12": [
       [
         "reconcile_crash",
@@ -152,6 +172,10 @@
       [
         "canonical_review",
         "priceAndCurrencyAreBoundButDoNotChangePurchaseIdentity"
+      ],
+      [
+        "canonical_review",
+        "refusesCrossOwnerFactsWrongCapabilityAndIncome"
       ]
     ],
     "T19": [
@@ -360,6 +384,25 @@
           "cases": [
             "w06UndoFullStageReconcilesAndReversesBothOwners",
             "w06UndoFullStageRejectsMissingFinanceAuthorityWithoutAnAttempt"
+          ]
+        }
+      ]
+    },
+    "matrix_intakes": {
+      "code": "d8fc76a65bfc084c199075a0aae564c849199470",
+      "guard": 47429838497,
+      "ci": 47429838324,
+      "artifact": 15891063030,
+      "b7": "docs/v5/FARO_S4_W06_4A_DEV_INTAKE_AND_MATRIX_DELTAS_B7_20261204.md",
+      "zip": "b926ef0768539a700329244c8e4b9a882cd1f32b8b212de83e794cab007d805c",
+      "reports": [
+        {
+          "xml": "7dfdaed7cb615df0686bddbe92ba2c82c4bdc1f4dceb9d20320fe9b0d09b4592",
+          "cases": [
+            "w06MatrixChatAndSmartCompraConvergeOnOneRealReviewAndReceipt",
+            "w06MatrixFinanceRevokedAfterReviewBeforeApplyDoesNotEnterReality",
+            "w06MatrixFirstOwnerConflictLeavesNoFinanceMutationOrReceipt",
+            "w06MatrixIngressRejectsConflictingTermsAndMalformedPayload"
           ]
         }
       ]

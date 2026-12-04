@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_4A_DEV_INTAKE_AND_MATRIX_DELTAS",
   "reviewed_head": "d17963ef9539371529649b7a1a69899903edfd3b",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06Intake.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w06-dev-matrix-intake.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_4_OF_4_ORIGINAL_XML"
   },
   "pre_audit_head": "d17963ef9539371529649b7a1a69899903edfd3b",
   "pre_audit_guard_run_id": 47429503340,
   "last_code_review": {
-    "sha": "a79c69b7b770bb1bbf321719cd7430a0be637ea8",
-    "unit_id": "S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_DEV",
+    "sha": "d8fc76a65bfc084c199075a0aae564c849199470",
+    "unit_id": "S4_W06_4A_DEV_INTAKE_AND_MATRIX_DELTAS",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3E4C_AUTHENTICATED_ATOMIC_UNDO_B7_20261204.md",
-        "blob_sha": "eda7de0db497f0cde467af67f01f2782a899ce2c",
+        "path": "docs/v5/FARO_S4_W06_4A_DEV_INTAKE_AND_MATRIX_DELTAS_B7_20261204.md",
+        "blob_sha": "49c4ab7575ad2d819e2c96723a6f479afcce6dbc",
         "marker": "## B7"
       }
     ]
@@ -90,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "Dos entradas aisladas DEV y pruebas diferenciales; sin código Android ni activación."
+  "last_ci_run_id": 47429838324,
+  "last_guard_run_id": 47429838497,
+  "next": "4B preauditado: READY exact7 tras guardia."
 }
