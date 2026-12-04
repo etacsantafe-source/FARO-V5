@@ -65,13 +65,13 @@
   "pre_audit_head": "de2cde4f2e3af121877f6d41128d5d720eded055",
   "pre_audit_guard_run_id": 47252907827,
   "last_code_review": {
-    "sha": "fb7116eecec51e022619243a81f51b6cc6dad0df",
+    "sha": "65155c5b993f8d1221c302934ddb34a1f391df08",
     "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3D_GLOBAL_KOTLIN_ABI_RED_FIX_20261204.md",
-        "blob_sha": "92776eebf155f367a802a909187676290467c7f4",
+        "path": "docs/v5/FARO_W05_A3D_GLOBAL_ORIGIN_NAME_RED_FIX_20261204.md",
+        "blob_sha": "f233496b964bd7c4568b77367201a8d78a5aaf18",
         "marker": "## B7"
       }
     ]
@@ -90,5 +90,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "A3D test-only: corregir descriptor Kotlin del helper sin ampliar producción"
+  "next": "A3D test-only: usar origen SQL15 ya capturado"
 }
