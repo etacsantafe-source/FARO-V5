@@ -1,0 +1,95 @@
+package ar.com.faro.v5.store.reality
+
+import ar.com.faro.v5.kernel.apply.ApplyTransactionExecution
+import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
+import ar.com.faro.v5.kernel.contracts.*
+
+/** Internal DEV handoff. The root host must hold physical custody and both owner gates. */
+internal class RealityW06Sql16ReviewedApply(
+    private val reality: RealityStore,
+    private val workspace: TrustedConversationApplyReviewPort,
+    private val decodeCanonical: (ByteArray) -> PreparedPlanView,
+    private val isSelected: (ConversationId) -> Boolean,
+) {
+    fun apply(context: ConversationPlanReviewContext, approval: RealityW06Sql16Authorization): ReviewedConversationApplyResult {
+        val recovery = ReviewedConversationApplyResult.RecoveryRequired
+        fun denied(code: String) = ReviewedConversationApplyResult.Denied(code)
+        fun selected() = isSelected(context.conversationId)
+        if (!selected()) return denied("w06_conversation_not_selected")
+        val loaded = workspace.load(context) ?: return denied("w06_approval_unavailable")
+        val approved = loaded.review
+        if (approved.context() != context) return denied("w06_review_context_mismatch")
+        if (approved.state == ConversationPlanReviewState.APPLYING ||
+            approved.state == ConversationPlanReviewState.RECOVERING_UNKNOWN) return recovery
+        if (approved.state != ConversationPlanReviewState.APPROVED) return denied("w06_approval_unavailable")
+
+        val envelope = loaded.envelope()
+        val plan = try { decodeCanonical(envelope.copyOf()) } catch (_: Exception) {
+            return denied("w06_envelope_invalid")
+        }
+        val intentKey = plan.applyPlan.nodesInTopologicalOrder().firstOrNull()
+            ?.preparedOperation?.idempotencyKey?.value?.removeSuffix(":purchase")
+        if (intentKey != context.reviewId || !Regex("w06:[0-9a-f]{64}").matches(context.reviewId) ||
+            approval.fingerprint != context.planFingerprint || plan.planFingerprint != context.planFingerprint)
+            return denied("w06_review_intent_mismatch")
+
+        var applying: ConversationPlanReviewSnapshot? = null
+        val outcome = try {
+            reality.applyW06Sql16Atomic(plan, approval) { identity ->
+                val fresh = workspace.load(context)
+                if (!selected() || fresh == null || fresh.review != approved || !fresh.envelope().contentEquals(envelope))
+                    return@applyW06Sql16Atomic false
+                val begun = workspace.advance(
+                    ConversationPlanReviewIntent.BeginApply(context, identity), key("begin", context, identity.transactionId),
+                    reality.applyAttemptLookup, reality.executionReceiptLookup,
+                ) as? ConversationReviewDecision.Saved ?: return@applyW06Sql16Atomic false
+                val start = begun.review
+                if (begun.replayed || start.state != ConversationPlanReviewState.APPLYING ||
+                    start.transactionId != identity.transactionId || !successor(context, start)) return@applyW06Sql16Atomic false
+                applying = start
+                val registered = workspace.load(start.context())
+                selected() && registered != null && registered.review == start && registered.envelope().contentEquals(envelope)
+            }
+        } catch (_: Exception) { return recovery }
+        val start = applying
+        if (start == null) {
+            val code = (outcome as? ApplyTransactionExecution.Rejected)?.code
+            return if (code == null || code in setOf("w06_prior_attempt_requires_reconciliation", "w06_existing_reservation"))
+                recovery else denied(code)
+        }
+        return try {
+            if (outcome is ApplyTransactionExecution.Completed &&
+                outcome.receipt.transactionId == start.transactionId && outcome.receipt.planFingerprint == start.planFingerprint &&
+                reality.hasExactW06Sql16Commit(plan, approval, outcome.receipt) && selected()) {
+                val observed = workspace.advance(
+                    ConversationPlanReviewIntent.ObserveCommitted(start.context(), outcome.receipt),
+                    key("commit", start.context(), outcome.receipt.transactionId),
+                    reality.applyAttemptLookup, reality.executionReceiptLookup,
+                ) as? ConversationReviewDecision.Saved
+                val finished = observed?.review
+                if (finished != null && finished.state == ConversationPlanReviewState.COMMITTED &&
+                    finished.receipt == outcome.receipt && successor(start.context(), finished))
+                    ReviewedConversationApplyResult.Committed(outcome.receipt, finished)
+                else recovery
+            } else {
+                workspace.advance(
+                    ConversationPlanReviewIntent.MarkRecovering(start.context()),
+                    key("recover", start.context(), checkNotNull(start.transactionId)),
+                    reality.applyAttemptLookup, reality.executionReceiptLookup,
+                )
+                recovery
+            }
+        } catch (_: Exception) { recovery }
+    }
+
+    private fun successor(before: ConversationPlanReviewContext, after: ConversationPlanReviewSnapshot) =
+        after.reviewId == before.reviewId && after.conversationId == before.conversationId &&
+            after.authorityToken == before.authorityToken && after.planFingerprint == before.planFingerprint &&
+            after.revision == Math.addExact(before.expectedRevision, 1L)
+
+    private fun key(action: String, context: ConversationPlanReviewContext, tx: TransactionId) =
+        IdempotencyKey("w06.review." + CanonicalHashBuilder.domain("faro.w06.review-transition.v1")
+            .string("action", action).string("conversation", context.conversationId.value).string("review", context.reviewId)
+            .string("authority", context.authorityToken).string("revision", context.expectedRevision.toString())
+            .string("plan", context.planFingerprint.value).string("transaction", tx.value).sha256Hex())
+}

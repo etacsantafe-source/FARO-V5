@@ -374,6 +374,7 @@ class RealityStore(
     }
     private var closed = false
     private var w06InFlight: RealityW06Sql16InFlight? = null
+    private var w06Reserved: RealityW06Sql16InFlight? = null
     private var w06Poisoned = false
     private var activeTransactionId: TransactionId? = null
     /** Exact lease identity prevents stale scope reuse when a transaction ID repeats. */
@@ -2260,30 +2261,59 @@ class RealityStore(
         }
     }
 
-    /** Internal DEV core; Workspace admission and the real root owner are not mounted here. */
+    /** A logical one-use reservation, never reconstructed from the PREPARED journal. */
     internal fun applyW06Sql16Atomic(
         plan: PreparedPlanView, approval: RealityW06Sql16Authorization,
-    ): ApplyTransactionExecution = withMaterialAdmission { synchronized(lock) {
-        checkOpen()
+        beforeBusiness: ((ApplyAttemptIdentity) -> Boolean)? = null,
+    ): ApplyTransactionExecution = withMaterialAdmission {
+        fun denied(code: String) = ApplyTransactionExecution.Rejected(ApplyTransactionRejection.AUTHORIZATION_REJECTED, code = code)
         val owner = checkNotNull(w06AtomicDev)
-        check(activeApplyScope == null && w06InFlight == null)
-        owner.checkLive()
-        fun denied(code: String) = ApplyTransactionExecution.Rejected(
-            ApplyTransactionRejection.AUTHORIZATION_REJECTED, code = code,
-        )
-        val shape = RealityW06Sql16Shape.verify(plan, owner, approval)
-            ?: return@synchronized denied("w06_plan_mismatch")
+        val (shape, reserved) = synchronized(lock) {
+            checkOpen()
+            if (activeApplyScope != null || w06InFlight != null || w06Reserved != null)
+                return@withMaterialAdmission denied("w06_existing_reservation")
+            owner.checkLive()
+            val shape = RealityW06Sql16Shape.verify(plan, owner, approval)
+                ?: return@withMaterialAdmission denied("w06_plan_mismatch")
+            if (!approval.householdAllows(shape.purchase) || approval.clock() !in approval.issuedAt until approval.expiresAt)
+                return@withMaterialAdmission denied("w06_household_or_clock_denied")
+            if (findAttemptByPlan(plan.planFingerprint) != null)
+                return@withMaterialAdmission denied("w06_prior_attempt_requires_reconciliation")
+            val reservation = RealityW06Sql16InFlight(resolveAttemptIdentity(plan))
+            w06Reserved = reservation
+            shape to reservation
+        }
+        try {
+            // Workspace may synchronously look up Reality. Never hold the Reality mutex here.
+            if (beforeBusiness?.invoke(reserved.identity) == false) return@withMaterialAdmission denied("w06_review_cas_denied")
+            synchronized(lock) {
+                checkOpen()
+                check(w06Reserved === reserved && activeApplyScope == null && w06InFlight == null)
+                owner.checkLive()
+                if (beforeBusiness != null &&
+                    (!approval.householdAllows(shape.purchase) || approval.clock() !in approval.issuedAt until approval.expiresAt))
+                    return@synchronized denied("w06_owner_revoked_after_review")
+                val attempt = findAttempt(reserved.identity.transactionId)
+                if (attempt == null || attempt.state != ApplyAttemptJournalState.PREPARED ||
+                    attempt.planFingerprint != reserved.identity.planFingerprint || findReceipt(reserved.identity.transactionId) != null)
+                    return@synchronized denied("w06_prior_attempt_requires_reconciliation")
+                w06Reserved = null
+                executeW06Sql16Reserved(plan, approval, shape, reserved, owner)
+            }
+        } finally {
+            synchronized(lock) { if (w06Reserved === reserved) w06Reserved = null }
+        }
+    }
+
+    private fun executeW06Sql16Reserved(
+        plan: PreparedPlanView, approval: RealityW06Sql16Authorization, shape: RealityW06Sql16Shape,
+        inFlight: RealityW06Sql16InFlight, owner: RealityW06Sql16AtomicAdmission,
+    ): ApplyTransactionExecution {
+        val identity = inFlight.identity
         fun householdCurrent(): Boolean {
             owner.checkLive()
             return approval.householdAllows(shape.purchase)
         }
-        if (!householdCurrent() || approval.clock() !in approval.issuedAt until approval.expiresAt)
-            return@synchronized denied("w06_household_or_clock_denied")
-        if (findAttemptByPlan(plan.planFingerprint) != null)
-            return@synchronized denied("w06_prior_attempt_requires_reconciliation")
-
-        val identity = resolveAttemptIdentity(plan)
-        val inFlight = RealityW06Sql16InFlight(identity)
         val purchaseWriter = RealityHousehold12PurchaseRowsWriter(connection)
         val claim = RealityW06Sql16FinanceGrant.Claim(
             Finance9AclScope(owner.financePrincipalHash(), owner.generation.id, owner.generation.sequence,
@@ -2365,12 +2395,37 @@ class RealityStore(
             }
         }
         w06InFlight = inFlight
-        try {
+        return try {
             ApplyTransactionExecutor(this, this, authorization, finalGate)
                 .execute(plan, identity, ApplyBindingResolution.Resolved(listOf(purchaseBinding, financeBinding)))
         } finally {
             w06InFlight = null
         }
+    }
+
+    /** Exact durable witness; does not grant policy, write, or admit a retry. */
+    internal fun hasExactW06Sql16Commit(
+        plan: PreparedPlanView, approval: RealityW06Sql16Authorization, receipt: ExecutionReceipt,
+    ): Boolean = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val owner = checkNotNull(w06AtomicDev)
+        owner.checkLive()
+        val shape = RealityW06Sql16Shape.verify(plan, owner, approval) ?: return@synchronized false
+        val attempt = findAttempt(receipt.transactionId)
+        if (activeApplyScope != null || w06Reserved != null || attempt == null ||
+            attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != plan.planFingerprint ||
+            receipt.planFingerprint != plan.planFingerprint || findReceipt(receipt.transactionId) != receipt) return@synchronized false
+        val purchase = RealityHousehold12PurchaseRowsWriter(connection).find(shape.purchase.purchaseRef)
+            ?: return@synchronized false
+        val expense = readFinance().entries.singleOrNull { it.entryId == shape.expense.entryId } ?: return@synchronized false
+        owner.checkLive()
+        purchase.stockItemRef == shape.purchase.itemRef && purchase.quantityThousandths.toLong() == shape.purchase.quantity.thousandths &&
+            purchase.unit == shape.purchase.quantity.unit.name && purchase.confirmedBy == shape.purchase.principal &&
+            purchase.confirmedAtMs == approval.issuedAt && purchase.provenance == HouseholdManualPurchaseReview.PROVENANCE &&
+            purchase.revision == 1L && expense.accountId == shape.expense.accountId && expense.amountMinor == shape.expense.amountMinor &&
+            expense.kind == shape.expense.kind && expense.currency == approval.currency && expense.concept == shape.expense.concept &&
+            expense.category == shape.expense.category && expense.effectiveAtEpochMillis == shape.expense.effectiveAtEpochMillis &&
+            expense.recordedAtEpochMillis == shape.expense.recordedAtEpochMillis && expense.provenanceLabel == shape.sealLabel(receipt)
     } }
 
     override fun <T> run(
@@ -2739,8 +2794,8 @@ class RealityStore(
 
     override fun close() = synchronized(lock) {
         if (closed) return@synchronized
-        check(activeTransactionId == null) {
-            "cannot close RealityStore during active transaction"
+        check(activeTransactionId == null && w06Reserved == null) {
+            "cannot close RealityStore during active transaction or pending W06 Review CAS"
         }
         connection.close()
         closed = true
