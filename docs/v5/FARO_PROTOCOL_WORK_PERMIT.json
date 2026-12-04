@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W07_A_ECONOMIC_QUOTE_DEV",
   "reviewed_head": "c3dc9587e90a4b3a3152bb79624753bd2a62b191",
-  "paths": [
-    "v5/owner/household/src/main/kotlin/ar/com/faro/v5/owner/household/api/W07EconomicQuote.kt",
-    "v5/owner/household/src/test/kotlin/ar/com/faro/v5/owner/household/api/W07EconomicQuoteTest.kt",
-    ".github/workflows/faro-v5-w07-economic-quote.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_4_ORIGINAL_XML"
   },
   "pre_audit_head": "c3dc9587e90a4b3a3152bb79624753bd2a62b191",
   "pre_audit_guard_run_id": 47441063148,
   "last_code_review": {
-    "sha": "d17dc438f59fc8592928eba9bc2b5e2afb868e7e",
-    "unit_id": "S4_W06_4B_LATE_FINANCE_OWNER_REVOCATION_DEV",
+    "sha": "f607de92bd52273b754d9a90ddf491811e66b4b1",
+    "unit_id": "S4_W07_A_ECONOMIC_QUOTE_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_GLOBAL_B7_FINAL_DEV_20261204.md",
-        "blob_sha": "cdd05d8d7530f4eb6448be3f4fa16f412ee9ed2c",
+        "path": "docs/v5/FARO_S4_W07_A_ECONOMIC_QUOTE_B7_20261204.md",
+        "blob_sha": "2c1338eedde8599cadc4ce375b6a7302d8209ab7",
         "marker": "## B7"
       }
     ]
@@ -88,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W07-A cotización sin autoridad DEV"
+  "last_ci_run_id": 47441466889,
+  "last_guard_run_id": 47441466756,
+  "next": "W07-B+C preauditado; guardia y READY líquido exacto."
 }
