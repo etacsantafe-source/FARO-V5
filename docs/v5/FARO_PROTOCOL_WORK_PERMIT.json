@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_2B2C2_PINNED_REVIEW_APPLY_DUAL_AUTHORITY_DEV",
   "reviewed_head": "a8feed7ff8640e25d261b29dee613561257aa99e",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06PinnedHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w06-sql16-pinned-host.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SQL16_PINNED_REVIEW_APPLY_DUAL_AUTHORITY_DEV",
+    "B7": "PASS_3_OF_3_ORIGINAL_XML"
   },
   "pre_audit_head": "a8feed7ff8640e25d261b29dee613561257aa99e",
   "pre_audit_guard_run_id": 47340486134,
   "last_code_review": {
-    "sha": "d10fa42e34d4be1f89e8d832bed2ffa9de6312d6",
-    "unit_id": "S4_W06_2B2C1_SQL16_ROOT_CUSTODY_WITNESS_DEV",
+    "sha": "895e13f407f4fb5416863faf04cfffbe3f66f42d",
+    "unit_id": "S4_W06_2B2C2_PINNED_REVIEW_APPLY_DUAL_AUTHORITY_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_2B2C1_ROOT_WITNESS_B7_AND_HOST_DELTA_20261204.md",
-        "blob_sha": "e2b45ef68d6a4b446926c8f4583d58c2f6d11e53",
+        "path": "docs/v5/FARO_S4_W06_2B2C2_PINNED_HOST_B7_AND_RECOVERY_DELTA_20261204.md",
+        "blob_sha": "64a3c790bc7c51d8646ac6d131168726e4d78025",
         "marker": "## B7"
       }
     ]
@@ -93,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06 host DEV exact6; W06-3/W06-4 y W07 no autorizados."
+  "last_ci_run_id": 47340995672,
+  "last_guard_run_id": 47340995776,
+  "next": "W06-3: recovery/hardening/Undo; READ_ONLY hasta B5 y READY exacto."
 }
