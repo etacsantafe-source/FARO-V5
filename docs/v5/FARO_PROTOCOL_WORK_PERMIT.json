@@ -1,16 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3C1_SQL16_DEV_ANDROID_NATIVE_POINTER_TRANSPORT",
-  "reviewed_head": "c69d2bb79895531914aa39c5f266c0248c281025",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_A3C1_ANDROID_AUTHENTICATED_KITCHEN_PANEL",
+  "reviewed_head": "8b6fe48cf4c360943d0c4aef166d50dcf0eeced5",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPanel.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenAccessibilityAndroidTest.kt",
+    ".github/workflows/faro-v5-s4-w05-a3c1-kitchen-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
-          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
+          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
           "marker": "## B1"
         }
       ]
@@ -19,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
-          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
+          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
           "marker": "## B2"
         }
       ]
@@ -29,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
-          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
+          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
           "marker": "## B3"
         }
       ]
@@ -39,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
-          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
+          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
           "marker": "## B4"
         }
       ]
@@ -49,17 +59,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B1_B5_20261203.md",
-          "blob_sha": "806541c5fe5ff2bf63f6715af0ac71a9ba9a03b0",
+          "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B1_B5_20261203.md",
+          "blob_sha": "337d3d63e4dddae1805110f825ac81fa90d6d59b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_ISOLATED_ANDROID_POINTER_TRANSPORT",
-    "B7": "PASS_2_API35_6_LINUX_XML_ORIGINAL"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "cb4242922f92b08e8aa25f64816696ec2b21e99d",
-  "pre_audit_guard_run_id": 47230601540,
+  "pre_audit_head": "8b6fe48cf4c360943d0c4aef166d50dcf0eeced5",
+  "pre_audit_guard_run_id": 47232729379,
   "last_code_review": {
     "sha": "c69d2bb79895531914aa39c5f266c0248c281025",
     "unit_id": "S4_W05_A3C1_SQL16_DEV_ANDROID_NATIVE_POINTER_TRANSPORT",
@@ -75,7 +85,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "ISOLATED_DEV_NATIVE_ANDROID_POINTER_TRANSPORT_ONLY",
+    "mode": "ISOLATED_API35_AUTHENTICATED_KITCHEN_READ_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
