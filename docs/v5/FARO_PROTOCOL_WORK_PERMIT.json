@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_1_CANONICAL_PURCHASE_EXPENSE_REVIEW_DEV",
   "reviewed_head": "61ad3fbbe2fcbca213fd09e9223f06cd9f226721",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06CanonicalReview.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06CanonicalReviewTest.kt",
-    ".github/workflows/faro-v5-w06-canonical-review.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_REVIEW_CANONICAL_ONLY",
+    "B7": "PASS_5_OF_5_XML_ORIGINAL_VERIFIED"
   },
   "pre_audit_head": "61ad3fbbe2fcbca213fd09e9223f06cd9f226721",
   "pre_audit_guard_run_id": 47314652195,
   "last_code_review": {
-    "sha": "e3492b260b703b10f7f21a70c283c6ea955c1673",
-    "unit_id": "S4_W06_0C_FINANCE_SQL16_SCOPED_GRANT_DEV",
+    "sha": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
+    "unit_id": "S4_W06_1_CANONICAL_PURCHASE_EXPENSE_REVIEW_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_0C_FINANCE_GRANT_B7_AND_W06_1_REVIEW_B1_B5_20261204.md",
-        "blob_sha": "661da01e33079f692daea6f0d60f240520f38d20",
+        "path": "docs/v5/FARO_S4_W06_1_CANONICAL_REVIEW_B7_AND_W06_2_DELTA_20261204.md",
+        "blob_sha": "0f7c1f3ae3d10ad00baef819e5faf43b6c1fbab7",
         "marker": "## B7"
       }
     ]
@@ -89,7 +85,7 @@
     "moto_g15": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47314042663,
-  "last_guard_run_id": 47314042526,
-  "next": "B6 exact3, sólo plan canónico sin ampliar Apply"
+  "last_ci_run_id": 47315019602,
+  "last_guard_run_id": 47315019412,
+  "next": "W06-2: delta de integración atómica, READ_ONLY hasta B5 y READY. W07 BLOCKED."
 }
