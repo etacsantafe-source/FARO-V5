@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3E1_UNDO_ORIGIN_VERIFICATION_DEV",
   "reviewed_head": "3e3ac569262afe357eb9ebbe517cc146618e6730",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoOriginReader.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    ".github/workflows/faro-v5-w06-dev-undo-origin.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_EXACT_UNDO_ORIGIN_DEV_READER",
+    "B7": "PASS_3_OF_3_ORIGINAL_XML"
   },
   "pre_audit_head": "3e3ac569262afe357eb9ebbe517cc146618e6730",
   "pre_audit_guard_run_id": 47407524506,
   "last_code_review": {
-    "sha": "5805c4ce84839bd6b016ba535dd58cbbbadbc2b2",
-    "unit_id": "S4_W06_3E0_QUARANTINED_DUAL_UNDO_LEDGER_SCHEMA_DEV",
+    "sha": "8a8954ebdc4ee1a4173d0584467a6c067c3f1dfc",
+    "unit_id": "S4_W06_3E1_UNDO_ORIGIN_VERIFICATION_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B7_20261204.md",
-        "blob_sha": "c8bcfd1eeb27ad2ad01483b0b0a1382393280e69",
+        "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B7_20261204.md",
+        "blob_sha": "fa72c761712508e6dc378839d4888c0087b871a9",
         "marker": "## B7"
       }
     ]
@@ -91,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-3E1 testear lector interno del origen real v2; no Review nueva ni derecho de Undo."
+  "last_ci_run_id": 47407985929,
+  "last_guard_run_id": 47407985742,
+  "next": "W06-3E2: preparar Review compuesta de Undo con origen verificado, dos hechos y permiso nuevo; no READY."
 }
