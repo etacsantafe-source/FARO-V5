@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_3E0_QUARANTINED_DUAL_UNDO_LEDGER_SCHEMA_DEV",
-  "reviewed_head": "26166ccdea8976646d00b1150e6c68259c9de4c8",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3E1_UNDO_ORIGIN_VERIFICATION_DEV",
+  "reviewed_head": "3e3ac569262afe357eb9ebbe517cc146618e6730",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoOriginReader.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
+    ".github/workflows/faro-v5-w06-dev-undo-origin.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
-          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
+          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
+          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
-          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
+          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
+          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
-          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
+          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
+          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
-          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
+          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
+          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
-          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
+          "path": "docs/v5/FARO_S4_W06_3E1_UNDO_ORIGIN_B1_B5_20261204.md",
+          "blob_sha": "bf4602c48f3fd459d6a451fcb60be55bfd29c52a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_W06_UNDO_QUARANTINED_LEDGER_SCHEMA_DEV",
-    "B7": "PASS_3_OF_3_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "26166ccdea8976646d00b1150e6c68259c9de4c8",
-  "pre_audit_guard_run_id": 47406167551,
+  "pre_audit_head": "3e3ac569262afe357eb9ebbe517cc146618e6730",
+  "pre_audit_guard_run_id": 47407524506,
   "last_code_review": {
     "sha": "5805c4ce84839bd6b016ba535dd58cbbbadbc2b2",
     "unit_id": "S4_W06_3E0_QUARANTINED_DUAL_UNDO_LEDGER_SCHEMA_DEV",
@@ -75,7 +80,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_INACTIVE_TESTED_UNDO_LEDGER_DEV_NO_USE_OR_EXPORT",
+    "mode": "W06_VERIFIED_ORIGIN_QUARANTINED_DEV_READ_ONLY_RUNTIME",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +91,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47406607865,
-  "last_guard_run_id": 47406607759,
-  "next": "W06-3E1: verificar origen exacto v2 y contrato de Review Undo, sin habilitar host ni autoridad."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "W06-3E1 testear lector interno del origen real v2; no Review nueva ni derecho de Undo."
 }
