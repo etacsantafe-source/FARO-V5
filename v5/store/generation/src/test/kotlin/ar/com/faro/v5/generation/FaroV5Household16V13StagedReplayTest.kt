@@ -113,6 +113,146 @@ class FaroV5Household16V13StagedReplayTest {
         }
     }
 
+    private data class UndoArchiveFixture(
+        val original: ActiveGenerationPointer,
+        val ciphertext: ByteArray,
+        val receiptId: String,
+        val exported: Path,
+        val originalFiles: Map<String, ByteArray>,
+    )
+
+    private fun undoArchiveFromRealExport(): UndoArchiveFixture {
+        val exported = Path.of(checkNotNull(System.getenv("FARO_W06_RECOVERY_FIXTURE")))
+        val (id, rawSeq) = Files.readAllLines(exported.resolve("source.txt")).also { check(it.size == 2) }
+        val original = ActiveGenerationPointer(rawSeq.toLong(), StorageGenerationId(id))
+        check(original.sequence in 1L..64L)
+        val from = exported.resolve("five-stores")
+        val archiveRoot = Files.createDirectory(root.resolve("isolated-undo-archive-fixture"))
+        val archivedPointer = FileActiveGenerationPointer(archiveRoot)
+        val isolated = checkNotNull(archivedPointer.compareAndSet(null, StorageGenerationId("undo-archive-isolated-pointer")))
+        val archived = FaroV5WorkspaceV2StageOwner(archiveRoot).stageFreshPlanning8AndVerify(
+            StorageGenerationDescriptor(original.generationId, "isolated-undo-copy-only", 100L))
+        val originalFiles = GenerationStoreFiles.WORKSPACE_V2.associateWith { name ->
+            val file = from.resolve(name)
+            check(Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS) && Files.size(file) in 1L..8_388_608L)
+            check(listOf("-wal", "-shm", "-journal").all { Files.notExists(from.resolve(name + it)) })
+            Files.readAllBytes(file).also { Files.write(archived.directory.resolve(name), it) }
+        }
+        fun pinned() { check(archivedPointer.read() == isolated) }
+        val verifier = ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
+        val combined = FaroV5Household13V10StagedReplay(archiveRoot, gate, ::pinned, planVerifier = verifier)
+            .capture(op, archived, isolated, true, BackupSetId("w06-authenticated-undo-stage"), "undo-dev", 900L, stageSixteen = true)
+        val kitchen = RealityHousehold16KitchenRowsPort.captureTrustedSealedStageSixteen(reality(archived), ::pinned)
+        val snapshot = FaroV5Household16Fbs2Snapshot(
+            FaroV5Household15Fbs2Snapshot(FaroV5Household14Fbs2Snapshot(combined, emptyList()), emptyList()),
+            original.sequence, kitchen,
+        )
+        check(snapshot.matchesSource(original))
+        check(snapshot.fiveStores.fourStore.reality.domain.entries.single().provenanceLabel.orEmpty().startsWith("w06:v2:"))
+        val r = snapshot.fiveStores.fourStore.reality.committedReceipts.single()
+        val ciphertext = crypto.sealWithHouseholdKitchen16(snapshot, key)
+        var previous: ActiveGenerationPointer? = null
+        for (n in 1L..original.sequence) {
+            val idAt = if (n == original.sequence) original.generationId else StorageGenerationId("undo-history-" + n)
+            previous = checkNotNull(pointer.compareAndSet(previous?.generationId, idAt))
+        }
+        check(previous == original)
+        return UndoArchiveFixture(original, ciphertext, r.receiptId, from, originalFiles)
+    }
+
+    @Test
+    fun w06UndoAuthStageKeepsRealCommitAndAllFiveStores(@TempDir out: Path) {
+        val fixture = undoArchiveFromRealExport()
+        val receiver = target(fixture.original, evidence2 = true)
+        val restoreGate = SingleProcessMaterialWriteGate()
+        val made = FileDevRootLease.acquire(root, restoreGate).use { lock ->
+            FaroV5W06DevUndoStaging(ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier)
+                .authenticateAndStage(lock, restoreGate, op, receiver, fixture.original, fixture.ciphertext, key, out)
+        }
+        assertEquals(fixture.original, pointer.read())
+        val marker = made.root.resolve(".w06-undo-stage-ready")
+        assertEquals(listOf("FARO_W06_UNDO_READY_DEV_V1", made.archiveSha256, made.pinSha256), Files.readAllLines(marker))
+        val readySha = java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(marker))
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
+        assertEquals(made.readySealSha256, readySha)
+        assertEquals(fixture.original.generationId.value, made.selection.sourceGeneration)
+        assertEquals(fixture.original.sequence, made.selection.sourceSequence)
+        assertEquals(receiver.descriptor.generationId.value, made.selection.targetGeneration)
+        val stage = made.root.resolve("stage")
+        val names = GenerationStoreFiles.WORKSPACE_V2
+        Files.list(stage).use { files -> assertEquals(names.toSet(), files.map { it.fileName.toString() }.toList().toSet()) }
+        for (name in names) {
+            assertArrayEquals(fixture.originalFiles.getValue(name), Files.readAllBytes(fixture.exported.resolve(name)))
+            if (name != GenerationStoreFiles.REALITY)
+                assertArrayEquals(Files.readAllBytes(receiver.directory.resolve(name)), Files.readAllBytes(stage.resolve(name)))
+        }
+        BundledSQLiteDriver().open(reality(receiver).toUri().toString() + "?mode=ro&immutable=1",
+            SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI).use { original ->
+            original.prepare("PRAGMA user_version").use { assertTrue(it.step()); assertEquals(16L, it.getLong(0)) }
+        }
+        val gate = SingleProcessMaterialWriteGate()
+        FileDevRootLease.acquireExisting(made.root, gate).use { lease ->
+            lease.withBorrowed(made.root, gate) {
+                val witness = lease.issueW06UndoStageWitness(gate, made.selection, made.pinSha256)
+                val file = witness.requireCurrentRealityFile(gate, made.selection)
+                BundledSQLiteDriver().open(file.toUri().toString() + "?mode=ro&immutable=1",
+                    SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI).use { db ->
+                    fun count(sql: String) = db.prepare(sql).use { check(it.step()); it.getLong(0) }
+                    assertEquals(17L, count("PRAGMA user_version"))
+                    assertEquals(1L, count("SELECT count(*) FROM household_confirmed_purchase"))
+                    assertEquals(1L, count("SELECT count(*) FROM finance_entry WHERE kind='EXPENSE'"))
+                    assertEquals(0L, count("SELECT count(*) FROM finance_apply_grant"))
+                    assertEquals(0L, count("SELECT count(*) FROM w06_undo_bundle"))
+                    db.prepare("SELECT receipt_id FROM execution_receipt").use {
+                        assertTrue(it.step()); assertEquals(fixture.receiptId, it.getText(0)); assertFalse(it.step())
+                    }
+                }
+            }
+        }
+        val rejectedRoot = Files.createTempDirectory(out, "faro-w06-undo-stage-neg-").toRealPath()
+        val rejectedStage = Files.createDirectory(rejectedRoot.resolve("stage"))
+        for (name in names) Files.copy(stage.resolve(name), rejectedStage.resolve(name))
+        FileDevRootLease.acquire(rejectedRoot, gate).use { lease ->
+            lease.withBorrowed(rejectedRoot, gate) {
+                val hot = rejectedStage.resolve("reality.db-wal")
+                Files.write(hot, byteArrayOf(1))
+                assertThrows(IllegalStateException::class.java) {
+                    lease.publishFreshW06UndoStagePin(gate, made.selection)
+                }
+                Files.delete(hot)
+                val path = rejectedStage.resolve("reality.db")
+                Files.delete(path)
+                Files.createSymbolicLink(path, stage.resolve("reality.db"))
+                assertThrows(IllegalStateException::class.java) {
+                    lease.publishFreshW06UndoStagePin(gate, made.selection)
+                }
+                assertTrue(Files.notExists(rejectedRoot.resolve(".w06-undo-stage-pin")))
+            }
+        }
+    }
+
+    @Test
+    fun w06UndoAuthStageRejectsBadArchiveAndSequenceWithoutPublishing(@TempDir out: Path) {
+        val fixture = undoArchiveFromRealExport()
+        val receiver = target(fixture.original, evidence2 = true)
+        val before = bytes(receiver)
+        val leaseGate = SingleProcessMaterialWriteGate()
+        val stager = FaroV5W06DevUndoStaging(ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier)
+        FileDevRootLease.acquire(root, leaseGate).use { lock ->
+            val changed = fixture.ciphertext.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
+            assertThrows(IllegalStateException::class.java) {
+                stager.authenticateAndStage(lock, leaseGate, op, receiver, fixture.original, changed, key, out)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                stager.authenticateAndStage(lock, leaseGate, op, receiver,
+                    fixture.original.copy(sequence = fixture.original.sequence + 1L), fixture.ciphertext, key, out)
+            }
+        }
+        Files.list(out).use { assertTrue(it.toList().isEmpty()) }
+        sameBytes(receiver, before)
+        assertEquals(fixture.original, pointer.read())
+    }
+
     private val w06Fingerprint = "2".repeat(64)
     private val w06Provenance = "w06:v1:" + "a".repeat(64)
 
