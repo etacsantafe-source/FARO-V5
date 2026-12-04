@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W07_D3A_AFTERSALE_ORIGIN_DEV",
   "reviewed_head": "5fc373b9bcf58e83845ed34da3a6191e0c396cc6",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW07PaidTerms.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06PinnedHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW07AfterSaleTerms.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w07-aftersale-origin.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_4_OF_4_ORIGINAL_DEV"
   },
   "pre_audit_head": "5fc373b9bcf58e83845ed34da3a6191e0c396cc6",
   "pre_audit_guard_run_id": 47446097903,
   "last_code_review": {
-    "sha": "923e4bd249e92ce55a85180e0198c0fe59ab05c6",
-    "unit_id": "S4_W07_D2_FINANCED_PURCHASE_DEV",
+    "sha": "1f994fa90f29d9f47561f30068fc5d88b10069ad",
+    "unit_id": "S4_W07_D3A_AFTERSALE_ORIGIN_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_D2_FINANCED_PURCHASE_B7_20261204.md",
-        "blob_sha": "9608d4697ad922b7dda954ff99d47e6ffc05cefb",
+        "path": "docs/v5/FARO_S4_W07_D3A_AFTERSALE_ORIGIN_B7_20261204.md",
+        "blob_sha": "67af6f5b7fda049d89700c2f79f75a09b70e8444",
         "marker": "## B7"
       }
     ]
@@ -91,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo modo DEV W07-D3A"
+  "last_ci_run_id": 47446524670,
+  "last_guard_run_id": 47446524036,
+  "next": "D3B guardia y READY de acreditación local"
 }
