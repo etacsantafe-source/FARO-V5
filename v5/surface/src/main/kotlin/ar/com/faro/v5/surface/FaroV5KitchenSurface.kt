@@ -13,6 +13,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +64,18 @@ fun FaroV5KitchenSurface(
     state: FaroV5KitchenUiState, modifier: Modifier = Modifier, operator: FaroV5KitchenOperatorUi? = null,
     actions: FaroV5KitchenOperatorActions? = null,
 ) {
+    // Lazy list items may be recycled at 200% font scale while checking receipt history.
+    // Keep the editor state above that lifetime, but never save it across Activity recreation.
+    val editor = remember(actions) { KitchenEditorFields() }
+    LaunchedEffect(operator?.live, operator?.draft, state is FaroV5KitchenUiState.Hidden) {
+        if (operator?.live != true || state is FaroV5KitchenUiState.Hidden) {
+            editor.reset()
+        } else if (operator?.draft != null) {
+            editor.hadReview = true
+        } else if (editor.hadReview) {
+            editor.reset()
+        }
+    }
     LazyColumn(modifier.fillMaxSize().testTag("kitchen:list"), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { KitchenHeading("Cocina") }
@@ -71,7 +84,7 @@ fun FaroV5KitchenSurface(
             is FaroV5KitchenUiState.Hidden -> item { Text(state.reason) }
             is FaroV5KitchenUiState.Ready -> {
                 if (operator?.live == true && actions != null) {
-                    item { KitchenOperatorForm(state, operator, actions) }
+                    item { KitchenOperatorForm(state, operator, actions, editor) }
                 } else {
                     item { Text("Vista de sólo lectura. No modifica el inventario.") }
                 }
@@ -98,17 +111,25 @@ private fun KitchenHeading(title: String) {
 }
 
 
+private class KitchenEditorFields {
+    var mode by mutableStateOf("")
+    var selected by mutableStateOf<FaroV5KitchenRecipeChoice?>(null)
+    var title by mutableStateOf("")
+    var servings by mutableStateOf("")
+    var ingredients by mutableStateOf("")
+    var date by mutableStateOf("")
+    var hadReview = false
+
+    fun reset() {
+        mode = ""; selected = null; title = ""; servings = ""; ingredients = ""; date = ""; hadReview = false
+    }
+}
+
 @Composable
 private fun KitchenOperatorForm(
     ready: FaroV5KitchenUiState.Ready, state: FaroV5KitchenOperatorUi, actions: FaroV5KitchenOperatorActions,
-) {
-    var mode by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<FaroV5KitchenRecipeChoice?>(null) }
-    var title by remember { mutableStateOf("") }
-    var servings by remember { mutableStateOf("") }
-    var ingredients by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf("") }
-
+    editor: KitchenEditorFields,
+) = with(editor) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         KitchenHeading("Editar Cocina (DEV)")
         if (state.message.isNotBlank()) Text(state.message)

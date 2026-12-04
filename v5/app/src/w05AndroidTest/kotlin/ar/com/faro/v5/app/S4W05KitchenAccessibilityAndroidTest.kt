@@ -119,7 +119,6 @@ class S4W05KitchenAccessibilityAndroidTest {
                 tap("Confirmar cambio DEV")
                 waitForReceipt(ticket, 2, 1)
 
-                tap("Volver a Cocina")
                 tap("Elegir receta")
                 tap("Editar Sopa DEV")
                 fill("Nombre de la receta", "Sopa editada")
@@ -128,7 +127,6 @@ class S4W05KitchenAccessibilityAndroidTest {
                 approveAndConfirm()
                 waitForReceipt(ticket, 3, 1)
 
-                tap("Volver a Cocina")
                 tap("Elegir receta")
                 tap("Planificar Sopa editada")
                 val day = LocalDate.now().plusDays(1)
@@ -137,21 +135,21 @@ class S4W05KitchenAccessibilityAndroidTest {
                 tap("Revisar menú")
                 approveAndConfirm()
                 waitForReceipt(ticket, 3, 2)
+                assertEquals(ar.com.faro.v5.store.reality.KitchenMealChange.PLAN,
+                    readRows(ticket).meals.single { it.day == day.toEpochDay() && it.servings == 4 }.type)
 
-                tap("Volver a Cocina")
                 tap("Elegir menú")
                 tap("Cancelar Sopa editada · " + day + " · 4 porciones")
                 approveAndConfirm()
                 waitForReceipt(ticket, 3, 3)
+                assertTrue(readRows(ticket).meals.any { it.type == ar.com.faro.v5.store.reality.KitchenMealChange.CANCEL })
 
-                tap("Volver a Cocina")
                 tap("Elegir receta")
                 tap("Eliminar Sopa editada")
                 approveAndConfirm()
                 waitForReceipt(ticket, 4, 3)
                 assertTrue(readRows(ticket).recipes.any { it.type == ar.com.faro.v5.store.reality.KitchenRecipeChange.DELETE })
 
-                tap("Volver a Cocina")
                 tap("Nueva receta")
                 fill("Nombre de la receta", "No debe persistir")
                 fill("Porciones", "1")
