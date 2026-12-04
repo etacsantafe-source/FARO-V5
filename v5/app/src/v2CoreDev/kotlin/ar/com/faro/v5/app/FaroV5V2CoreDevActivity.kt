@@ -24,7 +24,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.runBlocking
 
 /** DEV-only app: no FARO shipping CompositionRoot, WorkManager, or model bootstrap. */
-class FaroV5V2CoreDevApplication : Application()
+class FaroV5V2CoreDevApplication : Application() {
+    // In-process handoff from trusted provisioning only; never restored from an Intent or state.
+    internal var kitchenDevTicket: FaroV5KitchenDevTicket? = null
+}
 
 internal object FaroV5V2CoreDevPackagePolicy {
     // Explicitly approved sandbox-separated DEV application IDs only. Never use suffix/wildcard matching.
@@ -72,6 +75,7 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     private val pendingBookmarkReadRequest = AtomicBoolean(false)
     private var session: FaroV5V2CoreDevAuthority.Session? = null
     private var stockPanel: FaroV5W05StockReceiveDevPanel? = null
+    private var kitchenPanel: FaroV5W05KitchenDevPanel? = null
     private var stockOverview: S4W05StockReadDevBinding? = null
     private val stockReadGate = SingleProcessMaterialWriteGate()
     private var stockReadEpoch = 0L
@@ -110,6 +114,7 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                 } else {
                     overview.close()
                     stockOverview = null
+                    closeKitchenPanel()
                     showLauncher()
                 }
             }
@@ -237,7 +242,13 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
             rootPath(), grant, stockReadGate, executor, foreground,
         )
         stockOverview = overview
-        FaroV5SurfaceHost.install(activity = this, stockReadState = overview.state)
+        closeKitchenPanel()
+        val ticket = (application as FaroV5V2CoreDevApplication).kitchenDevTicket
+        val kitchen = FaroV5W05KitchenDevPanel(this, ticket, executor, foreground)
+        kitchenPanel = kitchen
+        FaroV5SurfaceHost.install(
+            activity = this, stockReadState = overview.state, kitchenReadState = kitchen.state, onOpenKitchen = kitchen::open,
+        )
     }
 
     private fun openStockPanel() {
@@ -681,7 +692,13 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
         controls.loadActive()
     }
 
+    private fun closeKitchenPanel() {
+        kitchenPanel?.close()
+        kitchenPanel = null
+    }
+
     override fun onPause() {
+        closeKitchenPanel()
         stockOverview?.close()
         stockPanel?.close()
         sql11Probe?.close()
@@ -708,6 +725,7 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        closeKitchenPanel()
         stockOverview?.close()
         stockOverview = null
         stockPanel?.close()

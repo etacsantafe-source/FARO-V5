@@ -22,3 +22,11 @@ dependencies {
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     doFirst { systemProperty("faro.maintenance.test.runtimeClasspath", classpath.asPath) }
 }
+
+// Only the isolated instrumentation APK receives this sealed pre-cutover fixture.
+tasks.register<JavaExec>("exportKitchenAndroidFixture") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroSql16KitchenDevFixtureExport")
+    doFirst { args(providers.environmentVariable("FARO_KITCHEN_ANDROID_ASSETS").get()) }
+}

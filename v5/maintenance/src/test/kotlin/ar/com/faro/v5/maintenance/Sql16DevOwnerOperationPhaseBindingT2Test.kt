@@ -2845,7 +2845,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             Sql16DevBootstrapImage.generationName(selected.generationId))
     }
 
-    private fun recipeRig(label: String, seed: (Path) -> Unit = {}): RecipeRig {
+    private fun recipeImage(label: String, seed: (Path) -> Unit): Pair<Fixture, Sql16DevBootstrapImage.Result> {
         val f = g3NativeFixture()
         val target = g3Generation(f, f.ticket.target)
         val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
@@ -2859,6 +2859,47 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         seedP2Descriptors(f)
         val parent = Files.createDirectory(sandbox.resolve(label))
         val image = owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+        return f to image
+    }
+
+    internal fun exportKitchenAndroidFixture(assets: Path) {
+        val (f, image) = recipeImage("api35-kitchen-sealed") {}
+        Files.createDirectories(assets)
+        val zip = assets.resolve("faro-kitchen-fixture.zip")
+        java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
+            Files.walk(image.root).use { tree ->
+                tree.filter { it != image.root }.sorted().forEach { file ->
+                    val name = image.root.relativize(file).joinToString("/")
+                    val directory = Files.isDirectory(file, NOFOLLOW_LINKS)
+                    check(directory || Files.isRegularFile(file, NOFOLLOW_LINKS))
+                    out.putNextEntry(java.util.zip.ZipEntry(if (directory) "$name/" else name))
+                    if (!directory) Files.copy(file, out)
+                    out.closeEntry()
+                }
+            }
+        }
+        java.util.Properties().apply {
+            setProperty("operation", f.ticket.operation.value)
+            setProperty("seal", image.expectedSealSha256)
+            setProperty("bundle", Files.newInputStream(zip).use { source ->
+                val sha = MessageDigest.getInstance("SHA-256")
+                val bytes = ByteArray(8192)
+                while (true) {
+                    val n = source.read(bytes)
+                    if (n < 0) break
+                    sha.update(bytes, 0, n)
+                }
+                hex(sha.digest())
+            })
+        }.let { manifest ->
+            Files.newOutputStream(assets.resolve("faro-kitchen-fixture.properties")).use {
+                manifest.store(it, "Pre-cutover sealed test image; no Linux inode pin")
+            }
+        }
+    }
+
+    private fun recipeRig(label: String, seed: (Path) -> Unit = {}): RecipeRig {
+        val (f, image) = recipeImage(label, seed)
         return p2CutoverOwner(image).use { o ->
             val pointer = o.executeBootstrapCutoverDevOnly(image, f.ticket.operation).selected
             o.reserveBootstrapMaterialFenceDevOnly(image, f.ticket.operation, pointer)
@@ -3916,5 +3957,21 @@ internal object FaroSql16DevCutoverChild {
             }
         }
         error("Expected child fault after durable SQL16 DEV pointer")
+    }
+}
+
+
+internal object FaroSql16KitchenDevFixtureExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-w05-android-fixture-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportKitchenAndroidFixture(Path.of(args.single()))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree -> tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
+        }
     }
 }

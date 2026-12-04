@@ -59,7 +59,7 @@ class FaroV5Household16KitchenPlanningRead(
 
 private fun validWindow(from: Long, to: Long) = from in -719162L..2932896L && to in from..2932896L && to - from < 31L
 
-internal fun projectKitchenPlanning(
+fun projectKitchenPlanning(
     rows: RealityHousehold16PlanningSnapshot, principal: String, pointer: ActiveGenerationPointer,
     ms: Long, from: Long, to: Long,
 ): KitchenPlanningPreview {

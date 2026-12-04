@@ -1,7 +1,11 @@
 package ar.com.faro.v5.surface
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
@@ -45,6 +49,8 @@ object FaroV5SurfaceHost {
         objectivesViewFactory: ((openChat: () -> Unit) -> View)? = null,
         mattersViewFactory: ((openChat: () -> Unit) -> View)? = null,
         stockReadState: StateFlow<FaroV5StockUiState>? = null,
+        kitchenReadState: StateFlow<FaroV5KitchenUiState>? = null,
+        onOpenKitchen: (() -> Unit)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(LocalFaroV5BookmarkChatActions provides bookmarkChatActions) {
@@ -61,7 +67,22 @@ object FaroV5SurfaceHost {
                     backStack = backStack,
                     destinationContent = { destination ->
                         if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
-                            FaroV5StockReadSurface(stockReadState.collectAsState().value)
+                            if (kitchenReadState == null) {
+                                FaroV5StockReadSurface(stockReadState.collectAsState().value)
+                            } else {
+                                val tab = remember { mutableIntStateOf(0) }
+                                Column(Modifier.fillMaxSize()) {
+                                    Row {
+                                        TextButton(onClick = { tab.intValue = 0 }) { Text("Ver Stock") }
+                                        TextButton(onClick = { onOpenKitchen?.invoke(); tab.intValue = 1 }) { Text("Ver Cocina") }
+                                    }
+                                    if (tab.intValue == 0) {
+                                        FaroV5StockReadSurface(stockReadState.collectAsState().value, Modifier.weight(1f))
+                                    } else {
+                                        FaroV5KitchenSurface(kitchenReadState.collectAsState().value, Modifier.weight(1f))
+                                    }
+                                }
+                            }
                         } else if (destination == FaroV5ShellDestination.OBJETIVOS && objectivesViewFactory != null) {
                             AndroidView(
                                 factory = {
