@@ -1,19 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W05_A3C1_ANDROID_AUTHENTICATED_KITCHEN_PANEL",
   "reviewed_head": "8b6fe48cf4c360943d0c4aef166d50dcf0eeced5",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPanel.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenAccessibilityAndroidTest.kt",
-    ".github/workflows/faro-v5-s4-w05-a3c1-kitchen-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -65,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "DONE",
+    "B7": "PASS"
   },
   "pre_audit_head": "8b6fe48cf4c360943d0c4aef166d50dcf0eeced5",
   "pre_audit_guard_run_id": 47232729379,
   "last_code_review": {
-    "sha": "9ff49ef37d9dd96cac87ebb43760d10176ef292a",
+    "sha": "d71a280e5d3af7fd14a07f6684da1710d0c33f58",
     "unit_id": "S4_W05_A3C1_ANDROID_AUTHENTICATED_KITCHEN_PANEL",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_RED_FIX_20261203.md",
-        "blob_sha": "ceedc0fedff158d273791d23937443bd14217f36",
+        "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_B7_20261203.md",
+        "blob_sha": "82e73a5867c698f5edb56e2745c67c4e5b62fbd7",
         "marker": "## B7"
       }
     ]
@@ -96,5 +86,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "RED_FIX Android UNSAFE_CALL; no certification until original XML"
+  "next": "S4_W05_A3C1_ANDROID_RECIPE_MENU_OPERATOR_DEV"
 }
