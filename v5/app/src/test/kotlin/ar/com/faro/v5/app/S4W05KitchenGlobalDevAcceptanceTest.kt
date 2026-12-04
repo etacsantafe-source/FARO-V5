@@ -278,11 +278,20 @@ class S4W05KitchenGlobalDevAcceptanceTest {
         assertEquals(1, final.stock.historical.reservations.size)
         assertEquals(2, final.stock.historical.historical.historical.purchases.size)
         assertEquals(2, final.stock.historical.historical.historical.receipts.receipts.size)
-        val staleSequence = m.pointer.copy(sequence = m.pointer.sequence + 2L)
+        // Test the actual predecessor record, not merely a missing future file.
+        val staleSequence = m.pointer.copy(sequence = m.pointer.sequence - 1L)
+        val previousRecord = "active-" + staleSequence.sequence.toString().padStart(20, '0') + ".bin"
+        assertTrue(Files.isRegularFile(m.image.root.resolve("bootstrap/active").resolve(previousRecord)))
         FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(m.image.root, gateAfterCutover, { true }).use { live ->
             assertThrows(IllegalStateException::class.java) {
                 live.withPinnedKitchenPlanningReadDevOnly(operation, staleSequence, m.image.expectedSealSha256, m.pin, { true }) {
-                    throw AssertionError("stale same-generation selection entered reducer")
+                    throw AssertionError("mismatched generation/real predecessor sequence entered reducer")
+                }
+            }
+            assertThrows(java.nio.file.NoSuchFileException::class.java) {
+                val absent = m.pointer.copy(sequence = m.pointer.sequence + 2L)
+                live.withPinnedKitchenPlanningReadDevOnly(operation, absent, m.image.expectedSealSha256, m.pin, { true }) {
+                    throw AssertionError("missing future selection entered reducer")
                 }
             }
         }
