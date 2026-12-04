@@ -72,6 +72,10 @@ internal data class RealityW06Sql16Shape(
     companion object {
         fun fromCanonicalPlan(
             plan: PreparedPlanView, owner: RealityW06Sql16AtomicAdmission,
+        ): RealityW06Sql16Shape? = fromCanonicalPlan(plan, owner.generation, owner.principal)
+
+        fun fromCanonicalPlan(
+            plan: PreparedPlanView, sourceGeneration: HouseholdReviewGeneration, sourcePrincipal: String,
         ): RealityW06Sql16Shape? {
             if (!Regex("[0-9a-f]{64}").matches(plan.planFingerprint.value)) return null
             val nodes = plan.applyPlan.nodesInTopologicalOrder()
@@ -86,7 +90,7 @@ internal data class RealityW06Sql16Shape(
                 !matches(fp.contract, FinanceOperations.ENTRY_RECORD, FinanceOperations.CAPABILITY_ID, FinanceOperations.EXECUTOR_ID)) return null
             val purchase = HouseholdManualPurchaseReview.decode(hp.payload) ?: return null
             val expense = FinanceEntryRecordPayload.decode(fp.payload) ?: return null
-            if (purchase.generation != owner.generation || purchase.principal != owner.principal ||
+            if (purchase.generation != sourceGeneration || purchase.principal != sourcePrincipal ||
                 expense.kind != FinanceEntryKind.EXPENSE ||
                 expense.effectiveAtEpochMillis < 0 || FinanceEntryRecordPayload.payload(expense) != fp.payload) return null
             val intent = "w06:" + CanonicalHashBuilder.domain("faro.w06.intent.v1")

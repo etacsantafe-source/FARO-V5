@@ -142,10 +142,13 @@ class RealityW06Sql16AtomicCoreTest {
         val original: Path, val before: ByteArray, val isolated: Path, val originalReceipt: String,
     )
 
-    private fun stagedUndoFixture(): UndoFixture {
+    private fun stagedUndoFixture(historical: Boolean = false): UndoFixture {
         val original = migrated()
         val p = plan()
-        val receipt = session(original).use {
+        val admission = if (!historical) owner else RealityW06Sql16AtomicAdmission(
+            generation, "local", { true }, historicalSeal = true,
+        ) { throw AssertionError("unexpected quarantine", it) }
+        val receipt = session(original, admission).use {
             assertInstanceOf(ApplyTransactionExecution.Completed::class.java, it.applyW06Sql16Atomic(p, auth(p))).receipt
         }
         val noFollow = java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -272,9 +275,93 @@ class RealityW06Sql16AtomicCoreTest {
         assertArrayEquals(f.before, java.nio.file.Files.readAllBytes(f.original))
     }
 
-    private fun session(file: Path) = RealityStore(
+    private fun undoOriginReview(db: SQLiteConnection, f: UndoFixture, p: PreparedPlan): ConversationPlanReviewSnapshot {
+        val transaction = TransactionId(db.text("SELECT transaction_id FROM execution_receipt"))
+        return ConversationPlanReviewSnapshot(
+            ConversationId("w06-origin-chat"), intent, "local-original-review-ticket", 7L,
+            p.planFingerprint, "Compra W06", ConversationPlanReviewState.COMMITTED, transaction,
+            ExecutionReceipt(ReceiptId(f.originalReceipt), transaction, p.planFingerprint),
+        )
+    }
+
+    @Test fun w06UndoOriginReadsBothExactEffectsWithoutWriting() {
+        val f = stagedUndoFixture(historical = true)
+        val before = java.nio.file.Files.readAllBytes(f.isolated)
+        val p = plan()
+        open(f.isolated).use { db ->
+            var custodyChecks = 0
+            val reader = RealityW06DevUndoOriginReader(db, { custodyChecks++ },
+                ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode)
+            val review = undoOriginReview(db, f, p)
+            val envelope = ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec.encode(p)
+            val found = checkNotNull(reader.read(generation, "local", review, envelope))
+            assertEquals(2, custodyChecks)
+            assertEquals(generation, found.source)
+            assertEquals(review.receipt, found.receipt)
+            assertEquals("purchase", found.purchaseRef)
+            assertEquals(intent, found.expenseId)
+            assertEquals("cash", found.accountId)
+            assertEquals(ars, found.currency)
+            assertEquals(125L, found.amountMinor)
+            assertEquals(101L, found.committedAtMs)
+            db.assertCounts(1L, 1L, 1L, 1L)
+        }
+        assertArrayEquals(before, java.nio.file.Files.readAllBytes(f.isolated))
+        assertArrayEquals(f.before, java.nio.file.Files.readAllBytes(f.original))
+    }
+
+    @Test fun w06UndoOriginRejectsUnconfirmedOrAlteredSourceIdentity() {
+        val f = stagedUndoFixture(historical = true)
+        val p = plan()
+        open(f.isolated).use { db ->
+            val reader = RealityW06DevUndoOriginReader(db, {},
+                ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode)
+            val review = undoOriginReview(db, f, p)
+            val envelope = ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec.encode(p)
+            assertNotNull(reader.read(generation, "local", review, envelope))
+            assertNull(reader.read(generation, "local",
+                review.copy(state = ConversationPlanReviewState.PENDING, transactionId = null, receipt = null), envelope))
+            assertNull(reader.read(generation, "local",
+                review.copy(receipt = checkNotNull(review.receipt).copy(receiptId = ReceiptId("other"))), envelope))
+            assertNull(reader.read(generation, "local", review,
+                ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec.encode(plan(financeRevision = 1L))))
+            assertNull(reader.read(generation.copy(sequence = generation.sequence + 1), "local", review, envelope))
+            assertNull(reader.read(generation.copy(id = "another-generation"), "local", review, envelope))
+            assertNull(reader.read(generation, "other-principal", review, envelope))
+            db.execSQL("BEGIN IMMEDIATE")
+            db.execSQL("UPDATE finance_entry SET provenance_label='w06:v2:" + "f".repeat(64) + "'")
+            assertNull(reader.read(generation, "local", review, envelope))
+            db.execSQL("ROLLBACK")
+            assertNotNull(reader.read(generation, "local", review, envelope))
+        }
+        assertArrayEquals(f.before, java.nio.file.Files.readAllBytes(f.original))
+    }
+
+    @Test fun w06UndoOriginRejectsReceivedPurchaseAndAnAlreadyReversedOrigin() {
+        val f = stagedUndoFixture(historical = true)
+        val p = plan()
+        open(f.isolated).use { db ->
+            val reader = RealityW06DevUndoOriginReader(db, {},
+                ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode)
+            val review = undoOriginReview(db, f, p)
+            val envelope = ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec.encode(p)
+            assertNotNull(reader.read(generation, "local", review, envelope))
+            db.execSQL("BEGIN IMMEDIATE")
+            db.execSQL("INSERT INTO household_stock_receipt(receipt_id,intent_key,purchase_ref,stock_item_ref,quantity_thousandths,unit,received_epoch_day,recorded_at_ms,revision) " +
+                "VALUES ('received','received-intent','purchase','rice',1000,'UNIT',1,102,1)")
+            assertNull(reader.read(generation, "local", review, envelope))
+            db.execSQL("ROLLBACK")
+            assertNotNull(reader.read(generation, "local", review, envelope))
+            db.appendPair(f.originalReceipt)
+            assertNull(reader.read(generation, "local", review, envelope))
+            db.assertCounts(1L, 1L, 2L, 1L)
+        }
+        assertArrayEquals(f.before, java.nio.file.Files.readAllBytes(f.original))
+    }
+
+    private fun session(file: Path, admission: RealityW06Sql16AtomicAdmission = owner) = RealityStore(
         file.toString(), planningStage8 = true, materialWriteGate = SingleProcessMaterialWriteGate(),
-        householdActive16DevReadOnly = { true }, w06AtomicDev = owner, receiptClockEpochMillis = { 101L },
+        householdActive16DevReadOnly = { true }, w06AtomicDev = admission, receiptClockEpochMillis = { 101L },
     )
 
     private fun migrated(policy: Boolean = true): Path {
