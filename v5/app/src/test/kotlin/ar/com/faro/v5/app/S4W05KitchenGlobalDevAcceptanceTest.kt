@@ -300,4 +300,75 @@ class S4W05KitchenGlobalDevAcceptanceTest {
         }
         assertEquals(final, snapshot(m))
     }
+
+    private fun hardeningRecipe(): HouseholdRecipe = HouseholdRecipe(
+        recipeRef, "Receta de endurecimiento DEV", 2,
+        allocations.map { HouseholdRecipeIngredient(it.item, it.quantity, it.lot) }, 0L,
+    )
+
+    private fun hardeningApproved(m: Mounted): ConversationPlanReviewSnapshot = host(m) { kitchen ->
+        val pending = checkNotNull(runBlocking { kitchen.submit(m.chat, "harden-w05-approved", hardeningRecipe()) })
+        checkNotNull(runBlocking { kitchen.approve(pending.context()) })
+    }
+
+    @Test fun hardenW05H1AuthenticPredecessorPointerDoesNotOpenRecipeWriter() {
+        val m = mount()
+        val baseline = snapshot(m)
+        val old = m.pointer.copy(sequence = m.pointer.sequence - 1L)
+        val actor = Sql16DevRecipeActor(owner, 11L, { 11L }, { true }, { it == recipeRef })
+        assertThrows(Exception::class.java) {
+            FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+                m.image.root, gateAfterCutover, { true },
+            ).use {
+                it.withPinnedRecipeSaveDevOnly(m.image, operation, old, m.pin, actor) {
+                    throw AssertionError("predecessor pointer opened an authenticated writer")
+                }
+            }
+        }
+        assertEquals(baseline, snapshot(m))
+    }
+
+    @Test fun hardenW05H2ForegroundRevokedAfterApprovalDoesNotCommitRecipe() {
+        val m = mount()
+        val baseline = snapshot(m)
+        var foreground = true
+        assertThrows(IllegalStateException::class.java) {
+            host(m, foreground = { foreground }) { kitchen ->
+                val pending = checkNotNull(runBlocking {
+                    kitchen.submit(m.chat, "harden-w05-foreground", hardeningRecipe())
+                })
+                val approved = checkNotNull(runBlocking { kitchen.approve(pending.context()) })
+                foreground = false
+                val result = runCatching { kitchen.apply(approved.context()) }
+                assertTrue(result.isFailure || result.getOrNull() is ReviewedConversationApplyResult.Denied)
+            }
+        }
+        assertEquals(baseline, snapshot(m))
+    }
+
+    @Test fun hardenW05H3ApprovedRecipeFromOldEpochCannotCrossIntoNewEpoch() {
+        val m = mount()
+        val baseline = snapshot(m)
+        val approved = hardeningApproved(m)
+        host(m, epoch = 12L) { kitchen ->
+            assertTrue(kitchen.apply(approved.context()) is ReviewedConversationApplyResult.Denied)
+        }
+        assertEquals(baseline, snapshot(m))
+    }
+
+    @Test fun hardenW05H4ForeignPrincipalCannotReplayApprovedRecipe() {
+        val m = mount()
+        val baseline = snapshot(m)
+        val approved = hardeningApproved(m)
+        val foreign = Sql16DevRecipeActor("foreign-human", 11L, { 11L }, { true }, { it == recipeRef })
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            m.image.root, gateAfterCutover, { true },
+        ).use { lease ->
+            lease.withPinnedRecipeSaveDevOnly(m.image, operation, m.pointer, m.pin, foreign) { kitchen ->
+                assertTrue(kitchen.apply(approved.context()) is ReviewedConversationApplyResult.Denied)
+            }
+        }
+        assertEquals(baseline, snapshot(m))
+    }
+
 }
