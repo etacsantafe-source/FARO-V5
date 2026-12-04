@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_2B2A_SQL16_DURABLE_REVIEW_CAS_DEV",
   "reviewed_head": "febe0e87bec8f63cc6d760d508e1501c971cf48a",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16ReviewedApply.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16ReviewedApplyTest.kt",
-    ".github/workflows/faro-v5-w06-sql16-reviewed-apply.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SQL16_DURABLE_REVIEW_CAS",
+    "B7": "PASS_4_OF_4_ORIGINAL_XML"
   },
   "pre_audit_head": "febe0e87bec8f63cc6d760d508e1501c971cf48a",
   "pre_audit_guard_run_id": 47335273085,
   "last_code_review": {
-    "sha": "c8d94ca298ad27a45ac162793b33158d844a02a3",
-    "unit_id": "S4_W06_2B1_SQL16_ATOMIC_CORE_DEV",
+    "sha": "b1e63bbd7386d732ac83ec3416c453aabecef6d3",
+    "unit_id": "S4_W06_2B2A_SQL16_DURABLE_REVIEW_CAS_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_2B1_ATOMIC_CORE_B7_AND_W06_2B2_DELTA_20261204.md",
-        "blob_sha": "849b62f777ceaade9ad92bbaac50f4e785853e74",
+        "path": "docs/v5/FARO_S4_W06_2B2A_REVIEW_CAS_B7_AND_PINNED_HOST_DELTA_20261204.md",
+        "blob_sha": "4f63ac2774c7ba1eebfabc7929309e78247d9314",
         "marker": "## B7"
       }
     ]
@@ -91,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-2B2A exact4, sin montaje externo, W07, Android ni producción."
+  "last_ci_run_id": 47335841779,
+  "last_guard_run_id": 47335841484,
+  "next": "W06-2B2B root SQL16 y authorities DEV. READ_ONLY hasta B5/READY."
 }
