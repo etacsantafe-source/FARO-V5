@@ -3,6 +3,7 @@ package ar.com.faro.v5.generation
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_URI
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.evidence.*
 import ar.com.faro.v5.kernel.contracts.IdempotencyKey
@@ -291,7 +292,16 @@ class FaroV5Household16V13StagedReplayTest {
         sameBytes(f.target, pristineTarget)
         assertEquals(verified(f), result(f, original))
 
-        BundledSQLiteDriver().open(reality(f.target).toString(), SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW).use { db ->
+        // The replay contract requires a closed stage with no WAL/SHM, even empty ones.
+        // A regular read-only open of a WAL-format database can create both sidecars.
+        val sealedReality = reality(f.target)
+        for (suffix in listOf("-wal", "-shm", "-journal")) {
+            assertTrue(Files.notExists(sealedReality.resolveSibling(sealedReality.fileName.toString() + suffix)))
+        }
+        BundledSQLiteDriver().open(
+            sealedReality.toUri().toString() + "?mode=ro&immutable=1",
+            SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI,
+        ).use { db ->
             fun num(sql: String) = db.prepare(sql).use {
                 check(it.step())
                 it.getLong(0).also { _ -> check(!it.step()) }
