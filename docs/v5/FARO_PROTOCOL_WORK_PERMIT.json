@@ -65,13 +65,13 @@
   "pre_audit_head": "de2cde4f2e3af121877f6d41128d5d720eded055",
   "pre_audit_guard_run_id": 47252907827,
   "last_code_review": {
-    "sha": "c296bfa1417b1963ecba2ab39e3125bc93eaeff2",
+    "sha": "fb7116eecec51e022619243a81f51b6cc6dad0df",
     "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3D_GLOBAL_CAPTURE_TYPE_RED_FIX_20261204.md",
-        "blob_sha": "1b7447690b23e25f19bba1fc961136c9f023c357",
+        "path": "docs/v5/FARO_W05_A3D_GLOBAL_KOTLIN_ABI_RED_FIX_20261204.md",
+        "blob_sha": "92776eebf155f367a802a909187676290467c7f4",
         "marker": "## B7"
       }
     ]
@@ -90,5 +90,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "A3D test-only: mantener recibos y Workspace desde snapshots tipados"
+  "next": "A3D test-only: corregir descriptor Kotlin del helper sin ampliar producción"
 }
