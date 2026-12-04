@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_4B_LATE_FINANCE_OWNER_REVOCATION_DEV",
-  "reviewed_head": "a55c4d10b2e03e15b9b8331ab301d99f80c47d44",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W07_A_ECONOMIC_QUOTE_DEV",
+  "reviewed_head": "c3dc9587e90a4b3a3152bb79624753bd2a62b191",
+  "paths": [
+    "v5/owner/household/src/main/kotlin/ar/com/faro/v5/owner/household/api/W07EconomicQuote.kt",
+    "v5/owner/household/src/test/kotlin/ar/com/faro/v5/owner/household/api/W07EconomicQuoteTest.kt",
+    ".github/workflows/faro-v5-w07-economic-quote.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_4B_LATE_FINANCE_AND_GLOBAL_MATRIX_B1_B5_20261204.md",
-          "blob_sha": "bdaa73a86859dfead31ebd014c963a110c81b808",
+          "path": "docs/v5/FARO_S4_W07_A_ECONOMIC_QUOTE_B1_B5_20261204.md",
+          "blob_sha": "e15b827e3afd4ca29c9f0181a0ddc8c2d1eb99b7",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_4B_LATE_FINANCE_AND_GLOBAL_MATRIX_B1_B5_20261204.md",
-          "blob_sha": "bdaa73a86859dfead31ebd014c963a110c81b808",
+          "path": "docs/v5/FARO_S4_W07_A_ECONOMIC_QUOTE_B1_B5_20261204.md",
+          "blob_sha": "e15b827e3afd4ca29c9f0181a0ddc8c2d1eb99b7",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_4B_LATE_FINANCE_AND_GLOBAL_MATRIX_B1_B5_20261204.md",
-          "blob_sha": "bdaa73a86859dfead31ebd014c963a110c81b808",
+          "path": "docs/v5/FARO_S4_W07_A_ECONOMIC_QUOTE_B1_B5_20261204.md",
+          "blob_sha": "e15b827e3afd4ca29c9f0181a0ddc8c2d1eb99b7",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_4B_LATE_FINANCE_AND_GLOBAL_MATRIX_B1_B5_20261204.md",
-          "blob_sha": "bdaa73a86859dfead31ebd014c963a110c81b808",
+          "path": "docs/v5/FARO_S4_W07_A_ECONOMIC_QUOTE_B1_B5_20261204.md",
+          "blob_sha": "e15b827e3afd4ca29c9f0181a0ddc8c2d1eb99b7",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_4B_LATE_FINANCE_AND_GLOBAL_MATRIX_B1_B5_20261204.md",
-          "blob_sha": "bdaa73a86859dfead31ebd014c963a110c81b808",
+          "path": "docs/v5/FARO_S4_W07_A_ECONOMIC_QUOTE_B1_B5_20261204.md",
+          "blob_sha": "e15b827e3afd4ca29c9f0181a0ddc8c2d1eb99b7",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_GLOBAL_W06_DEV_20_OF_20_ORIGINAL_EVIDENCE"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "a55c4d10b2e03e15b9b8331ab301d99f80c47d44",
-  "pre_audit_guard_run_id": 47430550165,
+  "pre_audit_head": "c3dc9587e90a4b3a3152bb79624753bd2a62b191",
+  "pre_audit_guard_run_id": 47441063148,
   "last_code_review": {
     "sha": "d17dc438f59fc8592928eba9bc2b5e2afb868e7e",
     "unit_id": "S4_W06_4B_LATE_FINANCE_OWNER_REVOCATION_DEV",
@@ -75,18 +79,16 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_FINAL_FINANCE_FENCE_AND_ORIGINAL_MATRIX_DEV_ONLY",
+    "mode": "W07_A_ONLY_PURE_DEV_QUOTE",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
     "stock_real": false,
-    "apply_productive_or_expanded": false,
     "auto_night": false,
-    "moto_g15": false,
-    "write_authority_expanded": false,
-    "android": false
+    "android": false,
+    "write_authority_expanded": false
   },
-  "last_ci_run_id": 47430932186,
-  "last_guard_run_id": 47430932344,
-  "next": "W07 sólo READ_ONLY; sin permiso de ejecución."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "W07-A cotización sin autoridad DEV"
 }
