@@ -75,6 +75,60 @@ class RealityW06Sql16PinnedCore private constructor(
         return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).reconcile(context)
     }
 
+    fun changeCreditPolicy(
+        account: FinanceAccountId, currency: FinanceCurrencyCode, change: PolicyChange, independentlyAllowed: () -> Boolean,
+    ): Long? {
+        requireLive()
+        if (!w07PaidMode) return null
+        val ask = when (change) {
+            is PolicyChange.Admit -> RealityW06Sql16FinancePolicyOwner.Change.Admit(change.expectedRevokedEpoch, change.expiresAt)
+            is PolicyChange.Revoke -> RealityW06Sql16FinancePolicyOwner.Change.Revoke(change.expectedEpoch)
+        }
+        return store.withW07CreditPolicy(account, currency, { independentlyAllowed() }, clock) { it.transition(ask) }
+    }
+
+    fun applyCredit(
+        context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext, credit: RealityW07AfterSaleCredit,
+        seal: String, workspace: TrustedConversationApplyReviewPort, history: TrustedCommittedConversationPlanReadPort,
+        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean, current: () -> Boolean,
+    ): ReviewedConversationApplyResult {
+        requireLive()
+        fun deny(reason: String) = ReviewedConversationApplyResult.Denied(reason)
+        if (!w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId) ||
+            !current() || proveW07CashOrigin(origin, history, decode, seal) != credit.original) return deny("w07_credit_origin")
+        val source = history.loadCommitted(origin) ?: return deny("w07_credit_origin")
+        val plan = decode(source.envelope())
+        val epoch = store.withW07CreditPolicy(credit.scope.account, credit.scope.currency, { false }, clock) { it.currentEpoch() }
+            ?: return deny("w07_credit_policy_unavailable")
+        val now = clock()
+        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).applyCanonical(context, context.planFingerprint,
+            "w07-credit", ":credit",
+            { approved, before -> store.applyW07Credit(approved, credit, plan, origin.reviewId, epoch, now, clock, current, before) },
+            { approved, receipt -> store.findW07Credit(approved, context.reviewId, receipt.transactionId, plan, origin.reviewId,
+                credit.original) == receipt }, afterCommitFixture)
+    }
+
+    fun reconcileCredit(
+        context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext,
+        workspace: TrustedConversationApplyReviewPort, history: TrustedCommittedConversationPlanReadPort,
+        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
+    ): ReviewedConversationApplyResult {
+        requireLive()
+        fun deny() = ReviewedConversationApplyResult.Denied("w07_credit_origin")
+        if (!w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId)) return deny()
+        val source = history.loadCommitted(origin) ?: return deny()
+        val original = source.review.receipt ?: return deny()
+        if (source.review.context() != origin || source.review.state != ConversationPlanReviewState.COMMITTED) return deny()
+        val p = try { decode(source.envelope()) } catch (_: Exception) { return deny() }
+        if (p.planFingerprint != original.planFingerprint ||
+            p.applyPlan.nodesInTopologicalOrder().firstOrNull()?.preparedOperation?.dependencyStamps?.asCanonicalList()
+                ?.none { it.authorityBoundary.value == "w07-paid-terms" && it.dependencyKey.value == origin.reviewId + ":settled" } != false ||
+            store.findHistoricalW06Sql16Commit(p, origin.reviewId, original.transactionId) != original) return deny()
+        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).reconcile(context) { plan, key, tx ->
+            store.findW07Credit(plan, key, tx, p, origin.reviewId, original)
+        }
+    }
+
     /** Read-only origin proof from an exact COMMITTED paid Review and its two durable Reality rows. */
     fun proveW07CashOrigin(
         context: ConversationPlanReviewContext,

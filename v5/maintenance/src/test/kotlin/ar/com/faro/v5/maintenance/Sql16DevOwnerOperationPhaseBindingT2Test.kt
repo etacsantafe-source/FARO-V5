@@ -3126,6 +3126,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     private fun <T> withW07Cash(
         f: W07CashFixture, beforeCommit: () -> Unit = {}, now: Long = 100L,
         accreditation: ((ReceiptId) -> ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Accreditation?)? = null,
+        grantCredit: Boolean = false, afterCommit: () -> Unit = {},
         block: (Sql16DevW06PinnedHost) -> T,
     ): T = p2CutoverOwner(f.rig.image).use { owner ->
         val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06",
@@ -3133,11 +3134,13 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             Sql16DevW06HouseholdAuthority.Quote(w06Currency, f.amount, 7L, f.offer).takeIf { purchase == f.command.purchase }
         }
         val finance = Sql16DevW06FinanceAdministrator(paidReader = { ref -> f.paid?.takeIf { it.paymentRef == ref } },
-            accreditationReader = accreditation) { account, currency, _ ->
+            accreditationReader = accreditation,
+            creditAdminAllowed = { account, currency, _ -> grantCredit && account == w06Cash && currency == w06Currency }) { account, currency, _ ->
             account == w06Cash && currency == w06Currency
         }
         owner.withPinnedW06ReviewApplyDevOnly(f.rig.image, f.rig.f.ticket.operation, f.rig.selected, f.rig.pin,
-            { true }, household, finance, clock = { now }, beforeCommitFixture = beforeCommit, w07PaidMode = true, block = block)
+            { true }, household, finance, clock = { now }, beforeCommitFixture = beforeCommit, afterCommitFixture = afterCommit,
+            w07PaidMode = true, block = block)
     }
 
     private fun verifyW07Cash(f: W07CashFixture, count: Long) {
@@ -3370,6 +3373,110 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 host.previewW07Benefit(original.context(), f.command))
         }
         verifyW07Cash(f, 1L)
+    }
+
+
+    private fun setupW07Credit(label: String): Pair<W07CashFixture, ConversationPlanReviewSnapshot> {
+        val f = w07CashFixture(label, cashback = true)
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("cashback-recorded", 110L, 1000L))
+        return f to commitW07AfterSaleCash(f)
+    }
+
+    private fun approveW07Credit(
+        host: Sql16DevW06PinnedHost, f: W07CashFixture, original: ConversationPlanReviewSnapshot,
+    ): ConversationPlanReviewSnapshot {
+        val pending = checkNotNull(recipeSynchronous { host.submitCredit(original.context(), f.command) })
+        assertEquals(pending, recipeSynchronous { host.submitCredit(original.context(), f.command) })
+        assertTrue(host.applyCredit(pending.context(), original.context(), f.command) is ReviewedConversationApplyResult.Denied)
+        assertTrue(pending.reviewText.contains("20000"))
+        return checkNotNull(recipeSynchronous { host.approveCredit(pending.context(), original.context(), f.command) })
+    }
+
+    private fun verifyW07Credit(f: W07CashFixture, count: Long) {
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            f.rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+        ).use { db ->
+            fun scalar(q: String) = db.prepare(q).use { check(it.step()); it.getLong(0) }
+            assertEquals(1L, scalar("SELECT count(*) FROM household_confirmed_purchase"))
+            assertEquals(1L, scalar("SELECT count(*) FROM finance_entry WHERE kind='EXPENSE' AND amount_minor=100000 AND provenance_label GLOB 'w06:v2:*'"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_entry WHERE kind='INCOME' AND amount_minor=20000 AND provenance_label GLOB 'w07-credit:v1:*'"))
+            assertEquals(1L + count, scalar("SELECT count(*) FROM finance_entry"))
+            assertEquals(1L + count, scalar("SELECT count(*) FROM execution_receipt"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_apply_grant WHERE intent_key GLOB 'w07-credit:*' AND receipt_id IS NOT NULL"))
+            assertEquals(0L, scalar("SELECT count(*) FROM household_stock_receipt"))
+        }
+    }
+
+    @Test fun w07CreditPostsOneLinkedIncomeAndPreservesOriginal() {
+        val (f, original) = setupW07Credit("w07-credit-positive")
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }, grantCredit = true) { host ->
+            checkNotNull(host.creditPolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val ready = approveW07Credit(host, f, original)
+            val result = host.applyCredit(ready.context(), original.context(), f.command) as ReviewedConversationApplyResult.Committed
+            assertTrue(id != result.receipt.receiptId)
+            assertEquals(ready.planFingerprint, result.receipt.planFingerprint)
+            assertTrue(host.applyCredit(ready.context(), original.context(), f.command) is ReviewedConversationApplyResult.Denied)
+        }
+        verifyW07Credit(f, 1L)
+    }
+
+    @Test fun w07CreditEstimateAndCashGrantCannotAuthorizeIncome() {
+        val (f, original) = setupW07Credit("w07-credit-scope")
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, now = 600L) { host ->
+            assertNull(recipeSynchronous { host.submitCredit(original.context(), f.command) })
+        }
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }) { host ->
+            val ready = approveW07Credit(host, f, original)
+            assertEquals(ReviewedConversationApplyResult.Denied("w07_credit_policy_unavailable"),
+                host.applyCredit(ready.context(), original.context(), f.command))
+        }
+        verifyW07Credit(f, 0L)
+    }
+
+    @Test fun w07CreditLossOfEvidenceDuringCommitRollsBack() {
+        val (f, original) = setupW07Credit("w07-credit-rollback")
+        var reached = false
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, beforeCommit = { reached = true }, now = 600L,
+            accreditation = { if (reached) null else w07AfterSaleEvent(f, id) }, grantCredit = true) { host ->
+            checkNotNull(host.creditPolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val ready = approveW07Credit(host, f, original)
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.applyCredit(ready.context(), original.context(), f.command))
+        }
+        assertTrue(reached)
+        verifyW07Credit(f, 0L)
+    }
+
+    @Test fun w07CreditDurableReceiptRecoversWithoutLiveCreditFact() {
+        val (f, original) = setupW07Credit("w07-credit-recover")
+        val id = checkNotNull(original.receipt).receiptId
+        var key = ""
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }, grantCredit = true,
+            afterCommit = { error("fixture: COMMITTED observation lost") }) { host ->
+            checkNotNull(host.creditPolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val ready = approveW07Credit(host, f, original)
+            key = ready.reviewId
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.applyCredit(ready.context(), original.context(), f.command))
+        }
+        verifyW07Credit(f, 1L)
+        val gate = SingleProcessMaterialWriteGate()
+        val proof = FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(f.rig.image, f.rig.f.ticket.operation, f.rig.selected, f.rig.pin, { true }) { witness ->
+                val dir = witness.requireRealityFile(gate, f.rig.selected.generationId.value, f.rig.selected.sequence).parent
+                ar.com.faro.v5.workspace.ConversationWorkspaceStore.openExistingWithPlanVerifier(
+                    dir.resolve(GenerationStoreFiles.WORKSPACE).toString(), ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier,
+                    materialWriteGate = gate,
+                ).use { ws -> recipeSynchronous { ws.reviews(RECIPE_CHAT) }.single { it.reviewId == key } }
+            }
+        }
+        withW07Cash(f, now = 610L) { host ->
+            val result = host.recoverCredit(proof.context(), original.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(proof.transactionId, result.receipt.transactionId)
+        }
+        verifyW07Credit(f, 1L)
     }
 
     @Test fun w07AfterSaleRegressionCashDoesNotPostEstimatedIncome() {

@@ -2262,6 +2262,187 @@ class RealityStore(
         }
     }
 
+    private fun w07CreditScope(owner: RealityW06Sql16AtomicAdmission, account: FinanceAccountId): Finance9AclScope =
+        Finance9AclScope(
+            CanonicalHashBuilder.domain("faro.w07.credit.principal.v1").string("principal", owner.principal).sha256Hex(),
+            owner.generation.id, owner.generation.sequence, FinanceOperations.ENTRY_RECORD.value, account.value,
+        )
+
+    internal fun <T> withW07CreditPolicy(
+        account: FinanceAccountId, currency: FinanceCurrencyCode,
+        allowed: (RealityW06Sql16FinancePolicyOwner.Change) -> Boolean, clock: () -> Long,
+        block: (RealityW06Sql16FinancePolicyOwner) -> T,
+    ): T = withMaterialAdmission { synchronized(lock) {
+        val owner = requireIdleW06PolicyOwner()
+        check(!owner.financedMode && owner.historicalSeal)
+        block(RealityW06Sql16FinancePolicyOwner(connection, w07CreditScope(owner, account), currency,
+            owner::checkLive, allowed, clock, owner.quarantine))
+    } }
+
+    internal fun applyW07Credit(
+        plan: PreparedPlanView, credit: RealityW07AfterSaleCredit, sourcePlan: PreparedPlanView, sourceKey: String,
+        epoch: Long, issued: Long, clock: () -> Long, currentlyAllowed: () -> Boolean,
+        before: (ApplyAttemptIdentity) -> Boolean,
+    ): ApplyTransactionExecution = withMaterialAdmission {
+        fun deny(code: String) = ApplyTransactionExecution.Rejected(ApplyTransactionRejection.AUTHORIZATION_REJECTED, code = code)
+        val owner = checkNotNull(w06AtomicDev)
+        val expires = Math.addExact(issued, 5_000L)
+        val record = credit.record
+        fun current(): Boolean {
+            owner.checkLive()
+            return clock() in issued until expires && currentlyAllowed()
+        }
+        val approved = synchronized(lock) {
+            checkOpen()
+            if (activeApplyScope != null || w06Reserved != null || w06InFlight != null)
+                return@withMaterialAdmission deny("w06_existing_reservation")
+            owner.checkLive()
+            if (owner.financedMode || !owner.historicalSeal || owner.principal != credit.scope.principal ||
+                owner.generation.id != credit.scope.generation || owner.generation.sequence != credit.scope.sequence ||
+                credit.fact.evidence.at > issued || !current()) return@withMaterialAdmission deny("w07_credit_scope")
+            val (node, _) = RealityW07AfterSaleCredit.parse(plan, credit.key) ?: return@withMaterialAdmission deny("w07_credit_shape")
+            if (node != credit.node(node.preparedOperation.contract)) return@withMaterialAdmission deny("w07_credit_envelope")
+            val source = RealityW06Sql16Shape.fromCanonicalPlan(sourcePlan, owner) ?: return@withMaterialAdmission deny("w07_credit_source")
+            if (source.intent != sourceKey || source.purchase.purchaseRef != credit.fact.origin.purchase.reference ||
+                source.expense.accountId != record.accountId || source.expense.amountMinor != credit.fact.origin.paidMinor ||
+                source.expense.effectiveAtEpochMillis != credit.fact.origin.paidAt ||
+                credit.key != "w07-credit:" + CanonicalHashBuilder.domain("faro.w07-credit.v1")
+                    .string("principal", owner.principal).string("generation", owner.generation.id)
+                    .string("sequence", owner.generation.sequence.toString()).string("purchase", source.purchase.purchaseRef)
+                    .string("receipt", credit.original.receiptId.value).sha256Hex() ||
+                !w07CreditSourceCurrent(source, credit.original, credit.scope.currency) ||
+                findHistoricalW06Sql16Commit(sourcePlan, sourceKey, credit.original.transactionId) != credit.original)
+                return@withMaterialAdmission deny("w07_credit_source")
+            if (findAttemptByPlan(plan.planFingerprint) != null)
+                return@withMaterialAdmission deny("w06_prior_attempt_requires_reconciliation")
+            if (readFinance().entries.any { it.entryId == record.entryId })
+                return@withMaterialAdmission deny("w07_credit_already_recorded")
+            val flight = RealityW06Sql16InFlight(resolveAttemptIdentity(plan))
+            w06Reserved = flight
+            Triple(node, source, flight)
+        }
+        val (node, source, flight) = approved
+        val identity = flight.identity
+        try {
+            if (!before(identity)) return@withMaterialAdmission deny("w06_review_cas_denied")
+            synchronized(lock) {
+                checkOpen()
+                check(w06Reserved === flight && w06InFlight == null && activeApplyScope == null)
+                val attempt = findAttempt(identity.transactionId)
+                if (attempt == null || attempt.state != ApplyAttemptJournalState.PREPARED ||
+                    attempt.planFingerprint != identity.planFingerprint || findReceipt(identity.transactionId) != null)
+                    return@synchronized deny("w06_prior_attempt_requires_reconciliation")
+                if (!current()) return@synchronized deny("w07_credit_revoked")
+                val claim = RealityW06Sql16FinanceGrant.Claim(w07CreditScope(owner, record.accountId), epoch,
+                    "w07-credit:" + CanonicalHashBuilder.domain("faro.w07.credit.grant.v1")
+                        .string("key", credit.key).string("plan", plan.planFingerprint.value).string("epoch", epoch.toString()).sha256Hex(),
+                    credit.key, identity, issued, expires, creditMode = true)
+                fun exact(scope: RealityTransactionScope) {
+                    requireActiveScope(scope)
+                    check(w06InFlight === flight && scope.transactionId == identity.transactionId)
+                    owner.checkLive()
+                }
+                fun grant(scope: RealityTransactionScope) = RealityW06Sql16FinanceGrant(connection) {
+                    exact(scope); check(it == identity)
+                }
+                fun financeAt(revision: Long): Boolean {
+                    val state = readFinance()
+                    return state.revision == revision && state.accounts.singleOrNull { it.accountId == record.accountId }?.currency == credit.scope.currency
+                }
+                val binding = ResolvedApplyBinding(node.nodeId, object : OperationBindingPort {
+                    override val descriptor = OperationBindingDescriptor(FinanceOperations.ENTRY_RECORD,
+                        FinanceOperations.EXECUTOR_ID, ExecutionProfile.REALITY_MUTATION)
+                    override fun execute(preparedOperation: PreparedOperation, transactionScope: RealityTransactionScope): OperationBindingExecutionResult {
+                        exact(transactionScope)
+                        if (preparedOperation != node.preparedOperation || !current() || !financeAt(credit.financeRevision) ||
+                            !w07CreditSourceCurrent(source, credit.original, credit.scope.currency) || !grant(transactionScope).reserve(claim))
+                            return OperationBindingExecutionResult.Rejected("w07_credit_gate")
+                        recordFinanceEntry(record, transactionScope)
+                        return OperationBindingExecutionResult.Completed
+                    }
+                })
+                val auth = ApplyTransactionAuthorizationPort { p, a, n, scope ->
+                    exact(scope)
+                    p === plan && a == identity && n == node && current()
+                }
+                val final = ApplyTransactionFinalCommitGate { p, a, receipt, nodes, scope ->
+                    exact(scope)
+                    if (p !== plan || a != identity || nodes != listOf(node) || !current() ||
+                        !financeAt(credit.financeRevision + 1) || !w07CreditSourceCurrent(source, credit.original, credit.scope.currency) ||
+                        !grant(scope).consume(claim, receipt, clock())) false
+                    else {
+                        flight.finalized = true
+                        flight.revalidateBeforeCommit = {
+                            exact(scope)
+                            current() && w07CreditSourceCurrent(source, credit.original, credit.scope.currency) &&
+                                grant(scope).spentStillCurrent(claim, receipt, clock())
+                        }
+                        owner.beforeCommitFixture()
+                        true
+                    }
+                }
+                w06Reserved = null
+                w06InFlight = flight
+                try {
+                    ApplyTransactionExecutor(this, this, auth, final).execute(plan, identity,
+                        ApplyBindingResolution.Resolved(listOf(binding)))
+                } finally { w06InFlight = null }
+            }
+        } finally {
+            synchronized(lock) { if (w06Reserved === flight) w06Reserved = null }
+        }
+    }
+
+    private fun w07CreditSourceCurrent(source: RealityW06Sql16Shape, original: ExecutionReceipt, currency: FinanceCurrencyCode): Boolean {
+        val purchase = RealityHousehold12PurchaseRowsWriter(connection).find(source.purchase.purchaseRef) ?: return false
+        val expense = readFinance().entries.singleOrNull { it.entryId == source.expense.entryId } ?: return false
+        val t = w06ReceiptTime(original) ?: return false
+        return findReceipt(original.transactionId) == original &&
+            findAttempt(original.transactionId)?.state == ApplyAttemptJournalState.COMMITTED &&
+            purchase.stockItemRef == source.purchase.itemRef && purchase.quantityThousandths.toLong() == source.purchase.quantity.thousandths &&
+            purchase.unit == source.purchase.quantity.unit.name && purchase.confirmedBy == source.purchase.principal &&
+            purchase.revision == 1L && purchase.provenance == HouseholdManualPurchaseReview.PROVENANCE &&
+            expense.currency == currency && sameW07Entry(expense, source.expense) &&
+            expense.provenanceLabel == source.historicalSeal(original, currency, purchase.confirmedAtMs, t)
+    }
+
+    private fun sameW07Entry(actual: FinanceEntrySnapshot, wanted: FinanceEntryRecord) =
+        actual.entryId == wanted.entryId && actual.accountId == wanted.accountId && actual.kind == wanted.kind &&
+            actual.amountMinor == wanted.amountMinor && actual.concept == wanted.concept && actual.category == wanted.category &&
+            actual.effectiveAtEpochMillis == wanted.effectiveAtEpochMillis && actual.recordedAtEpochMillis == wanted.recordedAtEpochMillis
+
+    internal fun findW07Credit(
+        plan: PreparedPlanView, key: String, tx: TransactionId, sourcePlan: PreparedPlanView, sourceKey: String,
+        original: ExecutionReceipt,
+    ): ExecutionReceipt? = withMaterialAdmission { synchronized(lock) {
+        val owner = requireIdleW06PolicyOwner()
+        if (owner.financedMode || !owner.historicalSeal) return@synchronized null
+        val (_, record) = RealityW07AfterSaleCredit.parse(plan, key) ?: return@synchronized null
+        if (record.provenanceLabel != RealityW07AfterSaleCredit.sourceLink(original, key)) return@synchronized null
+        val source = RealityW06Sql16Shape.fromCanonicalPlan(sourcePlan, owner) ?: return@synchronized null
+        if (source.intent != sourceKey || source.expense.accountId != record.accountId ||
+            record.amountMinor > source.expense.amountMinor || record.effectiveAtEpochMillis < source.expense.effectiveAtEpochMillis) return@synchronized null
+        val actual = readFinance().entries.singleOrNull { it.entryId == record.entryId } ?: return@synchronized null
+        if (!sameW07Entry(actual, record) || actual.provenanceLabel != record.provenanceLabel ||
+            !w07CreditSourceCurrent(source, original, actual.currency)) return@synchronized null
+        val receipt = findReceipt(tx) ?: return@synchronized null
+        val attempt = findAttempt(tx) ?: return@synchronized null
+        if (attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != plan.planFingerprint ||
+            receipt.planFingerprint != plan.planFingerprint) return@synchronized null
+        val scope = w07CreditScope(owner, record.accountId)
+        val valid = connection.prepare(
+            "SELECT 1 FROM finance_apply_grant WHERE receipt_id=? AND intent_key=? AND fingerprint=? AND principal_hash=? " +
+                "AND generation_id=? AND pointer_sequence=? AND operation_id=? AND object_scope=? AND used_at_ms IS NOT NULL",
+        ).use {
+            it.bindText(1, receipt.receiptId.value); it.bindText(2, key); it.bindText(3, plan.planFingerprint.value)
+            it.bindText(4, scope.principalHash); it.bindText(5, scope.generationId); it.bindLong(6, scope.pointerSequence)
+            it.bindText(7, scope.operationId); it.bindText(8, scope.objectScope)
+            it.step() && !it.step()
+        }
+        owner.checkLive()
+        receipt.takeIf { valid }
+    } }
+
     /** A logical one-use reservation, never reconstructed from the PREPARED journal. */
     internal fun applyW06Sql16Atomic(
         plan: PreparedPlanView, approval: RealityW06Sql16Authorization,

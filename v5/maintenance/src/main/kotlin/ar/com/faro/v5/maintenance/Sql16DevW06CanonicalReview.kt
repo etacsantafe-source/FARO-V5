@@ -119,6 +119,12 @@ internal class Sql16DevW06CanonicalReview(private val catalog: OperationContract
         ))
     }
 
+    fun prepareCredit(credit: ar.com.faro.v5.store.reality.RealityW07AfterSaleCredit): Intent? {
+        val finance = descriptor(FinanceOperations.ENTRY_RECORD, FinanceOperations.CAPABILITY_ID, FinanceOperations.EXECUTOR_ID)
+            ?: return null
+        return Intent(IdempotencyKey(credit.key), PreparedPlan.of(credit.node(finance)))
+    }
+
     /** Inputs are reacquired by the caller at verification; old terms never carry approval forward. */
     fun verify(
         envelope: ByteArray,

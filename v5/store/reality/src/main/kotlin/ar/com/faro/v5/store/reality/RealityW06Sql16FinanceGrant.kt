@@ -25,13 +25,15 @@ internal class RealityW06Sql16FinanceGrant(
         val issuedAt: Long,
         val expiresAt: Long,
         val financedMode: Boolean = false,
+        val creditMode: Boolean = false,
     ) {
         init {
             require(key.operationId == (if (financedMode) FinanceOperations.SCHEDULE_CREATE else FinanceOperations.ENTRY_RECORD).value)
             require(policyEpoch > 0)
             require(grantId.length in 1..128 && grantId == grantId.trim() &&
                 grantId.none { it.isISOControl() })
-            require(Regex("w06:[0-9a-f]{64}").matches(intentKey))
+            require(!(financedMode && creditMode))
+            require(Regex(if (creditMode) "w07-credit:[0-9a-f]{64}" else "w06:[0-9a-f]{64}").matches(intentKey))
             require(Regex("[0-9a-f]{64}").matches(identity.planFingerprint.value))
             require(issuedAt >= 0 && expiresAt > issuedAt && expiresAt - issuedAt <= 30_000L)
         }

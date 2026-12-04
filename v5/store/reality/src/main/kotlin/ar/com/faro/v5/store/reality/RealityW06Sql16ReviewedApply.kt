@@ -14,6 +14,14 @@ internal class RealityW06Sql16ReviewedApply(
     fun apply(
         context: ConversationPlanReviewContext, approval: RealityW06Sql16Authorization,
         afterCommitFixture: () -> Unit = {},
+    ): ReviewedConversationApplyResult = applyCanonical(context, approval.fingerprint, "w06", ":purchase",
+        { plan, before -> reality.applyW06Sql16Atomic(plan, approval, before) },
+        { plan, receipt -> reality.hasExactW06Sql16Commit(plan, approval, receipt) }, afterCommitFixture)
+
+    internal fun applyCanonical(
+        context: ConversationPlanReviewContext, fingerprint: PlanFingerprint, prefix: String, suffix: String,
+        execute: (PreparedPlanView, (ApplyAttemptIdentity) -> Boolean) -> ApplyTransactionExecution,
+        verify: (PreparedPlanView, ExecutionReceipt) -> Boolean, afterCommitFixture: () -> Unit,
     ): ReviewedConversationApplyResult {
         val recovery = ReviewedConversationApplyResult.RecoveryRequired
         fun denied(code: String) = ReviewedConversationApplyResult.Denied(code)
@@ -31,24 +39,24 @@ internal class RealityW06Sql16ReviewedApply(
             return denied("w06_envelope_invalid")
         }
         val intentKey = plan.applyPlan.nodesInTopologicalOrder().firstOrNull()
-            ?.preparedOperation?.idempotencyKey?.value?.removeSuffix(":purchase")
-        if (intentKey != context.reviewId || !Regex("w06:[0-9a-f]{64}").matches(context.reviewId) ||
-            approval.fingerprint != context.planFingerprint || plan.planFingerprint != context.planFingerprint)
+            ?.preparedOperation?.idempotencyKey?.value?.takeIf { it.endsWith(suffix) }?.removeSuffix(suffix)
+        if (intentKey != context.reviewId || !Regex(prefix + ":[0-9a-f]{64}").matches(context.reviewId) ||
+            fingerprint != context.planFingerprint || plan.planFingerprint != context.planFingerprint)
             return denied("w06_review_intent_mismatch")
 
         var applying: ConversationPlanReviewSnapshot? = null
         val outcome = try {
-            reality.applyW06Sql16Atomic(plan, approval) { identity ->
+            execute(plan) { identity ->
                 val fresh = workspace.load(context)
                 if (!selected() || fresh == null || fresh.review != approved || !fresh.envelope().contentEquals(envelope))
-                    return@applyW06Sql16Atomic false
+                    return@execute false
                 val begun = workspace.advance(
                     ConversationPlanReviewIntent.BeginApply(context, identity), key("begin", context, identity.transactionId),
                     reality.applyAttemptLookup, reality.executionReceiptLookup,
-                ) as? ConversationReviewDecision.Saved ?: return@applyW06Sql16Atomic false
+                ) as? ConversationReviewDecision.Saved ?: return@execute false
                 val start = begun.review
                 if (begun.replayed || start.state != ConversationPlanReviewState.APPLYING ||
-                    start.transactionId != identity.transactionId || !successor(context, start)) return@applyW06Sql16Atomic false
+                    start.transactionId != identity.transactionId || !successor(context, start)) return@execute false
                 applying = start
                 val registered = workspace.load(start.context())
                 selected() && registered != null && registered.review == start && registered.envelope().contentEquals(envelope)
@@ -63,7 +71,7 @@ internal class RealityW06Sql16ReviewedApply(
         return try {
             if (outcome is ApplyTransactionExecution.Completed &&
                 outcome.receipt.transactionId == start.transactionId && outcome.receipt.planFingerprint == start.planFingerprint &&
-                reality.hasExactW06Sql16Commit(plan, approval, outcome.receipt) && selected()) {
+                verify(plan, outcome.receipt) && selected()) {
                 afterCommitFixture()
                 val observed = workspace.advance(
                     ConversationPlanReviewIntent.ObserveCommitted(start.context(), outcome.receipt),
@@ -87,7 +95,10 @@ internal class RealityW06Sql16ReviewedApply(
     }
 
     /** Reconcile only an already-started exact canonical review; never reserve or execute Apply. */
-    fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult {
+    fun reconcile(
+        context: ConversationPlanReviewContext,
+        find: (PreparedPlanView, String, TransactionId) -> ExecutionReceipt? = reality::findHistoricalW06Sql16Commit,
+    ): ReviewedConversationApplyResult {
         val recovery = ReviewedConversationApplyResult.RecoveryRequired
         return try {
             if (!isSelected(context.conversationId)) return ReviewedConversationApplyResult.Denied("w06_conversation_not_selected")
@@ -98,7 +109,7 @@ internal class RealityW06Sql16ReviewedApply(
                 return ReviewedConversationApplyResult.Denied("w06_recovery_not_started")
             val plan = decodeCanonical(loaded.envelope())
             if (plan.planFingerprint != context.planFingerprint) return recovery
-            val receipt = reality.findHistoricalW06Sql16Commit(plan, context.reviewId, review.transactionId ?: return recovery)
+            val receipt = find(plan, context.reviewId, review.transactionId ?: return recovery)
                 ?: return recovery
             if (!isSelected(context.conversationId)) return recovery
             val observed = workspace.advance(ConversationPlanReviewIntent.ObserveCommitted(context, receipt),

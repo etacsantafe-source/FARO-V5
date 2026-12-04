@@ -12,6 +12,7 @@ import ar.com.faro.v5.owner.finance.api.*
 import ar.com.faro.v5.owner.household.api.HouseholdManualPurchaseReview
 import ar.com.faro.v5.owner.household.api.HouseholdReviewGeneration
 import ar.com.faro.v5.store.reality.RealityW06Sql16PinnedCore
+import ar.com.faro.v5.store.reality.RealityW07AfterSaleCredit
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest
 import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
@@ -35,6 +36,10 @@ internal class Sql16DevW06HouseholdAuthority(
     @Synchronized fun archivedOffer(purchase: HouseholdManualPurchaseReview): Sql16DevW07PaidTerms.Offer? =
         if (!revoked && purchase.principal == principal && purchase.hostEpoch == epoch) archiveReader?.invoke(purchase) else null
 
+    @Synchronized fun <T> holdArchived(
+        purchase: HouseholdManualPurchaseReview, block: (Sql16DevW07PaidTerms.Offer) -> T,
+    ): T? = archivedOffer(purchase)?.let(block)
+
     @Synchronized fun <T> hold(purchase: HouseholdManualPurchaseReview, block: (Quote) -> T): T? =
         terms(purchase)?.let(block)
 }
@@ -44,6 +49,7 @@ internal class Sql16DevW06FinanceAdministrator(
     private val paidReader: ((String) -> Sql16DevW07PaidTerms.ConfirmedLocal?)? = null,
     private val financingReader: ((String) -> W07DeferredFinance.Financing?)? = null,
     private val accreditationReader: ((ReceiptId) -> W07DeferredFinance.Accreditation?)? = null,
+    private val creditAdminAllowed: ((FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean)? = null,
     private val scheduleAdminAllowed: ((FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean)? = null,
     private val allowed: (FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean,
 ) {
@@ -68,6 +74,14 @@ internal class Sql16DevW06FinanceAdministrator(
     @Synchronized fun accreditation(receipt: ReceiptId): W07DeferredFinance.Accreditation? =
         if (revoked) null else accreditationReader?.invoke(receipt)
 
+    @Synchronized fun <T> holdCredit(
+        account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange,
+        block: (() -> Boolean) -> T,
+    ): T? {
+        fun current() = !revoked && creditAdminAllowed?.invoke(account, currency, change) == true
+        return if (current()) block(::current) else null
+    }
+
     /** Only deny an otherwise valid grant; the durable policy and claim are still mandatory. */
     @Synchronized fun <T> holdBusiness(block: (() -> Boolean) -> T): T? {
         fun current() = !revoked
@@ -84,6 +98,13 @@ internal data class Sql16DevW07FinancedPurchase(val purchase: HouseholdManualPur
 
 internal interface Sql16DevW06PinnedHost {
     fun previewW07Benefit(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): W07DeferredFinance.BenefitAssessment
+    suspend fun submitCredit(origin: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot?
+    suspend fun approveCredit(context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext,
+        command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot?
+    fun applyCredit(context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext,
+        command: Sql16DevW06PurchaseExpense): ReviewedConversationApplyResult
+    fun recoverCredit(context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext): ReviewedConversationApplyResult
+    fun creditPolicy(account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange): Long?
     suspend fun submitFinanced(chat: ConversationId, command: Sql16DevW07FinancedPurchase): ConversationPlanReviewSnapshot?
     suspend fun approveFinanced(context: ConversationPlanReviewContext, command: Sql16DevW07FinancedPurchase): ConversationPlanReviewSnapshot?
     fun applyFinanced(context: ConversationPlanReviewContext, command: Sql16DevW07FinancedPurchase): ReviewedConversationApplyResult
@@ -254,6 +275,83 @@ private class PinnedW06Host(
         if (!selected(context.conversationId) || household.archivedOffer(command.purchase) != archived ||
             finance.confirmedLocal(ref) != fact || finance.accreditation(inspected.origin.receipt) != event) return denied
         return result
+    }
+
+    private data class CreditDraft(
+        val credit: RealityW07AfterSaleCredit, val plan: Sql16DevW06CanonicalReview.Intent, val seal: String,
+        val archived: Sql16DevW07PaidTerms.Offer, val paid: Sql16DevW07PaidTerms.ConfirmedLocal,
+    )
+
+    private fun creditDraft(origin: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): CreditDraft? {
+        if (!w07PaidMode || !selected(origin.conversationId)) return null
+        val candidate = previewW07Benefit(origin, command) as? W07DeferredFinance.BenefitAssessment.AccreditedCandidate ?: return null
+        val ref = command.paymentRef ?: return null
+        val archived = household.archivedOffer(command.purchase) ?: return null
+        val paid = finance.confirmedLocal(ref) ?: return null
+        val historical = Sql16DevW07PaidTerms.review(command.purchase, command.expense, ref, archived, paid, paid.paidAt) ?: return null
+        val receipt = core.proveW07CashOrigin(origin, workspace, PreparedPlanEnvelopeCodec::decode, historical.seal) ?: return null
+        if (candidate.fact.origin.receipt != receipt.receiptId || finance.accreditation(receipt.receiptId) != candidate.fact) return null
+        val account = core.account(paid.account) ?: return null
+        if (account.account.currency != paid.currency || account.revision == Long.MAX_VALUE) return null
+        val input = RealityW07AfterSaleCredit(candidate, receipt, account.revision)
+        val prepared = review.prepareCredit(input) ?: return null
+        return CreditDraft(input, prepared, historical.seal, archived, paid)
+    }
+
+    override suspend fun submitCredit(origin: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot? {
+        val draft = creditDraft(origin, command) ?: return null
+        val planned = draft.plan
+        val chat = origin.conversationId
+        val timeline = workspace.readTimeline(chat) ?: return null
+        if (!selected(chat) || timeline.revision != workspace.snapshot().revision) return null
+        val existing = workspace.reviews(chat).singleOrNull { it.reviewId == planned.key.value }
+        if (existing != null) return existing.takeIf { it.planFingerprint == planned.plan.planFingerprint }
+        val text = "Registrar reintegro local acreditado " + draft.credit.scope.currency.value + " " + draft.credit.record.amountMinor +
+            " (unidades menores); compra " + command.purchase.purchaseRef + ", cuenta " + draft.credit.scope.account.value
+        return (workspace.createPlanReview(WorkspacePlanReviewCreateRequest(chat, planned.key.value,
+            timeline.authorityToken, timeline.revision, planned.plan.planFingerprint, text, planned.envelope(),
+            IdempotencyKey("draft:" + planned.key.value))) as? WorkspacePlanReviewWriteResult.Saved)?.review
+    }
+
+    override suspend fun approveCredit(
+        context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense,
+    ): ConversationPlanReviewSnapshot? {
+        if (origin.conversationId != context.conversationId) return null
+        val plan = creditDraft(origin, command)?.plan ?: return null
+        if (plan.key.value != context.reviewId || plan.plan.planFingerprint != context.planFingerprint) return null
+        return (workspace.decide(ConversationPlanReviewIntent.Approve(context),
+            IdempotencyKey("approve:" + plan.key.value)) as? ConversationReviewDecision.Saved)?.review
+    }
+
+    override fun applyCredit(
+        context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense,
+    ): ReviewedConversationApplyResult {
+        if (origin.conversationId != context.conversationId) return ReviewedConversationApplyResult.Denied("w07_credit_origin")
+        // Hold independent live authorities across the final Reality commit. No Reality callbacks from their rechecks.
+        return household.holdArchived(command.purchase) { archived ->
+            finance.holdBusiness { financeLive ->
+                val draft = creditDraft(origin, command)
+                if (draft == null || draft.plan.key.value != context.reviewId || draft.plan.plan.planFingerprint != context.planFingerprint ||
+                    draft.archived != archived) return@holdBusiness ReviewedConversationApplyResult.Denied("w07_credit_terms")
+                core.applyCredit(context, origin, draft.credit, draft.seal, workspace, workspace, PreparedPlanEnvelopeCodec::decode, ::selected) {
+                    financeLive() && household.archivedOffer(command.purchase) == draft.archived &&
+                        finance.confirmedLocal(draft.paid.paymentRef) == draft.paid &&
+                        finance.accreditation(draft.credit.original.receiptId) == draft.credit.fact &&
+                        clock() >= draft.credit.fact.evidence.at
+                }
+            } ?: ReviewedConversationApplyResult.Denied("w07_credit_finance_unavailable")
+        } ?: ReviewedConversationApplyResult.Denied("w07_credit_household_unavailable")
+    }
+
+    override fun recoverCredit(context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext): ReviewedConversationApplyResult =
+        core.reconcileCredit(context, origin, workspace, workspace, PreparedPlanEnvelopeCodec::decode, ::selected)
+
+    override fun creditPolicy(
+        account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange,
+    ): Long? {
+        requireLive()
+        if (!w07PaidMode) return null
+        return finance.holdCredit(account, currency, change) { allowed -> core.changeCreditPolicy(account, currency, change, allowed) }
     }
 
     private data class FinancedIntent(
