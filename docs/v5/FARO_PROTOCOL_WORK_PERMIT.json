@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_2B1_SQL16_ATOMIC_CORE_DEV",
   "reviewed_head": "61bb8d04f4959bb8e31694ca3476940a0a103750",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    "v5/store/reality/build.gradle.kts",
-    ".github/workflows/faro-v5-w06-sql16-atomic-core.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_ATOMIC_CORE",
+    "B7": "PASS_5_OF_5_ORIGINAL_XML"
   },
   "pre_audit_head": "61bb8d04f4959bb8e31694ca3476940a0a103750",
   "pre_audit_guard_run_id": 47328637244,
   "last_code_review": {
-    "sha": "b4e291f61df474e4cd3a1dc2f2e5371d6975a24a",
-    "unit_id": "S4_W06_2A_SQL16_RESTORE_PROVENANCE_TEST_ONLY",
+    "sha": "c8d94ca298ad27a45ac162793b33158d844a02a3",
+    "unit_id": "S4_W06_2B1_SQL16_ATOMIC_CORE_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_2A_AUTHENTICATED_RESTORE_B7_AND_W06_2B_DELTA_20261204.md",
-        "blob_sha": "7afb97361941db9966d7c1dd79339ef90d2ffd9d",
+        "path": "docs/v5/FARO_S4_W06_2B1_ATOMIC_CORE_B7_AND_W06_2B2_DELTA_20261204.md",
+        "blob_sha": "849b62f777ceaade9ad92bbaac50f4e785853e74",
         "marker": "## B7"
       }
     ]
@@ -92,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-2B1 exact5 sólo núcleo aislado, sin host, Android, W07 ni producción."
+  "last_ci_run_id": 47329115487,
+  "last_guard_run_id": 47329115284,
+  "next": "W06-2B2: root y Review real, READ_ONLY hasta B5/READY."
 }
