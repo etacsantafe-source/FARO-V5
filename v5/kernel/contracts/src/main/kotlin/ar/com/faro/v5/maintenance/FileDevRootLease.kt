@@ -196,6 +196,111 @@ class FileDevRootLease private constructor(
             .also { it.requireRealityFile(expectedGate, generation, sequence) }
     }
 
+    /** Full identities, not interchangeable even when a generation ID repeats. */
+    data class W06UndoStageSelection(
+        val sourceGeneration: String,
+        val sourceSequence: Long,
+        val targetGeneration: String,
+        val targetSequence: Long,
+    ) {
+        init {
+            require(sourceGeneration.isNotBlank() && sourceGeneration.length <= 256)
+            require(targetGeneration.isNotBlank() && targetGeneration.length <= 256)
+            require(sourceGeneration != targetGeneration && sourceSequence > 0L && targetSequence > 0L)
+        }
+    }
+
+    /**
+     * Physical evidence for an inactive, disposable Undo stage on Linux. The
+     * trusted staging caller must supply its prior expected manifest digest.
+     * This checks no SQLite contents, sidecar lifecycle or business authority,
+     * and only excludes writers cooperating with the DEV FileLock.
+     */
+    class W06UndoStageWitness internal constructor(
+        private val owner: FileDevRootLease,
+        private val stamp: Any,
+        private val gate: SingleProcessMaterialWriteGate,
+        private val selection: W06UndoStageSelection,
+        private val expectedPinSha256: String,
+    ) {
+        private val root = owner.root
+        private val stage = root.resolve("stage")
+        private val pin = root.resolve(".w06-undo-stage-pin")
+        private var poisoned = false // only accessed on original borrow thread
+        private val pinIdentity = inode(pin, directory = false)
+
+        fun requireCurrentStage(expectedGate: SingleProcessMaterialWriteGate, expected: W06UndoStageSelection) {
+            check(expected == selection) { "Undo stage source or target identity changed" }
+            owner.requireW06Borrow(stamp, expectedGate)
+            check(!poisoned) { "Undo stage custody is permanently invalidated" }
+            try {
+                check(root.fileName.toString().startsWith("faro-w06-undo-stage-"))
+                check(inode(pin, directory = false) == pinIdentity) { "Undo stage manifest identity changed" }
+                val before = snapshot()
+                val bytes = Files.newInputStream(pin, READ, NOFOLLOW_LINKS).use { it.readNBytes(4097) }
+                check(bytes.size in 1..4096 && digest(bytes) == expectedPinSha256) {
+                    "Undo stage manifest digest mismatch"
+                }
+                val canonical = buildList {
+                    add("FARO_W06_UNDO_STAGE_PIN_V1")
+                    add(digest(selection.sourceGeneration.toByteArray(Charsets.UTF_8)))
+                    add(selection.sourceSequence.toString())
+                    add(digest(selection.targetGeneration.toByteArray(Charsets.UTF_8)))
+                    add(selection.targetSequence.toString())
+                    addAll(before)
+                }.joinToString(separator = "\n", postfix = "\n").toByteArray(Charsets.US_ASCII)
+                check(bytes.contentEquals(canonical)) { "Undo stage manifest does not bind the selected five-store copy" }
+                owner.requireW06Borrow(stamp, gate)
+                check(snapshot() == before && inode(pin, directory = false) == pinIdentity) {
+                    "Undo stage changed during attestation"
+                }
+            } catch (failure: Exception) {
+                poisoned = true
+                throw failure
+            }
+        }
+
+        private fun snapshot(): List<String> {
+            check(stage.toRealPath() == stage) { "Undo stage directory must be canonical" }
+            val rootIdentity = inode(root, directory = true)
+            val stageIdentity = inode(stage, directory = true)
+            val stores = STORE_NAMES.map { inode(stage.resolve(it), directory = false) }
+            check((listOf(rootIdentity, stageIdentity, pinIdentity) + stores).toSet().size == 8) {
+                "Undo stage contains aliased file identities"
+            }
+            return listOf(rootIdentity, stageIdentity) + STORE_NAMES.zip(stores).map { (name, id) -> "$name\t$id" }
+        }
+
+        private fun inode(path: Path, directory: Boolean): String {
+            val attrs = Files.readAttributes(path, "unix:dev,ino,nlink,isDirectory,isRegularFile", NOFOLLOW_LINKS)
+            check(if (directory) attrs["isDirectory"] == true else
+                attrs["isRegularFile"] == true && (attrs["nlink"] as Number).toLong() == 1L
+            ) { "Undo stage requires unaliased regular files and real directories" }
+            return (attrs.getValue("dev") as Number).toLong().toString() + ":" +
+                (attrs.getValue("ino") as Number).toLong().toString()
+        }
+
+        private fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+            .digest(bytes).joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+
+        private companion object {
+            val STORE_NAMES = listOf("auxiliary.db", "commercial-evidence.db", "reality.db", "web-evidence.db", "workspace.db")
+        }
+    }
+
+    fun issueW06UndoStageWitness(
+        expectedGate: SingleProcessMaterialWriteGate,
+        selection: W06UndoStageSelection,
+        expectedPinSha256: String,
+    ): W06UndoStageWitness {
+        require(expectedPinSha256.matches(Regex("[0-9a-f]{64}")))
+        val stamp = checkNotNull(borrowStamp) { "Undo stage requires an active root borrow" }
+        requireW06Borrow(stamp, expectedGate)
+        check(root.fileName.toString().startsWith("faro-w06-undo-stage-")) { "Not an inactive Undo stage" }
+        return W06UndoStageWitness(this, stamp, expectedGate, selection, expectedPinSha256)
+            .also { it.requireCurrentStage(expectedGate, selection) }
+    }
+
     private fun requireW06Borrow(stamp: Any, expectedGate: SingleProcessMaterialWriteGate) {
         val active = borrowStamp
         // Fail before acquiring the gate on another thread; no scope can escape.
