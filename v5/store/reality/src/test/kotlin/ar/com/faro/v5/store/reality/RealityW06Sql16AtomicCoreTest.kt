@@ -619,6 +619,123 @@ class RealityW06Sql16AtomicCoreTest {
         verifyAtomicUndo(prepared, false)
     }
 
+    private fun <T> withReviewedUndo(
+        f: AtomicUndoFixture,
+        block: (RealityW06DevUndoReviewedHost, ar.com.faro.v5.workspace.ConversationWorkspaceStore) -> T,
+    ): T {
+        val gate = SingleProcessMaterialWriteGate()
+        return ar.com.faro.v5.maintenance.FileDevRootLease.acquire(f.root, gate).use { lease ->
+            lease.withBorrowed(f.root, gate) {
+                val w = lease.issueW06UndoStageWitness(gate, f.selection, f.digest)
+                val path = f.database.resolveSibling("workspace.db")
+                ar.com.faro.v5.workspace.ConversationWorkspaceStore.withPlanVerifier(path.toString(),
+                    ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier).use { store ->
+                    val host = RealityW06DevUndoReviewedHost(w, gate, f.selection, store,
+                        ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create(),
+                        ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode
+                    ) { store.snapshot().workspace.activeConversationId == it }
+                    block(host, store)
+                }
+            }
+        }
+    }
+
+    private fun readyUndoReview(f: AtomicUndoFixture, workspace: ar.com.faro.v5.workspace.ConversationWorkspaceStore):
+        ConversationPlanReviewSnapshot {
+        val source = f.candidate.approvedUndo
+        val chat = source.conversationId
+        check(immediateUndoReview { workspace.createAndSelect(chat, 200L, IdempotencyKey("select-review-undo")) }
+            is ConversationSelectionResult.Saved)
+        val timeline = checkNotNull(immediateUndoReview { workspace.readTimeline(chat) })
+        val created = assertInstanceOf(ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult.Saved::class.java,
+            immediateUndoReview { workspace.createPlanReview(ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest(
+                chat, source.reviewId, timeline.authorityToken, timeline.revision, source.planFingerprint,
+                source.reviewText, f.candidate.undoEnvelope, IdempotencyKey("new-review-undo"))) }).review
+        return assertInstanceOf(ConversationReviewDecision.Saved::class.java, immediateUndoReview {
+            workspace.decide(ConversationPlanReviewIntent.Approve(created.context()), IdempotencyKey("approve-review-undo"))
+        }).review
+    }
+
+    private fun AtomicUndoFixture.origin() = RealityW06DevUndoReviewedHost.Source(
+        candidate.principal, candidate.sourceReview, candidate.sourceEnvelope)
+
+    private fun hostAuth(finance: () -> Boolean = { true }) = RealityW06DevUndoTransaction.Authorizations(
+        200L, 210L, { 201L },
+        { terms, fact -> terms.key.value.startsWith("w06-undo:") && fact.purchaseRef == "purchase" },
+        { terms, fact -> terms.original.receiptId.value.isNotBlank() && fact.accountId == "cash" && finance() })
+
+    @Test fun w06UndoWorkspaceObservesOneExactDurableReceipt() {
+        val f = atomicUndoFixture("workspace-commit")
+        withReviewedUndo(f) { host, workspace ->
+            val approved = readyUndoReview(f, workspace)
+            assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
+            val done = assertInstanceOf(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.Committed::class.java,
+                host.apply(f.origin(), approved.context(), hostAuth()))
+            val review = immediateUndoReview { workspace.reviews(approved.conversationId) }.single()
+            assertEquals(ConversationPlanReviewState.COMMITTED, review.state)
+            assertEquals(approved.revision + 2L, review.revision)
+            assertEquals(done.receipt, review.receipt)
+            assertEquals(review.transactionId, done.receipt.transactionId)
+        }
+        verifyAtomicUndo(f, true)
+    }
+
+    @Test fun w06UndoWorkspaceReconcilesLostCommitObservationWithoutGrants() {
+        val f = atomicUndoFixture("workspace-lost")
+        val applying = withReviewedUndo(f) { host, workspace ->
+            val approved = readyUndoReview(f, workspace)
+            assertEquals(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.RecoveryRequired,
+                host.apply(f.origin(), approved.context(), hostAuth(), afterCommitFixture = { error("fixture lost observation") }))
+            immediateUndoReview { workspace.reviews(approved.conversationId) }.single()
+        }
+        assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+        verifyAtomicUndo(f, true)
+        withReviewedUndo(f) { host, workspace ->
+            val result = host.reconcile(f.origin(), applying.context())
+            val committed = assertInstanceOf(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.Committed::class.java, result)
+            assertEquals(applying.transactionId, committed.receipt.transactionId)
+            assertEquals(committed.receipt, immediateUndoReview { workspace.reviews(applying.conversationId) }.single().receipt)
+        }
+        verifyAtomicUndo(f, true)
+    }
+
+    @Test fun w06UndoWorkspacePreparedUnknownNeverReexecutes() {
+        val f = atomicUndoFixture("workspace-unknown")
+        val unknown = withReviewedUndo(f) { host, workspace ->
+            val approved = readyUndoReview(f, workspace)
+            var financeLive = true
+            assertEquals(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.RecoveryRequired,
+                host.apply(f.origin(), approved.context(), hostAuth { financeLive }, afterHouseholdFixture = { financeLive = false }))
+            immediateUndoReview { workspace.reviews(approved.conversationId) }.single()
+        }
+        assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, unknown.state)
+        assertNull(unknown.receipt)
+        withReviewedUndo(f) { host, workspace ->
+            assertEquals(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.RecoveryRequired,
+                host.reconcile(f.origin(), unknown.context()))
+            assertEquals(unknown, immediateUndoReview { workspace.reviews(unknown.conversationId) }.single())
+        }
+        verifyAtomicUndo(f, false)
+    }
+
+    @Test fun w06UndoWorkspaceRejectsWrongContextAndUnprovenOrigin() {
+        val f = atomicUndoFixture("workspace-wrong")
+        withReviewedUndo(f) { host, workspace ->
+            val approved = readyUndoReview(f, workspace)
+            assertInstanceOf(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.Denied::class.java,
+                host.apply(f.origin(), approved.context().copy(expectedRevision = approved.revision - 1L), hostAuth()))
+            assertInstanceOf(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.Denied::class.java,
+                host.apply(f.origin().copy(envelope = byteArrayOf(0)), approved.context(), hostAuth()))
+            assertEquals(approved, immediateUndoReview { workspace.reviews(approved.conversationId) }.single())
+        }
+        open(f.database).use {
+            it.assertCounts(1L, 1L, 1L, 1L)
+            assertEquals(0L, it.number("SELECT count(*) FROM w06_undo_bundle"))
+            assertEquals(0L, it.number("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'"))
+        }
+        assertArrayEquals(f.storage.before, java.nio.file.Files.readAllBytes(f.storage.original))
+    }
+
     private fun session(file: Path, admission: RealityW06Sql16AtomicAdmission = owner) = RealityStore(
         file.toString(), planningStage8 = true, materialWriteGate = SingleProcessMaterialWriteGate(),
         householdActive16DevReadOnly = { true }, w06AtomicDev = admission, receiptClockEpochMillis = { 101L },

@@ -37,6 +37,7 @@ internal class RealityW06DevUndoOriginReader(
         principal: String,
         review: ConversationPlanReviewSnapshot,
         originalEnvelope: ByteArray,
+        observedUndoReceipt: ExecutionReceipt? = null,
     ): Origin? {
         assertClosedStageCustody()
         RealityW06DevUndoLedgerSchema.requireDefinitions(db)
@@ -70,13 +71,16 @@ internal class RealityW06DevUndoOriginReader(
                   WHERE x.debit_entry_id=f.entry_id OR x.credit_entry_id=f.entry_id)
               AND NOT EXISTS (SELECT 1 FROM finance_plan_item_payment x WHERE x.entry_id=f.entry_id)
               AND NOT EXISTS (SELECT 1 FROM w06_undo_bundle u
-                  WHERE u.original_receipt_id=r.receipt_id OR u.purchase_ref=p.purchase_ref OR u.expense_id=f.entry_id)
+                  WHERE (u.original_receipt_id=r.receipt_id OR u.purchase_ref=p.purchase_ref OR u.expense_id=f.entry_id)
+                    AND (?6 IS NULL OR u.undo_receipt_id<>?6))
         """.trimIndent()).use { row ->
             row.bindText(1, receipt.receiptId.value)
             row.bindText(2, receipt.transactionId.value)
             row.bindText(3, receipt.planFingerprint.value)
             row.bindText(4, purchase.purchaseRef)
             row.bindText(5, expense.entryId.value)
+            if (observedUndoReceipt == null) row.bindNull(6)
+            else row.bindText(6, observedUndoReceipt.receiptId.value)
             if (!row.step() || row.isNull(0) || row.isNull(16)) return@use null
             val committedAt = row.getLong(0)
             val confirmedAt = row.getLong(5)

@@ -55,6 +55,7 @@ internal object RealityW06DevUndoTransaction {
         auth: Authorizations,
         afterHouseholdFixture: () -> Unit = {},
         beforeCommitFixture: () -> Unit = {},
+        onPrepared: (ApplyAttemptIdentity, ApplyAttemptLookupPort, ExecutionReceiptLookupPort) -> Boolean = { _, _, _ -> true },
     ): ApplyTransactionExecution {
         val review = candidate.approvedUndo
         if (review.state != ConversationPlanReviewState.APPROVED || review.transactionId != null || review.receipt != null ||
@@ -124,6 +125,29 @@ internal object RealityW06DevUndoTransaction {
                     live()
                     true to Unit
                 }
+                val durable = ApplyAttemptSnapshot(identity.transactionId, identity.planFingerprint, ApplyAttemptJournalState.PREPARED)
+                var callbackLive = true
+                val callbackThread = Thread.currentThread()
+                val attempts = ApplyAttemptLookupPort { id ->
+                    if (!callbackLive || Thread.currentThread() !== callbackThread || id != identity.transactionId) null
+                    else {
+                        live()
+                        durable.takeIf {
+                            db.exists("SELECT 1 FROM apply_attempt WHERE transaction_id=? AND plan_fingerprint=? AND state='PREPARED'") {
+                                bindText(1, id.value); bindText(2, identity.planFingerprint.value)
+                            }
+                        }
+                    }
+                }
+                val receipts = ExecutionReceiptLookupPort { id ->
+                    if (callbackLive && Thread.currentThread() === callbackThread && id == identity.transactionId) {
+                        live()
+                        check(!db.exists("SELECT 1 FROM execution_receipt WHERE transaction_id=?") { bindText(1, id.value) })
+                    }
+                    null
+                }
+                val entered = try { onPrepared(identity, attempts, receipts) } finally { callbackLive = false }
+                if (!entered) return recovery(identity)
                 val result = runAtomically(db, identity, receipt, plan, checked, ::verify, ::live, ::allowed, auth,
                     afterHouseholdFixture, beforeCommitFixture)
                 live()
@@ -132,19 +156,101 @@ internal object RealityW06DevUndoTransaction {
                 cause = failure
                 throw failure
             } finally {
-                try { db.close() } catch (close: Throwable) {
-                    try { witness.retainAfterUnverifiedClose(gate, close) } catch (quarantine: Throwable) {
-                        if (quarantine !== close) close.addSuppressed(quarantine)
-                    }
-                    val prior = cause
-                    if (prior == null) throw close
-                    if (prior !== close) prior.addSuppressed(close)
-                }
+                closeVerified(db, witness, gate, cause)
             }
         } catch (_: Exception) {
             return recovery(identity)
         } finally {
             active.remove()
+        }
+    }
+
+    data class Proof(val attempt: ApplyAttemptSnapshot, val receipt: ExecutionReceipt?)
+
+    /** Exact historical proof, not a reservation. Does not issue or check new owner grants. */
+    fun inspectStarted(
+        witness: FileDevRootLease.W06UndoStageWitness,
+        gate: SingleProcessMaterialWriteGate,
+        selection: FileDevRootLease.W06UndoStageSelection,
+        candidate: Candidate,
+        catalog: OperationContractLookupPort,
+        decode: (ByteArray) -> PreparedPlanView,
+    ): Proof? {
+        val review = candidate.approvedUndo
+        if (review.state !in setOf(ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN) ||
+            review.receipt != null || !Regex("w06-undo:[0-9a-f]{64}").matches(review.reviewId)) return null
+        val suffix = review.reviewId.removePrefix("w06-undo:")
+        val tx = TransactionId("w06-undo-tx:" + suffix)
+        if (tx != review.transactionId) return null
+        val path = witness.requireCurrentRealityFile(gate, selection)
+        fun live() { check(witness.requireCurrentRealityFile(gate, selection) == path) }
+        val db = BundledSQLiteDriver().open(path.toString())
+        var cause: Throwable? = null
+        try {
+            live()
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("PRAGMA query_only=ON")
+            RealityW06DevUndoLedgerSchema.requireDefinitions(db)
+            val state = db.prepare("SELECT state FROM apply_attempt WHERE transaction_id=? AND plan_fingerprint=?").use { st ->
+                st.bindText(1, tx.value); st.bindText(2, review.planFingerprint.value)
+                if (!st.step()) return null
+                ApplyAttemptJournalState.valueOf(st.getText(0)).also { check(!st.step()) }
+            }
+            val plan = try { decode(candidate.undoEnvelope.copyOf()) } catch (_: Exception) { return null }
+            if (plan.planFingerprint != review.planFingerprint) return null
+            val attempt = ApplyAttemptSnapshot(tx, plan.planFingerprint, state)
+            val expected = ExecutionReceipt(ReceiptId("w06-undo-receipt:" + suffix), tx, plan.planFingerprint)
+            val restoring = if (state == ApplyAttemptJournalState.COMMITTED) expected else null
+            val source = HouseholdReviewGeneration(selection.sourceGeneration, selection.sourceSequence)
+            val target = HouseholdReviewGeneration(selection.targetGeneration, selection.targetSequence)
+            val origin = RealityW06DevUndoOriginReader(db, ::live, decode)
+                .read(source, candidate.principal, candidate.sourceReview, candidate.sourceEnvelope, restoring) ?: return null
+            val h = db.singleLong("SELECT revision FROM household_confirmed_purchase WHERE purchase_ref=?", origin.purchaseRef)
+            val f = db.singleLong("SELECT revision FROM finance_state WHERE singleton_id=1")
+            val draft = RealityW06DevUndoReview(catalog).verify(plan, review.planFingerprint, origin,
+                RealityW06DevUndoReview.HouseholdFact(target, origin.principal, origin.purchaseRef, h),
+                RealityW06DevUndoReview.FinanceFact(target, origin.principal, origin.expenseId, origin.accountId,
+                    origin.currency, origin.amountMinor, f)) ?: return null
+            if (draft.key.value != review.reviewId) return null
+            if (restoring == null) {
+                if (db.exists("SELECT 1 FROM execution_receipt WHERE transaction_id=? OR receipt_id=?") {
+                        bindText(1, tx.value); bindText(2, expected.receiptId.value)
+                    }) return null
+                live()
+                return Proof(attempt, null)
+            }
+            val matches = db.prepare("""
+                SELECT r.commit_recorded_at_epoch_millis FROM execution_receipt r
+                JOIN w06_undo_bundle b ON b.undo_receipt_id=r.receipt_id
+                JOIN w06_undo_household h ON h.undo_receipt_id=r.receipt_id AND h.purchase_ref=b.purchase_ref
+                JOIN w06_undo_finance f ON f.undo_receipt_id=r.receipt_id AND f.expense_id=b.expense_id
+                WHERE r.receipt_id=? AND r.transaction_id=? AND r.plan_fingerprint=?
+                  AND b.original_receipt_id=? AND h.purchase_ref=? AND f.expense_id=?
+                  AND f.account_id=? AND f.currency_code=? AND f.amount_minor=?
+            """.trimIndent()).use { st ->
+                st.bindText(1, expected.receiptId.value); st.bindText(2, tx.value); st.bindText(3, plan.planFingerprint.value)
+                st.bindText(4, origin.receipt.receiptId.value); st.bindText(5, origin.purchaseRef); st.bindText(6, origin.expenseId)
+                st.bindText(7, origin.accountId); st.bindText(8, origin.currency.value); st.bindLong(9, origin.amountMinor)
+                st.step() && !st.isNull(0) && st.getLong(0) >= origin.committedAtMs && !st.step()
+            }
+            live()
+            return if (matches) Proof(attempt, expected) else null
+        } catch (failure: Throwable) {
+            cause = failure
+            throw failure
+        } finally {
+            closeVerified(db, witness, gate, cause)
+        }
+    }
+
+    private fun closeVerified(db: SQLiteConnection, witness: FileDevRootLease.W06UndoStageWitness,
+                              gate: SingleProcessMaterialWriteGate, cause: Throwable?) {
+        try { db.close() } catch (close: Throwable) {
+            try { witness.retainAfterUnverifiedClose(gate, close) } catch (quarantine: Throwable) {
+                if (quarantine !== close) close.addSuppressed(quarantine)
+            }
+            if (cause == null) throw close
+            if (cause !== close) cause.addSuppressed(close)
         }
     }
 
