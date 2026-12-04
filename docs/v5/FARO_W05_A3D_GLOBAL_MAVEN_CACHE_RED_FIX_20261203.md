@@ -1,0 +1,4 @@
+# A3D · RED_FIX de infraestructura HTTP 429
+
+## B7 — RED_FIX, no PASS
+Código 681ccfd235d63f35581dd066ad2433ef6bf35131; guardia 47254489053 SUCCESS. [CI 47254489170](https://github.com/etacsantafe-source/FARO-V5/actions/runs/47254489170), dos intentos del mismo SHA (jobs 144778223488 y 144778953603): Maven Central devolvió HTTP 429 al consultar marcador de Compose, y Gradle deshabilitó el repo antes de resolver runtimeClasspath. No se ejecutaron pruebas ni se produjeron XML/APK. No cambiar dependencias ni fuentes: en workflow probar primero caché existente con --offline; sólo si falta caché al resolver dependencias, esperar 90 s y usar una sola ejecución con los mismos repositorios/verificaciones. No usar mirrors o servicios nuevos ni reintentar un fallo de tests como infraestructura. W05 sigue OPEN.

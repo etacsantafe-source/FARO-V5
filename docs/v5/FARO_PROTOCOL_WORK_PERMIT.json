@@ -65,13 +65,13 @@
   "pre_audit_head": "de2cde4f2e3af121877f6d41128d5d720eded055",
   "pre_audit_guard_run_id": 47252907827,
   "last_code_review": {
-    "sha": "dd90ceeb08213fe3dbf4df5e7a015ec73b57a408",
+    "sha": "681ccfd235d63f35581dd066ad2433ef6bf35131",
     "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3D_GLOBAL_TYPED_PURCHASE_RED_FIX_20261203.md",
-        "blob_sha": "e729df46b5ddb4078403df2a51eadc94fa891c80",
+        "path": "docs/v5/FARO_W05_A3D_GLOBAL_MAVEN_CACHE_RED_FIX_20261203.md",
+        "blob_sha": "6bd5c6da235d6375fa5c95d369d3ee56f5d1a8b8",
         "marker": "## B7"
       }
     ]
@@ -90,5 +90,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "A3D test-only: leer compras del snapshot tipado cerrado"
+  "next": "A3D workflow sólo: caché existente y reintento acotado tras 429"
 }
