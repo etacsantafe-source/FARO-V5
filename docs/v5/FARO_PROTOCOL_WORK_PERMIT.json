@@ -65,13 +65,13 @@
   "pre_audit_head": "de2cde4f2e3af121877f6d41128d5d720eded055",
   "pre_audit_guard_run_id": 47252907827,
   "last_code_review": {
-    "sha": "1754234895ceed87f9cf87760255f562660e5970",
-    "unit_id": "S4_W05_A3C1_ANDROID_PREPARATION_UNDO_ACCESSIBILITY_DEV",
-    "result": "PASS",
+    "sha": "08342a3e32bf4dec5acdd09e2a073d07e1028b10",
+    "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C1_ANDROID_DEV_EMULATOR_FINAL_B7_20261203.md",
-        "blob_sha": "249841dab504bbf45666ae6d8ad30b70c91959c3",
+        "path": "docs/v5/FARO_W05_A3D_GLOBAL_TASK_SELECTION_RED_FIX_20261203.md",
+        "blob_sha": "81f7a0858598a952bcc6dafc0aee93ae456657f4",
         "marker": "## B7"
       }
     ]
@@ -90,5 +90,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE"
+  "next": "A3D workflow sólo: habilitar variante W05 real"
 }
