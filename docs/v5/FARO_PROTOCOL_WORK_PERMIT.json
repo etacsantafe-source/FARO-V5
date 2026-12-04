@@ -1,16 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_2B2C2_PINNED_REVIEW_APPLY_DUAL_AUTHORITY_DEV",
-  "reviewed_head": "a8feed7ff8640e25d261b29dee613561257aa99e",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3A_SQL16_PINNED_CRASH_RECONCILIATION_DEV",
+  "reviewed_head": "b187fa997cad8b49ad581f1965f560dc7543ee5c",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16ReviewedApply.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06PinnedHost.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-w06-sql16-crash-recovery.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2C2_PINNED_REVIEW_HOST_B1_B5_20261204.md",
-          "blob_sha": "8f1e3be6db9c7527f6e3ebdfc67bdabae372717e",
+          "path": "docs/v5/FARO_S4_W06_3A_PINNED_CRASH_RECONCILIATION_B1_B5_20261204.md",
+          "blob_sha": "99004fdaf22477a4bfd3be9bf50711c96b6e7d78",
           "marker": "## B1"
         }
       ]
@@ -19,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2C2_PINNED_REVIEW_HOST_B1_B5_20261204.md",
-          "blob_sha": "8f1e3be6db9c7527f6e3ebdfc67bdabae372717e",
+          "path": "docs/v5/FARO_S4_W06_3A_PINNED_CRASH_RECONCILIATION_B1_B5_20261204.md",
+          "blob_sha": "99004fdaf22477a4bfd3be9bf50711c96b6e7d78",
           "marker": "## B2"
         }
       ]
@@ -29,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2C2_PINNED_REVIEW_HOST_B1_B5_20261204.md",
-          "blob_sha": "8f1e3be6db9c7527f6e3ebdfc67bdabae372717e",
+          "path": "docs/v5/FARO_S4_W06_3A_PINNED_CRASH_RECONCILIATION_B1_B5_20261204.md",
+          "blob_sha": "99004fdaf22477a4bfd3be9bf50711c96b6e7d78",
           "marker": "## B3"
         }
       ]
@@ -39,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2C2_PINNED_REVIEW_HOST_B1_B5_20261204.md",
-          "blob_sha": "8f1e3be6db9c7527f6e3ebdfc67bdabae372717e",
+          "path": "docs/v5/FARO_S4_W06_3A_PINNED_CRASH_RECONCILIATION_B1_B5_20261204.md",
+          "blob_sha": "99004fdaf22477a4bfd3be9bf50711c96b6e7d78",
           "marker": "## B4"
         }
       ]
@@ -49,17 +58,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2C2_PINNED_REVIEW_HOST_B1_B5_20261204.md",
-          "blob_sha": "8f1e3be6db9c7527f6e3ebdfc67bdabae372717e",
+          "path": "docs/v5/FARO_S4_W06_3A_PINNED_CRASH_RECONCILIATION_B1_B5_20261204.md",
+          "blob_sha": "99004fdaf22477a4bfd3be9bf50711c96b6e7d78",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_SQL16_PINNED_REVIEW_APPLY_DUAL_AUTHORITY_DEV",
-    "B7": "PASS_3_OF_3_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "a8feed7ff8640e25d261b29dee613561257aa99e",
-  "pre_audit_guard_run_id": 47340486134,
+  "pre_audit_head": "b187fa997cad8b49ad581f1965f560dc7543ee5c",
+  "pre_audit_guard_run_id": 47342657810,
   "last_code_review": {
     "sha": "895e13f407f4fb5416863faf04cfffbe3f66f42d",
     "unit_id": "S4_W06_2B2C2_PINNED_REVIEW_APPLY_DUAL_AUTHORITY_DEV",
@@ -75,7 +84,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_SQL16_PINNED_REVIEW_APPLY_DUAL_AUTHORITY_DEV_ONLY",
+    "mode": "W06_SQL16_PINNED_CRASH_RECONCILIATION_DEV_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +95,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47340995672,
-  "last_guard_run_id": 47340995776,
-  "next": "W06-3: recovery/hardening/Undo; READ_ONLY hasta B5 y READY exacto."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "W06-3A crash/reconcile misma generación; ni Undo ni W07."
 }
