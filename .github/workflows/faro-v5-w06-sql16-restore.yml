@@ -1,0 +1,82 @@
+name: FARO V5 W06-2A SQL16 authenticated restore test
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt
+      - .github/workflows/faro-v5-w06-sql16-restore.yml
+
+permissions:
+  contents: read
+
+jobs:
+  sql16-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact scope and READY parent
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit=S4_W06_2A_SQL16_RESTORE_PROVENANCE_TEST_ONLY
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t permitted < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#permitted[@]}" -eq 2
+          test "${#changed[@]}" -gt 0
+          if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
+            test "${#changed[@]}" -eq 2
+          fi
+          for route in "${changed[@]}"; do
+            grep -Fxq "$route" <(printf '%s\n' "${permitted[@]}")
+          done
+          args=()
+          for route in "${permitted[@]}"; do
+            args+=(--path "$route")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: Run only W06 authenticated restore
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
+            :store:generation:test --tests ar.com.faro.v5.generation.FaroV5Household16V13StagedReplayTest.authenticW06RestoreKeepsProvenanceAndBothLedgersButNotAuthority
+      - name: Verify the original JUnit case
+        run: |
+          python3 - <<'PYXML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          reports = list(Path('v5/store/generation/build/test-results').glob(
+              '**/TEST-ar.com.faro.v5.generation.FaroV5Household16V13StagedReplayTest.xml'))
+          assert len(reports) == 1, reports
+          suite = E.parse(reports[0]).getroot()
+          assert tuple(int(suite.attrib[key]) for key in ('tests','failures','errors','skipped')) == (1,0,0,0)
+          assert {c.attrib['name'].removesuffix('()') for c in suite.findall('testcase')} == {
+              'authenticW06RestoreKeepsProvenanceAndBothLedgersButNotAuthority',
+          }
+          PYXML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w06-sql16-restore-original-xml
+          if-no-files-found: error
+          path: v5/store/generation/build/test-results/**/TEST-ar.com.faro.v5.generation.FaroV5Household16V13StagedReplayTest.xml

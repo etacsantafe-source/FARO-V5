@@ -1,6 +1,8 @@
 package ar.com.faro.v5.generation
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.evidence.*
 import ar.com.faro.v5.kernel.contracts.IdempotencyKey
@@ -22,6 +24,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -109,7 +112,10 @@ class FaroV5Household16V13StagedReplayTest {
         }
     }
 
-    private fun source(origin: ActiveGenerationPointer, evidence2: Boolean): StagedStorageGeneration {
+    private val w06Fingerprint = "2".repeat(64)
+    private val w06Provenance = "w06:v1:" + "a".repeat(64)
+
+    private fun source(origin: ActiveGenerationPointer, evidence2: Boolean, w06: Boolean): StagedStorageGeneration {
         val src = stage("w05-a2b0b3-source", origin)
         val reality = src.directory.resolve(GenerationStoreFiles.REALITY)
         BundledSQLiteDriver().open(reality.toString()).use { db ->
@@ -127,6 +133,26 @@ class FaroV5Household16V13StagedReplayTest {
             db.execSQL("INSERT INTO household_need VALUES " +
                 "('need-yerba','Yerba',1000,'GRAM','NORMAL','OPEN',2,NULL)")
         }
+        if (w06) BundledSQLiteDriver().open(reality.toString()).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("BEGIN IMMEDIATE TRANSACTION")
+            db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Efectivo DEV','ARS','CASH')")
+            db.execSQL("INSERT INTO finance_account_opening VALUES ('w06-cash','w06-opening',1000)")
+            db.execSQL("INSERT INTO finance_opening_confirmation VALUES " +
+                "('w06-cash',NULL,'LEGACY_UNVERIFIED',NULL,'fixture')")
+            db.execSQL("INSERT INTO finance_entry VALUES " +
+                "('w06-expense','w06-cash',125,'EXPENSE','ARS','Compra DEV','Cocina',3,4,'$w06Provenance')")
+            db.execSQL("UPDATE finance_state SET revision=1 WHERE singleton_id=1")
+            db.execSQL("INSERT INTO apply_attempt VALUES ('w06-tx','$w06Fingerprint','COMMITTED')")
+            db.execSQL("INSERT INTO execution_receipt VALUES ('w06-receipt','w06-tx','$w06Fingerprint',4)")
+            val principalHash = "b".repeat(64)
+            val scope = "'$principalHash','${src.descriptor.generationId.value}',2,'finance.entry.record','w06-cash'"
+            db.execSQL("INSERT INTO finance_acl_policy VALUES ($scope,1,0,1000)")
+            db.execSQL("UPDATE finance_acl_state SET next_policy_epoch=2,policy_revision=1 WHERE singleton_id=1")
+            db.execSQL("INSERT INTO finance_apply_grant VALUES " +
+                "('w06-grant',$scope,1,'$w06Fingerprint','w06-fixture-intent',1,999,4,'w06-receipt')")
+            db.execSQL("COMMIT TRANSACTION")
+        }
         if (evidence2) toEvidence2(src, true)
         if (evidence2) FaroV5GenerationStoreGraph.requireSealedHousehold10Evidence2ArchiveStage(src)
         else FaroV5GenerationStoreGraph.requireSealedHousehold10ArchiveStage(src)
@@ -143,10 +169,10 @@ class FaroV5Household16V13StagedReplayTest {
             }
         }
 
-    private fun fixture(evidence2: Boolean = true): Fixture {
+    private fun fixture(evidence2: Boolean = true, w06: Boolean = false): Fixture {
         val origin = checkNotNull(pointer.compareAndSet(
             null, StorageGenerationId("w05-a2b0b3-active")))
-        val src = source(origin, evidence2)
+        val src = source(origin, evidence2, w06)
         val dest = target(origin, evidence2)
         val old = FaroV5Household10ArchiveCoordinator(root, gate, {})
         val captureOp = MaintenanceOperationId("w05-a2b0b3-capture")
@@ -251,6 +277,63 @@ class FaroV5Household16V13StagedReplayTest {
         assertEquals(f.origin, pointer.read())
         sameBytes(f.source, sourceBefore)
         assertArrayEquals(originalBytes, original)
+    }
+
+    /** Archive contract only: fixture rows are not a Review, Apply, or Undo certification. */
+    @Test
+    fun authenticW06RestoreKeepsProvenanceAndBothLedgersButNotAuthority() {
+        val f = selected(fixture(w06 = true))
+        val original = archived(f)
+        val tampered = original.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
+        val sourceBefore = bytes(f.source)
+        val pristineTarget = bytes(f.target)
+        assertEquals(FiveStoreStagedRestoreBlock.INVALID_ARCHIVE, fail(f, tampered).reason)
+        sameBytes(f.target, pristineTarget)
+        assertEquals(verified(f), result(f, original))
+
+        BundledSQLiteDriver().open(reality(f.target).toString(), SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW).use { db ->
+            fun num(sql: String) = db.prepare(sql).use {
+                check(it.step())
+                it.getLong(0).also { _ -> check(!it.step()) }
+            }
+            assertEquals(16L, num("PRAGMA user_version"))
+            db.prepare("SELECT purchase_ref,stock_item_ref,quantity_thousandths,unit,confirmed_by " +
+                "FROM household_confirmed_purchase").use {
+                assertTrue(it.step())
+                assertEquals(listOf("purchase", "yerba", "UNIT", "local-human"),
+                    listOf(it.getText(0), it.getText(1), it.getText(3), it.getText(4)))
+                assertEquals(10_000L, it.getLong(2))
+                assertFalse(it.step())
+            }
+            db.prepare("SELECT entry_id,account_id,amount_minor,kind,currency_code,provenance_label " +
+                "FROM finance_entry").use {
+                assertTrue(it.step())
+                assertEquals(listOf("w06-expense", "w06-cash", "EXPENSE", "ARS", w06Provenance),
+                    listOf(it.getText(0), it.getText(1), it.getText(3), it.getText(4), it.getText(5)))
+                assertEquals(125L, it.getLong(2))
+                assertFalse(it.step())
+            }
+            db.prepare("SELECT r.receipt_id,r.plan_fingerprint,r.commit_recorded_at_epoch_millis," +
+                "a.state,a.plan_fingerprint FROM execution_receipt r JOIN apply_attempt a " +
+                "ON a.transaction_id=r.transaction_id WHERE a.transaction_id='w06-tx'").use {
+                assertTrue(it.step())
+                assertEquals(listOf("w06-receipt", w06Fingerprint, "COMMITTED", w06Fingerprint),
+                    listOf(it.getText(0), it.getText(1), it.getText(3), it.getText(4)))
+                assertEquals(4L, it.getLong(2))
+                assertFalse(it.step())
+            }
+            assertEquals(0L, num("SELECT count(*) FROM finance_acl_policy"))
+            assertEquals(0L, num("SELECT count(*) FROM finance_apply_grant"))
+            assertEquals(1L, num("SELECT count(*) FROM finance_acl_state " +
+                "WHERE singleton_id=1 AND next_policy_epoch=1 AND policy_revision=0"))
+            assertEquals(0L, num("SELECT count(*) FROM pragma_foreign_key_check"))
+        }
+
+        val restored = bytes(f.target)
+        assertEquals(verified(f), result(f, original))
+        sameBytes(f.target, restored)
+        sameBytes(f.source, sourceBefore)
+        assertEquals(f.origin, pointer.read())
     }
 
     @Test
