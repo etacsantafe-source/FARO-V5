@@ -86,6 +86,39 @@ internal class Sql16DevW06CanonicalReview(private val catalog: OperationContract
         ))
     }
 
+
+    fun prepareFinanced(
+        household: HouseholdFact, account: FinanceAccountSnapshot, accountRevision: Long,
+        financed: Sql16DevW07FinancedTerms.Review,
+    ): Intent? {
+        val purchase = household.purchase
+        val schedule = financed.schedule.installments
+        if (household.totalMinor != financed.schedule.totalMinor || household.currency != account.currency ||
+            schedule.currency != account.currency || household.quoteRevision < 0L || accountRevision < 0L) return null
+        val hp = descriptor(HouseholdManualPurchaseReview.OPERATION, CapabilityId("N-036"), ExecutorId("household")) ?: return null
+        val fp = descriptor(FinanceOperations.SCHEDULE_CREATE, FinanceOperations.CAPABILITY_ID, FinanceOperations.EXECUTOR_ID) ?: return null
+        val intent = IdempotencyKey("w06:" + CanonicalHashBuilder.domain("faro.w06.intent.v1")
+            .string("principal", purchase.principal).string("generation", purchase.generation.id)
+            .string("sequence", purchase.generation.sequence.toString()).string("purchaseRef", purchase.purchaseRef).sha256Hex())
+        val quote = DependencyStamp(AuthorityBoundaryId("household"), DependencyKey(intent.value + ":quote"),
+            DependencyStampValue(CanonicalHashBuilder.domain("faro.w06.quote.v1")
+                .string("currency", household.currency.value).string("minor", household.totalMinor.toString())
+                .string("revision", household.quoteRevision.toString()).sha256Hex()))
+        val accountStamp = DependencyStamp(AuthorityBoundaryId("finance"), DependencyKey(intent.value + ":account"),
+            DependencyStampValue(CanonicalHashBuilder.domain("faro.w06.account.v1")
+                .string("account", account.accountId.value).string("currency", account.currency.value)
+                .string("revision", accountRevision.toString()).sha256Hex()))
+        val termsStamp = DependencyStamp(AuthorityBoundaryId("w07-financing-terms"), DependencyKey(intent.value + ":financed"),
+            DependencyStampValue(financed.seal))
+        val purchaseNode = PlanNodeId("w06.purchase")
+        return Intent(intent, PreparedPlan.of(
+            ApplyPlanNode(purchaseNode, PreparedOperation(hp, purchase.payload, DependencyStampSet.of(quote),
+                IdempotencyKey(intent.value + ":purchase")), emptySet()),
+            ApplyPlanNode(PlanNodeId("w07.installments"), PreparedOperation(fp, FinanceCommitmentCreatePayload.payload(schedule),
+                DependencyStampSet.of(accountStamp, termsStamp), IdempotencyKey(intent.value + ":schedule")), setOf(purchaseNode)),
+        ))
+    }
+
     /** Inputs are reacquired by the caller at verification; old terms never carry approval forward. */
     fun verify(
         envelope: ByteArray,

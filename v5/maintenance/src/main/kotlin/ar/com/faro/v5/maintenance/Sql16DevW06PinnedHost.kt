@@ -38,20 +38,27 @@ internal class Sql16DevW06HouseholdAuthority(
 /** Independent Finance administration and live session fence; neither approves a Review. */
 internal class Sql16DevW06FinanceAdministrator(
     private val paidReader: ((String) -> Sql16DevW07PaidTerms.ConfirmedLocal?)? = null,
+    private val financingReader: ((String) -> W07DeferredFinance.Financing?)? = null,
+    private val scheduleAdminAllowed: ((FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean)? = null,
     private val allowed: (FinanceAccountId, FinanceCurrencyCode, RealityW06Sql16PinnedCore.PolicyChange) -> Boolean,
 ) {
     private var revoked = false
     @Synchronized fun revoke() { revoked = true }
     @Synchronized fun <T> hold(
         account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange,
+        financed: Boolean = false,
         block: (() -> Boolean) -> T,
     ): T? {
-        fun current() = !revoked && allowed(account, currency, change)
+        fun current() = !revoked && (if (financed) scheduleAdminAllowed?.invoke(account, currency, change) == true
+            else allowed(account, currency, change))
         return if (current()) block(::current) else null
     }
 
     @Synchronized fun confirmedLocal(reference: String): Sql16DevW07PaidTerms.ConfirmedLocal? =
         if (revoked) null else paidReader?.invoke(reference)
+
+    @Synchronized fun financing(reference: String): W07DeferredFinance.Financing? =
+        if (revoked) null else financingReader?.invoke(reference)
 
     /** Only deny an otherwise valid grant; the durable policy and claim are still mandatory. */
     @Synchronized fun <T> holdBusiness(block: (() -> Boolean) -> T): T? {
@@ -65,7 +72,12 @@ internal data class Sql16DevW06PurchaseExpense(
     val paymentRef: String? = null,
 )
 
+internal data class Sql16DevW07FinancedPurchase(val purchase: HouseholdManualPurchaseReview, val account: FinanceAccountId)
+
 internal interface Sql16DevW06PinnedHost {
+    suspend fun submitFinanced(chat: ConversationId, command: Sql16DevW07FinancedPurchase): ConversationPlanReviewSnapshot?
+    suspend fun approveFinanced(context: ConversationPlanReviewContext, command: Sql16DevW07FinancedPurchase): ConversationPlanReviewSnapshot?
+    fun applyFinanced(context: ConversationPlanReviewContext, command: Sql16DevW07FinancedPurchase): ReviewedConversationApplyResult
     suspend fun submit(chat: ConversationId, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot?
     suspend fun approve(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ConversationPlanReviewSnapshot?
     fun apply(context: ConversationPlanReviewContext, command: Sql16DevW06PurchaseExpense): ReviewedConversationApplyResult
@@ -79,7 +91,7 @@ internal fun <T> useSql16DevW06PinnedHost(
     witness: FileDevRootLease.W06RealityWitness, expected: ActiveGenerationPointer, gate: SingleProcessMaterialWriteGate,
     household: Sql16DevW06HouseholdAuthority, finance: Sql16DevW06FinanceAdministrator,
     clock: () -> Long, quarantine: (Throwable) -> Unit, beforeCommitFixture: () -> Unit,
-    afterCommitFixture: () -> Unit, w07PaidMode: Boolean, block: (Sql16DevW06PinnedHost) -> T,
+    afterCommitFixture: () -> Unit, w07PaidMode: Boolean, w07FinancedMode: Boolean, block: (Sql16DevW06PinnedHost) -> T,
 ): T {
     val generation = HouseholdReviewGeneration(expected.generationId.value, expected.sequence)
     val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
@@ -111,9 +123,9 @@ internal fun <T> useSql16DevW06PinnedHost(
             ConversationWorkspaceStore.openExistingWithPlanVerifier(directory.resolve(GenerationStoreFiles.WORKSPACE).toString(),
                 CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate = gate)
         }
-        val core = retain { RealityW06Sql16PinnedCore.open(witness, gate, generation, household.principal, clock, quarantine, beforeCommitFixture, afterCommitFixture, w07PaidMode) }
+        val core = retain { RealityW06Sql16PinnedCore.open(witness, gate, generation, household.principal, clock, quarantine, beforeCommitFixture, afterCommitFixture, w07PaidMode, w07FinancedMode) }
         requireLive()
-        return block(PinnedW06Host(workspace, core, generation, household, finance, ::requireLive, clock, w07PaidMode)).also { requireLive() }
+        return block(PinnedW06Host(workspace, core, generation, household, finance, ::requireLive, clock, w07PaidMode, w07FinancedMode)).also { requireLive() }
     } catch (failure: Throwable) {
         primary = failure
         throw failure
@@ -132,6 +144,7 @@ private class PinnedW06Host(
     private val requireLive: () -> Unit,
     private val clock: () -> Long,
     private val w07PaidMode: Boolean,
+    private val w07FinancedMode: Boolean,
 ) : Sql16DevW06PinnedHost {
     private val review = Sql16DevW06CanonicalReview(BuiltInContractCatalog.create())
 
@@ -158,7 +171,7 @@ private class PinnedW06Host(
 
     private fun intent(command: Sql16DevW06PurchaseExpense): Intent? {
         requireLive()
-        if (command.purchase.generation != generation) return null
+        if (w07FinancedMode || command.purchase.generation != generation) return null
         val quote = household.terms(command.purchase) ?: return null
         val paid = if (w07PaidMode) paidTerms(command, quote) ?: return null else {
             if (command.paymentRef != null || quote.offer != null) return null
@@ -215,6 +228,66 @@ private class PinnedW06Host(
         } ?: ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable")
     }
 
+    private data class FinancedIntent(
+        val planned: Sql16DevW06CanonicalReview.Intent, val terms: Sql16DevW07FinancedTerms.Review,
+        val quote: Sql16DevW06HouseholdAuthority.Quote, val revision: Long,
+    )
+
+    private fun financedTerms(command: Sql16DevW07FinancedPurchase, quote: Sql16DevW06HouseholdAuthority.Quote) =
+        finance.financing(command.purchase.purchaseRef)?.let {
+            Sql16DevW07FinancedTerms.review(command.purchase, command.account, quote, it, clock())
+        }
+
+    private fun financedIntent(command: Sql16DevW07FinancedPurchase): FinancedIntent? {
+        requireLive()
+        if (!w07FinancedMode || command.purchase.generation != generation) return null
+        val quote = household.terms(command.purchase) ?: return null
+        val terms = financedTerms(command, quote) ?: return null
+        val account = core.account(command.account) ?: return null
+        val planned = review.prepareFinanced(Sql16DevW06CanonicalReview.HouseholdFact(
+            command.purchase, quote.currency, quote.totalMinor, quote.revision), account.account, account.revision, terms) ?: return null
+        return FinancedIntent(planned, terms, quote, account.revision)
+    }
+
+    override suspend fun submitFinanced(chat: ConversationId, command: Sql16DevW07FinancedPurchase): ConversationPlanReviewSnapshot? {
+        if (!selected(chat)) return null
+        val intent = financedIntent(command) ?: return null
+        val planned = intent.planned
+        val timeline = workspace.readTimeline(chat) ?: return null
+        if (!selected(chat) || timeline.revision != workspace.snapshot().revision) return null
+        val existing = workspace.reviews(chat).singleOrNull { it.reviewId == planned.key.value }
+        if (existing != null) return existing.takeIf { it.planFingerprint == planned.plan.planFingerprint && selected(chat) }
+        return (workspace.createPlanReview(WorkspacePlanReviewCreateRequest(chat, planned.key.value, timeline.authorityToken,
+            timeline.revision, planned.plan.planFingerprint, intent.terms.description, planned.envelope(),
+            IdempotencyKey("draft:" + planned.key.value))) as? WorkspacePlanReviewWriteResult.Saved)?.review
+    }
+
+    override suspend fun approveFinanced(context: ConversationPlanReviewContext, command: Sql16DevW07FinancedPurchase): ConversationPlanReviewSnapshot? {
+        if (!selected(context.conversationId)) return null
+        val planned = financedIntent(command)?.planned ?: return null
+        if (planned.key.value != context.reviewId || planned.plan.planFingerprint != context.planFingerprint) return null
+        return (workspace.decide(ConversationPlanReviewIntent.Approve(context),
+            IdempotencyKey("approve:" + planned.key.value)) as? ConversationReviewDecision.Saved)?.review
+    }
+
+    override fun applyFinanced(context: ConversationPlanReviewContext, command: Sql16DevW07FinancedPurchase): ReviewedConversationApplyResult {
+        if (!selected(context.conversationId)) return ReviewedConversationApplyResult.Denied("w06_conversation_not_selected")
+        return household.hold(command.purchase) { quote ->
+            val intent = financedIntent(command)
+            if (intent == null || intent.quote != quote || intent.planned.key.value != context.reviewId ||
+                intent.planned.plan.planFingerprint != context.planFingerprint)
+                return@hold ReviewedConversationApplyResult.Denied("w07_financed_terms_mismatch")
+            finance.holdBusiness { financeLive ->
+                core.applyReviewed(context, workspace, PreparedPlanEnvelopeCodec::decode, ::selected,
+                    command.account, quote.currency, quote.totalMinor, quote.revision, intent.revision,
+                    financeLive, scheduleTermsSeal = intent.terms.seal,
+                ) { purchase ->
+                    purchase == command.purchase && household.terms(purchase) == quote && financedTerms(command, quote) == intent.terms
+                }
+            } ?: ReviewedConversationApplyResult.Denied("w06_finance_runtime_lease_unavailable")
+        } ?: ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable")
+    }
+
     override fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult =
         core.reconcileReviewed(context, workspace, PreparedPlanEnvelopeCodec::decode, ::selected)
 
@@ -222,6 +295,6 @@ private class PinnedW06Host(
         account: FinanceAccountId, currency: FinanceCurrencyCode, change: RealityW06Sql16PinnedCore.PolicyChange,
     ): Long? {
         requireLive()
-        return finance.hold(account, currency, change) { owned -> core.changePolicy(account, currency, change, owned) }
+        return finance.hold(account, currency, change, financed = w07FinancedMode) { owned -> core.changePolicy(account, currency, change, owned) }
     }
 }

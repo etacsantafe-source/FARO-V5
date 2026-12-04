@@ -24,9 +24,10 @@ internal class RealityW06Sql16FinanceGrant(
         val identity: ApplyAttemptIdentity,
         val issuedAt: Long,
         val expiresAt: Long,
+        val financedMode: Boolean = false,
     ) {
         init {
-            require(key.operationId == FinanceOperations.ENTRY_RECORD.value)
+            require(key.operationId == (if (financedMode) FinanceOperations.SCHEDULE_CREATE else FinanceOperations.ENTRY_RECORD).value)
             require(policyEpoch > 0)
             require(grantId.length in 1..128 && grantId == grantId.trim() &&
                 grantId.none { it.isISOControl() })

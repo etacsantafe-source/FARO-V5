@@ -3241,6 +3241,134 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         verifyW06Rows(r, 1L)
     }
 
+
+    private class W07FinancedFixture(
+        val rig: RecipeRig, val command: Sql16DevW07FinancedPurchase,
+        var fact: ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Financing?,
+    )
+
+    private fun w07FinancedFixture(label: String): W07FinancedFixture {
+        val rig = w06HostRig(label)
+        val purchase = w06Command(rig).purchase
+        val scope = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Scope(purchase.principal,
+            purchase.generation.id, purchase.generation.sequence, w06Cash, w06Currency)
+        return W07FinancedFixture(rig, Sql16DevW07FinancedPurchase(purchase, w06Cash),
+            ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Financing(
+                ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Purchase(scope, purchase.purchaseRef), 120_000L, 3,
+                ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Observation("finance-terms", 1L, 50L),
+                java.time.YearMonth.of(1970,1), java.time.YearMonth.of(1970,2), 6_000L))
+    }
+
+    private fun <T> withW07Financed(
+        f: W07FinancedFixture, grantAdmin: Boolean = true, before: () -> Unit = {}, after: () -> Unit = {},
+        block: (Sql16DevW06PinnedHost) -> T,
+    ): T = p2CutoverOwner(f.rig.image).use { owner ->
+        val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06") {
+            Sql16DevW06HouseholdAuthority.Quote(w06Currency, 120_000L, 7L).takeIf { _ -> it == f.command.purchase }
+        }
+        val finance = Sql16DevW06FinanceAdministrator(financingReader = { ref -> f.fact?.takeIf { it.purchase.reference == ref } },
+            scheduleAdminAllowed = { account, currency, _ -> grantAdmin && account == w06Cash && currency == w06Currency }) { _, _, _ -> true }
+        owner.withPinnedW06ReviewApplyDevOnly(f.rig.image, f.rig.f.ticket.operation, f.rig.selected, f.rig.pin,
+            { true }, household, finance, clock = { 100L }, beforeCommitFixture = before, afterCommitFixture = after,
+            w07FinancedMode = true, block = block)
+    }
+
+    private fun approveW07Financed(host: Sql16DevW06PinnedHost, f: W07FinancedFixture): ConversationPlanReviewSnapshot {
+        val pending = checkNotNull(recipeSynchronous { host.submitFinanced(RECIPE_CHAT, f.command) })
+        assertEquals(pending, recipeSynchronous { host.submitFinanced(RECIPE_CHAT, f.command) })
+        assertTrue(pending.reviewText.contains("120000"))
+        assertTrue(pending.reviewText.contains("3 cuotas de 40000"))
+        assertTrue(pending.reviewText.contains("w06-cash"))
+        assertTrue(host.applyFinanced(pending.context(), f.command) is ReviewedConversationApplyResult.Denied)
+        return checkNotNull(recipeSynchronous { host.approveFinanced(pending.context(), f.command) })
+    }
+
+    private fun verifyW07Financed(f: W07FinancedFixture, count: Long) {
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            f.rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+        ).use { db ->
+            fun scalar(q: String) = db.prepare(q).use { check(it.step()); it.getLong(0) }
+            assertEquals(count, scalar("SELECT count(*) FROM household_confirmed_purchase"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_schedule"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_schedule WHERE currency_code='ARS' AND total_count=3 AND installment_minor=40000 AND recurrence='MONTHLY' AND start_period='1970-02' AND debt_id IS NULL"))
+            assertEquals(count, scalar("SELECT count(*) FROM execution_receipt"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_apply_grant WHERE receipt_id IS NOT NULL AND operation_id='finance.schedule.create' AND object_scope='w06-cash'"))
+            assertEquals(0L, scalar("SELECT count(*) FROM finance_entry"))
+            assertEquals(0L, scalar("SELECT count(*) FROM household_stock_receipt"))
+        }
+    }
+
+    @Test fun w07FinancedOnePurchaseAndMonthlyScheduleCommitWithoutExpense() {
+        val f = w07FinancedFixture("w07-financed-commit")
+        withW07Financed(f) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val approval = approveW07Financed(host, f)
+            val result = host.applyFinanced(approval.context(), f.command) as ReviewedConversationApplyResult.Committed
+            assertEquals(approval.planFingerprint, result.receipt.planFingerprint)
+            assertEquals(result.receipt, result.review.receipt)
+            assertTrue(host.applyFinanced(approval.context(), f.command) is ReviewedConversationApplyResult.Denied)
+        }
+        verifyW07Financed(f, 1L)
+    }
+
+    @Test fun w07FinancedCashPermissionAndOtherTenderCannotAuthorizeSchedule() {
+        val f = w07FinancedFixture("w07-financed-scope")
+        val cash = w06Command(f.rig)
+        withW06Host(f.rig, w06Household(), w06Admin(true)) { cashHost ->
+            checkNotNull(cashHost.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            assertNull(recipeSynchronous { cashHost.submitFinanced(RECIPE_CHAT, f.command) })
+        }
+        withW07Financed(f, grantAdmin = false) { host ->
+            assertNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            assertNull(recipeSynchronous { host.submit(RECIPE_CHAT, cash) })
+            val approval = approveW07Financed(host, f)
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable"), host.applyFinanced(approval.context(), f.command))
+        }
+        assertEquals(0L, recipeCount(f.rig, "apply_attempt"))
+        verifyW07Financed(f, 0L)
+    }
+
+    @Test fun w07FinancedLateEvidenceLossRollsBackBothAndReceipt() {
+        val f = w07FinancedFixture("w07-financed-late")
+        var entered = false
+        withW07Financed(f, before = { entered = true; f.fact = null }) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val approval = approveW07Financed(host, f)
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.applyFinanced(approval.context(), f.command))
+        }
+        assertTrue(entered)
+        assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, w06CrashReview(f.rig).state)
+        verifyW07Financed(f, 0L)
+    }
+
+    @Test fun w07FinancedLostObservationRecoversCommittedReceiptWithoutReplay() {
+        val f = w07FinancedFixture("w07-financed-recover")
+        var reached = false
+        withW07Financed(f, after = { reached = true; error("fixture: lost COMMITTED observation") }) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val approval = approveW07Financed(host, f)
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.applyFinanced(approval.context(), f.command))
+        }
+        assertTrue(reached)
+        verifyW07Financed(f, 1L)
+        val applying = w06CrashReview(f.rig)
+        assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+        f.fact = null
+        withW06Host(f.rig, w06Household(), w06Admin(true)) { legacy ->
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, legacy.reconcile(applying.context()))
+        }
+        withW07Financed(f, grantAdmin = false) { host ->
+            val observed = host.reconcile(applying.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(applying.transactionId, observed.receipt.transactionId)
+        }
+        verifyW07Financed(f, 1L)
+    }
+
+    @Test fun w07FinancedRegressionCashStillCommitsExistingContract() {
+        w07CashDealHasOneApprovedReviewAndReceiptAcrossIntakes()
+    }
+
     @Test fun w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot() {
         val rig = w06HostRig("w06-host-positive")
         val command = w06Command(rig)

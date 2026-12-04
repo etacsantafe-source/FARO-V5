@@ -85,6 +85,7 @@ import ar.com.faro.v5.owner.finance.api.FinanceEntryKind
 import ar.com.faro.v5.owner.finance.api.FinanceEntryConcept
 import ar.com.faro.v5.owner.finance.api.FinanceEntryCategory
 import ar.com.faro.v5.owner.finance.api.FinanceOperations
+import ar.com.faro.v5.owner.finance.api.FinanceCommitmentCreate
 import ar.com.faro.v5.owner.finance.api.FinanceCommitmentCalendarReadPort
 import ar.com.faro.v5.owner.finance.api.FinanceCommitmentLifecyclePort
 import ar.com.faro.v5.owner.finance.api.FinanceCommitmentPaymentPort
@@ -2315,10 +2316,14 @@ class RealityStore(
             return approval.householdAllows(shape.purchase)
         }
         val purchaseWriter = RealityHousehold12PurchaseRowsWriter(connection)
+        val schedule = shape.schedule
+        val account = if (schedule == null) shape.expense.accountId else checkNotNull(approval.scheduleAccount)
+        val operation = if (schedule == null) FinanceOperations.ENTRY_RECORD else FinanceOperations.SCHEDULE_CREATE
         val claim = RealityW06Sql16FinanceGrant.Claim(
             Finance9AclScope(owner.financePrincipalHash(), owner.generation.id, owner.generation.sequence,
-                FinanceOperations.ENTRY_RECORD.value, shape.expense.accountId.value),
+                operation.value, account.value),
             approval.policyEpoch, approval.grantId, shape.intent, identity, approval.issuedAt, approval.expiresAt,
+            financedMode = owner.financedMode,
         )
         fun requireExact(scope: RealityTransactionScope) {
             checkOpen()
@@ -2329,7 +2334,7 @@ class RealityStore(
         fun exactFinance(revision: Long): Boolean {
             val snapshot = readFinance()
             return snapshot.revision == revision &&
-                snapshot.accounts.singleOrNull { it.accountId == shape.expense.accountId }?.currency == approval.currency
+                snapshot.accounts.singleOrNull { it.accountId == account }?.currency == approval.currency
         }
         fun binding(node: ApplyPlanNode, action: (RealityTransactionScope) -> String?): ResolvedApplyBinding =
             ResolvedApplyBinding(node.nodeId, object : OperationBindingPort {
@@ -2346,7 +2351,7 @@ class RealityStore(
             })
 
         var recordedPurchase = false
-        var recordedExpense = false
+        var recordedFinancialEffect = false
         fun financeGate(scope: RealityTransactionScope) =
             RealityW06Sql16FinanceGrant(connection) { wanted ->
                 requireExact(scope)
@@ -2364,8 +2369,9 @@ class RealityStore(
             if (!recordedPurchase || !exactFinance(approval.financeRevision) || !financeGate(scope).reserve(claim))
                 "w06_finance_policy_denied"
             else {
-                recordFinanceEntry(shape.expense, scope)
-                recordedExpense = true
+                if (schedule == null) recordFinanceEntry(shape.expense, scope)
+                else RealityFinance9CommitmentWriter(connection).create(schedule)
+                recordedFinancialEffect = true
                 null
             }
         }
@@ -2376,12 +2382,12 @@ class RealityStore(
         val finalGate = ApplyTransactionFinalCommitGate { checkedPlan, attempt, receipt, nodes, scope ->
             requireExact(scope)
             if (checkedPlan !== plan || attempt != identity || nodes != shape.nodes ||
-                !recordedPurchase || !recordedExpense || !householdCurrent() || !approval.financeLeaseAllows() ||
-                !exactFinance(approval.financeRevision + 1L) ||
+                !recordedPurchase || !recordedFinancialEffect || !householdCurrent() || !approval.financeLeaseAllows() ||
+                !exactFinance(approval.financeRevision + if (schedule == null) 1L else 0L) ||
                 !financeGate(scope).consume(claim, receipt, approval.clock())) {
                 false
             } else {
-                connection.prepare(
+                if (schedule == null) connection.prepare(
                     "UPDATE finance_entry SET provenance_label=? WHERE entry_id=? AND account_id=? AND provenance_label=?",
                 ).use {
                     val label = if (owner.historicalSeal) {
@@ -2395,7 +2401,9 @@ class RealityStore(
                     it.bindText(4, shape.intent)
                     check(!it.step())
                 }
-                inFlight.finalized = connection.prepare("SELECT changes()").use { it.step() && it.getLong(0) == 1L }
+                inFlight.finalized = if (schedule == null)
+                    connection.prepare("SELECT changes()").use { it.step() && it.getLong(0) == 1L }
+                else w07ExactSchedule(schedule)
                 if (inFlight.finalized) {
                     inFlight.revalidateBeforeCommit = {
                         requireExact(scope)
@@ -2427,9 +2435,11 @@ class RealityStore(
         block: (RealityW06Sql16FinancePolicyOwner) -> T,
     ): T = withMaterialAdmission { synchronized(lock) {
         val owner = requireIdleW06PolicyOwner()
+        val operation = if (owner.financedMode) FinanceOperations.SCHEDULE_CREATE else FinanceOperations.ENTRY_RECORD
         val key = Finance9AclScope(owner.financePrincipalHash(), owner.generation.id,
-            owner.generation.sequence, FinanceOperations.ENTRY_RECORD.value, account.value)
-        block(RealityW06Sql16FinancePolicyOwner(connection, key, currency, owner::checkLive, allowed, clock, owner.quarantine))
+            owner.generation.sequence, operation.value, account.value)
+        block(RealityW06Sql16FinancePolicyOwner(connection, key, currency, owner::checkLive, allowed, clock,
+            owner.quarantine, financedMode = owner.financedMode))
     } }
 
     /** Exact durable witness; does not grant policy, write, or admit a retry. */
@@ -2440,6 +2450,8 @@ class RealityStore(
         val owner = checkNotNull(w06AtomicDev)
         owner.checkLive()
         val shape = RealityW06Sql16Shape.verify(plan, owner, approval) ?: return@synchronized false
+        if (shape.schedule != null) return@synchronized w07ExactFinancedCommit(plan, shape, receipt, owner,
+            approval.scheduleAccount, approval.issuedAt).also { owner.checkLive() }
         val found = readW06Effects(plan, shape, receipt) ?: return@synchronized false
         val (purchase, expense) = found
         owner.checkLive()
@@ -2459,6 +2471,9 @@ class RealityStore(
         val shape = RealityW06Sql16Shape.fromCanonicalPlan(plan, owner) ?: return@synchronized null
         if (reviewId != shape.intent) return@synchronized null
         val receipt = findReceipt(tx) ?: return@synchronized null
+        if (shape.schedule != null)
+            return@synchronized receipt.takeIf { w07ExactFinancedCommit(plan, shape, it, owner) && it.transactionId == tx }
+                .also { owner.checkLive() }
         val (purchase, expense) = readW06Effects(plan, shape, receipt) ?: return@synchronized null
         val committedAt = w06ReceiptTime(receipt) ?: return@synchronized null
         if (purchase.confirmedAtMs < 0L || committedAt < purchase.confirmedAtMs ||
@@ -2467,6 +2482,55 @@ class RealityStore(
         owner.checkLive()
         receipt
     } }
+
+    private fun w07ExactSchedule(s: FinanceCommitmentCreate.Schedule): Boolean =
+        connection.prepare(
+            "SELECT debt_id,currency_code,installment_minor,start_period,total_count,recurrence,version,active,updated_at_ms " +
+                "FROM finance_schedule WHERE schedule_id=?",
+        ).use {
+            it.bindText(1, s.id.value)
+            it.step() && it.isNull(0) && it.getText(1) == s.currency.value && it.getLong(2) == s.installmentMinor &&
+                it.getText(3) == s.startPeriod.toString() && !it.isNull(4) && it.getLong(4) == s.totalCount?.toLong() &&
+                it.getText(5) == s.recurrence.name && it.getLong(6) == 1L && it.getLong(7) == 1L &&
+                it.getLong(8) == s.recordedAtEpochMillis && !it.step()
+        }
+
+    private fun w07ExactFinancedCommit(
+        plan: PreparedPlanView, shape: RealityW06Sql16Shape, receipt: ExecutionReceipt, owner: RealityW06Sql16AtomicAdmission,
+        expectedAccount: FinanceAccountId? = null, expectedStart: Long? = null,
+    ): Boolean {
+        if (!owner.financedMode || activeApplyScope != null || w06Reserved != null || w06InFlight != null) return false
+        val attempt = findAttempt(receipt.transactionId) ?: return false
+        if (attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != plan.planFingerprint ||
+            receipt.planFingerprint != plan.planFingerprint || findReceipt(receipt.transactionId) != receipt) return false
+        val schedule = checkNotNull(shape.schedule)
+        val purchase = RealityHousehold12PurchaseRowsWriter(connection).find(shape.purchase.purchaseRef) ?: return false
+        val t = w06ReceiptTime(receipt) ?: return false
+        if (purchase.stockItemRef != shape.purchase.itemRef || purchase.quantityThousandths.toLong() != shape.purchase.quantity.thousandths ||
+            purchase.unit != shape.purchase.quantity.unit.name || purchase.confirmedBy != shape.purchase.principal ||
+            purchase.provenance != HouseholdManualPurchaseReview.PROVENANCE || purchase.revision != 1L ||
+            purchase.confirmedAtMs < schedule.recordedAtEpochMillis || t < purchase.confirmedAtMs ||
+            (expectedStart != null && purchase.confirmedAtMs != expectedStart) || !w07ExactSchedule(schedule)) return false
+        return connection.prepare("""
+            SELECT g.object_scope,g.issued_at_ms,g.used_at_ms,g.expires_at_ms
+            FROM finance_apply_grant g JOIN finance_account a ON a.account_id=g.object_scope
+            WHERE g.receipt_id=? AND g.fingerprint=? AND g.intent_key=? AND g.operation_id=?
+              AND g.principal_hash=? AND g.generation_id=? AND g.pointer_sequence=? AND a.currency_code=?
+        """.trimIndent()).use {
+            it.bindText(1, receipt.receiptId.value)
+            it.bindText(2, plan.planFingerprint.value)
+            it.bindText(3, shape.intent)
+            it.bindText(4, FinanceOperations.SCHEDULE_CREATE.value)
+            it.bindText(5, owner.financePrincipalHash())
+            it.bindText(6, owner.generation.id)
+            it.bindLong(7, owner.generation.sequence)
+            it.bindText(8, schedule.currency.value)
+            it.step() && (expectedAccount == null || expectedAccount.value == it.getText(0)) &&
+                it.getLong(1) == purchase.confirmedAtMs && !it.isNull(2) &&
+                t in purchase.confirmedAtMs until it.getLong(3) &&
+                it.getLong(2) in t until it.getLong(3) && !it.step()
+        }
+    }
 
     private fun readW06Effects(
         plan: PreparedPlanView, shape: RealityW06Sql16Shape, receipt: ExecutionReceipt,

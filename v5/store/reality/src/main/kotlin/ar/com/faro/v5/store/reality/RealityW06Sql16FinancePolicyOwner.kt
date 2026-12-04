@@ -19,6 +19,7 @@ internal class RealityW06Sql16FinancePolicyOwner(
     private val administrativelyAllowed: (Change) -> Boolean,
     private val clock: () -> Long,
     private val quarantine: (Throwable) -> Unit,
+    private val financedMode: Boolean = false,
 ) {
     sealed interface Change {
         /** null is an exact assertion of absence; a revoked epoch must be observed explicitly. */
@@ -37,7 +38,7 @@ internal class RealityW06Sql16FinancePolicyOwner(
     private var uncertain = false
 
     init {
-        require(scope.operationId == FinanceOperations.ENTRY_RECORD.value)
+        require(scope.operationId == (if (financedMode) FinanceOperations.SCHEDULE_CREATE else FinanceOperations.ENTRY_RECORD).value)
     }
 
     /** Informational read in exact scope; not permission to issue an Apply grant. */
