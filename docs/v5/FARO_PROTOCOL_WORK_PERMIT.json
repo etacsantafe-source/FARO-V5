@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
-  "reviewed_head": "a81a59cb44f944f147579d490aa756ea140e72cd",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W05_POST_DOT_HARDENING_H1_H4_TEST_ONLY",
+  "reviewed_head": "3f57749483d582fe9027af6c6007f201424bcaa0",
+  "paths": [
+    "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05KitchenGlobalDevAcceptanceTest.kt",
+    ".github/workflows/faro-v5-w05-post-dot-hardening-h1-h4.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
-          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
+          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
+          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
-          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
+          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
+          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
-          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
+          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
+          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
-          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
+          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
+          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
           "marker": "## B4"
         }
       ]
@@ -49,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W05_A3D_SQL14_AUTHENTIC_PROVENANCE_DELTA_20261204.md",
-          "blob_sha": "38f5dd7af6ce9c649570dcfdc30f58647b62783c",
+          "path": "docs/v5/FARO_W05_POST_DOT_HARDENING_H1_H4_B1_B5_20261204.md",
+          "blob_sha": "67672fe654fa689d81fc420dfa1fb819f54ff87b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_ACCEPTANCE_AND_SCOPED_COMPATIBILITY",
-    "B7": "PASS_GLOBAL_A3D_24_ORIGINAL_XML_AND_APK"
+    "B6": "PENDING_TEST_ONLY",
+    "B7": "NOT_RUN"
   },
-  "pre_audit_head": "a81a59cb44f944f147579d490aa756ea140e72cd",
-  "pre_audit_guard_run_id": 47259237362,
+  "pre_audit_head": "3f57749483d582fe9027af6c6007f201424bcaa0",
+  "pre_audit_guard_run_id": 47269676027,
   "last_code_review": {
     "sha": "07f274ceffee26f04c4cd76b4f1b2dbb34eb2de7",
     "unit_id": "S4_W05_A3D_GLOBAL_KITCHEN_DEV_ACCEPTANCE",
@@ -75,7 +78,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "ISOLATED_GLOBAL_ACCEPTANCE_AND_SQL14_PROVENANCE_COMPATIBILITY",
+    "mode": "W05_POST_DOT_HARDENING_TEST_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -87,5 +90,5 @@
   },
   "last_ci_run_id": 47231066564,
   "last_guard_run_id": 47231066200,
-  "next": "W06 READ_ONLY; no READY ni activación"
+  "next": "Run H1-H4 preflight exact2, targeted JVM CI original XML, final B7; W06 READ_ONLY"
 }
