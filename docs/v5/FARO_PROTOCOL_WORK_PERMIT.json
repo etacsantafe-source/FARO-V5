@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_2B2B_FINANCE_POLICY_CAS_SQL16_DEV",
-  "reviewed_head": "939dfb4bee5a687c6c6897b489599b34af0129c0",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_2B2C1_SQL16_ROOT_CUSTODY_WITNESS_DEV",
+  "reviewed_head": "e12ed3b19da1160f9abde095653bf2565ade1838",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-w06-sql16-root-witness.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
-          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
+          "path": "docs/v5/FARO_S4_W06_2B2C1_ROOT_WITNESS_B1_B5_20261204.md",
+          "blob_sha": "172a388f73980090d97a895be3810061694052f5",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
-          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
+          "path": "docs/v5/FARO_S4_W06_2B2C1_ROOT_WITNESS_B1_B5_20261204.md",
+          "blob_sha": "172a388f73980090d97a895be3810061694052f5",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
-          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
+          "path": "docs/v5/FARO_S4_W06_2B2C1_ROOT_WITNESS_B1_B5_20261204.md",
+          "blob_sha": "172a388f73980090d97a895be3810061694052f5",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
-          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
+          "path": "docs/v5/FARO_S4_W06_2B2C1_ROOT_WITNESS_B1_B5_20261204.md",
+          "blob_sha": "172a388f73980090d97a895be3810061694052f5",
           "marker": "## B4"
         }
       ]
@@ -49,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_2B2B_SQL16_FINANCE_POLICY_CAS_B1_B5_20261204.md",
-          "blob_sha": "0149bf9919ca4e337836e2ccd9a54a6fef685968",
+          "path": "docs/v5/FARO_S4_W06_2B2C1_ROOT_WITNESS_B1_B5_20261204.md",
+          "blob_sha": "172a388f73980090d97a895be3810061694052f5",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_SQL16_FINANCE_POLICY_CAS_DEV",
-    "B7": "PASS_5_OF_5_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "939dfb4bee5a687c6c6897b489599b34af0129c0",
-  "pre_audit_guard_run_id": 47337610656,
+  "pre_audit_head": "e12ed3b19da1160f9abde095653bf2565ade1838",
+  "pre_audit_guard_run_id": 47338994166,
   "last_code_review": {
     "sha": "72a28962330429f51a6e4ddb28789ce6db85b7f8",
     "unit_id": "S4_W06_2B2B_FINANCE_POLICY_CAS_SQL16_DEV",
@@ -75,7 +81,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_SQL16_FINANCE_POLICY_CAS_DEV_ONLY",
+    "mode": "W06_SQL16_ROOT_CUSTODY_WITNESS_DEV_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +92,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47338090844,
-  "last_guard_run_id": 47338090863,
-  "next": "W06-2B2C testigo físico y montaje root DEV, sólo READ_ONLY hasta siguiente B5/READY."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "W06-2B2C1 prueba física; no autoriza montar Review/Apply."
 }
