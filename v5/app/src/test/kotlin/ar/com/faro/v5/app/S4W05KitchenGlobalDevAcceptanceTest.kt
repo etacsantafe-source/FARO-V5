@@ -81,26 +81,26 @@ class S4W05KitchenGlobalDevAcceptanceTest {
                 assertTrue(visible.filter { it.state == ConversationPlanReviewState.COMMITTED }.all {
                     !it.transactionId.isNullOrBlank() && !it.receiptId.isNullOrBlank()
                 })
-                val old = five.fourStore
+                val originalFour = five.fourStore
                 val bound = SemanticBackupCaptureCoordinator(gate,
                     object : RealityBackupPort {
-                        override fun snapshot() = old.reality
+                        override fun snapshot() = originalFour.reality
                         override fun restoreOrVerify(snapshot: RealityBackupSnapshot): RealityBackupSnapshot = error("capture only")
                     },
                     object : CommercialEvidenceBackupPort {
-                        override fun snapshot() = old.commercialEvidence
+                        override fun snapshot() = originalFour.commercialEvidence
                         override fun restoreOrVerify(snapshot: CommercialEvidenceBackupSnapshot): CommercialEvidenceBackupSnapshot = error("capture only")
                     },
                     object : WebEvidenceBackupPort {
-                        override fun snapshot() = old.webEvidence
+                        override fun snapshot() = originalFour.webEvidence
                         override fun restoreOrVerify(snapshot: WebEvidenceBackupSnapshot): WebEvidenceBackupSnapshot = error("capture only")
                     },
                     object : AuxiliaryBackupPort {
-                        override fun snapshot() = old.auxiliary
+                        override fun snapshot() = originalFour.auxiliary
                         override fun restoreOrVerify(snapshot: AuxiliaryBackupSnapshot): AuxiliaryBackupSnapshot = error("capture only")
                     },
-                ).capture(MaintenanceOperationId("w05-a3d-bind-original"), old.manifest.backupSetId, origin.generationId,
-                    old.manifest.productVersion, old.manifest.createdAtEpochMillis)
+                ).capture(MaintenanceOperationId("w05-a3d-bind-original"), originalFour.manifest.backupSetId, old.generationId,
+                    originalFour.manifest.productVersion, originalFour.manifest.createdAtEpochMillis)
                 check(SemanticBackupSetIntegrity.matches(bound))
                 base.copy(base = base.base.copy(base = base.base.base.copy(
                     base = aux.copy(base = five.copy(fourStore = bound)),
