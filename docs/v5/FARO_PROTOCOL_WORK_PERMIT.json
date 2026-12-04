@@ -1,19 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W07_D3B_LINKED_CREDIT_DEV",
   "reviewed_head": "ab6d273fd7f2da29022bbaecb22e994502fd0c53",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinanceGrant.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16ReviewedApply.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW07AfterSaleCredit.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06PinnedHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06CanonicalReview.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w07-linked-credit.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -65,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_4_OF_4_ORIGINAL_DEV"
   },
   "pre_audit_head": "ab6d273fd7f2da29022bbaecb22e994502fd0c53",
   "pre_audit_guard_run_id": 47447393237,
   "last_code_review": {
-    "sha": "3b728ea2eba08f15805b8fc2cb0ad46e902fa7e0",
+    "sha": "6d291da2dba0bfb9d9a212b93a75e5ded8835809",
     "unit_id": "S4_W07_D3B_LINKED_CREDIT_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_DEV_RED_FIX_3127.md",
-        "blob_sha": "bb1ff2a2e42c36415ebae8bdfc9cff02f137218d",
+        "path": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_B7_20261204.md",
+        "blob_sha": "26b33c3f10eea36a8ef4ea11d0e4aae644bb9bb2",
         "marker": "## B7"
       }
     ]
@@ -94,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47448959817,
-  "last_guard_run_id": 47448959472,
-  "next": "RED_FIX de ruta exacta"
+  "last_ci_run_id": 47449931942,
+  "last_guard_run_id": 47449931589,
+  "next": "D3C guardia y READY de retorno en copia DEV"
 }
