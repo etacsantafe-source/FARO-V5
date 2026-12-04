@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_3B_FINAL_COMMIT_AUTHORIZATION_PROCESS_DEV",
   "reviewed_head": "af23f6c4442c8a50b0be7a68f37d969c44aaf26a",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinanceGrant.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w06-sql16-final-authorization.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SQL16_FINAL_COMMIT_GATES_DEV",
+    "B7": "PASS_3_OF_3_ORIGINAL_XML"
   },
   "pre_audit_head": "af23f6c4442c8a50b0be7a68f37d969c44aaf26a",
   "pre_audit_guard_run_id": 47344556820,
   "last_code_review": {
-    "sha": "7ca9821287329c9b1bced1d03dbfef7829cbdbb1",
-    "unit_id": "S4_W06_3A_SQL16_PINNED_CRASH_RECONCILIATION_DEV",
+    "sha": "2ba39186b151151ebbcd285cb2ffe699dfa6e58f",
+    "unit_id": "S4_W06_3B_FINAL_COMMIT_AUTHORIZATION_PROCESS_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W06_3A_CRASH_RECONCILIATION_B7_AND_HARDENING_DELTA_20261204.md",
-        "blob_sha": "5fbddeead3e65602edb5e0bbbb3e8bf3805d841a",
+        "path": "docs/v5/FARO_S4_W06_3B_FINAL_AUTHORIZATION_PROCESS_B7_20261204.md",
+        "blob_sha": "cc4714079749ca37ebef97ad96f03d068f0857e7",
         "marker": "## B7"
       }
     ]
@@ -92,7 +86,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "W06-3B sólo DEV, guardia y CI dirigidas antes de B7."
+  "last_ci_run_id": 47401466928,
+  "last_guard_run_id": 47401466788,
+  "next": "W06-3C: restauración v2 auténtica desde WAL; B1–B5 diferencial POST antes de READY."
 }
