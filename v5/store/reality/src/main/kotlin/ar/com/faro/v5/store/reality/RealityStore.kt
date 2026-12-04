@@ -2396,7 +2396,13 @@ class RealityStore(
                     check(!it.step())
                 }
                 inFlight.finalized = connection.prepare("SELECT changes()").use { it.step() && it.getLong(0) == 1L }
-                if (inFlight.finalized) owner.beforeCommitFixture()
+                if (inFlight.finalized) {
+                    inFlight.revalidateBeforeCommit = {
+                        requireExact(scope)
+                        householdCurrent() && financeGate(scope).spentStillCurrent(claim, receipt, approval.clock())
+                    }
+                    owner.beforeCommitFixture()
+                }
                 inFlight.finalized
             }
         }
@@ -2556,6 +2562,9 @@ class RealityStore(
                     if (w06 != null) {
                         check(w06.finalized && activeApplyScope === scope && findReceipt(transactionId) != null)
                         checkNotNull(w06AtomicDev).checkLive()
+                        check(w06.revalidateBeforeCommit?.invoke() == true) {
+                            "W06 owner authorization no longer current before commit"
+                        }
                     }
                     connection.execSQL("COMMIT TRANSACTION")
                     decision.value

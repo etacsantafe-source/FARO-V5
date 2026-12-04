@@ -3049,6 +3049,63 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         verifyW06Rows(rig, 0L)
     }
 
+    private fun w06WithFinalGate(
+        rig: RecipeRig,
+        household: Sql16DevW06HouseholdAuthority,
+        clock: () -> Long,
+        beforeCommit: () -> Unit,
+    ): ReviewedConversationApplyResult = p2CutoverOwner(rig.image).use { owner ->
+        owner.withPinnedW06ReviewApplyDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin,
+            { true }, household, w06Admin(true), clock, beforeCommitFixture = beforeCommit) { host ->
+            assertEquals(1L, host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            val command = w06Command(rig)
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            host.apply(approved.context(), command)
+        }
+    }
+
+    @Test fun w06FinalGateRejectsReentrantHouseholdRevocation() {
+        val rig = w06HostRig("w06-final-household-revoked")
+        val household = w06Household()
+        var reached = false
+        val result = w06WithFinalGate(rig, household, { 100L }) {
+            reached = true
+            household.revoke()
+        }
+        assertTrue(reached)
+        assertEquals(ReviewedConversationApplyResult.RecoveryRequired, result)
+        verifyW06Rows(rig, 0L)
+    }
+
+    @Test fun w06FinalGateRejectsGrantExpiry() {
+        val rig = w06HostRig("w06-final-finance-expired")
+        var now = 100L
+        val result = w06WithFinalGate(rig, w06Household(), { now }) { now = 6000L }
+        assertEquals(6000L, now)
+        assertEquals(ReviewedConversationApplyResult.RecoveryRequired, result)
+        verifyW06Rows(rig, 0L)
+    }
+
+    @Test fun w06FinalGateExcludesCompetingFinanceProcess() {
+        val rig = w06HostRig("w06-final-other-process")
+        fun revokeProcess(expectedExit: Int) {
+            val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+            val classpath = checkNotNull(System.getProperty("faro.maintenance.test.runtimeClasspath"))
+            val child = ProcessBuilder(javaBin.toString(), "-cp", classpath, FaroSql16DevCutoverChild::class.java.name,
+                rig.image.root.toString(), rig.image.expectedSealSha256, rig.f.ticket.operation.value,
+                "W06_REVOKE_OWNER", rig.pin).redirectErrorStream(true).start()
+            g4ProcessOutput(child, expectedExit)
+        }
+        val result = w06WithFinalGate(rig, w06Household(), { 100L }) { revokeProcess(81) }
+            as ReviewedConversationApplyResult.Committed
+        assertEquals(result.receipt, result.review.receipt)
+        verifyW06Rows(rig, 1L)
+        revokeProcess(0)
+        verifyW06Rows(rig, 1L)
+        assertEquals(result.receipt, w06CrashReview(rig).receipt)
+    }
+
     private fun w06CrashChild(rig: RecipeRig, before: Boolean) {
         val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
         val classpath = checkNotNull(System.getProperty("faro.maintenance.test.runtimeClasspath"))
@@ -4201,6 +4258,28 @@ internal object FaroSql16DevCutoverChild {
     @JvmStatic fun main(args: Array<String>) {
         val image = Sql16DevBootstrapImage.Result(Path.of(args[0]), args[1])
         val operation = MaintenanceOperationId(args[2])
+        if (args.getOrNull(3) == "W06_REVOKE_OWNER") {
+            val lease = try {
+                FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+                    image.root, SingleProcessMaterialWriteGate(), { true },
+                )
+            } catch (busy: IllegalStateException) {
+                if (busy.message == "DEV root lease is occupied") kotlin.system.exitProcess(81)
+                throw busy
+            }
+            lease.use { owner ->
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                val currency = ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS")
+                val cash = ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("w06-cash")
+                val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06") { null }
+                val finance = Sql16DevW06FinanceAdministrator { account, code, _ -> account == cash && code == currency }
+                owner.withPinnedW06ReviewApplyDevOnly(image, operation, pointer, args[4], { true }, household, finance,
+                    clock = { 100L }) { host ->
+                    check(host.financePolicy(cash, currency, RealityW06Sql16PinnedCore.PolicyChange.Revoke(1L)) == 2L)
+                }
+            }
+            return
+        }
         FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
             image.root, SingleProcessMaterialWriteGate(), { true },
         ).use { owner ->

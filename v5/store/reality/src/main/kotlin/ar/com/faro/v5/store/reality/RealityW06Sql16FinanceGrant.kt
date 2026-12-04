@@ -83,6 +83,50 @@ internal class RealityW06Sql16FinanceGrant(
         }
     }
 
+    fun spentStillCurrent(claim: Claim, receipt: ExecutionReceipt, now: Long): Boolean {
+        checkScope(claim)
+        if (receipt.transactionId != claim.identity.transactionId ||
+            receipt.planFingerprint != claim.identity.planFingerprint ||
+            now < claim.issuedAt || now >= claim.expiresAt
+        ) return false
+
+        val current = db.prepare("""
+            SELECT 1 FROM finance_apply_grant
+            WHERE grant_id=?1 AND principal_hash=?2 AND generation_id=?3 AND pointer_sequence=?4
+              AND operation_id=?5 AND object_scope=?6 AND policy_epoch=?7 AND intent_key=?8
+              AND fingerprint=?9 AND issued_at_ms=?10 AND expires_at_ms=?11
+              AND used_at_ms BETWEEN ?10 AND ?14 AND receipt_id=?13
+              AND EXISTS (SELECT 1 FROM finance_acl_policy p WHERE ${currentPolicySql(limit = "?11")})
+              AND EXISTS (
+                  SELECT 1 FROM execution_receipt r JOIN apply_attempt a ON a.transaction_id=r.transaction_id
+                  WHERE r.receipt_id=?13 AND r.transaction_id=?12 AND r.plan_fingerprint=?9
+                    AND a.plan_fingerprint=?9 AND a.state='COMMITTED'
+              )
+        """.trimIndent()).use { st ->
+            st.bindClaim(claim)
+            st.bindText(13, receipt.receiptId.value)
+            st.bindLong(14, now)
+            st.step().also { present -> if (present) check(!st.step()) }
+        }
+        requireScope(claim.identity)
+        return current
+    }
+
+    private fun SQLiteStatement.bindClaim(claim: Claim) {
+    bindText(1, claim.grantId)
+    bindText(2, claim.key.principalHash)
+    bindText(3, claim.key.generationId)
+    bindLong(4, claim.key.pointerSequence)
+    bindText(5, claim.key.operationId)
+    bindText(6, claim.key.objectScope)
+    bindLong(7, claim.policyEpoch)
+    bindText(8, claim.intentKey)
+    bindText(9, claim.identity.planFingerprint.value)
+    bindLong(10, claim.issuedAt)
+    bindLong(11, claim.expiresAt)
+    bindText(12, claim.identity.transactionId.value)
+    }
+
     private fun currentPolicySql(limit: String): String = """
         p.principal_hash=?2 AND p.generation_id=?3 AND p.pointer_sequence=?4
             AND p.operation_id=?5 AND p.object_scope=?6 AND p.policy_epoch=?7
@@ -91,18 +135,7 @@ internal class RealityW06Sql16FinanceGrant(
 
     private fun change(claim: Claim, sql: String, extra: SQLiteStatement.() -> Unit = {}): Boolean {
         db.prepare(sql).use { st ->
-            st.bindText(1, claim.grantId)
-            st.bindText(2, claim.key.principalHash)
-            st.bindText(3, claim.key.generationId)
-            st.bindLong(4, claim.key.pointerSequence)
-            st.bindText(5, claim.key.operationId)
-            st.bindText(6, claim.key.objectScope)
-            st.bindLong(7, claim.policyEpoch)
-            st.bindText(8, claim.intentKey)
-            st.bindText(9, claim.identity.planFingerprint.value)
-            st.bindLong(10, claim.issuedAt)
-            st.bindLong(11, claim.expiresAt)
-            st.bindText(12, claim.identity.transactionId.value)
+            st.bindClaim(claim)
             st.extra()
             check(!st.step())
         }

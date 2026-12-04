@@ -132,4 +132,5 @@ internal data class RealityW06Sql16Shape(
 internal class RealityW06Sql16InFlight(val identity: ApplyAttemptIdentity) {
     var started = false
     var finalized = false
+    var revalidateBeforeCommit: (() -> Boolean)? = null
 }
