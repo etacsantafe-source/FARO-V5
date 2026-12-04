@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.DOT.W07.D3A.READY.20261204",
   "token_hash": "a8eba78bf6e316d7fe1bd6ed1859fe02da2d95c38e9c153dc8b327ab253f12b1",
   "target_head": "5fc373b9bcf58e83845ed34da3a6191e0c396cc6",
   "target_branch": "work/s3-night-20261102",
   "epoch": 3121,
-  "timestamp": 1796426551
+  "timestamp": 1796426562
 }
