@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_3B_FINAL_COMMIT_AUTHORIZATION_PROCESS_DEV",
-  "reviewed_head": "af23f6c4442c8a50b0be7a68f37d969c44aaf26a",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3C_POST_MATERIAL_WAL_REAL_COMMIT_RESTORE_TEST_ONLY",
+  "reviewed_head": "4fb2c6fa5178572f50e0936fe0c4a765f12ed5e6",
+  "paths": [
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-w06-sql16-material-wal-restore.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3B_FINAL_AUTHORIZATION_PROCESS_B1_B5_20261204.md",
-          "blob_sha": "d2d27086ac99dfb08de04f1ed6daf93d7cbcb35c",
+          "path": "docs/v5/FARO_S4_W06_3C_POST_MATERIAL_WAL_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "708ffb38f50008f2d7f4475165d3587a4c9c9ba9",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3B_FINAL_AUTHORIZATION_PROCESS_B1_B5_20261204.md",
-          "blob_sha": "d2d27086ac99dfb08de04f1ed6daf93d7cbcb35c",
+          "path": "docs/v5/FARO_S4_W06_3C_POST_MATERIAL_WAL_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "708ffb38f50008f2d7f4475165d3587a4c9c9ba9",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3B_FINAL_AUTHORIZATION_PROCESS_B1_B5_20261204.md",
-          "blob_sha": "d2d27086ac99dfb08de04f1ed6daf93d7cbcb35c",
+          "path": "docs/v5/FARO_S4_W06_3C_POST_MATERIAL_WAL_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "708ffb38f50008f2d7f4475165d3587a4c9c9ba9",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3B_FINAL_AUTHORIZATION_PROCESS_B1_B5_20261204.md",
-          "blob_sha": "d2d27086ac99dfb08de04f1ed6daf93d7cbcb35c",
+          "path": "docs/v5/FARO_S4_W06_3C_POST_MATERIAL_WAL_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "708ffb38f50008f2d7f4475165d3587a4c9c9ba9",
           "marker": "## B4"
         }
       ]
@@ -49,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3B_FINAL_AUTHORIZATION_PROCESS_B1_B5_20261204.md",
-          "blob_sha": "d2d27086ac99dfb08de04f1ed6daf93d7cbcb35c",
+          "path": "docs/v5/FARO_S4_W06_3C_POST_MATERIAL_WAL_RESTORE_B1_B5_20261204.md",
+          "blob_sha": "708ffb38f50008f2d7f4475165d3587a4c9c9ba9",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_SQL16_FINAL_COMMIT_GATES_DEV",
-    "B7": "PASS_3_OF_3_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT_TEST_ONLY",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "af23f6c4442c8a50b0be7a68f37d969c44aaf26a",
-  "pre_audit_guard_run_id": 47344556820,
+  "pre_audit_head": "4fb2c6fa5178572f50e0936fe0c4a765f12ed5e6",
+  "pre_audit_guard_run_id": 47402565326,
   "last_code_review": {
     "sha": "2ba39186b151151ebbcd285cb2ffe699dfa6e58f",
     "unit_id": "S4_W06_3B_FINAL_COMMIT_AUTHORIZATION_PROCESS_DEV",
@@ -75,7 +78,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_SQL16_FINAL_COMMIT_GATES_DEV_ONLY",
+    "mode": "W06_POST_MATERIAL_WAL_LINUX_DEV_TEST_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +89,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47401466928,
-  "last_guard_run_id": 47401466788,
-  "next": "W06-3C: restauración v2 auténtica desde WAL; B1–B5 diferencial POST antes de READY."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "W06-3C fixture real WAL-only. TEST_ONLY, sin Apply sobre copia ni restablecer autorización."
 }
