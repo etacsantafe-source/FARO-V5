@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "state": "READY_FOR_FINAL_W06_VALIDATION",
-  "remaining": [
-    "T05_LATE",
-    "T18_ABSENT_ACCOUNT"
-  ],
+  "state": "VERIFIED_GLOBAL_W06_DEV",
+  "remaining": [],
   "rows": {
     "T01": [
       [
@@ -46,6 +43,10 @@
       [
         "matrix_intakes",
         "w06MatrixFinanceRevokedAfterReviewBeforeApplyDoesNotEnterReality"
+      ],
+      [
+        "same_ci_physical",
+        "w06MatrixLateFinanceOwnerRevocationRollsBackBothAndReceipt"
       ]
     ],
     "T06": [
@@ -176,6 +177,10 @@
       [
         "canonical_review",
         "refusesCrossOwnerFactsWrongCapabilityAndIncome"
+      ],
+      [
+        "same_ci_physical",
+        "w06MatrixAbsentFinanceAccountNeverPrepares"
       ]
     ],
     "T19": [
@@ -406,6 +411,56 @@
           ]
         }
       ]
+    },
+    "same_ci_physical": {
+      "code": "d17dc438f59fc8592928eba9bc2b5e2afb868e7e",
+      "ci": 47430932186,
+      "guard": 47430932344,
+      "artifact": 15892673474,
+      "b7": "docs/v5/FARO_S4_W06_GLOBAL_B7_FINAL_DEV_20261204.md",
+      "zip": "71e09932ecb381c4f772d24aa9c2ed2bb09bf1683952b5e7e0302caf44736c14",
+      "reports": [
+        {
+          "xml": "b1d1a6a2f146fca7a996728431b034fb018329f55c6a0b1872b19b1094c6fa63",
+          "cases": [
+            "w06MatrixAbsentFinanceAccountNeverPrepares",
+            "w06MatrixLateFinanceOwnerRevocationRollsBackBothAndReceipt"
+          ]
+        }
+      ]
     }
+  },
+  "final_audit": {
+    "code": "d17dc438f59fc8592928eba9bc2b5e2afb868e7e",
+    "ci": 47430932186,
+    "guard": 47430932344,
+    "manifest_input_blob": "c4d227800ab019abf45656a5ad41f5f24ee0d102",
+    "artifact": 15893248571,
+    "zip": "a729436fb5fd4a71e08924364ba142b19691bc72885c62a3735a39c209a54155",
+    "xml": "e4a27d1976e8512e558ff5bc6f199f1fd206d98f114d9bab8da81002d2181d3a",
+    "tests": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T06",
+      "T07",
+      "T08",
+      "T09",
+      "T10",
+      "T11",
+      "T12",
+      "T13",
+      "T14",
+      "T15",
+      "T16",
+      "T17",
+      "T18",
+      "T19",
+      "T20"
+    ],
+    "outcome": "PASS_20_OF_20_ORIGINAL_EVIDENCE",
+    "scope": "ISOLATED_DEV_LINUX_JDK21"
   }
 }
