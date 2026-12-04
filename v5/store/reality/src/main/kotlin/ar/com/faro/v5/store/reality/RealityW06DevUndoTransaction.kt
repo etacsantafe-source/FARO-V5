@@ -3,6 +3,8 @@ package ar.com.faro.v5.store.reality
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.kernel.apply.*
 import ar.com.faro.v5.kernel.contracts.*
@@ -55,6 +57,7 @@ internal object RealityW06DevUndoTransaction {
         auth: Authorizations,
         afterHouseholdFixture: () -> Unit = {},
         beforeCommitFixture: () -> Unit = {},
+        afterSqlCommitFixture: () -> Unit = {},
         onPrepared: (ApplyAttemptIdentity, ApplyAttemptLookupPort, ExecutionReceiptLookupPort) -> Boolean = { _, _, _ -> true },
     ): ApplyTransactionExecution {
         val review = candidate.approvedUndo
@@ -68,7 +71,7 @@ internal object RealityW06DevUndoTransaction {
         try {
             val file = witness.requireCurrentRealityFile(gate, selection)
             fun live() { check(witness.requireCurrentRealityFile(gate, selection) == file) }
-            val db = BundledSQLiteDriver().open(file.toString())
+            val db = BundledSQLiteDriver().open(file.toString(), SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
             var cause: Throwable? = null
             try {
                 live()
@@ -150,6 +153,7 @@ internal object RealityW06DevUndoTransaction {
                 if (!entered) return recovery(identity)
                 val result = runAtomically(db, identity, receipt, plan, checked, ::verify, ::live, ::allowed, auth,
                     afterHouseholdFixture, beforeCommitFixture)
+                if (result is ApplyTransactionExecution.Completed) afterSqlCommitFixture()
                 live()
                 return result
             } catch (failure: Throwable) {
@@ -184,7 +188,7 @@ internal object RealityW06DevUndoTransaction {
         if (tx != review.transactionId) return null
         val path = witness.requireCurrentRealityFile(gate, selection)
         fun live() { check(witness.requireCurrentRealityFile(gate, selection) == path) }
-        val db = BundledSQLiteDriver().open(path.toString())
+        val db = BundledSQLiteDriver().open(path.toString(), SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
         var cause: Throwable? = null
         try {
             live()

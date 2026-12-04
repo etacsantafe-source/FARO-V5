@@ -22,3 +22,8 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
+
+// The isolated crash tests fork the genuine JVM with its test/runtime dependencies.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    doFirst { systemProperty("faro.reality.test.runtimeClasspath", classpath.asPath) }
+}

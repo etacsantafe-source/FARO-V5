@@ -23,6 +23,7 @@ internal class RealityW06DevUndoReviewedHost(
     fun apply(
         source: Source, context: ConversationPlanReviewContext, auth: RealityW06DevUndoTransaction.Authorizations,
         afterHouseholdFixture: () -> Unit = {}, afterCommitFixture: () -> Unit = {},
+        beforeCommitFixture: () -> Unit = {}, afterSqlCommitFixture: () -> Unit = {},
     ): ReviewedConversationApplyResult {
         val recovery = ReviewedConversationApplyResult.RecoveryRequired
         return try {
@@ -36,6 +37,7 @@ internal class RealityW06DevUndoReviewedHost(
             val result = RealityW06DevUndoTransaction.execute(witness, gate, selection,
                 candidate(source, approved.review, envelope), catalog, decode, auth,
                 afterHouseholdFixture = afterHouseholdFixture,
+                beforeCommitFixture = beforeCommitFixture, afterSqlCommitFixture = afterSqlCommitFixture,
                 onPrepared = begin@{ attempt, attempts, receipts ->
                     if (!current(context)) return@begin false
                     val reload = workspace.load(context) ?: return@begin false

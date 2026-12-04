@@ -736,6 +736,95 @@ class RealityW06Sql16AtomicCoreTest {
         assertArrayEquals(f.storage.before, java.nio.file.Files.readAllBytes(f.storage.original))
     }
 
+    private fun runUndoChild(f: AtomicUndoFixture, mode: String, expectedExit: Int, marker: String) {
+        val runtime = checkNotNull(System.getProperty("faro.reality.test.runtimeClasspath"))
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val output = java.nio.file.Files.createTempFile(f.root, "worker-output-", ".txt")
+        val process = ProcessBuilder(javaBin.toString(), "-cp", runtime, RealityW06DevUndoCrashWorker::class.java.name,
+            mode, f.root.toString()).redirectErrorStream(true).redirectOutput(output.toFile()).start()
+        try {
+            check(process.pid() != ProcessHandle.current().pid()) { "Expected a distinct OS process" }
+            check(process.waitFor(25L, java.util.concurrent.TimeUnit.SECONDS)) { "Undo worker timed out" }
+            val log = java.nio.file.Files.readString(output)
+            assertEquals(expectedExit, process.exitValue(), log)
+            assertTrue(log.lineSequence().any { it == marker + ":" + process.pid() }, log)
+        } finally {
+            if (process.isAlive) {
+                process.destroyForcibly()
+                process.waitFor(5L, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
+    }
+
+    private fun prepareUndoChild(f: AtomicUndoFixture): ConversationPlanReviewSnapshot {
+        val approved = withReviewedUndo(f) { _, workspace -> readyUndoReview(f, workspace) }
+        val src = f.candidate.sourceReview
+        val sourceReceipt = checkNotNull(src.receipt)
+        val p = java.util.Properties()
+        mapOf(
+            "source" to f.selection.sourceGeneration, "sourceSeq" to f.selection.sourceSequence.toString(),
+            "target" to f.selection.targetGeneration, "targetSeq" to f.selection.targetSequence.toString(),
+            "pin" to f.digest, "principal" to f.candidate.principal,
+            "sourceReceipt" to sourceReceipt.receiptId.value, "sourceTx" to sourceReceipt.transactionId.value,
+            "sourceFp" to sourceReceipt.planFingerprint.value, "sourceChat" to src.conversationId.value,
+            "sourceReview" to src.reviewId, "sourceToken" to src.authorityToken, "sourceRev" to src.revision.toString(),
+            "sourceText" to src.reviewText, "targetChat" to approved.conversationId.value,
+            "targetReview" to approved.reviewId, "targetToken" to approved.authorityToken,
+            "targetRev" to approved.revision.toString(), "targetFp" to approved.planFingerprint.value,
+        ).forEach { (k, v) -> p.setProperty(k, v) }
+        java.nio.file.Files.newOutputStream(f.root.resolve("fixture-worker.properties")).use { p.store(it, "synthetic") }
+        java.nio.file.Files.write(f.root.resolve("fixture-source-envelope.bin"), f.candidate.sourceEnvelope)
+        return approved
+    }
+
+    @Test fun w06UndoProcessHaltBeforeCommitLeavesPreparedAndNeitherReversal() {
+        val f = atomicUndoFixture("halt-before")
+        val approved = prepareUndoChild(f)
+        runUndoChild(f, "before", 78, "BEFORE_SQL_COMMIT")
+        withReviewedUndo(f) { host, workspace ->
+            val applying = immediateUndoReview { workspace.reviews(approved.conversationId) }.single()
+            assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+            assertEquals(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.RecoveryRequired,
+                host.reconcile(f.origin(), applying.context()))
+            val unknown = immediateUndoReview { workspace.reviews(approved.conversationId) }.single()
+            assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, unknown.state)
+            assertEquals(applying.transactionId, unknown.transactionId)
+            assertNull(unknown.receipt)
+        }
+        verifyAtomicUndo(f, false)
+    }
+
+    @Test fun w06UndoProcessHaltAfterCommitRecoversSameReceiptWithoutReplay() {
+        val f = atomicUndoFixture("halt-after")
+        val approved = prepareUndoChild(f)
+        runUndoChild(f, "after", 79, "AFTER_SQL_COMMIT")
+        val wal = f.database.resolveSibling("reality.db-wal")
+        assertTrue(java.nio.file.Files.size(wal) > 32L)
+        withReviewedUndo(f) { host, workspace ->
+            val applying = immediateUndoReview { workspace.reviews(approved.conversationId) }.single()
+            assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+            assertNull(applying.receipt)
+            val done = assertInstanceOf(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.Committed::class.java,
+                host.reconcile(f.origin(), applying.context()))
+            assertEquals(applying.transactionId, done.receipt.transactionId)
+            assertEquals(approved.planFingerprint, done.receipt.planFingerprint)
+            assertEquals(done.receipt, immediateUndoReview { workspace.reviews(approved.conversationId) }.single().receipt)
+        }
+        verifyAtomicUndo(f, true)
+    }
+
+    @Test fun w06UndoProcessExcludesPeerAtCommitAndAllowsReacquisitionAfterClose() {
+        val f = atomicUndoFixture("peer")
+        withReviewedUndo(f) { host, workspace ->
+            val approved = readyUndoReview(f, workspace)
+            assertInstanceOf(ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.Committed::class.java,
+                host.apply(f.origin(), approved.context(), hostAuth(),
+                    beforeCommitFixture = { runUndoChild(f, "probe", 81, "OCCUPIED") }))
+        }
+        runUndoChild(f, "probe", 0, "ACQUIRED")
+        verifyAtomicUndo(f, true)
+    }
+
     private fun session(file: Path, admission: RealityW06Sql16AtomicAdmission = owner) = RealityStore(
         file.toString(), planningStage8 = true, materialWriteGate = SingleProcessMaterialWriteGate(),
         householdActive16DevReadOnly = { true }, w06AtomicDev = admission, receiptClockEpochMillis = { 101L },
