@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_DEV",
-  "reviewed_head": "0ab8eeb127b3b47015ae6931938ac2afef87fa90",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3E3D_UNDO_PROCESS_CRASH_DEV",
+  "reviewed_head": "8c71f74ad51213300585c5db1da43cff74bbf82a",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReviewedHost.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoCrashWorker.kt",
+    "v5/store/reality/build.gradle.kts",
+    ".github/workflows/faro-v5-w06-dev-undo-process.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_B1_B5_20261204.md",
-          "blob_sha": "a5bc7cf6229113efc5cad38bc1190b1b0cb0b18a",
+          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
+          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_B1_B5_20261204.md",
-          "blob_sha": "a5bc7cf6229113efc5cad38bc1190b1b0cb0b18a",
+          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
+          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_B1_B5_20261204.md",
-          "blob_sha": "a5bc7cf6229113efc5cad38bc1190b1b0cb0b18a",
+          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
+          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_B1_B5_20261204.md",
-          "blob_sha": "a5bc7cf6229113efc5cad38bc1190b1b0cb0b18a",
+          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
+          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
           "marker": "## B4"
         }
       ]
@@ -49,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_B1_B5_20261204.md",
-          "blob_sha": "a5bc7cf6229113efc5cad38bc1190b1b0cb0b18a",
+          "path": "docs/v5/FARO_S4_W06_3E3D_UNDO_PROCESS_CRASH_B1_B5_20261204.md",
+          "blob_sha": "91f4c8b6f85856ee140ea31abac33643b83ce718",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_4_OF_4_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "0ab8eeb127b3b47015ae6931938ac2afef87fa90",
-  "pre_audit_guard_run_id": 47422700281,
+  "pre_audit_head": "8c71f74ad51213300585c5db1da43cff74bbf82a",
+  "pre_audit_guard_run_id": 47423736552,
   "last_code_review": {
     "sha": "f341abd8764f9267a87fd81be94ccf284d5690cc",
     "unit_id": "S4_W06_3E3C_UNDO_WORKSPACE_RECOVERY_DEV",
@@ -75,7 +82,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_UNDO_ISOLATED_WORKSPACE_CAS_RECOVERY_TESTS",
+    "mode": "W06_UNDO_PROCESS_TESTS_AND_PINNED_FILE_OPEN_DEV",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +93,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47423073780,
-  "last_guard_run_id": 47423073729,
-  "next": "W06-3E3D preauditado; READY exact6 separado sólo tras guardia."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "Apertura sin CREATE y pruebas físicas de caída JVM/custodia Undo DEV."
 }
