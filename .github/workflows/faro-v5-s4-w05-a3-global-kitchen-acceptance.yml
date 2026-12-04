@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/faro-v5-s4-w05-a3-global-kitchen-acceptance.yml
       - v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05KitchenGlobalDevAcceptanceTest.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt
 permissions:
   contents: read
 jobs:

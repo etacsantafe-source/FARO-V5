@@ -1237,6 +1237,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         operation: MaintenanceOperationId = MaintenanceOperationId("sql14-prior"),
         target: StorageGenerationId = StorageGenerationId("sql14-previous"),
         archiveSource: StorageGenerationId = StorageGenerationId("sql13-previous"),
+        writeLinkedHistory: Boolean = true,
     ): Path {
         val sql13 = StorageGenerationId("sql13-previous")
         val origin = ActiveGenerationPointer(f.ticket.origin.sequence - 2L, sql13)
@@ -1257,6 +1258,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         val raw = payload + digest(payload)
         val path = f.root.resolve("bootstrap/sql14-evidence2-cutover.ticket")
         Files.write(path, raw)
+        if (!writeLinkedHistory) return path
         b3c3c1aHistoricalSql15Ticket(f, sql14PriorHash = hex(digest(raw)))
         Files.write(b3c3c1bOriginalSql14JournalFile(f, operation), BootstrapJournalCodec.encode(
             1L, BootstrapJournalEntry(
@@ -1300,8 +1302,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     @Test fun b3c3c1bLiveOriginCannotBeTheTargetEvenWithDifferentArchiveSource() {
         val f = fixture()
         writeSelected(f, f.ticket.origin)
+        // Invalid raw ticket only: a real journal constructor independently forbids origin==target.
         b3c3c1bOriginalSql14Ticket(f, target = StorageGenerationId("sql13-previous"),
-            archiveSource = StorageGenerationId("sql13-archived-copy"))
+            archiveSource = StorageGenerationId("sql13-archived-copy"), writeLinkedHistory = false)
         owner(f).use {
             assertThrows(IllegalStateException::class.java) {
                 FileSql16DevExistingRecordSnapshotReader(f.root).readOriginalSql14TicketDevOnly()
