@@ -71,13 +71,13 @@
   "pre_audit_head": "8b6fe48cf4c360943d0c4aef166d50dcf0eeced5",
   "pre_audit_guard_run_id": 47232729379,
   "last_code_review": {
-    "sha": "c69d2bb79895531914aa39c5f266c0248c281025",
-    "unit_id": "S4_W05_A3C1_SQL16_DEV_ANDROID_NATIVE_POINTER_TRANSPORT",
-    "result": "PASS",
+    "sha": "9ff49ef37d9dd96cac87ebb43760d10176ef292a",
+    "unit_id": "S4_W05_A3C1_ANDROID_AUTHENTICATED_KITCHEN_PANEL",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W05_A3C1_ANDROID_POINTER_TRANSPORT_B7_20261203.md",
-        "blob_sha": "1dca4fa083acd6798e6bcc49041959595b37a897",
+        "path": "docs/v5/FARO_W05_A3C1_ANDROID_KITCHEN_PANEL_RED_FIX_20261203.md",
+        "blob_sha": "ceedc0fedff158d273791d23937443bd14217f36",
         "marker": "## B7"
       }
     ]
@@ -95,5 +95,6 @@
     "moto_g15": false
   },
   "last_ci_run_id": 47231066564,
-  "last_guard_run_id": 47231066200
+  "last_guard_run_id": 47231066200,
+  "next": "RED_FIX Android UNSAFE_CALL; no certification until original XML"
 }
