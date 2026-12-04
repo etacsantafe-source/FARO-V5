@@ -58,7 +58,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT_TEST_ONLY",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "pre_audit_head": "4fb2c6fa5178572f50e0936fe0c4a765f12ed5e6",
