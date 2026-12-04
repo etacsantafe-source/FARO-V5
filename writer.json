@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "FARO.CHAT.W07.PRECOOK.20261204",
-  "token_hash": "e631d2c02f498d3b82972fe17502cfcc0c7131eb06bb3bf14b248da5a3e8df51",
-  "target_head": "e1d56116cf18d1832784bfb6978b88aeb02eeb3d",
+  "status": "HELD",
+  "owner": "FARO.DOT.W07.A.B1B5.20261204",
+  "token_hash": "76148b066264e6dd396da3a19bef0b116772d9348e7e992af837ff84bea25f84",
+  "target_head": "310614476dfe1b7822191541849545c26eeff987",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3105,
-  "timestamp": 1796424300
+  "epoch": 3106,
+  "timestamp": 1796424349
 }
