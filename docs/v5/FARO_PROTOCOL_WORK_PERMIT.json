@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W07_BC_PAID_CASH_DEV",
-  "reviewed_head": "ab9db9ec72d417deefe0b6983f93753c98dca258",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W07_D1_DEFERRED_TERMS_DEV",
+  "reviewed_head": "0fa15e50f08eedfe42900388f0c6004016647444",
+  "paths": [
+    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/W07DeferredFinance.kt",
+    "v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W07DeferredFinanceTest.kt",
+    ".github/workflows/faro-v5-w07-deferred-terms.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_BC_PAID_CASH_B1_B5_20261204.md",
-          "blob_sha": "cce9c8bc7c4d7f76209cce2487bac999eaec2153",
+          "path": "docs/v5/FARO_S4_W07_D1_DEFERRED_TERMS_B1_B5_20261204.md",
+          "blob_sha": "4c00c0416ea8f038b1dfd4cbf58eb24eb9e9cdd7",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_BC_PAID_CASH_B1_B5_20261204.md",
-          "blob_sha": "cce9c8bc7c4d7f76209cce2487bac999eaec2153",
+          "path": "docs/v5/FARO_S4_W07_D1_DEFERRED_TERMS_B1_B5_20261204.md",
+          "blob_sha": "4c00c0416ea8f038b1dfd4cbf58eb24eb9e9cdd7",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_BC_PAID_CASH_B1_B5_20261204.md",
-          "blob_sha": "cce9c8bc7c4d7f76209cce2487bac999eaec2153",
+          "path": "docs/v5/FARO_S4_W07_D1_DEFERRED_TERMS_B1_B5_20261204.md",
+          "blob_sha": "4c00c0416ea8f038b1dfd4cbf58eb24eb9e9cdd7",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_BC_PAID_CASH_B1_B5_20261204.md",
-          "blob_sha": "cce9c8bc7c4d7f76209cce2487bac999eaec2153",
+          "path": "docs/v5/FARO_S4_W07_D1_DEFERRED_TERMS_B1_B5_20261204.md",
+          "blob_sha": "4c00c0416ea8f038b1dfd4cbf58eb24eb9e9cdd7",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_BC_PAID_CASH_B1_B5_20261204.md",
-          "blob_sha": "cce9c8bc7c4d7f76209cce2487bac999eaec2153",
+          "path": "docs/v5/FARO_S4_W07_D1_DEFERRED_TERMS_B1_B5_20261204.md",
+          "blob_sha": "4c00c0416ea8f038b1dfd4cbf58eb24eb9e9cdd7",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_6_OF_6_ORIGINAL_DEV"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "ab9db9ec72d417deefe0b6983f93753c98dca258",
-  "pre_audit_guard_run_id": 47441951281,
+  "pre_audit_head": "0fa15e50f08eedfe42900388f0c6004016647444",
+  "pre_audit_guard_run_id": 47442918938,
   "last_code_review": {
     "sha": "f7565e72bd85d87ffb989424df302d1f1ac133e3",
     "unit_id": "S4_W07_BC_PAID_CASH_DEV",
@@ -75,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W07_BC_PAID_CASH_DEV_ONLY",
+    "mode": "W07_D1_DEFERRED_TERMS_DEV_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -84,7 +88,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47442281972,
-  "last_guard_run_id": 47442281709,
-  "next": "D1 preaudit, pending exact guard and READY"
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "B6 sólo modo DEV W07-D1"
 }
