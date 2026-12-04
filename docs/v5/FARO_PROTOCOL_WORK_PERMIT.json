@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_3D_REAL_WAL_TO_AUTHENTICATED_FBS2_V13_TEST_ONLY",
-  "reviewed_head": "0eb859c89151726b4af7292506030d9075750181",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_3E0_QUARANTINED_DUAL_UNDO_LEDGER_SCHEMA_DEV",
+  "reviewed_head": "26166ccdea8976646d00b1150e6c68259c9de4c8",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoLedgerSchema.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
+    ".github/workflows/faro-v5-w06-dev-undo-ledger.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3D_AUTHENTIC_FBS2_WAL_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "0d055696556a357c6cf025813c1a309b1b8ce0c9",
+          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
+          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3D_AUTHENTIC_FBS2_WAL_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "0d055696556a357c6cf025813c1a309b1b8ce0c9",
+          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
+          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3D_AUTHENTIC_FBS2_WAL_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "0d055696556a357c6cf025813c1a309b1b8ce0c9",
+          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
+          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3D_AUTHENTIC_FBS2_WAL_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "0d055696556a357c6cf025813c1a309b1b8ce0c9",
+          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
+          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W06_3D_AUTHENTIC_FBS2_WAL_RESTORE_B1_B5_20261204.md",
-          "blob_sha": "0d055696556a357c6cf025813c1a309b1b8ce0c9",
+          "path": "docs/v5/FARO_S4_W06_3E0_UNDO_LEDGER_SCHEMA_B1_B5_20261204.md",
+          "blob_sha": "119e525e85b8643192c6d03935d402f4b6f9b1e1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_REAL_WAL_AUTHENTIC_RESTORE_TEST_ONLY",
-    "B7": "PASS_1_OF_1_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "0eb859c89151726b4af7292506030d9075750181",
-  "pre_audit_guard_run_id": 47404206892,
+  "pre_audit_head": "26166ccdea8976646d00b1150e6c68259c9de4c8",
+  "pre_audit_guard_run_id": 47406167551,
   "last_code_review": {
     "sha": "4ce71962afce5bf0af59143c625ceeb14754028a",
     "unit_id": "S4_W06_3D_REAL_WAL_TO_AUTHENTICATED_FBS2_V13_TEST_ONLY",
@@ -75,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W06_REAL_COMMIT_FBS2_V13_RESTORE_LINUX_DEV_TEST_ONLY",
+    "mode": "W06_INACTIVE_TESTED_UNDO_LEDGER_DEV_NO_USE_OR_EXPORT",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -86,7 +90,7 @@
     "write_authority_expanded": false,
     "android": false
   },
-  "last_ci_run_id": 47404790112,
-  "last_guard_run_id": 47404789510,
-  "next": "W06-3E: Undo indivisible, ledger tipado, frontera de schema/restore y dos autoridades; no READY."
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "W06-3E0 esquema interno en copia inactiva. No host ni Apply/Undo productivo."
 }
