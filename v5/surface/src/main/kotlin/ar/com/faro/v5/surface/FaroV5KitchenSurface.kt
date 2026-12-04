@@ -3,6 +3,7 @@ package ar.com.faro.v5.surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -304,7 +306,12 @@ private fun KitchenPreparationForm(
             }
             val undo = actions.undo
             if (undo != null) for (choice in undoChoices) {
-                Button(onClick = { undo(choice) }, enabled = !state.busy) { Text("Deshacer preparación: " + choice.label) }
+                val label = "Deshacer preparación: " + choice.label
+                Button(
+                    onClick = { undo(choice) }, enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .semantics { contentDescription = label },
+                ) { Text(label) }
             }
         }
     }

@@ -1,5 +1,6 @@
 package ar.com.faro.v5.app
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.UiAutomation
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -149,14 +150,45 @@ class S4W05KitchenPreparationAndroidTest {
     private fun assertAccessibleButton(label: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val bridge = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
-        fun candidate(): AccessibilityNodeInfo? = bridge.rootInActiveWindow
-            ?.findAccessibilityNodeInfosByText(label).orEmpty().asSequence()
-            .flatMap { leaf -> generateSequence(leaf) { it.parent }.take(4) }
-            .firstOrNull {
-                it.isVisibleToUser && it.actionList.any { action -> action.id == AccessibilityNodeInfo.ACTION_CLICK }
+        val settings = bridge.serviceInfo
+        settings.flags = settings.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+            AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+        bridge.serviceInfo = settings
+        val appPackage = instrumentation.targetContext.packageName
+        var trace = ""
+        fun candidate(): AccessibilityNodeInfo? {
+            val queue = ArrayDeque<AccessibilityNodeInfo>()
+            val roots = (bridge.windows.mapNotNull { it.root } + listOfNotNull(bridge.rootInActiveWindow))
+                .filter { it.packageName?.toString() == appPackage }
+            queue.addAll(roots)
+            val labels = mutableListOf<String>()
+            var inspected = 0
+            while (queue.isNotEmpty() && inspected++ < 1200) {
+                val node = queue.removeFirst()
+                val descriptions = listOfNotNull(node.text?.toString(), node.contentDescription?.toString())
+                if (descriptions.isNotEmpty() && labels.size < 45)
+                    labels.add(node.className.toString() + "=" + descriptions.joinToString("/"))
+                if (descriptions.any { it.contains(label) }) {
+                    val clickable = generateSequence(node) { it.parent }.take(4).firstOrNull {
+                        it.isVisibleToUser && it.actionList.any { action -> action.id == AccessibilityNodeInfo.ACTION_CLICK }
+                    }
+                    if (clickable != null) return clickable
+                }
+                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
             }
-        compose.waitUntil(12_000) { candidate() != null }
-        val node = checkNotNull(candidate())
+            trace = "roots=" + roots.size + " nodes=" + inspected + " " + labels.joinToString("|")
+            return null
+        }
+        var found: AccessibilityNodeInfo? = null
+        try {
+            compose.waitUntil(16_000) {
+                found = candidate()
+                found != null
+            }
+        } catch (failure: Exception) {
+            throw AssertionError("Undo absent from the active application's accessibility tree: " + trace, failure)
+        }
+        val node = checkNotNull(found)
         val bounds = Rect().also(node::getBoundsInScreen)
         val scale = instrumentation.targetContext.resources.displayMetrics.density
         assertTrue("Undo target smaller than 48dp: " + bounds.height() / scale, bounds.height() >= 47.5f * scale)

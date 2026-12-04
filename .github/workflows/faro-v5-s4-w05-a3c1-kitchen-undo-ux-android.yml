@@ -2,7 +2,9 @@ name: FARO V5 W05 A3C1 Cocina bounded preparation Undo and accessibility
 on:
   push:
     branches: [work/s3-night-20261102]
-    paths: [.github/workflows/faro-v5-s4-w05-a3c1-kitchen-undo-ux-android.yml]
+    paths:
+      - .github/workflows/faro-v5-s4-w05-a3c1-kitchen-undo-ux-android.yml
+      - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenSurface.kt
 permissions:
   contents: read
 jobs:
