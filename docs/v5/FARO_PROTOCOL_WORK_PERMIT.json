@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "aa3fc870c85a2d4defcfcabce91146f8fff55207",
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED_TEST_ONLY",
+    "B7": "PASS_GLOBAL_W10_ISOLATED_DEV_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -59,13 +59,13 @@
   "pre_audit_head": "1500d0f5f57191fe9c44a5402923705f3efb869b",
   "pre_audit_guard_run_id": 47569549696,
   "last_code_review": {
-    "sha": "aa3fc870c85a2d4defcfcabce91146f8fff55207",
+    "sha": "906f1ac182e248f97a9c03bd6b2d57cd5f72d254",
     "unit_id": "S4_W10Q_INTEGRATED_SYNTHETIC_UX_ACCEPTANCE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10Q_FIXED_DRAWER_HEADING_RED_FIX4_20261205.md",
-        "blob_sha": "b95057bd649347efe171a7fa07c84d22cd145719",
+        "path": "docs/v5/FARO_S4_W10_GLOBAL_INTEGRATED_UX_B7_FINAL_DEV_20261205.md",
+        "blob_sha": "9972afd2afbdd8f75c40ccda317b852441743b69",
         "marker": "## B7"
       }
     ]
@@ -85,11 +85,9 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10Q RED_FIX4 fixed drawer heading after guard; no W11.",
-  "last_ci_run_id": 47573244876,
-  "last_guard_run_id": 47573244933,
+  "next": "STOP: W10 isolated DEV global B7 confirmed on original evidence; W11 explicitly not started.",
+  "last_ci_run_id": 47574579443,
+  "last_guard_run_id": 47574579467,
   "unit_id": "S4_W10Q_INTEGRATED_SYNTHETIC_UX_ACCEPTANCE_DEV",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10IntegratedSyntheticReviewAndroidTest.kt"
-  ]
+  "paths": []
 }
