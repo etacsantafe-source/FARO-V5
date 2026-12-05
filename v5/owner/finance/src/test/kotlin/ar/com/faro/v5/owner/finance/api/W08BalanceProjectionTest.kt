@@ -41,7 +41,7 @@ class W08BalanceProjectionTest {
         assertEquals(100L,out.at(0).valueMinor)
         assertEquals(W.Certainty.REAL,out.at(0).certainty)
         assertEquals(70L,out.presentClose.valueMinor)
-        assertEquals(W.Certainty.ESTIMADO,out.presentClose.certainty)
+        assertEquals(W.Certainty.ESTIMATED,out.presentClose.certainty)
         assertEquals(40L,out.at(1).valueMinor)
         assertEquals((0L..5L).map(month::plusMonths),out.details.map { it.point.period })
     }
@@ -78,8 +78,8 @@ class W08BalanceProjectionTest {
         assertEquals(W.Coverage.PARTIAL,out.at(5).coverage)
     }
     @Test fun absentAndRevokedInputsFailClosedAndEstimatesNeverBecomeCash() {
-        val expected=term("conditional",1,20L,kind=FinanceEntryKind.INCOME).copy(certainty=W.Certainty.ESTIMADO)
-        val pretend=expected.copy(id="simulation",certainty=W.Certainty.SIMULADO)
+        val expected=term("conditional",1,20L,kind=FinanceEntryKind.INCOME).copy(certainty=W.Certainty.ESTIMATED)
+        val pretend=expected.copy(id="simulation",certainty=W.Certainty.SIMULATED)
         val i=sample(rows=listOf(expected,pretend))
         assertEquals(100L,project(i).at(1).valueMinor)
         assertEquals(2,project(i).details[1].obligations.size)
@@ -112,7 +112,7 @@ class W08BalanceProjectionTest {
     @Test fun axisSplitsBothZeroCrossingsAndNeverBridgesAGap() {
         val values=listOf(10L,-10L,10L,null,-8L,0L)
         val geom=W.chart(values.mapIndexed { i,v ->
-            W.Point(month.plusMonths(i.toLong()),v,if(i<2) W.Certainty.REAL else W.Certainty.ESTIMADO,W.Coverage.COMPLETE,"")
+            W.Point(month.plusMonths(i.toLong()),v,if(i<2) W.Certainty.REAL else W.Certainty.ESTIMATED,W.Coverage.COMPLETE,"")
         })
         assertEquals(5,geom.segments.size)
         assertEquals(3,geom.segments.count { it.belowZero })
