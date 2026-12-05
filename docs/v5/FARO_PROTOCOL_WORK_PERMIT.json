@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W08_C_FINANCE_ANDROID_GLOBAL_DEV",
   "reviewed_head": "a06d84e580de74052e5e7069e0ff67111f072ba3",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/S4W01F2FinanceSessionActions.kt",
-    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W01FinanceDevActivities.kt",
-    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W08FinancePanel.kt",
-    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-w08-finance-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -91,5 +85,5 @@
   },
   "last_ci_run_id": null,
   "last_guard_run_id": null,
-  "next": "B6 sólo DEV"
+  "next": "C exact7 tras delta de fecha civil y guardia"
 }
