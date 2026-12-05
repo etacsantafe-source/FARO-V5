@@ -1,0 +1,8 @@
+# W10K — authentic receipt in read-only Inicio and Chat, scoped Android B7
+
+## B7
+Code 32c3ca9ad2db588c89882b1d9923ae696d59464d; last RED_FIX exact one-path READY guard 47547137060 and code guard 47547291472 SUCCESS. CAS RELEASED epoch 3472 before CI. Android API35 font 200% run 47547291484 SUCCESS; original artifact 15944727809 tied to code SHA. ZIP SHA-256 9c346780211f50f512db781c0641be1072d3dbf3fdc5ee4b1aca6799b3db1855; XML SHA-256 476f70d2341831a1652b97f5e4f197c0ac62e377f46095eb845f78a661750951; APK report 383421eee511ff63e40cc59227cdd794b78465fa30ff67b9ca12e3c9de29496c; APK SHA-256 recorded in CI a9e8df11464e4592a3bba03467e624db1a7fbb31700031ae8998aa6985f93f3d. Exact case `oneAuthenticRecipeReceiptIsReadOnlyAndIndependentlyAdmittedInHomeAndChat` 1/1, zero failures/errors/skips. Package ar.com.faro.alpha.v2coredev without INTERNET.
+
+Real synthetic recipe.save in W10's second root. A single authentic receipt matched the SQLite recipe transaction and was redacted when leaving Cocina. Independently authorized read-only Inicio and original Chat each rendered the same Household operation/generation/ID. Finance and a genuinely distinct conversation did not disclose the protected receipt; the latter also did not inherit the original local draft. No Apply control on receipt-only surfaces, no new recipe/stock after consultation, no production.
+
+First original red XML 47544632951/15943745223 showed an outgoing receipt during transition; route/foreground redaction fixed it. Second original red XML 47545954994/15943593080 reached Inicio and original Chat but hit intentional empty-chat reuse; the test setup now saves a real unsent local draft to distinguish canonical Chats. Only the final original XML is PASS. W10 global still open; no W11 or G15.

@@ -1,14 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10K_SCOPED_RECIPE_RECEIPT_HOME_CHAT_NAVIGATION_DEV",
   "reviewed_head": "5f3acbe45eb1fd9d3b1fbf2713f5b692a2ad27c3",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticRecipeCrossSurfaceAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -63,13 +61,13 @@
   "pre_audit_head": "5f3acbe45eb1fd9d3b1fbf2713f5b692a2ad27c3",
   "pre_audit_guard_run_id": 47544340576,
   "last_code_review": {
-    "sha": "0b75ee20647337946d88ff4f32c485073d28af30",
+    "sha": "32c3ca9ad2db588c89882b1d9923ae696d59464d",
     "unit_id": "S4_W10K_SCOPED_RECIPE_RECEIPT_HOME_CHAT_NAVIGATION_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10K_CONTEXT_RECEIPT_DISTINCT_CHAT_RED_FIX2_20261205.md",
-        "blob_sha": "3ec33ed1843f20c052edb263db3af35412bbf2b1",
+        "path": "docs/v5/FARO_S4_W10K_RECEIPT_CONTEXT_NAVIGATION_B7_20261205.md",
+        "blob_sha": "a5d8bc2bc0e88ebebc22407bca9fb1a118b910d3",
         "marker": "## B7"
       }
     ]
@@ -89,7 +87,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10K RED_FIX2 exact1 test only: verify a real distinct Chat with a saved local draft in the original chat.",
-  "last_ci_run_id": 47545954994,
-  "last_guard_run_id": 47545954828
+  "next": "W10L only: recover one genuine COMMITTED recipe receipt without repeating Apply. Separate READY. No W11.",
+  "last_ci_run_id": 47547291484,
+  "last_guard_run_id": 47547291472
 }
