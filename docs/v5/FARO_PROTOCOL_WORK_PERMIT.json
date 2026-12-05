@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DEV",
-  "reviewed_head": "89bce32c674cfb9cd53555eb4d608aa8d723d227",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_DEV",
+  "reviewed_head": "4115c8636bd5685713c904007a6648a1d0494fc3",
+  "paths": [
+    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/SealedCommercialEvidence2SnapshotReader.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-w09-e3b-active16-selected-commerce.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
-          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
+          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
+          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
-          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
+          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
+          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
-          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
+          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
+          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
-          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
+          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
+          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
           "marker": "## B4"
         }
       ]
@@ -49,17 +56,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
-          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
+          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
+          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_BACKEND_2_ORIGINALS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "89bce32c674cfb9cd53555eb4d608aa8d723d227",
-  "pre_audit_guard_run_id": 47497251264,
+  "pre_audit_head": "4115c8636bd5685713c904007a6648a1d0494fc3",
+  "pre_audit_guard_run_id": 47498049287,
   "last_code_review": {
     "sha": "b8b756220e458021a8ff32d439553fd5eaa7a421",
     "unit_id": "S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DEV",
@@ -75,7 +82,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SQL16_PINNED_FINANCE_RADAR_SINGLE_ACCOUNT_READ_ONLY_DEV",
+    "mode": "SQL16_PINNED_HOUSEHOLD_AND_EVIDENCE2_READ_ONLY_DEV",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -84,7 +91,5 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "E3B SQL16 two independent selected commercial read owners; guard and individual READY first",
-  "last_ci_run_id": 47497464760,
-  "last_guard_run_id": 47497464799
+  "next": "E3B internal backend selected two owners; no shell or Android mount"
 }
