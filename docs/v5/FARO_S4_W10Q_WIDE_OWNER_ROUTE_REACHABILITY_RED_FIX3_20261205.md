@@ -1,0 +1,6 @@
+# W10Q — actual wide owner read route and observable diagnostics RED_FIX3
+
+## B7
+RED_FIX only, code 247ab297dc8ac1afbc367fa508cf0ac70723d057, guard 47572078693 SUCCESS. API35 run 47572078780, job 145836964250, exact original artifact 15954852498. ZIP aae3508a2248bb0accd43372df668a6029986e05008c2c2910bc2ca2f745ba81; XML a5839b088c4e43520896ea41f25671a6080b5a64b149fe7ff9e45629ab81c94f. W10Q again executed four genuine receipts, access checks, Inicio/Chat proof, actual landscape, recreation and adaptive menu detection. It then waited unsuccessfully for a write-admission button in the post-recreation read-only check (line 120). That wait lacked the native and semantic context to distinguish an off-viewport drawer target, a failed route render or a genuinely hidden capability.
+
+Exact existing one test path, no app code/auth changes: bring each drawer destination into the visible scroll region before selecting it. On restore wait for its explicit read-only receipt consent, not a write-admission button. Report the exact expected label, orientation and rendered native labels when a wait fails so a real product gap can be handled without ungrounded reruns. Retain actual landscape/recreation, identity of all four receipt IDs, no Apply, protection at unrelated destinations and final five-store/WAL hashes. No W11.
