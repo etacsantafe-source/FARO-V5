@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRE_W10_SEARCH_G4_CI_OOM_DEV",
-  "reviewed_head": "120a17e33faaa6b43b8754dd16b45e6442a8c9d7",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_E1A_FINANCE_RADAR_OWNER_DEV",
+  "reviewed_head": "e8685a5b3c2807fa6319a91c58177f01bb6756d3",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W01FinanceDevActivities.kt",
+    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W09FinanceRadarPanel.kt",
+    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-w09-e1a-finance-radar-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_PRE_W10_G4_CI_RESOURCE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "9d3f410fa8ccd2b1fda5c0329538aefd5ce83f34",
+          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_PRE_W10_G4_CI_RESOURCE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "9d3f410fa8ccd2b1fda5c0329538aefd5ce83f34",
+          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_PRE_W10_G4_CI_RESOURCE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "9d3f410fa8ccd2b1fda5c0329538aefd5ce83f34",
+          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_PRE_W10_G4_CI_RESOURCE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "9d3f410fa8ccd2b1fda5c0329538aefd5ce83f34",
+          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
           "marker": "## B4"
         }
       ]
@@ -49,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_PRE_W10_G4_CI_RESOURCE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "9d3f410fa8ccd2b1fda5c0329538aefd5ce83f34",
+          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_27_ORIGINAL_DEV_CI_SCOPE"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "120a17e33faaa6b43b8754dd16b45e6442a8c9d7",
-  "pre_audit_guard_run_id": 47486025603,
+  "pre_audit_head": "e8685a5b3c2807fa6319a91c58177f01bb6756d3",
+  "pre_audit_guard_run_id": 47490640943,
   "last_code_review": {
     "sha": "5b8d052777684bcff1660ed16650bf9033b0d19d",
     "unit_id": "S4_PRE_W10_SEARCH_G4_CI_OOM_DEV",
@@ -75,15 +81,14 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "CI_RESOURCES_ORIGINAL_XML_ONLY",
+    "mode": "FINANCE_OWNER_CONTEXT_READ_ONLY_DEV",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
     "stock_real": false,
     "auto_night": false,
-    "write_authority_expanded": false
+    "write_authority_expanded": false,
+    "cross_app_transfer": false
   },
-  "next": "W09-E READ_ONLY: validate owner-preserving mounts W01/W04/W08; no W10/W11 READY",
-  "last_ci_run_id": 47486226824,
-  "last_guard_run_id": 47486226777
+  "next": "W09 E1A owner-native contextual read only; W04 and W09 global remain pending"
 }
