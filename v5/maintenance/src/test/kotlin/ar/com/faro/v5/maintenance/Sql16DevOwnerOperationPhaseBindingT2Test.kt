@@ -4326,17 +4326,42 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 }
                 val recipeTx = "w09-synthetic-recipe"
                 receipt(recipeTx)
-                db.execSQL("INSERT INTO household_kitchen_recipe_revision VALUES " +
-                    "('w09-demo-recipe-v1','w09-demo-recipe','$principal',1,'SAVE','Guiso sintético',2,'$recipeTx')")
+                db.prepare("""
+                    INSERT INTO household_kitchen_recipe_revision
+                        (event_ref,recipe_ref,principal,revision,event_type,title,base_servings,transaction_ref)
+                    VALUES ('w09-demo-recipe-v1','w09-demo-recipe',?,1,'SAVE','Guiso sintético',2,?)
+                """.trimIndent()).use {
+                    it.bindText(1, principal)
+                    it.bindText(2, recipeTx)
+                    check(!it.step())
+                }
                 listOf("arroz", "lentejas", "tomate").forEachIndexed { i, item ->
-                    db.execSQL("INSERT INTO household_kitchen_recipe_ingredient VALUES " +
-                        "('w09-demo-recipe-v1','$principal','SAVE',$i','$item','UNIT',1000,NULL)")
+                    db.prepare("""
+                        INSERT INTO household_kitchen_recipe_ingredient
+                            (recipe_event_ref,principal,recipe_event_type,line,stock_item_ref,unit,quantity_thousandths,source_ref)
+                        VALUES ('w09-demo-recipe-v1',?,'SAVE',?,?,'UNIT',1000,NULL)
+                    """.trimIndent()).use {
+                        it.bindText(1, principal)
+                        it.bindLong(2, i.toLong())
+                        it.bindText(3, item)
+                        check(!it.step())
+                    }
                 }
                 for (i in 0..1) {
                     val tx = "w09-synthetic-menu-$i"
                     receipt(tx)
-                    db.execSQL("INSERT INTO household_kitchen_meal_event VALUES " +
-                        "('w09-demo-meal-$i','w09-demo-menu-$i','$principal',1,'PLAN','w09-demo-recipe-v1','SAVE',${first + i},2,'$tx')")
+                    db.prepare("""
+                        INSERT INTO household_kitchen_meal_event
+                            (event_ref,meal_ref,principal,revision,event_type,recipe_event_ref,recipe_event_type,meal_day,servings,transaction_ref)
+                        VALUES (?,?,?,1,'PLAN','w09-demo-recipe-v1','SAVE',?,2,?)
+                    """.trimIndent()).use {
+                        it.bindText(1, "w09-demo-meal-$i")
+                        it.bindText(2, "w09-demo-menu-$i")
+                        it.bindText(3, principal)
+                        it.bindLong(4, first + i)
+                        it.bindText(5, tx)
+                        check(!it.step())
+                    }
                 }
                 db.execSQL("COMMIT")
             } catch (failure: Throwable) {
