@@ -5,11 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +45,8 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import ar.com.faro.v5.kernel.contracts.ConversationId
@@ -220,6 +225,7 @@ fun FaroV5ShellScaffold(
     bookmarkSourceTarget: FaroV5BookmarkSourceTarget? = null,
     assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
     reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
+    s4NavigationMode: Boolean = false,
 ) {
     require(backStack.isNotEmpty()) {
         "FARO shell navigation requires a presentation root."
@@ -433,6 +439,13 @@ fun FaroV5ShellScaffold(
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
+                    actions = {
+                        if (s4NavigationMode && currentDestination != FaroV5ShellDestination.BUSCAR) {
+                            IconButton(onClick = { navigate(FaroV5ShellDestination.BUSCAR) }) {
+                                Icon(Icons.Default.Search, contentDescription = "Buscar en FARO")
+                            }
+                        }
+                    },
                     navigationIcon = {
                         if (drawerMode == FaroV5DrawerMode.MODAL) {
                             IconButton(
@@ -530,6 +543,7 @@ fun FaroV5ShellScaffold(
             currentDestination = currentDestination,
             workspaceProjection = workspaceProjection,
             workspaceReadFailed = workspaceReadState == FaroV5WorkspaceReadState.Failed,
+            s4NavigationMode = s4NavigationMode,
             selectionAvailable = selectionPort != null && !selectionBusy && !selectionUncertain,
             onNewChat = { selectChat(true) },
             onSelectConversation = { selectChat(false, it) },
@@ -572,12 +586,14 @@ private fun FaroV5ShellDrawerContent(
     currentDestination: FaroV5ShellDestination,
     workspaceProjection: ConversationWorkspaceDrawerProjection?,
     workspaceReadFailed: Boolean,
+    s4NavigationMode: Boolean,
     selectionAvailable: Boolean,
     onNewChat: () -> Unit,
     onSelectConversation: (ConversationId) -> Unit,
     onNavigate: (FaroV5ShellDestination) -> Unit,
 ) {
     var showAllConversations by rememberSaveable { mutableStateOf(false) }
+    var toolsExpanded by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier =
             Modifier
@@ -612,7 +628,20 @@ private fun FaroV5ShellDrawerContent(
                     modifier = Modifier.padding(horizontal = FaroV5Spacing.small),
                 )
             }
-            faroV5DrawerSecondaryDestinations.forEach { target ->
+            if (s4NavigationMode) {
+                TextButton(
+                    onClick = { toolsExpanded = !toolsExpanded },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
+                        stateDescription = if (toolsExpanded) "Expandido" else "Contraído"
+                    },
+                ) { Text("Herramientas") }
+            }
+            val secondary = when {
+                !s4NavigationMode -> faroV5DrawerSecondaryDestinations
+                toolsExpanded -> faroV5DrawerSecondaryDestinations.filterNot { it == FaroV5ShellDestination.BUSCAR }
+                else -> emptyList()
+            }
+            secondary.forEach { target ->
                 NavigationDrawerItem(
                     label = { Text(target.label) },
                     selected = currentDestination == target,

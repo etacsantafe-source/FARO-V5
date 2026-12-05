@@ -52,6 +52,7 @@ fun FaroV5AdaptiveShell(
     bookmarkSourceTarget: FaroV5BookmarkSourceTarget? = null,
     assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
     reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
+    s4NavigationMode: Boolean = false,
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val drawerMode =
@@ -62,9 +63,10 @@ fun FaroV5AdaptiveShell(
     // A different Workspace/host generation invalidates all pending drawer
     // selection callbacks. Keep the navigation stack, but dispose the old
     // scaffold's coroutine scope and asynchronous read state.
-    key(reviewDisclosureMode, assistantRequestMode, workspaceReadPort, timelineReadPort, composerPort, reviewPort, selectionPort, applyRequestPort, assistantTurnPort, homeReadPort, searchReadPort, avisosReadPort, activityReadPort) {
+    key(s4NavigationMode, reviewDisclosureMode, assistantRequestMode, workspaceReadPort, timelineReadPort, composerPort, reviewPort, selectionPort, applyRequestPort, assistantTurnPort, homeReadPort, searchReadPort, avisosReadPort, activityReadPort) {
         FaroV5ShellScaffold(
         drawerMode = drawerMode,
+        s4NavigationMode = s4NavigationMode,
         modifier = modifier,
         backStack = backStack,
         transientMessageHostState = transientMessageHostState,

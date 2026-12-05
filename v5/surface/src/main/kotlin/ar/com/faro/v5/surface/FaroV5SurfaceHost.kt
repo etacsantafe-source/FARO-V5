@@ -62,6 +62,7 @@ object FaroV5SurfaceHost {
         onOpenOwnerRadar: (() -> Boolean)? = null,
         radarPortFactory: (() -> FaroV5RadarNativeControls)? = null,
         exactMatterRadar: FaroV5ExactMatterRadarMount? = null,
+        s4NavigationMode: Boolean = false,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -81,6 +82,7 @@ object FaroV5SurfaceHost {
                 }
                 FaroV5AdaptiveShell(
                     backStack = backStack,
+                    s4NavigationMode = s4NavigationMode,
                     destinationContent = { destination ->
                         if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
                             if (kitchenReadState == null) {
