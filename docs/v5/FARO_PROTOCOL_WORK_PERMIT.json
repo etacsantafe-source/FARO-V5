@@ -1,19 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_DEV",
   "reviewed_head": "12e2f0b07c56f5ad07d710730e9736dc9e7f3a5e",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevObjectiveCreateHost.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveReviewControls.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10ObjectiveReviewUiAndroidTest.kt",
-    ".github/workflows/faro-v5-w10m3-objective-receipt-recovery.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_JVM_2_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -68,13 +61,13 @@
   "pre_audit_head": "12e2f0b07c56f5ad07d710730e9736dc9e7f3a5e",
   "pre_audit_guard_run_id": 47559611062,
   "last_code_review": {
-    "sha": "244d26d7203e8a6e38105ad7ce02b18757304c12",
-    "unit_id": "S4_W10M2_ANDROID_OBJECTIVE_REVIEW_WITH_EXACT_SCOPE_DEV",
+    "sha": "7a1b9a9a9866b8600d1f0191517ed13507a69eee",
+    "unit_id": "S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B7_20261205.md",
-        "blob_sha": "e43a0a1f2439f51290a037295aa18683e2e63daf",
+        "path": "docs/v5/FARO_S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_B7_20261205.md",
+        "blob_sha": "c0ff850b63ea5f5389dfc005f164c0c4cb2e015d",
         "marker": "## B7"
       }
     ]
@@ -94,7 +87,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "Independent Objective same-root acknowledgement only after proven COMMITTED. No W11.",
-  "last_ci_run_id": 47558654318,
-  "last_guard_run_id": 47558654321
+  "next": "W10N1 independent Matter proof, separate READY. No W11.",
+  "last_ci_run_id": 47560037685,
+  "last_guard_run_id": 47560037762
 }
