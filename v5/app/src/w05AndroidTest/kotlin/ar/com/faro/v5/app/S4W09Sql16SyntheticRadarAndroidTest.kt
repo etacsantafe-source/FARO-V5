@@ -6,10 +6,9 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -57,10 +56,8 @@ class S4W09Sql16SyntheticRadarAndroidTest {
         composeClick("Consultar Radar en Chat")
         present("Cobertura no disponible · 0 de 6 fuentes vigentes")
 
-        rule.onNodeWithContentDescription("Abrir menú").performClick()
-        val home = hasText("Inicio") and hasClickAction()
-        rule.waitUntil(25_000) { rule.onAllNodes(home).fetchSemanticsNodes().size == 1 }
-        rule.onNode(home).performClick()
+        openDrawer()
+        composeClick("Inicio")
         composeClick("Consultar Radar en Inicio")
         present("Cobertura no disponible · 0 de 6 fuentes vigentes")
         clickNative("Elegir fuentes sintéticas")
@@ -72,14 +69,38 @@ class S4W09Sql16SyntheticRadarAndroidTest {
         present(SIGNAL)
         rule.activityRule.scenario.recreate()
         clickNative("Abrir Chat local de desarrollo")
+        // The native launch opens the workspace; its saveable drawer may restore Inicio.
+        openDrawer()
+        composeClick("Inicio")
+        composeClick("Consultar Radar en Inicio")
+        present("Cobertura no disponible · 0 de 6 fuentes vigentes")
+        absent(SIGNAL)
+        openDrawer()
+        composeClick("Nuevo chat")
         composeClick("Consultar Radar en Chat")
         present("Cobertura no disponible · 0 de 6 fuentes vigentes")
         absent(SIGNAL)
     }
 
+    private fun openDrawer() {
+        val menu = hasContentDescription("Abrir menú") and hasClickAction()
+        try {
+            rule.waitUntil(40_000) { rule.onAllNodes(menu).fetchSemanticsNodes().size == 1 }
+        } catch (failure: Exception) {
+            var nativeLabels = ""
+            rule.activityRule.scenario.onActivity {
+                nativeLabels = views(it.window.decorView).filterIsInstance<TextView>()
+                    .map { v -> v.text.toString() }.take(12).joinToString(" | ")
+            }
+            throw AssertionError("No abrió el shell después de la acción nativa: ${nativeLabels}", failure)
+        }
+        rule.onNode(menu).performClick()
+    }
+
     private fun composeClick(label: String) {
-        present(label)
-        rule.onNodeWithText(label).performClick()
+        val button = hasText(label) and hasClickAction()
+        rule.waitUntil(40_000) { rule.onAllNodes(button).fetchSemanticsNodes().size == 1 }
+        rule.onNode(button).performClick()
     }
 
     private fun present(label: String, substring: Boolean = false) = rule.waitUntil(40_000) {
