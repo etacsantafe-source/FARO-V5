@@ -1,18 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
-  "reviewed_head": "7f7794641892274750e081dd53b7f5d690890228",
-  "paths": [],
+  "reviewed_head": "03b2a4af53b42e694cb98bfeb7dfaefb82551589",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16SyntheticRadarAndroidTest.kt"
+  ],
   "stages": {
-    "B6": "RED_FIX_REQUIRED",
-    "B7": "RED_FIX",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
-          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATION_RUNTIME_ACCEPTANCE_RED_FIX_20261205.md",
+          "blob_sha": "9c92033db92c827b499c9829631967de401b8ad5",
           "marker": "## B1"
         }
       ]
@@ -21,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
-          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATION_RUNTIME_ACCEPTANCE_RED_FIX_20261205.md",
+          "blob_sha": "9c92033db92c827b499c9829631967de401b8ad5",
           "marker": "## B2"
         }
       ]
@@ -31,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
-          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATION_RUNTIME_ACCEPTANCE_RED_FIX_20261205.md",
+          "blob_sha": "9c92033db92c827b499c9829631967de401b8ad5",
           "marker": "## B3"
         }
       ]
@@ -41,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
-          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATION_RUNTIME_ACCEPTANCE_RED_FIX_20261205.md",
+          "blob_sha": "9c92033db92c827b499c9829631967de401b8ad5",
           "marker": "## B4"
         }
       ]
@@ -51,15 +53,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
-          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATION_RUNTIME_ACCEPTANCE_RED_FIX_20261205.md",
+          "blob_sha": "9c92033db92c827b499c9829631967de401b8ad5",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "7f7794641892274750e081dd53b7f5d690890228",
-  "pre_audit_guard_run_id": 47516305424,
+  "pre_audit_head": "03b2a4af53b42e694cb98bfeb7dfaefb82551589",
+  "pre_audit_guard_run_id": 47517622492,
   "last_code_review": {
     "sha": "cfb57562b01de70e129f33ba190168ecc56fa1e5",
     "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
@@ -86,7 +88,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Same-unit exact1 rotation test navigates through saved shell explicitly; require new original XML.",
+  "next": "Exact1 instrumented explicit Home/Chat navigation after rotation. No runtime change.",
   "last_ci_run_id": 47516584485,
   "last_guard_run_id": 47516584378
 }
