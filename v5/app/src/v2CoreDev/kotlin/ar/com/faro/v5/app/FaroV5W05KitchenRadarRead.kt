@@ -90,7 +90,7 @@ internal class FaroV5W05KitchenRadarRead(
                     FaroV5RadarFact(
                         factKey = "kitchen-shortage:" + key,
                         canonicalEvidenceRef = "kitchen-seven-days:${data.pointer.sequence}:${data.ledgerRevision}:$key",
-                        rule = "Demanda de menús vigentes menos disponibilidad local para los próximos siete días",
+                        rule = "Menús vigentes: demanda menos stock disponible en siete días",
                         explanation = "Faltante estimado: ${it.item} · ${amount(it.missing, it.unit)}",
                         eventAt = Instant.ofEpochMilli(data.asOfMs),
                         validUntil = until,
