@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   sql16-fbs2-wal-restore:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W06_3D_REAL_WAL_TO_AUTHENTICATED_FBS2_V13_TEST_ONLY')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

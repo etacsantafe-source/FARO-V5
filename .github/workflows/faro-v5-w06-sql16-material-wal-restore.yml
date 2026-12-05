@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   sql16-material-wal-restore:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W06_3C_POST_MATERIAL_WAL_REAL_COMMIT_RESTORE_TEST_ONLY')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

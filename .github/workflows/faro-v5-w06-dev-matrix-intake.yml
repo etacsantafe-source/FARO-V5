@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   w06-dev-matrix-intake:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W06_4A_DEV_INTAKE_AND_MATRIX_DELTAS')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

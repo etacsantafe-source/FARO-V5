@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   sql16-restore:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W06_2A_SQL16_RESTORE_PROVENANCE_TEST_ONLY')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:

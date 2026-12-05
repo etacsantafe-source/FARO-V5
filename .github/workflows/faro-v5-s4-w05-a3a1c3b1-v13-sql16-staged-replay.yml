@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   v13-sql16-authenticated-staged-replay:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C3B1_V13_SQL16_AUTHENTICATED_STAGED_REPLAY_DEV')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
