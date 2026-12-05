@@ -1,20 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W07_D3C_STAGED_CASH_RETURN_DEV",
   "reviewed_head": "f171ed05aec761210266075ac4bfa98fc221d6d0",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoOriginReader.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReview.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReviewedHost.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoAuthenticatedSession.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW07CashReturn.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    ".github/workflows/faro-v5-w07-staged-return.yml",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16FinancePolicyOwner.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -66,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_5_OF_5_ORIGINAL_DEV"
   },
   "pre_audit_head": "f171ed05aec761210266075ac4bfa98fc221d6d0",
   "pre_audit_guard_run_id": 47452668560,
   "last_code_review": {
-    "sha": "c1d4b948f1672f31fa3aa1b3e9904e6072657462",
+    "sha": "6a4178d5e58fdd96e569a3d9dc99aeef15cec905",
     "unit_id": "S4_W07_D3C_STAGED_CASH_RETURN_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_D3C_POLICY_OWNER_BUILD_RED_FIX_20261204.md",
-        "blob_sha": "3deb0993953692e66d46b9fe83c42f676f49124a",
+        "path": "docs/v5/FARO_S4_W07_D3C_STAGED_CASH_RETURN_B7_20261204.md",
+        "blob_sha": "859f653f408a095fa6e5e52499ee6cc37879b279",
         "marker": "## B7"
       }
     ]
@@ -95,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo DEV"
+  "last_ci_run_id": 47452954639,
+  "last_guard_run_id": 47452954774,
+  "next": "W07-E guardia y READY test-only de aceptación"
 }
