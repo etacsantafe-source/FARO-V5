@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "7c94e38077cb50d4744e691bc2bf1f4ff790ebf0",
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -59,13 +59,13 @@
   "pre_audit_head": "7c94e38077cb50d4744e691bc2bf1f4ff790ebf0",
   "pre_audit_guard_run_id": 47562742222,
   "last_code_review": {
-    "sha": "7b1af7493295a02a9415350fbf6bcb86586f37f8",
-    "unit_id": "S4_W10N1_SQL16_EXACT_MATTER_CREATE_DEV",
+    "sha": "bb1dd529c65a77d566b68e9e9e1f97390ee7f90c",
+    "unit_id": "S4_W10N2_ANDROID_MATTER_REVIEW_WITH_EXACT_SCOPE_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10N1_EXACT_MATTER_CREATE_B7_20261205.md",
-        "blob_sha": "6615bd4705e440b607702dbf41cb74f21fbf761b",
+        "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B7_20261205.md",
+        "blob_sha": "a49b7c9882dd7d5294c346c70d1940be5b5d4eda",
         "marker": "## B7"
       }
     ]
@@ -85,16 +85,9 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "Actual ordinary DEV Asuntos route: one exact N-031 create plus protected receipt. No W11.",
-  "last_ci_run_id": 47561521709,
-  "last_guard_run_id": 47561521614,
+  "next": "W10N3 independent Matter acknowledgement only, separate READY. No W11.",
+  "last_ci_run_id": 47563195300,
+  "last_guard_run_id": 47563195103,
   "unit_id": "S4_W10N2_ANDROID_MATTER_REVIEW_WITH_EXACT_SCOPE_DEV",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevMatterCreateHost.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticMatterReviewControls.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10MatterReviewUiAndroidTest.kt",
-    ".github/workflows/faro-v5-w10n2-matter-review-ui-android.yml"
-  ]
+  "paths": []
 }
