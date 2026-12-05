@@ -1,0 +1,6 @@
+# W10E — signed synthetic Kitchen planning inside SmartCompra, scoped DEV B7
+
+## B7
+Code dfdf0a0497c04e03dc9f51d5b9b5f880988ded73; exact7 READY guard 47533392120 SUCCESS, code guard 47533579852 SUCCESS. Writer RELEASED 3412 before CI. Directed Android API35/font200 run 47533579977 attempt 2 SUCCESS on the same SHA. First attempt stopped before emulator in Maven HTTP 429; no code workaround. Attempt 2 original artifact 15939510188 independently downloaded; ZIP SHA-256 0ceccef7d0cb95d7419d6edf5280162d21e392a6f1c0335418c46e43374ab264, XML ec10bf363372820902acc1d6f4c07674c36522bb47812e68c18b378abce9d372, APK report SHA-256 20ea58d042ca54eb9ba02be3c761672d6360b6c89427031aa4009ca40b6f07d3. Original `kitchenInsideSmartCompraRequiresIndependentReadAndRevokesOnPause` 1/1, zero failures/errors/skips, isolated app no INTERNET.
+
+Existing SmartCompra exposes Cocina as a subsection of the ordinary opted-in synthetic S4 shell. Independent explicit Kitchen consent required; actual typed local seven-day planning returns two menus and three ingredient shortages from the signed SQL16 fixture, without inventory movements. Pause clears the values; resume does not reinstate permission. No stock, receipt, purchase, Prepare/Consume or all SmartCompra claim from this new scope, no Moto G15. W10 global and W11 pending.

@@ -1,20 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10E_INDEPENDENT_SYNTHETIC_KITCHEN_VIEW_DEV",
   "reviewed_head": "d93f23c85bc4f95b985877ab74536218de514599",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticKitchenView.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticKitchenAndroidTest.kt",
-    ".github/workflows/faro-v5-w10e-synthetic-kitchen-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -69,13 +61,13 @@
   "pre_audit_head": "d93f23c85bc4f95b985877ab74536218de514599",
   "pre_audit_guard_run_id": 47533281522,
   "last_code_review": {
-    "sha": "b2983207e029352ef97decb6aebfcd67e16b8c4e",
-    "unit_id": "S4_W10D_INDEPENDENT_SYNTHETIC_FINANCE_VIEW_DEV",
+    "sha": "dfdf0a0497c04e03dc9f51d5b9b5f880988ded73",
+    "unit_id": "S4_W10E_INDEPENDENT_SYNTHETIC_KITCHEN_VIEW_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10D_SYNTHETIC_FINANCE_VIEW_B7_20261205.md",
-        "blob_sha": "2c6b19e46e64b97c11df0c399954c88b4af37748",
+        "path": "docs/v5/FARO_S4_W10E_SYNTHETIC_KITCHEN_VIEW_B7_20261205.md",
+        "blob_sha": "aad104e88b46eeb6a38a04d9bee98735e3ddd5df",
         "marker": "## B7"
       }
     ]
@@ -94,7 +86,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Exact seven-path synthetic Kitchen forecast read-only in SmartCompra.",
-  "last_ci_run_id": 47532303374,
-  "last_guard_run_id": 47532303152
+  "next": "W10F exact7 held at preaudit; separate READY after guard.",
+  "last_ci_run_id": 47533579977,
+  "last_guard_run_id": 47533579852
 }
