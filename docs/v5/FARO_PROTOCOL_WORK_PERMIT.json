@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DEV",
   "reviewed_head": "e2c310e3f10461119bd312214ce22c2752f0e4ae",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w09-e3a-active16-finance-read.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "pre_audit_head": "e2c310e3f10461119bd312214ce22c2752f0e4ae",
   "pre_audit_guard_run_id": 47496226524,
   "last_code_review": {
-    "sha": "432e15cc3d3998338cc98fbad1edeb2bf784f0e1",
-    "unit_id": "S4_W09_E1B_FINANCE_RADAR_LOCAL_NAVIGATION_DEV",
-    "result": "PASS",
+    "sha": "1332ae07935ed7df0b3dfa202b6baf3708d48570",
+    "unit_id": "S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E1B_FINANCE_NAVIGATION_AND_REGRESSION_B7_20261205.md",
-        "blob_sha": "52b00d38b04dbd0ad3e3195033fa47a7a75f5ff0",
+        "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
+        "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
         "marker": "## B7"
       }
     ]
@@ -90,5 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Internal pinned SQL16 Finance DEV projection only; no UI authorization"
+  "next": "E3A same unit exact2 next: delay nothing but verify full pointer before resolving stale sequence path",
+  "last_ci_run_id": 47496545144,
+  "last_guard_run_id": 47496544013
 }
