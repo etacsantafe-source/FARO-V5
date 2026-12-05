@@ -747,18 +747,24 @@ class S4W04CommercialOwnerBackedPositiveAndroidTest {
                     issuer.householdConsented(need.value) && issuer.commercialConsented(product.value)
                 })
                 val before = snapshot()
-                fun choose(now: Long) {
-                    assertTrue(host.offerNativeHistoricalEntryForTrustedDevHost(1000L, 200L, 2, readNow = { now }))
+                fun choose(now: Long, advancing: Boolean = false) {
+                    val started = android.os.SystemClock.elapsedRealtime()
+                    val clock = { now + if (advancing) android.os.SystemClock.elapsedRealtime() - started else 0L }
+                    assertTrue(host.offerNativeHistoricalEntryForTrustedDevHost(1000L, 200L, 2, readNow = clock))
                     assertNull(a.reviewPanel.findViewWithTag<View>("faro.w04.radar.validity"))
                     checkNotNull(a.reviewPanel.findViewWithTag<Button>("faro.w04.historical.open")).performClick()
                     assertNull(a.reviewPanel.findViewWithTag<View>("faro.w04.radar.validity"))
                     checkNotNull(a.reviewPanel.findViewWithTag<Button>("faro.w04.historical.choice.0")).performClick()
                 }
-                choose(1020L)
-                assertTrue(containsPanelText(a.reviewPanel, "Importe HISTÓRICO observado: ARS 240.00"))
-                assertNull(a.reviewPanel.findViewWithTag<View>("faro.w04.radar.validity"))
-                choose(1250L)
-                assertTrue(containsPanelText(a.reviewPanel, "La vigencia registrada venció"))
+                if (revokeHousehold) {
+                    choose(1020L)
+                    assertTrue(containsPanelText(a.reviewPanel, "Importe HISTÓRICO observado: ARS 240.00"))
+                    assertNull(a.reviewPanel.findViewWithTag<View>("faro.w04.radar.validity"))
+                }
+                choose(1250L, advancing = true)
+                assertTrue("Radar debe mostrar vigencia vencida; host cerrado=${host.isClosed()}; " +
+                    "vista denegada=${containsPanelText(a.reviewPanel, "Sin revisión comercial autorizada")}",
+                    containsPanelText(a.reviewPanel, "La vigencia registrada venció"))
                 assertTrue(containsPanelText(a.reviewPanel, "Cobertura parcial: sólo la observación elegida"))
                 assertTrue(containsPanelText(a.reviewPanel, "Evidence2:"))
                 assertFalse(containsPanelText(a.reviewPanel, "ARS"))

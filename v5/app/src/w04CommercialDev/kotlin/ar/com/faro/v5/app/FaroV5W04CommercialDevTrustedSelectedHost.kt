@@ -175,10 +175,12 @@ internal class FaroV5W04CommercialDevTrustedSelectedHost private constructor(
             authorizedNow = { fresh() != null },
             onSelected = { tapped ->
                 synchronized(monitor) {
-                    if (closed || tapped !in entries || fresh() == null) {
+                    val selected = if (!closed && tapped in entries) fresh() else null
+                    if (selected == null || selected.evidence.records.count { it == tapped.item } != 1) {
                         activity.reviewPanel.clearForRevocation()
                         return@synchronized
                     }
+                    // Sample the observation clock after the sealed full-source check.
                     val now = runCatching(readNow).getOrNull()
                     if (now == null || now < asOfEpochMillis ||
                         now - asOfEpochMillis > 365L * 24L * 60L * 60L * 1000L
@@ -207,22 +209,22 @@ internal class FaroV5W04CommercialDevTrustedSelectedHost private constructor(
                         val binding = FaroV5RadarBinding(ttl, {
                             hostEpoch.takeIf { admitted() && timeCurrent() }
                         }) {
-                            fresh()?.takeIf { snapshot ->
-                                snapshot.evidence.records.count { it == tapped.item } == 1
-                            }?.let {
-                                FaroV5RadarSourceSnapshot(observed, false, listOf(FaroV5RadarFact(
-                                    reference, "Evidence2:${pinned.sequence}:$reference",
-                                    "Vigencia de la observación seleccionada",
-                                    "La vigencia registrada venció. Verificá las condiciones antes de comprar.",
-                                    Instant.ofEpochMilli(end), observed.plus(ttl),
-                                    FaroV5RadarCertainty.OBSERVED, FaroV5RadarPriority.ATTENTION,
-                                )))
-                            }
+                            // The selected authenticated record was just proven above. This only
+                            // derives an immutable timestamp fact, not a price or an ongoing feed.
+                            FaroV5RadarSourceSnapshot(observed, false, listOf(FaroV5RadarFact(
+                                reference, "Evidence2:${pinned.sequence}:$reference",
+                                "Vigencia de la observación seleccionada",
+                                "La vigencia registrada venció. Verificá las condiciones antes de comprar.",
+                                Instant.ofEpochMilli(end), observed.plus(ttl),
+                                FaroV5RadarCertainty.OBSERVED, FaroV5RadarPriority.ATTENTION,
+                            )))
                         }
                         val finding = FaroV5RadarReadCoordinator(mapOf(FaroV5RadarSource.W04_COMMERCE to binding),
                             Clock.fixed(observed, zone)).read(FaroV5RadarContext.Chat(reference)).findings.singleOrNull()
                         activity.reviewPanel.renderSelectedRadarValidity(finding) {
-                            timeCurrent() && fresh()?.evidence?.records?.count { it == tapped.item } == 1
+                            // Revalidate the live authorizations and pin without rescanning
+                            // all historical observations on the UI thread each second.
+                            synchronized(monitor) { timeCurrent() && admitted() && timeCurrent() }
                         }
                         return@synchronized
                     }
