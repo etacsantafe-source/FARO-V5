@@ -1,18 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10H_SYNTHETIC_FINANCE_EXPANDED_GRAPH_DEV",
-  "reviewed_head": "c124e5585d79e84f926cc70e2a3525ecffd266b4",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10I_SEPARATE_SQL16_REVIEW_SYNTHETIC_ENROLLMENT_DEV",
+  "reviewed_head": "d826ea5dfe29ea4000d8215cf1c9f8c98c048bf4",
+  "paths": [
+    "v5/maintenance/build.gradle.kts",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10ReviewSyntheticSetup.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10ReviewSyntheticSetupAndroidTest.kt",
+    ".github/workflows/faro-v5-w10i-synthetic-review-enrollment-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
-          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
+          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
+          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
           "marker": "## B1"
         }
       ]
@@ -21,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
-          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
+          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
+          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
           "marker": "## B2"
         }
       ]
@@ -31,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
-          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
+          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
+          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
           "marker": "## B3"
         }
       ]
@@ -41,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
-          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
+          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
+          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
           "marker": "## B4"
         }
       ]
@@ -51,15 +58,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
-          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
+          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
+          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "c124e5585d79e84f926cc70e2a3525ecffd266b4",
-  "pre_audit_guard_run_id": 47538008757,
+  "pre_audit_head": "d826ea5dfe29ea4000d8215cf1c9f8c98c048bf4",
+  "pre_audit_guard_run_id": 47540020382,
   "last_code_review": {
     "sha": "b8dac186647138c0f4fec21c11d8d3a97392f38e",
     "unit_id": "S4_W10H_SYNTHETIC_FINANCE_EXPANDED_GRAPH_DEV",
@@ -75,18 +82,19 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "AUTHENTICATED_SYNTHETIC_DEV_READ_ONLY",
+    "mode": "SYNTHETIC_DEV_TECHNICAL_ENROLLMENT_ONLY",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
     "grant_expansion": false,
-    "cross_app_transfer": false,
-    "paid_apis": false,
+    "read_only_copy_untouched": true,
+    "external_services": false,
     "real_stock": false,
     "payments": false,
-    "auto_night": false
+    "auto_night": false,
+    "w11": false
   },
-  "next": "W10 only: separate approval for a synthetic mutable Review/receipt DEV copy with individual grants; remaining UX acceptance. Do not start W11.",
+  "next": "Only independent synthetic enrollment; owner action permissions are not part of this package.",
   "last_ci_run_id": 47538287146,
   "last_guard_run_id": 47538287030
 }
