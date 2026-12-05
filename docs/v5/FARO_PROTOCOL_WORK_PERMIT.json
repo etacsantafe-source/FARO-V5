@@ -1,18 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
-  "reviewed_head": "8edf69ed25a1381b69a2df60ceed0204f5dd0e16",
-  "paths": [],
+  "reviewed_head": "024573369b6546874e411df8085d01d800edb021",
+  "paths": [
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
+  ],
   "stages": {
-    "B6": "RED_FIX_REQUIRED",
-    "B7": "RED_FIX",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
+          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
           "marker": "## B1"
         }
       ]
@@ -21,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
+          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
           "marker": "## B2"
         }
       ]
@@ -31,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
+          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
           "marker": "## B3"
         }
       ]
@@ -41,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
+          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
           "marker": "## B4"
         }
       ]
@@ -51,15 +53,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
+          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "8edf69ed25a1381b69a2df60ceed0204f5dd0e16",
-  "pre_audit_guard_run_id": 47521451577,
+  "pre_audit_head": "024573369b6546874e411df8085d01d800edb021",
+  "pre_audit_guard_run_id": 47522231339,
   "last_code_review": {
     "sha": "7c5aa5a960f031e42b9d15aa570b39180deafdb0",
     "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
@@ -86,7 +88,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Exact1 synthetic staged SQL typed bind; no runtime or test weakening.",
+  "next": "Exact1 staged seed SQL parameter binding, same unit only.",
   "last_ci_run_id": 47521875256,
   "last_guard_run_id": 47521875227
 }
