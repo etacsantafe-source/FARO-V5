@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_A_RADAR_READ_COMPOSITION_DEV",
-  "reviewed_head": "1a7ba75144a6d439b5d6c6bdfbe7db7a5dad80b2",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W01_F2_ANDROID_CANONICAL_FIXTURE_SCOPE_DEV",
+  "reviewed_head": "081212809bb46b8c7fa3ce7283645a54c59f16ad",
+  "paths": [
+    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-s4-w01-f2-finance-integration-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "e9f1f1dde3f905856cc7de9cd34bae3a4eef7699",
+          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
+          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "e9f1f1dde3f905856cc7de9cd34bae3a4eef7699",
+          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
+          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "e9f1f1dde3f905856cc7de9cd34bae3a4eef7699",
+          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
+          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "e9f1f1dde3f905856cc7de9cd34bae3a4eef7699",
+          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
+          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
           "marker": "## B4"
         }
       ]
@@ -49,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
-          "blob_sha": "e9f1f1dde3f905856cc7de9cd34bae3a4eef7699",
+          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
+          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "SCOPED_PASS_10_ORIGINAL_DEV"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "1a7ba75144a6d439b5d6c6bdfbe7db7a5dad80b2",
-  "pre_audit_guard_run_id": 47476105130,
+  "pre_audit_head": "081212809bb46b8c7fa3ce7283645a54c59f16ad",
+  "pre_audit_guard_run_id": 47476878860,
   "last_code_review": {
     "sha": "1df5651887d016daa40d03f56a09bddcb5650108",
     "unit_id": "S4_W09_A_RADAR_READ_COMPOSITION_DEV",
@@ -75,7 +78,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W09-A_READ_ONLY_COMPOSITION_DEV",
+    "mode": "W01-F2-TEST-CI-ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -83,7 +86,5 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "W01 Android fixture/runner exact2 delta audited, separate READY after guard; W09 mounting remains pending",
-  "last_ci_run_id": 47476423852,
-  "last_guard_run_id": 47476423615
+  "next": "Guard ready, exact paths preflight and B6; require original XML before B7"
 }
