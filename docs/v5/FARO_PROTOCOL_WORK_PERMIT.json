@@ -5,7 +5,7 @@
   "reviewed_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevObjectiveCreateHost.kt"
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10Sql16ObjectiveCreateAndroidTest.kt"
   ],
   "stages": {
     "B6": "READY_TO_IMPLEMENT",
@@ -64,13 +64,13 @@
   "pre_audit_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
   "pre_audit_guard_run_id": 47553161045,
   "last_code_review": {
-    "sha": "dc262241df84e4b7f305bbff4130f5b1cd001c13",
+    "sha": "f19d8d8fa70e8dd520439b4afa6e399d5105f7da",
     "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10M1_OBJECTIVE_TYPED_TEST_BOUNDARY_RED_FIX3_20261205.md",
-        "blob_sha": "a29f9d0dbd28ad79f491a2963b40457a7b6dd8b1",
+        "path": "docs/v5/FARO_S4_W10M1_OBJECTIVE_PRIVATE_IMAGE_RED_FIX4_20261205.md",
+        "blob_sha": "0d0c14d25a49b5c709c9e943b0b0481a58d0a40a",
         "marker": "## B7"
       }
     ]
@@ -90,7 +90,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10M1 RED_FIX3 exact2: compile-visible narrow Objective host boundary, no new grants or SQL scope.",
-  "last_ci_run_id": 47555642817,
-  "last_guard_run_id": 47555642820
+  "next": "W10M1 RED_FIX4 exact2: accept expected seal, keep private image constructed inside the lease holder.",
+  "last_ci_run_id": 47556717228,
+  "last_guard_run_id": 47556717149
 }
