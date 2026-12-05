@@ -1,0 +1,6 @@
+# W10A — accessible header/search and Tools drawer B7 DEV
+
+## B7
+Code 7717b533bb2f9da22660274333440fd2a3496711; READY guard 47525187034 and code guard 47525430857 SUCCESS. Writer RELEASED 3388 before CI. Directed CI 47525430976 SUCCESS, original artifact 15935580776 downloaded and rehashed ZIP 2f5cddb47d977a01b0360d6f38f713abe3c58e30a20327d95125a69669a911d1, XML bba916966e5e7a30c2dc4116ba0ca2cf5210ad1e1e69d3fa0e90704987d640fd, APK metadata SHA-256 b0da0b2bbeffc28fa5c1d1d2335db734ba93c551d4339f601edb675ce7b98dba. Android API35 font 200% 1/1, zero failures/errors/skips. App ar.com.faro.alpha.v2coredev, no INTERNET; no APK binary in this artifact or W11 acceptance.
+
+Original `ordinaryS4DrawerHasOneSearchAndAccessibleToolDisclosure` confirms one accessible global search, no duplicate drawer Search/Chat action, Tools collapsed/expanded accessibility announcement, three existing routes, observed Avisos unavailable when its owner is not admitted, back to real Chat and header invokes existing Search. Opt-in for the signed isolated S4 launcher only; established variants unaffected. Does not confirm actual spoken TalkBack, hardware or W10 global. W10B independently scopes creation label and workspace restoral.

@@ -1,19 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10A_ACCESSIBLE_HEADER_AND_TOOLS_DEV",
   "reviewed_head": "9d64e5aeb2b07f43e23907ff936ef87c3ef4fb32",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AdaptiveShell.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10ShellNavigationAndroidTest.kt",
-    ".github/workflows/faro-v5-w10a-header-tools-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -68,13 +61,13 @@
   "pre_audit_head": "9d64e5aeb2b07f43e23907ff936ef87c3ef4fb32",
   "pre_audit_guard_run_id": 47525072554,
   "last_code_review": {
-    "sha": "7f2c5026a2288cf0c7376debfcc5829a76eed31c",
-    "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
+    "sha": "7717b533bb2f9da22660274333440fd2a3496711",
+    "unit_id": "S4_W10A_ACCESSIBLE_HEADER_AND_TOOLS_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_GLOBAL_RADAR_B7_FINAL_DEV_20261205.md",
-        "blob_sha": "66bb954e3fcd370bcef1c5930a54635a199205e7",
+        "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B7_20261205.md",
+        "blob_sha": "d65435adb5654bf56f44f4b3e9ba511ab5c6400f",
         "marker": "## B7"
       }
     ]
@@ -93,7 +86,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "W10A exact S4 DEV header and tools disclosure only; no new authority.",
-  "last_ci_run_id": 47524285698,
-  "last_guard_run_id": 47524285887
+  "next": "W10B exact3 preaudited, separate READY after guard; W10/W11 open.",
+  "last_ci_run_id": 47525430976,
+  "last_guard_run_id": 47525430857
 }
