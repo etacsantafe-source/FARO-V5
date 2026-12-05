@@ -1,16 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
-  "reviewed_head": "7df7bf2439ae547b36302d21fc9105fa10d003c8",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_E1B_FINANCE_RADAR_LOCAL_NAVIGATION_DEV",
+  "reviewed_head": "9c58805b480c2b9a13a5def3a48f6bc1a1475b26",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W01FinanceDevActivities.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt",
+    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01Finance9SessionAndroidTest.kt",
+    ".github/workflows/faro-v5-w09-e1b-finance-radar-navigation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
-          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
+          "path": "docs/v5/FARO_S4_W09_E1B_OWNER_NAVIGATION_AND_FIXTURE_B1_B5_20261205.md",
+          "blob_sha": "092d1178b259f35c869cdd1cb7f4d4efa8310aaf",
           "marker": "## B1"
         }
       ]
@@ -19,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
-          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
+          "path": "docs/v5/FARO_S4_W09_E1B_OWNER_NAVIGATION_AND_FIXTURE_B1_B5_20261205.md",
+          "blob_sha": "092d1178b259f35c869cdd1cb7f4d4efa8310aaf",
           "marker": "## B2"
         }
       ]
@@ -29,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
-          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
+          "path": "docs/v5/FARO_S4_W09_E1B_OWNER_NAVIGATION_AND_FIXTURE_B1_B5_20261205.md",
+          "blob_sha": "092d1178b259f35c869cdd1cb7f4d4efa8310aaf",
           "marker": "## B3"
         }
       ]
@@ -39,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
-          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
+          "path": "docs/v5/FARO_S4_W09_E1B_OWNER_NAVIGATION_AND_FIXTURE_B1_B5_20261205.md",
+          "blob_sha": "092d1178b259f35c869cdd1cb7f4d4efa8310aaf",
           "marker": "## B4"
         }
       ]
@@ -49,17 +57,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
-          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
+          "path": "docs/v5/FARO_S4_W09_E1B_OWNER_NAVIGATION_AND_FIXTURE_B1_B5_20261205.md",
+          "blob_sha": "092d1178b259f35c869cdd1cb7f4d4efa8310aaf",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_1"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "7df7bf2439ae547b36302d21fc9105fa10d003c8",
-  "pre_audit_guard_run_id": 47493445463,
+  "pre_audit_head": "9c58805b480c2b9a13a5def3a48f6bc1a1475b26",
+  "pre_audit_guard_run_id": 47494847062,
   "last_code_review": {
     "sha": "4067c617608cf1329f39cb75a9c7c63aad229390",
     "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
@@ -75,7 +83,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "COMMERCIAL_OWNER_CONTEXT_READ_ONLY_DEV",
+    "mode": "FINANCE_RADAR_NAVIGATION_READ_ONLY_AND_FIXTURE_DEV",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -84,7 +92,5 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "W09-E1B owner-only route from Home/Chat and Finance9 canonical fixture; READY individually after guard; no W10/W11",
-  "last_ci_run_id": 47493632486,
-  "last_guard_run_id": 47493632443
+  "next": "Read-only W01 owner navigation, Finance9 fixture only; W09 integration and W10/W11 pending"
 }
