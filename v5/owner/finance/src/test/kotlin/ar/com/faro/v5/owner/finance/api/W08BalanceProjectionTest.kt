@@ -65,12 +65,12 @@ class W08BalanceProjectionTest {
         val debit=entry("settled",20L,FinanceEntryKind.EXPENSE,t("2026-03-20T15:00:00Z"))
         val partial=term("installment",1,50L).copy(paidEntries=listOf(debit.entryId))
         assertEquals(50L,project(sample(entries=listOf(debit),rows=listOf(partial))).at(1).valueMinor)
-        val paid=partial.copy(minor=20L,state=W.CommitmentState.PAID_CONFIRMED)
+        val paid=partial.copy(minor=20L,state=W.CommitmentState.PAID)
         assertEquals(80L,project(sample(entries=listOf(debit),rows=listOf(paid))).at(1).valueMinor)
     }
     @Test fun changedOrDuplicatePaymentIdentityMakesAffectedFutureUnknown() {
         val debit=entry("one",20L,FinanceEntryKind.EXPENSE,t("2026-03-20T15:00:00Z"))
-        val paid=term("first",1,20L).copy(state=W.CommitmentState.PAID_CONFIRMED,paidEntries=listOf(debit.entryId))
+        val paid=term("first",1,20L).copy(state=W.CommitmentState.PAID,paidEntries=listOf(debit.entryId))
         assertNull(project(sample(rows=listOf(paid))).at(1).valueMinor)
         val out=project(sample(entries=listOf(debit),rows=listOf(paid,paid.copy(id="other",due=date(2)))))
         assertEquals(80L,out.at(0).valueMinor)
