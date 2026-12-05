@@ -18,23 +18,23 @@ import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
 import java.nio.file.Path
 
 /** Exactly one synthetic Objective; authenticated host ownership, never inferred from enrollment or review text. */
-internal class Sql16DevObjectiveCreateGrant(
-    val principal: String, val epoch: Long, val currentEpoch: () -> Long,
-    private val foreground: () -> Boolean, val chat: ConversationId, val form: ObjectiveReviewedEdit,
+class Sql16DevObjectiveCreateGrant(
+    internal val principal: String, internal val epoch: Long, private val currentEpoch: () -> Long,
+    private val foreground: () -> Boolean, internal val chat: ConversationId, internal val form: ObjectiveReviewedEdit,
 ) {
     init {
         require(principal.isNotBlank() && epoch > 0L && form.id.value == "w10-objective-fixed-dev" &&
             form.target == null && form.dueDate == null)
     }
 
-    fun live(): Boolean = currentEpoch() == epoch && foreground()
+    internal fun live(): Boolean = currentEpoch() == epoch && foreground()
 }
 
-internal data class Sql16DevObjectiveCreateProof(
+data class Sql16DevObjectiveCreateProof(
     val record: ObjectiveRecord, val receipt: ExecutionReceipt, val generation: ActiveGenerationPointer,
 )
 
-internal interface Sql16DevObjectiveCreateHost {
+interface Sql16DevObjectiveCreateHost {
     suspend fun submit(requestId: String, editedAt: Long): ConversationPlanReviewSnapshot?
     suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot?
     fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult

@@ -1356,7 +1356,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             afterRealityCommitFixture, block)
     }
 
-    internal fun <T> withPinnedObjectiveCreateDevOnly(
+    fun <T> withPinnedObjectiveCreateDevOnly(
         image: Sql16DevBootstrapImage.Result, operation: MaintenanceOperationId,
         expected: ActiveGenerationPointer, expectedPinSha256: String, grant: Sql16DevObjectiveCreateGrant,
         block: (Sql16DevObjectiveCreateHost) -> T,
