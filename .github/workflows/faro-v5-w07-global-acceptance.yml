@@ -32,7 +32,7 @@ jobs:
           test "${#permitted[@]}" -eq 3
           test "${#changed[@]}" -gt 0
           if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
-            test "${#changed[@]}" -eq 8
+            test "${#changed[@]}" -eq 3
           fi
           for route in "${changed[@]}"; do
             grep -Fxq "$route" <(printf '%s\n' "${permitted[@]}")
