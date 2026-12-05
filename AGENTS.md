@@ -2,6 +2,9 @@
 
 **LEER ANTES DE PROGRAMAR.** La IA piensa; FARO ejecuta. La autoridad vigente es el HEAD real de `etacsantafe-source/FARO-V5`, rama `work/s3-night-20261102`, más el puntero `docs/v5/FARO_CONTINUITY_POINTER.json`. No usar como estado actual C138 o snapshot de 2026-10-30. El repositorio V5 es PÚBLICO desde 2026-10-31; **no cambiar visibilidad** ni tocar `main` o V4.4.
 
+## 2026-12-04 — Continuidad Dot V1 (documental, sin permisos nuevos)
+Mandato humano: reducir pausas y trabajo repetitivo **sin bajar calidad**. Aplicar `docs/v5/FARO_S4_W06_POST_W07_DIFFERENTIAL_HARDENING_DOT_CONTINUITY_V1_20261204.md` al reanudar FARO. HEAD remoto + puntero + permiso + writer prevalecen sobre los handoffs históricos de este AGENTS.md. Encadenar paquetes certificados y autorizados; W08 sigue READ_ONLY/BLOCKED hasta B1–B5, guardia y READY. No programar Auto/Noche, saltar B1–B7 ni prometer ejecución permanente. Separar CI en ejecución de actividad real de Dot. H2 workflows antiguos y H4 required-status permanecen pendientes de cierre técnico/administrativo.
+
 ## 2026-12-01 — Producción por paquetes integrales (piloto A3)
 Mandato humano aprobado: aplicar `docs/v5/FARO_PACKAGE_PRODUCTION_PILOT_V1_20261201.md` una vez que su guardia documental sea SUCCESS. Unidad = paquete coherente y verificable, máximo 20 rutas exactas sin glob; B1–B5 integrales con referencias y deltas; consolidar B7 anterior + B1–B5 siguiente cuando corresponda; READY separado tras guardia, B6 un commit funcional por paquete, B7 con originales y pruebas de cada subcaso. Mantener guardia, CAS por HEAD, liberación antes de CI y permisos/negativas intactos. No subdividir por trámite, no inventar permisos ni saltar dependencias. Esta regla metodológica prevalece sobre instrucciones históricas de granularidad, no sobre STOP, evidencias o restricciones. G1A B7 pendiente de originales, luego P1. No activar SQL16 ni producción/Auto/Noche.
 
