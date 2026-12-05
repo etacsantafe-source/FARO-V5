@@ -63,6 +63,7 @@ object FaroV5SurfaceHost {
         radarPortFactory: (() -> FaroV5RadarNativeControls)? = null,
         exactMatterRadar: FaroV5ExactMatterRadarMount? = null,
         s4NavigationMode: Boolean = false,
+        syntheticFinanceViewFactory: (() -> View)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -105,6 +106,8 @@ object FaroV5SurfaceHost {
                                     }
                                 }
                             }
+                        } else if (destination == FaroV5ShellDestination.FINANZAS && syntheticFinanceViewFactory != null) {
+                            AndroidView(factory = { syntheticFinanceViewFactory() }, modifier = Modifier.fillMaxSize())
                         } else if (destination == FaroV5ShellDestination.OBJETIVOS && objectivesViewFactory != null) {
                             AndroidView(
                                 factory = {
