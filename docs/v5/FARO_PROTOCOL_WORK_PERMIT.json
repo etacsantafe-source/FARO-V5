@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_DEV",
   "reviewed_head": "4115c8636bd5685713c904007a6648a1d0494fc3",
-  "paths": [
-    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/SealedCommercialEvidence2SnapshotReader.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w09-e3b-active16-selected-commerce.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_BACKEND_2_ORIGINALS"
   },
   "pre_audit_head": "4115c8636bd5685713c904007a6648a1d0494fc3",
   "pre_audit_guard_run_id": 47498049287,
   "last_code_review": {
-    "sha": "b8b756220e458021a8ff32d439553fd5eaa7a421",
-    "unit_id": "S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DEV",
+    "sha": "277ff60b2d5b570480d2b3c1256fe1c4ae43aee1",
+    "unit_id": "S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3A_SQL16_FINANCE_OWNER_READ_B7_20261205.md",
-        "blob_sha": "b6a12fb8cc77fb3594470ad30eafa2b1d7d9beaf",
+        "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B7_20261205.md",
+        "blob_sha": "0667fd80690befc5109c00da76079e7927b3ece0",
         "marker": "## B7"
       }
     ]
@@ -91,5 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "E3B internal backend selected two owners; no shell or Android mount"
+  "next": "E3C0 batch with distinct Finance and Commerce read authorization; no shell until own READY",
+  "last_ci_run_id": 47498387754,
+  "last_guard_run_id": 47498387592
 }
