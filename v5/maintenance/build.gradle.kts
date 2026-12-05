@@ -59,3 +59,11 @@ tasks.register<JavaExec>("exportW09SyntheticDevEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroSql16SyntheticDevEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_W09_SYNTHETIC_DEV_ASSETS").get()) }
 }
+
+// W10 opt-in isolated target APK only: separate synthetic Review bootstrap, no owner grant.
+tasks.register<JavaExec>("exportW10ReviewSyntheticEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroSql16ReviewSyntheticEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_W10_SYNTHETIC_REVIEW_ASSETS").get()) }
+}

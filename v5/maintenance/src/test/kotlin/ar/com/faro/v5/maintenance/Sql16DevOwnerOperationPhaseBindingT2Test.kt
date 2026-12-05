@@ -70,6 +70,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     private fun fixture(
         phase: BootstrapPhase = BootstrapPhase.VALIDATED,
         accepted: Boolean = false,
+        reviewEnrollment: Boolean = false,
     ): Fixture {
         val root = Files.createTempDirectory(sandbox, "existing-")
         val bootstrap = Files.createDirectory(root.resolve("bootstrap"))
@@ -79,9 +80,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         Files.createDirectory(bootstrap.resolve("replay-fences"))
         Files.createDirectory(root.resolve("generations"))
         Files.createFile(root.resolve("finance9-dev-root.lock"))
-        val op = MaintenanceOperationId("b3b2-original")
-        val source = StorageGenerationId("sql15-origin")
-        val target = StorageGenerationId("sql16-target")
+        val op = MaintenanceOperationId(if (reviewEnrollment) "w10-review-original" else "b3b2-original")
+        val source = StorageGenerationId(if (reviewEnrollment) "w10-review-sql15" else "sql15-origin")
+        val target = StorageGenerationId(if (reviewEnrollment) "w10-review-sql16" else "sql16-target")
         val ticket = Sql16OriginalTicket(
             op, ActiveGenerationPointer(31L, source), target, source,
             "a".repeat(64), "b".repeat(64), "c".repeat(64),
@@ -1484,7 +1485,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     }
 
 
-    private fun validG2EpochFixture(): Fixture = fixture().also {
+    private fun validG2EpochFixture(reviewEnrollment: Boolean = false): Fixture = fixture(reviewEnrollment = reviewEnrollment).also {
         writeSelected(it, it.ticket.origin)
         b3c3c1bOriginalSql14Ticket(it)
     }
@@ -1737,7 +1738,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(Sql16OriginalIntent(ticket, hex(digest(raw)))))
     }
 
-    private fun g3NativeFixture(planningDemo: Boolean = false): Fixture = validG2EpochFixture().also { f ->
+    private fun g3NativeFixture(
+        planningDemo: Boolean = false, reviewEnrollment: Boolean = false,
+    ): Fixture = validG2EpochFixture(reviewEnrollment).also { f ->
         val source = g3Generation(f, f.ticket.source)
         val target = g3Generation(f, f.ticket.target)
         for (dir in listOf(source, target))
@@ -4274,9 +4277,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     }
 
     private fun recipeImage(label: String, seed: (Path) -> Unit,
-        planningDemo: Boolean = false,
+        planningDemo: Boolean = false, reviewEnrollment: Boolean = false,
     ): Pair<Fixture, Sql16DevBootstrapImage.Result> {
-        val f = g3NativeFixture(planningDemo)
+        val f = g3NativeFixture(planningDemo, reviewEnrollment)
         val target = g3Generation(f, f.ticket.target)
         val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
         Files.delete(workspace) // fixture probe only, before authentication
@@ -4311,6 +4314,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     internal fun exportW09SyntheticDevEnrollment(assets: Path) = exportKitchenAndroidImage(
         assets, "faro-w09-synthetic-dev-enrollment", principal = null, syntheticEnrollment = true,
     ) { seedW09OwnerBatchFixture(it, includeFinance = true) }
+
+    internal fun exportW10ReviewSyntheticEnrollment(assets: Path) = exportKitchenAndroidImage(
+        assets, "faro-w10-synthetic-review-enrollment", principal = null, reviewEnrollment = true,
+    ) {}
 
     /** Data authored before sealing; these illustrative records are not Android Apply receipts or permission. */
     private fun seedBuildOnlyKitchenForecast(path: Path) {
@@ -4373,12 +4380,14 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
 
     private fun exportKitchenAndroidImage(
         assets: Path, name: String, principal: String?, syntheticEnrollment: Boolean = false,
+        reviewEnrollment: Boolean = false,
         seed: (Path) -> Unit,
     ) {
+        check(!syntheticEnrollment || !reviewEnrollment)
         val (f, image) = recipeImage(name, { file ->
             seed(file)
             if (syntheticEnrollment) seedBuildOnlyKitchenForecast(file)
-        }, planningDemo = syntheticEnrollment)
+        }, planningDemo = syntheticEnrollment, reviewEnrollment = reviewEnrollment)
         Files.createDirectories(assets)
         val zip = assets.resolve("$name.zip")
         java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
@@ -4397,9 +4406,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             setProperty("operation", f.ticket.operation.value)
             setProperty("seal", image.expectedSealSha256)
             if (principal != null) setProperty("principal", principal)
-            if (syntheticEnrollment) {
+            if (syntheticEnrollment || reviewEnrollment) {
                 check(principal == null)
-                setProperty("purpose", "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V3")
+                setProperty("purpose", if (reviewEnrollment) "FARO_W10_SYNTHETIC_REVIEW_ENROLLMENT_V1"
+                    else "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V3")
                 setProperty("target", f.ticket.target.value)
                 setProperty("sequence", Math.addExact(f.ticket.origin.sequence, 1L).toString())
             }
@@ -5597,6 +5607,23 @@ internal object FaroSql16SyntheticDevEnrollmentExport {
             Files.walk(sandbox).use { tree ->
                 tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
             }
+        }
+    }
+}
+
+
+/** Offline synthetic image producer only. The archive contains no permissions or authentic Apply receipts. */
+internal object FaroSql16ReviewSyntheticEnrollmentExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-w10-synthetic-review-build-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportW10ReviewSyntheticEnrollment(Path.of(args[0]))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree -> tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
         }
     }
 }

@@ -184,6 +184,32 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
             column.addView(setup)
             column.addView(setupStatus)
         }
+        if (javaClass == FaroV5V2CoreDevActivity::class.java && FaroV5W10ReviewSyntheticSetup.isOffered(this)) {
+            val reviewStatus = TextView(this).apply { text = "Copia de Review sin verificar. No concede permisos." }
+            column.addView(Button(this).apply {
+                text = "Preparar o verificar copia sintética de Review"
+                setOnClickListener {
+                    if (!isEnabled || !isAttachedToWindow ||
+                        !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@setOnClickListener
+                    isEnabled = false
+                    reviewStatus.text = "Verificando copia sintética de Review…"
+                    executor.execute {
+                        val ready = FaroV5W10ReviewSyntheticSetup.confirmFromLauncher(applicationContext)
+                        runOnUiThread {
+                            if (disposed.get() || !isAttachedToWindow) return@runOnUiThread
+                            isEnabled = true
+                            reviewStatus.text = when {
+                                !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ->
+                                    "Volvé a verificar la copia de Review. No concede permisos."
+                                ready -> "Copia de Review verificada. No concede permisos de owners."
+                                else -> "Copia de Review no disponible. No se concedieron permisos."
+                            }
+                        }
+                    }
+                }
+            })
+            column.addView(reviewStatus)
+        }
         openButton = Button(this).apply {
             text = "Abrir Chat local de desarrollo"
             setOnClickListener { openLocalChat() }
