@@ -1,18 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10B_RESTORED_CHAT_ACTION_DISTINCTION_DEV",
-  "reviewed_head": "4b88c019e7f2c4601c218f527a3d98def0768157",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_DEV",
+  "reviewed_head": "acb843bb3e51a6d7ec5cc2763f2aefa733c8b11b",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5TextComposer.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10LocalDraftSaveAndroidTest.kt",
+    ".github/workflows/faro-v5-w10c-local-draft-save-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
-          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
+          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
+          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
           "marker": "## B1"
         }
       ]
@@ -21,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
-          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
+          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
+          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
           "marker": "## B2"
         }
       ]
@@ -31,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
-          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
+          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
+          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
           "marker": "## B3"
         }
       ]
@@ -41,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
-          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
+          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
+          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
           "marker": "## B4"
         }
       ]
@@ -51,15 +57,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
-          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
+          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
+          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "4b88c019e7f2c4601c218f527a3d98def0768157",
-  "pre_audit_guard_run_id": 47526473809,
+  "pre_audit_head": "acb843bb3e51a6d7ec5cc2763f2aefa733c8b11b",
+  "pre_audit_guard_run_id": 47530825284,
   "last_code_review": {
     "sha": "88b3c94f63e6a7169db775b20341efe999d6764c",
     "unit_id": "S4_W10B_RESTORED_CHAT_ACTION_DISTINCTION_DEV",
@@ -86,7 +92,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "W10C explicit local draft preaudited, separate READY after guard.",
+  "next": "Explicit local draft save only, no send.",
   "last_ci_run_id": 47529976037,
   "last_guard_run_id": 47529975911
 }
