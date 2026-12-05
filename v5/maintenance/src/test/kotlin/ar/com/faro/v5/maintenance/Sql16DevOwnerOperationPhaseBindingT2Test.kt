@@ -3881,7 +3881,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     private val w09CommerceSku get() = CommercialProductKey("w09-selected-yerba")
     private val w09CommerceNeed get() = HouseholdNeedId("w09-selected-need")
 
-    private fun w09CommerceRig(label: String): Pair<RecipeRig, String> {
+    private fun w09CommerceRig(label: String, includeFinance: Boolean = false): Pair<RecipeRig, String> {
         var watermark: String? = null
         val rig = recipeRig(label) { path ->
             androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
@@ -3889,6 +3889,11 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 db.execSQL("INSERT INTO household_need VALUES ('w09-selected-need','Yerba',1000,'UNIT','NORMAL','OPEN',1,NULL)")
                 db.execSQL("INSERT INTO household_need VALUES ('w09-other-need','Arroz',2000,'UNIT','NORMAL','OPEN',2,NULL)")
                 db.execSQL("UPDATE household_need_state SET revision=2 WHERE singleton_id=1")
+                if (includeFinance) {
+                    db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+                    db.execSQL("INSERT INTO finance_account_opening VALUES ('w06-cash','w09-batch-opening',500)")
+                    db.execSQL("INSERT INTO finance_opening_confirmation VALUES ('w06-cash',500,'CONFIRMED',0,'fixture-only')")
+                }
             }
             // Replace only the placeholder fixture file, before authentication/materialization.
             val evidence = path.resolveSibling(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
@@ -3971,6 +3976,76 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
         assertEquals(0L, recipeCount(rig, "execution_receipt"))
         assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun w09OwnerBatchReadsBothIndependentSourcesUnderOneSelectedSql16Root() {
+        val (rig, digest) = w09CommerceRig("w09-owner-read-batch", includeFinance = true)
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        val now = System.currentTimeMillis()
+        val finance = w09FinanceTicket(rig, now)
+        val ctx = w09CommerceContext(rig, now)
+        val need = Sql16DevCommerceReadTicket.Need(ctx, w09CommerceNeed)
+        val product = Sql16DevCommerceReadTicket.Product(ctx, w09CommerceSku)
+        val batch = p2CutoverOwner(rig.image).use { owner ->
+            owner.observePinnedRadarOwnerBatchDevOnly(
+                rig.selected,
+                Sql16DevRadarFinanceQuery(finance, W09ProjectionPort.Request(finance.selection, java.time.ZoneOffset.UTC, now)) { finance },
+                Sql16DevRadarCommerceQuery(need, product, { need }, { product }),
+            ) { now }
+        }
+        val result = checkNotNull(batch)
+        assertEquals(rig.selected, result.pointer)
+        assertEquals(500L, checkNotNull(result.finance).chart[6].valueMinor)
+        assertEquals(W09Projection.Certainty.REAL, result.finance?.chart?.get(6)?.certainty)
+        assertEquals(W09Projection.Certainty.ESTIMATED, result.finance?.presentClose?.certainty)
+        assertEquals(digest, checkNotNull(result.commerce).evidence.sourceWatermark)
+        assertEquals(w09CommerceNeed, result.commerce?.need?.id)
+        assertEquals(w09CommerceSku.value, result.commerce?.evidence?.records?.single()?.observation?.productKey)
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun w09OwnerBatchRedactsRevokedDataWithoutPromotingTheOtherOwner() {
+        val (rig, _) = w09CommerceRig("w09-owner-batch-revocation", includeFinance = true)
+        val before = hardenP1OriginalSha256(rig.f.root)
+        val now = System.currentTimeMillis()
+        fun financeQuery(ticket: Sql16DevFinanceProjectionTicket, current: () -> Sql16DevFinanceProjectionTicket?) =
+            Sql16DevRadarFinanceQuery(ticket, W09ProjectionPort.Request(ticket.selection, java.time.ZoneOffset.UTC, now), current)
+        p2CutoverOwner(rig.image).use { owner ->
+            val finance = w09FinanceTicket(rig, now)
+            var financeLive: Sql16DevFinanceProjectionTicket? = finance
+            val ctx = w09CommerceContext(rig, now)
+            val need = Sql16DevCommerceReadTicket.Need(ctx, w09CommerceNeed)
+            val product = Sql16DevCommerceReadTicket.Product(ctx, w09CommerceSku)
+            var financeChecked = false
+            val batch = checkNotNull(owner.observePinnedRadarOwnerBatchDevOnly(
+                rig.selected,
+                financeQuery(finance) { financeChecked = true; financeLive },
+                Sql16DevRadarCommerceQuery(need, product, { need }, {
+                    assertTrue(financeChecked)
+                    financeLive = null
+                    product
+                }),
+            ) { now })
+            assertNull(batch.finance)
+            assertEquals(w09CommerceNeed, checkNotNull(batch.commerce).need.id)
+            assertFalse(finance.admitted(finance, now))
+
+            val renewed = w09FinanceTicket(rig, now)
+            val b = checkNotNull(owner.observePinnedRadarOwnerBatchDevOnly(
+                rig.selected, financeQuery(renewed) { renewed },
+                Sql16DevRadarCommerceQuery(need, product, { need }, { null }),
+            ) { now })
+            assertEquals(500L, checkNotNull(b.finance).chart[6].valueMinor)
+            assertNull(b.commerce)
+            val next = checkNotNull(owner.observePinnedRadarOwnerBatchDevOnly(rig.selected, null, null) { now })
+            assertNull(next.finance)
+            assertNull(next.commerce)
+        }
+        assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
+        assertEquals(before, hardenP1OriginalSha256(rig.f.root))
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
     }
 
     @Test fun w06PostMaterialWalRestoresRealCommitWithoutMutatingOriginals() {

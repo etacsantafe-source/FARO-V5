@@ -1,6 +1,8 @@
 package ar.com.faro.v5.maintenance
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection
+import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.nio.file.Files
@@ -11,6 +13,26 @@ import java.nio.file.SecureDirectoryStream
 import java.nio.file.attribute.BasicFileAttributeView
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.atomic.AtomicBoolean
+
+/** Each optional source carries its own current-read witness, not the other owner's permissions. */
+internal class Sql16DevRadarFinanceQuery(
+    val ticket: Sql16DevFinanceProjectionTicket,
+    val request: RealityW08ProjectionReadPort.Request,
+    val current: () -> Sql16DevFinanceProjectionTicket?,
+)
+
+internal class Sql16DevRadarCommerceQuery(
+    val need: Sql16DevCommerceReadTicket.Need,
+    val product: Sql16DevCommerceReadTicket.Product,
+    val currentNeed: () -> Sql16DevCommerceReadTicket.Need?,
+    val currentProduct: () -> Sql16DevCommerceReadTicket.Product?,
+)
+
+internal data class Sql16DevRadarOwnerBatch(
+    val pointer: ActiveGenerationPointer,
+    val finance: W08BalanceProjection.Result?,
+    val commerce: Sql16DevSelectedCommerceRead?,
+)
 
 /**
  * S1B1D2A: dormant DEV-only owner of ONE root FileChannel/FileLock.
@@ -1229,6 +1251,56 @@ class FileSql16DevRootLeaseOwner private constructor(
                 )
             }
         }?.takeIf { admitted() }
+    }
+
+    /**
+     * Composes independent observations under the selected DEV root. A missing scope never
+     * authorizes a substitute read. Custody failures still fail the whole call; this is not a
+     * cross-file SQLite transaction or a grant to display data without revalidation.
+     */
+    internal fun observePinnedRadarOwnerBatchDevOnly(
+        expected: ActiveGenerationPointer,
+        finance: Sql16DevRadarFinanceQuery?,
+        commerce: Sql16DevRadarCommerceQuery?,
+        now: () -> Long = System::currentTimeMillis,
+    ): Sql16DevRadarOwnerBatch? = gate.withQuiescedMaterialWrites {
+        assertFilesystemLeaseLiveDevOnly()
+        val reader = FileSql16DevTypedCoreRecordsReader(canonicalRoot)
+        if (reader.readPointerFull() != expected) return@withQuiescedMaterialWrites null
+        val f = finance?.takeIf { it.ticket.pointer == expected }
+        val c = commerce?.takeIf {
+            it.need.context === it.product.context && it.need.context.pointer == expected
+        }
+        val wallet = f?.let { observePinnedFinanceRadarDevOnly(it.ticket, it.request, it.current, now) }
+        val observed = c?.let {
+            observePinnedSelectedCommerceDevOnly(it.need, it.product, it.currentNeed, it.currentProduct, now)
+        }
+        val currentWallet = wallet?.takeIf { result ->
+            val source = checkNotNull(f)
+            val stamp = result.stamp
+            source.ticket.admitted(source.current(), now()) && stamp != null && stamp.generation == expected.generationId.value &&
+                stamp.sequence == expected.sequence
+        }
+        val currentCommerce = observed?.takeIf { result ->
+            val source = checkNotNull(c)
+            val first = source.need.admitted(source.currentNeed(), now())
+            val second = source.product.admitted(source.currentProduct(), now())
+            first && second && result.pointer == expected
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        if (reader.readPointerFull() != expected) return@withQuiescedMaterialWrites null
+        // Recheck again if a later owner's predicate revoked the Finance ticket.
+        val finalWallet = currentWallet?.takeIf { checkNotNull(f).let { it.ticket.admitted(it.current(), now()) } }
+        val finalCommerce = currentCommerce?.takeIf {
+            checkNotNull(c).let { source ->
+                val first = source.need.admitted(source.currentNeed(), now())
+                val second = source.product.admitted(source.currentProduct(), now())
+                first && second
+            }
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        if (reader.readPointerFull() != expected) return@withQuiescedMaterialWrites null
+        Sql16DevRadarOwnerBatch(expected, finalWallet, finalCommerce)
     }
 
     fun hasSelectedKitchenPlanningPointerDevOnly(expected: ActiveGenerationPointer): Boolean =
