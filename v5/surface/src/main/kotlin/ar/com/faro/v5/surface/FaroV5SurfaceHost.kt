@@ -4,12 +4,19 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +33,35 @@ import ar.com.faro.v5.kernel.contracts.ConversationComposerPort
 import ar.com.faro.v5.kernel.contracts.ConversationReviewPort
 import ar.com.faro.v5.kernel.contracts.ConversationApplyRequestPort
 import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceSelectionPort
+
+private class FaroV5SyntheticReceiptMount(
+    val chat: ConversationId,
+    val current: (FaroV5ShellDestination) -> Boolean,
+    val create: (() -> Boolean) -> View,
+)
+
+private val LocalFaroV5SyntheticReceiptMount = staticCompositionLocalOf<FaroV5SyntheticReceiptMount?> { null }
+
+@Composable
+internal fun FaroV5DevRecipeReceiptPeek(destination: FaroV5ShellDestination, chat: ConversationId? = null) {
+    val mount = LocalFaroV5SyntheticReceiptMount.current ?: return
+    if (!mount.current(destination) || (destination == FaroV5ShellDestination.CHAT && chat != mount.chat)) return
+    val open = remember(mount, destination, chat) { mutableStateOf(false) }
+    TextButton(onClick = { open.value = !open.value }) {
+        Text(if (open.value) "Cerrar consulta de recibo de Cocina" else "Ver recibo sintético de Cocina")
+    }
+    if (open.value) {
+        val live = remember(mount, destination, chat) { AtomicBoolean(true) }
+        DisposableEffect(live) {
+            live.set(true)
+            onDispose { live.set(false) }
+        }
+        AndroidView(
+            factory = { mount.create { live.get() && mount.current(destination) } },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
 
 object FaroV5SurfaceHost {
     @JvmStatic
@@ -66,6 +102,8 @@ object FaroV5SurfaceHost {
         syntheticFinanceViewFactory: (() -> View)? = null,
         syntheticKitchenViewFactory: (() -> View)? = null,
         syntheticObjectiveViewFactory: (() -> View)? = null,
+        syntheticReceiptPeekChatId: ConversationId? = null,
+        syntheticReceiptPeekFactory: ((() -> Boolean) -> View)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -83,6 +121,12 @@ object FaroV5SurfaceHost {
                     if (objectivesReviewRefresh.intValue == 0) reviewPort
                     else reviewPort?.let { base -> object : ConversationReviewPort by base {} }
                 }
+                val receiptMount: FaroV5SyntheticReceiptMount? = remember(backStack, syntheticReceiptPeekFactory, syntheticReceiptPeekChatId) {
+                    if (syntheticReceiptPeekFactory == null || syntheticReceiptPeekChatId == null) null
+                    else FaroV5SyntheticReceiptMount(syntheticReceiptPeekChatId,
+                        { destination -> backStack.toList().lastOrNull() == destination }, syntheticReceiptPeekFactory)
+                }
+                CompositionLocalProvider(LocalFaroV5SyntheticReceiptMount provides receiptMount) {
                 FaroV5AdaptiveShell(
                     backStack = backStack,
                     s4NavigationMode = s4NavigationMode,
@@ -162,6 +206,7 @@ object FaroV5SurfaceHost {
                     activityReadPort = activityReadPort,
                     bookmarkSourceTarget = bookmarkSourceTarget,
                 )
+                }
             }
             }
         }

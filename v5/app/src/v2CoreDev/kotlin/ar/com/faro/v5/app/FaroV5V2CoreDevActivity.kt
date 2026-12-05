@@ -601,6 +601,17 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                             bookmarkChatActions = active.bookmarkChatActions(application) {
                                 session === active && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                             },
+                            syntheticReceiptPeekChatId = ConversationId("v2-core-dev-local-chat"),
+                            syntheticReceiptPeekFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
+                                FaroV5W10ReviewSyntheticSetup.isOffered(this)
+                            ) {
+                                { routeIsCurrent ->
+                                    FaroV5W10SyntheticRecipeReviewControls(this, {
+                                        session === active && !disposed.get() && routeIsCurrent() &&
+                                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                                    }, receiptOnlyPanel = true)
+                                }
+                            } else null,
                             syntheticObjectiveViewFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
                                 FaroV5W09Sql16SyntheticSetup.isOffered(this)
                             ) {

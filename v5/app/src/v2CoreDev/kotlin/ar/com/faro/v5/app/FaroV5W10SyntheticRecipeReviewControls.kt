@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
 internal class FaroV5W10SyntheticRecipeReviewControls(
     private val activity: FaroV5V2CoreDevActivity,
     private val ownerSurfaceLive: () -> Boolean,
+    private val receiptOnlyPanel: Boolean = false,
 ) : LinearLayout(activity) {
     private class Granted(val root: FaroV5W10ReviewSyntheticSetup.Enrolled, val epoch: Long, val receiptOnly: Boolean) {
         lateinit var scope: Sql16DevRecipeMenuAdmission
@@ -61,10 +62,13 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
     init {
         orientation = VERTICAL
         addView(TextView(activity).apply {
-            text = "Review de Cocina · copia DEV separada"
+            text = if (receiptOnlyPanel) "Recibo de Cocina · sólo consulta"
+                else "Review de Cocina · copia DEV separada"
             isAccessibilityHeading = true
         })
-        listOf(writeButton, readButton, reviewButton, approveButton, applyButton, receiptButton).forEach { addView(it) }
+        val offered = if (receiptOnlyPanel) listOf(readButton, receiptButton)
+            else listOf(writeButton, readButton, reviewButton, approveButton, applyButton, receiptButton)
+        offered.forEach { addView(it) }
         addView(label)
         revoke()
     }
@@ -138,7 +142,7 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
     }
 
     private fun admit(receiptOnly: Boolean) {
-        if (!foreground() || busy) return
+        if (receiptOnlyPanel && !receiptOnly || !foreground() || busy) return
         revoke()
         task({ FaroV5W10ReviewSyntheticSetup.existing(app) }) { enrollment ->
             if (enrollment == null) {

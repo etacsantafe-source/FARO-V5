@@ -111,6 +111,7 @@ internal fun FaroV5HomeScreen(
             style = MaterialTheme.typography.headlineSmall,
         )
         FaroV5RadarPanel(inChat = false)
+        FaroV5DevRecipeReceiptPeek(FaroV5ShellDestination.INICIO)
         FaroV5HomeIndicator.entries.forEach { indicator ->
             val value = faroV5HomeCountText(counts?.get(indicator))
             Column(
