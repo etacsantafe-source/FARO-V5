@@ -8,8 +8,8 @@
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenOperator.kt"
   ],
   "stages": {
-    "B6": "READY_RED_FIX",
-    "B7": "RED_FIX_NOT_PASS",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
