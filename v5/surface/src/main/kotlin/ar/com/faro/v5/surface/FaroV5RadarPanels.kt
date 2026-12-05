@@ -50,6 +50,11 @@ interface FaroV5RadarNativeControls : FaroV5RadarUiPort, AutoCloseable {
     fun revoke()
 }
 
+/** A presentation binding only; selection and owner checks still belong to the DEV host. */
+class FaroV5ExactMatterRadarMount(val id: String, val factory: () -> FaroV5RadarNativeControls) {
+    init { require(id.isNotBlank() && id.length <= 128) }
+}
+
 private val NoRadarQueryLive: StateFlow<Boolean> = MutableStateFlow(false)
 
 internal val LocalFaroV5RadarPortFactory =
@@ -88,10 +93,10 @@ fun faroV5RadarTraceText(finding: FaroV5RadarFinding): String {
 }
 
 @Composable
-internal fun FaroV5RadarPanel(inChat: Boolean) {
-    val factory = LocalFaroV5RadarPortFactory.current
-    val native = remember(factory) { factory?.invoke() }
-    val port = native ?: LocalFaroV5RadarUiPort.current
+internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRadarMount? = null) {
+    val factory = if (exactMatter != null) exactMatter.factory else LocalFaroV5RadarPortFactory.current
+    val native = remember(factory, exactMatter?.id) { factory?.invoke() }
+    val port = native ?: if (exactMatter == null) LocalFaroV5RadarUiPort.current else null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     if (native != null) {
         DisposableEffect(native, lifecycle) {
@@ -106,6 +111,7 @@ internal fun FaroV5RadarPanel(inChat: Boolean) {
         }
     }
     if (port == null) {
+        if (exactMatter != null) return
         val open = LocalFaroV5OwnerRadarNavigation.current ?: return
         var unavailable by remember(open, inChat) { mutableStateOf(false) }
         TextButton(
@@ -174,14 +180,24 @@ internal fun FaroV5RadarPanel(inChat: Boolean) {
         onClick = {
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                 clear()
-                val context = if (inChat) FaroV5RadarContext.Chat() else FaroV5RadarContext.Home
+                val context = when {
+                    exactMatter != null -> FaroV5RadarContext.Matter(exactMatter.id)
+                    inChat -> FaroV5RadarContext.Chat()
+                    else -> FaroV5RadarContext.Home
+                }
                 query = port.begin(context)
                 attempted = true
                 finished = query == null
             }
         },
         modifier = Modifier.heightIn(min = 48.dp),
-    ) { Text(if (inChat) "Consultar Radar en Chat" else "Consultar Radar en Inicio") }
+    ) {
+        Text(when {
+            exactMatter != null -> "Consultar Radar de este asunto"
+            inChat -> "Consultar Radar en Chat"
+            else -> "Consultar Radar en Inicio"
+        })
+    }
     if (!attempted) return
     val visible = if (q != null && live && q.live.value &&
         lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
@@ -194,7 +210,7 @@ internal fun FaroV5RadarPanel(inChat: Boolean) {
         }
         TextButton(onClick = { clear() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cerrar consulta") }
     } else {
-        FaroV5RadarResults(visible, finished, showTrace = false)
+        FaroV5RadarResults(visible, finished, showTrace = exactMatter != null)
     }
 }
 

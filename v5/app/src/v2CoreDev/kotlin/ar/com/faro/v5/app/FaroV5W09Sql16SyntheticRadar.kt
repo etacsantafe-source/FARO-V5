@@ -8,7 +8,6 @@ import android.widget.ScrollView
 import android.view.View
 import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import ar.com.faro.v5.evidence.CommercialProductKey
 import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment as Enrollment
 import ar.com.faro.v5.owner.finance.api.FinanceAccountId
@@ -26,14 +25,12 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -304,81 +301,5 @@ private class SyntheticRadarQuery(
         val output = FaroV5RadarReadCoordinator(sources, Clock.systemUTC()).read(context)
         if (!valid()) { close(); return null }
         return output
-    }
-}
-
-/** Uses the existing Asuntos slot. This synthetic exact detail never offers an editor or owner selector. */
-internal class SyntheticMatterRadarView(
-    private val activity: FaroV5V2CoreDevActivity,
-    sessionCurrent: () -> Boolean,
-) : LinearLayout(activity) {
-    private val controller = SyntheticRadarControls(activity, sessionCurrent, onlyMatter = true)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val result = TextView(activity)
-    private var task: Job? = null
-    private var observerTask: Job? = null
-    private var query: FaroV5RadarUiQuery? = null
-    private val observer = LifecycleEventObserver { _, event ->
-        if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) {
-            clear()
-            controller.revoke()
-        }
-    }
-
-    init {
-        orientation = VERTICAL
-        val scroll = ScrollView(activity)
-        val column = LinearLayout(activity).apply { orientation = VERTICAL }
-        addView(scroll)
-        scroll.addView(column)
-        column.addView(TextView(activity).apply { text = "Asunto demo seleccionado · sólo lectura" })
-        column.addView(controller.create())
-        column.addView(Button(activity).apply {
-            text = "Consultar Radar de este asunto"
-            setOnClickListener { consult() }
-        })
-        column.addView(result)
-    }
-
-    private fun consult() {
-        clear()
-        val selected = controller.begin(FaroV5RadarContext.Matter(Enrollment.DEMO_MATTER)) ?: return
-        query = selected
-        task = scope.launch {
-            val data = withContext(Dispatchers.IO) { selected.read() }
-            if (query !== selected || !selected.live.value || !isAttachedToWindow) return@launch
-            val fact = data?.findings?.singleOrNull()?.takeIf { it.fact.matterId == Enrollment.DEMO_MATTER }
-            result.text = when {
-                fact != null -> fact.fact.explanation + "\n" + faroV5RadarTraceText(fact)
-                data != null -> faroV5RadarCoverageText(data)
-                else -> "Radar de este asunto no disponible."
-            }
-        }
-        observerTask = scope.launch {
-            selected.live.collect { live ->
-                if (!live && query === selected) result.text = ""
-            }
-        }
-    }
-
-    private fun clear() {
-        task?.cancel()
-        observerTask?.cancel()
-        query?.close()
-        query = null
-        result.text = ""
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        activity.lifecycle.addObserver(observer)
-    }
-
-    override fun onDetachedFromWindow() {
-        activity.lifecycle.removeObserver(observer)
-        clear()
-        controller.close()
-        scope.cancel()
-        super.onDetachedFromWindow()
     }
 }

@@ -70,25 +70,25 @@ class S4W09Sql16SyntheticIntegralAndroidTest {
 
         openDrawer()
         composeClick("Asuntos")
-        waitNative("Asunto demo seleccionado · sólo lectura")
-        clickNative("Consultar Radar de este asunto")
-        waitNative("Cobertura no disponible · 0 de 1 fuentes vigentes")
+        present("Asunto demo seleccionado · sólo lectura")
+        composeClick("Consultar Radar de este asunto")
+        present("Cobertura no disponible · 0 de 1 fuentes vigentes")
         clickNative("Elegir fuentes sintéticas")
         waitNative("Confirmá cada fuente que quieras consultar.")
         assertNativeAbsent("Permitir cocina demo")
         assertNativeAbsent("Permitir objetivo demo")
         clickNative("Permitir este asunto demo")
-        clickNative("Consultar Radar de este asunto")
-        waitNative("Evidencia: sql16-matter:w09-demo-matter:", substring = true)
-        waitNative(MATTER, substring = true)
-        assertNativeAbsent(GOAL)
-        assertNativeAbsent("Asunto demo ajeno")
-        assertNativeAbsent("Faltante demo:")
+        composeClick("Consultar Radar de este asunto")
+        present("Evidencia: sql16-matter:w09-demo-matter:", substring = true)
+        present(MATTER)
+        absent(GOAL)
+        absent("Asunto demo ajeno")
+        absent("Faltante demo:")
         rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        assertNativeAbsent(MATTER)
-        clickNative("Consultar Radar de este asunto")
-        waitNative("Cobertura no disponible · 0 de 1 fuentes vigentes")
+        absent(MATTER)
+        composeClick("Consultar Radar de este asunto")
+        present("Cobertura no disponible · 0 de 1 fuentes vigentes")
     }
 
     private fun openDrawer() {
@@ -118,8 +118,16 @@ class S4W09Sql16SyntheticIntegralAndroidTest {
         rule.onNode(button).performClick()
     }
 
-    private fun present(label: String, substring: Boolean = false) = rule.waitUntil(40_000) {
-        rule.onAllNodes(hasText(label, substring = substring)).fetchSemanticsNodes().isNotEmpty()
+    private fun present(label: String, substring: Boolean = false) {
+        try {
+            rule.waitUntil(40_000) {
+                rule.onAllNodes(hasText(label, substring = substring)).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (failure: Exception) {
+            val tree = runCatching { rule.onRoot(useUnmergedTree = true).printToString().take(4_500) }
+                .getOrDefault("sin árbol Compose")
+            throw AssertionError("No se encontró el contenido $label. $tree", failure)
+        }
     }
     private fun absent(label: String) = rule.waitUntil(20_000) {
         rule.onAllNodes(hasText(label, substring = true)).fetchSemanticsNodes().isEmpty()

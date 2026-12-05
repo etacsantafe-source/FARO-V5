@@ -4,6 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +61,7 @@ object FaroV5SurfaceHost {
         radarUiPort: FaroV5RadarUiPort? = null,
         onOpenOwnerRadar: (() -> Boolean)? = null,
         radarPortFactory: (() -> FaroV5RadarNativeControls)? = null,
+        exactMatterRadar: FaroV5ExactMatterRadarMount? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -110,6 +114,11 @@ object FaroV5SurfaceHost {
                                 },
                                 modifier = Modifier.fillMaxSize(),
                             )
+                        } else if (destination == FaroV5ShellDestination.ASUNTOS && exactMatterRadar != null) {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FaroV5Spacing.large)) {
+                                Text("Asunto demo seleccionado · sólo lectura")
+                                FaroV5RadarPanel(inChat = false, exactMatter = exactMatterRadar)
+                            }
                         } else if (destination == FaroV5ShellDestination.ASUNTOS && mattersViewFactory != null) {
                             AndroidView(
                                 factory = {

@@ -17,6 +17,8 @@ import ar.com.faro.v5.kernel.contracts.ConversationId
 import ar.com.faro.v5.kernel.contracts.ConversationSelectionResult
 import ar.com.faro.v5.kernel.contracts.IdempotencyKey
 import ar.com.faro.v5.surface.FaroV5SurfaceHost
+import ar.com.faro.v5.surface.FaroV5ExactMatterRadarMount
+import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.Executors
@@ -578,10 +580,12 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                             ) {
                                 { SyntheticRadarControls(this, { session === active && !disposed.get() }) }
                             } else null,
-                            mattersViewFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
+                            exactMatterRadar = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
                                 FaroV5W09Sql16SyntheticSetup.isOffered(this)
                             ) {
-                                { _ -> SyntheticMatterRadarView(this) { session === active && !disposed.get() } }
+                                FaroV5ExactMatterRadarMount(Sql16DevSyntheticEnrollment.DEMO_MATTER) {
+                                    SyntheticRadarControls(this, { session === active && !disposed.get() }, onlyMatter = true)
+                                }
                             } else null,
                             onOpenOwnerRadar = if (exposesOwnerRadarNavigation()) {
                                 {
