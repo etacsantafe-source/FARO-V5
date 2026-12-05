@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_DEV",
   "reviewed_head": "cde2e4574c5b2a7d7196eb1366b99e1ea628cde8",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16OwnerBatchAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_2_ORIGINALS"
   },
   "pre_audit_head": "cde2e4574c5b2a7d7196eb1366b99e1ea628cde8",
   "pre_audit_guard_run_id": 47503813789,
   "last_code_review": {
-    "sha": "60f86f43e335679e173578de83cce0efe6a32c59",
+    "sha": "0325f7b30407f2e181bcf244875c9fd2fb11cc0e",
     "unit_id": "S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3C1C_ANDROID_TEST_TYPES_RED_FIX_20261205.md",
-        "blob_sha": "f9efa4b17492aa9f5584678c3e0aae72958dedc1",
+        "path": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B7_20261205.md",
+        "blob_sha": "b93ee3186a820d02c8d5ce196362ab117435f67b",
         "marker": "## B7"
       }
     ]
@@ -86,7 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Same-unit Android test value types exact1; no runtime change",
-  "last_ci_run_id": 47503198458,
-  "last_guard_run_id": 47503198323
+  "next": "NO_GO E3C2 normal shell: authenticated same-app SQL16 DEV provisioning handoff not yet present. W10/W11 withheld.",
+  "last_ci_run_id": 47504056532,
+  "last_guard_run_id": 47504056528
 }

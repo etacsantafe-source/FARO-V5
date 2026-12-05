@@ -1,0 +1,17 @@
+# W09 E3C2 · Bloqueo actual de montaje del shell DEV y continuidad
+Sólo lectura. No apertura funcional, permiso READY ni W09 global.
+
+## Lo verificado en las fuentes
+- Finance y SmartCompra tienen readers internos sobre la misma raíz SQL16 DEV, con datos reales y permisos separados, y una validación Android de fixture. Las confirmaciones nativas C1B no confieren por sí solas una operación SQL.
+- No existe un handoff de instalación/usuario del shell activo que proporcione una raíz SQL16 local autenticada a Finance y SmartCompra. En fuentes de runtime, FaroV5V2CoreDevApplication.kitchenDevTicket es declarado/leído para Cocina; las asignaciones encontradas están en instrumentación. observePinnedRadarOwnerBatchDevOnly y los observadores Finance/Commercial no tienen consumidor de runtime en la app. Los USD/ARS y SKU leídos en instrumentación son datos de prueba dentro de su propio UID, no datos movidos desde W01/W04.
+- Sql16DevBootstrapImage.Result requiere el hash esperado del sello aprobado externamente a esa observación; FileSql16DevRootLeaseOwner comprueba sello/pin, full pointer, identidad de archivos y lease. Escanear carpetas por prefijo y calcular su propio hash no es una entrega autenticada. Usar una raíz de otro sandbox, la fábrica de fixtures o kitchenDevTicket como permiso de Finance/W04 incumple la autorización existente.
+
+## Dictamen
+NO-GO al montaje visible de E3C2 con un launcher ordinario sin ese handoff. Esto es distinto de falla de SQLite o falta de confirmación rutinaria. W09 no se declara completo; W10 y W11 siguen sin abrir. No introducir una ruta que produzca/migre datos de usuario para aparentar aceptación. Main, V4.4, H4 y capacidades productivas no tocadas.
+
+## Reanudación exacta
+1. Identificar/integrar una entrega aprobada de una copia **ya seleccionada SQL16 DEV**, dentro del mismo package, con operación/raíz privada/puntero completo/sello esperado/pin que el owner pueda comprobar de nuevo. La fuente de la entrega tiene que ser un setup autorizado, no el descriptor autocertificado de una carpeta ni un Intent. Si no hay copia existente, decidir por separado un aprovisionamiento DEV verificable y aislado; no importarlo de otras apps ni activar producción.
+2. Paquete E3C2 B1–B5 para ese ingreso y ABI de solo lectura, roles separados, fachada sin API de grants públicos. Usar selectors exactos (cuenta+moneda; necesidad+SKU) y los testigos de C1B/C1C, conservar separado el scope Cocina. Validar sin permiso, revocación, otra generación y rotación con los owners reales y XML original. No usar supresión Kotlin de test en runtime.
+3. Después montar la UI W09 en Inicio/Chat y los contextos autorizados de W02/W03/W05, probar una sola raíz y el tope de cuatro/dedup con evidencia real. Si una fuente no está técnicamente disponible, cobertura parcial explícita y ningún valor antiguo. Recién entonces W09 global y las puertas separadas W10/W11 con APK DEV y aceptación física sólo si se autoriza.
+
+Referencia que preserva un STOP existente: W05 A3C1 Android certifica que, si falta un ticket, Cocina deniega y no crea raíz SQL16 (caso kitchenDeniesMissingTicketAndDoesNotCreateSql16Root, B7 docs/v5/FARO_W05_A3C1_ANDROID_DEV_EMULATOR_FINAL_B7_20261203.md). W09-D conserva el ticket explícito, no pone un emisor en el launcher. El ingreso nuevo no puede implementarse usando un auto-bootstrap/fallback ni recalculando el sello de cualquier carpeta. El siguiente B5 debe documentar el origen aprobado de la copia y su enrolamiento antes de READY.
