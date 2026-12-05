@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "READY",
-  "reviewed_head": "246e852a1675c538058cdf0c50c6e8eb823d8b8c",
+  "reviewed_head": "708434d48eeecbbf4664b235019b812916ef888b",
   "stages": {
     "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT",
@@ -59,13 +59,13 @@
   "pre_audit_head": "246e852a1675c538058cdf0c50c6e8eb823d8b8c",
   "pre_audit_guard_run_id": 47567005763,
   "last_code_review": {
-    "sha": "e12ed9663d8a07aeecc2874e9597e76b453f339c",
-    "unit_id": "S4_W10P1_EXACT_FINANCE_BUDGET_REVIEW_DEV",
-    "result": "PASS",
+    "sha": "708434d48eeecbbf4664b235019b812916ef888b",
+    "unit_id": "S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B7_20261205.md",
-        "blob_sha": "2ab398c8a77c6816675d869be4addb665dd860ec",
+        "path": "docs/v5/FARO_S4_W10P2_FINANCE_ROUTE_TRANSITION_RED_FIX1_20261205.md",
+        "blob_sha": "1cb3f661c7d9432d3b1d10ceb53e2aa34d811704",
         "marker": "## B7"
       }
     ]
@@ -85,16 +85,12 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "Implement exact W10P2 ordinary Finance Review and original Android CI. No W11.",
-  "last_ci_run_id": 47566634090,
-  "last_guard_run_id": 47566634233,
+  "next": "W10P2 exact two-path RED_FIX1, wait guard before code. No W11.",
+  "last_ci_run_id": 47567376990,
+  "last_guard_run_id": 47567377106,
   "unit_id": "S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_DEV",
   "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceView.kt",
     "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceBudgetReviewControls.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10FinanceBudgetReviewUiAndroidTest.kt",
-    ".github/workflows/faro-v5-w10p2-finance-budget-review-android.yml"
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10FinanceBudgetReviewUiAndroidTest.kt"
   ]
 }

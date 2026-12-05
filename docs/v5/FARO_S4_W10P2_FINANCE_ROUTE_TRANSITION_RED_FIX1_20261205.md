@@ -1,0 +1,6 @@
+# W10P2 — Finance route handoff RED_FIX1
+
+## B7
+RED_FIX only, NOT PASS. Code 708434d48eeecbbf4664b235019b812916ef888b, guard 47567377106 SUCCESS; directed Android API35 47567376990, job 145822103746, original artifact 15952807813. ZIP 8bacf02b610290cf01b4e801bc7813c3b788dc0d6cd74a618ee85d4ecb545246; XML 36dab69c8e5f3d3fe3bcc35557a7d8456373c8bf5878cde8b2344d415d44d3a2. Three actual cases: both projection/chart regressions passed; the Review test at line 82 immediately after clicking a drawer conversation still saw the outgoing Finance receipt. The new route had not been verified by the test. Shell selectChat applies the destination only after an asynchronous canonical Workspace response. This original fails independently of the successful underlying budget receipt.
+
+Exact two-path scope already covered by P2 B1–B5. Ensure an outgoing revoked Finance panel cannot paint an old receipt in the transition frame (redact and cancel that draw), and verify the absence after the actual incoming Chat entry is observable, not after an optimistic selector click. Keep explicit fresh consent, no permission expansion, preserve genuine saved budget and same exact receipt. Re-run original API35 including both affected projection cases. No W11.
