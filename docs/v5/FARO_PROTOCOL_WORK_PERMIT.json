@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
-  "reviewed_head": "397eb79293fb9e7b90eee4256d15d1bc234b2ce8",
-  "paths": [],
+  "reviewed_head": "7df7bf2439ae547b36302d21fc9105fa10d003c8",
+  "paths": [
+    ".github/workflows/faro-v5-w09-e2a-commercial-radar-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_COMMERCIAL_RADAR_RED_FIX_20261205.md",
-          "blob_sha": "c3e3efb5900e2389c08b05a8d1c872402be39f7d",
+          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
+          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_COMMERCIAL_RADAR_RED_FIX_20261205.md",
-          "blob_sha": "c3e3efb5900e2389c08b05a8d1c872402be39f7d",
+          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
+          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_COMMERCIAL_RADAR_RED_FIX_20261205.md",
-          "blob_sha": "c3e3efb5900e2389c08b05a8d1c872402be39f7d",
+          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
+          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_COMMERCIAL_RADAR_RED_FIX_20261205.md",
-          "blob_sha": "c3e3efb5900e2389c08b05a8d1c872402be39f7d",
+          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
+          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
           "marker": "## B4"
         }
       ]
@@ -49,17 +51,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E2A_COMMERCIAL_RADAR_RED_FIX_20261205.md",
-          "blob_sha": "c3e3efb5900e2389c08b05a8d1c872402be39f7d",
+          "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
+          "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "397eb79293fb9e7b90eee4256d15d1bc234b2ce8",
-  "pre_audit_guard_run_id": 47493145965,
+  "pre_audit_head": "7df7bf2439ae547b36302d21fc9105fa10d003c8",
+  "pre_audit_guard_run_id": 47493445463,
   "last_code_review": {
     "sha": "6d8b20d8b6c910479525b900de8afce0752f15f9",
     "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
@@ -84,7 +86,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Exact1 workflow fix; Kotlin untouched then API35 retry",
+  "next": "Correct work-specific exact path check solely, then validate E2A",
   "last_ci_run_id": 47493346721,
   "last_guard_run_id": 47493346634
 }
