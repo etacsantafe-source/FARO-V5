@@ -30,14 +30,12 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t permitted < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#permitted[@]}" -eq 4
-          test "${#changed[@]}" -gt 0
+          test "${#permitted[@]}" -ge 1
+          test "${#permitted[@]}" -le 4
           if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
-            test "${#changed[@]}" -eq 4
+            test "${#permitted[@]}" -eq 4
           fi
-          for route in "${changed[@]}"; do
-            grep -Fxq "$route" <(printf '%s\n' "${permitted[@]}")
-          done
+          diff -u <(printf '%s\n' "${permitted[@]}") <(printf '%s\n' "${changed[@]}")
           args=()
           for route in "${permitted[@]}"; do
             args+=(--path "$route")
