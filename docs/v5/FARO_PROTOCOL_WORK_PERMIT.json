@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "0933db5c923b422960d5f521d157e71025288297",
+  "status": "READY",
+  "reviewed_head": "246e852a1675c538058cdf0c50c6e8eb823d8b8c",
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_JVM_3_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
-          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
+          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
-          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
+          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
-          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
+          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
-          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
+          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
           "marker": "## B4"
         }
       ]
@@ -49,15 +49,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
-          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
+          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "0933db5c923b422960d5f521d157e71025288297",
-  "pre_audit_guard_run_id": 47566135470,
+  "pre_audit_head": "246e852a1675c538058cdf0c50c6e8eb823d8b8c",
+  "pre_audit_guard_run_id": 47567005763,
   "last_code_review": {
     "sha": "e12ed9663d8a07aeecc2874e9597e76b453f339c",
     "unit_id": "S4_W10P1_EXACT_FINANCE_BUDGET_REVIEW_DEV",
@@ -73,7 +73,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "EXACT_W10_SYNTHETIC_FINANCE_BUDGET_SET_ONLY",
+    "mode": "EXACT_W10_SYNTHETIC_FINANCE_ANDROID_REVIEW_ONLY",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -85,9 +85,16 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10P2 ordinary Finance card pre-audited; guarded READY required. W11 prohibited.",
+  "next": "Implement exact W10P2 ordinary Finance Review and original Android CI. No W11.",
   "last_ci_run_id": 47566634090,
   "last_guard_run_id": 47566634233,
-  "unit_id": "S4_W10P1_EXACT_FINANCE_BUDGET_REVIEW_DEV",
-  "paths": []
+  "unit_id": "S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_DEV",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceView.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceBudgetReviewControls.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10FinanceBudgetReviewUiAndroidTest.kt",
+    ".github/workflows/faro-v5-w10p2-finance-budget-review-android.yml"
+  ]
 }
