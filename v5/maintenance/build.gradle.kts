@@ -43,3 +43,11 @@ tasks.register<JavaExec>("exportW06RecoveryFixture") {
         args(providers.environmentVariable("FARO_W06_RECOVERY_FIXTURE").get())
     }
 }
+
+// Test APK only: an isolated synthetic cross-owner SQL16 fixture.
+tasks.register<JavaExec>("exportW09RadarAndroidFixture") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroSql16RadarBatchAndroidFixtureExport")
+    doFirst { args(providers.environmentVariable("FARO_W09_ANDROID_ASSETS").get()) }
+}

@@ -3881,42 +3881,44 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     private val w09CommerceSku get() = CommercialProductKey("w09-selected-yerba")
     private val w09CommerceNeed get() = HouseholdNeedId("w09-selected-need")
 
-    private fun w09CommerceRig(label: String, includeFinance: Boolean = false): Pair<RecipeRig, String> {
-        var watermark: String? = null
-        val rig = recipeRig(label) { path ->
-            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
-                db.execSQL("PRAGMA foreign_keys=ON")
-                db.execSQL("INSERT INTO household_need VALUES ('w09-selected-need','Yerba',1000,'UNIT','NORMAL','OPEN',1,NULL)")
-                db.execSQL("INSERT INTO household_need VALUES ('w09-other-need','Arroz',2000,'UNIT','NORMAL','OPEN',2,NULL)")
-                db.execSQL("UPDATE household_need_state SET revision=2 WHERE singleton_id=1")
-                if (includeFinance) {
-                    db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
-                    db.execSQL("INSERT INTO finance_account_opening VALUES ('w06-cash','w09-batch-opening',500)")
-                    db.execSQL("INSERT INTO finance_opening_confirmation VALUES ('w06-cash',500,'CONFIRMED',0,'fixture-only')")
-                }
-            }
-            // Replace only the placeholder fixture file, before authentication/materialization.
-            val evidence = path.resolveSibling(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
-            Files.delete(evidence)
-            CommercialEvidenceStore(evidence.toString(), clock = { 980L }, stagedTypedTermsV2 = true).use { store ->
-                val terms = CommercialEvidenceTypedTerms(
-                    localityKind = CommercialLocalityKind.KNOWN, localityCode = "AR-SF",
-                    validFromEpochMillis = 700L, validUntilEpochMillis = 1200L,
-                    presentationQuantityThousandths = 1000L, presentationUnit = CommercialPresentationUnit.UNIT,
-                    packCount = 1, paymentMethod = CommercialPaymentMethod.CASH,
-                    eligibility = CommercialEligibility.GENERAL, promotionKind = CommercialPromotionKind.NONE,
-                )
-                listOf(w09CommerceSku, CommercialProductKey("w09-other-sku")).forEachIndexed { i, key ->
-                    assertTrue(store.recordWithTypedTerms(
-                        CommercialPriceObservation(key, CommercialMerchant("Comercio DEV"),
-                            CommercialCurrencyCode("ARS"), 12000L + i, CommercialEvidenceSourceKind.MANUAL,
-                            "manual:${key.value}", 910L),
-                        terms, IdempotencyKey("w09-fixture-$i"), PayloadFingerprint("w09-fixture-fingerprint-$i"),
-                    ) is CommercialEvidenceRecordOutcome.Committed)
-                }
-                watermark = store.stagedTypedPortability.snapshot().sourceWatermark
+    private fun seedW09OwnerBatchFixture(path: Path, includeFinance: Boolean): String {
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("INSERT INTO household_need VALUES ('w09-selected-need','Yerba',1000,'UNIT','NORMAL','OPEN',1,NULL)")
+            db.execSQL("INSERT INTO household_need VALUES ('w09-other-need','Arroz',2000,'UNIT','NORMAL','OPEN',2,NULL)")
+            db.execSQL("UPDATE household_need_state SET revision=2 WHERE singleton_id=1")
+            if (includeFinance) {
+                db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+                db.execSQL("INSERT INTO finance_account_opening VALUES ('w06-cash','w09-batch-opening',500)")
+                db.execSQL("INSERT INTO finance_opening_confirmation VALUES ('w06-cash',500,'CONFIRMED',0,'fixture-only')")
             }
         }
+        // Replace only the placeholder fixture file, before authentication/materialization.
+        val evidence = path.resolveSibling(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
+        Files.delete(evidence)
+        return CommercialEvidenceStore(evidence.toString(), clock = { 980L }, stagedTypedTermsV2 = true).use { store ->
+            val terms = CommercialEvidenceTypedTerms(
+                localityKind = CommercialLocalityKind.KNOWN, localityCode = "AR-SF",
+                validFromEpochMillis = 700L, validUntilEpochMillis = 1200L,
+                presentationQuantityThousandths = 1000L, presentationUnit = CommercialPresentationUnit.UNIT,
+                packCount = 1, paymentMethod = CommercialPaymentMethod.CASH,
+                eligibility = CommercialEligibility.GENERAL, promotionKind = CommercialPromotionKind.NONE,
+            )
+            listOf(w09CommerceSku, CommercialProductKey("w09-other-sku")).forEachIndexed { i, key ->
+                assertTrue(store.recordWithTypedTerms(
+                    CommercialPriceObservation(key, CommercialMerchant("Comercio DEV"),
+                        CommercialCurrencyCode("ARS"), 12000L + i, CommercialEvidenceSourceKind.MANUAL,
+                        "manual:${key.value}", 910L),
+                    terms, IdempotencyKey("w09-fixture-$i"), PayloadFingerprint("w09-fixture-fingerprint-$i"),
+                ) is CommercialEvidenceRecordOutcome.Committed)
+            }
+            store.stagedTypedPortability.snapshot().sourceWatermark
+        }
+    }
+
+    private fun w09CommerceRig(label: String, includeFinance: Boolean = false): Pair<RecipeRig, String> {
+        var watermark: String? = null
+        val rig = recipeRig(label) { watermark = seedW09OwnerBatchFixture(it, includeFinance) }
         return rig to checkNotNull(watermark)
     }
 
@@ -4275,6 +4277,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             }
         }
     }
+
+    internal fun exportW09RadarAndroidFixture(assets: Path) = exportKitchenAndroidImage(
+        assets, "faro-w09-owner-batch-fixture", principal = null,
+    ) { seedW09OwnerBatchFixture(it, includeFinance = true) }
 
     private fun exportKitchenAndroidImage(
         assets: Path, name: String, principal: String?, seed: (Path) -> Unit,
@@ -5456,6 +5462,21 @@ internal object FaroSql16KitchenDevFixtureExport {
             Sql16DevOwnerOperationPhaseBindingT2Test().apply {
                 this.sandbox = sandbox
                 exportKitchenAndroidFixture(Path.of(args[0]), args.getOrNull(1))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree -> tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
+        }
+    }
+}
+
+internal object FaroSql16RadarBatchAndroidFixtureExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-w09-android-fixture-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportW09RadarAndroidFixture(Path.of(args[0]))
             }
         } finally {
             Files.walk(sandbox).use { tree -> tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }

@@ -1,0 +1,157 @@
+@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
+package ar.com.faro.v5.app
+
+import android.app.Application
+import android.os.Build
+import android.os.Process
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import ar.com.faro.v5.evidence.CommercialProductKey
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.maintenance.*
+import ar.com.faro.v5.owner.finance.api.FinanceAccountId
+import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection
+import ar.com.faro.v5.owner.household.api.HouseholdNeedId
+import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.StandardOpenOption.WRITE
+import java.security.MessageDigest
+import java.time.ZoneOffset
+import java.util.Properties
+import java.util.UUID
+import java.util.zip.ZipInputStream
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Actual Android process and lease; synthetic owner decisions do not authorize a launcher. */
+@RunWith(AndroidJUnit4::class)
+class S4W09Sql16OwnerBatchAndroidTest {
+    @Test fun ownerBatchUsesPrivateSql16AndSeparatesBothReadDecisions() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val app = instrumentation.targetContext.applicationContext as Application
+        assertEquals("ar.com.faro.alpha.v2coredev", app.packageName)
+        assertEquals(app.applicationInfo.uid, Process.myUid())
+        assertEquals(35, Build.VERSION.SDK_INT)
+        assertFalse(FaroV5HostCertification.V2_ACTIVE_ENABLED)
+        val assets = instrumentation.context.assets
+        val descriptor = Properties().apply { assets.open("faro-w09-owner-batch-fixture.properties").use { load(it) } }
+        val operation = MaintenanceOperationId(checkNotNull(descriptor.getProperty("operation")))
+        val compressed = assets.open("faro-w09-owner-batch-fixture.zip").use { it.readNBytes(16 * 1024 * 1024 + 1) }
+        check(compressed.size <= 16 * 1024 * 1024 && digest(compressed) == descriptor.getProperty("bundle"))
+        val root = Files.createTempDirectory(app.noBackupFilesDir.toPath().toRealPath(), "faro-w09-radar-test-")
+        try {
+            expandFixture(root, compressed)
+            val seal = checkNotNull(descriptor.getProperty("seal"))
+            val image = Sql16DevBootstrapImage.Result(root, seal)
+            val transport = FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(app)
+            val gate = SingleProcessMaterialWriteGate()
+            val (selected, pin) = FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(
+                root, gate, { true }, transport,
+            ).use { owner ->
+                val pointer = owner.executeBootstrapCutoverDevOnly(image, operation).selected
+                owner.reserveBootstrapMaterialFenceDevOnly(image, operation, pointer)
+                pointer to owner.materialTargetPinDevOnly(image, operation, pointer)
+            }
+            val directory = root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(selected.generationId))
+            fun stores() = GenerationStoreFiles.WORKSPACE_V2.associateWith { digest(Files.readAllBytes(directory.resolve(it))) }
+            val before = stores()
+            ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->
+                lateinit var activity: FaroV5V2CoreDevActivity
+                scenario.onActivity { a ->
+                    activity = a
+                    assertTrue(a.resources.configuration.fontScale >= 1.9f)
+                    assertTrue(a.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+                }
+                val epoch = UUID.randomUUID().toString()
+                val pointer = FileActiveGenerationPointer(root)
+                FaroV5AndroidSandboxPrincipal(app.packageName, selected, pointer, epoch,
+                    { epoch.takeIf { activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) } },
+                    AndroidPlatformSandboxFactsReader(app),
+                ).use { sandbox ->
+                    val uid = checkNotNull(sandbox.currentEvidenceOrNull())
+                    val principal = digest("${uid.sessionNonce}:${uid.applicationId}:${uid.applicationUid}".toByteArray())
+                    fun live(): Boolean = sandbox.currentEvidenceOrNull() == uid
+                    val now = System.currentTimeMillis()
+                    val selection = W08BalanceProjection.Selection(FinanceCurrencyCode.of("ARS"), FinanceAccountId.of("w06-cash"))
+                    fun finance() = Sql16DevFinanceProjectionTicket(
+                        operation, selected, seal, pin, principal, epoch, selection, now - 1, now + 20_000,
+                    )
+                    val ctx = Sql16DevCommerceReadContext(operation, selected, seal, pin, principal, epoch, now - 1, now + 20_000)
+                    val need = Sql16DevCommerceReadTicket.Need(ctx, HouseholdNeedId("w09-selected-need"))
+                    val sku = CommercialProductKey("w09-selected-yerba")
+                    val product = Sql16DevCommerceReadTicket.Product(ctx, sku)
+                    val request = RealityW08ProjectionReadPort.Request(selection, ZoneOffset.UTC, now)
+                    FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(root, gate, ::live, transport).use { owner ->
+                        val f = finance()
+                        val all = checkNotNull(owner.observePinnedRadarOwnerBatchDevOnly(selected,
+                            Sql16DevRadarFinanceQuery(f, request) { f.takeIf { live() } },
+                            Sql16DevRadarCommerceQuery(need, product, { need.takeIf { live() } }, { product.takeIf { live() } }),
+                        ) { now })
+                        assertEquals(500L, checkNotNull(all.finance).chart[6].valueMinor)
+                        assertEquals(W08BalanceProjection.Certainty.REAL, all.finance?.chart?.get(6)?.certainty)
+                        assertEquals(W08BalanceProjection.Certainty.ESTIMATED, all.finance?.presentClose?.certainty)
+                        assertEquals(need.id, checkNotNull(all.commerce).need.id)
+                        assertEquals(sku.value, all.commerce?.evidence?.records?.single()?.observation?.productKey)
+
+                        val withoutEvidence = checkNotNull(owner.observePinnedRadarOwnerBatchDevOnly(selected,
+                            Sql16DevRadarFinanceQuery(f, request) { f.takeIf { live() } },
+                            Sql16DevRadarCommerceQuery(need, product, { need.takeIf { live() } }, { null }),
+                        ) { now })
+                        assertEquals(500L, checkNotNull(withoutEvidence.finance).chart[6].valueMinor)
+                        assertNull(withoutEvidence.commerce)
+
+                        val freshProduct = Sql16DevCommerceReadTicket.Product(ctx, sku)
+                        val withoutFinance = checkNotNull(owner.observePinnedRadarOwnerBatchDevOnly(selected,
+                            Sql16DevRadarFinanceQuery(f, request) { null },
+                            Sql16DevRadarCommerceQuery(need, freshProduct, { need.takeIf { live() } }, { freshProduct.takeIf { live() } }),
+                        ) { now })
+                        assertNull(withoutFinance.finance)
+                        assertEquals(sku.value, checkNotNull(withoutFinance.commerce).evidence.records.single().observation.productKey)
+                    }
+                    assertEquals(selected, pointer.read())
+                    assertEquals(before, stores())
+                }
+            }
+        } finally {
+            Files.walk(root).use { files -> files.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
+        }
+    }
+
+    private fun digest(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun expandFixture(root: Path, bytes: ByteArray) = ZipInputStream(bytes.inputStream()).use { zip ->
+        val seen = mutableSetOf<Path>()
+        val validPart = Regex("[a-zA-Z0-9._-]{1,140}")
+        var total = 0
+        while (true) {
+            val entry = zip.nextEntry ?: break
+            val names = entry.name.removeSuffix("/").split("/")
+            check(names.size <= 8 && names.all { validPart.matches(it) && it != "." && it != ".." })
+            val path = names.fold(root) { base, name -> base.resolve(name) }
+            check(path.startsWith(root) && path != root && seen.add(path) && seen.size <= 200)
+            if (entry.isDirectory) Files.createDirectory(path)
+            else Files.newOutputStream(path, CREATE_NEW, WRITE).use { out ->
+                val buf = ByteArray(8192)
+                while (true) {
+                    val n = zip.read(buf)
+                    if (n < 0) break
+                    total += n
+                    check(total <= 32 * 1024 * 1024)
+                    out.write(buf, 0, n)
+                }
+            }
+            zip.closeEntry()
+        }
+        check(seen.size > 20)
+    }
+}
