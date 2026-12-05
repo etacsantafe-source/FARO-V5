@@ -6,12 +6,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.FileSql16DevRootLeaseOwner
@@ -62,6 +67,15 @@ class S4W10SyntheticRecipeCrossSurfaceAndroidTest {
         drawer()
         press(old)
         assertAbsent("Recibo verificado:", prefix = true)
+        // Empty-chat reuse is intentional. Save a local draft to require a different canonical ID.
+        val text = "Borrador local sintético, no enviado"
+        val editor = hasSetTextAction()
+        rule.waitUntil(40_000) { rule.onAllNodes(editor).fetchSemanticsNodes().size >= 2 }
+        val draftValue = editor and SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text))
+        rule.onAllNodes(editor)[rule.onAllNodes(editor).fetchSemanticsNodes().lastIndex].performTextInput(text)
+        expect(draftValue)
+        press(hasText("Guardar borrador") and hasClickAction() and isEnabled())
+        expect(hasText("Borrador guardado en este dispositivo."))
         peekAndVerify(peek, shown)
 
         drawer()
@@ -69,6 +83,7 @@ class S4W10SyntheticRecipeCrossSurfaceAndroidTest {
         expect(hasText("Cerrar consulta de recibo de Cocina") and hasClickAction(), 0)
         drawer()
         expect(old, 2)
+        expect(draftValue, 0)
         expect(peek, 0)
         assertAbsent("Recibo verificado:", prefix = true)
         assertAbsent("Autorizar consulta del recibo sintético")
