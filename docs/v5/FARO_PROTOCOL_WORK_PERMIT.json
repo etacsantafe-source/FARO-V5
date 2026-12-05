@@ -1,19 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10N1_SQL16_EXACT_MATTER_CREATE_DEV",
   "reviewed_head": "a74b7507e88419edd2e7489a7fe4d5a5ad2d3dc3",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevMatterCreateHost.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10Sql16MatterCreateAndroidTest.kt",
-    ".github/workflows/faro-v5-w10n1-matter-create-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_2_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -68,13 +61,13 @@
   "pre_audit_head": "a74b7507e88419edd2e7489a7fe4d5a5ad2d3dc3",
   "pre_audit_guard_run_id": 47561113581,
   "last_code_review": {
-    "sha": "7a1b9a9a9866b8600d1f0191517ed13507a69eee",
-    "unit_id": "S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_DEV",
+    "sha": "7b1af7493295a02a9415350fbf6bcb86586f37f8",
+    "unit_id": "S4_W10N1_SQL16_EXACT_MATTER_CREATE_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_B7_20261205.md",
-        "blob_sha": "c0ff850b63ea5f5389dfc005f164c0c4cb2e015d",
+        "path": "docs/v5/FARO_S4_W10N1_EXACT_MATTER_CREATE_B7_20261205.md",
+        "blob_sha": "6615bd4705e440b607702dbf41cb74f21fbf761b",
         "marker": "## B7"
       }
     ]
@@ -94,7 +87,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "Independent exact Matter.create with Objective regression. No new Android UI or W11.",
-  "last_ci_run_id": 47560037685,
-  "last_guard_run_id": 47560037762
+  "next": "W10N2 exact Android Asuntos surface with protected receipt. Separate READY. No W11.",
+  "last_ci_run_id": 47561521709,
+  "last_guard_run_id": 47561521614
 }

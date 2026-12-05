@@ -1,0 +1,6 @@
+# W10N1 — independent synthetic SQL16 Matter, scoped Android B7
+
+## B7
+Code 7b1af7493295a02a9415350fbf6bcb86586f37f8; exact six-route READY guard 47561236116 and code guard 47561521614 SUCCESS. Writer RELEASED epoch 3534 before CI. Original Android API35 font 200% run 47561521709 SUCCESS, exact artifact 15951081502. ZIP 774b456629d5a7512c1dfb3d93ca5f9054f6d43919a95db5919bb8dc00022a9f; XML b9e04e3db8b1d2db0a4ca3dc4a88d61b107f6c200f7e9ad7032f5896087d6387; APK report 383421eee511ff63e40cc59227cdd794b78465fa30ff67b9ca12e3c9de29496c; CI-recorded APK SHA-256 99f4258b68a926c8df0a7e9520ea4a3553bb06a1e4e882405317e8a09eab6042. Two scoped tests, zero failures/errors/skips: exact Matter independent create and the affected Objective regression. Isolated package ar.com.faro.alpha.v2coredev without INTERNET.
+
+The synthetic root opened a separate N-031 Matter profile, denied pending, wrong target, foreign actor and stale authorization, and created one exact OPEN Matter with CREATED history and one receipt after explicit Review and correct approval. Reopening with new authority observed the same result. Objective/Finance/outbox balances and counts were not changed by the Matter case; Objective exact workflow still passed on the changed central profile. No ordinary Matter UI, reconciliation, payment, stock, G15 or production evidence. W10 open; W11 not started.
