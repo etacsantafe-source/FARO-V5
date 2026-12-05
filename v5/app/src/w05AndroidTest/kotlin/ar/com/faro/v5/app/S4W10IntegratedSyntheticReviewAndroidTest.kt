@@ -14,6 +14,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -192,13 +193,22 @@ class S4W10IntegratedSyntheticReviewAndroidTest {
 
     private fun reopenShell() {
         val launch = "Abrir Chat local de desarrollo"
-        rule.waitUntil(60_000) { native(launch, button = true) != null || count(drawerButton) == 1 }
+        rule.waitUntil(60_000) { native(launch, button = true) != null || navigationReady() }
         if (native(launch, button = true) != null) tap(launch)
-        expect(drawerButton)
+        rule.waitUntil(60_000) { navigationReady() }
     }
 
     private val drawerButton = hasContentDescription("Abrir menú") and hasClickAction()
-    private fun drawer() = press(drawerButton)
+    private val drawerStart = hasText("Inicio") and hasClickAction()
+    private fun shown(matcher: SemanticsMatcher): Boolean =
+        runCatching { rule.onNode(matcher).isDisplayed() }.getOrDefault(false)
+    private fun navigationReady() = shown(drawerButton) || shown(drawerStart)
+    private fun drawer() {
+        rule.waitUntil(45_000) { navigationReady() }
+        if (!shown(drawerStart)) press(drawerButton)
+        // Compact layout opens a modal drawer. Wide landscape exposes the same routes directly.
+        rule.waitUntil(45_000) { shown(drawerStart) }
+    }
     private fun section(label: String) {
         drawer()
         press(hasText(label) and hasClickAction())
