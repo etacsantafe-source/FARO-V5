@@ -147,6 +147,77 @@ class S4W01FinanceIntegratedAndroidTest {
         }
     }
 
+
+    @Test fun w08ProjectionNativeSeparatesCurrencyAndClearsAcrossFinanceSessions() {
+        val app = instrumentation.targetContext.applicationContext as Application
+        assertEquals(S4W01D1B1AActiveFinanceSnapshotRead.DEV_APPLICATION_ID,app.packageName)
+        val authority = FaroV5V2CoreDevAuthority(app.noBackupFilesDir.toPath().resolve("faro-v2-core-dev-root"), w01Finance9 = true)
+        authority.open().close()
+        authority.upgradePlanning8AfterExplicitForegroundRequest { true }.close()
+        authority.upgradeFinance9AfterExplicitForegroundRequest { true }.close()
+        ActivityScenario.launch(FaroV5W01FinanceDevLauncherActivity::class.java).use { launcher ->
+            val open = "Finanzas (DEV · sin huella ni PIN)"
+            launcher.onActivity { root -> findButton(root.window.decorView, open).performClick() }
+            waitText("Sin cuentas registradas")
+            addAccount("Caja proyección ARS", "25.00")
+            click("Nueva cuenta")
+            fill("Nombre de la cuenta", "Caja proyección USD")
+            onFinance { root -> spinner(root, "Moneda").setSelection(spinnerIndex(spinner(root,"Moneda"),"USD")) }
+            fill("Saldo inicial declarado", "8.00")
+            click("Revisar")
+            confirm()
+            waitText("Caja proyección USD")
+            click("Ingreso o gasto")
+            onFinance { root ->
+                val account = spinner(root,"Cuenta")
+                account.setSelection(spinnerIndex(account,"Caja proyección ARS"))
+                val kind = spinner(root,"Tipo de movimiento")
+                kind.setSelection(spinnerIndex(kind,"Gasto"))
+            }
+            fill("Importe", "40.00")
+            fill("Concepto", "Gasto del día de apertura")
+            fill("Categoría", "Fixture DEV")
+            click("Revisar")
+            confirm()
+            waitText("Gasto del día de apertura")
+            click("Proyección mensual")
+            waitText("Saldo al corte: ARS -15.00")
+            waitText("Cierre del mes estimado: ARS -15.00")
+            var oldRange = ""
+            onFinance { root ->
+                val rows = views(root).filterIsInstance<TextView>().filter { it.tag == "w08-mes" }.toList()
+                assertEquals(12,rows.size)
+                assertTrue(rows.any { it.text.contains("Sin dato") })
+                assertTrue(rows.any { it.text.contains("saldo negativo") })
+                val label = views(root).filterIsInstance<TextView>().single { it.text == "Tabla anual de saldos" }
+                assertTrue(label.isAccessibilityHeading)
+                assertTrue(label.resources.configuration.fontScale >= 1.9f)
+                assertTrue(label.resources.configuration.screenWidthDp <= 400)
+                val button = findButton(root,"Seis meses siguientes")
+                assertTrue(button.minimumHeight >= (48 * button.resources.displayMetrics.density).toInt())
+                oldRange = views(root).filterIsInstance<TextView>().single { it.tag == "w08-rango" }.text.toString()
+            }
+            click("Seis meses siguientes")
+            waitFor { root -> views(root).filterIsInstance<TextView>().any { it.tag == "w08-rango" && it.text.toString() != oldRange } }
+            onFinance { root ->
+                val select = spinner(root,"Moneda y cuenta para proyección")
+                select.setSelection(spinnerIndex(select,"USD · todas las cuentas"))
+            }
+            waitText("Saldo al corte: USD 8.00")
+            onFinance { root ->
+                assertTrue(views(root).filterIsInstance<TextView>().filter { it.tag == "w08-mes" }.none { it.text.contains("ARS -15") })
+            }
+            click("Volver al Chat DEV")
+            launcher.onActivity { root -> findButton(root.window.decorView, open).performClick() }
+            waitText("Proyección mensual")
+            onFinance { root ->
+                assertTrue(views(root).none { it.tag == "w08-mes" })
+                assertTrue(views(root).filterIsInstance<TextView>().none { it.text.toString().startsWith("Saldo al corte:") })
+            }
+            click("Volver al Chat DEV")
+        }
+    }
+
     private fun verifyAccessibility() {
         onFinance { root ->
             val navigation = findButton(root, "Nueva cuenta")

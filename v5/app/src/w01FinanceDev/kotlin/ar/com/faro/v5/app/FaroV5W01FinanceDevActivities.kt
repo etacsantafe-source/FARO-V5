@@ -162,6 +162,8 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
     private val viewGeneration = AtomicLong(0L)
     private var display: TextView? = null
     private var financeControls: LinearLayout? = null
+    private var projectionControls: LinearLayout? = null
+    private var projectionPanel: FaroV5W08FinancePanel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -191,6 +193,8 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
         column.addView(checkNotNull(display))
         financeControls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(checkNotNull(financeControls))
+        projectionControls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(checkNotNull(projectionControls))
         setContentView(ScrollView(this).apply {
             FaroV5NativeScreenInsets.protect(this)
             addView(column)
@@ -202,7 +206,7 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
             newObservedFence = {
                 throw SecurityException("El lector independiente requiere autorización propia")
             },
-            clearBeforeRead = { clears.incrementAndGet() },
+            clearBeforeRead = { clears.incrementAndGet(); projectionPanel?.invalidate() },
         )
         reconciliation = owner
         try {
@@ -256,6 +260,12 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
                         runOnUiThread { if (viewGeneration.get() == id && foreground()) apply() }
                     },
                 ).show()
+                projectionPanel?.close()
+                projectionPanel = projectionControls?.let { host ->
+                    FaroV5W08FinancePanel(host, actions,
+                        execute = { task -> executor.execute { task() } },
+                        deliver = { task -> runOnUiThread { if (viewGeneration.get() == id && foreground()) task() } })
+                }
                 return@post
             }
             display?.text = "Consultando Finance ACTIVE local…"
@@ -273,6 +283,8 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
     override fun onPause() {
         viewGeneration.incrementAndGet()
         financePort.leave() // permanently revoke old loan + clear screen first
+        projectionPanel?.close()
+        projectionPanel = null
         financeControls?.removeAllViews()
         display?.text = "Finanzas no disponible. Volvé a entrar desde el Chat."
         super.onPause()
@@ -288,6 +300,9 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
         viewGeneration.incrementAndGet()
         display = null
         financeControls = null
+        projectionPanel?.close()
+        projectionPanel = null
+        projectionControls = null
         executor.shutdownNow()
         financePort.close()
         privateInvalidation?.close()

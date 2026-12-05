@@ -109,6 +109,20 @@ class W08BalanceProjectionTest {
         assertEquals(Long.MAX_VALUE,project(sample(n=30L,entries=listOf(long,reverse))).at(0).valueMinor)
         assertEquals(Long.MAX_VALUE,project(sample(n=30L,entries=listOf(reverse,long))).at(0).valueMinor)
     }
+
+    @Test fun openingCivilDayAcceptsOnlyNewlyBookedSameDayEntries() {
+        val opened = t("2026-03-31T14:00:00Z")
+        val midnight = t("2026-03-31T03:00:00Z")
+        val booked = t("2026-03-31T16:00:00Z")
+        val day = entry("same-civil-day",30L,FinanceEntryKind.EXPENSE,midnight,booked)
+        val i = sample(entries=listOf(day),opened=opened)
+        assertEquals(70L,project(i).at(0).valueMinor)
+        assertNull(project(i).at(-1).valueMinor)
+        assertNull(project(sample(entries=listOf(day.copy(recordedAtEpochMillis=opened-1)),opened=opened)).at(0).valueMinor)
+        assertNull(project(sample(entries=listOf(day.copy(effectiveAtEpochMillis=t("2026-03-30T03:00:00Z"))),opened=opened)).at(0).valueMinor)
+        assertNull(project(sample(entries=listOf(day.copy(effectiveAtEpochMillis=midnight+1)),opened=opened)).at(0).valueMinor)
+    }
+
     @Test fun axisSplitsBothZeroCrossingsAndNeverBridgesAGap() {
         val values=listOf(10L,-10L,10L,null,-8L,0L)
         val geom=W.chart(values.mapIndexed { i,v ->

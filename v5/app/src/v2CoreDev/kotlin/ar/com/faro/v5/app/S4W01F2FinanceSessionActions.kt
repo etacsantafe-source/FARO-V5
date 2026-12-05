@@ -43,6 +43,17 @@ internal class S4W01F2FinanceSessionActions(
     private val openings = reality.finance9ActiveDevOpeningProvenanceRead(admitted)
     private val budgets = reality.finance9ActiveDevBudgetRead(admitted)
     private val commitments = reality.finance9ActiveDevCommitmentCalendar(admitted)
+    private val projection = reality.w08ProjectionInActiveFinance9Dev(pinned.generationId.value, pinned.sequence, admitted)
+
+    fun projectionAccounts() = visible { projection.accounts() }
+
+    fun projectMonth(selection: W08BalanceProjection.Selection, offset: Int): W08BalanceProjection.Result? = visible {
+        projection.observe(ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort.Request(
+            selection, java.time.ZoneId.systemDefault(), System.currentTimeMillis(), offset,
+        ))
+    }
+
+    fun projectionDisplayAdmitted(): Boolean = visible { true } == true
 
     fun overview(): W01FinanceOverview? = visible {
         val source = reality.financePersistence.read()

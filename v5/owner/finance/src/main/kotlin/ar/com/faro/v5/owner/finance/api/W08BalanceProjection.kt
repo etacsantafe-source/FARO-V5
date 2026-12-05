@@ -66,7 +66,16 @@ object W08BalanceProjection {
                 val opening = input.openings[acc.accountId]
                 opening != null && opening.minor >= 0L && opening.minor == acc.openingBalanceMinor &&
                     opening.effectiveAtMillis in 0L..asOf &&
-                    asOfEntries.none { it.accountId == acc.accountId && it.effectiveAtEpochMillis < opening.effectiveAtMillis }
+                    run {
+                        // W01 records a user's civil date at local midnight. Only entries newly booked
+                        // after confirmation can use that same-day representation before the opening instant.
+                        val midnight = Instant.ofEpochMilli(opening.effectiveAtMillis).atZone(input.zone).toLocalDate()
+                            .atStartOfDay(input.zone).toInstant().toEpochMilli()
+                        asOfEntries.none {
+                            it.accountId == acc.accountId && it.effectiveAtEpochMillis < opening.effectiveAtMillis &&
+                                !(it.effectiveAtEpochMillis == midnight && it.recordedAtEpochMillis >= opening.effectiveAtMillis)
+                        }
+                    }
             }
 
         fun real(p: YearMonth): Pair<BigInteger?, Point> {
