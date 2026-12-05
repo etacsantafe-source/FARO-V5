@@ -65,6 +65,7 @@ object FaroV5SurfaceHost {
         s4NavigationMode: Boolean = false,
         syntheticFinanceViewFactory: (() -> View)? = null,
         syntheticKitchenViewFactory: (() -> View)? = null,
+        syntheticObjectiveViewFactory: (() -> View)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -122,6 +123,8 @@ object FaroV5SurfaceHost {
                                 },
                                 modifier = Modifier.fillMaxSize(),
                             )
+                        } else if (destination == FaroV5ShellDestination.OBJETIVOS && syntheticObjectiveViewFactory != null) {
+                            AndroidView(factory = { syntheticObjectiveViewFactory() }, modifier = Modifier.fillMaxSize())
                         } else if (destination == FaroV5ShellDestination.ASUNTOS && exactMatterRadar != null) {
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FaroV5Spacing.large)) {
                                 Text("Asunto demo seleccionado · sólo lectura")
