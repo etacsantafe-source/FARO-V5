@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
 import ar.com.faro.v5.evidence.CommercialProductKey
+import ar.com.faro.v5.generation.KitchenPlanningPreview
 import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment as Enrollment
 import ar.com.faro.v5.owner.finance.api.FinanceAccountId
 import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
@@ -39,7 +40,9 @@ internal class SyntheticRadarControls(
     private val activity: FaroV5V2CoreDevActivity,
     private val sessionCurrent: () -> Boolean,
     private val onlyMatter: Boolean = false,
+    private val onlyKitchen: Boolean = false,
 ) : FaroV5RadarNativeControls {
+    init { require(!onlyMatter || !onlyKitchen) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val selections = FaroV5W09Sql16NativeRadarReadConsent.Selections(
         FaroV5W09Sql16NativeRadarReadConsent.Selection.Finance(
@@ -63,7 +66,7 @@ internal class SyntheticRadarControls(
     override fun create() = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         val root = this
-        val info = TextView(activity).apply { text = "Radar DEV · sólo datos sintéticos" }
+        val info = TextView(activity).apply { text = sectionLabel() }
         status = info
         val switches = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         controls = switches
@@ -74,7 +77,7 @@ internal class SyntheticRadarControls(
         }
         scroller = scrolling
         val prepare = Button(activity).apply {
-            text = "Elegir fuentes sintéticas"
+            text = if (onlyKitchen) "Preparar lectura de Cocina" else "Elegir fuentes sintéticas"
             setOnClickListener {
                 if (!foreground() || !root.isAttachedToWindow || !isEnabled) return@setOnClickListener
                 revoke()
@@ -94,7 +97,11 @@ internal class SyntheticRadarControls(
                         info.text = "Sin copia sintética verificada. Fuentes no disponibles."
                         return@launch
                     }
-                    val bind: () -> Boolean = if (onlyMatter) {
+                    val bind: () -> Boolean = if (onlyKitchen) {
+                        val k = add(switches, "Permitir Cocina demo")
+                        val attach = { selected.bindKitchenOnly(k) }
+                        attach
+                    } else if (onlyMatter) {
                         val m = add(switches, "Permitir este asunto demo")
                         val attach = { selected.bindMatterOnly(m) }
                         attach
@@ -119,7 +126,8 @@ internal class SyntheticRadarControls(
                     switches.post {
                         if (request != generation || !foreground() || owner !== selected) return@post
                         if (!bind()) revoke()
-                        else info.text = "Confirmá cada fuente que quieras consultar."
+                        else info.text = if (onlyKitchen) "Confirmá la lectura de Cocina antes de consultar."
+                            else "Confirmá cada fuente que quieras consultar."
                     }
                 }
             }
@@ -128,7 +136,7 @@ internal class SyntheticRadarControls(
         addView(prepare)
         addView(info)
         addView(scrolling, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ((if (onlyMatter) 64 else 160) * resources.displayMetrics.density).toInt()))
+            ((if (onlyMatter || onlyKitchen) 72 else 160) * resources.displayMetrics.density).toInt()))
     }
 
     private fun add(target: LinearLayout, label: String): Button =
@@ -138,7 +146,7 @@ internal class SyntheticRadarControls(
         !activity.isDestroyed && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     override fun begin(context: FaroV5RadarContext): FaroV5RadarUiQuery? {
-        if (!foreground() || onlyMatter != (context is FaroV5RadarContext.Matter)) return null
+        if (!foreground() || onlyKitchen || onlyMatter != (context is FaroV5RadarContext.Matter)) return null
         if (context is FaroV5RadarContext.Matter && context.matterId != Enrollment.DEMO_MATTER) return null
         liveQuery?.close()
         val f = owner?.captureReadFence(selections.finance)
@@ -159,6 +167,17 @@ internal class SyntheticRadarControls(
         return query
     }
 
+    fun beginKitchen(): SyntheticKitchenScopedQuery? {
+        if (!onlyKitchen || !foreground()) return null
+        val copy = enrollment ?: return null
+        val selection = selections.kitchen ?: return null
+        val fence = owner?.captureReadFence(selection) ?: return null
+        return SyntheticKitchenScopedQuery(activity.applicationContext, copy, fence)
+    }
+
+    private fun sectionLabel() = if (onlyKitchen) "Cocina DEV · sólo datos sintéticos"
+        else "Radar DEV · sólo datos sintéticos"
+
     override fun revoke() {
         generation++
         liveQuery?.close()
@@ -170,7 +189,7 @@ internal class SyntheticRadarControls(
         scroller?.scrollTo(0, 0)
         scroller?.visibility = View.GONE
         prepareButton?.isEnabled = true
-        status?.text = "Radar DEV · sólo datos sintéticos"
+        status?.text = sectionLabel()
     }
 
     override fun close() {
@@ -178,6 +197,31 @@ internal class SyntheticRadarControls(
         closed = true
         revoke()
         scope.cancel()
+    }
+}
+
+internal class SyntheticKitchenScopedQuery(
+    private val app: android.content.Context,
+    private val copy: FaroV5W09Sql16SyntheticSetup.Enrolled,
+    private val fence: FaroV5W09Sql16NativeRadarReadConsent.ReadFence,
+) {
+    private val asOf = System.currentTimeMillis()
+    private val started = SystemClock.elapsedRealtime()
+    val zone: ZoneId = ZoneId.systemDefault()
+
+    fun valid(): Boolean {
+        val elapsed = SystemClock.elapsedRealtime() - started
+        return elapsed in 0L until 30_000L && ZoneId.systemDefault() == zone &&
+            abs((System.currentTimeMillis() - asOf) - elapsed) < 2_000L && fence.isCurrent()
+    }
+
+    fun read(): KitchenPlanningPreview.Verified? {
+        if (!valid()) return null
+        val scope = Enrollment.ReadScope(fence.principalHash, fence.epoch, ::valid)
+        return FaroV5W09Sql16SyntheticSetup.readRadar(app, copy, null, null, null,
+            zone, asOf, null, null, scope)?.kitchen?.takeIf {
+            valid() && it.pointer == copy.expected.pointer && it.asOfMs == asOf
+        }
     }
 }
 

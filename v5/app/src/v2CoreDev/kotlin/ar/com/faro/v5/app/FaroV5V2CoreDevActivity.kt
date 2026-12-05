@@ -575,6 +575,11 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                             bookmarkChatActions = active.bookmarkChatActions(application) {
                                 session === active && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                             },
+                            syntheticKitchenViewFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
+                                FaroV5W09Sql16SyntheticSetup.isOffered(this)
+                            ) {
+                                { FaroV5W10SyntheticKitchenView(this) { session === active && !disposed.get() } }
+                            } else null,
                             syntheticFinanceViewFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
                                 FaroV5W09Sql16SyntheticSetup.isOffered(this)
                             ) {

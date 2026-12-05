@@ -84,6 +84,12 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
         return bindButtons(mapOf(selections.finance to button))
     }
 
+    fun bindKitchenOnly(button: Button): Boolean {
+        assertMain()
+        val kitchen = selections.kitchen ?: return false
+        return bindButtons(mapOf(kitchen to button))
+    }
+
     fun bindMatterOnly(button: Button): Boolean {
         assertMain()
         val matter = selections.matter ?: return false
