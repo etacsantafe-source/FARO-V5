@@ -1,25 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_W07_H2_LEGACY_SCOPE_DISPATCH_DEV",
   "reviewed_head": "673eb3266a403e8ac817140605efbc1f14de38e9",
-  "paths": [
-    ".github/workflows/faro-v5-w06-sql16-material-wal-restore.yml",
-    ".github/workflows/faro-v5-w06-sql16-authenticated-wal-restore.yml",
-    ".github/workflows/faro-v5-w06-sql16-pinned-host.yml",
-    ".github/workflows/faro-v5-s4-w05-a3a1c3b1-v13-sql16-staged-replay.yml",
-    ".github/workflows/faro-v5-w06-dev-undo-full-stage.yml",
-    ".github/workflows/faro-v5-w06-sql16-crash-recovery.yml",
-    ".github/workflows/faro-v5-w06-dev-undo-authenticated-stage.yml",
-    ".github/workflows/faro-v5-w06-sql16-root-witness.yml",
-    ".github/workflows/faro-v5-w06-sql16-restore.yml",
-    ".github/workflows/faro-v5-w06-sql16-final-authorization.yml",
-    ".github/workflows/faro-v5-w06-dev-final-finance-revoke.yml",
-    ".github/workflows/faro-v5-w06-dev-matrix-intake.yml",
-    ".github/workflows/faro-v5-w07-paid-cash.yml",
-    "scripts/v5/test_faro_legacy_workflow_dispatch_h2.py",
-    ".github/workflows/faro-v5-w06-w07-legacy-dispatch-h2.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -71,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "TEST_ONLY_IMPLEMENTED",
+    "B7": "PASS_5_ORIGINAL_XML_UNIT_ROUTING_DEV"
   },
   "pre_audit_head": "673eb3266a403e8ac817140605efbc1f14de38e9",
   "pre_audit_guard_run_id": 47463296259,
   "last_code_review": {
-    "sha": "cff7a5e924bec91e9001d4e4e962d07b4ee45448",
-    "unit_id": "S4_W07_E_GLOBAL_ACCEPTANCE_DEV",
+    "sha": "ca338a694787bdcde6e4ec050524d975652993ee",
+    "unit_id": "S4_W06_W07_H2_LEGACY_SCOPE_DISPATCH_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_GLOBAL_B7_FINAL_DEV_20261204.md",
-        "blob_sha": "369873b315ceca0dd2cf74bdc8167429ef351b9a",
+        "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B7_20261204.md",
+        "blob_sha": "d40554fdb8ca358f25eca767582cf8681961e69b",
         "marker": "## B7"
       }
     ]
@@ -100,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "H2 B6 CI routing test-only exact15; W08 READ_ONLY"
+  "last_ci_run_id": 47463647008,
+  "last_guard_run_id": 47463646925,
+  "next": "W08 READ_ONLY; H4 branch required status admin pending"
 }

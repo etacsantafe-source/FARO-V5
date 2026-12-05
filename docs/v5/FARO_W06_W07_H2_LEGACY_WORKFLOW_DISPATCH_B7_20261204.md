@@ -1,0 +1,14 @@
+# FARO V5 — H2 · Despacho correcto de workflows W05/W06/W07 · B7 final DEV
+
+## B7
+**PASS diferenciado y acotado — H2 CI ROUTING ONLY**. Base preauditada `673eb3266a403e8ac817140605efbc1f14de38e9`, guardia B1–B5 `47463296259` SUCCESS; permiso READY exact15 `6081632859769959e58c64d21f305c45c8470e81`, guardia `47463448314` SUCCESS. Commit funcional `ca338a694787bdcde6e4ec050524d975652993ee` con `FARO-UNIT:S4_W06_W07_H2_LEGACY_SCOPE_DISPATCH_DEV` y exactamente 15 rutas permitidas. Guardia de código `47463646925` SUCCESS; CI propia H2 `47463647008` SUCCESS.
+
+Prueba JUnit/unittest original recuperada de GitHub Actions artifact `15907803387`: archivo `faro-h2-legacy-dispatch-xml.zip`, ZIP SHA-256 `91b151a3be027bb5abcf00cb3dfc2506f9f2e710d444408bf38ce85b213982b1`; XML `TEST-faro-legacy-dispatch-h2.xml`, SHA-256 `46c1893eb8a93963457e13220f3c08122b53d040834f9a0ae137c9911e6b7ce6`. Se inspeccionó el XML extraído: **5/5 tests, 0 failures, 0 errors, 0 skips**. Los tests comprueban enrutamiento unitario de 13 jobs, compatibilidad de unidad falsa, diff exacto limitado a una condición por workflow, rechazo de guardias ausentes/adulteradas y preservación del protocolo global. La CI comprueba por separado que las 15 rutas del commit coinciden con el permiso de su padre y ejecuta preflight original.
+
+Los 13 workflows históricos modificados ahora declaran `jobs.<name>.if: contains(github.event.head_commit.message, 'FARO-UNIT:<su unidad>')`. En el commit H2 esos jobs resultaron `skipped` **intencionalmente**, sin provocar la falsa serie de CI roja de W07. Esto NO constituye ejecución ni recertificación de las pruebas de negocio históricas W06/W05; sus B7 originales se preservan. La prueba H2 sólo verifica enrutamiento de jobs y que los preflight anteriores permanecen intactos.
+
+### Alcance y limitaciones
+H2 cerrado DEV para las 13 rutas incluidas en el paquete. W06 B7 20/20 históricos y W07 B7 25 dirigidos + 10 reutilizados continúan certificados exclusivamente en sus SHA originales. No se modificó código de producto, ni `.github/workflows/faro-v5-protocol-guard.yml`, ni el gate, ni SQL ni owners. H1 del replay histórico W06 sigue mitigado documentalmente, H3 prueba de impacto diferencial W08 por definir, H4 protección de rama `protected=false` requiere rol administrador y verificación del required status. Nunca marcar estas tres tareas como PASS funcional no probado. W08 READ_ONLY/BLOCKED, V2/SQL16 productivos, pagos, stock real, Android/G15 y Auto/Noche OFF.
+
+### Checkpoint
+Checkpoint documental al cerrar H2: ver SHA del commit B7; permiso BLOCKED con rutas vacías, `last_code_review` PASS sobre código `ca338a694787bdcde6e4ec050524d975652993ee` y writer CAS global **RELEASED a verificar** después del commit en epoch prevista 3150. La guardia de este propio commit debe observarse SUCCESS antes del anuncio definitivo. Nueva producción W08 requiere nueva preauditoría y READY propios.
