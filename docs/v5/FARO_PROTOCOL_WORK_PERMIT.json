@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
-  "reviewed_head": "06c4af2b9d1a704532659df125ac2dba65e72084",
-  "paths": [],
+  "reviewed_head": "42053265615f5526f3d7e69157d5c8fb47e454e4",
+  "paths": [
+    "v5/app/src/w03AndroidTest/kotlin/ar/com/faro/v5/app/S4W03MattersAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_ANDROID_NAVIGATION_RED_FIX_20261205.md",
+          "blob_sha": "45c41ebd408b58ef2faf137671d784fa1a1ebc8a",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_ANDROID_NAVIGATION_RED_FIX_20261205.md",
+          "blob_sha": "45c41ebd408b58ef2faf137671d784fa1a1ebc8a",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_ANDROID_NAVIGATION_RED_FIX_20261205.md",
+          "blob_sha": "45c41ebd408b58ef2faf137671d784fa1a1ebc8a",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_ANDROID_NAVIGATION_RED_FIX_20261205.md",
+          "blob_sha": "45c41ebd408b58ef2faf137671d784fa1a1ebc8a",
           "marker": "## B4"
         }
       ]
@@ -49,17 +51,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_ANDROID_NAVIGATION_RED_FIX_20261205.md",
+          "blob_sha": "45c41ebd408b58ef2faf137671d784fa1a1ebc8a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX_NAV_TEST_SELECTOR"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "06c4af2b9d1a704532659df125ac2dba65e72084",
-  "pre_audit_guard_run_id": 47478224697,
+  "pre_audit_head": "42053265615f5526f3d7e69157d5c8fb47e454e4",
+  "pre_audit_guard_run_id": 47479570800,
   "last_code_review": {
     "sha": "410ad84e7b79ab53ef651c820f37dc8a24b9ccc5",
     "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
@@ -75,7 +77,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W09-B-W03-LOCAL-READ-ONLY",
+    "mode": "W09-B-TEST-ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -83,7 +85,5 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "Same W09-B unit, exact1 Android test nav fix only after guard and independent READY",
-  "last_ci_run_id": 47478579078,
-  "last_guard_run_id": 47478579113
+  "next": "Guard ready, exact paths preflight and B6; require original XML before B7"
 }
