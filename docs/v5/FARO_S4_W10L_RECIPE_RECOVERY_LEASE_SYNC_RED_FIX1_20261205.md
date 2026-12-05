@@ -1,0 +1,6 @@
+# W10L — RED_FIX 1: wait for the repeated UI read to release root custody
+
+## B7 — RED_FIX, no PASS
+Code aa4a2e34536bc514b3888dc49243968393f568d0; guard 47548803282 SUCCESS. Android API35 run 47548803549/job 145763463085, original artifact 15945420486, ZIP SHA-256 19929f18da713b332310f5a70307d5bb9c8640071c34f3f4ca5e2302ba7b835e, XML SHA-256 d06c1e33b6ab01ae236759e8a15b2892fc89a03b4698987da05a39e69f6dd5f2, 1 executed, 1 failed. The actual post-COMMIT interruption and recovery reached the same displayed receipt, including the wrong-generation and revoked-scope negatives. The test then accepted the receipt text already visible from the prior response and raced the second asynchronous receipt lookup when acquiring a direct inspection lease (OverlappingFileLockException at test lines 128/156). The exclusive lease correctly denied overlap. No final PASS.
+
+Exact one-route test-only correction: observe the button enter its busy/disabled state on the repeat click and wait for it to re-enable, signaling worker completion and lease release, before taking the independent read snapshot. Preserve all durable assertions; do not add a retry to material Apply or relax the writer guard. It is a deliberately interrupted acknowledgement with Activity recreation, not physical device or abrupt process-kill evidence. W11 remains excluded.
