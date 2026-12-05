@@ -1,18 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
-  "reviewed_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10M2_ANDROID_OBJECTIVE_REVIEW_WITH_EXACT_SCOPE_DEV",
+  "reviewed_head": "c99863c4a530afad0b5d02b21911a7340e07f24e",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevObjectiveCreateHost.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveView.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveReviewControls.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10ObjectiveReviewUiAndroidTest.kt",
+    ".github/workflows/faro-v5-w10m2-objective-review-ui-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
-          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
+          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
+          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
           "marker": "## B1"
         }
       ]
@@ -21,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
-          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
+          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
+          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
           "marker": "## B2"
         }
       ]
@@ -31,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
-          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
+          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
+          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
           "marker": "## B3"
         }
       ]
@@ -41,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
-          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
+          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
+          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
           "marker": "## B4"
         }
       ]
@@ -51,15 +59,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
-          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
+          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
+          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
-  "pre_audit_guard_run_id": 47553161045,
+  "pre_audit_head": "c99863c4a530afad0b5d02b21911a7340e07f24e",
+  "pre_audit_guard_run_id": 47558264431,
   "last_code_review": {
     "sha": "c1a02206fe5cb7d24ed6c380c774869e9a2b90e0",
     "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
@@ -75,7 +83,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SYNTHETIC_DEV_ONLY_ONE_EXACT_OBJECTIVE_CREATE",
+    "mode": "SYNTHETIC_DEV_EXACT_OBJECTIVE_ANDROID_UI_AND_READ_ONLY_RECEIPT",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -87,7 +95,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10M2 exact Android Objectives screen only; separate guarded READY needed. No W11.",
+  "next": "One independently reviewed Objective through actual Android screen. No W11.",
   "last_ci_run_id": 47557204731,
   "last_guard_run_id": 47557204744
 }
