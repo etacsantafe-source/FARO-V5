@@ -13,7 +13,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
 import ar.com.faro.v5.kernel.contracts.ConversationId
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState
-import ar.com.faro.v5.maintenance.Sql16DevBootstrapImage
 import ar.com.faro.v5.maintenance.Sql16DevObjectiveCreateGrant
 import ar.com.faro.v5.maintenance.Sql16DevObjectiveCreateHost
 import ar.com.faro.v5.owner.objectives.api.ObjectiveDetail
@@ -127,7 +126,7 @@ class S4W10Sql16ObjectiveCreateAndroidTest {
         grant: Sql16DevObjectiveCreateGrant, block: (Sql16DevObjectiveCreateHost) -> T): T =
         FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(e.root, SingleProcessMaterialWriteGate(), { true },
             FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(app)).use { owner ->
-            owner.withPinnedObjectiveCreateDevOnly(Sql16DevBootstrapImage.Result(e.root, e.expected.seal), e.expected.operation,
+            owner.withPinnedObjectiveCreateDevOnly(e.expected.seal, e.expected.operation,
                 e.expected.pointer, e.pin, grant, block)
         }
 
