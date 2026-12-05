@@ -1,18 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_E3C2A_SYNTHETIC_SQL16_ANDROID_ENROLLMENT_DEV",
-  "reviewed_head": "bd654a92ea447689f8df15e1bd543e81cd41e682",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
+  "reviewed_head": "1e25da0dee40aefd6132c38262d29c872d7e451d",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticSetup.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16SyntheticRadarAndroidTest.kt",
+    ".github/workflows/faro-v5-w09-e3c2b-synthetic-radar-shell-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2A_SYNTHETIC_ANDROID_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "9284d578c5fe48b71e2a3735cf8ed59e589f1e6c",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
+          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
           "marker": "## B1"
         }
       ]
@@ -21,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2A_SYNTHETIC_ANDROID_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "9284d578c5fe48b71e2a3735cf8ed59e589f1e6c",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
+          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
           "marker": "## B2"
         }
       ]
@@ -31,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2A_SYNTHETIC_ANDROID_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "9284d578c5fe48b71e2a3735cf8ed59e589f1e6c",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
+          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
           "marker": "## B3"
         }
       ]
@@ -41,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2A_SYNTHETIC_ANDROID_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "9284d578c5fe48b71e2a3735cf8ed59e589f1e6c",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
+          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
           "marker": "## B4"
         }
       ]
@@ -51,15 +62,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2A_SYNTHETIC_ANDROID_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "9284d578c5fe48b71e2a3735cf8ed59e589f1e6c",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
+          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "bd654a92ea447689f8df15e1bd543e81cd41e682",
-  "pre_audit_guard_run_id": 47513774211,
+  "pre_audit_head": "1e25da0dee40aefd6132c38262d29c872d7e451d",
+  "pre_audit_guard_run_id": 47515265753,
   "last_code_review": {
     "sha": "e6b668daaffc99b6080e9509f2d2c6b4bb6ad496",
     "unit_id": "S4_W09_E3C2A_SYNTHETIC_SQL16_ANDROID_ENROLLMENT_DEV",
@@ -75,18 +86,18 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "AUTHENTICATED_SYNTHETIC_DEV_ENROLLMENT_ONLY",
+    "mode": "AUTHENTICATED_SYNTHETIC_DEV_READ_ONLY",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
-    "no_owner_grants": true,
+    "grant_expansion": false,
     "cross_app_transfer": false,
     "paid_apis": false,
     "real_stock": false,
     "payments": false,
     "auto_night": false
   },
-  "next": "E3C2B authenticated enrollment borrow and independent owner consent in existing Home and Chat; NO READY yet.",
+  "next": "Synthetic Finance and SmartCompra owner grants for existing Inicio and Chat ONLY",
   "last_ci_run_id": 47514261499,
   "last_guard_run_id": 47514261574
 }
