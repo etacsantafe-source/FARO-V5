@@ -1,18 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W07_D3C_STAGED_CASH_RETURN_DEV",
   "reviewed_head": "f3314bb11f25bcf30f6189163d150fd9ed5c61e8",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoOriginReader.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReview.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReviewedHost.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoAuthenticatedSession.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW07CashReturn.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    ".github/workflows/faro-v5-w07-staged-return.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -70,13 +61,13 @@
   "pre_audit_head": "f3314bb11f25bcf30f6189163d150fd9ed5c61e8",
   "pre_audit_guard_run_id": 47450853670,
   "last_code_review": {
-    "sha": "6d291da2dba0bfb9d9a212b93a75e5ded8835809",
-    "unit_id": "S4_W07_D3B_LINKED_CREDIT_DEV",
-    "result": "PASS",
+    "sha": "b7330b17889c97436d85e43ad1928037507974e0",
+    "unit_id": "S4_W07_D3C_STAGED_CASH_RETURN_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_D3B_LINKED_CREDIT_B7_20261204.md",
-        "blob_sha": "26b33c3f10eea36a8ef4ea11d0e4aae644bb9bb2",
+        "path": "docs/v5/FARO_S4_W07_D3C_BUILD_COMPAT_RED_FIX_20261204.md",
+        "blob_sha": "9a57de0d689cda90d659b2d9fa5d2fbfeb8edb92",
         "marker": "## B7"
       }
     ]
@@ -93,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo DEV"
+  "last_ci_run_id": 47451366757,
+  "last_guard_run_id": 47451366713,
+  "next": "Guardia y READY exact9 de reparación del constructor"
 }
