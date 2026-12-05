@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_C_W02_RADAR_FOREGROUND_SURFACES_DEV",
   "reviewed_head": "87c62844891648dd0ded4377acac909b65f44dac",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/S4W02ObjectiveSessionActions.kt",
-    "v5/app/src/w02ObjectivesDev/kotlin/ar/com/faro/v5/app/FaroV5W02ObjectivesDevActivity.kt",
-    "v5/app/src/w02ObjectivesDev/kotlin/ar/com/faro/v5/app/FaroV5W02RadarObjectiveRead.kt",
-    "v5/app/src/w02AndroidTest/kotlin/ar/com/faro/v5/app/S4W02ObjectivesAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_ANDROID_API35_W02_ORIGINAL"
   },
   "pre_audit_head": "87c62844891648dd0ded4377acac909b65f44dac",
   "pre_audit_guard_run_id": 47482278110,
   "last_code_review": {
-    "sha": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
-    "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
+    "sha": "73baf6d61ef38e3e22e791b0174257b2b6caf956",
+    "unit_id": "S4_W09_C_W02_RADAR_FOREGROUND_SURFACES_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_FOREGROUND_B7_20261205.md",
-        "blob_sha": "2c4150a9c85fe8d959a9399ebd82741a426709fb",
+        "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_FOREGROUND_B7_20261205.md",
+        "blob_sha": "1e41ed07c12a7293b7d345f06bbe6e702ad36b5a",
         "marker": "## B7"
       }
     ]
@@ -88,5 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "Verify exact4 preflight and W02-E API35 XML"
+  "next": "W09-D W05 typed forecast preaudit; verify feasibility before READY, independent routes only",
+  "last_ci_run_id": 47482510780,
+  "last_guard_run_id": 47482510764
 }
