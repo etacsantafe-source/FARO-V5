@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "FARO.CHAT.H2.LEGACY.DISPATCH",
-  "token_hash": "13bb6839fb150b84e53f8e42d85abd70e2a6bfbf14bf1309185b7b3dd5a8bec1",
-  "target_head": "ca338a694787bdcde6e4ec050524d975652993ee",
+  "status": "HELD",
+  "owner": "FARO.DOT.W08.A.PREAUDIT",
+  "token_hash": "072d9e4ebe67c10cdbafcb33dfa760fd6328250edd6df87ef8c40f00e98dfff6",
+  "target_head": "d793d889216cd2dfa413246b67ee2d763b4f5e5f",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3150,
-  "timestamp": 1796435394
+  "epoch": 3151,
+  "timestamp": 1796435671
 }
