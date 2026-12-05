@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.DOT.W08.C.CIVIL.PREAUDIT",
   "token_hash": "4ce991026fbb80f1dfaf0e28c92fe7498c926731598697b3fd08ba89d5df71d7",
   "target_head": "fd525f01bc6e31f753b916ed23ad120a945cd0e2",
   "target_branch": "work/s3-night-20261102",
   "epoch": 3168,
-  "timestamp": 1796438219
+  "timestamp": 1796438229
 }
