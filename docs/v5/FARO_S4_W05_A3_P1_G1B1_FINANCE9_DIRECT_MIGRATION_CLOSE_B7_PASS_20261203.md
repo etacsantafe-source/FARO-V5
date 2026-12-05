@@ -1,6 +1,0 @@
-# FARO V5 · Finance9 STAGED migración directa · B7
-## B7 — PASS acotado
-Unidad `S4_W05_A3_P1_G1B1_FINANCE9_DIRECT_STAGE_MIGRATION_CLOSE_DEV`; B6 `2a08d7fb4f20a8dd1ae07b8eddb65bbe6f82a104`, guard B1–B5 47074231833 SUCCESS, READY exact3 `f9bc0d925f2f0b656cb2035f80ddabeacc93400b` guard 47074418643 SUCCESS y código guard 47074770161 SUCCESS. CI 47074770022 job 144143020438 SUCCESS, writer libre antes de CI.
-Original 15704081103 ZIP SHA `50bdb01cae6dffd076038690870b3400d77b6f29c625ef5c5f5f2c043105d276` igual a Actions. XML Preparación 8/8 `3402abaeb493b08c0c3590fea2df31bf2d0b547b0ad5c56d979014ba3286f6ee`; Runtime 10/10 `0e12bc8ab0e8c221c4455927bd9b0ae18c289c7174e2590407f93a826c82c421`, incluye competidor real entre procesos. 1 nuevo + 17 regresiones, sin fallos/errors/skips, nombres únicos.
-Nuevo: migración directa bajo FileDevRootLease, cinco archivos originales intactos, pin no cambia, journal sólo VALIDATED sin writes admitidas, peer no entra hasta liberar. Tracking nativo de la apertura directa Sqlite en el target; no se simula falla de cierre ni se cambia la autoridad. 
-Próximo test-only de aceptación API35 `docs/v5/FARO_S4_W05_A3_P1_G1B1_CORE_API35_TERMINAL_QUARANTINE_B1_B5_20261203.md`. G1B no global hasta integrar inventario y evidencia Android; G2–G5 bloqueados. SQL16 ACTIVE, V2 productiva, pagos, stock real y Auto/Noche OFF; no main/V4.4.

@@ -1,4 +1,0 @@
-# P2 S1C: admisión de observación PRE/POST DEV
-## B7 — PASS Linux/JDK21
-Código b9fd43fc94a8f0acd4c047be60a9e6a0fcc49f7a, READY 4fd41d342ecca2cede565197137137dd0c77d07d guard 47154605240 SUCCESS, guard código 47154883310 SUCCESS. CI 47154883410, job 144426062310 SUCCESS. Artefacto original 15750454520; ZIP sha256:fbaf9a05b4e9b639a5be03439d9dbaef89b4647805511174b2bee83bc7cb03ed; XML SHA256 5389cc4ed72282315cfa372c0d152872b672af322e51122444a4a8f3ca0a890a. Ocho casos, cero fallos/errores/omitidos.
-Cuatro nuevos demuestran PRE ligado a dueño/hilo/operación, caducidad y revocación, POST sólo para la secuencia canónica del puntero y journal, y rechazo de árbol extra, digest o raíz erróneos. Cuatro regresiones de bootstrap. El cambio de selección usado para POST en esa CI es fixture aislado, no runtime. Ningún permiso de mutación se entrega por el scope de inspección. Siguiente docs/v5/FARO_S4_W05_A3_P2_S1D_DEV_CUTOVER_RECOVERY_B1_B5_20261203.md.

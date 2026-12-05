@@ -1,4 +1,0 @@
-# A3C1 · RED_FIX de compilación del panel Cocina SQL16
-
-## B7 — RED_FIX, no PASS
-Código 9ff49ef37d9dd96cac87ebb43760d10176ef292a; guardia 47233613958 SUCCESS; CI [47233614031](https://github.com/etacsantafe-source/FARO-V5/actions/runs/47233614031), job 144706819885. La exportación autenticada y la regresión JVM pasaron como paso conjunto; la fase Android no produjo XML: :app:compileV2CoreDevKotlin falló en FaroV5W05KitchenDevPanel.kt:49, UNSAFE_CALL por ticket nullable dentro del callback. Scope del RED_FIX: comprobar ticket en variable local no nula antes del executor y hacer que la CI dirigida también corra al cambiar el panel. No modificar host, guardias, seguridad ni criterios; volver a compilar y ejecutar ambos casos Android y regresión. Mismo unit ID, rutas ya autorizadas. W05/A3C1 siguen abiertos.

@@ -1,4 +1,0 @@
-# A3D · RED_FIX del fixture de alias SQL14
-
-## B7 — RED_FIX, no PASS
-Código 777b6f6482955ff8f5b87a89a166664ce2f3c4ed; guardia 47259545783 SUCCESS; [CI 47259545763](https://github.com/etacsantafe-source/FARO-V5/actions/runs/47259545763), XML original 15806196443 (sha256:1bc5ef8e7877831881fe2104fc9482031eae5b6e5a9d6ba6977f9ee81087432b). Mantenimiento 16/17 (pasaron la procedencia distinta, alias procedencia-target enlazado, 12 regresiones originales y ambos crashes); 1 caso de alias origen-target se detuvo al construir BootstrapJournalEntry antes de llegar al decodificador. Generar sólo sus bytes de ticket inválido coherente para esa prueba directa, sin crear journal que el modelo ya rechaza. No cambiar lector, autoridad ni otras expectativas; publicar sólo test/trigger y volver a ejecutar. Integración/Android/APK siguen no ejecutados en este intento.

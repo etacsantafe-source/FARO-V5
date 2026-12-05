@@ -1,8 +1,0 @@
-# W09 E3C0 · Lote SQL16 Finance + SmartCompra en la misma raíz DEV · B7
-B7 de backend, no montaje Android ni W09 global.
-
-## B7 — Evidencia original
-Código a01c4057823c21791850fbbdf2e144968cddbbd7. Preflight exact3 READY 6418482205174e8df129b248cc6f5e1b438efcee guardia 47498979852 SUCCESS; guardia del código 47499166277 SUCCESS. Writer RELEASED 3290 durante CI, sin adquirir derechos materiales o modificar el grafo.
-CI 47499166171 SUCCESS en el SHA exacto. Original 15923823611 rehasheado: ZIP 5334111f2dd000e6f6e03e70401f254a3ab9aedeeda641f8bfd7a51c7bd8055e, XML e10daa8232026a8cb271cbfc572967eb9ef2dba4f866ccd6037cb744090ef634. 6/6, cero fallos/errores/skips; dos nuevos del lote, dos regresiones de Finance E3A y dos regresiones comerciales E3B por el delta de la custodia. No se los cuenta como seis funcionalidades nuevas.
-
-El lote real en la misma raíz SQL16 sólo usa read scopes diferentes, conserva cuenta/need/producto exactos, devuelve ausencia cuando falta un scope o se revoca durante otra lectura y no promueve el otro permiso. No pasa el puntero seleccionado, no produce nuevos receipts ni mueve stock. La custodia física/gate coopera, pero no promete una transacción multi-store contra procesos que incumplan el lease. E3A confirma WAL-only en Finance nuevamente; no se prueba WAL-only de Evidence2 por separado. No emitir autoridad a un launcher ni trasladar datos entre packages ni producir mutaciones productivas. Queda probar este backend en proceso Android API35 y después el montaje propio con permisos genuinos en Inicio/Chat. W09 global, W10/W11, H4 y Moto G15 siguen pendientes.

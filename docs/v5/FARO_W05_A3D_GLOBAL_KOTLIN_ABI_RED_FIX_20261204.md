@@ -1,4 +1,0 @@
-# A3D · RED_FIX del puente Kotlin en el test global
-
-## B7 — RED_FIX, no PASS
-Código fb7116eecec51e022619243a81f51b6cc6dad0df; guardia 47256189760 SUCCESS. [CI 47256189832](https://github.com/etacsantafe-source/FARO-V5/actions/runs/47256189832) compiló y ejecutó el caso real por primera vez; el XML original 15804480969 (sha256:b70ba5ff567a2e0acb972e4c797e0b7cbf564793f2eb8f3486c00f08c6567316) registra NoClassDefFoundError error/NonExistentClass en mount:106, llamada al helper rebound cuyo descriptor usa un tipo internal entre módulos. La resolución online previa ya no fue 429. Quitar el descriptor adicional del helper trasladando sus mismas verificaciones/rehash junto a la captura, inferir el snapshot de su dueño y usar importación explícita para los tipos internal restantes. No ampliar visibilidad de producción ni retirar comprobaciones. Repetir sólo aceptación A3D del SHA corregido; Android y APK siguen NOT_RUN en este intento. W05 OPEN.

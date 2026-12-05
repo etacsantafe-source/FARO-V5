@@ -1,8 +1,0 @@
-# A3C1 · Preparación real e historial en Cocina Android DEV
-
-## B7 — PASS acotado
-SHA 028a3d4c962d4a3bd235e3bf7fe2014a7badcd42; guardia 47244093055 SUCCESS; [CI 47244092719](https://github.com/etacsantafe-source/FARO-V5/actions/runs/47244092719) SUCCESS; ZIP original 15794047287 SHA-256 a5166ebbf07c151f675e31aa0a506f633cc69fa17e442e9ba06fd993e0fca482.
-- app/build/outputs/androidTest-results/connected/v2CoreDev/TEST-test(AVD) - 15-_app-.xml · SHA256 d5c9055fc154d06368ea75e9622799ad0e81a2a47c1a76d250e5554d636d1dc0 · kitchenReadsRealSql16ReceiptsAtFont200AndRevokesOnPause, kitchenDeniesMissingTicketAndDoesNotCreateSql16Root, recipeAndMenuEditsRequireThreeGesturesAndBackgroundRevokesApprovedDraft, preparationConsumesBothLotsOnlyAfterExplicitConfirmationAndRendersAuthenticatedHistory, recipeOnlyGrantAndBackgroundDoNotAdmitPreparation
-- maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml · SHA256 417ac33f9c2131982d2d7c2cc24a0e44682be70e0beb405b8bb2ed4b231bf711 · a3KitchenBatchCommitsBothLotsWithOnePreparationReceipt
-
-5/5 API35 al 200%: mismas regresiones de lectura/receta/menú, confirmación real de dos lotes en una transacción/recibo, historial después de confirmar, revisión y aprobación sin consumo, grant de receta insuficiente y pausa revoca antes de la confirmación. 1/1 Linux de batch real. Las compras/recepciones precargadas son sólo precondiciones del fixture inventario DEV y no acreditan A3D; la preparación y sus recibos fueron nativos en dispositivo. Producción/stock real/finanzas/G15 intactos. A3C1 sigue OPEN hasta exponer Undo visible y verificar semánticas/foco/rotación de su cierre.

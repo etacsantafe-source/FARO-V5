@@ -1,5 +1,0 @@
-# P2 S1B: transporte exacto sin reemplazo
-## B7 — PASS DEV aislado (Linux/JDK21)
-Código cc978bc78ff5c5866844204ec8e01b8c700a9cbc, SHA READY cbea701da2c7b84a17d154c4cc171426db1f2d47, guard READY 47124391432 SUCCESS y guard de código 47124731209 SUCCESS. CI dirigida 47124731490 SUCCESS, job 144317869831. Artefacto original 15730428923: ZIP SHA256 2ec0b9f065c3b33d8aa5f4e05d0a0e74ad4b546cf75146f4ddcebf4fc8a36f65; XML SHA256 28a7ca7d9c83f516e6fdc7cd100ed0b7c41a5084d281fc7f578d92e02b6a7dd1.
-XML descargado y verificado: seis tests, cero fallos, errores u omitidos. Publicación N+1 sin modificar N, ABA, sustitución con bytes idénticos, root/gate ajeno y lease cerrado, colisión en el nombre final sin sobreescritura y falla inyectada después del link sin salida exitosa. Es prueba de transporte, no demuestra crash completo ni reconciliación tras reinicio. No hay integración con la app ni activación.
-Próximo: namespace de puntero DEV exclusivo; ver docs/v5/FARO_S4_W05_A3_P2_S1B_ISOLATED_ROOT_B1_B5_20261203.md. S1B de integración, S1C, S1D y S1E pendientes; sin GO global.

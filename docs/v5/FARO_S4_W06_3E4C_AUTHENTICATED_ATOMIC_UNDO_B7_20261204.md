@@ -1,9 +1,0 @@
-# W06-3E4C · Undo integral en copia autenticada, T17 DEV
-## B7
-PASS 2/2 dirigidas, cero fallos, errores u omitidos en el scope de T17 DEV. B6 `a79c69b7b770bb1bbf321719cd7430a0be637ea8`, cinco blobs autorizados verificados. READY/preflight exact5 y guardia 47428320987 SUCCESS. [Guardia 47428542642](https://github.com/etacsantafe-source/FARO-V5/actions/runs/47428542642) SUCCESS y [CI 47428543306](https://github.com/etacsantafe-source/FARO-V5/actions/runs/47428543306) SUCCESS. [XML original](https://github.com/etacsantafe-source/FARO-V5/actions/runs/47428543306/artifacts/15890812491) ZIP SHA-256 `8fa693828467384f4882a88fa193428f1fc5d2504c74c75ecdf641fde5267371`; XML `987cf7f65cae1425de8a505403a35b7f25c495ce6db2781ce8e351f92b3da5d2` ligado al SHA exacto.
-
-- En una copia v17 de cinco stores canónicos, obtenida del archive cifrado autenticado de un COMMIT W06 real, el host valida READY y vuelve a reflejar el receipt original en Workspace (APPLYING → COMMITTED por prueba histórica).
-- Nueva Review con dos alcances vigentes. Ambos owners generan permiso independiente y el Undo único persiste dos filas, un COMMIT y un recibo nuevo enlazado al original. Al reabrir, vista de compra anulada y gasto revertido con monto neto cero para ese movimiento, sin nuevos ingresos ni eliminar historial. Fuente y selección originales intactas.
-- Finance denegado no reserva PREPARED ni produce efectos; modificar READY impide abrir la etapa. No hay stock, outbox, pagos reales, transferencia, grants restaurados ni egress. Safe scope DEV Linux/JDK21; 3E3B/C/D y 3E4A quedan como originales complementarios de rollback, recuperación física, interproceso y revocación.
-
-T17 comprobado en DEV aislado. Esto no declara W06 global, no monta v17 en una app ni autoriza W07. Siguiente docs/v5/FARO_S4_W06_4A_DEV_INTAKE_AND_MATRIX_DELTAS_B1_B5_20261204.md: dos intakes DEV y deltas de matriz.
