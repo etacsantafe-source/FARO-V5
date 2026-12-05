@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_E3C0_SQL16_OWNER_BATCH_READ_DEV",
-  "reviewed_head": "87da7f3c36357200c9eb1024a1a6545c8865474e",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_E3C1A_SQL16_OWNER_BATCH_ANDROID_TEST_ONLY",
+  "reviewed_head": "01e99cc5c968dc377ec725ab3af32125817a4efb",
+  "paths": [
+    "v5/maintenance/build.gradle.kts",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16OwnerBatchAndroidTest.kt",
+    ".github/workflows/faro-v5-w09-e3c1a-sql16-owner-batch-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_BACKEND_6_ORIGINALS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "87da7f3c36357200c9eb1024a1a6545c8865474e",
-  "pre_audit_guard_run_id": 47498892637,
+  "pre_audit_head": "01e99cc5c968dc377ec725ab3af32125817a4efb",
+  "pre_audit_guard_run_id": 47499768383,
   "last_code_review": {
     "sha": "a01c4057823c21791850fbbdf2e144968cddbbd7",
     "unit_id": "S4_W09_E3C0_SQL16_OWNER_BATCH_READ_DEV",
@@ -75,7 +80,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SQL16_COMMON_READ_LEASE_INDEPENDENT_FINANCE_AND_COMMERCIAL_DEV",
+    "mode": "SQL16_OWNER_BATCH_ANDROID_TEST_ONLY_NO_PRODUCT_RUNTIME",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -84,7 +89,5 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "E3C1A TEST_ONLY real Android with private SQL16 and nothing shared between apps; separate READY",
-  "last_ci_run_id": 47499166171,
-  "last_guard_run_id": 47499166277
+  "next": "Only Android DEV fixture and API35 compatibility; no donated scope to shell"
 }
