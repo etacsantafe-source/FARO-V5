@@ -200,7 +200,9 @@ class S4W03MattersAndroidTest {
         clickComposeText("Consultar Radar en Inicio")
         awaitComposeText("Cobertura parcial · 1 de 6 fuentes vigentes")
         awaitComposeText(signal)
-        openRadarShellRoot("Chat")
+        // Chat is reached via the existing Asuntos action, not a duplicate drawer root.
+        openMatters()
+        click("Volver al Chat")
         clickComposeText("Consultar Radar en Chat")
         awaitComposeText("Radar contextual")
         awaitComposeText(signal)
