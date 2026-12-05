@@ -1,18 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10K_SCOPED_RECIPE_RECEIPT_HOME_CHAT_NAVIGATION_DEV",
-  "reviewed_head": "5f3acbe45eb1fd9d3b1fbf2713f5b692a2ad27c3",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10L_SAME_ROOT_RECIPE_COMMIT_WINDOW_RECONCILIATION_DEV",
+  "reviewed_head": "9f7cb0558c52cc2dbc604d385824e78cf13c8e30",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenOperator.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticRecipeReviewControls.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticReceiptRecoveryAndroidTest.kt",
+    ".github/workflows/faro-v5-w10l-recipe-receipt-recovery-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10K_RECEIPT_CONTEXT_NAVIGATION_B1_B5_20261205.md",
-          "blob_sha": "d226a90e6a095d1ab2d224a40ee2a4084bc2da7c",
+          "path": "docs/v5/FARO_S4_W10L_RECIPE_COMMIT_WINDOW_RECOVERY_B1_B5_20261205.md",
+          "blob_sha": "bb33af2d3d3c9aa4be34ce7c039777e5e5772d16",
           "marker": "## B1"
         }
       ]
@@ -21,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10K_RECEIPT_CONTEXT_NAVIGATION_B1_B5_20261205.md",
-          "blob_sha": "d226a90e6a095d1ab2d224a40ee2a4084bc2da7c",
+          "path": "docs/v5/FARO_S4_W10L_RECIPE_COMMIT_WINDOW_RECOVERY_B1_B5_20261205.md",
+          "blob_sha": "bb33af2d3d3c9aa4be34ce7c039777e5e5772d16",
           "marker": "## B2"
         }
       ]
@@ -31,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10K_RECEIPT_CONTEXT_NAVIGATION_B1_B5_20261205.md",
-          "blob_sha": "d226a90e6a095d1ab2d224a40ee2a4084bc2da7c",
+          "path": "docs/v5/FARO_S4_W10L_RECIPE_COMMIT_WINDOW_RECOVERY_B1_B5_20261205.md",
+          "blob_sha": "bb33af2d3d3c9aa4be34ce7c039777e5e5772d16",
           "marker": "## B3"
         }
       ]
@@ -41,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10K_RECEIPT_CONTEXT_NAVIGATION_B1_B5_20261205.md",
-          "blob_sha": "d226a90e6a095d1ab2d224a40ee2a4084bc2da7c",
+          "path": "docs/v5/FARO_S4_W10L_RECIPE_COMMIT_WINDOW_RECOVERY_B1_B5_20261205.md",
+          "blob_sha": "bb33af2d3d3c9aa4be34ce7c039777e5e5772d16",
           "marker": "## B4"
         }
       ]
@@ -51,15 +57,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10K_RECEIPT_CONTEXT_NAVIGATION_B1_B5_20261205.md",
-          "blob_sha": "d226a90e6a095d1ab2d224a40ee2a4084bc2da7c",
+          "path": "docs/v5/FARO_S4_W10L_RECIPE_COMMIT_WINDOW_RECOVERY_B1_B5_20261205.md",
+          "blob_sha": "bb33af2d3d3c9aa4be34ce7c039777e5e5772d16",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "5f3acbe45eb1fd9d3b1fbf2713f5b692a2ad27c3",
-  "pre_audit_guard_run_id": 47544340576,
+  "pre_audit_head": "9f7cb0558c52cc2dbc604d385824e78cf13c8e30",
+  "pre_audit_guard_run_id": 47548441684,
   "last_code_review": {
     "sha": "32c3ca9ad2db588c89882b1d9923ae696d59464d",
     "unit_id": "S4_W10K_SCOPED_RECIPE_RECEIPT_HOME_CHAT_NAVIGATION_DEV",
@@ -75,7 +81,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SYNTHETIC_DEV_ONE_HOUSEHOLD_CANONICAL_RECEIPT_READ_ONLY_CONTEXTS",
+    "mode": "SYNTHETIC_DEV_FIXED_RECIPE_COMMITTED_RECEIPT_RECONCILIATION_ONLY",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -87,7 +93,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10L only: recover one genuine COMMITTED recipe receipt without repeating Apply. Separate READY. No W11.",
+  "next": "One authenticated Household receipt, canonical workspace acknowledgement only through explicit Cocina reconciliation. No Apply or W11.",
   "last_ci_run_id": 47547291484,
   "last_guard_run_id": 47547291472
 }
