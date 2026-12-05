@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W08_C_FINANCE_ANDROID_GLOBAL_DEV",
   "reviewed_head": "dad8ff414ce066be1649a8ebbefb14bf7a83ad9b",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/S4W01F2FinanceSessionActions.kt",
-    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W01FinanceDevActivities.kt",
-    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W08FinancePanel.kt",
-    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-w08-finance-android.yml",
-    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjection.kt",
-    "v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjectionTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "GLOBAL_PASS_16_ORIGINAL_DEV"
   },
   "pre_audit_head": "dad8ff414ce066be1649a8ebbefb14bf7a83ad9b",
   "pre_audit_guard_run_id": 47468611094,
   "last_code_review": {
-    "sha": "9abd1a67f092e78cbc1be43b4267b394ef89bc2c",
+    "sha": "b5dacf90ae7e8f7022c94ca0a5fcd056a0253b28",
     "unit_id": "S4_W08_C_FINANCE_ANDROID_GLOBAL_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W08_C_FINANCE_ANDROID_GLOBAL_DEV_RED_FIX_3172.md",
-        "blob_sha": "51cdbd3ed043e04c2c4aa01382d542d5daef976f",
+        "path": "docs/v5/FARO_S4_W08_GLOBAL_B7_FINAL_DEV_20261204.md",
+        "blob_sha": "41f3e3ae9bce273872b1186f3405c1559066bd26",
         "marker": "## B7"
       }
     ]
@@ -91,7 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47469866155,
-  "last_guard_run_id": 47469866189,
-  "next": "RED_FIX de ruta exacta"
+  "last_ci_run_id": 47470859516,
+  "last_guard_run_id": 47470859500,
+  "next": "W09 READ_ONLY; H4 proposed no activation"
 }
