@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "708434d48eeecbbf4664b235019b812916ef888b",
+  "status": "READY",
+  "reviewed_head": "1500d0f5f57191fe9c44a5402923705f3efb869b",
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_3_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
+          "path": "docs/v5/FARO_S4_W10Q_INTEGRATED_UX_DELTA_B1_B5_20261205.md",
+          "blob_sha": "31d591805f925639537da51ad1496ac4eec98691",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
+          "path": "docs/v5/FARO_S4_W10Q_INTEGRATED_UX_DELTA_B1_B5_20261205.md",
+          "blob_sha": "31d591805f925639537da51ad1496ac4eec98691",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
+          "path": "docs/v5/FARO_S4_W10Q_INTEGRATED_UX_DELTA_B1_B5_20261205.md",
+          "blob_sha": "31d591805f925639537da51ad1496ac4eec98691",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
+          "path": "docs/v5/FARO_S4_W10Q_INTEGRATED_UX_DELTA_B1_B5_20261205.md",
+          "blob_sha": "31d591805f925639537da51ad1496ac4eec98691",
           "marker": "## B4"
         }
       ]
@@ -49,15 +49,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "5b37b405d880a6573ad459b662d389474d18a285",
+          "path": "docs/v5/FARO_S4_W10Q_INTEGRATED_UX_DELTA_B1_B5_20261205.md",
+          "blob_sha": "31d591805f925639537da51ad1496ac4eec98691",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "246e852a1675c538058cdf0c50c6e8eb823d8b8c",
-  "pre_audit_guard_run_id": 47567005763,
+  "pre_audit_head": "1500d0f5f57191fe9c44a5402923705f3efb869b",
+  "pre_audit_guard_run_id": 47569549696,
   "last_code_review": {
     "sha": "f5ac49aff204843e89c77ef405e0b48b928e7ffe",
     "unit_id": "S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_DEV",
@@ -73,7 +73,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "EXACT_W10_SYNTHETIC_FINANCE_ANDROID_REVIEW_ONLY",
+    "mode": "TEST_ONLY_W10_SYNTHETIC_REVIEW_INTEGRATED_UX",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -85,9 +85,12 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10Q integrated UX evidence pre-audited; separate READY required. W11 forbidden.",
+  "next": "Implement W10Q exact TEST_ONLY Android UX delta; original evidence; no W11.",
   "last_ci_run_id": 47568452544,
   "last_guard_run_id": 47568452547,
-  "unit_id": "S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_DEV",
-  "paths": []
+  "unit_id": "S4_W10Q_INTEGRATED_SYNTHETIC_UX_ACCEPTANCE_DEV",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10IntegratedSyntheticReviewAndroidTest.kt",
+    ".github/workflows/faro-v5-w10q-integrated-review-android.yml"
+  ]
 }
