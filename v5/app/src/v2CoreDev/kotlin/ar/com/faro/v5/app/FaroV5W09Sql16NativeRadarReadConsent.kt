@@ -36,9 +36,14 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
         data class Finance(val account: FinanceAccountId, val currency: FinanceCurrencyCode) : Selection
         data class Need(val id: HouseholdNeedId) : Selection
         data class Product(val key: CommercialProductKey) : Selection
+        data class Objective(val id: String) : Selection
+        data class Matter(val id: String) : Selection
     }
 
-    data class Selections(val finance: Selection.Finance, val need: Selection.Need, val product: Selection.Product)
+    data class Selections(
+        val finance: Selection.Finance, val need: Selection.Need, val product: Selection.Product,
+        val objective: Selection.Objective? = null, val matter: Selection.Matter? = null,
+    )
 
     /** Reference equality with the owning session is required in addition to the exact selection. */
     class Confirmation internal constructor(val selection: Selection, internal val issuedAt: Long)
@@ -61,12 +66,16 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
 
     init { activity.lifecycle.addObserver(observer) }
 
-    fun bind(approveFinance: Button, approveNeed: Button, approveProduct: Button): Boolean {
+    fun bind(
+        approveFinance: Button, approveNeed: Button, approveProduct: Button,
+        planning: Map<Selection, Button> = emptyMap(),
+    ): Boolean {
         assertMain()
+        if (planning.keys != setOfNotNull(selections.objective, selections.matter)) return false
         val requested = mapOf<Selection, Button>(
             selections.finance to approveFinance, selections.need to approveNeed, selections.product to approveProduct,
-        )
-        if (!live() || bound || requested.values.toSet().size != 3 ||
+        ) + planning
+        if (!live() || bound || requested.values.toSet().size != requested.size ||
             requested.values.any { !valid(it) }) return false
         bound = true
         views.putAll(requested)

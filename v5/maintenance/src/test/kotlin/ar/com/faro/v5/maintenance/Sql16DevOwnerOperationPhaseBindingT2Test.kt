@@ -4,6 +4,8 @@ import androidx.sqlite.execSQL
 import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
 import ar.com.faro.v5.owner.household.api.*
+import ar.com.faro.v5.owner.objectives.api.*
+import ar.com.faro.v5.owner.matters.api.*
 import kotlin.coroutines.startCoroutine
 import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit
 import ar.com.faro.v5.store.reality.*
@@ -1676,8 +1678,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     private fun g3Generation(f: Fixture, id: StorageGenerationId): Path =
         f.root.resolve("generations").resolve("generation-" + MaintenancePathIdentity.sha256Hex(id.value))
 
-    private fun g3NativeFifteen(file: Path) {
-        ar.com.faro.v5.store.reality.RealityStore(file.toString(), planningStage8 = true).close()
+    private fun g3NativeFifteen(file: Path, planningDemo: Boolean = false) {
+        RealityStore(file.toString(), planningStage8 = true).use { db ->
+            if (planningDemo) seedSyntheticPlanningDemo(db)
+        }
         androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { sql ->
             sql.execSQL("PRAGMA foreign_keys=ON")
             sql.execSQL("INSERT INTO finance_account VALUES ('g3-fixture','Efectivo','ARS','CASH')")
@@ -1692,6 +1696,26 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         ar.com.faro.v5.store.reality.RealityHousehold13StagedFilePort.migrateTrustedStagedTwelve(file)
         ar.com.faro.v5.store.reality.RealityHousehold14StagedFilePort.migrateOrVerifyTrustedStagedFourteen(file) {}
         ar.com.faro.v5.store.reality.RealityHousehold15StagedFilePort.migrateOrVerifyTrustedStagedFifteen(file) {}
+    }
+
+    /** Build-only staging input; no Android principal, grants, exported fixture hook or live writes. */
+    private fun seedSyntheticPlanningDemo(db: RealityStore) {
+        db.run(TransactionId("w09-build-synthetic-planning-v2")) { scope ->
+            fun objective(id: String, title: String) = ObjectiveRecord(
+                ObjectiveId.of(id), ObjectiveTitle.of(title), ObjectiveDetail.of("Sólo imagen sintética DEV"),
+                ObjectiveStatus.ACTIVE, 1_600_000_000_000L,
+                details = ObjectiveDetails(dueDate = java.time.LocalDate.of(2020, 12, 1)),
+            )
+            fun matter(id: String, title: String) = MatterRecord(
+                MatterId.of(id), MatterTitle.of(title), MatterDetail.of("Sólo imagen sintética DEV"),
+                MatterStatus.OPEN, 1_606_780_800_000L, 1_600_000_000_000L,
+            )
+            db.objectivePersistence.upsert(objective(Sql16DevSyntheticEnrollment.DEMO_OBJECTIVE, "Capacitación sintética"), scope)
+            db.objectivePersistence.upsert(objective("w09-other-objective", "Objetivo demo ajeno"), scope)
+            db.matterPersistence.upsert(matter(Sql16DevSyntheticEnrollment.DEMO_MATTER, "Trámite sintético"), scope)
+            db.matterPersistence.upsert(matter("w09-other-matter", "Asunto demo ajeno"), scope)
+            AtomicApplyTransactionDecision.Commit(Unit)
+        }
     }
 
     private fun g3BindOriginalBytes(f: Fixture) {
@@ -1713,14 +1737,14 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(Sql16OriginalIntent(ticket, hex(digest(raw)))))
     }
 
-    private fun g3NativeFixture(): Fixture = validG2EpochFixture().also { f ->
+    private fun g3NativeFixture(planningDemo: Boolean = false): Fixture = validG2EpochFixture().also { f ->
         val source = g3Generation(f, f.ticket.source)
         val target = g3Generation(f, f.ticket.target)
         for (dir in listOf(source, target))
             GenerationStoreFiles.WORKSPACE_V2.forEach { Files.delete(dir.resolve(it)) }
         val sourceReality = source.resolve(GenerationStoreFiles.REALITY)
         val targetReality = target.resolve(GenerationStoreFiles.REALITY)
-        g3NativeFifteen(sourceReality)
+        g3NativeFifteen(sourceReality, planningDemo)
         Files.copy(sourceReality, targetReality)
         ar.com.faro.v5.store.reality.RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(targetReality) {}
         for (dir in listOf(source, target)) for (name in GenerationStoreFiles.WORKSPACE_V2) {
@@ -4249,8 +4273,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         verifyW06Rows(rig, 1L)
     }
 
-    private fun recipeImage(label: String, seed: (Path) -> Unit): Pair<Fixture, Sql16DevBootstrapImage.Result> {
-        val f = g3NativeFixture()
+    private fun recipeImage(label: String, seed: (Path) -> Unit,
+        planningDemo: Boolean = false,
+    ): Pair<Fixture, Sql16DevBootstrapImage.Result> {
+        val f = g3NativeFixture(planningDemo)
         val target = g3Generation(f, f.ticket.target)
         val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
         Files.delete(workspace) // fixture probe only, before authentication
@@ -4290,7 +4316,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assets: Path, name: String, principal: String?, syntheticEnrollment: Boolean = false,
         seed: (Path) -> Unit,
     ) {
-        val (f, image) = recipeImage(name, seed)
+        val (f, image) = recipeImage(name, seed, planningDemo = syntheticEnrollment)
         Files.createDirectories(assets)
         val zip = assets.resolve("$name.zip")
         java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
@@ -4311,7 +4337,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             if (principal != null) setProperty("principal", principal)
             if (syntheticEnrollment) {
                 check(principal == null)
-                setProperty("purpose", "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V1")
+                setProperty("purpose", "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V2")
                 setProperty("target", f.ticket.target.value)
                 setProperty("sequence", Math.addExact(f.ticket.origin.sequence, 1L).toString())
             }

@@ -1184,6 +1184,18 @@ class FileSql16DevRootLeaseOwner private constructor(
     ) { reducer(it.snapshotPlanning()) }
 
     /** Borrow the existing physical SQL16 read custody without conferring a grant on another owner. */
+    internal fun observePinnedSyntheticDeadline(
+        expected: Sql16DevSyntheticEnrollment.Expected, pin: String,
+        source: Sql16DevSyntheticPlanningRows.Source, id: String, current: () -> Boolean,
+    ): Sql16DevSyntheticEnrollment.Deadline? =
+        if (!current()) null else withPinnedHouseholdCustody(
+            Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal), expected.operation, expected.pointer,
+            pin, current,
+        ) { directory, fresh, admitted, quarantine ->
+            Sql16DevSyntheticPlanningRows.capture(directory.resolve(GenerationStoreFiles.REALITY),
+                source, id, fresh, admitted, quarantine)
+        }.takeIf { current() }
+
     internal fun observePinnedFinanceRadarDevOnly(
         ticket: Sql16DevFinanceProjectionTicket,
         request: ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort.Request,

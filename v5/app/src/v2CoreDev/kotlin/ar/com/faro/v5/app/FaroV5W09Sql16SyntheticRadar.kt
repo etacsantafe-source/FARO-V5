@@ -4,6 +4,9 @@ import android.os.SystemClock
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ScrollView
+import android.view.View
+import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
 import ar.com.faro.v5.evidence.CommercialProductKey
 import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment as Enrollment
@@ -16,6 +19,7 @@ import java.math.BigDecimal
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.math.abs
@@ -40,6 +44,8 @@ internal class SyntheticRadarControls(
             FinanceAccountId.of(Enrollment.DEMO_ACCOUNT), FinanceCurrencyCode.of(Enrollment.DEMO_CURRENCY)),
         FaroV5W09Sql16NativeRadarReadConsent.Selection.Need(HouseholdNeedId(Enrollment.DEMO_NEED)),
         FaroV5W09Sql16NativeRadarReadConsent.Selection.Product(CommercialProductKey(Enrollment.DEMO_PRODUCT)),
+        FaroV5W09Sql16NativeRadarReadConsent.Selection.Objective(Enrollment.DEMO_OBJECTIVE),
+        FaroV5W09Sql16NativeRadarReadConsent.Selection.Matter(Enrollment.DEMO_MATTER),
     )
     private var generation = 0L
     private var closed = false
@@ -47,6 +53,7 @@ internal class SyntheticRadarControls(
     private var enrollment: FaroV5W09Sql16SyntheticSetup.Enrolled? = null
     private var liveQuery: SyntheticRadarQuery? = null
     private var controls: LinearLayout? = null
+    private var scroller: ScrollView? = null
     private var status: TextView? = null
     private var prepareButton: Button? = null
 
@@ -57,6 +64,12 @@ internal class SyntheticRadarControls(
         status = info
         val switches = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         controls = switches
+        val scrolling = ScrollView(activity).apply {
+            visibility = View.GONE
+            isNestedScrollingEnabled = true
+            addView(switches)
+        }
+        scroller = scrolling
         val prepare = Button(activity).apply {
             text = "Elegir fuentes sintéticas"
             setOnClickListener {
@@ -81,11 +94,16 @@ internal class SyntheticRadarControls(
                     val f = add(switches, "Permitir cuenta demo ARS")
                     val n = add(switches, "Permitir necesidad demo")
                     val p = add(switches, "Permitir producto demo")
+                    val o = add(switches, "Permitir objetivo demo")
+                    val m = add(switches, "Permitir asunto demo")
+                    scrolling.visibility = View.VISIBLE
                     owner = selected
                     enrollment = copy
                     switches.post {
                         if (request != generation || !foreground() || owner !== selected) return@post
-                        if (!selected.bind(f, n, p)) revoke()
+                        if (!selected.bind(f, n, p, mapOf(
+                                checkNotNull(selections.objective) to o, checkNotNull(selections.matter) to m,
+                            ))) revoke()
                         else info.text = "Confirmá cada fuente que quieras consultar."
                     }
                 }
@@ -94,7 +112,8 @@ internal class SyntheticRadarControls(
         prepareButton = prepare
         addView(prepare)
         addView(info)
-        addView(switches)
+        addView(scrolling, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            (160 * resources.displayMetrics.density).toInt()))
     }
 
     private fun add(target: LinearLayout, label: String): Button =
@@ -109,8 +128,10 @@ internal class SyntheticRadarControls(
         val f = owner?.captureReadFence(selections.finance)
         val n = owner?.captureReadFence(selections.need)
         val p = owner?.captureReadFence(selections.product)
+        val objective = selections.objective?.let { owner?.captureReadFence(it) }
+        val matter = selections.matter?.let { owner?.captureReadFence(it) }
         val query = SyntheticRadarQuery(activity.applicationContext, context, enrollment, f,
-            n.takeIf { p != null }, p.takeIf { n != null })
+            n.takeIf { p != null }, p.takeIf { n != null }, objective, matter)
         liveQuery = query
         scope.launch {
             while (query.live.value) {
@@ -129,6 +150,8 @@ internal class SyntheticRadarControls(
         owner = null
         enrollment = null
         controls?.removeAllViews()
+        scroller?.scrollTo(0, 0)
+        scroller?.visibility = View.GONE
         prepareButton?.isEnabled = true
         status?.text = "Radar DEV · sólo datos sintéticos"
     }
@@ -148,13 +171,15 @@ private class SyntheticRadarQuery(
     private val finance: FaroV5W09Sql16NativeRadarReadConsent.ReadFence?,
     private val need: FaroV5W09Sql16NativeRadarReadConsent.ReadFence?,
     private val product: FaroV5W09Sql16NativeRadarReadConsent.ReadFence?,
+    private val objective: FaroV5W09Sql16NativeRadarReadConsent.ReadFence?,
+    private val matter: FaroV5W09Sql16NativeRadarReadConsent.ReadFence?,
 ) : FaroV5RadarUiQuery {
     private val state = MutableStateFlow(true)
     override val live: StateFlow<Boolean> get() = state
     private val opened = SystemClock.elapsedRealtime()
     private val wall = System.currentTimeMillis()
     private val zone = ZoneId.systemDefault()
-    private val fences = listOfNotNull(finance, need, product)
+    private val fences = listOfNotNull(finance, need, product, objective, matter)
 
     fun valid(): Boolean {
         val age = SystemClock.elapsedRealtime() - opened
@@ -170,7 +195,8 @@ private class SyntheticRadarQuery(
             Enrollment.ReadScope(it.principalHash, it.epoch) { state.value && it.isCurrent() }
         }
         val rows = copy?.takeIf { fences.isNotEmpty() }?.let {
-            FaroV5W09Sql16SyntheticSetup.readRadar(app, it, permit(finance), permit(need), permit(product), zone, wall)
+            FaroV5W09Sql16SyntheticSetup.readRadar(app, it, permit(finance), permit(need), permit(product), zone, wall,
+                permit(objective), permit(matter))
         }
         if (!valid()) { close(); return null }
         val moment = Instant.ofEpochMilli(wall)
@@ -212,6 +238,31 @@ private class SyntheticRadarQuery(
             )) else emptyList()
             add(FaroV5RadarSource.W04_COMMERCE, evidence, false, facts)
         }
+        fun deadline(row: Enrollment.Deadline, isMatter: Boolean) {
+            val civilZone = if (isMatter) ZoneId.of("America/Argentina/Cordoba") else zone
+            val day = moment.atZone(civilZone).toLocalDate()
+            val due = row.due?.let {
+                if (isMatter) Instant.ofEpochMilli(it).atZone(civilZone).toLocalDate() else LocalDate.ofEpochDay(it)
+            }
+            val evidence = "sql16-${if (isMatter) "matter" else "objective"}:${row.id}:${row.revision}"
+            val overdue = due != null && due < day
+            val facts = if (row.open && due != null && due <= day && row.updatedAtMillis <= wall) {
+                val kind = if (isMatter) "Asunto" else "Objetivo"
+                listOf(FaroV5RadarFact(
+                    evidence, evidence, "Fecha civil de ${kind.lowercase()}",
+                    "$kind demo ${if (overdue) "vencido" else "vence hoy"}: ${row.title}",
+                    Instant.ofEpochMilli(row.updatedAtMillis), minOf(moment.plusSeconds(30),
+                        day.plusDays(1).atStartOfDay(civilZone).toInstant()),
+                    FaroV5RadarCertainty.OBSERVED,
+                    if (overdue) FaroV5RadarPriority.URGENT else FaroV5RadarPriority.ATTENTION,
+                    row.id.takeIf { isMatter },
+                ))
+            } else emptyList()
+            add(if (isMatter) FaroV5RadarSource.W03_MATTERS else FaroV5RadarSource.W02_OBJECTIVES,
+                evidence, due != null && row.updatedAtMillis <= wall, facts)
+        }
+        rows?.objective?.let { deadline(it, false) }
+        rows?.matter?.let { deadline(it, true) }
         val output = FaroV5RadarReadCoordinator(sources, Clock.systemUTC()).read(context)
         if (!valid()) { close(); return null }
         return output

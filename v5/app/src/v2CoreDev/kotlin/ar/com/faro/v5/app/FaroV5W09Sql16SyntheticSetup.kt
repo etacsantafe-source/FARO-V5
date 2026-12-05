@@ -35,11 +35,11 @@ import javax.crypto.SecretKey
 /** This setup is independent of owner confirmation and never grants access to business data. */
 internal object FaroV5W09Sql16SyntheticSetup {
     const val ROOT = Sql16DevSyntheticEnrollment.LAUNCHER_ROOT
-    const val RECORD = "faro-w09-synthetic-enrollment-v1.receipt"
-    private const val LOCK = "faro-w09-synthetic-enrollment-v1.lock"
-    private const val KEY = "faro.w09.synthetic.enrollment.v1"
+    const val RECORD = "faro-w09-synthetic-enrollment-v2.receipt"
+    private const val LOCK = "faro-w09-synthetic-enrollment-v2.lock"
+    private const val KEY = "faro.w09.synthetic.enrollment.v2"
     private const val ASSET = "faro-w09-synthetic-dev-enrollment"
-    private const val PURPOSE = "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V1"
+    private const val PURPOSE = "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V2"
     private const val MAX_ZIP = 16 * 1024 * 1024
     private val HEX = Regex("[a-f0-9]{64}")
     private val PART = Regex("[a-zA-Z0-9._-]{1,140}")
@@ -79,14 +79,16 @@ internal object FaroV5W09Sql16SyntheticSetup {
         finance: Sql16DevSyntheticEnrollment.ReadScope?,
         need: Sql16DevSyntheticEnrollment.ReadScope?, product: Sql16DevSyntheticEnrollment.ReadScope?,
         zone: ZoneId, asOf: Long,
+        objective: Sql16DevSyntheticEnrollment.ReadScope?, matter: Sql16DevSyntheticEnrollment.ReadScope?,
     ): Sql16DevSyntheticEnrollment.Observations? {
         check(Looper.myLooper() != Looper.getMainLooper())
         if (!isolated(context) ||
-            (finance?.live?.invoke() != true && (need?.live?.invoke() != true || product?.live?.invoke() != true))) return null
+            (finance?.live?.invoke() != true && (need?.live?.invoke() != true || product?.live?.invoke() != true) &&
+                objective?.live?.invoke() != true && matter?.live?.invoke() != true)) return null
         return runCatching {
             authenticated(context, enrollment) { e, owner ->
                 Sql16DevSyntheticEnrollment.readLauncherRadar(
-                    e.root, owner, e.expected, e.pin, finance, need, product, zone, asOf,
+                    e.root, owner, e.expected, e.pin, finance, need, product, zone, asOf, objective, matter,
                 )
             }
         }.getOrNull()

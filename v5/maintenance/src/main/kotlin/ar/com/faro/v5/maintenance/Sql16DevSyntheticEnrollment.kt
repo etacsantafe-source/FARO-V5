@@ -48,11 +48,13 @@ object Sql16DevSyntheticEnrollment {
         check(FileActiveGenerationPointer(root).read() == expected.pointer)
     }
 
-    const val LAUNCHER_ROOT = "faro-p2-sql16-w09-synthetic-launcher-v1"
+    const val LAUNCHER_ROOT = "faro-p2-sql16-w09-synthetic-launcher-v2"
     const val DEMO_ACCOUNT = "w06-cash"
     const val DEMO_CURRENCY = "ARS"
     const val DEMO_NEED = "w09-selected-need"
     const val DEMO_PRODUCT = "w09-selected-yerba"
+    const val DEMO_OBJECTIVE = "w09-demo-objective"
+    const val DEMO_MATTER = "w09-demo-matter"
 
     /** Read-only witness supplied by a separately confirmed native button. Not an owner ticket. */
     class ReadScope(
@@ -61,12 +63,20 @@ object Sql16DevSyntheticEnrollment {
         val live: () -> Boolean,
     )
     data class Commercial(val revision: Long, val evidenceRef: String, val validUntilMillis: Long?)
-    data class Observations(val finance: W08BalanceProjection.Result?, val commerce: Commercial?)
+    data class Deadline(
+        val id: String, val title: String, val open: Boolean, val due: Long?,
+        val updatedAtMillis: Long, val revision: Long,
+    )
+    data class Observations(
+        val finance: W08BalanceProjection.Result?, val commerce: Commercial?,
+        val objective: Deadline?, val matter: Deadline?,
+    )
 
     /** Deliberately limited to the synthetic selectors; never returns a store or a reusable grant. */
     fun readLauncherRadar(
         root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
         finance: ReadScope?, need: ReadScope?, product: ReadScope?, zone: ZoneId, asOf: Long,
+        objective: ReadScope?, matter: ReadScope?,
     ): Observations? {
         check(root.fileName.toString() == LAUNCHER_ROOT)
         val f = finance?.takeIf { it.live() }
@@ -74,7 +84,7 @@ object Sql16DevSyntheticEnrollment {
         val p = product?.takeIf { it.live() }
         val commerce = n != null && p != null && n !== p &&
             n.technicalPrincipal == p.technicalPrincipal && n.sessionEpoch == p.sessionEpoch
-        if (f == null && !commerce) return null
+        if (f == null && !commerce && objective?.live?.invoke() != true && matter?.live?.invoke() != true) return null
         verify(root, owner, expected, pin)
         val expires = Math.addExact(asOf, 30_000L)
         val financeQuery = f?.let { accountScope ->
@@ -101,7 +111,18 @@ object Sql16DevSyntheticEnrollment {
             Commercial(it.householdRevision, it.evidence.sourceWatermark,
                 it.evidence.records.singleOrNull()?.terms?.validUntilEpochMillis)
         }
-        return Observations(out.finance?.takeIf { f?.live() == true }, selected)
+        val o = objective?.let {
+            owner.observePinnedSyntheticDeadline(expected, pin, Sql16DevSyntheticPlanningRows.Source.OBJECTIVE,
+                DEMO_OBJECTIVE, it.live)
+        }
+        val m = matter?.let {
+            owner.observePinnedSyntheticDeadline(expected, pin, Sql16DevSyntheticPlanningRows.Source.MATTER,
+                DEMO_MATTER, it.live)
+        }
+        if (FileActiveGenerationPointer(root).read() != expected.pointer) return null
+        return Observations(out.finance?.takeIf { f?.live() == true },
+            selected?.takeIf { n?.live() == true && p?.live() == true },
+            o?.takeIf { objective?.live?.invoke() == true }, m?.takeIf { matter?.live?.invoke() == true })
     }
 
     private val HEX = Regex("[a-f0-9]{64}")
