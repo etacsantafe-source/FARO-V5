@@ -1,15 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
   "reviewed_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10Sql16ObjectiveCreateAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -64,13 +61,13 @@
   "pre_audit_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
   "pre_audit_guard_run_id": 47553161045,
   "last_code_review": {
-    "sha": "f19d8d8fa70e8dd520439b4afa6e399d5105f7da",
+    "sha": "c1a02206fe5cb7d24ed6c380c774869e9a2b90e0",
     "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10M1_OBJECTIVE_PRIVATE_IMAGE_RED_FIX4_20261205.md",
-        "blob_sha": "0d0c14d25a49b5c709c9e943b0b0481a58d0a40a",
+        "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B7_20261205.md",
+        "blob_sha": "df8590c86975b7779be738e11396fd16f78497ff",
         "marker": "## B7"
       }
     ]
@@ -90,7 +87,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10M1 RED_FIX4 exact2: accept expected seal, keep private image constructed inside the lease holder.",
-  "last_ci_run_id": 47556717228,
-  "last_guard_run_id": 47556717149
+  "next": "W10M2 exact Android Objectives screen only; separate guarded READY needed. No W11.",
+  "last_ci_run_id": 47557204731,
+  "last_guard_run_id": 47557204744
 }
