@@ -30,6 +30,7 @@ internal class RealityW06DevUndoOriginReader(
         val currency: FinanceCurrencyCode,
         val amountMinor: Long,
         val committedAtMs: Long,
+        val returnSeal: String? = null,
     )
 
     fun read(
@@ -38,6 +39,9 @@ internal class RealityW06DevUndoOriginReader(
         review: ConversationPlanReviewSnapshot,
         originalEnvelope: ByteArray,
         observedUndoReceipt: ExecutionReceipt? = null,
+        cashReturn: RealityW07CashReturn? = null,
+        now: Long? = null,
+        historicalReturnSeal: String? = null,
     ): Origin? {
         assertClosedStageCustody()
         RealityW06DevUndoLedgerSchema.requireDefinitions(db)
@@ -54,6 +58,13 @@ internal class RealityW06DevUndoOriginReader(
         if (shape.intent != review.reviewId) return null
         val purchase = shape.purchase
         val expense = shape.expense
+        val paidStamps = shape.nodes.first().preparedOperation.dependencyStamps.asCanonicalList()
+            .filter { it.authorityBoundary.value == "w07-paid-terms" }
+        val w07 = paidStamps.isNotEmpty()
+        if (w07 && (paidStamps.size != 1 || paidStamps.single().dependencyKey.value != shape.intent + ":settled" ||
+                !Regex("[0-9a-f]{64}").matches(paidStamps.single().observedValue.value))) return null
+        if (!w07 && (cashReturn != null || historicalReturnSeal != null)) return null
+        if (w07 && cashReturn == null && historicalReturnSeal == null) return null
         val result = db.prepare("""
             SELECT r.commit_recorded_at_epoch_millis, p.stock_item_ref, p.quantity_thousandths, p.unit,
                    p.confirmed_by, p.confirmed_at_ms, p.provenance, p.revision,
@@ -98,8 +109,17 @@ internal class RealityW06DevUndoOriginReader(
                 return@use null
             Origin(source, shape.intent, receipt, principal, purchase.purchaseRef, expense.entryId.value,
                 expense.accountId.value, currency, expense.amountMinor, committedAt)
+        } ?: return null
+        val proven = if (!w07) result else {
+            if (RealityW07CashReturn.hasCredit(db, result)) return null
+            val seal = when {
+                cashReturn != null && now != null && historicalReturnSeal == null -> cashReturn.seal(db, result, expense.effectiveAtEpochMillis, now)
+                cashReturn == null && historicalReturnSeal != null && Regex("[0-9a-f]{64}").matches(historicalReturnSeal) -> historicalReturnSeal
+                else -> null
+            } ?: return null
+            result.copy(returnSeal = seal)
         }
         assertClosedStageCustody()
-        return result
+        return proven
     }
 }

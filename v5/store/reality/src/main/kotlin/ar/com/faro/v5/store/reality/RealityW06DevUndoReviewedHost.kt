@@ -18,7 +18,10 @@ internal class RealityW06DevUndoReviewedHost(
     private val decode: (ByteArray) -> PreparedPlanView,
     private val selected: (ConversationId) -> Boolean,
 ) {
-    data class Source(val principal: String, val review: ConversationPlanReviewSnapshot, val envelope: ByteArray)
+    data class Source(
+        val principal: String, val review: ConversationPlanReviewSnapshot, val envelope: ByteArray,
+        val cashReturn: RealityW07CashReturn? = null,
+    )
 
     fun apply(
         source: Source, context: ConversationPlanReviewContext, auth: RealityW06DevUndoTransaction.Authorizations,
@@ -111,7 +114,7 @@ internal class RealityW06DevUndoReviewedHost(
     }
 
     private fun candidate(source: Source, undo: ConversationPlanReviewSnapshot, envelope: ByteArray) =
-        RealityW06DevUndoTransaction.Candidate(source.principal, source.review, source.envelope, undo, envelope)
+        RealityW06DevUndoTransaction.Candidate(source.principal, source.review, source.envelope, undo, envelope, source.cashReturn)
 
     private fun successor(before: ConversationPlanReviewContext, after: ConversationPlanReviewSnapshot): Boolean =
         after.context() == before.copy(expectedRevision = Math.addExact(before.expectedRevision, 1L))

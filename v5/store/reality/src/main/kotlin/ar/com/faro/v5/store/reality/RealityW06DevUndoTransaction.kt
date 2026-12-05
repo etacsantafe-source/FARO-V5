@@ -23,6 +23,7 @@ internal object RealityW06DevUndoTransaction {
         val sourceEnvelope: ByteArray,
         val approvedUndo: ConversationPlanReviewSnapshot,
         val undoEnvelope: ByteArray,
+        val cashReturn: RealityW07CashReturn? = null,
     )
     data class Terms(val key: IdempotencyKey, val original: ExecutionReceipt, val fingerprint: PlanFingerprint)
     data class Authorizations(
@@ -32,6 +33,7 @@ internal object RealityW06DevUndoTransaction {
         val household: (Terms, RealityW06DevUndoReview.HouseholdFact) -> Boolean,
         val finance: (Terms, RealityW06DevUndoReview.FinanceFact) -> Boolean,
         val finalScopeCurrent: () -> Boolean = { true },
+        val currentReturn: (() -> RealityW07CashReturn?)? = null,
     ) {
         init {
             require(issuedAt >= 0L && expiresAt > issuedAt && expiresAt - issuedAt <= 30_000L)
@@ -94,8 +96,9 @@ internal object RealityW06DevUndoTransaction {
                 val originReader = RealityW06DevUndoOriginReader(db, ::live, decode)
                 val reviews = RealityW06DevUndoReview(catalog)
                 fun verify(): Checked? {
-                    val o = originReader.read(source, candidate.principal, candidate.sourceReview, candidate.sourceEnvelope)
-                        ?: return null
+                    if (candidate.cashReturn != null && auth.currentReturn?.invoke() != candidate.cashReturn) return null
+                    val o = originReader.read(source, candidate.principal, candidate.sourceReview, candidate.sourceEnvelope,
+                        cashReturn = candidate.cashReturn, now = candidate.cashReturn?.let { auth.clock() }) ?: return null
                     val h = db.singleLong("SELECT revision FROM household_confirmed_purchase WHERE purchase_ref=?", o.purchaseRef)
                     val f = db.singleLong("SELECT revision FROM finance_state WHERE singleton_id=1")
                     val household = RealityW06DevUndoReview.HouseholdFact(target, o.principal, o.purchaseRef, h)
@@ -110,7 +113,7 @@ internal object RealityW06DevUndoTransaction {
                 val terms = Terms(checked.draft.key, checked.origin.receipt, identity.planFingerprint)
                 fun allowed(node: ApplyPlanNode): Boolean {
                     live()
-                    if (!auth.current()) return false
+                    if (!auth.current() || (candidate.cashReturn != null && auth.currentReturn?.invoke() != candidate.cashReturn)) return false
                     return when (node) {
                         checked.draft.nodes[0] -> auth.household(terms, checked.household)
                         checked.draft.nodes[1] -> auth.finance(terms, checked.finance)
@@ -209,7 +212,8 @@ internal object RealityW06DevUndoTransaction {
             val source = HouseholdReviewGeneration(selection.sourceGeneration, selection.sourceSequence)
             val target = HouseholdReviewGeneration(selection.targetGeneration, selection.targetSequence)
             val origin = RealityW06DevUndoOriginReader(db, ::live, decode)
-                .read(source, candidate.principal, candidate.sourceReview, candidate.sourceEnvelope, restoring) ?: return null
+                .read(source, candidate.principal, candidate.sourceReview, candidate.sourceEnvelope, restoring,
+                    historicalReturnSeal = RealityW07CashReturn.sealedReturn(plan, review.reviewId)) ?: return null
             val h = db.singleLong("SELECT revision FROM household_confirmed_purchase WHERE purchase_ref=?", origin.purchaseRef)
             val f = db.singleLong("SELECT revision FROM finance_state WHERE singleton_id=1")
             val draft = RealityW06DevUndoReview(catalog).verify(plan, review.planFingerprint, origin,

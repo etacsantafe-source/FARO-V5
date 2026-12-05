@@ -9,6 +9,7 @@ import ar.com.faro.v5.kernel.runtime.PreparedPlan
 import ar.com.faro.v5.owner.finance.api.*
 import ar.com.faro.v5.owner.household.api.*
 import java.nio.file.Path
+import ar.com.faro.v5.owner.finance.api.W07DeferredFinance as D
 import kotlin.coroutines.startCoroutine
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -30,7 +31,7 @@ class RealityW06Sql16AtomicCoreTest {
         throw AssertionError("unexpected quarantine", it)
     }
 
-    private fun plan(financeRevision: Long = 0): PreparedPlan {
+    private fun plan(financeRevision: Long = 0, paidSeal: String? = null): PreparedPlan {
         val p = PlanNodeId("w06.purchase")
         val e = PlanNodeId("w06.expense")
         val h = OperationContractDescriptor(HouseholdManualPurchaseReview.OPERATION, CapabilityId("N-036"),
@@ -45,8 +46,12 @@ class RealityW06Sql16AtomicCoreTest {
         val acct = DependencyStamp(AuthorityBoundaryId("finance"), DependencyKey(intent + ":account"),
             DependencyStampValue(CanonicalHashBuilder.domain("faro.w06.account.v1").string("account", "cash")
                 .string("currency", "ARS").string("revision", financeRevision.toString()).sha256Hex()))
+        val paid = paidSeal?.let {
+            DependencyStamp(AuthorityBoundaryId("w07-paid-terms"), DependencyKey(intent + ":settled"), DependencyStampValue(it))
+        }
         return PreparedPlan.of(
-            ApplyPlanNode(p, PreparedOperation(h, purchase.payload, DependencyStampSet.of(quote), IdempotencyKey(intent + ":purchase")), emptySet()),
+            ApplyPlanNode(p, PreparedOperation(h, purchase.payload, DependencyStampSet.of(*listOfNotNull(quote, paid).toTypedArray()),
+                IdempotencyKey(intent + ":purchase")), emptySet()),
             ApplyPlanNode(e, PreparedOperation(f, FinanceEntryRecordPayload.payload(expense), DependencyStampSet.of(acct),
                 IdempotencyKey(intent + ":expense")), setOf(p)),
         )
@@ -143,14 +148,15 @@ class RealityW06Sql16AtomicCoreTest {
         val original: Path, val before: ByteArray, val isolated: Path, val originalReceipt: String,
     )
 
-    private fun stagedUndoFixture(historical: Boolean = false): UndoFixture {
+    private fun stagedUndoFixture(historical: Boolean = false, paidSeal: String? = null): UndoFixture {
         val original = migrated()
-        val p = plan()
+        val p = plan(paidSeal = paidSeal)
         val admission = if (!historical) owner else RealityW06Sql16AtomicAdmission(
             generation, "local", { true }, historicalSeal = true,
         ) { throw AssertionError("unexpected quarantine", it) }
         val receipt = session(original, admission).use {
-            assertInstanceOf(ApplyTransactionExecution.Completed::class.java, it.applyW06Sql16Atomic(p, auth(p))).receipt
+            assertInstanceOf(ApplyTransactionExecution.Completed::class.java,
+                it.applyW06Sql16Atomic(p, auth(p).copy(paidTermsSeal = paidSeal))).receipt
         }
         val noFollow = java.nio.file.LinkOption.NOFOLLOW_LINKS
         check(listOf("-wal", "-shm", "-journal").all {
@@ -485,9 +491,10 @@ class RealityW06Sql16AtomicCoreTest {
         val candidate: RealityW06DevUndoTransaction.Candidate,
     )
 
-    private fun atomicUndoFixture(label: String, from: UndoFixture? = null): AtomicUndoFixture {
-        val f = from ?: stagedUndoFixture(historical = true)
-        val sourcePlan = plan()
+    private fun atomicUndoFixture(label: String, from: UndoFixture? = null, w07: Boolean = false): AtomicUndoFixture {
+        val paidSeal = if (w07) "7".repeat(64) else null
+        val f = from ?: stagedUndoFixture(historical = true, paidSeal = paidSeal)
+        val sourcePlan = plan(paidSeal = paidSeal)
         val codec = ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec
         val root = java.nio.file.Files.createDirectory(sandbox.resolve("faro-w06-undo-stage-" + label)).toRealPath()
         val dir = java.nio.file.Files.createDirectory(root.resolve("stage"))
@@ -500,8 +507,14 @@ class RealityW06Sql16AtomicCoreTest {
         val candidate = open(dbPath).use { db ->
             val sourceReview = undoOriginReview(db, f, sourcePlan)
             val envelope = codec.encode(sourcePlan)
+            val returned = if (!w07) null else {
+                val scope = D.Scope("local", generation.id, generation.sequence, expense.accountId, ars)
+                val trace = D.PaidOrigin(D.Purchase(scope, purchase.purchaseRef), checkNotNull(sourceReview.receipt).receiptId, 125L, 1L)
+                RealityW07CashReturn(D.ReturnFact(trace, 125L, 120L, D.Observation("finance-return", 1L, 130L)),
+                    D.CreditHistory.VerifiedNone(trace, D.Observation("finance-no-linked-credit", 1L, 140L)))
+            }
             val origin = checkNotNull(RealityW06DevUndoOriginReader(db, {}, codec::decode)
-                .read(generation, "local", sourceReview, envelope))
+                .read(generation, "local", sourceReview, envelope, cashReturn = returned, now = returned?.let { 201L }))
             val builder = RealityW06DevUndoReview(ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create())
             val draft = checkNotNull(builder.prepare(origin,
                 RealityW06DevUndoReview.HouseholdFact(target, origin.principal, origin.purchaseRef,
@@ -511,7 +524,7 @@ class RealityW06Sql16AtomicCoreTest {
             val undo = PreparedPlan.of(*draft.nodes.toTypedArray())
             val approved = ConversationPlanReviewSnapshot(ConversationId("w06-target-chat"), draft.key.value,
                 "local-undo-review-ticket", 2L, undo.planFingerprint, draft.reviewText, ConversationPlanReviewState.APPROVED)
-            RealityW06DevUndoTransaction.Candidate(origin.principal, sourceReview, envelope, approved, codec.encode(undo))
+            RealityW06DevUndoTransaction.Candidate(origin.principal, sourceReview, envelope, approved, codec.encode(undo), returned)
         }
         fun sha(bytes: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
@@ -532,6 +545,7 @@ class RealityW06Sql16AtomicCoreTest {
         f: AtomicUndoFixture, clock: () -> Long = { 201L },
         household: () -> Boolean = { true }, finance: () -> Boolean = { true },
         afterHousehold: () -> Unit = {}, beforeCommit: () -> Unit = {},
+        currentReturn: (() -> RealityW07CashReturn?)? = null,
     ): ApplyTransactionExecution {
         val gate = SingleProcessMaterialWriteGate()
         return ar.com.faro.v5.maintenance.FileDevRootLease.acquire(f.root, gate).use { lease ->
@@ -548,7 +562,7 @@ class RealityW06Sql16AtomicCoreTest {
                         { terms, fact ->
                             terms.fingerprint==f.candidate.approvedUndo.planFingerprint &&
                                 fact.accountId=="cash" && fact.currency==ars && fact.amountMinor==125L && finance()
-                        }),
+                        }, currentReturn = currentReturn ?: { f.candidate.cashReturn }),
                     afterHouseholdFixture=afterHousehold, beforeCommitFixture=beforeCommit)
             }
         }
@@ -570,6 +584,71 @@ class RealityW06Sql16AtomicCoreTest {
             }
         }
         assertArrayEquals(f.storage.before, java.nio.file.Files.readAllBytes(f.storage.original))
+    }
+
+
+    @Test fun w07ReturnCommitsBothOwnersAndObservesReceipt() {
+        val f = atomicUndoFixture("w07-return-link", w07 = true)
+        val done = assertInstanceOf(ApplyTransactionExecution.Completed::class.java, atomicUndo(f))
+        verifyAtomicUndo(f, true)
+        assertFalse(atomicUndo(f) is ApplyTransactionExecution.Completed)
+        val gate = SingleProcessMaterialWriteGate()
+        ar.com.faro.v5.maintenance.FileDevRootLease.acquire(f.root, gate).use { lease ->
+            lease.withBorrowed(f.root, gate) {
+                val witness = lease.issueW06UndoStageWitness(gate, f.selection, f.digest)
+                val started = f.candidate.approvedUndo.copy(state = ConversationPlanReviewState.APPLYING,
+                    transactionId = done.receipt.transactionId)
+                val proof = RealityW06DevUndoTransaction.inspectStarted(witness, gate, f.selection,
+                    f.candidate.copy(approvedUndo = started, cashReturn = null),
+                    ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create(),
+                    ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode)
+                assertEquals(done.receipt, proof?.receipt)
+            }
+        }
+    }
+
+    @Test fun w07ReturnMissingProofCannotUseLegacyUndo() {
+        val f = atomicUndoFixture("w07-return-missing", w07 = true)
+        val denied = assertInstanceOf(ApplyTransactionExecution.Rejected::class.java,
+            atomicUndo(f.copy(candidate = f.candidate.copy(cashReturn = null))))
+        assertEquals("w06_undo_current_facts_mismatch", denied.code)
+        open(f.database).use {
+            assertEquals(1L, it.number("SELECT count(*) FROM execution_receipt"))
+            assertEquals(0L, it.number("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'"))
+        }
+    }
+
+    @Test fun w07ReturnRejectsExistingLinkedCredit() {
+        val f = atomicUndoFixture("w07-return-already-credited", w07 = true)
+        val evidence = checkNotNull(f.candidate.cashReturn)
+        open(f.database).use { db ->
+            val origin = checkNotNull(RealityW06DevUndoOriginReader(db, {}, ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec::decode)
+                .read(generation, "local", f.candidate.sourceReview, f.candidate.sourceEnvelope, cashReturn = evidence, now = 201L))
+            val key = RealityW07CashReturn.keyOfLinkedCredit(origin)
+            db.prepare("INSERT INTO finance_entry VALUES (?,'cash',20,'INCOME','ARS','Reintegro','Reintegros',110,112,?)").use {
+                it.bindText(1, key); it.bindText(2, RealityW07AfterSaleCredit.sourceLink(origin.receipt, key)); check(!it.step())
+            }
+        }
+        val denied = assertInstanceOf(ApplyTransactionExecution.Rejected::class.java, atomicUndo(f))
+        assertEquals("w06_undo_current_facts_mismatch", denied.code)
+        open(f.database).use {
+            assertEquals(0L, it.number("SELECT count(*) FROM w06_undo_bundle"))
+            assertEquals(1L, it.number("SELECT count(*) FROM finance_entry WHERE kind='INCOME'"))
+            assertEquals(1L, it.number("SELECT count(*) FROM execution_receipt"))
+        }
+    }
+
+    @Test fun w07ReturnFactRevokedBeforeCommitRollsBackBoth() {
+        val f = atomicUndoFixture("w07-return-revoked", w07 = true)
+        var reached = false
+        val got = atomicUndo(f, beforeCommit = { reached = true }, currentReturn = { f.candidate.cashReturn.takeUnless { reached } })
+        assertTrue(reached)
+        assertFalse(got is ApplyTransactionExecution.Completed)
+        verifyAtomicUndo(f, false)
+    }
+
+    @Test fun w07ReturnRegressionW06AppliesWithoutW07Claim() {
+        w06UndoTxnCommitsBothReversalsAndOneLinkedReceipt()
     }
 
     @Test fun w06UndoTxnCommitsBothReversalsAndOneLinkedReceipt() {

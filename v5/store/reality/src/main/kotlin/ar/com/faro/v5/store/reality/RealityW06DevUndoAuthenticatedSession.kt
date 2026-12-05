@@ -27,6 +27,7 @@ class RealityW06DevUndoAuthenticatedSession(
 ) {
     class OriginHandle internal constructor(
         internal val session: Any, internal val source: RealityW06DevUndoReviewedHost.Source,
+        internal val returnReader: (() -> RealityW07CashReturn?)? = null,
     )
     data class Draft(val key: IdempotencyKey, val nodes: List<ApplyPlanNode>, val summary: String)
     data class HouseholdPermission(val receipt: ExecutionReceipt, val fingerprint: PlanFingerprint,
@@ -50,13 +51,23 @@ class RealityW06DevUndoAuthenticatedSession(
     private val builder = RealityW06DevUndoReview(catalog)
 
     /** Verify first; only then can this root's Workspace reflect the source COMMIT. */
-    fun observeOriginal(principal: String, context: ConversationPlanReviewContext): OriginHandle? {
+    fun observeOriginal(principal: String, context: ConversationPlanReviewContext): OriginHandle? =
+        observeSource(principal, context, null)
+
+    /** DEV-only returned-money proof is read independently from Finance, not supplied by the Review. */
+    fun observeReturnedCash(principal: String, context: ConversationPlanReviewContext,
+                            readReturn: () -> RealityW07CashReturn?): OriginHandle? =
+        observeSource(principal, context, readReturn)
+
+    private fun observeSource(principal: String, context: ConversationPlanReviewContext,
+                              readReturn: (() -> RealityW07CashReturn?)?): OriginHandle? {
         if (!current(context.conversationId)) return null
+        val returned = readReturn?.let { it() ?: return null }
         val prior = history.loadCommitted(context)
         if (prior != null) {
             if (prior.review.context() != context) return null
-            val loaded = RealityW06DevUndoReviewedHost.Source(principal, prior.review, prior.envelope())
-            return OriginHandle(session, loaded).takeIf { inspectFacts(it) != null }
+            val loaded = RealityW06DevUndoReviewedHost.Source(principal, prior.review, prior.envelope(), returned)
+            return OriginHandle(session, loaded, readReturn).takeIf { inspectFacts(it) != null }
         }
         val pending = workspace.load(context) ?: return null
         val old = pending.review
@@ -75,12 +86,13 @@ class RealityW06DevUndoAuthenticatedSession(
             } ?: return@database null
             val r = ExecutionReceipt(exact, tx, old.planFingerprint)
             val hypothetical = old.copy(state = ConversationPlanReviewState.COMMITTED, receipt = r)
-            val verified = RealityW06DevUndoOriginReader(db, ::live, decode).read(source, principal, hypothetical, envelope)
+            val verified = RealityW06DevUndoOriginReader(db, ::live, decode).read(source, principal, hypothetical, envelope,
+                cashReturn = returned, now = returned?.let { clock() })
             r.takeIf { verified != null }
         } ?: return null
         val fresh = workspace.load(context)
         if (!current(context.conversationId) || fresh == null || fresh.review != old ||
-            !fresh.envelope().contentEquals(envelope)) return null
+            !fresh.envelope().contentEquals(envelope) || (returned != null && readReturn?.invoke() != returned)) return null
         val attempt = ApplyAttemptSnapshot(tx, receipt.planFingerprint, ApplyAttemptJournalState.COMMITTED)
         val key = IdempotencyKey("w06.undo.observe-source:" + CanonicalHashBuilder.domain("faro.w06.undo.source-review.v1")
             .string("review", context.reviewId).string("receipt", receipt.receiptId.value)
@@ -94,7 +106,7 @@ class RealityW06DevUndoAuthenticatedSession(
             review.context() != context.copy(expectedRevision = Math.addExact(context.expectedRevision, 1L))) return null
         val committed = history.loadCommitted(review.context()) ?: return null
         if (committed.review != review || !committed.envelope().contentEquals(envelope)) return null
-        return OriginHandle(session, RealityW06DevUndoReviewedHost.Source(principal, review, envelope))
+        return OriginHandle(session, RealityW06DevUndoReviewedHost.Source(principal, review, envelope, returned), readReturn)
             .takeIf { inspectFacts(it) != null }
     }
 
@@ -124,7 +136,7 @@ class RealityW06DevUndoAuthenticatedSession(
         val f = grants.issueFinance(RealityW06DevUndoOwnerGrants.FinanceScope(terms, facts.finance), expires)
             ?: return Result.Denied("finance_permission_missing")
         val host = RealityW06DevUndoReviewedHost(witness, gate, selection, workspace, catalog, decode, ::current)
-        return when (val done = grants.withClaims(h, f) { host.apply(origin.source, context, it) }) {
+        return when (val done = grants.withClaims(h, f) { host.apply(origin.source, context, it.copy(currentReturn = origin.returnReader)) }) {
             is ReviewedConversationApplyResult.Committed -> {
                 val effect = project(facts.origin, done.receipt) ?: return Result.RecoveryRequired
                 Result.Committed(done.receipt, done.review, effect)
@@ -133,6 +145,23 @@ class RealityW06DevUndoAuthenticatedSession(
             null -> Result.Denied("owner_permission_stale")
             ReviewedConversationApplyResult.RecoveryRequired -> Result.RecoveryRequired
         }
+    }
+
+    /** Observes an already-started return, never issues another grant or executes a new attempt. */
+    fun recoverReturnedCash(
+        principal: String, originalContext: ConversationPlanReviewContext, undoContext: ConversationPlanReviewContext,
+    ): ReviewedConversationApplyResult {
+        val denied = ReviewedConversationApplyResult.Denied("w07_return_context")
+        if (originalContext.conversationId != undoContext.conversationId || !current(undoContext.conversationId)) return denied
+        val original = history.loadCommitted(originalContext) ?: return denied
+        val pending = workspace.load(undoContext) ?: return denied
+        if (original.review.context() != originalContext || pending.review.context() != undoContext ||
+            pending.review.state !in setOf(ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN)) return denied
+        val plan = try { decode(pending.envelope()) } catch (_: Exception) { return denied }
+        if (plan.planFingerprint != undoContext.planFingerprint || RealityW07CashReturn.sealedReturn(plan, undoContext.reviewId) == null)
+            return denied
+        return RealityW06DevUndoReviewedHost(witness, gate, selection, workspace, catalog, decode, ::current)
+            .reconcile(RealityW06DevUndoReviewedHost.Source(principal, original.review, original.envelope()), undoContext)
     }
 
     /** Reads the paired projection again after close/reopen without minting grants. */
@@ -148,9 +177,12 @@ class RealityW06DevUndoAuthenticatedSession(
         if (receipt.receiptId.value != "w06-undo-receipt:" + suffix ||
             receipt.transactionId.value != "w06-undo-tx:" + suffix) return null
         if (original.review.context() != originalContext || undo.review.context() != undoContext) return null
+        val plan = try { decode(undo.envelope()) } catch (_: Exception) { return null }
+        if (plan.planFingerprint != receipt.planFingerprint) return null
+        val seal = RealityW07CashReturn.sealedReturn(plan, undoContext.reviewId)
         val o = database { db ->
             RealityW06DevUndoOriginReader(db, ::live, decode)
-                .read(source, principal, original.review, original.envelope(), receipt)
+                .read(source, principal, original.review, original.envelope(), receipt, historicalReturnSeal = seal)
         } ?: return null
         return project(o, receipt)
     }
@@ -159,11 +191,13 @@ class RealityW06DevUndoAuthenticatedSession(
                              val finance: RealityW06DevUndoReview.FinanceFact)
 
     private fun inspectFacts(handle: OriginHandle): Facts? {
-        if (handle.session !== session) return null
+        if (handle.session !== session ||
+            (handle.source.cashReturn != null && handle.returnReader?.invoke() != handle.source.cashReturn)) return null
         return database { db ->
             val original = handle.source
             val origin = RealityW06DevUndoOriginReader(db, ::live, decode)
-                .read(source, original.principal, original.review, original.envelope) ?: return@database null
+                .read(source, original.principal, original.review, original.envelope, cashReturn = original.cashReturn,
+                    now = original.cashReturn?.let { clock() }) ?: return@database null
             val hp = db.prepare("SELECT revision FROM household_confirmed_purchase WHERE purchase_ref=?").use {
                 it.bindText(1, origin.purchaseRef); check(it.step()); it.getLong(0).also { _ -> check(!it.step()) }
             }

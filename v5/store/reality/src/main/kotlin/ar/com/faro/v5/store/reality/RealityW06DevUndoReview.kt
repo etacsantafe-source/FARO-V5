@@ -65,6 +65,7 @@ internal class RealityW06DevUndoReview(private val catalog: OperationContractLoo
             .string("account", origin.accountId)
             .string("currency", origin.currency.value)
             .string("minor", origin.amountMinor.toString())
+            .apply { origin.returnSeal?.let { string("w07-return", it) } }
             .sha256Hex()
         fun node(role: String, revision: Long, dependsOn: Set<PlanNodeId>): ApplyPlanNode {
             val stamp = CanonicalHashBuilder.domain("faro.w06.undo.owner-fact.v1")
@@ -76,13 +77,16 @@ internal class RealityW06DevUndoReview(private val catalog: OperationContractLoo
             return ApplyPlanNode(PlanNodeId("w06.undo." + role), PreparedOperation(
                 contract,
                 CanonicalPayload.fromEncoded("faro.w06.undo." + role + ".v1", stamp.toByteArray(Charsets.US_ASCII)),
-                DependencyStampSet.of(dependency), IdempotencyKey(key.value + ":" + role),
+                DependencyStampSet.of(*listOfNotNull(dependency,
+                    origin.returnSeal?.takeIf { role == "household" }?.let { RealityW07CashReturn.marker(key.value, it) }).toTypedArray()),
+                IdempotencyKey(key.value + ":" + role),
             ), dependsOn)
         }
         val first = node("household", household.revision, emptySet())
         val second = node("finance", finance.revision, setOf(first.nodeId))
         return Draft(key, listOf(first, second),
-            "Revertir compra " + origin.purchaseRef + " y gasto " + origin.currency.value + " " +
+            (if (origin.returnSeal == null) "Revertir compra " else "Registrar devolución local confirmada de compra ") +
+                origin.purchaseRef + " y gasto " + origin.currency.value + " " +
                 origin.amountMinor + " (unidades menores) en " + origin.accountId)
     }
 
