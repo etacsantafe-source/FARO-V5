@@ -9653,7 +9653,8 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W10M1 exact Objective material admission and canonical receipt B7 PASS in DEV instrumentation. W10M2 next: genuine existing Android Objectives screen. W11 must not start.",
+    "next": "W10M2 Objectives screen and protected reopen B7 PASS. W10M3 explicit Objective COMMITTED-only reconciliation preaudited. W11 must not start.",
+    "next_w10m2_checkpoint": {"status":"M2_PASS_DEV_M3_PREAUDITED","code":"244d26d7203e8a6e38105ad7ce02b18757304c12","ci":47558654318,"guard":47558654321,"artifact":15948943967,"xml_sha256":"a9714f6cf219198e99f75ea75e296a2573aa4303bf924e877b828231f999bef3","b7":"docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B7_20261205.md","writer_release_epoch":3524},
     "next_w10m1_checkpoint": {"status":"M1_PASS_CORE_DEV_M2_PREAUDITED","code":"c1a02206fe5cb7d24ed6c380c774869e9a2b90e0","ci":47557204731,"guard":47557204744,"artifact":15948433350,"xml_sha256":"f2ec7f114e8e50b6fc39067c40170f5543ccf4644ae343029e7d86291a0eae22","b7":"docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B7_20261205.md","writer_release_epoch":3518},
     "next_w10m0_checkpoint": {"status":"M0_PASS_TEST_ONLY_M1_READ_ONLY","code":"3ed7e294186e27538de07fb68f43f2d300a1c23a","ci":47551140573,"guard":47551140325,"artifact":15946260936,"xml_sha256":"37c0e3272edfddc70b442c5b8e4db1185f4e1d64e83e9c6e0a68186514b657a3","b7":"docs/v5/FARO_S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_B7_20261205.md","writer_release_epoch":3494},
     "next_w10l_checkpoint": {"status":"L_PASS_SCOPED_DEV_M_READ_ONLY","code":"db9423433839bd830f66d12d7ba060e0dac72c92","ci":47549835098,"guard":47549835037,"artifact":15945452737,"xml_sha256":"6ce72e90fd66d57052ea2b344a1d128dd561020871d383d1d7794d968ff59914","b7":"docs/v5/FARO_S4_W10L_RECIPE_COMMIT_WINDOW_RECOVERY_B7_20261205.md","writer_release_epoch":3484},

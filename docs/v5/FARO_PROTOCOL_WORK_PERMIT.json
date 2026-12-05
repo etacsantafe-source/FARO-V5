@@ -1,20 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10M2_ANDROID_OBJECTIVE_REVIEW_WITH_EXACT_SCOPE_DEV",
   "reviewed_head": "c99863c4a530afad0b5d02b21911a7340e07f24e",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevObjectiveCreateHost.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveView.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveReviewControls.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10ObjectiveReviewUiAndroidTest.kt",
-    ".github/workflows/faro-v5-w10m2-objective-review-ui-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -69,13 +61,13 @@
   "pre_audit_head": "c99863c4a530afad0b5d02b21911a7340e07f24e",
   "pre_audit_guard_run_id": 47558264431,
   "last_code_review": {
-    "sha": "c1a02206fe5cb7d24ed6c380c774869e9a2b90e0",
-    "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
+    "sha": "244d26d7203e8a6e38105ad7ce02b18757304c12",
+    "unit_id": "S4_W10M2_ANDROID_OBJECTIVE_REVIEW_WITH_EXACT_SCOPE_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B7_20261205.md",
-        "blob_sha": "df8590c86975b7779be738e11396fd16f78497ff",
+        "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B7_20261205.md",
+        "blob_sha": "e43a0a1f2439f51290a037295aa18683e2e63daf",
         "marker": "## B7"
       }
     ]
@@ -95,7 +87,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "One independently reviewed Objective through actual Android screen. No W11.",
-  "last_ci_run_id": 47557204731,
-  "last_guard_run_id": 47557204744
+  "next": "W10M3 exact Objective reconcile-only and affected tests, separate READY. No W11.",
+  "last_ci_run_id": 47558654318,
+  "last_guard_run_id": 47558654321
 }
