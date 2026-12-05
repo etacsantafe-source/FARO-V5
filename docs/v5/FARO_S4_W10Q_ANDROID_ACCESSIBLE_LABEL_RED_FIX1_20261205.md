@@ -1,0 +1,6 @@
+# W10Q — native accessible label normalization RED_FIX1
+
+## B7
+RED_FIX, NOT PASS. Code 178faafb1b339d281d5fe43940e75a37d632ba62; guard 47569901466 SUCCESS. Original Android API35 run 47569901568, job 145830079415, artifact 15954361591, ZIP SHA-256 c5da4d4bb079d635f290fcde29395a2b088d75fda61909175ddd3f1cc674c3dd, original XML 661dda8bea7182c4e69dc17f34969ae7944ddc86971a5185b9e70a9ae41fcaf0. The W10-only offline integration case ran and stopped at the compound accessibility assertion in line 223; no global PASS or completion of the four-effect path.
+
+The test compared the raw mixed-case Button label against the node's potentially transformed display text. Exact one test path only: check explicitly that the actual accessibility node is enabled/clickable, then compare its nonempty words to the intended button label ignoring only case, whitespace layout, and directional formatting controls. Preserve all actual labels, 48dp, reveal/revoke logic, real owner mutations/digests, rotation and offline verification. Give distinct failure explanations so a missing label or unusable node cannot be mistaken for display normalization. Do not modify product code, runner or READY scope beyond the existing test route. No W11.
