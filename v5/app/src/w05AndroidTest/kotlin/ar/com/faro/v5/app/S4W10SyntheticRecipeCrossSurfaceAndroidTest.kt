@@ -50,6 +50,7 @@ class S4W10SyntheticRecipeCrossSurfaceAndroidTest {
         val old = hasText("Nuevo chat") and hasClickAction() and !hasContentDescription("Crear una conversación nueva")
 
         section("Inicio")
+        expect(peek) // The incoming Home entry is now observable; the older native receipt must be redacted.
         assertAbsent("Recibo verificado:", prefix = true)
         peekAndVerify(peek, shown)
 

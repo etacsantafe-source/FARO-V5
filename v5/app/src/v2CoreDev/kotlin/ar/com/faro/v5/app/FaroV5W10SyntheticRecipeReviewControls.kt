@@ -1,6 +1,7 @@
 package ar.com.faro.v5.app
 
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -55,6 +56,11 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
     private val approveButton: Button = button("Aprobar receta sintética", ::approveDraft)
     private val applyButton: Button = button("Aplicar receta sintética", ::applyDraft)
     private val receiptButton: Button = button("Consultar recibo de receta sintética", ::lookup)
+    // The navigation animation can still hold an Android View after its route lost ownership.
+    private val redactOutgoing = ViewTreeObserver.OnPreDrawListener {
+        if (!foreground() && (grant != null || busy)) revoke()
+        true
+    }
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) revoke()
     }
@@ -77,10 +83,12 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
         super.onAttachedToWindow()
         uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         activity.lifecycle.addObserver(observer)
+        viewTreeObserver.addOnPreDrawListener(redactOutgoing)
     }
 
     override fun onDetachedFromWindow() {
         activity.lifecycle.removeObserver(observer)
+        viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(redactOutgoing)
         revoke()
         uiScope?.cancel()
         uiScope = null
