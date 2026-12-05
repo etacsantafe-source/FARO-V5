@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W08_B_OWNER_SNAPSHOT_DEV",
-  "reviewed_head": "29f6998405859dd6152cd657e735ce1a20ba9034",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W08_C_FINANCE_ANDROID_GLOBAL_DEV",
+  "reviewed_head": "a06d84e580de74052e5e7069e0ff67111f072ba3",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/S4W01F2FinanceSessionActions.kt",
+    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W01FinanceDevActivities.kt",
+    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W08FinancePanel.kt",
+    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-w08-finance-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W08_B_OWNER_SNAPSHOT_B1_B5_20261204.md",
-          "blob_sha": "d6727122bc3d5247de14c05b7e32a643c48bd7dc",
+          "path": "docs/v5/FARO_S4_W08_C_ANDROID_GLOBAL_B1_B5_20261204.md",
+          "blob_sha": "e38e90e005524481a63dc1d4760eeb349bbd6b03",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W08_B_OWNER_SNAPSHOT_B1_B5_20261204.md",
-          "blob_sha": "d6727122bc3d5247de14c05b7e32a643c48bd7dc",
+          "path": "docs/v5/FARO_S4_W08_C_ANDROID_GLOBAL_B1_B5_20261204.md",
+          "blob_sha": "e38e90e005524481a63dc1d4760eeb349bbd6b03",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W08_B_OWNER_SNAPSHOT_B1_B5_20261204.md",
-          "blob_sha": "d6727122bc3d5247de14c05b7e32a643c48bd7dc",
+          "path": "docs/v5/FARO_S4_W08_C_ANDROID_GLOBAL_B1_B5_20261204.md",
+          "blob_sha": "e38e90e005524481a63dc1d4760eeb349bbd6b03",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W08_B_OWNER_SNAPSHOT_B1_B5_20261204.md",
-          "blob_sha": "d6727122bc3d5247de14c05b7e32a643c48bd7dc",
+          "path": "docs/v5/FARO_S4_W08_C_ANDROID_GLOBAL_B1_B5_20261204.md",
+          "blob_sha": "e38e90e005524481a63dc1d4760eeb349bbd6b03",
           "marker": "## B4"
         }
       ]
@@ -49,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W08_B_OWNER_SNAPSHOT_B1_B5_20261204.md",
-          "blob_sha": "d6727122bc3d5247de14c05b7e32a643c48bd7dc",
+          "path": "docs/v5/FARO_S4_W08_C_ANDROID_GLOBAL_B1_B5_20261204.md",
+          "blob_sha": "e38e90e005524481a63dc1d4760eeb349bbd6b03",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_14_ORIGINAL_DEV"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "29f6998405859dd6152cd657e735ce1a20ba9034",
-  "pre_audit_guard_run_id": 47467184579,
+  "pre_audit_head": "a06d84e580de74052e5e7069e0ff67111f072ba3",
+  "pre_audit_guard_run_id": 47468285199,
   "last_code_review": {
     "sha": "b964716485a891c5f4c2e2412f17ff85e48aa87c",
     "unit_id": "S4_W08_B_OWNER_SNAPSHOT_DEV",
@@ -75,7 +81,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W08-B",
+    "mode": "W08-C/E",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -83,7 +89,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47467511735,
-  "last_guard_run_id": 47467511617,
-  "next": "Guardia y READY exacto de UI/aceptación Android API35"
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "B6 sólo DEV"
 }
