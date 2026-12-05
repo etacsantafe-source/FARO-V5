@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W08_A_PROJECTION_CORE_DEV",
   "reviewed_head": "ea4b22ac98b3754db926c56ae23842840c861ef8",
-  "paths": [
-    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjection.kt",
-    "v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjectionTest.kt",
-    ".github/workflows/faro-v5-w08-projection-core.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_9_ORIGINAL_DEV"
   },
   "pre_audit_head": "ea4b22ac98b3754db926c56ae23842840c861ef8",
   "pre_audit_guard_run_id": 47464313095,
   "last_code_review": {
-    "sha": "e43a679b67eae2cfc38ad433fb363db71566165b",
+    "sha": "65be92947aa74bc78773a7c35dacaa52d077127a",
     "unit_id": "S4_W08_A_PROJECTION_CORE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W08_A_PROJECTION_CORE_DEV_RED_FIX_3157.md",
-        "blob_sha": "53a1bfb632c907f4330dd7ae8b85038140e4b088",
+        "path": "docs/v5/FARO_S4_W08_A_PROJECTION_CORE_B7_20261204.md",
+        "blob_sha": "b3d902625248d3e29ab3065dd7a3a1fee35caf62",
         "marker": "## B7"
       }
     ]
@@ -87,7 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47465604906,
-  "last_guard_run_id": 47465604904,
-  "next": "RED_FIX de ruta exacta"
+  "last_ci_run_id": 47466041482,
+  "last_guard_run_id": 47466041180,
+  "next": "H3 diferencial test-only, luego W08-B fuentes"
 }
