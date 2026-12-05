@@ -12,11 +12,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -75,6 +77,25 @@ class S4W05KitchenAccessibilityAndroidTest {
                 compose.onNodeWithText("Arroz de prueba").assertDoesNotExist()
                 openKitchen(scenario)
                 waitForText("Arroz de prueba")
+
+                // Same W05 foreground shell, no extra stock writer and no new root.
+                compose.onNodeWithContentDescription("Abrir menú").assertIsDisplayed().performClick()
+                val home = hasText("Inicio") and hasClickAction()
+                compose.waitUntil(25_000) { compose.onAllNodes(home).fetchSemanticsNodes().size == 1 }
+                compose.onNode(home).performClick()
+                waitForText("Consultar Radar en Inicio")
+                compose.onNodeWithText("Consultar Radar en Inicio").performClick()
+                val shortage = "Faltante estimado: rice · 2 unidades"
+                waitForText("Cobertura parcial · 1 de 6 fuentes vigentes")
+                waitForText(shortage)
+
+                // Revoke the very same in-process grant while the view is still foreground.
+                scenario.onActivity { app.kitchenDevTicket = null }
+                compose.waitUntil(25_000) {
+                    compose.onAllNodes(hasText(shortage), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+                }
+                compose.onNodeWithText("Consultar Radar en Inicio").performClick()
+                waitForText("Radar no disponible")
             }
         } finally {
             app.kitchenDevTicket = null

@@ -26,7 +26,18 @@ import kotlinx.coroutines.runBlocking
 /** DEV-only app: no FARO shipping CompositionRoot, WorkManager, or model bootstrap. */
 class FaroV5V2CoreDevApplication : Application() {
     // In-process handoff from trusted provisioning only; never restored from an Intent or state.
+    private val kitchenTicketWatchers = java.util.concurrent.CopyOnWriteArraySet<Runnable>()
     @Volatile internal var kitchenDevTicket: FaroV5KitchenDevTicket? = null
+        set(value) {
+            field = value
+            // Even reissuing the same object ends observers of the preceding grant.
+            kitchenTicketWatchers.forEach { observer -> runCatching { observer.run() } }
+        }
+
+    internal fun onKitchenTicketInvalidated(observer: Runnable): AutoCloseable {
+        kitchenTicketWatchers.add(observer)
+        return AutoCloseable { kitchenTicketWatchers.remove(observer) }
+    }
     @Volatile internal var kitchenOperatorHandoff: FaroV5KitchenDevOperatorHandoff? = null
     @Volatile internal var kitchenPreparationHandoff: FaroV5KitchenDevPreparationHandoff? = null
 }
@@ -267,6 +278,7 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
             activity = this, stockReadState = overview.state, kitchenReadState = kitchen.state, onOpenKitchen = kitchen::open,
             kitchenOperatorState = operator?.state, kitchenActions = operator?.actions,
             kitchenPreparationState = prep?.state, kitchenPreparationActions = prep?.actions,
+            radarUiPort = kitchen.radarPort,
         )
     }
 
