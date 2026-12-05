@@ -601,6 +601,16 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                             bookmarkChatActions = active.bookmarkChatActions(application) {
                                 session === active && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                             },
+                            syntheticMatterReviewViewFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
+                                FaroV5W10ReviewSyntheticSetup.isOffered(this)
+                            ) {
+                                { isMatterRoute ->
+                                    FaroV5W10SyntheticMatterReviewControls(this) {
+                                        session === active && !disposed.get() && isMatterRoute() &&
+                                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                                    }
+                                }
+                            } else null,
                             syntheticReceiptPeekChatId = ConversationId("v2-core-dev-local-chat"),
                             syntheticReceiptPeekFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
                                 FaroV5W10ReviewSyntheticSetup.isOffered(this)

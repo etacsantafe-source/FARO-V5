@@ -21,6 +21,7 @@ import java.nio.file.Path
 class Sql16DevMatterCreateGrant(
     internal val principal: String, internal val epoch: Long, private val currentEpoch: () -> Long,
     private val foreground: () -> Boolean, internal val chat: ConversationId, internal val target: MatterId, internal val form: MatterReviewForm,
+    internal val receiptOnly: Boolean = false,
 ) {
     init {
         require(principal.isNotBlank() && epoch > 0L && target.value == "w10-matter-fixed-dev" &&
@@ -80,7 +81,8 @@ internal fun <T> useSql16DevMatterCreateHost(
         current()
         val reality = retain { RealityStore(directory.resolve(GenerationStoreFiles.REALITY).toString(),
             planningStage8 = true, materialWriteGate = gate, householdActive16DevReadOnly = { current(); true },
-            matterCreateSql16Dev = Sql16DevMatterCreateAdmission(grant.target, grant.form, { current(); true }, quarantine),
+            matterCreateSql16Dev = if (grant.receiptOnly) null
+                else Sql16DevMatterCreateAdmission(grant.target, grant.form, { current(); true }, quarantine),
         ) }
         val health = reality.maintenance.inspect()
         check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
@@ -118,7 +120,7 @@ private class MatterCreateHost(
         context.conversationId == grant.chat && context.reviewId.startsWith(prefix)
 
     override suspend fun submit(requestId: String, editedAt: Long): ConversationPlanReviewSnapshot? {
-        if (!selected() || !requestId.matches(Regex("[A-Za-z0-9:_-]{1,90}")) || editedAt < 0L) return null
+        if (grant.receiptOnly || !selected() || !requestId.matches(Regex("[A-Za-z0-9:_-]{1,90}")) || editedAt < 0L) return null
         val matter = reality.matterPersistence.read()
         if (matter.matters.any { it.id == grant.target }) return null
         val reviewId = prefix + CanonicalHashBuilder.domain("w10.matter.request.v1")
@@ -145,7 +147,7 @@ private class MatterCreateHost(
     }
 
     override suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot? {
-        if (!owns(context)) return null
+        if (grant.receiptOnly || !owns(context)) return null
         return (workspace.decide(ConversationPlanReviewIntent.Approve(context),
             IdempotencyKey("approve:" + context.reviewId)) as? ConversationReviewDecision.Saved)?.review
     }
@@ -188,7 +190,7 @@ private class MatterCreateHost(
 
     override fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult {
         val denied = ReviewedConversationApplyResult.Denied("sql16_matter_create_not_admitted")
-        if (!owns(context)) return denied
+        if (grant.receiptOnly || !owns(context)) return denied
         committed(context)?.let { return it }
         val loaded = workspace.load(context) ?: return denied
         val envelope = loaded.envelope()

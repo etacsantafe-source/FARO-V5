@@ -102,6 +102,7 @@ object FaroV5SurfaceHost {
         syntheticFinanceViewFactory: (() -> View)? = null,
         syntheticKitchenViewFactory: ((() -> Boolean) -> View)? = null,
         syntheticObjectiveViewFactory: ((() -> Boolean) -> View)? = null,
+        syntheticMatterReviewViewFactory: ((() -> Boolean) -> View)? = null,
         syntheticReceiptPeekChatId: ConversationId? = null,
         syntheticReceiptPeekFactory: ((() -> Boolean) -> View)? = null,
     ) {
@@ -185,6 +186,14 @@ object FaroV5SurfaceHost {
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FaroV5Spacing.large)) {
                                 Text("Asunto demo seleccionado · sólo lectura")
                                 FaroV5RadarPanel(inChat = false, exactMatter = exactMatterRadar)
+                                if (syntheticMatterReviewViewFactory != null &&
+                                    backStack.toList().lastOrNull() == FaroV5ShellDestination.ASUNTOS) {
+                                    AndroidView(factory = {
+                                        syntheticMatterReviewViewFactory {
+                                            backStack.toList().lastOrNull() == FaroV5ShellDestination.ASUNTOS
+                                        }
+                                    }, modifier = Modifier.fillMaxWidth())
+                                }
                             }
                         } else if (destination == FaroV5ShellDestination.ASUNTOS && mattersViewFactory != null) {
                             AndroidView(
