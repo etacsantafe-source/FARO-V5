@@ -9627,7 +9627,7 @@
     "productive_v2": false
   },
   "w09": {
-    "status": "A_B_C_D_SCOPED_B7_PASS_DEV_W09_GLOBAL_PENDING",
+    "status": "A_B_C_D_SCOPED_B7_PASS_DEV_E_AUTHORITY_PENDING",
     "plan": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
     "a": {
       "code": "1df5651887d016daa40d03f56a09bddcb5650108",
@@ -9653,7 +9653,7 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "Repair independent G4 CI; W09-E W01/W04/W08 source admission before W10/W11",
+    "next": "W09-E validate source admission; W10/W11 pending, H4 separate",
     "b": {
       "status": "B7_PASS_W03_DEV",
       "code": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
@@ -9688,9 +9688,17 @@
       "writer_release_epoch": 3226
     },
     "ci_g4": {
-      "status": "PREAUDITED_OOM_EXACT1",
-      "audit": "docs/v5/FARO_S4_PRE_W10_G4_CI_RESOURCE_DELTA_B1_B5_20261205.md",
-      "unit": "S4_PRE_W10_SEARCH_G4_CI_OOM_DEV"
+      "status": "B7_PASS_27_ORIGINAL_DEV",
+      "code": "5b8d052777684bcff1660ed16650bf9033b0d19d",
+      "ci": 47486226824,
+      "guard": 47486226777,
+      "artifact": 15918392782,
+      "b7": "docs/v5/FARO_S4_PRE_W10_G4_CI_RESOURCE_B7_20261205.md",
+      "writer_release_epoch": 3232
+    },
+    "e": {
+      "status": "READ_ONLY_NO_READY",
+      "handoff": "docs/v5/FARO_S4_W09_REMAINING_AUTHORITY_AND_W10_W11_HANDOFF_20261205.md"
     }
   }
 }

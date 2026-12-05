@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRE_W10_SEARCH_G4_CI_OOM_DEV",
   "reviewed_head": "120a17e33faaa6b43b8754dd16b45e6442a8c9d7",
-  "paths": [
-    ".github/workflows/faro-v5-g4-federation-directed.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_27_ORIGINAL_DEV_CI_SCOPE"
   },
   "pre_audit_head": "120a17e33faaa6b43b8754dd16b45e6442a8c9d7",
   "pre_audit_guard_run_id": 47486025603,
   "last_code_review": {
-    "sha": "d253362625ee0fbc5f4dc64eff405a6cf970f71d",
-    "unit_id": "S4_W09_D_W05_KITCHEN_RADAR_TYPED_DEV",
+    "sha": "5b8d052777684bcff1660ed16650bf9033b0d19d",
+    "unit_id": "S4_PRE_W10_SEARCH_G4_CI_OOM_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_D_KITCHEN_RADAR_API35_B7_20261205.md",
-        "blob_sha": "63616bcfa78b316e3c20ebed42329135bd42b1a5",
+        "path": "docs/v5/FARO_S4_PRE_W10_G4_CI_RESOURCE_B7_20261205.md",
+        "blob_sha": "a4a2a66fc7a19da8e5650f345a28d4d9d5f21817",
         "marker": "## B7"
       }
     ]
@@ -85,5 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "Reuse existing literal workflow self-trigger; only Kotlin resource flags and attach exact original XML"
+  "next": "W09-E READ_ONLY: validate owner-preserving mounts W01/W04/W08; no W10/W11 READY",
+  "last_ci_run_id": 47486226824,
+  "last_guard_run_id": 47486226777
 }
