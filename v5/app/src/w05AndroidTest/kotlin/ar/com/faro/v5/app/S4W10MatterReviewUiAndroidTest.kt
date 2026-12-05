@@ -70,6 +70,7 @@ class S4W10MatterReviewUiAndroidTest {
         tap("Autorizar consulta del recibo de Asuntos")
         waitLabel("Consulta del recibo de Asuntos autorizada. No permite Apply.")
         assertAbsent("Revisar asunto sintético")
+        assertAbsent("Reconciliar recibo de Asuntos sin reaplicar")
         assertAbsent("Aplicar asunto sintético")
         tap("Consultar recibo de Asuntos")
         assertEquals(receipt, waitLabel(RECEIPT, prefix = true))
