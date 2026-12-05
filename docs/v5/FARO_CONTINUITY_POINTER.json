@@ -9627,7 +9627,7 @@
     "productive_v2": false
   },
   "w09": {
-    "status": "A_D_E1A_E2A_E1B_E3A_E3B_E3C0_E3C1A_SCOPED_B7_PASS_DEV_GLOBAL_PENDING",
+    "status": "A_B_C_D_E1A_E2A_E1B_E3A_E3B_E3C0_E3C1A_E3C1B_SCOPED_B7_PASS_DEV_GLOBAL_PENDING",
     "plan": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
     "a": {
       "code": "1df5651887d016daa40d03f56a09bddcb5650108",
@@ -9653,7 +9653,7 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "E3C1B native decision tokens; Android actor wiring and shell still pending",
+    "next": "E3C1C native-to-reader fence; then Android owner bridge and shell",
     "b": {
       "status": "B7_PASS_W03_DEV",
       "code": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
@@ -9778,7 +9778,18 @@
         "b7": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B7_20261205.md",
         "writer_release_epoch": 3302,
         "actor_scope": "docs/v5/FARO_S4_W09_E3C_ANDROID_SCOPE_READONLY_20261205.md",
-        "next_consent_audit": "docs/v5/FARO_S4_W09_E3C1B_NATIVE_OWNER_READ_CONSENT_B1_B5_20261205.md"
+        "consent": {
+          "status": "PASS_SCOPED_DEV_NATIVE_GESTURE",
+          "code": "d41df73bcb14ff416dccce855b5669bec21b30ce",
+          "ci": 47501985863,
+          "guard": 47501985576,
+          "artifact": 15925147207,
+          "tests": 1,
+          "xml_sha256": "d7f41707f12dd0c1528d16f894e059832864e037d132ad1ba65cfa1257df66e8",
+          "b7": "docs/v5/FARO_S4_W09_E3C1B_NATIVE_OWNER_READ_CONSENT_B7_20261205.md",
+          "writer_release_epoch": 3308
+        },
+        "next_fence": { "status": "PREAUDITED_NO_READY", "audit": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B1_B5_20261205.md", "bridge_notes": "docs/v5/FARO_S4_W09_E3C1C_READONLY_BRIDGE_NOTES_20261205.md" }
       }
       }
     }

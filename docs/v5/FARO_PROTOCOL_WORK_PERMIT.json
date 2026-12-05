@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3C1B_NATIVE_OWNER_READ_CONSENT_DEV",
   "reviewed_head": "7a477754ee265fbe2a5fb9d031a81de7b016a2e2",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16OwnerBatchAndroidTest.kt",
-    ".github/workflows/faro-v5-w09-e3c1b-native-radar-read-consent-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL"
   },
   "pre_audit_head": "7a477754ee265fbe2a5fb9d031a81de7b016a2e2",
   "pre_audit_guard_run_id": 47501732557,
   "last_code_review": {
-    "sha": "b38528365d2c6975c86ad4903a25489639aa2d04",
-    "unit_id": "S4_W09_E3C1A_SQL16_OWNER_BATCH_ANDROID_TEST_ONLY",
+    "sha": "d41df73bcb14ff416dccce855b5669bec21b30ce",
+    "unit_id": "S4_W09_E3C1B_NATIVE_OWNER_READ_CONSENT_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B7_20261205.md",
-        "blob_sha": "bd793e4f723f4bfa821b49dc0a7ca1c9d9c32a77",
+        "path": "docs/v5/FARO_S4_W09_E3C1B_NATIVE_OWNER_READ_CONSENT_B7_20261205.md",
+        "blob_sha": "b0da832637f71086c4ad824f4655d15acfa5c837",
         "marker": "## B7"
       }
     ]
@@ -88,5 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Observe independent decisions only; explicit later owner-bound bridge required"
+  "next": "E3C1C main-to-reader fence with real same-UID SQL16 in test; visible mount separate",
+  "last_ci_run_id": 47501985863,
+  "last_guard_run_id": 47501985576
 }
