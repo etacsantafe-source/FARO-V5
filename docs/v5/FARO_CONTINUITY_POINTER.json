@@ -25,7 +25,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 3171
+    "epoch": 3173
   },
   "automation": {
     "activation_authorized": false,
@@ -9572,7 +9572,7 @@
     "permit": "READY",
     "next_audit": "docs/v5/FARO_S4_W08_C_ANDROID_CIVIL_OPENING_DELTA_B1_B5_20261204.md",
     "plan": "docs/v5/FARO_S4_W08_INTEGRAL_TREE_CORE_B1_B5_20261204.md",
-    "writer_release_epoch": 3171,
+    "writer_release_epoch": 3173,
     "h4": "PROPOSED_NO_ADMIN_CHANGE",
     "audit_guard": 47468611094,
     "a": {
