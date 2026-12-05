@@ -118,7 +118,7 @@ class Sql16DevRecipeMenuOperator internal constructor(
     fun observeExactRecipeReceipt(): Sql16DevRecipeMenuOutcome {
         val recipe = admission.exactSave ?: return Sql16DevRecipeMenuOutcome.Denied
         return exact(HouseholdRecipeSaveReview.OPERATION, recipe.value) {
-            it.observeExactRecipeReceipt(admission.chat, recipe).outcome()
+            direct { it.observeExactRecipeReceipt(admission.chat, recipe) }.outcome()
         }
     }
 

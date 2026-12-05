@@ -46,7 +46,7 @@ internal interface Sql16DevRecipeSaveHost {
     suspend fun reviews(chat: ConversationId): List<ConversationPlanReviewSnapshot>
     fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
     fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
-    fun observeExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult
+    suspend fun observeExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult
 }
 
 internal fun <T> useSql16DevRecipeSaveHost(
@@ -390,7 +390,7 @@ private class RecipeHost(
         return coordinator(context, decoded, loaded.envelope()).reconcileCommittedOnly(context)
     }
 
-    override fun observeExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult {
+    override suspend fun observeExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult {
         if (!selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch || !actor.maySave(recipe)) return denied()
         // This principal belongs exclusively to one recipe.save. Unknown is not absence.
         val history = workspace.reviews(chat).filter { it.reviewId.startsWith(prefix) }
