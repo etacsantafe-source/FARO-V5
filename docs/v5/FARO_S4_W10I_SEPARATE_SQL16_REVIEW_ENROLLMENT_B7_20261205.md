@@ -1,0 +1,6 @@
+# W10I — second synthetic SQL16 root, scoped Android B7
+
+## B7
+Code d43330536c846e8f7e3673a846a5ea7e24092083; exact-six READY guard 47540126219, code guard 47540366734 SUCCESS. CAS RELEASED epoch 3440 before CI. Original Android API35 at font 200% run 47540366956 SUCCESS; artifact 15940784359 matched code SHA. ZIP SHA-256 88a6a58c9e272aff7b0e2927236a96b0c58cff8820a7573c0a29c2517b84bebe; XML SHA-256 466dfad68573cda376010d6b03bc4dbda71d5cda1c1482db220a51769f851823; APK metadata SHA-256 383421eee511ff63e40cc59227cdd794b78465fa30ff67b9ca12e3c9de29496c; APK SHA-256 recorded by CI bd07e6c8ec4f775b45a3252b862c5d49a46d6dd6a2501094d7344363fb580b4d. Exact case `bothSyntheticRootsAreIndependentAndForeignEnrollmentReceiptIsDenied` 1/1, no failures, errors or skips. Isolated package ar.com.faro.alpha.v2coredev, no INTERNET; both archives only in target APK.
+
+The launcher created a new sealed, separately identified SQL16 root with its independent HMAC pin and refused a pre-existing empty root. It rejected the W09 enrollment receipt when substituted in W10, did not alter it to make it pass, and revalidated the W10 install after Activity recreation. W09 original files and enrollment receipt were byte-identical before and after. No production, device, finance, stock, owner writes, Apply or execution receipt asserted. W10 open; W11 not started.

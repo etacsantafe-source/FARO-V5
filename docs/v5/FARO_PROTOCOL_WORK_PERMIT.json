@@ -1,19 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10I_SEPARATE_SQL16_REVIEW_SYNTHETIC_ENROLLMENT_DEV",
   "reviewed_head": "d826ea5dfe29ea4000d8215cf1c9f8c98c048bf4",
-  "paths": [
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10ReviewSyntheticSetup.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10ReviewSyntheticSetupAndroidTest.kt",
-    ".github/workflows/faro-v5-w10i-synthetic-review-enrollment-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -68,13 +61,13 @@
   "pre_audit_head": "d826ea5dfe29ea4000d8215cf1c9f8c98c048bf4",
   "pre_audit_guard_run_id": 47540020382,
   "last_code_review": {
-    "sha": "b8dac186647138c0f4fec21c11d8d3a97392f38e",
-    "unit_id": "S4_W10H_SYNTHETIC_FINANCE_EXPANDED_GRAPH_DEV",
+    "sha": "d43330536c846e8f7e3673a846a5ea7e24092083",
+    "unit_id": "S4_W10I_SEPARATE_SQL16_REVIEW_SYNTHETIC_ENROLLMENT_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B7_20261205.md",
-        "blob_sha": "8c5b39ec8331855fd979f5cb4d987bb1514d5854",
+        "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B7_20261205.md",
+        "blob_sha": "78b293f1dfd0dff75c24bb03f7eca9d14bf2eac9",
         "marker": "## B7"
       }
     ]
@@ -94,7 +87,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "Only independent synthetic enrollment; owner action permissions are not part of this package.",
-  "last_ci_run_id": 47538287146,
-  "last_guard_run_id": 47538287030
+  "next": "W10J one fixed Household recipe.save with canonical Review/Apply/receipt, exact-six independent READY required. No W11.",
+  "last_ci_run_id": 47540366956,
+  "last_guard_run_id": 47540366734
 }
