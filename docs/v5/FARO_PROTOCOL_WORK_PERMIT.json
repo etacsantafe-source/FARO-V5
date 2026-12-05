@@ -1,14 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10L_SAME_ROOT_RECIPE_COMMIT_WINDOW_RECONCILIATION_DEV",
   "reviewed_head": "9f7cb0558c52cc2dbc604d385824e78cf13c8e30",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticReceiptRecoveryAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -63,13 +61,13 @@
   "pre_audit_head": "9f7cb0558c52cc2dbc604d385824e78cf13c8e30",
   "pre_audit_guard_run_id": 47548441684,
   "last_code_review": {
-    "sha": "aa4a2e34536bc514b3888dc49243968393f568d0",
+    "sha": "db9423433839bd830f66d12d7ba060e0dac72c92",
     "unit_id": "S4_W10L_SAME_ROOT_RECIPE_COMMIT_WINDOW_RECONCILIATION_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10L_RECIPE_RECOVERY_LEASE_SYNC_RED_FIX1_20261205.md",
-        "blob_sha": "8495c40241614e3a242fc34dfd4a8cc172089c97",
+        "path": "docs/v5/FARO_S4_W10L_RECIPE_COMMIT_WINDOW_RECOVERY_B7_20261205.md",
+        "blob_sha": "2301ccad15eb2099bb23f08ed6fa42055a634287",
         "marker": "## B7"
       }
     ]
@@ -89,7 +87,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10L RED_FIX1 test only: wait for asynchronous receipt lookup and actual exclusive lease release.",
-  "last_ci_run_id": 47548803549,
-  "last_guard_run_id": 47548803282
+  "next": "W10M compatibility audit only: independent SQL16 Planning authority, no reuse of Household or W06 scopes. W11 excluded.",
+  "last_ci_run_id": 47549835098,
+  "last_guard_run_id": 47549835037
 }
