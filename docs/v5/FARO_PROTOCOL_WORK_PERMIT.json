@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
-  "reviewed_head": "b55c08c5120f4980a4d65661e09fe3171193055f",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_C_W02_RADAR_FOREGROUND_SURFACES_DEV",
+  "reviewed_head": "87c62844891648dd0ded4377acac909b65f44dac",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/S4W02ObjectiveSessionActions.kt",
+    "v5/app/src/w02ObjectivesDev/kotlin/ar/com/faro/v5/app/FaroV5W02ObjectivesDevActivity.kt",
+    "v5/app/src/w02ObjectivesDev/kotlin/ar/com/faro/v5/app/FaroV5W02RadarObjectiveRead.kt",
+    "v5/app/src/w02AndroidTest/kotlin/ar/com/faro/v5/app/S4W02ObjectivesAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_COMPOSE_LIFECYCLE_RED_FIX_20261205.md",
-          "blob_sha": "423111a8042a5b60c0471f57f450e671c5e92fe5",
+          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_COMPOSE_LIFECYCLE_RED_FIX_20261205.md",
-          "blob_sha": "423111a8042a5b60c0471f57f450e671c5e92fe5",
+          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_COMPOSE_LIFECYCLE_RED_FIX_20261205.md",
-          "blob_sha": "423111a8042a5b60c0471f57f450e671c5e92fe5",
+          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_COMPOSE_LIFECYCLE_RED_FIX_20261205.md",
-          "blob_sha": "423111a8042a5b60c0471f57f450e671c5e92fe5",
+          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_COMPOSE_LIFECYCLE_RED_FIX_20261205.md",
-          "blob_sha": "423111a8042a5b60c0471f57f450e671c5e92fe5",
+          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_ANDROID_API35_W03_REVOKED_FOREGROUND"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "b55c08c5120f4980a4d65661e09fe3171193055f",
-  "pre_audit_guard_run_id": 47481030488,
+  "pre_audit_head": "87c62844891648dd0ded4377acac909b65f44dac",
+  "pre_audit_guard_run_id": 47482278110,
   "last_code_review": {
     "sha": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
     "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
@@ -75,7 +80,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W09-B-TEST-ONLY",
+    "mode": "W09-C-W02-LOCAL-READ-ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -83,7 +88,5 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "W09-C preaudit Objetivos exact4, separate READY after checkpoint guard",
-  "last_ci_run_id": 47481224296,
-  "last_guard_run_id": 47481224298
+  "next": "Verify exact4 preflight and W02-E API35 XML"
 }
