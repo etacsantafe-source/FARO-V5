@@ -188,6 +188,7 @@ class RealityStore(
     private val householdStockConsumptionUndoWritableDev: Boolean = false,
     private val householdRecipeSaveWriteDev: Household16RecipeDevWriteAdmission? = null,
     private val w06AtomicDev: RealityW06Sql16AtomicAdmission? = null,
+    private val objectiveCreateSql16Dev: Sql16DevObjectiveCreateAdmission? = null,
 ) : AtomicApplyTransactionPort,
     ApplyCommitPort,
     DependencyStampLookupPort,
@@ -200,6 +201,10 @@ class RealityStore(
     private fun <T> withMaterialAdmission(block: () -> T): T =
         materialWriteGate?.withMaterialWrite(block) ?: block()
     private val connection: SQLiteConnection = run {
+        check(objectiveCreateSql16Dev == null || (householdActive16DevReadOnly != null &&
+            householdRecipeSaveWriteDev == null && w06AtomicDev == null)) {
+            "SQL16 Objective creation requires its own isolated DEV profile"
+        }
         check(w06AtomicDev == null || (householdActive16DevReadOnly != null && householdRecipeSaveWriteDev == null)) {
             "W06 requires its own SQL16 DEV profile"
         }
@@ -325,6 +330,9 @@ class RealityStore(
                 if (w06AtomicDev != null) {
                     w06AtomicDev.checkLive()
                     BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
+                } else if (objectiveCreateSql16Dev != null) {
+                    objectiveCreateSql16Dev.checkLive()
+                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
                 } else if (householdRecipeSaveWriteDev == null) openHouseholdActiveRead(Path.of(fileName))
                 else {
                     householdRecipeSaveWriteDev.checkLive()
@@ -383,6 +391,21 @@ class RealityStore(
     /** Exact lease identity prevents stale scope reuse when a transaction ID repeats. */
     private var activeApplyScope: RealityTransactionScope? = null
     private var recipeSavedInTransaction: TransactionId? = null
+    private var objectiveAttempt: ApplyAttemptIdentity? = null
+    private var objectiveEditedAt: Long? = null
+    private var objectivePromoted = false
+    private var objectiveCreatedInTransaction: TransactionId? = null
+    private var objectivePoisoned = false
+
+    /** The pinned dedicated host calls this only after the exact canonical Workspace APPLYING state. */
+    fun promoteSql16ObjectiveCreateDevOnly(identity: ApplyAttemptIdentity) = synchronized(lock) {
+        checkOpen()
+        checkNotNull(objectiveCreateSql16Dev).checkLive()
+        check(activeTransactionId == null && objectiveAttempt == identity && !objectivePromoted)
+        val journal = checkNotNull(findAttempt(identity.transactionId))
+        check(journal.state == ApplyAttemptJournalState.PREPARED && journal.planFingerprint == identity.planFingerprint)
+        objectivePromoted = true
+    }
 
     /**
      * Durable Apply ports are exposed as adapters instead of implemented
@@ -393,7 +416,17 @@ class RealityStore(
     val applyAttemptIdentities: ApplyAttemptIdentityPort =
         ApplyAttemptIdentityPort { plan ->
             check(w06AtomicDev == null) { "W06 attempt creation requires its exact two-owner admission" }
-            if (householdRecipeSaveWriteDev == null) resolveAttemptIdentity(plan)
+            if (objectiveCreateSql16Dev != null) withMaterialAdmission {
+                synchronized(lock) {
+                    val editedAt = objectiveCreateSql16Dev.checkPlan(plan)
+                    val reserved = objectiveAttempt
+                    check(reserved == null || (reserved.planFingerprint == plan.planFingerprint && objectiveEditedAt == editedAt))
+                    (reserved ?: resolveAttemptIdentity(plan)).also {
+                        objectiveAttempt = it
+                        objectiveEditedAt = editedAt
+                    }
+                }
+            } else if (householdRecipeSaveWriteDev == null) resolveAttemptIdentity(plan)
             else withMaterialAdmission {
                 householdRecipeSaveWriteDev.checkLive()
                 val node = plan.applyPlan.nodesInTopologicalOrder().single()
@@ -983,6 +1016,11 @@ class RealityStore(
                                 validateExistingFinanceLayout(16)
                                 configure(fileName)
                                 w06AtomicDev.checkLive()
+                            } else if (objectiveCreateSql16Dev != null) {
+                                objectiveCreateSql16Dev.checkLive()
+                                validateExistingFinanceLayout(16)
+                                configure(fileName)
+                                objectiveCreateSql16Dev.checkLive()
                             } else if (householdRecipeSaveWriteDev == null) connection.execSQL("PRAGMA query_only = ON")
                             else {
                                 householdRecipeSaveWriteDev.checkLive()
@@ -2860,7 +2898,14 @@ class RealityStore(
             it.started = true
             w06AtomicDev.checkLive()
         }
-        if (householdActive16DevReadOnly != null && w06 == null) checkNotNull(householdRecipeSaveWriteDev).checkLive()
+        objectiveCreateSql16Dev?.let {
+            it.checkLive()
+            check(objectivePromoted && objectiveAttempt?.transactionId == transactionId) {
+                "SQL16 Objective transaction was not promoted by the pinned Review"
+            }
+        }
+        if (householdActive16DevReadOnly != null && w06 == null && objectiveCreateSql16Dev == null)
+            checkNotNull(householdRecipeSaveWriteDev).checkLive()
         connection.execSQL("BEGIN IMMEDIATE TRANSACTION")
         activeTransactionId = transactionId
         val scope = SqliteRealityTransactionScope(
@@ -2885,6 +2930,11 @@ class RealityStore(
                         RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(connection)
                         it.checkLive()
                     }
+                    objectiveCreateSql16Dev?.let {
+                        it.checkLive()
+                        val receipt = checkNotNull(findReceipt(transactionId))
+                        check(objectiveCreatedInTransaction == transactionId && receipt.planFingerprint == objectiveAttempt?.planFingerprint)
+                    }
                     if (w06 != null) {
                         check(w06.finalized && activeApplyScope === scope && findReceipt(transactionId) != null)
                         checkNotNull(w06AtomicDev).checkLive()
@@ -2903,6 +2953,15 @@ class RealityStore(
             }
         } catch (failure: Throwable) {
             val rollbackFailure = runCatching { connection.execSQL("ROLLBACK TRANSACTION") }.exceptionOrNull()
+            if (objectiveCreateSql16Dev != null && rollbackFailure != null) {
+                if (rollbackFailure !== failure) failure.addSuppressed(rollbackFailure)
+                objectivePoisoned = true
+                try {
+                    objectiveCreateSql16Dev.quarantine(failure)
+                } catch (quarantineFailure: Throwable) {
+                    if (quarantineFailure !== failure) failure.addSuppressed(quarantineFailure)
+                }
+            }
             if (w06 != null && rollbackFailure != null) {
                 if (rollbackFailure !== failure) failure.addSuppressed(rollbackFailure)
                 w06Poisoned = true
@@ -2915,6 +2974,8 @@ class RealityStore(
             throw failure
         } finally {
             recipeSavedInTransaction = null
+            objectiveCreatedInTransaction = null
+            objectivePromoted = false
             activeApplyScope = null
             activeTransactionId = null
         }
@@ -2993,7 +3054,12 @@ class RealityStore(
         outboxIntents: List<OutboxEffectIntent>,
     ): ExecutionReceipt = synchronized(lock) {
         checkOpen()
-        requireActiveScope(transactionScope)
+        requireActiveScope(transactionScope, exactObjectiveWrite = true)
+        objectiveCreateSql16Dev?.let {
+            it.checkLive()
+            check(objectiveAttempt == identity && objectivePromoted &&
+                objectiveCreatedInTransaction == identity.transactionId && outboxIntents.isEmpty())
+        }
         check(transactionScope.transactionId == identity.transactionId) {
             "Apply commit transaction identity mismatch"
         }
@@ -4347,8 +4413,12 @@ class RealityStore(
         transactionScope: RealityTransactionScope,
     ): ObjectiveRecord = synchronized(lock) {
         checkOpen()
-        requireActiveScope(transactionScope)
+        requireActiveScope(transactionScope, exactObjectiveWrite = true)
         val existing = readObjectives().objectives.firstOrNull { it.id == record.id }
+        objectiveCreateSql16Dev?.let {
+            it.checkEffect(record, checkNotNull(objectiveEditedAt))
+            check(existing == null && objectivePromoted && objectiveCreatedInTransaction == null)
+        }
         if (existing == record) return@synchronized record
         val previousDetails = existing?.details ?: ObjectiveDetails()
         if (existing != null) {
@@ -4379,6 +4449,7 @@ class RealityStore(
         connection.execSQL(
             "UPDATE objective_state SET revision = revision + 1 WHERE singleton_id = 1"
         )
+        if (objectiveCreateSql16Dev != null) objectiveCreatedInTransaction = transactionScope.transactionId
         record
     }
 
@@ -5559,7 +5630,10 @@ class RealityStore(
             restored
         } }
 
-    private fun requireActiveScope(scope: RealityTransactionScope) {
+    private fun requireActiveScope(scope: RealityTransactionScope, exactObjectiveWrite: Boolean = false) {
+        if (objectiveCreateSql16Dev != null) {
+            check(exactObjectiveWrite && objectivePromoted && objectiveAttempt?.transactionId == scope.transactionId)
+        }
         val sqliteScope = scope as? SqliteRealityTransactionScope
             ?: error("Reality write requires RealityStore transaction scope")
         check(sqliteScope.owner === this) {
@@ -5572,7 +5646,7 @@ class RealityStore(
     }
 
     private fun checkOpen() {
-        check(!closed && !w06Poisoned) { "RealityStore is closed or W06 transaction is quarantined" }
+        check(!closed && !w06Poisoned && !objectivePoisoned) { "RealityStore is closed or transaction is quarantined" }
     }
 
     private class SqliteRealityTransactionScope(
