@@ -47,7 +47,7 @@ class S4W09Sql16OwnerBatchAndroidTest {
         val operation = MaintenanceOperationId(checkNotNull(descriptor.getProperty("operation")))
         val compressed = assets.open("faro-w09-owner-batch-fixture.zip").use { it.readNBytes(16 * 1024 * 1024 + 1) }
         check(compressed.size <= 16 * 1024 * 1024 && digest(compressed) == descriptor.getProperty("bundle"))
-        val root = Files.createTempDirectory(app.noBackupFilesDir.toPath().toRealPath(), "faro-w09-radar-test-")
+        val root = Files.createTempDirectory(app.noBackupFilesDir.toPath().toRealPath(), "faro-p2-sql16-w09-radar-test-")
         try {
             expandFixture(root, compressed)
             val seal = checkNotNull(descriptor.getProperty("seal"))
