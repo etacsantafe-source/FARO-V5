@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DEV",
-  "reviewed_head": "e2c310e3f10461119bd312214ce22c2752f0e4ae",
-  "paths": [],
+  "reviewed_head": "89bce32c674cfb9cd53555eb4d608aa8d723d227",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DELTA_B1_B5_20261205.md",
-          "blob_sha": "25814dcebc03ea74768d395abdc1ae21941e71f1",
+          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
+          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DELTA_B1_B5_20261205.md",
-          "blob_sha": "25814dcebc03ea74768d395abdc1ae21941e71f1",
+          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
+          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DELTA_B1_B5_20261205.md",
-          "blob_sha": "25814dcebc03ea74768d395abdc1ae21941e71f1",
+          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
+          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DELTA_B1_B5_20261205.md",
-          "blob_sha": "25814dcebc03ea74768d395abdc1ae21941e71f1",
+          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
+          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
           "marker": "## B4"
         }
       ]
@@ -49,17 +52,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DELTA_B1_B5_20261205.md",
-          "blob_sha": "25814dcebc03ea74768d395abdc1ae21941e71f1",
+          "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
+          "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "e2c310e3f10461119bd312214ce22c2752f0e4ae",
-  "pre_audit_guard_run_id": 47496226524,
+  "pre_audit_head": "89bce32c674cfb9cd53555eb4d608aa8d723d227",
+  "pre_audit_guard_run_id": 47497251264,
   "last_code_review": {
     "sha": "1332ae07935ed7df0b3dfa202b6baf3708d48570",
     "unit_id": "S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DEV",
@@ -84,7 +87,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "E3A same unit exact2 next: delay nothing but verify full pointer before resolving stale sequence path",
+  "next": "Same unit pointer sequence rejection before path resolution; preserve WAL/read-only",
   "last_ci_run_id": 47496545144,
   "last_guard_run_id": 47496544013
 }
