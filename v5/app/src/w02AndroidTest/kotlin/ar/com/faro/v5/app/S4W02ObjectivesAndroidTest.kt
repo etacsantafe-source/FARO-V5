@@ -47,6 +47,7 @@ class S4W02ObjectivesAndroidTest {
         fill("Finalidad", "Practicar en el taller")
         fill("Meta numérica opcional", "8")
         fill("Unidad o código de moneda", "láminas")
+        fill("Fecha objetivo (AAAA-MM-DD)", "2020-01-02")
         click("Revisar objetivo")
         click("Ver revisión en Chat")
         awaitComposeText("Chat")
@@ -56,6 +57,22 @@ class S4W02ObjectivesAndroidTest {
         clickComposeText("Aplicar cambios")
         rule.waitUntil(20_000) {
             rule.onAllNodesWithText("Aplicado y registrado").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // The real W02 goal is available locally, while unmounted domains remain unknown.
+        val signal = "Objetivo vencido: Dibujo Android"
+        clickComposeText("Consultar Radar en Chat")
+        awaitComposeText("Radar contextual")
+        awaitComposeText(signal)
+        awaitComposeText("Cobertura parcial · 1 de 6 fuentes vigentes")
+        rule.waitUntil(20_000) {
+            rule.onAllNodesWithText("Evidencia: objective:", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitUntil(20_000) {
+            rule.onAllNodesWithText(signal).fetchSemanticsNodes().isEmpty() &&
+                rule.onAllNodesWithText("Radar contextual").fetchSemanticsNodes().isEmpty()
         }
 
         objectives()
@@ -101,6 +118,13 @@ class S4W02ObjectivesAndroidTest {
         click("Dibujo Android")
         waitForText("Avance confirmado 4 láminas")
         waitForText("Completado · Revisar cotas")
+        rule.onNodeWithContentDescription("Abrir menú").assertIsDisplayed().performClick()
+        val home = hasText("Inicio") and hasClickAction()
+        rule.waitUntil(20_000) { rule.onAllNodes(home).fetchSemanticsNodes().size == 1 }
+        rule.onNode(home).performClick()
+        clickComposeText("Consultar Radar en Inicio")
+        awaitComposeText("Cobertura parcial · 1 de 6 fuentes vigentes")
+        awaitComposeText(signal)
     }
 
     private fun objectives() {

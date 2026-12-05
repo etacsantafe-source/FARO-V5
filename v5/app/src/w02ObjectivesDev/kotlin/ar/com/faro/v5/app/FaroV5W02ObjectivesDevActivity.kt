@@ -33,6 +33,7 @@ class FaroV5W02ObjectivesDevActivity : FaroV5V2CoreDevActivity() {
         objectives = actions
         FaroV5SurfaceHost.install(
             activity = this,
+            radarUiPort = FaroV5W02RadarObjectiveRead(actions),
             workspaceReadPort = active.workspaceReadPort,
             timelineReadPort = active.timelineReadPort,
             selectionPort = active.selectionPort,

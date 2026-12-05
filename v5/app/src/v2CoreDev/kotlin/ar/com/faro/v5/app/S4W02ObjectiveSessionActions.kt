@@ -4,6 +4,7 @@ import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.ActiveGenerationPointerPort
+import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
 import ar.com.faro.v5.owner.objectives.api.*
 import ar.com.faro.v5.store.reality.RealityStore
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
@@ -11,7 +12,11 @@ import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
@@ -20,7 +25,7 @@ internal const val W02_OBJECTIVES_DEV_ID = "ar.com.faro.alpha.w02objectivesdev"
 /** Borrowed owner actions on the same active graph as the selected DEV Chat. */
 internal class S4W02ObjectiveSessionActions(
     pinned: ActiveGenerationPointer,
-    pointer: ActiveGenerationPointerPort,
+    private val pointer: ActiveGenerationPointerPort,
     private val workspace: ConversationWorkspaceStore,
     private val reality: RealityStore,
     materialGate: MaterialWriteGate,
@@ -31,6 +36,8 @@ internal class S4W02ObjectiveSessionActions(
     principal: String,
 ) : ConversationReviewPort, ConversationApplyRequestPort, AutoCloseable {
     private val closed = AtomicBoolean()
+    private val radarEpoch = AtomicLong()
+    private val radarReads = ConcurrentHashMap.newKeySet<W02ObjectiveRadarQuery>()
     private val referenceGrants = ConcurrentHashMap<ObjectiveLink, String>()
     private val referenceAuthority = ObjectiveReferenceAuthority(
         epochOrNull = { link -> if (admitted()) referenceGrants[link] else null },
@@ -76,7 +83,26 @@ internal class S4W02ObjectiveSessionActions(
         return false
     }
 
-    fun clearReferenceGrants() = referenceGrants.clear()
+    fun clearReferenceGrants() {
+        referenceGrants.clear()
+        radarEpoch.incrementAndGet()
+        radarReads.toList().forEach { it.close() }
+    }
+
+    /** This query nonce is neither a reference grant nor a review/apply credential. */
+    internal fun openRadarObjectiveRead(): W02ObjectiveRadarQuery? {
+        val origin = pointer as? FileActiveGenerationPointer ?: return null
+        val attempt = radarEpoch.get()
+        if (!admitted()) return null
+        val token = AtomicReference<String?>(UUID.randomUUID().toString())
+        fun stamp() = token.get()?.takeIf { radarEpoch.get() == attempt && admitted() }
+        val query = W02ObjectiveRadarQuery(origin, token, ::stamp, ::snapshot) { radarReads.remove(it) }
+        radarReads.add(query)
+        query.attach()
+        if (query.stamp() != null) return query
+        query.close()
+        return null
+    }
 
     private fun activeChat(): ConversationId? =
         if (admitted()) workspace.snapshot().workspace.activeConversationId else null
@@ -141,5 +167,41 @@ internal class S4W02ObjectiveSessionActions(
         clearReferenceGrants()
         host.close()
         probe.close()
+    }
+}
+
+/** A bounded read handle with synchronous pin invalidation; never a write authority. */
+internal class W02ObjectiveRadarQuery(
+    private val pointer: FileActiveGenerationPointer,
+    private val token: AtomicReference<String?>,
+    private val admittedStamp: () -> String?,
+    private val readCanonical: () -> ObjectiveSnapshot?,
+    private val onClose: (W02ObjectiveRadarQuery) -> Unit,
+) : AutoCloseable {
+    private val visible = MutableStateFlow(true)
+    val live: StateFlow<Boolean> get() = visible
+    private val invalidation = Runnable { close() }
+    private var attached = false
+
+    @Synchronized internal fun attach() {
+        if (!attached && token.get() != null) {
+            pointer.addChangeListener(invalidation)
+            attached = true
+        }
+    }
+
+    internal fun stamp(): String? = admittedStamp()
+
+    internal fun snapshot(): ObjectiveSnapshot? {
+        val before = stamp() ?: return null
+        return readCanonical()?.takeIf { stamp() == before }
+    }
+
+    @Synchronized override fun close() {
+        if (token.getAndSet(null) == null) return
+        if (attached) pointer.removeChangeListener(invalidation)
+        attached = false
+        visible.value = false
+        onClose(this)
     }
 }
