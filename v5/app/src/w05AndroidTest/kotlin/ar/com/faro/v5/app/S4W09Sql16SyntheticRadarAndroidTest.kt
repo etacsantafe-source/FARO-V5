@@ -10,6 +10,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -56,6 +58,19 @@ class S4W09Sql16SyntheticRadarAndroidTest {
         composeClick("Consultar Radar en Chat")
         present("Cobertura no disponible · 0 de 6 fuentes vigentes")
 
+        // Regrant one source, then recreate while still in the real Chat, not via another Workspace write.
+        clickNative("Elegir fuentes sintéticas")
+        waitNative("Confirmá cada fuente que quieras consultar.")
+        clickNative("Permitir necesidad demo")
+        clickNative("Permitir producto demo")
+        composeClick("Consultar Radar en Chat")
+        present(SIGNAL)
+        rule.activityRule.scenario.recreate()
+        clickNative("Abrir Chat local de desarrollo")
+        composeClick("Consultar Radar en Chat")
+        present("Cobertura no disponible · 0 de 6 fuentes vigentes")
+        absent(SIGNAL)
+
         openDrawer()
         composeClick("Inicio")
         composeClick("Consultar Radar en Inicio")
@@ -73,11 +88,6 @@ class S4W09Sql16SyntheticRadarAndroidTest {
         openDrawer()
         composeClick("Inicio")
         composeClick("Consultar Radar en Inicio")
-        present("Cobertura no disponible · 0 de 6 fuentes vigentes")
-        absent(SIGNAL)
-        openDrawer()
-        composeClick("Nuevo chat")
-        composeClick("Consultar Radar en Chat")
         present("Cobertura no disponible · 0 de 6 fuentes vigentes")
         absent(SIGNAL)
     }
@@ -99,7 +109,13 @@ class S4W09Sql16SyntheticRadarAndroidTest {
 
     private fun composeClick(label: String) {
         val button = hasText(label) and hasClickAction()
-        rule.waitUntil(40_000) { rule.onAllNodes(button).fetchSemanticsNodes().size == 1 }
+        try {
+            rule.waitUntil(40_000) { rule.onAllNodes(button).fetchSemanticsNodes().size == 1 }
+        } catch (failure: Exception) {
+            val tree = runCatching { rule.onRoot(useUnmergedTree = true).printToString().take(4_500) }
+                .getOrDefault("sin árbol Compose")
+            throw AssertionError("No se encontró el control \u00ab$label\u00bb. $tree", failure)
+        }
         rule.onNode(button).performClick()
     }
 
