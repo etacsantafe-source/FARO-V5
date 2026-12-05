@@ -155,6 +155,33 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
         status = TextView(this).apply { text = "Sin abrir. V2 habitual permanece apagada." }
         column.addView(status)
         addAdmissionControls(column)
+        if (javaClass == FaroV5V2CoreDevActivity::class.java && FaroV5W09Sql16SyntheticSetup.isOffered(this)) {
+            val setupStatus = TextView(this).apply { text = "Copia sintética sin verificar. No concede acceso a datos." }
+            val setup = Button(this).apply {
+                text = "Preparar o verificar copia SQL16 sintética"
+                setOnClickListener {
+                    if (!isEnabled || !isAttachedToWindow ||
+                        !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@setOnClickListener
+                    isEnabled = false
+                    setupStatus.text = "Verificando copia SQL16 sintética…"
+                    executor.execute {
+                        val ready = FaroV5W09Sql16SyntheticSetup.confirmFromLauncher(applicationContext)
+                        runOnUiThread {
+                            if (disposed.get() || !isAttachedToWindow) return@runOnUiThread
+                            isEnabled = true
+                            setupStatus.text = when {
+                                !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ->
+                                    "Volvé a verificar la copia sintética. No concede acceso a datos."
+                                ready -> "Copia SQL16 sintética verificada. Sin permisos de lectura."
+                                else -> "Copia SQL16 sintética no disponible. No se concedieron permisos."
+                            }
+                        }
+                    }
+                }
+            }
+            column.addView(setup)
+            column.addView(setupStatus)
+        }
         openButton = Button(this).apply {
             text = "Abrir Chat local de desarrollo"
             setOnClickListener { openLocalChat() }

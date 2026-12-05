@@ -51,3 +51,11 @@ tasks.register<JavaExec>("exportW09RadarAndroidFixture") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroSql16RadarBatchAndroidFixtureExport")
     doFirst { args(providers.environmentVariable("FARO_W09_ANDROID_ASSETS").get()) }
 }
+
+// Offline build producer; only the opt-in isolated target APK lane consumes this output.
+tasks.register<JavaExec>("exportW09SyntheticDevEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroSql16SyntheticDevEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_W09_SYNTHETIC_DEV_ASSETS").get()) }
+}

@@ -4282,8 +4282,13 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assets, "faro-w09-owner-batch-fixture", principal = null,
     ) { seedW09OwnerBatchFixture(it, includeFinance = true) }
 
+    internal fun exportW09SyntheticDevEnrollment(assets: Path) = exportKitchenAndroidImage(
+        assets, "faro-w09-synthetic-dev-enrollment", principal = null, syntheticEnrollment = true,
+    ) { seedW09OwnerBatchFixture(it, includeFinance = true) }
+
     private fun exportKitchenAndroidImage(
-        assets: Path, name: String, principal: String?, seed: (Path) -> Unit,
+        assets: Path, name: String, principal: String?, syntheticEnrollment: Boolean = false,
+        seed: (Path) -> Unit,
     ) {
         val (f, image) = recipeImage(name, seed)
         Files.createDirectories(assets)
@@ -4304,6 +4309,12 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             setProperty("operation", f.ticket.operation.value)
             setProperty("seal", image.expectedSealSha256)
             if (principal != null) setProperty("principal", principal)
+            if (syntheticEnrollment) {
+                check(principal == null)
+                setProperty("purpose", "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V1")
+                setProperty("target", f.ticket.target.value)
+                setProperty("sequence", Math.addExact(f.ticket.origin.sequence, 1L).toString())
+            }
             setProperty("bundle", Files.newInputStream(zip).use { source ->
                 val sha = MessageDigest.getInstance("SHA-256")
                 val bytes = ByteArray(8192)
@@ -5480,6 +5491,24 @@ internal object FaroSql16RadarBatchAndroidFixtureExport {
             }
         } finally {
             Files.walk(sandbox).use { tree -> tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
+        }
+    }
+}
+
+/** Offline packaging only: emits an image contract, never a user/owner ticket or inode pin. */
+internal object FaroSql16SyntheticDevEnrollmentExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-w09-synthetic-dev-build-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportW09SyntheticDevEnrollment(Path.of(args[0]))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree ->
+                tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
+            }
         }
     }
 }
