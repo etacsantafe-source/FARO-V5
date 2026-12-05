@@ -9653,7 +9653,7 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "E3C2 requires authenticated local SQL16 DEV app ingress; visible shell NO_GO",
+    "next": "W09 E3C2B: read-only owner/context bridge; synthetic enrollment E3C2A PASS scoped.",
     "b": {
       "status": "B7_PASS_W03_DEV",
       "code": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
@@ -9746,63 +9746,80 @@
           "writer_release_epoch": 3278
         },
         "commerce": {
-        "status": "PASS_SCOPED_DEV_BACKEND",
-        "code": "277ff60b2d5b570480d2b3c1256fe1c4ae43aee1",
-        "ci": 47498387754,
-        "guard": 47498387592,
-        "artifact": 15923293754,
-        "tests": 2,
-        "xml_sha256": "c3b8ba301eb01ee43b36a0befb7a7a197d2cd88c1e657bb01ed2c0b122a7b45a",
-        "b7": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B7_20261205.md",
-        "writer_release_epoch": 3284
-      },
-      "batch": {
-        "status": "PASS_SCOPED_DEV_BACKEND",
-        "code": "a01c4057823c21791850fbbdf2e144968cddbbd7",
-        "ci": 47499166171,
-        "guard": 47499166277,
-        "artifact": 15923823611,
-        "tests": 6,
-        "xml_sha256": "e10daa8232026a8cb271cbfc572967eb9ef2dba4f866ccd6037cb744090ef634",
-        "b7": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B7_20261205.md",
-        "writer_release_epoch": 3290
-      },
-      "android": {
-        "status": "PASS_SCOPED_DEV_TEST_ONLY",
-        "code": "b38528365d2c6975c86ad4903a25489639aa2d04",
-        "ci": 47500999062,
-        "guard": 47500999032,
-        "artifact": 15924119657,
-        "tests": 1,
-        "xml_sha256": "e440c9295cc0701066b4fe48d2741a7ea4ae89a2095f665a12ad4aa9400da226",
-        "b7": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B7_20261205.md",
-        "writer_release_epoch": 3302,
-        "actor_scope": "docs/v5/FARO_S4_W09_E3C_ANDROID_SCOPE_READONLY_20261205.md",
-        "consent": {
-          "status": "PASS_SCOPED_DEV_NATIVE_GESTURE",
-          "code": "d41df73bcb14ff416dccce855b5669bec21b30ce",
-          "ci": 47501985863,
-          "guard": 47501985576,
-          "artifact": 15925147207,
-          "tests": 1,
-          "xml_sha256": "d7f41707f12dd0c1528d16f894e059832864e037d132ad1ba65cfa1257df66e8",
-          "b7": "docs/v5/FARO_S4_W09_E3C1B_NATIVE_OWNER_READ_CONSENT_B7_20261205.md",
-          "writer_release_epoch": 3308
-        },
-        "fence": {
-          "status": "PASS_SCOPED_DEV_NATIVE_TO_SQL16",
-          "code": "0325f7b30407f2e181bcf244875c9fd2fb11cc0e",
-          "ci": 47504056532,
-          "guard": 47504056528,
-          "artifact": 15925309179,
+          "status": "PASS_SCOPED_DEV_BACKEND",
+          "code": "277ff60b2d5b570480d2b3c1256fe1c4ae43aee1",
+          "ci": 47498387754,
+          "guard": 47498387592,
+          "artifact": 15923293754,
           "tests": 2,
-          "xml_sha256": "cc054b664098b0db54127106e45d23f9a57995f38de2eb3bfe14d7a1ff741f6d",
-          "b7": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B7_20261205.md",
-          "writer_release_epoch": 3320
+          "xml_sha256": "c3b8ba301eb01ee43b36a0befb7a7a197d2cd88c1e657bb01ed2c0b122a7b45a",
+          "b7": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B7_20261205.md",
+          "writer_release_epoch": 3284
         },
-        "visible_shell": { "status": "NO_GO_TRUSTED_APP_INGRESS", "handoff": "docs/v5/FARO_S4_W09_E3C2_TRUSTED_DEV_INGRESS_NO_GO_HANDOFF_20261205.md" }
+        "batch": {
+          "status": "PASS_SCOPED_DEV_BACKEND",
+          "code": "a01c4057823c21791850fbbdf2e144968cddbbd7",
+          "ci": 47499166171,
+          "guard": 47499166277,
+          "artifact": 15923823611,
+          "tests": 6,
+          "xml_sha256": "e10daa8232026a8cb271cbfc572967eb9ef2dba4f866ccd6037cb744090ef634",
+          "b7": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B7_20261205.md",
+          "writer_release_epoch": 3290
+        },
+        "android": {
+          "status": "PASS_SCOPED_DEV_TEST_ONLY",
+          "code": "b38528365d2c6975c86ad4903a25489639aa2d04",
+          "ci": 47500999062,
+          "guard": 47500999032,
+          "artifact": 15924119657,
+          "tests": 1,
+          "xml_sha256": "e440c9295cc0701066b4fe48d2741a7ea4ae89a2095f665a12ad4aa9400da226",
+          "b7": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B7_20261205.md",
+          "writer_release_epoch": 3302,
+          "actor_scope": "docs/v5/FARO_S4_W09_E3C_ANDROID_SCOPE_READONLY_20261205.md",
+          "consent": {
+            "status": "PASS_SCOPED_DEV_NATIVE_GESTURE",
+            "code": "d41df73bcb14ff416dccce855b5669bec21b30ce",
+            "ci": 47501985863,
+            "guard": 47501985576,
+            "artifact": 15925147207,
+            "tests": 1,
+            "xml_sha256": "d7f41707f12dd0c1528d16f894e059832864e037d132ad1ba65cfa1257df66e8",
+            "b7": "docs/v5/FARO_S4_W09_E3C1B_NATIVE_OWNER_READ_CONSENT_B7_20261205.md",
+            "writer_release_epoch": 3308
+          },
+          "fence": {
+            "status": "PASS_SCOPED_DEV_NATIVE_TO_SQL16",
+            "code": "0325f7b30407f2e181bcf244875c9fd2fb11cc0e",
+            "ci": 47504056532,
+            "guard": 47504056528,
+            "artifact": 15925309179,
+            "tests": 2,
+            "xml_sha256": "cc054b664098b0db54127106e45d23f9a57995f38de2eb3bfe14d7a1ff741f6d",
+            "b7": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B7_20261205.md",
+            "writer_release_epoch": 3320
+          },
+          "visible_shell": {
+            "status": "NO_GO_TRUSTED_APP_INGRESS",
+            "handoff": "docs/v5/FARO_S4_W09_E3C2_TRUSTED_DEV_INGRESS_NO_GO_HANDOFF_20261205.md"
+          }
+        }
       }
-      }
+    },
+    "e3c2a": {
+      "status": "B7_PASS_SCOPED_DEV",
+      "unit": "S4_W09_E3C2A_SYNTHETIC_SQL16_ANDROID_ENROLLMENT_DEV",
+      "code": "e6b668daaffc99b6080e9509f2d2c6b4bb6ad496",
+      "guard": 47514261574,
+      "ci": 47514261499,
+      "artifact": 15930720682,
+      "tests": 1,
+      "xml_sha256": "ae5ac668e1ea26333f92a10ce132a536cee2fffa99b2f96b641df8f49306b84c",
+      "apk_report_sha256": "f97c9bf12c39c9729ed08febd4bdbab282b98ce5b9b0ac3d37eae47ec0a12f08",
+      "b1_b5": "docs/v5/FARO_S4_W09_E3C2A_SYNTHETIC_ANDROID_ENROLLMENT_B1_B5_20261205.md",
+      "b7": "docs/v5/FARO_S4_W09_E3C2A_SYNTHETIC_ANDROID_ENROLLMENT_B7_20261205.md",
+      "writer_release_epoch": 3330
     }
   }
 }

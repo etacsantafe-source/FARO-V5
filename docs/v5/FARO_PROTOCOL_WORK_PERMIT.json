@@ -1,20 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3C2A_SYNTHETIC_SQL16_ANDROID_ENROLLMENT_DEV",
   "reviewed_head": "bd654a92ea447689f8df15e1bd543e81cd41e682",
-  "paths": [
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticSetup.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16SyntheticSetupAndroidTest.kt",
-    ".github/workflows/faro-v5-w09-e3c2a-synthetic-enrollment-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -69,13 +61,13 @@
   "pre_audit_head": "bd654a92ea447689f8df15e1bd543e81cd41e682",
   "pre_audit_guard_run_id": 47513774211,
   "last_code_review": {
-    "sha": "0325f7b30407f2e181bcf244875c9fd2fb11cc0e",
-    "unit_id": "S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_DEV",
+    "sha": "e6b668daaffc99b6080e9509f2d2c6b4bb6ad496",
+    "unit_id": "S4_W09_E3C2A_SYNTHETIC_SQL16_ANDROID_ENROLLMENT_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B7_20261205.md",
-        "blob_sha": "b93ee3186a820d02c8d5ce196362ab117435f67b",
+        "path": "docs/v5/FARO_S4_W09_E3C2A_SYNTHETIC_ANDROID_ENROLLMENT_B7_20261205.md",
+        "blob_sha": "3ebb401f5f992439033b4c67770f460fa4bee5b5",
         "marker": "## B7"
       }
     ]
@@ -94,7 +86,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Explicit synthetic SQL16 DEV install-only read-enrollment, no source grants",
-  "last_ci_run_id": 47504056532,
-  "last_guard_run_id": 47504056528
+  "next": "E3C2B authenticated enrollment borrow and independent owner consent in existing Home and Chat; NO READY yet.",
+  "last_ci_run_id": 47514261499,
+  "last_guard_run_id": 47514261574
 }
