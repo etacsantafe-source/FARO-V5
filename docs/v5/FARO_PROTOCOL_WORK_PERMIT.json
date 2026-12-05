@@ -1,21 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
   "reviewed_head": "8edf69ed25a1381b69a2df60ceed0204f5dd0e16",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticSetup.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16SyntheticIntegralAndroidTest.kt",
-    ".github/workflows/faro-v5-w09-e3c2d-integral-radar-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "RED_FIX_REQUIRED",
+    "B7": "RED_FIX",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -70,13 +61,13 @@
   "pre_audit_head": "8edf69ed25a1381b69a2df60ceed0204f5dd0e16",
   "pre_audit_guard_run_id": 47521451577,
   "last_code_review": {
-    "sha": "5f7adc0e4d8022b187d619ddfa2e21b6990e2b4b",
-    "unit_id": "S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_DEV",
-    "result": "PASS",
+    "sha": "7c5aa5a960f031e42b9d15aa570b39180deafdb0",
+    "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B7_20261205.md",
-        "blob_sha": "a4f20f7bb789b833c2b017a07f2288947bad7c00",
+        "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
+        "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
         "marker": "## B7"
       }
     ]
@@ -95,7 +86,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Independent Kitchen forecast and one exact Matter context, synthetic DEV, integrated W09 acceptance.",
-  "last_ci_run_id": 47520600096,
-  "last_guard_run_id": 47520600131
+  "next": "Exact1 synthetic staged SQL typed bind; no runtime or test weakening.",
+  "last_ci_run_id": 47521875256,
+  "last_guard_run_id": 47521875227
 }
