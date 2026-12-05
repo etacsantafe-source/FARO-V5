@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.CHAT.W09_W10.GUARD_CHECKPOINT",
   "token_hash": "914654884d87017cdd6d4a0f5c9a519140847604c86d9489cbe2d5835360f1fd",
-  "target_head": "feee98bab736859070337d33dd6b6e2b240f5ac5",
+  "target_head": "3b06b942f99858c587115f4f8e0b6a7efe487416",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3591,
-  "timestamp": 1796509174
+  "epoch": 3592,
+  "timestamp": 1796509201
 }
