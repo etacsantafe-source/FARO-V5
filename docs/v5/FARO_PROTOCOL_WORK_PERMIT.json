@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_D_W05_KITCHEN_RADAR_TYPED_DEV",
   "reviewed_head": "7b2940c04350c9a194656a129f058874886e0580",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPanel.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenRadarRead.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenAccessibilityAndroidTest.kt",
-    ".github/workflows/faro-v5-w09-d-kitchen-radar-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX_RULE_LENGTH"
   },
   "pre_audit_head": "7b2940c04350c9a194656a129f058874886e0580",
   "pre_audit_guard_run_id": 47483552727,
   "last_code_review": {
-    "sha": "73baf6d61ef38e3e22e791b0174257b2b6caf956",
-    "unit_id": "S4_W09_C_W02_RADAR_FOREGROUND_SURFACES_DEV",
-    "result": "PASS",
+    "sha": "0a5d3359112373c039e295714a93f143a652bb02",
+    "unit_id": "S4_W09_D_W05_KITCHEN_RADAR_TYPED_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_FOREGROUND_B7_20261205.md",
-        "blob_sha": "1e41ed07c12a7293b7d345f06bbe6e702ad36b5a",
+        "path": "docs/v5/FARO_S4_W09_D_W05_RADAR_RULE_LENGTH_RED_FIX_20261205.md",
+        "blob_sha": "4ec991c41e6315f56ad7f74bee62dfbdedff4ebb",
         "marker": "## B7"
       }
     ]
@@ -89,5 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "W05 Radar exact5; pin and in-process revocation required; API35 directed CI"
+  "next": "W09-D exact1 concise rule RED_FIX after guard and READY",
+  "last_ci_run_id": 47483905577,
+  "last_guard_run_id": 47483905535
 }
