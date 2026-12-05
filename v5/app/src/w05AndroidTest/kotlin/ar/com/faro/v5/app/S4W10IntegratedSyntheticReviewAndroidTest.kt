@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -201,15 +202,16 @@ class S4W10IntegratedSyntheticReviewAndroidTest {
     }
 
     private val drawerButton = hasContentDescription("Abrir menú") and hasClickAction()
-    private val drawerStart = hasText("Inicio") and hasClickAction()
+    // This heading is outside the scrolling destinations; Inicio can be scrolled away.
+    private val drawerHeading = hasText("FARO") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
     private fun shown(matcher: SemanticsMatcher): Boolean =
         runCatching { rule.onNode(matcher).isDisplayed() }.getOrDefault(false)
-    private fun navigationReady() = shown(drawerButton) || shown(drawerStart)
+    private fun navigationReady() = shown(drawerButton) || shown(drawerHeading)
     private fun drawer() {
         rule.waitUntil(45_000) { navigationReady() }
-        if (!shown(drawerStart)) press(drawerButton)
+        if (!shown(drawerHeading)) press(drawerButton)
         // Compact layout opens a modal drawer. Wide landscape exposes the same routes directly.
-        rule.waitUntil(45_000) { shown(drawerStart) }
+        rule.waitUntil(45_000) { shown(drawerHeading) }
     }
     private fun section(label: String) {
         drawer()
