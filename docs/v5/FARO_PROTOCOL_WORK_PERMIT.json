@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_C_W02_RADAR_FOREGROUND_SURFACES_DEV",
-  "reviewed_head": "87c62844891648dd0ded4377acac909b65f44dac",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_D_W05_KITCHEN_RADAR_TYPED_DEV",
+  "reviewed_head": "7b2940c04350c9a194656a129f058874886e0580",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenDevPanel.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W05KitchenRadarRead.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W05KitchenAccessibilityAndroidTest.kt",
+    ".github/workflows/faro-v5-w09-d-kitchen-radar-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
+          "path": "docs/v5/FARO_S4_W09_D_W05_KITCHEN_RADAR_B1_B5_20261205.md",
+          "blob_sha": "07a673a1182b97ba01a76b887e621f4d7c42018c",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
+          "path": "docs/v5/FARO_S4_W09_D_W05_KITCHEN_RADAR_B1_B5_20261205.md",
+          "blob_sha": "07a673a1182b97ba01a76b887e621f4d7c42018c",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
+          "path": "docs/v5/FARO_S4_W09_D_W05_KITCHEN_RADAR_B1_B5_20261205.md",
+          "blob_sha": "07a673a1182b97ba01a76b887e621f4d7c42018c",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
+          "path": "docs/v5/FARO_S4_W09_D_W05_KITCHEN_RADAR_B1_B5_20261205.md",
+          "blob_sha": "07a673a1182b97ba01a76b887e621f4d7c42018c",
           "marker": "## B4"
         }
       ]
@@ -49,17 +55,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md",
-          "blob_sha": "cb2ec1243d8b733cd30909edb520a3909844b53e",
+          "path": "docs/v5/FARO_S4_W09_D_W05_KITCHEN_RADAR_B1_B5_20261205.md",
+          "blob_sha": "07a673a1182b97ba01a76b887e621f4d7c42018c",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_ANDROID_API35_W02_ORIGINAL"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "87c62844891648dd0ded4377acac909b65f44dac",
-  "pre_audit_guard_run_id": 47482278110,
+  "pre_audit_head": "7b2940c04350c9a194656a129f058874886e0580",
+  "pre_audit_guard_run_id": 47483552727,
   "last_code_review": {
     "sha": "73baf6d61ef38e3e22e791b0174257b2b6caf956",
     "unit_id": "S4_W09_C_W02_RADAR_FOREGROUND_SURFACES_DEV",
@@ -75,7 +81,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W09-C-W02-LOCAL-READ-ONLY",
+    "mode": "W09-D-W05-SQL16-DEV-READ-ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -83,7 +89,5 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "W09-D W05 typed forecast preaudit; verify feasibility before READY, independent routes only",
-  "last_ci_run_id": 47482510780,
-  "last_guard_run_id": 47482510764
+  "next": "W05 Radar exact5; pin and in-process revocation required; API35 directed CI"
 }
