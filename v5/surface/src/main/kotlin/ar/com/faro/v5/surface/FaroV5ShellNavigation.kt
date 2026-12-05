@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DrawerValue
@@ -43,6 +44,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -697,11 +699,24 @@ private fun FaroV5ShellDrawerContent(
                 ),
         )
 
-        if (workspaceProjection != null && selectionAvailable) {
+        val canCreateConversation = workspaceProjection != null && selectionAvailable
+        if (s4NavigationMode || canCreateConversation) {
+            val action = Modifier.padding(horizontal = FaroV5Spacing.small)
             TextButton(
                 onClick = onNewChat,
-                modifier = Modifier.padding(horizontal = FaroV5Spacing.small),
-            ) { Text("Nuevo chat") }
+                enabled = canCreateConversation,
+                modifier = if (s4NavigationMode) action.heightIn(min = 48.dp).semantics {
+                    contentDescription = "Crear una conversación nueva"
+                    if (!canCreateConversation) stateDescription =
+                        "No disponible hasta verificar las conversaciones"
+                } else action,
+            ) {
+                if (s4NavigationMode) {
+                    Icon(Icons.Default.Add, contentDescription = null,
+                        modifier = Modifier.padding(end = FaroV5Spacing.small))
+                }
+                Text("Nuevo chat")
+            }
         }
         NavigationDrawerItem(
             label = { Text(FaroV5ShellDestination.AJUSTES.label) },
