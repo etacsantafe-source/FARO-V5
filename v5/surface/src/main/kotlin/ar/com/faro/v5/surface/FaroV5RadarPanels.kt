@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -16,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
@@ -40,6 +41,8 @@ interface FaroV5RadarUiQuery : AutoCloseable {
     val live: StateFlow<Boolean>
     fun read(): FaroV5RadarResult?
 }
+
+private val NoRadarQueryLive: StateFlow<Boolean> = MutableStateFlow(false)
 
 internal val LocalFaroV5RadarUiPort = staticCompositionLocalOf<FaroV5RadarUiPort?> { null }
 
@@ -88,18 +91,23 @@ internal fun FaroV5RadarPanel(inChat: Boolean) {
         result = null
         finished = false
     }
+    val currentQuery by rememberUpdatedState(query)
     DisposableEffect(port, inChat, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) clear()
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) {
+                // Invalidate admission immediately; the retained composition observes live=false.
+                currentQuery?.close()
+            }
         }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
-            clear()
+            // The view state is being discarded. Do not write Compose state during teardown.
+            currentQuery?.close()
         }
     }
     val q = query
-    val live = if (q == null) false else q.live.collectAsState().value
+    val live by (q?.live ?: NoRadarQueryLive).collectAsState()
     LaunchedEffect(q) {
         if (q == null) return@LaunchedEffect
         try {
@@ -141,18 +149,12 @@ internal fun FaroV5RadarPanel(inChat: Boolean) {
         lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
     ) result else null
     if (inChat) {
-        AlertDialog(
-            onDismissRequest = { clear() },
-            title = { Text("Radar contextual") },
-            text = {
-                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    FaroV5RadarResults(visible, finished, showTrace = true)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { clear() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cerrar consulta") }
-            },
-        )
+        // Keep the authorized disclosure inside the current Chat composition.
+        Text("Radar contextual", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.fillMaxWidth().heightIn(max = 176.dp).verticalScroll(rememberScrollState())) {
+            FaroV5RadarResults(visible, finished, showTrace = true)
+        }
+        TextButton(onClick = { clear() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cerrar consulta") }
     } else {
         FaroV5RadarResults(visible, finished, showTrace = false)
     }

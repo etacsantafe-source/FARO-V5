@@ -195,11 +195,13 @@ class S4W03MattersAndroidTest {
         waitForText("Cobertura completa · 1 de 1 fuentes vigentes")
         val signal = "Asunto vencido: Asunto W03 Android"
         waitForText(signal)
+        android.util.Log.i("FARO-W09-ACCEPT", "matter_real_visible")
 
         openRadarShellRoot("Inicio")
         clickComposeText("Consultar Radar en Inicio")
         awaitComposeText("Cobertura parcial · 1 de 6 fuentes vigentes")
         awaitComposeText(signal)
+        android.util.Log.i("FARO-W09-ACCEPT", "home_real_visible")
         // Chat is reached via the existing Asuntos action, not a duplicate drawer root.
         openMatters()
         click("Volver al Chat")
@@ -209,6 +211,7 @@ class S4W03MattersAndroidTest {
         rule.waitUntil(25_000) {
             rule.onAllNodesWithText("Evidencia: matter:", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
+        android.util.Log.i("FARO-W09-ACCEPT", "chat_trace_visible")
         rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         rule.waitUntil(25_000) {
@@ -216,6 +219,7 @@ class S4W03MattersAndroidTest {
                 rule.onAllNodesWithText("Radar contextual").fetchSemanticsNodes().isEmpty()
         }
         awaitComposeText("Consultar Radar en Chat")
+        android.util.Log.i("FARO-W09-ACCEPT", "resume_without_prior_finding")
     }
 
     private fun openRadarShellRoot(label: String) {
