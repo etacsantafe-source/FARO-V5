@@ -9611,5 +9611,19 @@
       "tests": 16
     },
     "next": "W09_READ_ONLY"
+  },
+  "w08_postclose_hardening": {
+    "status": "GO_DEV_DOCUMENTARY_NO_NEW_FUNCTIONAL_PASS",
+    "document": "docs/v5/FARO_S4_W08_POSTCLOSE_INDEPENDENT_HARDENING_AUDIT_20261205.md",
+    "base_head": "78946340c291f49beecbb04ba825ff4615b0101e",
+    "w08_ci": 47470859516,
+    "w08_original_xml_zip_sha256": "d922bcb8c377a2fd50065ef9f2703c53bf7b2adf8aedb97f86c4e04e4e642218",
+    "h3_ci": 47466597629,
+    "h3_tests": "10/10",
+    "w01_unrelated_failure": "HTTP_429_PRE_TEST",
+    "w01_retry_run_id": 47470859503,
+    "physical_g15": "NOT_RUN",
+    "next": "W09_READ_ONLY",
+    "productive_v2": false
   }
 }
