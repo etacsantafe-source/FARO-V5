@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_A_RADAR_READ_COMPOSITION_DEV",
   "reviewed_head": "1a7ba75144a6d439b5d6c6bdfbe7db7a5dad80b2",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarReadCoordinator.kt",
-    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5RadarReadCoordinatorTest.kt",
-    ".github/workflows/faro-v5-w09-radar-core.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "SCOPED_PASS_10_ORIGINAL_DEV"
   },
   "pre_audit_head": "1a7ba75144a6d439b5d6c6bdfbe7db7a5dad80b2",
   "pre_audit_guard_run_id": 47476105130,
   "last_code_review": {
-    "sha": "b5dacf90ae7e8f7022c94ca0a5fcd056a0253b28",
-    "unit_id": "S4_W08_C_FINANCE_ANDROID_GLOBAL_DEV",
+    "sha": "1df5651887d016daa40d03f56a09bddcb5650108",
+    "unit_id": "S4_W09_A_RADAR_READ_COMPOSITION_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W08_GLOBAL_B7_FINAL_DEV_20261204.md",
-        "blob_sha": "41f3e3ae9bce273872b1186f3405c1559066bd26",
+        "path": "docs/v5/FARO_S4_W09_A_RADAR_CORE_B7_20261205.md",
+        "blob_sha": "422773227f327e6f8d4f1172f29f316c6a6d96b5",
         "marker": "## B7"
       }
     ]
@@ -87,5 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "W09-A exact3; wait guard, B6 and B7 before live owner bindings"
+  "next": "W01 Android fixture/runner exact2 delta audited, separate READY after guard; W09 mounting remains pending",
+  "last_ci_run_id": 47476423852,
+  "last_guard_run_id": 47476423615
 }

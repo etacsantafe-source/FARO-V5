@@ -9625,5 +9625,27 @@
     "physical_g15": "NOT_RUN",
     "next": "W09_READ_ONLY",
     "productive_v2": false
+  },
+  "w09": {
+    "status": "A_B7_SCOPED_PASS_DEV_MOUNTS_PENDING",
+    "plan": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
+    "a": {
+      "code": "1df5651887d016daa40d03f56a09bddcb5650108",
+      "ci": 47476423852,
+      "guard": 47476423615,
+      "artifact": 15913344447,
+      "b7": "docs/v5/FARO_S4_W09_A_RADAR_CORE_B7_20261205.md",
+      "tests": 10,
+      "xml_sha256": "dd74c3bc76f86fd40fc7e97e39978719d68702dd2ccbae30543f5984d22e0cd2",
+      "writer_release_epoch": 3184
+    },
+    "w01_retry": {
+      "run": 47470859503,
+      "attempt": 2,
+      "status": "FAIL_TEST_FIXTURE_ROOT_CANONICAL_AND_RUNNER_SCOPE",
+      "audit": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
+      "next": "SEPARATE_READY_EXACT2_AFTER_GUARD"
+    },
+    "next": "W01 test/CI fix; then W09 live owner mounts and surfaces (W10/W11 pending)"
   }
 }
