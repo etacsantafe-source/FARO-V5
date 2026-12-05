@@ -7,10 +7,7 @@
     "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
     "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticRecipeReviewControls.kt",
     "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5HomeIndicators.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticRecipeCrossSurfaceAndroidTest.kt",
-    ".github/workflows/faro-v5-w10k-recipe-receipt-continuity-android.yml"
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticRecipeCrossSurfaceAndroidTest.kt"
   ],
   "stages": {
     "B6": "READY_TO_IMPLEMENT",
@@ -69,13 +66,13 @@
   "pre_audit_head": "5f3acbe45eb1fd9d3b1fbf2713f5b692a2ad27c3",
   "pre_audit_guard_run_id": 47544340576,
   "last_code_review": {
-    "sha": "f198ef12de5d8eeaf3e6ff64389f7a555a6c9525",
-    "unit_id": "S4_W10J_HOUSEHOLD_RECIPE_SAVE_AUTHENTIC_REVIEW_RECEIPT_DEV",
-    "result": "PASS",
+    "sha": "3d1402c34560d897d81e61d5afb97aeb822b0e2e",
+    "unit_id": "S4_W10K_SCOPED_RECIPE_RECEIPT_HOME_CHAT_NAVIGATION_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10J_AUTHENTIC_RECIPE_REVIEW_RECEIPT_B7_20261205.md",
-        "blob_sha": "0b27f25ccc1ef2392306a27fca4e26b48dd34c3f",
+        "path": "docs/v5/FARO_S4_W10K_CONTEXT_RECEIPT_REDACTION_RED_FIX1_20261205.md",
+        "blob_sha": "a38a5bb7d20c12dc7e1c37eae5b161bd7a58d2be",
         "marker": "## B7"
       }
     ]
@@ -95,7 +92,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "Display one canonical synthetic Household receipt in Inicio and exact local Chat with freshly authorized read-only grants. No W11.",
-  "last_ci_run_id": 47543252329,
-  "last_guard_run_id": 47543252465
+  "next": "W10K RED_FIX1 exact4: redact outgoing native receipt at route change; verify same receipt only on newly authorized incoming context. No W11.",
+  "last_ci_run_id": 47544632951,
+  "last_guard_run_id": 47544632638
 }
