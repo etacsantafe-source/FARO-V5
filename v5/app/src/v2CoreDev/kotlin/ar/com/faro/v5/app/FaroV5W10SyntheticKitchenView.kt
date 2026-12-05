@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** SmartCompra here exposes only the independently admitted forecast of the signed synthetic copy. */
+/** Signed read-only forecast plus a separately scoped opt-in synthetic recipe experiment. */
 internal class FaroV5W10SyntheticKitchenView(
     private val activity: FaroV5V2CoreDevActivity,
     private val sessionCurrent: () -> Boolean,
@@ -49,6 +49,9 @@ internal class FaroV5W10SyntheticKitchenView(
         page.addView(label("Compras, recepción y stock real no están habilitados en esta vista."))
         page.addView(button("Abrir Cocina de prueba", ::openKitchen))
         page.addView(kitchen)
+        if (FaroV5W10ReviewSyntheticSetup.isOffered(activity)) {
+            page.addView(FaroV5W10SyntheticRecipeReviewControls(activity, ::foreground))
+        }
         kitchen.visibility = View.GONE
         kitchen.addView(label("Planificación de Cocina · 7 días", true))
         kitchen.addView(controls)

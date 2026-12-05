@@ -7,6 +7,7 @@ import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState
 import ar.com.faro.v5.kernel.contracts.OperationId
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleChange
 import ar.com.faro.v5.owner.household.api.HouseholdRecipe
+import ar.com.faro.v5.owner.household.api.HouseholdRecipeId
 import ar.com.faro.v5.owner.household.api.HouseholdRecipeSaveReview
 import kotlin.coroutines.startCoroutine
 
@@ -14,8 +15,10 @@ import kotlin.coroutines.startCoroutine
 class Sql16DevRecipeMenuAdmission(
     internal val chat: ConversationId, internal val principal: String, internal val epoch: Long,
     internal val isCurrent: () -> Boolean,
+    internal val exactSave: HouseholdRecipeId? = null,
+    internal val receiptOnly: Boolean = false,
 ) {
-    init { require(principal.isNotBlank() && epoch > 0) }
+    init { require(principal.isNotBlank() && epoch > 0 && (!receiptOnly || exactSave != null)) }
 }
 
 /** Narrow commands. There is intentionally no preparation, stock, Undo, or generic Apply method. */
@@ -50,6 +53,7 @@ class Sql16DevRecipeMenuOperator internal constructor(
 ) {
     private fun <T> exact(id: OperationId, ref: String, action: (Sql16DevRecipeSaveHost) -> T): T {
         check(admission.isCurrent())
+        admission.exactSave?.let { check(id == HouseholdRecipeSaveReview.OPERATION && ref == it.value) }
         val actor = Sql16DevRecipeActor(
             admission.principal, admission.epoch, { if (admission.isCurrent()) admission.epoch else 0L },
             admission.isCurrent,
@@ -60,6 +64,11 @@ class Sql16DevRecipeMenuOperator internal constructor(
     }
 
     fun review(intent: Sql16DevRecipeMenuIntent, requestId: String): Sql16DevRecipeMenuReview? {
+        if (admission.receiptOnly) return null
+        admission.exactSave?.let {
+            val recipe = (intent as? Sql16DevRecipeMenuIntent.Save)?.recipe ?: return null
+            if (recipe.id != it || recipe.revision != 0L || recipe.ingredients.any { line -> line.sourceRef != null }) return null
+        }
         val (id, ref) = when (intent) {
             is Sql16DevRecipeMenuIntent.Save -> HouseholdRecipeSaveReview.OPERATION to intent.recipe.id.value
             is Sql16DevRecipeMenuIntent.Change -> intent.change.action.operationId to intent.change.ref
@@ -77,7 +86,7 @@ class Sql16DevRecipeMenuOperator internal constructor(
     }
 
     fun approve(review: Sql16DevRecipeMenuReview): Sql16DevRecipeMenuReview? {
-        if (review.admission !== admission || review.snapshot.state != ConversationPlanReviewState.PENDING) return null
+        if (admission.receiptOnly || review.admission !== admission || review.snapshot.state != ConversationPlanReviewState.PENDING) return null
         return exact(review.operation, review.ref) { host ->
             direct { host.approve(review.snapshot.context()) }
                 ?.takeIf { it.state == ConversationPlanReviewState.APPROVED && it.planFingerprint == review.snapshot.planFingerprint }
@@ -86,12 +95,12 @@ class Sql16DevRecipeMenuOperator internal constructor(
     }
 
     fun confirm(review: Sql16DevRecipeMenuReview): Sql16DevRecipeMenuOutcome {
-        if (review.admission !== admission || !review.approved) return Sql16DevRecipeMenuOutcome.Denied
+        if (admission.receiptOnly || review.admission !== admission || !review.approved) return Sql16DevRecipeMenuOutcome.Denied
         return exact(review.operation, review.ref) { it.apply(review.snapshot.context()).outcome() }
     }
 
     fun checkReceipt(review: Sql16DevRecipeMenuReview): Sql16DevRecipeMenuOutcome {
-        if (review.admission !== admission || !review.approved) return Sql16DevRecipeMenuOutcome.Denied
+        if (admission.receiptOnly || review.admission !== admission || !review.approved) return Sql16DevRecipeMenuOutcome.Denied
         return exact(review.operation, review.ref) { host ->
             val current = direct { host.reviews(admission.chat) }.singleOrNull {
                 it.reviewId == review.snapshot.reviewId && it.planFingerprint == review.snapshot.planFingerprint
@@ -102,6 +111,14 @@ class Sql16DevRecipeMenuOperator internal constructor(
             } else {
                 host.reconcile(current.context()).outcome()
             }
+        }
+    }
+
+    /** For the restricted single-recipe principal only. Never calls Apply or recovery writers. */
+    fun observeExactRecipeReceipt(): Sql16DevRecipeMenuOutcome {
+        val recipe = admission.exactSave ?: return Sql16DevRecipeMenuOutcome.Denied
+        return exact(HouseholdRecipeSaveReview.OPERATION, recipe.value) {
+            it.observeExactRecipeReceipt(admission.chat, recipe).outcome()
         }
     }
 

@@ -46,6 +46,7 @@ internal interface Sql16DevRecipeSaveHost {
     suspend fun reviews(chat: ConversationId): List<ConversationPlanReviewSnapshot>
     fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
     fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
+    fun observeExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult
 }
 
 internal fun <T> useSql16DevRecipeSaveHost(
@@ -387,6 +388,27 @@ private class RecipeHost(
         val loaded = workspace.load(context) ?: return denied()
         val decoded = decode(context, loaded.envelope(), exactEpoch = false) ?: return denied()
         return coordinator(context, decoded, loaded.envelope()).reconcileCommittedOnly(context)
+    }
+
+    override fun observeExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult {
+        if (!selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch || !actor.maySave(recipe)) return denied()
+        // This principal belongs exclusively to one recipe.save. Unknown is not absence.
+        val history = workspace.reviews(chat).filter { it.reviewId.startsWith(prefix) }
+        if (history.any { it.state == ConversationPlanReviewState.APPLYING ||
+                it.state == ConversationPlanReviewState.RECOVERING_UNKNOWN }) return ReviewedConversationApplyResult.RecoveryRequired
+        val final = history.filter { it.state == ConversationPlanReviewState.COMMITTED }
+        if (final.size > 1) return ReviewedConversationApplyResult.RecoveryRequired
+        val snapshot = final.singleOrNull() ?: return denied()
+        val context = snapshot.context()
+        val closed = workspace.loadCommitted(context) ?: return ReviewedConversationApplyResult.RecoveryRequired
+        val exact = decode(context, closed.envelope(), exactEpoch = false)?.save
+        if (exact == null || exact.recipe.id != recipe || exact.recipe.revision != 0L) return ReviewedConversationApplyResult.RecoveryRequired
+        val receipt = closed.review.receipt ?: return ReviewedConversationApplyResult.RecoveryRequired
+        val attempt = reality.applyAttemptLookup.find(receipt.transactionId)
+        if (attempt == null || attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != receipt.planFingerprint ||
+            reality.executionReceiptLookup.find(receipt.transactionId) != receipt) return ReviewedConversationApplyResult.RecoveryRequired
+        if (!selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch) return denied()
+        return ReviewedConversationApplyResult.Committed(receipt, closed.review)
     }
 
     private fun coordinator(
