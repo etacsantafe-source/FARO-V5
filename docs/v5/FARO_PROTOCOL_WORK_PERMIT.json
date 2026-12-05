@@ -1,18 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10I_SEPARATE_SQL16_REVIEW_SYNTHETIC_ENROLLMENT_DEV",
-  "reviewed_head": "d826ea5dfe29ea4000d8215cf1c9f8c98c048bf4",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10J_HOUSEHOLD_RECIPE_SAVE_AUTHENTIC_REVIEW_RECEIPT_DEV",
+  "reviewed_head": "04eb763e5b67622266265a0bc4dfa1b78941f00b",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenOperator.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticKitchenView.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticRecipeReviewControls.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticRecipeReviewAndroidTest.kt",
+    ".github/workflows/faro-v5-w10j-synthetic-recipe-review-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
+          "path": "docs/v5/FARO_S4_W10J_AUTHENTIC_RECIPE_REVIEW_RECEIPT_B1_B5_20261205.md",
+          "blob_sha": "f19a6bd3769a72223deb4ad86cd9744509f91624",
           "marker": "## B1"
         }
       ]
@@ -21,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
+          "path": "docs/v5/FARO_S4_W10J_AUTHENTIC_RECIPE_REVIEW_RECEIPT_B1_B5_20261205.md",
+          "blob_sha": "f19a6bd3769a72223deb4ad86cd9744509f91624",
           "marker": "## B2"
         }
       ]
@@ -31,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
+          "path": "docs/v5/FARO_S4_W10J_AUTHENTIC_RECIPE_REVIEW_RECEIPT_B1_B5_20261205.md",
+          "blob_sha": "f19a6bd3769a72223deb4ad86cd9744509f91624",
           "marker": "## B3"
         }
       ]
@@ -41,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
+          "path": "docs/v5/FARO_S4_W10J_AUTHENTIC_RECIPE_REVIEW_RECEIPT_B1_B5_20261205.md",
+          "blob_sha": "f19a6bd3769a72223deb4ad86cd9744509f91624",
           "marker": "## B4"
         }
       ]
@@ -51,15 +58,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B1_B5_20261205.md",
-          "blob_sha": "40f33356ac6748780eb53a7ea51581a13f5ab7ce",
+          "path": "docs/v5/FARO_S4_W10J_AUTHENTIC_RECIPE_REVIEW_RECEIPT_B1_B5_20261205.md",
+          "blob_sha": "f19a6bd3769a72223deb4ad86cd9744509f91624",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "d826ea5dfe29ea4000d8215cf1c9f8c98c048bf4",
-  "pre_audit_guard_run_id": 47540020382,
+  "pre_audit_head": "04eb763e5b67622266265a0bc4dfa1b78941f00b",
+  "pre_audit_guard_run_id": 47541426556,
   "last_code_review": {
     "sha": "d43330536c846e8f7e3673a846a5ea7e24092083",
     "unit_id": "S4_W10I_SEPARATE_SQL16_REVIEW_SYNTHETIC_ENROLLMENT_DEV",
@@ -75,7 +82,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SYNTHETIC_DEV_TECHNICAL_ENROLLMENT_ONLY",
+    "mode": "SYNTHETIC_DEV_FIXED_HOUSEHOLD_RECIPE_SAVE_ONLY",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -87,7 +94,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10J one fixed Household recipe.save with canonical Review/Apply/receipt, exact-six independent READY required. No W11.",
+  "next": "One fixed recipe.save in the W10 synthetic test root. No cross-owner permission, stock, payments or W11.",
   "last_ci_run_id": 47540366956,
   "last_guard_run_id": 47540366734
 }
