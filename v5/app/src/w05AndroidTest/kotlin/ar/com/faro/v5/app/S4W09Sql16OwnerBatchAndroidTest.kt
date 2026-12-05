@@ -230,47 +230,54 @@ class S4W09Sql16OwnerBatchAndroidTest {
                     principal, epoch, now - 1, now + 20_000)
                 val h = Sql16DevCommerceReadTicket.Need(ctx, need.id)
                 val c = Sql16DevCommerceReadTicket.Product(ctx, product.key)
-                fun read(commercial: Boolean): Sql16DevRadarOwnerBatch =
+                // Keep the maintenance-internal result in the test's read lambda and assert typed values.
+                data class ReadOutcome(val financePresent: Boolean, val cutoff: Long?, val commercePresent: Boolean, val sku: String?)
+                fun read(commercial: Boolean): ReadOutcome =
                     FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(fixture.root, gate, { true }, transport).use { holder ->
-                        checkNotNull(holder.observePinnedRadarOwnerBatchDevOnly(selected,
+                        val result = holder.observePinnedRadarOwnerBatchDevOnly(selected,
                             Sql16DevRadarFinanceQuery(f, request) { f.takeIf { financeFence.isCurrent() } },
                             if (commercial) Sql16DevRadarCommerceQuery(h, c, {
                                 h.takeIf { needFence.isCurrent() }
                             }, {
                                 c.takeIf { productFence.isCurrent() }
                             }) else null,
-                        ) { now })
+                        ) { now } ?: error("Pinned result unavailable")
+                        val balance: W08BalanceProjection.Result? = result.finance
+                        val cutoff: Long? = balance?.chart?.getOrNull(6)?.valueMinor
+                        val observedProduct: String? = result.commerce?.evidence?.records?.singleOrNull()?.observation?.productKey
+                        ReadOutcome(balance != null, cutoff, result.commerce != null, observedProduct)
                     }
                 val first = read(false)
-                assertEquals(500L, checkNotNull(first.finance).chart[6].valueMinor)
-                assertNull(first.commerce)
+                assertEquals(500L, first.cutoff ?: error("Missing authorized cutoff"))
+                assertFalse(first.commercePresent)
                 scenario.onActivity {
                     assertTrue(needButton.performClick())
                     needFence = checkNotNull(owner.captureReadFence(need))
                     assertNull(owner.captureReadFence(product))
                 }
-                assertNull(read(false).commerce)
+                assertFalse(read(false).commercePresent)
                 scenario.onActivity {
                     assertTrue(productButton.performClick())
                     productFence = checkNotNull(owner.captureReadFence(product))
                 }
                 val both = read(true)
-                assertEquals(500L, checkNotNull(both.finance).chart[6].valueMinor)
-                assertEquals(product.key.value, checkNotNull(both.commerce).evidence.records.single().observation.productKey)
+                assertEquals(500L, both.cutoff ?: error("Missing authorized cutoff"))
+                assertTrue(both.commercePresent)
+                assertEquals(product.key.value, both.sku)
                 scenario.onActivity { container.removeView(productButton) }
                 assertFalse(productFence.isCurrent())
                 assertTrue(needFence.isCurrent())
                 assertTrue(financeFence.isCurrent())
                 val removedEvidence = read(true)
-                assertEquals(500L, checkNotNull(removedEvidence.finance).chart[6].valueMinor)
-                assertNull(removedEvidence.commerce)
+                assertEquals(500L, removedEvidence.cutoff ?: error("Missing authorized cutoff"))
+                assertFalse(removedEvidence.commercePresent)
                 scenario.moveToState(Lifecycle.State.STARTED)
                 scenario.moveToState(Lifecycle.State.RESUMED)
                 assertFalse(financeFence.isCurrent())
                 assertFalse(needFence.isCurrent())
                 val paused = read(true)
-                assertNull(paused.finance)
-                assertNull(paused.commerce)
+                assertFalse(paused.financePresent)
+                assertFalse(paused.commercePresent)
                 assertEquals(selected, FileActiveGenerationPointer(fixture.root).read())
             }
         }
