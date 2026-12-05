@@ -1,18 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
-  "reviewed_head": "1e25da0dee40aefd6132c38262d29c872d7e451d",
-  "paths": [],
+  "reviewed_head": "7f7794641892274750e081dd53b7f5d690890228",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt"
+  ],
   "stages": {
-    "B6": "RED_FIX_REQUIRED",
-    "B7": "RED_FIX",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
-          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
+          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
           "marker": "## B1"
         }
       ]
@@ -21,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
-          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
+          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
           "marker": "## B2"
         }
       ]
@@ -31,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
-          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
+          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
           "marker": "## B3"
         }
       ]
@@ -41,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
-          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
+          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
           "marker": "## B4"
         }
       ]
@@ -51,15 +56,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B1_B5_20261205.md",
-          "blob_sha": "1bc520eb7fcc680e00488f01186bfb311598abb8",
+          "path": "docs/v5/FARO_S4_W09_E3C2B_NATIVE_SURFACE_MODULE_RED_FIX_20261205.md",
+          "blob_sha": "003433626cca0432699934b81b67f392406b1920",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "1e25da0dee40aefd6132c38262d29c872d7e451d",
-  "pre_audit_guard_run_id": 47515265753,
+  "pre_audit_head": "7f7794641892274750e081dd53b7f5d690890228",
+  "pre_audit_guard_run_id": 47516305424,
   "last_code_review": {
     "sha": "ff2a4cffda98b1b05e6a9151f3bc8a15bb284911",
     "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
@@ -86,7 +91,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Same-unit exact1 AndroidView foundation modifier removal; no authority change.",
+  "next": "Same-unit exact4 Android native/Compose source boundary correction. No scope expansion.",
   "last_ci_run_id": 47515659405,
   "last_guard_run_id": 47515659397
 }
