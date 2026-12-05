@@ -1,16 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W01_F2_ANDROID_CANONICAL_FIXTURE_SCOPE_DEV",
-  "reviewed_head": "081212809bb46b8c7fa3ce7283645a54c59f16ad",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
+  "reviewed_head": "06c4af2b9d1a704532659df125ac2dba65e72084",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/S4W03OwnerSessionActions.kt",
+    "v5/app/src/w03MattersDev/kotlin/ar/com/faro/v5/app/FaroV5W03MattersDevActivity.kt",
+    "v5/app/src/w03MattersDev/kotlin/ar/com/faro/v5/app/FaroV5W03MattersPanel.kt",
+    "v5/app/src/w03MattersDev/kotlin/ar/com/faro/v5/app/FaroV5W03RadarMatterRead.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5HomeIndicators.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/w03AndroidTest/kotlin/ar/com/faro/v5/app/S4W03MattersAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
           "marker": "## B1"
         }
       ]
@@ -19,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
           "marker": "## B2"
         }
       ]
@@ -29,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
           "marker": "## B3"
         }
       ]
@@ -39,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
           "marker": "## B4"
         }
       ]
@@ -49,17 +59,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
-          "blob_sha": "09d50759675fc35d3762afd34c1af1103939610b",
+          "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
+          "blob_sha": "503a1874cc1937932c857e0642f6be6cfca494ae",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_ORIGINAL_API35_TEST_SCOPE"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "081212809bb46b8c7fa3ce7283645a54c59f16ad",
-  "pre_audit_guard_run_id": 47476878860,
+  "pre_audit_head": "06c4af2b9d1a704532659df125ac2dba65e72084",
+  "pre_audit_guard_run_id": 47478224697,
   "last_code_review": {
     "sha": "b0ff2a409d3e66fcd1615f122064e0790151943d",
     "unit_id": "S4_W01_F2_ANDROID_CANONICAL_FIXTURE_SCOPE_DEV",
@@ -75,7 +85,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W01-F2-TEST-CI-ONLY",
+    "mode": "W09-B-W03-LOCAL-READ-ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -83,7 +93,5 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "W09-B W03 owner Radar scope differential prepared; wait guard and issue exact9",
-  "last_ci_run_id": 47477115946,
-  "last_guard_run_id": 47477115976
+  "next": "Guard ready, exact paths preflight and B6; require original XML before B7"
 }
