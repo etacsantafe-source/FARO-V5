@@ -69,7 +69,9 @@ class S4W10Sql16ObjectiveCreateAndroidTest {
         val actor = grant("w10-objective-owner-test", 71L, epoch)
         assertTrue(runCatching {
             Sql16DevObjectiveCreateGrant("w10-objective-owner-test", 71L, epoch::get, { true },
-                ConversationId("kitchen-dev-chat"), actor.form.copy(id = ObjectiveId.of("unrelated-objective")))
+                ConversationId("kitchen-dev-chat"),
+                ObjectiveReviewedEdit(ObjectiveId.of("unrelated-objective"), ObjectiveTitle.of("Objetivo ajeno"),
+                    ObjectiveDetail.of("Sólo la prueba de rechazo")))
         }.isFailure)
         val expired = pinned(app, e, actor) { host ->
             val review = checkNotNull(runBlocking { host.submit("before-revocation", 1_760_000_000_000L) })
