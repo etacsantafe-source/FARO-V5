@@ -1,14 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
   "reviewed_head": "9071889bd8431eb29d055027bb1d0a014843d242",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16SyntheticRadarAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -63,13 +61,13 @@
   "pre_audit_head": "9071889bd8431eb29d055027bb1d0a014843d242",
   "pre_audit_guard_run_id": 47518970063,
   "last_code_review": {
-    "sha": "fbffcd8d3dc5257307cbd3b3ba1902af80755a0d",
+    "sha": "8b63582fb82073155dee1a5683be74fa51d200e1",
     "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATE_EACH_SURFACE_TEST_RED_FIX_20261205.md",
-        "blob_sha": "9e06db4586a26f590d943006132eb22fdb942d97",
+        "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B7_20261205.md",
+        "blob_sha": "8e08aaa4786c2546a8792992064202ab4f0daa54",
         "marker": "## B7"
       }
     ]
@@ -88,7 +86,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Exact1 test only: directly recreate Chat and Inicio separately.",
-  "last_ci_run_id": 47517918112,
-  "last_guard_run_id": 47517918111
+  "next": "E3C2C exact9 preaudited, separate READY after this guard.",
+  "last_ci_run_id": 47519249217,
+  "last_guard_run_id": 47519249167
 }

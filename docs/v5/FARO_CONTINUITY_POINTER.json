@@ -9653,7 +9653,8 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W09 E3C2B: read-only owner/context bridge; synthetic enrollment E3C2A PASS scoped.",
+    "next": "E3C2C synthetic Objective/Matter integration preaudited; Cocina, Asunto exact and W09 global pending.",
+    "e3c2b": {"status":"B7_PASS_SCOPED_DEV","unit":"S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV","code":"8b63582fb82073155dee1a5683be74fa51d200e1","guard":47519249167,"ci":47519249217,"artifact":15932203767,"tests":1,"xml_sha256":"14c7ac0815f374c3e855c24f2c99c01203df86f2cdb030c4fa34e02215b8aefe","b7":"docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B7_20261205.md","writer_release_epoch":3358},
     "b": {
       "status": "B7_PASS_W03_DEV",
       "code": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
