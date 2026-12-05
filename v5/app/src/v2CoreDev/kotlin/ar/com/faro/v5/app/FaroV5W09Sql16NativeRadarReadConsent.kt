@@ -4,6 +4,7 @@ import android.content.pm.ApplicationInfo
 import android.os.Looper
 import android.os.SystemClock
 import android.widget.Button
+import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import ar.com.faro.v5.evidence.CommercialProductKey
@@ -16,6 +17,8 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Separate DEV native decisions over an explicitly supplied, technical root context.
@@ -26,6 +29,7 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
     private val witness: FaroV5AndroidSandboxPrincipal,
     private val initial: AndroidSandboxTechnicalEvidence,
     private val selections: Selections,
+    private val active: AtomicBoolean,
 ) : AutoCloseable {
     sealed interface Selection {
         data class Finance(val account: FinanceAccountId, val currency: FinanceCurrencyCode) : Selection
@@ -38,9 +42,15 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
     /** Reference equality with the owning session is required in addition to the exact selection. */
     class Confirmation internal constructor(val selection: Selection, internal val issuedAt: Long)
 
-    private val decisions = mutableMapOf<Selection, Confirmation>()
+    /** Safe on the read worker: no UI methods, data, or operation grant is captured. */
+    class ReadFence internal constructor(val selection: Selection, private val allowed: () -> Boolean) {
+        fun isCurrent(): Boolean = allowed()
+    }
+
+    private val decisions = AtomicReference<Map<Selection, Confirmation>>(emptyMap())
     private val views = mutableMapOf<Selection, Button>()
-    private var closed = false
+    private val observers = mutableMapOf<Selection, View.OnAttachStateChangeListener>()
+    private var bound = false
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) close()
     }
@@ -52,13 +62,27 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
         val requested = mapOf<Selection, Button>(
             selections.finance to approveFinance, selections.need to approveNeed, selections.product to approveProduct,
         )
-        if (!live() || views.isNotEmpty() || requested.values.toSet().size != 3 ||
+        if (!live() || bound || requested.values.toSet().size != 3 ||
             requested.values.any { !valid(it) }) return false
+        bound = true
         views.putAll(requested)
         for ((selection, button) in requested) {
+            val attachment = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) = Unit
+                override fun onViewDetachedFromWindow(view: View) {
+                    if (view !== views[selection]) return
+                    decisions.set(decisions.get() - selection)
+                    button.setOnClickListener(null)
+                    button.removeOnAttachStateChangeListener(this)
+                    views.remove(selection)
+                    observers.remove(selection)
+                }
+            }
+            observers[selection] = attachment
+            button.addOnAttachStateChangeListener(attachment)
             button.setOnClickListener { clicked ->
                 if (clicked === views[selection] && valid(button) && live()) {
-                    decisions[selection] = Confirmation(selection, SystemClock.elapsedRealtime())
+                    decisions.set(decisions.get() + (selection to Confirmation(selection, SystemClock.elapsedRealtime())))
                 }
             }
         }
@@ -68,14 +92,28 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
     fun current(selection: Selection): Confirmation? {
         assertMain()
         if (!live()) return null
-        val decision = decisions[selection] ?: return null
+        val decision = decisions.get()[selection] ?: return null
         if (views[selection]?.let(::valid) != true ||
             SystemClock.elapsedRealtime() - decision.issuedAt !in 0L until 30_000L
         ) {
-            decisions.remove(selection)
+            decisions.set(decisions.get() - selection)
             return null
         }
         return decision
+    }
+
+    fun captureReadFence(selection: Selection): ReadFence? {
+        val token = current(selection) ?: return null
+        val published = decisions
+        val isActive = active
+        val reader = witness
+        val expected = initial
+        return ReadFence(selection) {
+            fun stillCurrent() =
+                isActive.get() && published.get()[selection] === token &&
+                    SystemClock.elapsedRealtime() - token.issuedAt in 0L until 30_000L
+            stillCurrent() && reader.currentEvidenceOrNull() == expected && stillCurrent()
+        }
     }
 
     private fun valid(button: Button): Boolean =
@@ -83,7 +121,7 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
             button.windowToken != null && button.windowToken == activity.window.decorView.windowToken
 
     private fun live(): Boolean {
-        if (closed) return false
+        if (!active.get()) return false
         if (activity.isFinishing || activity.isDestroyed ||
             !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             witness.currentEvidenceOrNull() != initial
@@ -96,10 +134,13 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
 
     override fun close() {
         assertMain()
-        if (closed) return
-        closed = true
-        decisions.clear()
-        views.values.forEach { it.setOnClickListener(null) }
+        if (!active.compareAndSet(true, false)) return
+        decisions.set(emptyMap())
+        for ((selection, button) in views) {
+            observers[selection]?.let { button.removeOnAttachStateChangeListener(it) }
+            button.setOnClickListener(null)
+        }
+        observers.clear()
         views.clear()
         activity.lifecycle.removeObserver(observer)
         witness.close()
@@ -130,9 +171,10 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
             }.getOrDefault(false)
             if (!rootValid) return null
             val epoch = UUID.randomUUID().toString()
+            val active = AtomicBoolean(true)
             val proof = FaroV5AndroidSandboxPrincipal(
                 app.packageName, selected, FileActiveGenerationPointer(privateRoot), epoch,
-                { epoch.takeIf { activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) } },
+                { epoch.takeIf { active.get() } },
                 AndroidPlatformSandboxFactsReader(app),
             )
             val initial = proof.currentEvidenceOrNull()
@@ -140,7 +182,7 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
                 proof.close()
                 return null
             }
-            return FaroV5W09Sql16NativeRadarReadConsent(activity, proof, initial, selections)
+            return FaroV5W09Sql16NativeRadarReadConsent(activity, proof, initial, selections, active)
         }
     }
 }

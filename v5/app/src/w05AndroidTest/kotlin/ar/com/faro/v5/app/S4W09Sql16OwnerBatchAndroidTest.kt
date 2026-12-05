@@ -4,6 +4,7 @@ package ar.com.faro.v5.app
 import android.app.Application
 import android.os.Build
 import android.os.Process
+import android.os.Looper
 import android.widget.Button
 import android.widget.LinearLayout
 import android.view.ViewGroup
@@ -172,6 +173,105 @@ class S4W09Sql16OwnerBatchAndroidTest {
                     assertFalse(financeButton.performClick())
                     assertFalse(owner.bind(financeButton, needButton, productButton))
                 }
+            }
+        }
+    }
+
+    @Test fun nativeReadFencesDriveOnlyAdmittedSql16SourcesOffMain() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val app = instrumentation.targetContext.applicationContext as Application
+        assertFalse(Looper.myLooper() == Looper.getMainLooper())
+        withFixture(app) { fixture ->
+            ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->
+                val finance = FaroV5W09Sql16NativeRadarReadConsent.Selection.Finance(
+                    FinanceAccountId.of("w06-cash"), FinanceCurrencyCode.of("ARS"),
+                )
+                val need = FaroV5W09Sql16NativeRadarReadConsent.Selection.Need(HouseholdNeedId("w09-selected-need"))
+                val product = FaroV5W09Sql16NativeRadarReadConsent.Selection.Product(CommercialProductKey("w09-selected-yerba"))
+                lateinit var owner: FaroV5W09Sql16NativeRadarReadConsent
+                lateinit var container: LinearLayout
+                lateinit var financeButton: Button
+                lateinit var needButton: Button
+                lateinit var productButton: Button
+                lateinit var financeFence: FaroV5W09Sql16NativeRadarReadConsent.ReadFence
+                lateinit var needFence: FaroV5W09Sql16NativeRadarReadConsent.ReadFence
+                lateinit var productFence: FaroV5W09Sql16NativeRadarReadConsent.ReadFence
+                scenario.onActivity { activity ->
+                    assertTrue(activity.resources.configuration.fontScale >= 1.9f)
+                    owner = checkNotNull(FaroV5W09Sql16NativeRadarReadConsent.open(activity, fixture.root,
+                        fixture.selected, FaroV5W09Sql16NativeRadarReadConsent.Selections(finance, need, product)))
+                    container = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+                    financeButton = Button(activity).apply { text = "Leer cuenta seleccionada" }
+                    needButton = Button(activity).apply { text = "Leer necesidad seleccionada" }
+                    productButton = Button(activity).apply { text = "Leer evidencia del producto" }
+                    listOf(financeButton, needButton, productButton).forEach { container.addView(it) }
+                    activity.addContentView(container, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT))
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity {
+                    assertTrue(owner.bind(financeButton, needButton, productButton))
+                    assertTrue(financeButton.performClick())
+                    financeFence = checkNotNull(owner.captureReadFence(finance))
+                    assertNull(owner.captureReadFence(need))
+                    assertNull(owner.captureReadFence(product))
+                }
+                val gate = SingleProcessMaterialWriteGate()
+                val transport = FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(app)
+                val principal = digest("w09-dev-read:${app.packageName}:${Process.myUid()}".toByteArray())
+                val epoch = UUID.randomUUID().toString()
+                val now = System.currentTimeMillis()
+                val selected = fixture.selected
+                val account = W08BalanceProjection.Selection(finance.currency, finance.account)
+                val request = RealityW08ProjectionReadPort.Request(account, ZoneOffset.UTC, now)
+                val f = Sql16DevFinanceProjectionTicket(fixture.operation, selected, fixture.seal, fixture.pin,
+                    principal, epoch, account, now - 1, now + 20_000)
+                val ctx = Sql16DevCommerceReadContext(fixture.operation, selected, fixture.seal, fixture.pin,
+                    principal, epoch, now - 1, now + 20_000)
+                val h = Sql16DevCommerceReadTicket.Need(ctx, need.id)
+                val c = Sql16DevCommerceReadTicket.Product(ctx, product.key)
+                fun read(commercial: Boolean): Sql16DevRadarOwnerBatch =
+                    FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(fixture.root, gate, { true }, transport).use { holder ->
+                        checkNotNull(holder.observePinnedRadarOwnerBatchDevOnly(selected,
+                            Sql16DevRadarFinanceQuery(f, request) { f.takeIf { financeFence.isCurrent() } },
+                            if (commercial) Sql16DevRadarCommerceQuery(h, c, {
+                                h.takeIf { needFence.isCurrent() }
+                            }, {
+                                c.takeIf { productFence.isCurrent() }
+                            }) else null,
+                        ) { now })
+                    }
+                val first = read(false)
+                assertEquals(500L, checkNotNull(first.finance).chart[6].valueMinor)
+                assertNull(first.commerce)
+                scenario.onActivity {
+                    assertTrue(needButton.performClick())
+                    needFence = checkNotNull(owner.captureReadFence(need))
+                    assertNull(owner.captureReadFence(product))
+                }
+                assertNull(read(false).commerce)
+                scenario.onActivity {
+                    assertTrue(productButton.performClick())
+                    productFence = checkNotNull(owner.captureReadFence(product))
+                }
+                val both = read(true)
+                assertEquals(500L, checkNotNull(both.finance).chart[6].valueMinor)
+                assertEquals(product.key.value, checkNotNull(both.commerce).evidence.records.single().observation.productKey)
+                scenario.onActivity { container.removeView(productButton) }
+                assertFalse(productFence.isCurrent())
+                assertTrue(needFence.isCurrent())
+                assertTrue(financeFence.isCurrent())
+                val removedEvidence = read(true)
+                assertEquals(500L, checkNotNull(removedEvidence.finance).chart[6].valueMinor)
+                assertNull(removedEvidence.commerce)
+                scenario.moveToState(Lifecycle.State.STARTED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                assertFalse(financeFence.isCurrent())
+                assertFalse(needFence.isCurrent())
+                val paused = read(true)
+                assertNull(paused.finance)
+                assertNull(paused.commerce)
+                assertEquals(selected, FileActiveGenerationPointer(fixture.root).read())
             }
         }
     }
