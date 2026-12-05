@@ -1,18 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
-  "reviewed_head": "125035b3a0c916bd9b50ee8793c3d543f6525306",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10A_ACCESSIBLE_HEADER_AND_TOOLS_DEV",
+  "reviewed_head": "9d64e5aeb2b07f43e23907ff936ef87c3ef4fb32",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AdaptiveShell.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10ShellNavigationAndroidTest.kt",
+    ".github/workflows/faro-v5-w10a-header-tools-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_GLOBAL_W09_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
-          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
+          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
+          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
           "marker": "## B1"
         }
       ]
@@ -21,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
-          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
+          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
+          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
           "marker": "## B2"
         }
       ]
@@ -31,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
-          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
+          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
+          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
           "marker": "## B3"
         }
       ]
@@ -41,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
-          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
+          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
+          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
           "marker": "## B4"
         }
       ]
@@ -51,15 +58,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
-          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
+          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
+          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "125035b3a0c916bd9b50ee8793c3d543f6525306",
-  "pre_audit_guard_run_id": 47523548132,
+  "pre_audit_head": "9d64e5aeb2b07f43e23907ff936ef87c3ef4fb32",
+  "pre_audit_guard_run_id": 47525072554,
   "last_code_review": {
     "sha": "7f2c5026a2288cf0c7376debfcc5829a76eed31c",
     "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
@@ -86,7 +93,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "W10A exact6 preaudited, separate READY after guard; W10/W11 not globally accepted.",
+  "next": "W10A exact S4 DEV header and tools disclosure only; no new authority.",
   "last_ci_run_id": 47524285698,
   "last_guard_run_id": 47524285887
 }
