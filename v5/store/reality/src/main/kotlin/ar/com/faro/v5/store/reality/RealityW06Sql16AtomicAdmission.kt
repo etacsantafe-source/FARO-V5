@@ -15,8 +15,8 @@ class RealityW06Sql16AtomicAdmission internal constructor(
     private val rootLive: () -> Boolean,
     internal val historicalSeal: Boolean = false,
     internal val beforeCommitFixture: () -> Unit = {},
-    internal val quarantine: (Throwable) -> Unit,
     internal val financedMode: Boolean = false,
+    internal val quarantine: (Throwable) -> Unit,
 ) {
     internal fun checkLive() = check(rootLive()) { "W06 SQL16 root custody lost" }
 
