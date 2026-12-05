@@ -4,12 +4,7 @@
   "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
   "reviewed_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevObjectiveCreateHost.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10Sql16ObjectiveCreateAndroidTest.kt",
-    ".github/workflows/faro-v5-w10m1-objective-create-android.yml"
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10Sql16ObjectiveCreateAndroidTest.kt"
   ],
   "stages": {
     "B6": "READY_TO_IMPLEMENT",
@@ -68,13 +63,13 @@
   "pre_audit_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
   "pre_audit_guard_run_id": 47553161045,
   "last_code_review": {
-    "sha": "3ed7e294186e27538de07fb68f43f2d300a1c23a",
-    "unit_id": "S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_ANDROID_DEV",
-    "result": "PASS",
+    "sha": "6dda3a782b1dc7134dfba7e8bd4edadbab4389a9",
+    "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_B7_20261205.md",
-        "blob_sha": "62c7e5810bab0eeea813469b50ed03fd5674d2bb",
+        "path": "docs/v5/FARO_S4_W10M1_OBJECTIVE_TEST_FIXTURE_RED_FIX1_20261205.md",
+        "blob_sha": "e725ff12d22db7cd6199ac4c6c110d4b929f60ee",
         "marker": "## B7"
       }
     ]
@@ -94,7 +89,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "One nonmonetary objective.create under dedicated SQL16 owner admission. No UI or W11.",
-  "last_ci_run_id": 47551140573,
-  "last_guard_run_id": 47551140325
+  "next": "W10M1 RED_FIX1 exact1 test only: use local fixed fixture conversation ID.",
+  "last_ci_run_id": 47553673612,
+  "last_guard_run_id": 47553672807
 }
