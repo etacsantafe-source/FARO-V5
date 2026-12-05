@@ -9627,7 +9627,7 @@
     "productive_v2": false
   },
   "w09": {
-    "status": "A_B7_SCOPED_PASS_DEV_MOUNTS_PENDING",
+    "status": "A_B_SCOPED_B7_PASS_DEV_W09_GLOBAL_PENDING",
     "plan": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
     "a": {
       "code": "1df5651887d016daa40d03f56a09bddcb5650108",
@@ -9653,11 +9653,22 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W09-B exact9 separate READY; W10/W11 pending",
+    "next": "W09-C W02 exact4; W10/W11 pending",
     "b": {
+      "status": "B7_PASS_W03_DEV",
+      "code": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
+      "ci": 47481224296,
+      "guard": 47481224298,
+      "artifact": 15917080498,
+      "xml_sha256": "5c421da52ba934b15c48363541987bf186f2c2d6331ec49efcd5bbc66125f92d",
+      "apk_sha256": "e33bf02e08d6da2fe8c9eeb3abfe60f9d197b5e4eb73a6ef12f1bf7a0ae83ae4",
+      "writer_release_epoch": 3208,
+      "b7": "docs/v5/FARO_S4_W09_B_W03_RADAR_FOREGROUND_B7_20261205.md"
+    },
+    "c": {
       "status": "PREAUDITED_WAIT_GUARD_READY",
-      "audit": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
-      "unit": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV"
+      "unit": "S4_W09_C_W02_RADAR_FOREGROUND_SURFACES_DEV",
+      "audit": "docs/v5/FARO_S4_W09_C_W02_RADAR_MOUNT_B1_B5_20261205.md"
     }
   }
 }

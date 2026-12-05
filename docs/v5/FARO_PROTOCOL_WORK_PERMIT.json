@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
   "reviewed_head": "b55c08c5120f4980a4d65661e09fe3171193055f",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
-    "v5/app/src/w03AndroidTest/kotlin/ar/com/faro/v5/app/S4W03MattersAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_ANDROID_API35_W03_REVOKED_FOREGROUND"
   },
   "pre_audit_head": "b55c08c5120f4980a4d65661e09fe3171193055f",
   "pre_audit_guard_run_id": 47481030488,
   "last_code_review": {
-    "sha": "685ccff588536f8115c9cccbf4b32ade7f533381",
+    "sha": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
     "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_COMPOSE_LIFECYCLE_RED_FIX_20261205.md",
-        "blob_sha": "423111a8042a5b60c0471f57f450e671c5e92fe5",
+        "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_FOREGROUND_B7_20261205.md",
+        "blob_sha": "2c4150a9c85fe8d959a9399ebd82741a426709fb",
         "marker": "## B7"
       }
     ]
@@ -86,7 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "W09-B same-unit inline Compose/lifecycle and API35 diagnostics exact2",
-  "last_ci_run_id": 47479789553,
-  "last_guard_run_id": 47479789573
+  "next": "W09-C preaudit Objetivos exact4, separate READY after checkpoint guard",
+  "last_ci_run_id": 47481224296,
+  "last_guard_run_id": 47481224298
 }
