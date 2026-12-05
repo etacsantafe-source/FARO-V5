@@ -28,7 +28,7 @@ class W08BalanceProjectionTest {
         W.Commitment(id, ars, account, date(whenMonth), n, kind)
     private fun sample(n: Long = 100L, entries: List<FinanceEntrySnapshot> = emptyList(), rows: List<W.Commitment> = emptyList(),
                        opened: Long = t("2025-06-01T03:00:00Z")) =
-        W.Input(W.Stamp("dev", 4L, cutoff, 3L), zone,
+        W.Input(W.Stamp(generation = "dev", sequence = 4L, revision = 3L, asOfMillis = cutoff), zone,
             FinanceSnapshot(listOf(account(a, ars, n)), 3L, entries), W.Source.COMPLETE,
             mapOf(a to W.Opening(n, opened)), rows, W.Source.COMPLETE)
     private fun project(i: W.Input, offset: Int = 0, currency: FinanceCurrencyCode = ars, selected: FinanceAccountId? = null) =
