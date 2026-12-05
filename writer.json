@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.DOT.W08.A.PREAUDIT",
   "token_hash": "072d9e4ebe67c10cdbafcb33dfa760fd6328250edd6df87ef8c40f00e98dfff6",
   "target_head": "d793d889216cd2dfa413246b67ee2d763b4f5e5f",
   "target_branch": "work/s3-night-20261102",
   "epoch": 3151,
-  "timestamp": 1796435671
+  "timestamp": 1796435681
 }
