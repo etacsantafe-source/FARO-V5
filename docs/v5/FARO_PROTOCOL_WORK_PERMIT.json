@@ -1,18 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
-  "reviewed_head": "024573369b6546874e411df8085d01d800edb021",
-  "paths": [],
+  "reviewed_head": "125035b3a0c916bd9b50ee8793c3d543f6525306",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16SyntheticIntegralAndroidTest.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt"
+  ],
   "stages": {
-    "B6": "RED_FIX_REQUIRED",
-    "B7": "RED_FIX",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
-          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
+          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
           "marker": "## B1"
         }
       ]
@@ -21,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
-          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
+          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
           "marker": "## B2"
         }
       ]
@@ -31,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
-          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
+          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
           "marker": "## B3"
         }
       ]
@@ -41,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
-          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
+          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
           "marker": "## B4"
         }
       ]
@@ -51,15 +57,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
-          "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
+          "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "024573369b6546874e411df8085d01d800edb021",
-  "pre_audit_guard_run_id": 47522231339,
+  "pre_audit_head": "125035b3a0c916bd9b50ee8793c3d543f6525306",
+  "pre_audit_guard_run_id": 47523548132,
   "last_code_review": {
     "sha": "81fe43b4436fed07ff62f143397b4adfe461cf53",
     "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
@@ -86,7 +92,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Exact5 use the existing shared Radar renderer for exact synthetic Asunto.",
+  "next": "Exact5 Asunto shared Radar rendering in existing route; no new authority.",
   "last_ci_run_id": 47522520403,
   "last_guard_run_id": 47522520199
 }
