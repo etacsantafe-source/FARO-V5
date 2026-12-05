@@ -731,4 +731,58 @@ class S4W04CommercialOwnerBackedPositiveAndroidTest {
             assertNull(host.readProjectedOnce { true })
         }
     }
+
+    @Test fun t15RadarSelectedExpiryClearsForEitherOwner() {
+        for (revokeHousehold in listOf(true, false)) {
+            rule.scenario.recreate()
+            rule.scenario.onActivity { a ->
+                assertTrue(a.resources.configuration.fontScale >= 1.9f)
+                assertNull(a.reviewPanel.findViewWithTag<View>("faro.w04.radar.validity"))
+                val f = realFixture(a)
+                val issuer = consent(a, f)
+                assertTrue(a.attachTrustedConsentIssuer(issuer))
+                taps(a, issuer, household = true, commercial = true)
+                val host = checkNotNull(mount(a, f, issuer))
+                fun snapshot() = checkNotNull(host.readProjectedOnce {
+                    issuer.householdConsented(need.value) && issuer.commercialConsented(product.value)
+                })
+                val before = snapshot()
+                fun choose(now: Long) {
+                    assertTrue(host.offerNativeHistoricalEntryForTrustedDevHost(1000L, 200L, 2, readNow = { now }))
+                    assertNull(a.reviewPanel.findViewWithTag<View>("faro.w04.radar.validity"))
+                    checkNotNull(a.reviewPanel.findViewWithTag<Button>("faro.w04.historical.open")).performClick()
+                    assertNull(a.reviewPanel.findViewWithTag<View>("faro.w04.radar.validity"))
+                    checkNotNull(a.reviewPanel.findViewWithTag<Button>("faro.w04.historical.choice.0")).performClick()
+                }
+                choose(1020L)
+                assertTrue(containsPanelText(a.reviewPanel, "Importe HISTÓRICO observado: ARS 240.00"))
+                assertNull(a.reviewPanel.findViewWithTag<View>("faro.w04.radar.validity"))
+                choose(1250L)
+                assertTrue(containsPanelText(a.reviewPanel, "La vigencia registrada venció"))
+                assertTrue(containsPanelText(a.reviewPanel, "Cobertura parcial: sólo la observación elegida"))
+                assertTrue(containsPanelText(a.reviewPanel, "Evidence2:"))
+                assertFalse(containsPanelText(a.reviewPanel, "ARS"))
+                assertEquals(before, snapshot())
+                assertEquals(f.pinned, FileActiveGenerationPointer(f.root.toPath()).read())
+                if (revokeHousehold) issuer.revokeHouseholdConsent()
+                else issuer.revokeCommercialConsent()
+            }
+            var cleared = false
+            val deadline = android.os.SystemClock.elapsedRealtime() + 5_000L
+            do {
+                rule.scenario.onActivity { a ->
+                    cleared = a.reviewPanel.findViewWithTag<View>("faro.w04.radar.validity") == null
+                }
+                if (!cleared) android.os.SystemClock.sleep(75L)
+            } while (!cleared && android.os.SystemClock.elapsedRealtime() < deadline)
+            assertTrue("El aviso debe ocultarse al revocar cualquiera de los owners", cleared)
+            rule.scenario.moveToState(Lifecycle.State.STARTED)
+            rule.scenario.moveToState(Lifecycle.State.RESUMED)
+            rule.scenario.onActivity { a ->
+                assertFalse(a.hasTrustedConsentIssuer())
+                assertFalse(a.hasTrustedGate())
+                assertFalse(containsPanelText(a.reviewPanel, "La vigencia registrada venció"))
+            }
+        }
+    }
 }

@@ -11,6 +11,9 @@ import ar.com.faro.v5.app.S4W04CommercialLiveReadRecheck.Coverage
 import ar.com.faro.v5.app.S4W04CommercialReviewPresentation.Decision
 import ar.com.faro.v5.app.S4W04DeferredCommercialBenefitNotes.BenefitKind
 import ar.com.faro.v5.evidence.CommercialObservedHistoryEntry
+import ar.com.faro.v5.surface.FaroV5RadarFinding
+import ar.com.faro.v5.surface.FaroV5RadarSource
+import ar.com.faro.v5.surface.faroV5RadarTraceText
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.ZoneId
@@ -129,6 +132,32 @@ internal class FaroV5W04CommercialReviewPanel(context: Context) : ScrollView(con
             return false
         }
         return true
+    }
+
+    /** No stale price or approval accompanies the exact selected validity notice. */
+    internal fun renderSelectedRadarValidity(finding: FaroV5RadarFinding?, authorizedNow: () -> Boolean) {
+        clearForRevocation()
+        if (finding == null || finding.source != FaroV5RadarSource.W04_COMMERCE ||
+            !runCatching(authorizedNow).getOrDefault(false)) return
+        root.removeAllViews()
+        heading("Radar · condición comercial vencida")
+        val sentinel = TextView(context).apply {
+            tag = "faro.w04.radar.validity"
+            text = finding.fact.explanation
+            textSize = 16f
+        }
+        root.addView(sentinel)
+        text("Cobertura parcial: sólo la observación elegida. No es un precio actual.")
+        text(faroV5RadarTraceText(finding))
+        fun verify() {
+            if (sentinel.parent !== root) return
+            if (!runCatching(authorizedNow).getOrDefault(false)) {
+                if (sentinel.parent === root) clearForRevocation()
+            } else {
+                sentinel.postDelayed({ verify() }, 1_000L)
+            }
+        }
+        verify()
     }
 
     private fun safeLiteralChoice(value: String): Boolean =

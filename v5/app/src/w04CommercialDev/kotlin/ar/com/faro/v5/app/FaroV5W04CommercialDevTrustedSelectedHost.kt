@@ -1,6 +1,13 @@
 package ar.com.faro.v5.app
 
 import android.content.pm.ApplicationInfo
+import android.os.SystemClock
+import ar.com.faro.v5.surface.*
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import kotlin.math.abs
 import ar.com.faro.v5.evidence.CommercialEvidenceOperations
 import ar.com.faro.v5.evidence.CommercialProductKey
 import ar.com.faro.v5.evidence.CommercialObservationComparisonStatus
@@ -170,6 +177,53 @@ internal class FaroV5W04CommercialDevTrustedSelectedHost private constructor(
                 synchronized(monitor) {
                     if (closed || tapped !in entries || fresh() == null) {
                         activity.reviewPanel.clearForRevocation()
+                        return@synchronized
+                    }
+                    val now = runCatching(readNow).getOrNull()
+                    if (now == null || now < asOfEpochMillis ||
+                        now - asOfEpochMillis > 365L * 24L * 60L * 60L * 1000L
+                    ) {
+                        activity.reviewPanel.clearForRevocation()
+                        return@synchronized
+                    }
+                    val end = tapped.item.terms?.validUntilEpochMillis
+                    if (end != null && now > end) {
+                        // The priced D4 recheck must still reject this expired candidate.
+                        // Only disclose the validity fact, never its amount.
+                        val started = SystemClock.elapsedRealtime()
+                        val ttl = Duration.ofSeconds(15)
+                        val zone = ZoneId.systemDefault()
+                        val observed = Instant.ofEpochMilli(now)
+                        fun timeCurrent(): Boolean {
+                            val elapsed = SystemClock.elapsedRealtime() - started
+                            val later = runCatching(readNow).getOrNull() ?: return false
+                            return elapsed in 0L until ttl.toMillis() && later > end &&
+                                abs((later - now) - elapsed) < 2_500L && ZoneId.systemDefault() == zone
+                        }
+                        val reference = CanonicalHashBuilder.domain("faro-w09-commercial-validity-v1")
+                            .string("need", needId.value).string("product", productKey.value)
+                            .string("origin", tapped.item.observation.sourceRef)
+                            .string("validUntil", end.toString()).sha256Hex()
+                        val binding = FaroV5RadarBinding(ttl, {
+                            hostEpoch.takeIf { admitted() && timeCurrent() }
+                        }) {
+                            fresh()?.takeIf { snapshot ->
+                                snapshot.evidence.records.count { it == tapped.item } == 1
+                            }?.let {
+                                FaroV5RadarSourceSnapshot(observed, false, listOf(FaroV5RadarFact(
+                                    reference, "Evidence2:${pinned.sequence}:$reference",
+                                    "Vigencia de la observación seleccionada",
+                                    "La vigencia registrada venció. Verificá las condiciones antes de comprar.",
+                                    Instant.ofEpochMilli(end), observed.plus(ttl),
+                                    FaroV5RadarCertainty.OBSERVED, FaroV5RadarPriority.ATTENTION,
+                                )))
+                            }
+                        }
+                        val finding = FaroV5RadarReadCoordinator(mapOf(FaroV5RadarSource.W04_COMMERCE to binding),
+                            Clock.fixed(observed, zone)).read(FaroV5RadarContext.Chat(reference)).findings.singleOrNull()
+                        activity.reviewPanel.renderSelectedRadarValidity(finding) {
+                            timeCurrent() && fresh()?.evidence?.records?.count { it == tapped.item } == 1
+                        }
                         return@synchronized
                     }
                     // The exact record was selected by the native Button, not
