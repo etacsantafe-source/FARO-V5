@@ -9653,7 +9653,8 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W10A–F scoped PASS; W10G cross-context read-only acceptance preaudited.",
+    "next": "W10A–G scoped DEV verified; W10 global still open on owner-specific Review/receipts and remaining UX deltas. W11 not authorized to start.",
+    "next_w10g_checkpoint": {"status":"G_PASS_SCOPED_DEV_W10_REVIEW_AUTHORITY_PENDING","code":"e0ca882b9c604a44e9e5de30e177afddd3357c2f","ci":47536921234,"guard":47536921147,"artifact":15940285780,"xml_sha256":"fc8d215d2c15fd9509b96db0b9b9f064ebc4f79212f3dbe1c83ae46efebfb7c9","b7":"docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B7_20261205.md","writer_release_epoch":3426},
     "next_w10f_checkpoint": {"status":"F_PASS_SCOPED_DEV_G_PREAUDITED","code":"3705e5ef860e200b73eed8cc03e825f55719dde6","ci":47535412661,"guard":47535412713,"artifact":15940095031,"xml_sha256":"abf3c4c08d6068056e02a0e6f20eea98a03a393a2e3a43a69d2fa9d30e65032a","b7":"docs/v5/FARO_S4_W10F_SYNTHETIC_OBJECTIVE_VIEW_B7_20261205.md","writer_release_epoch":3420},
     "next_w10e_checkpoint": {"status":"E_PASS_SCOPED_DEV_F_PREAUDITED","code":"dfdf0a0497c04e03dc9f51d5b9b5f880988ded73","ci":47533579977,"guard":47533579852,"artifact":15939510188,"xml_sha256":"ec10bf363372820902acc1d6f4c07674c36522bb47812e68c18b378abce9d372","b7":"docs/v5/FARO_S4_W10E_SYNTHETIC_KITCHEN_VIEW_B7_20261205.md","writer_release_epoch":3414},
     "next_w10d_checkpoint": {"status":"D_PASS_SCOPED_DEV_E_PREAUDITED","code":"b2983207e029352ef97decb6aebfcd67e16b8c4e","ci":47532303374,"guard":47532303152,"artifact":15938455432,"xml_sha256":"9f7becc1003ddd51d271cb5a7c88cc373590b47de584aff6f46156a92ace3186","b7":"docs/v5/FARO_S4_W10D_SYNTHETIC_FINANCE_VIEW_B7_20261205.md","writer_release_epoch":3408},
