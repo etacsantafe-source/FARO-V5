@@ -74,6 +74,7 @@ class S4W10ObjectiveReviewUiAndroidTest {
         assertAbsent("Aplicar objetivo sintético")
         tap("Consultar recibo de Objetivos")
         assertEquals(receipt, waitLabel(RECEIPT, prefix = true))
+        assertAbsent("Reconciliar recibo de Objetivos sin reaplicar")
         val after = inspection(app, root)
         assertEquals(before.objectiveCount + 1, after.objectiveCount)
         assertEquals(before.objectiveRevision + 1, after.objectiveRevision)

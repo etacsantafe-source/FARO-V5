@@ -1360,6 +1360,14 @@ class FileSql16DevRootLeaseOwner private constructor(
         expectedSealSha256: String, operation: MaintenanceOperationId,
         expected: ActiveGenerationPointer, expectedPinSha256: String, grant: Sql16DevObjectiveCreateGrant,
         block: (Sql16DevObjectiveCreateHost) -> T,
+    ): T = withPinnedObjectiveCreateFixture(expectedSealSha256, operation, expected, expectedPinSha256, grant, {}, block)
+
+    /** In-module fault injection for maintenance tests. The packaged Android entry point has no hook. */
+    internal fun <T> withPinnedObjectiveCreateFixture(
+        expectedSealSha256: String, operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer, expectedPinSha256: String, grant: Sql16DevObjectiveCreateGrant,
+        afterCommitBeforeAcknowledgement: () -> Unit,
+        block: (Sql16DevObjectiveCreateHost) -> T,
     ): T {
         check(canonicalRoot.fileName.toString() == "faro-p2-sql16-w10-synthetic-review-v1" &&
             operation.value == "w10-review-original" && expected.generationId.value == "w10-review-sql16")
@@ -1367,7 +1375,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             operation, expected, expectedPinSha256, grant::live) {
             target, requireFresh, _, quarantine ->
             useSql16DevObjectiveCreateHost(target, canonicalRoot, operation, expected, expectedPinSha256,
-                gate, grant, requireFresh, quarantine, block)
+                gate, grant, requireFresh, quarantine, afterCommitBeforeAcknowledgement, block)
         }
     }
 

@@ -4295,6 +4295,72 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         return f to image
     }
 
+    @Test fun w10ObjectiveReceiptSurvivesInterruptedAcknowledgement() {
+        val (f, pristine) = recipeImage("w10-objective-recovery", {}, reviewEnrollment = true)
+        val root = Files.move(pristine.root, pristine.root.resolveSibling("faro-p2-sql16-w10-synthetic-review-v1"))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, pointer, image.expectedSealSha256)
+        val pin = p2CutoverOwner(image).use { Sql16DevSyntheticEnrollment.enrollFresh(root, it, expected) }
+        val rig = RecipeRig(f, image, pointer, pin)
+        val form = ObjectiveReviewedEdit(ObjectiveId.of("w10-objective-fixed-dev"), ObjectiveTitle.of("Objetivo sintético W10"),
+            ObjectiveDetail.of("Recibo SQL16 DEV"))
+        fun grant(epoch: Long, read: Boolean, recover: Boolean, principal: String = "w10-objective-owner-recovery",
+            currentEpoch: Long = epoch) =
+            Sql16DevObjectiveCreateGrant(principal, epoch, { currentEpoch }, { true }, RECIPE_CHAT, form,
+                receiptOnly = read, reconciliationOnly = recover)
+        fun <T> session(grant: Sql16DevObjectiveCreateGrant, block: (Sql16DevObjectiveCreateHost) -> T): T =
+            p2CutoverOwner(image).use { it.withPinnedObjectiveCreateDevOnly(expected.seal, expected.operation, pointer, pin, grant, block) }
+        fun objectiveCount(): Long = androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+        ).use { db -> db.prepare("SELECT count(*) FROM objective_record").use { check(it.step()); it.getLong(0) } }
+
+        assertEquals(0L, objectiveCount())
+        val interrupted = assertThrows(IllegalStateException::class.java) {
+            p2CutoverOwner(image).use { owner ->
+                owner.withPinnedObjectiveCreateFixture(expected.seal, expected.operation, pointer, pin, grant(1L, false, false),
+                    { error("interrupted after genuine SQLite COMMIT") }) { host ->
+                    val review = checkNotNull(recipeSynchronous { host.submit("w10-recover-objective", 1_760_000_000_000L) })
+                    val approved = checkNotNull(recipeSynchronous { host.approve(review.context()) })
+                    host.apply(approved.context())
+                }
+            }
+        }
+        assertEquals("interrupted after genuine SQLite COMMIT", interrupted.message)
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        assertEquals(1L, recipeCount(rig, "apply_attempt"))
+        assertEquals(1L, objectiveCount())
+        session(grant(2L, true, false)) { host ->
+            assertNull(recipeSynchronous { host.observe() })
+            assertTrue(recipeSynchronous { host.hasUnacknowledgedReceipt() })
+            assertTrue(recipeSynchronous { host.reconcileReceipt() } is ReviewedConversationApplyResult.Denied)
+        }
+        session(grant(3L, true, true, principal = "w10-other-objective-owner")) { host ->
+            assertFalse(recipeSynchronous { host.hasUnacknowledgedReceipt() })
+            assertFalse(recipeSynchronous { host.reconcileReceipt() } is ReviewedConversationApplyResult.Committed)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            session(grant(4L, true, true, currentEpoch = 5L)) { recipeSynchronous { it.reconcileReceipt() } }
+        }
+        val recovered = session(grant(5L, true, true)) { host ->
+            val first = recipeSynchronous { host.reconcileReceipt() } as ReviewedConversationApplyResult.Committed
+            assertEquals(first.receipt, recipeSynchronous { host.observe() }?.receipt)
+            assertEquals(first, recipeSynchronous { host.reconcileReceipt() })
+            assertFalse(recipeSynchronous { host.hasUnacknowledgedReceipt() })
+            first
+        }
+        session(grant(6L, true, false)) { host ->
+            assertEquals(recovered.receipt, recipeSynchronous { host.observe() }?.receipt)
+            assertNull(recipeSynchronous { host.submit("not-a-write-capability", 1_760_000_000_001L) })
+        }
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        assertEquals(1L, recipeCount(rig, "apply_attempt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(1L, objectiveCount())
+    }
+
     internal fun exportKitchenAndroidFixture(assets: Path, observedUid: String?) {
         exportKitchenAndroidImage(assets, "faro-kitchen-fixture", principal = null) {}
         if (observedUid != null) {

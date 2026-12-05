@@ -37,7 +37,8 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
     private val activity: FaroV5V2CoreDevActivity,
     private val objectiveRouteLive: () -> Boolean,
 ) : LinearLayout(activity) {
-    private class Session(val enrollment: FaroV5W10ReviewSyntheticSetup.Enrolled, val epoch: Long, val receiptOnly: Boolean)
+    private class Session(val enrollment: FaroV5W10ReviewSyntheticSetup.Enrolled, val epoch: Long,
+        val receiptOnly: Boolean, val reconciliationOnly: Boolean = false)
     private val app = activity.applicationContext
     private val gate = SingleProcessMaterialWriteGate()
     @Volatile private var admitted: Session? = null
@@ -46,6 +47,7 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
     private var serial = 0L
     private var busy = false
     private var receiptPending = false
+    private var canReconcile = false
     private val label = TextView(activity)
     private val admissionButton: Button = button("Autorizar alta de objetivo sintético") { allow(false) }
     private val readButton: Button = button("Autorizar consulta del recibo de Objetivos") { allow(true) }
@@ -53,6 +55,7 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
     private val approveButton: Button = button("Aprobar objetivo sintético", ::approve)
     private val applyButton: Button = button("Aplicar objetivo sintético", ::confirm)
     private val receiptButton: Button = button("Consultar recibo de Objetivos", ::observe)
+    private val reconcileButton: Button = button("Reconciliar recibo de Objetivos sin reaplicar", ::reconcile)
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) redact()
     }
@@ -64,7 +67,7 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
     init {
         orientation = VERTICAL
         addView(TextView(activity).apply { text = "Review de Objetivos · copia DEV separada"; isAccessibilityHeading = true })
-        listOf(admissionButton, readButton, reviewButton, approveButton, applyButton, receiptButton).forEach { addView(it) }
+        listOf(admissionButton, readButton, reviewButton, approveButton, applyButton, receiptButton, reconcileButton).forEach { addView(it) }
         addView(label)
         redact()
     }
@@ -92,6 +95,7 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
         draft = null
         busy = false
         receiptPending = false
+        canReconcile = false
         label.text = "Sin permiso para Review de Objetivos."
         render()
     }
@@ -105,6 +109,7 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
         approveButton.display(write && draft?.state == ConversationPlanReviewState.PENDING)
         applyButton.display(write && draft?.state == ConversationPlanReviewState.APPROVED)
         receiptButton.display(session?.receiptOnly == true)
+        reconcileButton.display(session?.receiptOnly == true && canReconcile)
     }
 
     private fun Button.display(show: Boolean) {
@@ -164,7 +169,7 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
             .string("package", app.packageName).string("uid", app.applicationInfo.uid.toString())
             .string("root", e.root.toString()).sha256Hex()
         val grant = Sql16DevObjectiveCreateGrant(principal, session.epoch, { if (live()) session.epoch else 0L },
-            ::live, CHAT, FORM, receiptOnly = session.receiptOnly)
+            ::live, CHAT, FORM, receiptOnly = session.receiptOnly, reconciliationOnly = session.reconciliationOnly)
         return FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(e.root, gate, ::live,
             FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(app)).use {
             it.withPinnedObjectiveCreateDevOnly(e.expected.seal, e.expected.operation, e.expected.pointer, e.pin, grant, action)
@@ -208,9 +213,31 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
 
     private fun observe() {
         val session = admitted?.takeIf { it.receiptOnly } ?: return
-        work({ scoped(session) { runBlocking { it.observe() } } }) {
-            if (it == null) label.text = "Sin recibo de Objetivos verificado."
-            else showReceipt(it.receipt, session)
+        work({ scoped(session) { host ->
+            runBlocking {
+                val proof = host.observe()
+                proof to (proof == null && host.hasUnacknowledgedReceipt())
+            }
+        } }) { (proof, pending) ->
+            canReconcile = pending
+            if (proof != null) showReceipt(proof.receipt, session)
+            else label.text = if (pending) "COMMIT de Objetivos verificado. Falta reconciliar el recibo."
+                else "Sin recibo de Objetivos verificado."
+        }
+    }
+
+    private fun reconcile() {
+        val previous = admitted?.takeIf { it.receiptOnly } ?: return
+        if (!foreground() || busy || !canReconcile) return
+        val recovery = Session(previous.enrollment, generateSequence { random.nextLong().ushr(1) }.first { it > 0 },
+            receiptOnly = true, reconciliationOnly = true)
+        admitted = recovery
+        canReconcile = false
+        work({ scoped(recovery) { runBlocking { it.reconcileReceipt() } } }) {
+            when (it) {
+                is ReviewedConversationApplyResult.Committed -> showReceipt(it.receipt, recovery)
+                else -> label.text = "No se pudo reconciliar. Consultá el recibo; no vuelvas a aplicar."
+            }
         }
     }
 

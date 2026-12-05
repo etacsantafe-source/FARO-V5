@@ -22,10 +22,11 @@ class Sql16DevObjectiveCreateGrant(
     internal val principal: String, internal val epoch: Long, private val currentEpoch: () -> Long,
     private val foreground: () -> Boolean, internal val chat: ConversationId, internal val form: ObjectiveReviewedEdit,
     internal val receiptOnly: Boolean = false,
+    internal val reconciliationOnly: Boolean = false,
 ) {
     init {
         require(principal.isNotBlank() && epoch > 0L && form.id.value == "w10-objective-fixed-dev" &&
-            form.target == null && form.dueDate == null)
+            form.target == null && form.dueDate == null && (!reconciliationOnly || receiptOnly))
     }
 
     internal fun live(): Boolean = currentEpoch() == epoch && foreground()
@@ -40,12 +41,15 @@ interface Sql16DevObjectiveCreateHost {
     suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot?
     fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
     suspend fun observe(): Sql16DevObjectiveCreateProof?
+    suspend fun hasUnacknowledgedReceipt(): Boolean
+    suspend fun reconcileReceipt(): ReviewedConversationApplyResult
 }
 
 internal fun <T> useSql16DevObjectiveCreateHost(
     directory: Path, root: Path, operation: MaintenanceOperationId, pointer: ActiveGenerationPointer, pin: String,
     gate: SingleProcessMaterialWriteGate, grant: Sql16DevObjectiveCreateGrant,
-    requireFresh: () -> Unit, quarantine: (Throwable) -> Unit, block: (Sql16DevObjectiveCreateHost) -> T,
+    requireFresh: () -> Unit, quarantine: (Throwable) -> Unit,
+    afterCommitBeforeAcknowledgement: () -> Unit, block: (Sql16DevObjectiveCreateHost) -> T,
 ): T {
     val opened = mutableListOf<AutoCloseable>()
     val ownerThread = Thread.currentThread()
@@ -91,7 +95,8 @@ internal fun <T> useSql16DevObjectiveCreateHost(
             .string("generation", pointer.generationId.value).string("sequence", pointer.sequence.toString())
             .string("pin", pin).string("objective", grant.form.id.value).sha256Hex().take(24)
         current()
-        return block(ObjectiveCreateHost(workspace, reality, grant, pointer, "w10obj:$ownerKey:", ::current)).also { current() }
+        return block(ObjectiveCreateHost(workspace, reality, grant, pointer, "w10obj:$ownerKey:",
+            ::current, afterCommitBeforeAcknowledgement)).also { current() }
     } catch (failure: Throwable) {
         primary = failure
         throw failure
@@ -105,6 +110,7 @@ private class ObjectiveCreateHost(
     private val workspace: ConversationWorkspaceStore, private val reality: RealityStore,
     private val grant: Sql16DevObjectiveCreateGrant, private val generation: ActiveGenerationPointer,
     private val ownerPrefix: String, private val current: () -> Unit,
+    private val afterCommitBeforeAcknowledgement: () -> Unit,
 ) : Sql16DevObjectiveCreateHost {
     private val prefix = ownerPrefix + grant.epoch + ":"
     private val catalog = BuiltInContractCatalog.create()
@@ -185,6 +191,47 @@ private class ObjectiveCreateHost(
         return Sql16DevObjectiveCreateProof(record, receipt, generation)
     }
 
+    private suspend fun unacknowledged(): Pair<ConversationPlanReviewSnapshot, ExecutionReceipt>? {
+        if (!grant.receiptOnly || !selected()) return null
+        val history = workspace.reviews(grant.chat).filter { it.reviewId.startsWith(ownerPrefix) }
+        if (history.any { it.state == ConversationPlanReviewState.COMMITTED }) return null
+        val pending = history.singleOrNull {
+            it.state == ConversationPlanReviewState.APPLYING || it.state == ConversationPlanReviewState.RECOVERING_UNKNOWN
+        } ?: return null
+        val context = pending.context()
+        val loaded = workspace.load(context) ?: return null
+        if (loaded.review != pending || node(context, loaded.envelope()) == null) return null
+        val tx = pending.transactionId ?: return null
+        val attempt = reality.applyAttemptLookup.find(tx) ?: return null
+        val receipt = reality.executionReceiptLookup.find(tx) ?: return null
+        if (attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != pending.planFingerprint ||
+            receipt.transactionId != tx || receipt.planFingerprint != pending.planFingerprint || !selected()) return null
+        return pending to receipt
+    }
+
+    override suspend fun hasUnacknowledgedReceipt(): Boolean = unacknowledged() != null
+
+    override suspend fun reconcileReceipt(): ReviewedConversationApplyResult {
+        val denied = ReviewedConversationApplyResult.Denied("sql16_objective_acknowledgement_not_admitted")
+        if (!grant.reconciliationOnly || !selected()) return denied
+        val exact = workspace.reviews(grant.chat).filter {
+            it.reviewId.startsWith(ownerPrefix) && it.state == ConversationPlanReviewState.COMMITTED
+        }.singleOrNull()
+        if (exact != null) return committed(exact.context()) ?: denied
+        val (pending, receipt) = unacknowledged() ?: return ReviewedConversationApplyResult.RecoveryRequired
+        val context = pending.context()
+        val key = "w10:objective:ack:" + CanonicalHashBuilder.domain("w10.objective.ack.v1")
+            .string("review", context.reviewId).string("transaction", receipt.transactionId.value)
+            .string("plan", context.planFingerprint.value).sha256Hex()
+        if (!selected()) return denied
+        val result = workspace.advance(ConversationPlanReviewIntent.ObserveCommitted(context, receipt),
+            IdempotencyKey(key), reality.applyAttemptLookup, reality.executionReceiptLookup) as? ConversationReviewDecision.Saved
+            ?: return ReviewedConversationApplyResult.RecoveryRequired
+        if (result.review.state != ConversationPlanReviewState.COMMITTED || result.review.receipt != receipt || !selected())
+            return ReviewedConversationApplyResult.RecoveryRequired
+        return ReviewedConversationApplyResult.Committed(receipt, result.review)
+    }
+
     override fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult {
         val denied = ReviewedConversationApplyResult.Denied("sql16_objective_create_not_admitted")
         if (grant.receiptOnly || !owns(context)) return denied
@@ -216,6 +263,7 @@ private class ObjectiveCreateHost(
             override fun advance(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
                 attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort): ConversationReviewDecision {
                 current()
+                if (intent is ConversationPlanReviewIntent.ObserveCommitted) afterCommitBeforeAcknowledgement()
                 return workspace.advance(intent, key, attempts, receipts)
             }
         }
