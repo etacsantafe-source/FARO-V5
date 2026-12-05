@@ -36,7 +36,7 @@ class S4W01FinanceIntegratedAndroidTest {
         assertTrue(!FaroV5W01FinanceForms.hasDecimalEditor(imported))
         val app = instrumentation.targetContext.applicationContext as Application
         assertEquals(S4W01D1B1AActiveFinanceSnapshotRead.DEV_APPLICATION_ID, app.packageName)
-        val authority = FaroV5V2CoreDevAuthority(app.noBackupFilesDir.toPath().resolve("faro-v2-core-dev-root"), w01Finance9 = true)
+        val authority = FaroV5V2CoreDevAuthority(app.noBackupFilesDir.toPath().toRealPath().resolve("faro-v2-core-dev-root"), w01Finance9 = true)
         authority.open().close()
         authority.upgradePlanning8AfterExplicitForegroundRequest { true }.close()
         authority.upgradeFinance9AfterExplicitForegroundRequest { true }.close()

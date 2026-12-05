@@ -52,7 +52,7 @@ jobs:
             -Pkotlin.compiler.execution.strategy=in-process
             "-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
             -PfaroW01AndroidTest=true
-            -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4W01FinanceIntegratedAndroidTest
+            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4W01FinanceIntegratedAndroidTest#nativeFinanceRecordsAccountsMovementTransferAndBudgetAndReopensReceipts"
             :app:connectedW01FinanceDevAndroidTest
       - name: Verify exact Android JUnit XML
         run: |
