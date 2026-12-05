@@ -1,18 +1,27 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_DEV",
-  "reviewed_head": "60d6d0948ccbb849a4cb26cf71eb52abfedbc9ea",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
+  "reviewed_head": "8edf69ed25a1381b69a2df60ceed0204f5dd0e16",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticSetup.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16SyntheticIntegralAndroidTest.kt",
+    ".github/workflows/faro-v5-w09-e3c2d-integral-radar-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
-          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
+          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
           "marker": "## B1"
         }
       ]
@@ -21,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
-          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
+          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
           "marker": "## B2"
         }
       ]
@@ -31,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
-          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
+          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
           "marker": "## B3"
         }
       ]
@@ -41,8 +50,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
-          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
+          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
           "marker": "## B4"
         }
       ]
@@ -51,15 +60,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
-          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
+          "path": "docs/v5/FARO_S4_W09_E3C2D_KITCHEN_AND_EXACT_MATTER_INTEGRAL_B1_B5_20261205.md",
+          "blob_sha": "ea929ce9dc5d5d42bb1f2eaaa279e7b309699f5c",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "60d6d0948ccbb849a4cb26cf71eb52abfedbc9ea",
-  "pre_audit_guard_run_id": 47519993915,
+  "pre_audit_head": "8edf69ed25a1381b69a2df60ceed0204f5dd0e16",
+  "pre_audit_guard_run_id": 47521451577,
   "last_code_review": {
     "sha": "5f7adc0e4d8022b187d619ddfa2e21b6990e2b4b",
     "unit_id": "S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_DEV",
@@ -86,7 +95,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "E3C2D exact8 preaudited. Require separate READY after guard; no W09 global yet.",
+  "next": "Independent Kitchen forecast and one exact Matter context, synthetic DEV, integrated W09 acceptance.",
   "last_ci_run_id": 47520600096,
   "last_guard_run_id": 47520600131
 }
