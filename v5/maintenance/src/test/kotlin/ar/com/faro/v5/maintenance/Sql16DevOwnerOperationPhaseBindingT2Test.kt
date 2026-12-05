@@ -3103,8 +3103,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         var offer: Sql16DevW07PaidTerms.Offer, var paid: Sql16DevW07PaidTerms.ConfirmedLocal?,
     )
 
-    private fun w07CashFixture(label: String, cashback: Boolean = false): W07CashFixture {
-        val rig = w06HostRig(label)
+    private fun w07CashFixture(label: String, cashback: Boolean = false, rig: RecipeRig = w06HostRig(label)): W07CashFixture {
         val base = w06Command(rig)
         val ref = base.purchase.purchaseRef
         val priceSource = ar.com.faro.v5.owner.household.api.W07EconomicQuote.Source("price-dev", 1L, 20L, 20L, 500L)
@@ -3863,8 +3862,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     }
 
     /** Bridge for the generation module's authenticated archive test; no production callers. */
-    internal fun exportCanonicalW06RecoveryFixture(out: Path) {
-        val rig = recipeRig("w06-native-archive") { reality ->
+    private fun archiveReadyRig(label: String): RecipeRig = recipeRig(label) { reality ->
             androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(reality.toString()).use { db ->
                 db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
             }
@@ -3879,7 +3877,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore(auxiliary).close()
             ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore
                 .openQuarantinedStagedReceiptV4ForTrustedGeneration(auxiliary) { true }.close()
-        }
+    }
+
+    internal fun exportCanonicalW06RecoveryFixture(out: Path) {
+        val rig = archiveReadyRig("w06-native-archive")
         val copy = recoverW06PhysicalCopy(rig, out)
         val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
         driver.open(copy.mainOnly.toUri().toString() + "?mode=ro&immutable=1",
@@ -3902,6 +3903,52 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
         assertEquals(copy.originals, hardenP1OriginalSha256(rig.image.root))
         assertEquals(copy.predecessor, hardenP1OriginalSha256(rig.f.root))
+        Files.write(out.resolve("source.txt"), listOf(rig.selected.generationId.value, rig.selected.sequence.toString()))
+    }
+
+
+    internal fun exportCanonicalW07ReturnFixture(out: Path) {
+        val rig = archiveReadyRig("w07-authenticated-return-source")
+        val f = w07CashFixture("w07-authenticated-return-source", cashback = true, rig = rig)
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("w07-integrated-campaign", 110L, 1000L))
+        val review = commitW07AfterSaleCash(f)
+        check(review.state == ConversationPlanReviewState.COMMITTED && review.receipt != null)
+        verifyW07Cash(f, 1L)
+        val before = hardenP1OriginalSha256(rig.image.root)
+        val predecessor = hardenP1OriginalSha256(rig.f.root)
+        val exported = Files.createDirectory(out.resolve("five-stores"))
+        val gate = SingleProcessMaterialWriteGate()
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { root ->
+            root.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { witness ->
+                val dir = witness.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence).parent
+                for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                    val src = dir.resolve(name)
+                    check(Files.isRegularFile(src, NOFOLLOW_LINKS))
+                    check(!Files.exists(dir.resolve(name + "-journal"), NOFOLLOW_LINKS))
+                    Files.copy(src, exported.resolve(name), NOFOLLOW_LINKS)
+                    for (suffix in listOf("-wal", "-shm")) {
+                        val side = dir.resolve(name + suffix)
+                        if (Files.exists(side, NOFOLLOW_LINKS)) {
+                            check(Files.isRegularFile(side, NOFOLLOW_LINKS))
+                            Files.copy(side, exported.resolve(name + suffix), NOFOLLOW_LINKS)
+                        }
+                    }
+                }
+            }
+        }
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            val copy = exported.resolve(name)
+            driver.open(copy.toString(), androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+                db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use { status ->
+                    check(status.step() && status.getLong(0) == 0L && !status.step())
+                }
+                Sql16DevOfflineStageValidation.requireHealthyDatabase(db, Sql16DevOfflineStageValidation.expectedVersion(name, true))
+            }
+            check(listOf("-wal", "-shm", "-journal").none { Files.exists(exported.resolve(name + it), NOFOLLOW_LINKS) })
+        }
+        check(before == hardenP1OriginalSha256(rig.image.root) && predecessor == hardenP1OriginalSha256(rig.f.root))
         Files.write(out.resolve("source.txt"), listOf(rig.selected.generationId.value, rig.selected.sequence.toString()))
     }
 
@@ -5010,7 +5057,8 @@ internal object FaroSql16W06RecoveryFixtureExport {
         val out = Files.createDirectory(Path.of(args.single()))
         Sql16DevOwnerOperationPhaseBindingT2Test().apply {
             sandbox = Files.createTempDirectory(out, "synthetic-original-")
-            exportCanonicalW06RecoveryFixture(out)
+            if (System.getenv("FARO_TEST_W07_RETURN") == "1") exportCanonicalW07ReturnFixture(out)
+            else exportCanonicalW06RecoveryFixture(out)
         }
     }
 }

@@ -375,6 +375,69 @@ class FaroV5Household16V13StagedReplayTest {
         assertUndoStageCounts(stage, fixture, expectedUndo = 0L)
     }
 
+
+    @Test
+    fun w07IntegratedRestoresBothOwnersAndReturnsOnAuthenticatedCopy(@TempDir out: Path) {
+        val (stager, stage, fixture) = authenticatedUndoForRun(out)
+        val catalog = ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create()
+        val codec = ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec
+        lateinit var sourceContext: ar.com.faro.v5.kernel.contracts.ConversationPlanReviewContext
+        lateinit var undoContext: ar.com.faro.v5.kernel.contracts.ConversationPlanReviewContext
+        stager.withPreparedUndo(stage, catalog, codec::decode, { 200L }) { engine, ws ->
+            val chat = checkNotNull(ws.snapshot().workspace.activeConversationId)
+            val original = syncUndo { ws.reviews(chat) }.single()
+            assertEquals(ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.COMMITTED, original.state)
+            val receipt = checkNotNull(original.receipt)
+            assertEquals(fixture.receiptId, receipt.receiptId.value)
+            sourceContext = original.context()
+            val scope = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Scope("w06-human",
+                fixture.original.generationId.value, fixture.original.sequence, ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("w06-cash"),
+                ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS"))
+            val purchase = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Purchase(scope, "w06-purchase")
+            val paid = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.PaidOrigin(purchase, receipt.receiptId, 100_000L, 75L)
+            val claim = ar.com.faro.v5.store.reality.RealityW07CashReturn(
+                ar.com.faro.v5.owner.finance.api.W07DeferredFinance.ReturnFact(paid, 100_000L, 130L,
+                    ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Observation("local-return-confirmed", 1L, 140L)),
+                ar.com.faro.v5.owner.finance.api.W07DeferredFinance.CreditHistory.VerifiedNone(paid,
+                    ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Observation("local-receipt-history", 1L, 150L)))
+            assertTrue(engine.observeOriginal("w06-human", sourceContext) == null)
+            val origin = checkNotNull(engine.observeReturnedCash("w06-human", sourceContext) { claim })
+            val draft = checkNotNull(engine.draft(origin))
+            assertTrue(draft.summary.contains("devolución local confirmada"))
+            val timeline = checkNotNull(syncUndo { ws.readTimeline(chat) })
+            val plan = ar.com.faro.v5.kernel.runtime.PreparedPlan.of(*draft.nodes.toTypedArray())
+            val pending = syncUndo { ws.createPlanReview(ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest(chat, draft.key.value,
+                timeline.authorityToken, timeline.revision, plan.planFingerprint, draft.summary, codec.encode(plan),
+                IdempotencyKey("w07-authenticated-return-draft"))) } as ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult.Saved
+            val approved = syncUndo { ws.decide(ar.com.faro.v5.kernel.contracts.ConversationPlanReviewIntent.Approve(pending.review.context()),
+                IdempotencyKey("w07-authenticated-return-approve")) } as ar.com.faro.v5.kernel.contracts.ConversationReviewDecision.Saved
+            val checks = ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession.OwnerChecks(
+                { it.receipt == receipt && it.purchaseRef == "w06-purchase" && it.fingerprint == plan.planFingerprint &&
+                    it.target.id == stage.selection.targetGeneration && it.target.sequence == stage.selection.targetSequence },
+                { it.receipt == receipt && it.accountId == "w06-cash" && it.currency == "ARS" && it.amountMinor == 100_000L &&
+                    it.fingerprint == plan.planFingerprint && it.target.id == stage.selection.targetGeneration &&
+                    it.target.sequence == stage.selection.targetSequence },
+            )
+            val done = engine.apply(origin, approved.review.context(), checks)
+                as ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession.Result.Committed
+            assertEquals(receipt.receiptId, done.projection.originalReceipt)
+            assertEquals(100_000L, done.projection.reversedMinor)
+            assertEquals(0L, done.projection.netExpenseMinor)
+            assertEquals(done.receipt.receiptId, done.projection.undoReceipt)
+            assertTrue(done.projection.purchaseVoided)
+            assertTrue(engine.apply(origin, approved.review.context(), checks)
+                is ar.com.faro.v5.store.reality.RealityW06DevUndoAuthenticatedSession.Result.Denied)
+            undoContext = done.review.context()
+        }
+        stager.withPreparedUndo(stage, catalog, codec::decode, { error("historical projection must not ask for approval again") }) { engine, _ ->
+            val proof = checkNotNull(engine.readCommittedProjection("w06-human", sourceContext, undoContext))
+            assertTrue(proof.purchaseVoided)
+            assertEquals(fixture.receiptId, proof.originalReceipt.value)
+            assertEquals(100_000L, proof.reversedMinor)
+        }
+        assertUndoStageCounts(stage, fixture, expectedUndo = 1L)
+    }
+
     private fun assertUndoStageCounts(stage: FaroV5W06DevUndoStaging.Prepared, fixture: UndoArchiveFixture, expectedUndo: Long) {
         assertEquals(fixture.original, pointer.read())
         for ((name, bytes) in fixture.originalFiles) {
