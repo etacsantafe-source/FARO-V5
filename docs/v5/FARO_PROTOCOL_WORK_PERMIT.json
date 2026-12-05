@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E1B_FINANCE_RADAR_LOCAL_NAVIGATION_DEV",
   "reviewed_head": "9c58805b480c2b9a13a5def3a48f6bc1a1475b26",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W01FinanceDevActivities.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
-    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt",
-    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01Finance9SessionAndroidTest.kt",
-    ".github/workflows/faro-v5-w09-e1b-finance-radar-navigation-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_3_ORIGINALS"
   },
   "pre_audit_head": "9c58805b480c2b9a13a5def3a48f6bc1a1475b26",
   "pre_audit_guard_run_id": 47494847062,
   "last_code_review": {
-    "sha": "4067c617608cf1329f39cb75a9c7c63aad229390",
-    "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
+    "sha": "432e15cc3d3998338cc98fbad1edeb2bf784f0e1",
+    "unit_id": "S4_W09_E1B_FINANCE_RADAR_LOCAL_NAVIGATION_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E2A_SELECTED_COMMERCIAL_RADAR_B7_20261205.md",
-        "blob_sha": "4ca943e641d721f419a24c95fcbb0a47f2c33036",
+        "path": "docs/v5/FARO_S4_W09_E1B_FINANCE_NAVIGATION_AND_REGRESSION_B7_20261205.md",
+        "blob_sha": "52b00d38b04dbd0ad3e3195033fa47a7a75f5ff0",
         "marker": "## B7"
       }
     ]
@@ -92,5 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Read-only W01 owner navigation, Finance9 fixture only; W09 integration and W10/W11 pending"
+  "next": "W09-E3A SQL16 Finance closed owner port and proof; READ_ONLY until contract and exact READY; W10/W11 pending",
+  "last_ci_run_id": 47495108664,
+  "last_guard_run_id": 47495108558
 }
