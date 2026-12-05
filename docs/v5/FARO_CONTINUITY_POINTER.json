@@ -9642,10 +9642,22 @@
     "w01_retry": {
       "run": 47470859503,
       "attempt": 2,
-      "status": "FAIL_TEST_FIXTURE_ROOT_CANONICAL_AND_RUNNER_SCOPE",
+      "status": "RESOLVED_ORIGINAL_API35_PASS_TEST_SCOPE",
       "audit": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_DELTA_B1_B5_20261205.md",
-      "next": "SEPARATE_READY_EXACT2_AFTER_GUARD"
+      "next": "SEPARATE_READY_EXACT2_AFTER_GUARD",
+      "failed_run": 47470859503,
+      "code": "b0ff2a409d3e66fcd1615f122064e0790151943d",
+      "ci": 47477115946,
+      "guard": 47477115976,
+      "artifact": 15915271246,
+      "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
+      "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W01 test/CI fix; then W09 live owner mounts and surfaces (W10/W11 pending)"
+    "next": "W09-B exact9 separate READY; W10/W11 pending",
+    "b": {
+      "status": "PREAUDITED_WAIT_GUARD_READY",
+      "audit": "docs/v5/FARO_S4_W09_B_W03_RADAR_MOUNT_B1_B5_20261205.md",
+      "unit": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV"
+    }
   }
 }

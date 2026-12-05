@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W01_F2_ANDROID_CANONICAL_FIXTURE_SCOPE_DEV",
   "reviewed_head": "081212809bb46b8c7fa3ce7283645a54c59f16ad",
-  "paths": [
-    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-s4-w01-f2-finance-integration-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_ORIGINAL_API35_TEST_SCOPE"
   },
   "pre_audit_head": "081212809bb46b8c7fa3ce7283645a54c59f16ad",
   "pre_audit_guard_run_id": 47476878860,
   "last_code_review": {
-    "sha": "1df5651887d016daa40d03f56a09bddcb5650108",
-    "unit_id": "S4_W09_A_RADAR_READ_COMPOSITION_DEV",
+    "sha": "b0ff2a409d3e66fcd1615f122064e0790151943d",
+    "unit_id": "S4_W01_F2_ANDROID_CANONICAL_FIXTURE_SCOPE_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_A_RADAR_CORE_B7_20261205.md",
-        "blob_sha": "422773227f327e6f8d4f1172f29f316c6a6d96b5",
+        "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md",
+        "blob_sha": "2f2f7c353c51bff8af1b6fe676ed0d9074dddc19",
         "marker": "## B7"
       }
     ]
@@ -86,5 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "Guard ready, exact paths preflight and B6; require original XML before B7"
+  "next": "W09-B W03 owner Radar scope differential prepared; wait guard and issue exact9",
+  "last_ci_run_id": 47477115946,
+  "last_guard_run_id": 47477115976
 }
