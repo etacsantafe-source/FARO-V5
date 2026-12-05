@@ -5,15 +5,11 @@
   "reviewed_head": "04eb763e5b67622266265a0bc4dfa1b78941f00b",
   "paths": [
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenOperator.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticKitchenView.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticRecipeReviewControls.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticRecipeReviewAndroidTest.kt",
-    ".github/workflows/faro-v5-w10j-synthetic-recipe-review-android.yml"
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenOperator.kt"
   ],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "READY_RED_FIX",
+    "B7": "RED_FIX_NOT_PASS",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -68,13 +64,13 @@
   "pre_audit_head": "04eb763e5b67622266265a0bc4dfa1b78941f00b",
   "pre_audit_guard_run_id": 47541426556,
   "last_code_review": {
-    "sha": "d43330536c846e8f7e3673a846a5ea7e24092083",
-    "unit_id": "S4_W10I_SEPARATE_SQL16_REVIEW_SYNTHETIC_ENROLLMENT_DEV",
-    "result": "PASS",
+    "sha": "a9fa147796a503c319017593c4a6583067a95fac",
+    "unit_id": "S4_W10J_HOUSEHOLD_RECIPE_SAVE_AUTHENTIC_REVIEW_RECEIPT_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10I_SEPARATE_SQL16_REVIEW_ENROLLMENT_B7_20261205.md",
-        "blob_sha": "78b293f1dfd0dff75c24bb03f7eca9d14bf2eac9",
+        "path": "docs/v5/FARO_S4_W10J_AUTHENTIC_RECIPE_REVIEW_RED_FIX1_20261205.md",
+        "blob_sha": "d9ba312bf306150e98b07b2da8cf8182ea1b364a",
         "marker": "## B7"
       }
     ]
@@ -94,7 +90,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "One fixed recipe.save in the W10 synthetic test root. No cross-owner permission, stock, payments or W11.",
-  "last_ci_run_id": 47540366956,
-  "last_guard_run_id": 47540366734
+  "next": "W10J RED_FIX1: suspend signature and existing direct bridge, exact2. No scope change.",
+  "last_ci_run_id": 47541841108,
+  "last_guard_run_id": 47541841191
 }
