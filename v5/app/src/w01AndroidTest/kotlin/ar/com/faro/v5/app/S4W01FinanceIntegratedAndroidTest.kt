@@ -148,7 +148,11 @@ class S4W01FinanceIntegratedAndroidTest {
     }
 
 
-    @Test fun w08ProjectionNativeSeparatesCurrencyAndClearsAcrossFinanceSessions() {
+    @Test fun w08ProjectionNativeSeparatesCurrencyAndClearsAcrossFinanceSessions() = projectionScenario(false)
+
+    @Test fun w09FinanceRadarUsesSelectedOwnerAndClearsOnExit() = projectionScenario(true)
+
+    private fun projectionScenario(checkRadar: Boolean) {
         val app = instrumentation.targetContext.applicationContext as Application
         assertEquals(S4W01D1B1AActiveFinanceSnapshotRead.DEV_APPLICATION_ID,app.packageName)
         val authority = FaroV5V2CoreDevAuthority(app.noBackupFilesDir.toPath().toRealPath().resolve("faro-v2-core-dev-root"), w01Finance9 = true)
@@ -207,6 +211,36 @@ class S4W01FinanceIntegratedAndroidTest {
             onFinance { root ->
                 assertTrue(views(root).filterIsInstance<TextView>().filter { it.tag == "w08-mes" }.none { it.text.contains("ARS -15") })
             }
+            if (checkRadar) {
+                click("Consultar Radar de esta cuenta")
+                waitText("Moneda y cuenta para Radar")
+                onFinance { root ->
+                    val selector = spinner(root, "Moneda y cuenta para Radar")
+                    selector.setSelection(spinnerIndex(selector, "ARS · Caja proyección ARS"))
+                }
+                waitFor { root -> findButton(root, "Ver señales de la cuenta").isEnabled }
+                click("Ver señales de la cuenta")
+                waitText("Radar al corte real: ARS -15.00")
+                waitText("Radar cierre estimado: ARS -15.00")
+                onFinance { root ->
+                    val rows = views(root).filterIsInstance<TextView>().filter { it.tag == "w09-finance-fact" }.toList()
+                    assertEquals(2, rows.size)
+                    assertTrue(rows.all { it.resources.configuration.fontScale >= 1.9f })
+                    val selector = spinner(root, "Moneda y cuenta para Radar")
+                    selector.setSelection(spinnerIndex(selector, "USD · Caja proyección USD"))
+                }
+                waitFor { root -> findButton(root, "Ver señales de la cuenta").isEnabled }
+                click("Ver señales de la cuenta")
+                waitText("No se observó saldo negativo en los dos puntos consultados.")
+                onFinance { root ->
+                    assertTrue(views(root).none { it.tag == "w09-finance-fact" })
+                    val selector = spinner(root, "Moneda y cuenta para Radar")
+                    selector.setSelection(spinnerIndex(selector, "ARS · Caja proyección ARS"))
+                }
+                waitFor { root -> findButton(root, "Ver señales de la cuenta").isEnabled }
+                click("Ver señales de la cuenta")
+                waitText("Radar al corte real: ARS -15.00")
+            }
             lateinit var oldDecor: View
             onFinance { root -> oldDecor = root }
             click("Volver al Chat DEV")
@@ -218,7 +252,7 @@ class S4W01FinanceIntegratedAndroidTest {
                 instrumentation.runOnMainSync {
                     val live = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
                     oldCleared = live.none { it.window.decorView === oldDecor } &&
-                        views(oldDecor).none { it.tag == "w08-mes" }
+                        views(oldDecor).none { it.tag == "w08-mes" || it.tag == "w09-finance-fact" }
                 }
                 if (!oldCleared) SystemClock.sleep(75)
             } while (!oldCleared && SystemClock.elapsedRealtime() < limit)
@@ -228,7 +262,7 @@ class S4W01FinanceIntegratedAndroidTest {
                 views(root).filterIsInstance<Button>().any { it.text.toString() == "Proyección mensual" } }
             onFinance { root ->
                 assertTrue(root !== oldDecor)
-                assertTrue(views(root).none { it.tag == "w08-mes" })
+                assertTrue(views(root).none { it.tag == "w08-mes" || it.tag == "w09-finance-fact" })
                 assertTrue(views(root).filterIsInstance<TextView>().none { it.text.toString().startsWith("Saldo al corte:") })
             }
             click("Volver al Chat DEV")

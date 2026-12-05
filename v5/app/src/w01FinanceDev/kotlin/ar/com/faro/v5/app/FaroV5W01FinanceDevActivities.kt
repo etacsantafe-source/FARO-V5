@@ -164,6 +164,8 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
     private var financeControls: LinearLayout? = null
     private var projectionControls: LinearLayout? = null
     private var projectionPanel: FaroV5W08FinancePanel? = null
+    private var radarControls: LinearLayout? = null
+    private var radarPanel: FaroV5W09FinanceRadarPanel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -195,6 +197,8 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
         column.addView(checkNotNull(financeControls))
         projectionControls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(checkNotNull(projectionControls))
+        radarControls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(checkNotNull(radarControls))
         setContentView(ScrollView(this).apply {
             FaroV5NativeScreenInsets.protect(this)
             addView(column)
@@ -206,7 +210,11 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
             newObservedFence = {
                 throw SecurityException("El lector independiente requiere autorización propia")
             },
-            clearBeforeRead = { clears.incrementAndGet(); projectionPanel?.invalidate() },
+            clearBeforeRead = {
+                clears.incrementAndGet()
+                projectionPanel?.invalidate()
+                radarPanel?.invalidate()
+            },
         )
         reconciliation = owner
         try {
@@ -249,13 +257,25 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
             if (viewGeneration.get() != id || !foreground()) return@post
             val session = S4W01D1B1BFinanceSessionHandoff.consume(this)
             financePort.enter(session, application, ::foreground)
+            radarPanel?.close()
+            val reader = session?.mountW01RadarRead(application, ::foreground)
+            radarPanel = radarControls?.let { host ->
+                reader?.let {
+                    FaroV5W09FinanceRadarPanel(host, it,
+                        execute = { task -> executor.execute { task() } },
+                        deliver = { task -> runOnUiThread { if (viewGeneration.get() == id && foreground()) task() } })
+                }
+            }
             val controls = financeControls
             val actions = session?.mountW01FinanceActions(application, ::foreground)
             if (actions != null && controls != null) {
                 display?.text = "Finanzas Finance9"
                 FaroV5W01FinanceForms(
                     controls, actions,
-                    execute = { work -> executor.execute { work() } },
+                    execute = { work ->
+                        radarPanel?.invalidate()
+                        executor.execute { work() }
+                    },
                     deliver = { apply ->
                         runOnUiThread { if (viewGeneration.get() == id && foreground()) apply() }
                     },
@@ -283,6 +303,8 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
     override fun onPause() {
         viewGeneration.incrementAndGet()
         financePort.leave() // permanently revoke old loan + clear screen first
+        radarPanel?.close()
+        radarPanel = null
         projectionPanel?.close()
         projectionPanel = null
         financeControls?.removeAllViews()
@@ -303,6 +325,9 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
         projectionPanel?.close()
         projectionPanel = null
         projectionControls = null
+        radarPanel?.close()
+        radarPanel = null
+        radarControls = null
         executor.shutdownNow()
         financePort.close()
         privateInvalidation?.close()

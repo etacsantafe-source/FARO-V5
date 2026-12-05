@@ -1189,6 +1189,28 @@ internal class FaroV5V2CoreDevAuthority(
         }.getOrNull()
 
         @Synchronized
+        /** Owner-native Radar uses the live W01 loan, never the Apply/Review binding. */
+        internal fun mountW01RadarRead(
+            application: Application,
+            foreground: () -> Boolean,
+        ): S4W09FinanceRadarRead? {
+            val loan = w01FinanceBorrow ?: return null
+            if (!financeOwnsGraph || application.packageName != S4W01D1B1AActiveFinanceSnapshotRead.DEV_APPLICATION_ID) return null
+            val admitted = {
+                runCatching {
+                    w01FinanceBorrow === loan && available() && foreground() &&
+                        pointer.read() == openingPointer && loan.isAdmittedForW01()
+                }.getOrDefault(false)
+            }
+            return runCatching {
+                if (!admitted()) return@runCatching null
+                val source = graph.reality.w08ProjectionInActiveFinance9Dev(
+                    openingPointer.generationId.value, openingPointer.sequence, admitted,
+                )
+                S4W09FinanceRadarRead(source, openingPointer, UUID.randomUUID().toString(), admitted)
+            }.getOrNull()
+        }
+
         internal fun mountW01FinanceActions(
             application: Application,
             foreground: () -> Boolean,
@@ -1279,6 +1301,16 @@ internal fun collectCoreDevRevocationFailure(vararg tasks: () -> Unit): Throwabl
 
 
 /** One short-lived, read-only W01 loan. It never owns or closes the graph. */
+/** Typed reader with session admission; does not own the underlying loan or store. */
+internal class S4W09FinanceRadarRead(
+    val source: ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort,
+    val pin: ActiveGenerationPointer,
+    private val epoch: String,
+    private val admitted: () -> Boolean,
+) {
+    fun stamp(): String? = epoch.takeIf { admitted() }
+}
+
 internal class S4W01D1B1BActiveFinanceBorrow(
     private val reader: S4W01D1B1AActiveFinanceSnapshotRead,
     private val probe: FaroV5AndroidSandboxPrincipal,
