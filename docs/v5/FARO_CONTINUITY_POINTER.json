@@ -9653,7 +9653,8 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W10P1 exact Finance budget B7 PASS JVM. W10P2 Android route and protected reread pre-audited. No W11.",
+    "next": "W10P2 Finance Review and protected receipt B7 PASS Android. W10Q integrated UX test-only pre-audited. No W11.",
+    "next_w10p2_checkpoint": {"status":"P2_PASS_ANDROID_DEV_Q_PREAUDITED","code":"f5ac49aff204843e89c77ef405e0b48b928e7ffe","ci":47568452544,"guard":47568452547,"artifact":15953284052,"xml_sha256":"cf40b790a6c60284362d8901a0faa2baf8a3dcd71a18c7dd907c524e0f2d9b58","b7":"docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B7_20261205.md","writer_release_epoch":3566},
     "next_w10p1_checkpoint": {"status":"P1_PASS_JVM_DEV_P2_PREAUDITED","code":"e12ed9663d8a07aeecc2874e9597e76b453f339c","ci":47566634090,"guard":47566634233,"artifact":15952536366,"xml_sha256":"d76ef689a84c0f5a8334ed083feba57516e935b77d820ee8409fcbfa064320fe","b7":"docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B7_20261205.md","writer_release_epoch":3556},
     "next_w10n3_checkpoint": {"status":"N3_PASS_DEV_P1_PREAUDITED","code":"e7858c6c291dbe52b5482ee581d31e775c089c30","ci":47564943967,"guard":47564943904,"artifact":15952595084,"xml_sha256":{"android":"2dca10bbfb959b8bfc88e01706ba4a0d777e3a93e12e1e70f7a24a584404fa3c","jvm":"441b8cb4a731cc4e765aede5e34dde94feb9d112a94ed22a976d7a42c7d551bd"},"b7":"docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B7_20261205.md","writer_release_epoch":3550},
     "next_w10n2_checkpoint": {"status":"N2_PASS_DEV_N3_PREAUDITED","code":"bb1dd529c65a77d566b68e9e9e1f97390ee7f90c","ci":47563195300,"guard":47563195103,"artifact":15951700103,"xml_sha256":"d76db3c1c4b517c026aa2f3b1faf01b94ffbb9e36ed03611724de82541f46ca2","b7":"docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B7_20261205.md","writer_release_epoch":3544},

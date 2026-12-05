@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "708434d48eeecbbf4664b235019b812916ef888b",
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_3_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -59,13 +59,13 @@
   "pre_audit_head": "246e852a1675c538058cdf0c50c6e8eb823d8b8c",
   "pre_audit_guard_run_id": 47567005763,
   "last_code_review": {
-    "sha": "708434d48eeecbbf4664b235019b812916ef888b",
+    "sha": "f5ac49aff204843e89c77ef405e0b48b928e7ffe",
     "unit_id": "S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10P2_FINANCE_ROUTE_TRANSITION_RED_FIX1_20261205.md",
-        "blob_sha": "1cb3f661c7d9432d3b1d10ceb53e2aa34d811704",
+        "path": "docs/v5/FARO_S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_B7_20261205.md",
+        "blob_sha": "dca825121c536dfd5f45d3b46247097a6097c6d8",
         "marker": "## B7"
       }
     ]
@@ -85,12 +85,9 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10P2 exact two-path RED_FIX1, wait guard before code. No W11.",
-  "last_ci_run_id": 47567376990,
-  "last_guard_run_id": 47567377106,
+  "next": "W10Q integrated UX evidence pre-audited; separate READY required. W11 forbidden.",
+  "last_ci_run_id": 47568452544,
+  "last_guard_run_id": 47568452547,
   "unit_id": "S4_W10P2_ANDROID_FINANCE_BUDGET_REVIEW_DEV",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceBudgetReviewControls.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10FinanceBudgetReviewUiAndroidTest.kt"
-  ]
+  "paths": []
 }
