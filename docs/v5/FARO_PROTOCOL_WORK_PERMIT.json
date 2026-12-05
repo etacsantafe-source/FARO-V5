@@ -4,8 +4,7 @@
   "unit_id": "S4_W10J_HOUSEHOLD_RECIPE_SAVE_AUTHENTIC_REVIEW_RECEIPT_DEV",
   "reviewed_head": "04eb763e5b67622266265a0bc4dfa1b78941f00b",
   "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenOperator.kt"
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticRecipeReviewControls.kt"
   ],
   "stages": {
     "B6": "READY_TO_IMPLEMENT",
@@ -64,13 +63,13 @@
   "pre_audit_head": "04eb763e5b67622266265a0bc4dfa1b78941f00b",
   "pre_audit_guard_run_id": 47541426556,
   "last_code_review": {
-    "sha": "a9fa147796a503c319017593c4a6583067a95fac",
+    "sha": "cf0a24457e0cb77fb78ecff4856d5ef9f95f8c16",
     "unit_id": "S4_W10J_HOUSEHOLD_RECIPE_SAVE_AUTHENTIC_REVIEW_RECEIPT_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10J_AUTHENTIC_RECIPE_REVIEW_RED_FIX1_20261205.md",
-        "blob_sha": "d9ba312bf306150e98b07b2da8cf8182ea1b364a",
+        "path": "docs/v5/FARO_S4_W10J_AUTHENTIC_RECIPE_REVIEW_RED_FIX2_20261205.md",
+        "blob_sha": "652a80296a1576f9d8e39d21ccdf13e03913ffa6",
         "marker": "## B7"
       }
     ]
@@ -90,7 +89,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10J RED_FIX1: suspend signature and existing direct bridge, exact2. No scope change.",
-  "last_ci_run_id": 47541841108,
-  "last_guard_run_id": 47541841191
+  "next": "W10J RED_FIX2: explicit native control types, exact1. No scope change.",
+  "last_ci_run_id": 47542335225,
+  "last_guard_run_id": 47542335168
 }
