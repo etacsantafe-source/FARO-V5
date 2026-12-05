@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.DOT.S4.W10",
   "token_hash": "6297106a600ffae56203054b888b427d8dc73308b9b3aadc4d18273778ab6e82",
-  "target_head": "a9fa147796a503c319017593c4a6583067a95fac",
+  "target_head": "44c7460bbed99f9cd5d7be88a35f21d6c0b52e98",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3447,
-  "timestamp": 1796488049
+  "epoch": 3448,
+  "timestamp": 1796488056
 }
