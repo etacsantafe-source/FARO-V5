@@ -9653,7 +9653,8 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W09 remains closed. W10A verified, next W10B canonical restored Chat drawer distinction.",
+    "next": "W10A/B scoped PASS in isolated S4 DEV; next W10C explicit local draft, preaudited only.",
+    "next_w10b_checkpoint": {"status":"B_PASS_SCOPED_DEV_C_PREAUDITED","code":"88b3c94f63e6a7169db775b20341efe999d6764c","ci":47529976037,"guard":47529975911,"artifact":15936664495,"xml_sha256":"0ff64fa219157369e82cb50aa0908a7d8cb60663d351d3d706cbe4280270dc07","b7":"docs/v5/FARO_S4_W10B_RESTORED_CHAT_DRAWER_B7_20261205.md","writer_release_epoch":3396},
     "next_w10_checkpoint": {"status":"A_PASS_SCOPED_DEV_B_PREAUDITED","unit":"S4_W10A_ACCESSIBLE_HEADER_AND_TOOLS_DEV","code":"7717b533bb2f9da22660274333440fd2a3496711","ci":47525430976,"guard":47525430857,"artifact":15935580776,"xml_sha256":"bba916966e5e7a30c2dc4116ba0ca2cf5210ad1e1e69d3fa0e90704987d640fd","b7":"docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B7_20261205.md","writer_release_epoch":3390},
     "global": {"status":"GLOBAL_B7_PASS_ISOLATED_SYNTHETIC_DEV","unit":"S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV","code":"7f2c5026a2288cf0c7376debfcc5829a76eed31c","ci":47524285698,"guard":47524285887,"artifact":15934228840,"xml_sha256":"307a2449ced7335b17727a1710e0e101491d93ddb94ff77c2f14ac6f9cf0f93d","b7":"docs/v5/FARO_S4_W09_GLOBAL_RADAR_B7_FINAL_DEV_20261205.md","writer_release_epoch":3384},
     "e3c2c": {"status":"B7_PASS_SCOPED_DEV","unit":"S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_DEV","code":"5f7adc0e4d8022b187d619ddfa2e21b6990e2b4b","ci":47520600096,"guard":47520600131,"artifact":15932699688,"xml_sha256":"8fc1ed3a2eb683689398dbde5bace85350d2123c15a5b1db3bb3c3dd0a7aa3f2","b7":"docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B7_20261205.md","writer_release_epoch":3366},
