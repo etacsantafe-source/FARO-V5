@@ -9653,7 +9653,8 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W10A/B/C scoped PASS; W10D independent synthetic Finance view preaudited only.",
+    "next": "W10A/B/C/D scoped PASS; W10E Cocina in SmartCompra, synthetic only, preaudited.",
+    "next_w10d_checkpoint": {"status":"D_PASS_SCOPED_DEV_E_PREAUDITED","code":"b2983207e029352ef97decb6aebfcd67e16b8c4e","ci":47532303374,"guard":47532303152,"artifact":15938455432,"xml_sha256":"9f7becc1003ddd51d271cb5a7c88cc373590b47de584aff6f46156a92ace3186","b7":"docs/v5/FARO_S4_W10D_SYNTHETIC_FINANCE_VIEW_B7_20261205.md","writer_release_epoch":3408},
     "next_w10c_checkpoint": {"status":"C_PASS_SCOPED_DEV_D_PREAUDITED","code":"04b3d8aec129d7260cf92ac8b592de5b4c71f6b8","ci":47531137826,"guard":47531137890,"artifact":15937237579,"xml_sha256":"04900afa1327174160265a24ce8e7a1b5bcf29da269d1309dd4badfad3e86017","b7":"docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_B7_20261205.md","writer_release_epoch":3402},
     "next_w10b_checkpoint": {"status":"B_PASS_SCOPED_DEV_C_PREAUDITED","code":"88b3c94f63e6a7169db775b20341efe999d6764c","ci":47529976037,"guard":47529975911,"artifact":15936664495,"xml_sha256":"0ff64fa219157369e82cb50aa0908a7d8cb60663d351d3d706cbe4280270dc07","b7":"docs/v5/FARO_S4_W10B_RESTORED_CHAT_DRAWER_B7_20261205.md","writer_release_epoch":3396},
     "next_w10_checkpoint": {"status":"A_PASS_SCOPED_DEV_B_PREAUDITED","unit":"S4_W10A_ACCESSIBLE_HEADER_AND_TOOLS_DEV","code":"7717b533bb2f9da22660274333440fd2a3496711","ci":47525430976,"guard":47525430857,"artifact":15935580776,"xml_sha256":"bba916966e5e7a30c2dc4116ba0ca2cf5210ad1e1e69d3fa0e90704987d640fd","b7":"docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B7_20261205.md","writer_release_epoch":3390},
