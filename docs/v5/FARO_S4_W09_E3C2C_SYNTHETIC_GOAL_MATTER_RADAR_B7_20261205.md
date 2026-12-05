@@ -1,0 +1,6 @@
+# W09 E3C2C — synthetic selected Objective and Matter reads
+
+## B7
+PASS scoped Android DEV. Code 5f7adc0e4d8022b187d619ddfa2e21b6990e2b4b, READY guard 47520190471 SUCCESS, code guard 47520600131 SUCCESS, writer RELEASED 3364 before waiting. Directed CI 47520600096 SUCCESS verified exactly by code SHA and original artifact 15932699688. Downloaded ZIP SHA-256 30bcc670988e94171e13f23f7dd058a84b9189cf06420361c6011dd0165f6ee8; XML SHA-256 8fc1ed3a2eb683689398dbde5bace85350d2123c15a5b1db3bb3c3dd0a7aa3f2; APK metadata SHA-256 a0e4c827698280cb7d2eba210eb4ec57713120a1afdbc4e02915fc8e24560299. One original Android API35 font200 result, zero failures/errors/skips.
+
+Case `objectiveAndMatterStaySeparatelySelectedInSyntheticHomeAndChat` uses ordinary launcher and the new private signed-APK v2 copy. Independent native Goal/Matter decisions expose exact selected synthetic SQL data and trace; unselected records not shown. Neither grants the other and both disappear under scope switch/pause, so missing permission is partial/unavailable, not “all clear”. Retains prior Finance/SmartCompra behavior and separately certified W05 owner. No new business grant, environment or network permission; APK report only, not W11 binary. No physical test. Cocina and exact Asuntos context integrated acceptance remain pending.

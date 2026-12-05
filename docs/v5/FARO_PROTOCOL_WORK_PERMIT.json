@@ -1,22 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_DEV",
   "reviewed_head": "60d6d0948ccbb849a4cb26cf71eb52abfedbc9ea",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticSetup.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16SyntheticPlanningAndroidTest.kt",
-    ".github/workflows/faro-v5-w09-e3c2c-goal-matter-radar-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -71,13 +61,13 @@
   "pre_audit_head": "60d6d0948ccbb849a4cb26cf71eb52abfedbc9ea",
   "pre_audit_guard_run_id": 47519993915,
   "last_code_review": {
-    "sha": "8b63582fb82073155dee1a5683be74fa51d200e1",
-    "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
+    "sha": "5f7adc0e4d8022b187d619ddfa2e21b6990e2b4b",
+    "unit_id": "S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_B7_20261205.md",
-        "blob_sha": "8e08aaa4786c2546a8792992064202ab4f0daa54",
+        "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B7_20261205.md",
+        "blob_sha": "a4f20f7bb789b833c2b017a07f2288947bad7c00",
         "marker": "## B7"
       }
     ]
@@ -96,7 +86,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Synthetic Objective and Matter consent and read-only snapshot in Inicio and Chat; not Cocina.",
-  "last_ci_run_id": 47519249217,
-  "last_guard_run_id": 47519249167
+  "next": "E3C2D exact8 preaudited. Require separate READY after guard; no W09 global yet.",
+  "last_ci_run_id": 47520600096,
+  "last_guard_run_id": 47520600131
 }
