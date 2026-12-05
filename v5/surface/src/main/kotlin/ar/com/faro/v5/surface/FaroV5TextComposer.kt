@@ -33,6 +33,7 @@ fun FaroV5TextComposer(
     onReviewConflict: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     saving: Boolean = false,
+    onSaveDraft: ((ConversationDraftEditorState) -> Unit)? = null,
 ) {
     val candidate = ConversationDraftPolicy.sendCandidate(editor)
     Column(
@@ -56,6 +57,14 @@ fun FaroV5TextComposer(
                 { Text("Este borrador cambió. Revisalo antes de continuar.") }
             } else null,
         )
+        if (onSaveDraft != null) {
+            val canSave = !saving && !editor.conflict && editor.hasUnsavedChanges && editor.text.isNotBlank()
+            FaroV5TextAction(
+                label = "Guardar borrador",
+                enabled = canSave,
+                onClick = { if (canSave) onSaveDraft(editor) },
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,

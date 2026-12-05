@@ -515,6 +515,7 @@ fun FaroV5ShellScaffold(
                                 applyRequestPort = applyRequestPort,
                                 assistantTurnPort = assistantTurnPort,
                                 assistantRequestMode = assistantRequestMode,
+                                explicitLocalDraftSave = s4NavigationMode,
                     reviewDisclosureMode = reviewDisclosureMode,
                                 attachmentIngress = attachmentIngress,
                                 focusMessageId = if (sourceVerifiedForEntry.value && sourceTargetForEntry.value?.conversationId == activeConversationForEntry.value)

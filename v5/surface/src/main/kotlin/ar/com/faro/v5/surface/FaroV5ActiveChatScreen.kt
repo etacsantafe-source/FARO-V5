@@ -75,8 +75,9 @@ fun FaroV5ActiveChatScreen(
     bookmarkChatActions: FaroV5BookmarkChatActions? = null,
     assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
     reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
+    explicitLocalDraftSave: Boolean = false,
 ) {
-    key(activeConversationId, timelineReadPort, composerPort, reviewPort, applyRequestPort, assistantTurnPort, attachmentIngress, assistantRequestMode, reviewDisclosureMode) {
+    key(activeConversationId, timelineReadPort, composerPort, reviewPort, applyRequestPort, assistantTurnPort, attachmentIngress, assistantRequestMode, reviewDisclosureMode, explicitLocalDraftSave) {
         FaroV5ActiveChatScreenSession(
             activeConversationId = activeConversationId,
             timelineReadPort = timelineReadPort,
@@ -85,7 +86,8 @@ fun FaroV5ActiveChatScreen(
             applyRequestPort = applyRequestPort,
             assistantTurnPort = assistantTurnPort,
             assistantRequestMode = assistantRequestMode,
-                    reviewDisclosureMode = reviewDisclosureMode,
+            reviewDisclosureMode = reviewDisclosureMode,
+            explicitLocalDraftSave = explicitLocalDraftSave,
             attachmentIngress = attachmentIngress,
             focusMessageId = focusMessageId,
             bookmarkChatActions = bookmarkChatActions,
@@ -111,6 +113,7 @@ private fun FaroV5ActiveChatScreenSession(
     bookmarkChatActions: FaroV5BookmarkChatActions? = null,
     assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
     reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
+    explicitLocalDraftSave: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     var editor by remember(activeConversationId, composerPort) {
@@ -424,9 +427,55 @@ private fun FaroV5ActiveChatScreenSession(
                     onTextChanged = { text ->
                         if (!busy && !uncertain && !attachmentBusy && pendingTextAttachment == null) {
                             editor = editor?.let { ConversationDraftPolicy.edit(it, text) }
+                            if (message == "Borrador guardado en este dispositivo.") message = null
                         }
                     },
                     onSend = null,
+                    onSaveDraft = if (!explicitLocalDraftSave) null else saveDraft@{ submitted ->
+                        if (busy || uncertain || attachmentBusy || pendingTextAttachment != null ||
+                            !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
+                            activeConversationId != submitted.persisted.conversationId ||
+                            editor != submitted || submitted.text.isBlank()) return@saveDraft
+                        val request = ConversationDraftPolicy.saveRequest(
+                            submitted, IdempotencyKey(UUID.randomUUID().toString()),
+                        ) ?: return@saveDraft
+                        busy = true
+                        message = null
+                        scope.launch {
+                            try {
+                                when (val result = withContext(Dispatchers.IO) { composerPort.save(request) }) {
+                                    is ConversationDraftWriteResult.Saved -> {
+                                        val acknowledged = ConversationDraftPolicy.acknowledge(submitted, request, result.snapshot)
+                                        editor = acknowledged
+                                        message = if (!acknowledged.conflict && !acknowledged.hasUnsavedChanges) {
+                                            "Borrador guardado en este dispositivo."
+                                        } else {
+                                            uncertain = true
+                                            "No se pudo verificar el borrador. Reabrí el chat antes de reintentar."
+                                        }
+                                    }
+                                    is ConversationDraftWriteResult.Stale -> {
+                                        editor = ConversationDraftPolicy.reconcile(submitted, result.current).copy(conflict = true)
+                                        message = "El borrador cambió. Revisalo antes de guardar."
+                                    }
+                                    ConversationDraftWriteResult.CapacityExceeded ->
+                                        message = "No hay espacio para guardar este borrador."
+                                    ConversationDraftWriteResult.IdentityConflict -> {
+                                        uncertain = true
+                                        message = "No se pudo verificar el borrador. Reabrí el chat antes de reintentar."
+                                    }
+                                    else -> message = "No se guardó el borrador."
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                uncertain = true
+                                message = "No se pudo verificar el borrador. Reabrí el chat antes de reintentar."
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
                     onSubmitEditor = { submitted ->
                         if (!busy && !uncertain && !attachmentBusy && pendingTextAttachment == null &&
                             activeConversationId == submitted.persisted.conversationId) {
