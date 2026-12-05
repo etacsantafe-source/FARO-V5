@@ -1,0 +1,12 @@
+# W09-E3A · Finance sobre custodia SQL16 activa DEV · B7
+
+## B7 — evidencia original y alcance
+Código inicial 1332ae07935ed7df0b3dfa202b6baf3708d48570; corrección de admisión b8b756220e458021a8ff32d439553fd5eaa7a421. Preflight padre RED_FIX exact2 con guardia 47497332678 SUCCESS, guardia funcional 47497464799 SUCCESS. Writer RELEASED 3278 antes de CI. Cuenta y moneda exactas, referencia viva del owner Finance, pin completo y expiración; auditoría de backend interno. Sin Android, nuevo emisor público, Apply, puente IPC ni transferencias.
+
+CI 47497464760 intento 2 SUCCESS del SHA corregido. Original 15923416378 rehasheado: ZIP e5568c0054f2a574aeb581dad076c00938e67225302e80d9982fa6ca3ba07b5f, XML 590005b0d6c1748af5b31b098ee9a8013793f80c1678ddbb487cd74b26291125. 2/2 JUnit JVM Linux/JDK21, cero fallos/errores/skips. Archivo principal sin el gasto, gasto real sólo en el WAL de fixture autenticado, saldo confirmado cae de 500 a 375 y el estimado se conserva etiquetado. Un receipt del fixture, no aparecen nuevas filas, no se modifican originales ni full pointer. Otra moneda/rango, referencia equivalente no idéntica, expiración, revocación con posible ABA y misma generación con secuencia distinta se rechazan. No confundir la prueba de backend/ticket interno con autorización de un usuario Android.
+
+Incidencias: 47496545144 ejecutó 2, sólo 1 pasó, faltaba negar secuencia antes de resolver la ruta; se corrigió con el chequeo exacto y se mantuvo la custodia posterior. 47497464760 intento 1 HTTP 429 Maven antes de JUnit, sin modificar código para reintentar. No se contabilizan como PASS adicionales.
+
+Trabajo independiente READ_ONLY: X09 47495108455 en 432e15cc3d3998338cc98fbad1edeb2bf784f0e1 ejecutó Review/Revocación Android 2/2. Artefacto 15922851133 digest original 0da456460893217e65a48b087cbd8f3012ecca27c0e44d18c10db268a65493de; log de instrumentación verificado sha256 85f086e11efa752c1bc06127813caa2380be6f2e04b8afa124412b47489830ca muestra ambos casos OK. Su XML se genera desde ese log en el workflow, no se declara como XML JUnit original ni como corrección de la intermitencia histórica. W01 D1B1B 47495108561 SUCCESS después del único retry por 429, sin artefacto publicado.
+
+B7 PASS_SCOPED_DEV_BACKEND_2_ORIGINALS. Próximo E3B para SQL16 Household/Evidence2 con scopes independientes, no se abre hasta guardia y READY propios. Las fuentes siguen en cobertura parcial en la app actual; W09 GLOBAL, W10 y W11 no se declaran. H4, producción, pagos, stock, Auto/Noche, egreso y Moto G15 intactos.

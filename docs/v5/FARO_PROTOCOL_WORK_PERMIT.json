@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DEV",
   "reviewed_head": "89bce32c674cfb9cd53555eb4d608aa8d723d227",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_BACKEND_2_ORIGINALS"
   },
   "pre_audit_head": "89bce32c674cfb9cd53555eb4d608aa8d723d227",
   "pre_audit_guard_run_id": 47497251264,
   "last_code_review": {
-    "sha": "1332ae07935ed7df0b3dfa202b6baf3708d48570",
+    "sha": "b8b756220e458021a8ff32d439553fd5eaa7a421",
     "unit_id": "S4_W09_E3A_SQL16_FINANCE_OWNER_READ_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3A_POINTER_SEQUENCE_RED_FIX_20261205.md",
-        "blob_sha": "33a1025e5b18c544407a345234c1863506607c7e",
+        "path": "docs/v5/FARO_S4_W09_E3A_SQL16_FINANCE_OWNER_READ_B7_20261205.md",
+        "blob_sha": "b6a12fb8cc77fb3594470ad30eafa2b1d7d9beaf",
         "marker": "## B7"
       }
     ]
@@ -87,7 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Same unit pointer sequence rejection before path resolution; preserve WAL/read-only",
-  "last_ci_run_id": 47496545144,
-  "last_guard_run_id": 47496544013
+  "next": "E3B SQL16 two independent selected commercial read owners; guard and individual READY first",
+  "last_ci_run_id": 47497464760,
+  "last_guard_run_id": 47497464799
 }
