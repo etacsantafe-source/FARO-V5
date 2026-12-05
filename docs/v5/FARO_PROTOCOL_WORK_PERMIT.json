@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W07_E_GLOBAL_ACCEPTANCE_DEV",
   "reviewed_head": "b5678de7d258f190f1c0c16d5a3152333ea43953",
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt",
-    ".github/workflows/faro-v5-w07-global-acceptance.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "TEST_ONLY_IMPLEMENTED",
+    "B7": "PASS_25_ORIGINAL_EXACT_SHA_PLUS_10_UNCHANGED_ORIGINAL_DEV"
   },
   "pre_audit_head": "b5678de7d258f190f1c0c16d5a3152333ea43953",
   "pre_audit_guard_run_id": 47453424734,
   "last_code_review": {
-    "sha": "ff275c7a4a065a5cfc2f83cb81abfaf507740036",
+    "sha": "cff7a5e924bec91e9001d4e4e962d07b4ee45448",
     "unit_id": "S4_W07_E_GLOBAL_ACCEPTANCE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_E_GLOBAL_ACCEPTANCE_DEV_RED_FIX_3142.md",
-        "blob_sha": "9dab85d6b823fc68f9bcbfdb6945f5831075625d",
+        "path": "docs/v5/FARO_S4_W07_GLOBAL_B7_FINAL_DEV_20261204.md",
+        "blob_sha": "369873b315ceca0dd2cf74bdc8167429ef351b9a",
         "marker": "## B7"
       }
     ]
@@ -88,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47453791716,
-  "last_guard_run_id": 47453791536,
-  "next": "RED_FIX de ruta exacta"
+  "last_ci_run_id": 47454060364,
+  "last_guard_run_id": 47454060288,
+  "next": "W08 READ_ONLY, no functional authorization"
 }
