@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
   "reviewed_head": "7df7bf2439ae547b36302d21fc9105fa10d003c8",
-  "paths": [
-    ".github/workflows/faro-v5-w09-e2a-commercial-radar-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_1"
   },
   "pre_audit_head": "7df7bf2439ae547b36302d21fc9105fa10d003c8",
   "pre_audit_guard_run_id": 47493445463,
   "last_code_review": {
-    "sha": "6d8b20d8b6c910479525b900de8afce0752f15f9",
+    "sha": "4067c617608cf1329f39cb75a9c7c63aad229390",
     "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E2A_ANDROID_PREFLIGHT_RED_FIX_20261205.md",
-        "blob_sha": "9ce77d54d2afb2f204773ddc927bd831299f3941",
+        "path": "docs/v5/FARO_S4_W09_E2A_SELECTED_COMMERCIAL_RADAR_B7_20261205.md",
+        "blob_sha": "4ca943e641d721f419a24c95fcbb0a47f2c33036",
         "marker": "## B7"
       }
     ]
@@ -86,7 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Correct work-specific exact path check solely, then validate E2A",
-  "last_ci_run_id": 47493346721,
-  "last_guard_run_id": 47493346634
+  "next": "W09-E1B owner-only route from Home/Chat and Finance9 canonical fixture; READY individually after guard; no W10/W11",
+  "last_ci_run_id": 47493632486,
+  "last_guard_run_id": 47493632443
 }
