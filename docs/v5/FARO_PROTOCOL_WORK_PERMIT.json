@@ -65,13 +65,13 @@
   "pre_audit_head": "ea4b22ac98b3754db926c56ae23842840c861ef8",
   "pre_audit_guard_run_id": 47464313095,
   "last_code_review": {
-    "sha": "ca338a694787bdcde6e4ec050524d975652993ee",
-    "unit_id": "S4_W06_W07_H2_LEGACY_SCOPE_DISPATCH_DEV",
-    "result": "PASS",
+    "sha": "a4e1775c36b4cf686930f5ad1c104d3f22cd195c",
+    "unit_id": "S4_W08_A_PROJECTION_CORE_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B7_20261204.md",
-        "blob_sha": "d40554fdb8ca358f25eca767582cf8681961e69b",
+        "path": "docs/v5/FARO_S4_W08_A_PROJECTION_CORE_DEV_RED_FIX_3153.md",
+        "blob_sha": "a5aba0385899592a428c89f2a03272b43ec70cb4",
         "marker": "## B7"
       }
     ]
@@ -87,7 +87,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo DEV"
+  "last_ci_run_id": 47464621243,
+  "last_guard_run_id": 47464621130,
+  "next": "RED_FIX de ruta exacta"
 }
