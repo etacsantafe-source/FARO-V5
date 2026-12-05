@@ -1,14 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
   "reviewed_head": "024573369b6546874e411df8085d01d800edb021",
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "RED_FIX_REQUIRED",
+    "B7": "RED_FIX",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -63,13 +61,13 @@
   "pre_audit_head": "024573369b6546874e411df8085d01d800edb021",
   "pre_audit_guard_run_id": 47522231339,
   "last_code_review": {
-    "sha": "7c5aa5a960f031e42b9d15aa570b39180deafdb0",
+    "sha": "81fe43b4436fed07ff62f143397b4adfe461cf53",
     "unit_id": "S4_W09_E3C2D_KITCHEN_EXACT_MATTER_INTEGRAL_RADAR_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3C2D_BUILD_SEED_SQL_RED_FIX_20261205.md",
-        "blob_sha": "1a09c83a26c4c67ecbe9710dd110f512976b811f",
+        "path": "docs/v5/FARO_S4_W09_E3C2D_EXACT_MATTER_SHARED_SURFACE_RED_FIX_20261205.md",
+        "blob_sha": "fe59d944de9ad6ddbbd5d6b06c8e218a490ef15b",
         "marker": "## B7"
       }
     ]
@@ -88,7 +86,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Exact1 staged seed SQL parameter binding, same unit only.",
-  "last_ci_run_id": 47521875256,
-  "last_guard_run_id": 47521875227
+  "next": "Exact5 use the existing shared Radar renderer for exact synthetic Asunto.",
+  "last_ci_run_id": 47522520403,
+  "last_guard_run_id": 47522520199
 }
