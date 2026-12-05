@@ -4312,11 +4312,48 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assets, "faro-w09-synthetic-dev-enrollment", principal = null, syntheticEnrollment = true,
     ) { seedW09OwnerBatchFixture(it, includeFinance = true) }
 
+    /** Data authored before sealing; these illustrative records are not Android Apply receipts or permission. */
+    private fun seedBuildOnlyKitchenForecast(path: Path) {
+        val principal = Sql16DevSyntheticEnrollment.DEMO_KITCHEN
+        val first = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1).toEpochDay()
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("BEGIN IMMEDIATE")
+            try {
+                fun receipt(id: String) {
+                    db.execSQL("INSERT INTO apply_attempt VALUES ('$id','synthetic-build-$id','COMMITTED')")
+                    db.execSQL("INSERT INTO execution_receipt VALUES ('synthetic-receipt-$id','$id','synthetic-build-$id',1600000000000)")
+                }
+                val recipeTx = "w09-synthetic-recipe"
+                receipt(recipeTx)
+                db.execSQL("INSERT INTO household_kitchen_recipe_revision VALUES " +
+                    "('w09-demo-recipe-v1','w09-demo-recipe','$principal',1,'SAVE','Guiso sintético',2,'$recipeTx')")
+                listOf("arroz", "lentejas", "tomate").forEachIndexed { i, item ->
+                    db.execSQL("INSERT INTO household_kitchen_recipe_ingredient VALUES " +
+                        "('w09-demo-recipe-v1','$principal','SAVE',$i','$item','UNIT',1000,NULL)")
+                }
+                for (i in 0..1) {
+                    val tx = "w09-synthetic-menu-$i"
+                    receipt(tx)
+                    db.execSQL("INSERT INTO household_kitchen_meal_event VALUES " +
+                        "('w09-demo-meal-$i','w09-demo-menu-$i','$principal',1,'PLAN','w09-demo-recipe-v1','SAVE',${first + i},2,'$tx')")
+                }
+                db.execSQL("COMMIT")
+            } catch (failure: Throwable) {
+                runCatching { db.execSQL("ROLLBACK") }.exceptionOrNull()?.let(failure::addSuppressed)
+                throw failure
+            }
+        }
+    }
+
     private fun exportKitchenAndroidImage(
         assets: Path, name: String, principal: String?, syntheticEnrollment: Boolean = false,
         seed: (Path) -> Unit,
     ) {
-        val (f, image) = recipeImage(name, seed, planningDemo = syntheticEnrollment)
+        val (f, image) = recipeImage(name, { file ->
+            seed(file)
+            if (syntheticEnrollment) seedBuildOnlyKitchenForecast(file)
+        }, planningDemo = syntheticEnrollment)
         Files.createDirectories(assets)
         val zip = assets.resolve("$name.zip")
         java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
@@ -4337,7 +4374,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             if (principal != null) setProperty("principal", principal)
             if (syntheticEnrollment) {
                 check(principal == null)
-                setProperty("purpose", "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V2")
+                setProperty("purpose", "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V3")
                 setProperty("target", f.ticket.target.value)
                 setProperty("sequence", Math.addExact(f.ticket.origin.sequence, 1L).toString())
             }

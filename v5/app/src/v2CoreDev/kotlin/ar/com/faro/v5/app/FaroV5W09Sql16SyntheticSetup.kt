@@ -8,6 +8,8 @@ import android.os.Process
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.generation.KitchenPlanningPreview
+import ar.com.faro.v5.generation.projectKitchenPlanning
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileSql16DevRootLeaseOwner
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
@@ -26,6 +28,7 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.time.ZoneId
+import java.time.Instant
 import java.util.Properties
 import java.util.zip.ZipInputStream
 import javax.crypto.KeyGenerator
@@ -35,11 +38,11 @@ import javax.crypto.SecretKey
 /** This setup is independent of owner confirmation and never grants access to business data. */
 internal object FaroV5W09Sql16SyntheticSetup {
     const val ROOT = Sql16DevSyntheticEnrollment.LAUNCHER_ROOT
-    const val RECORD = "faro-w09-synthetic-enrollment-v2.receipt"
-    private const val LOCK = "faro-w09-synthetic-enrollment-v2.lock"
-    private const val KEY = "faro.w09.synthetic.enrollment.v2"
+    const val RECORD = "faro-w09-synthetic-enrollment-v3.receipt"
+    private const val LOCK = "faro-w09-synthetic-enrollment-v3.lock"
+    private const val KEY = "faro.w09.synthetic.enrollment.v3"
     private const val ASSET = "faro-w09-synthetic-dev-enrollment"
-    private const val PURPOSE = "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V2"
+    private const val PURPOSE = "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V3"
     private const val MAX_ZIP = 16 * 1024 * 1024
     private val HEX = Regex("[a-f0-9]{64}")
     private val PART = Regex("[a-zA-Z0-9._-]{1,140}")
@@ -73,6 +76,11 @@ internal object FaroV5W09Sql16SyntheticSetup {
         return runCatching { authenticated(context, null) { enrollment, _ -> enrollment } }.getOrNull()
     }
 
+    internal data class RadarRows(
+        val owners: Sql16DevSyntheticEnrollment.Observations?,
+        val kitchen: KitchenPlanningPreview.Verified?,
+    )
+
     @Synchronized
     fun readRadar(
         context: Context, enrollment: Enrolled,
@@ -80,16 +88,28 @@ internal object FaroV5W09Sql16SyntheticSetup {
         need: Sql16DevSyntheticEnrollment.ReadScope?, product: Sql16DevSyntheticEnrollment.ReadScope?,
         zone: ZoneId, asOf: Long,
         objective: Sql16DevSyntheticEnrollment.ReadScope?, matter: Sql16DevSyntheticEnrollment.ReadScope?,
-    ): Sql16DevSyntheticEnrollment.Observations? {
+        kitchen: Sql16DevSyntheticEnrollment.ReadScope?,
+    ): RadarRows? {
         check(Looper.myLooper() != Looper.getMainLooper())
         if (!isolated(context) ||
             (finance?.live?.invoke() != true && (need?.live?.invoke() != true || product?.live?.invoke() != true) &&
-                objective?.live?.invoke() != true && matter?.live?.invoke() != true)) return null
+                objective?.live?.invoke() != true && matter?.live?.invoke() != true &&
+                kitchen?.live?.invoke() != true)) return null
         return runCatching {
             authenticated(context, enrollment) { e, owner ->
-                Sql16DevSyntheticEnrollment.readLauncherRadar(
+                val sources = Sql16DevSyntheticEnrollment.readLauncherRadar(
                     e.root, owner, e.expected, e.pin, finance, need, product, zone, asOf, objective, matter,
                 )
+                val forecast = kitchen?.takeIf { it.live() }?.let { scope ->
+                    owner.withPinnedKitchenPlanningReadDevOnly(
+                        e.expected.operation, e.expected.pointer, e.expected.seal, e.pin, scope.live,
+                    ) { history ->
+                        val start = Instant.ofEpochMilli(asOf).atZone(zone).toLocalDate().toEpochDay()
+                        projectKitchenPlanning(history, Sql16DevSyntheticEnrollment.DEMO_KITCHEN,
+                            e.expected.pointer, asOf, start, start + 6L) as? KitchenPlanningPreview.Verified
+                    }?.takeIf { scope.live() && it.pointer == e.expected.pointer }
+                }
+                RadarRows(sources, forecast)
             }
         }.getOrNull()
     }

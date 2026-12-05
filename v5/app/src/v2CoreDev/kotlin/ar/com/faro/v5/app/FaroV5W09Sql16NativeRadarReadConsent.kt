@@ -38,11 +38,13 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
         data class Product(val key: CommercialProductKey) : Selection
         data class Objective(val id: String) : Selection
         data class Matter(val id: String) : Selection
+        data class Kitchen(val principal: String) : Selection
     }
 
     data class Selections(
         val finance: Selection.Finance, val need: Selection.Need, val product: Selection.Product,
         val objective: Selection.Objective? = null, val matter: Selection.Matter? = null,
+        val kitchen: Selection.Kitchen? = null,
     )
 
     /** Reference equality with the owning session is required in addition to the exact selection. */
@@ -71,10 +73,19 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
         planning: Map<Selection, Button> = emptyMap(),
     ): Boolean {
         assertMain()
-        if (planning.keys != setOfNotNull(selections.objective, selections.matter)) return false
-        val requested = mapOf<Selection, Button>(
+        if (planning.keys != setOfNotNull(selections.objective, selections.matter, selections.kitchen)) return false
+        return bindButtons(mapOf<Selection, Button>(
             selections.finance to approveFinance, selections.need to approveNeed, selections.product to approveProduct,
-        ) + planning
+        ) + planning)
+    }
+
+    fun bindMatterOnly(button: Button): Boolean {
+        assertMain()
+        val matter = selections.matter ?: return false
+        return bindButtons(mapOf(matter to button))
+    }
+
+    private fun bindButtons(requested: Map<Selection, Button>): Boolean {
         if (!live() || bound || requested.values.toSet().size != requested.size ||
             requested.values.any { !valid(it) }) return false
         bound = true

@@ -48,13 +48,14 @@ object Sql16DevSyntheticEnrollment {
         check(FileActiveGenerationPointer(root).read() == expected.pointer)
     }
 
-    const val LAUNCHER_ROOT = "faro-p2-sql16-w09-synthetic-launcher-v2"
+    const val LAUNCHER_ROOT = "faro-p2-sql16-w09-synthetic-launcher-v3"
     const val DEMO_ACCOUNT = "w06-cash"
     const val DEMO_CURRENCY = "ARS"
     const val DEMO_NEED = "w09-selected-need"
     const val DEMO_PRODUCT = "w09-selected-yerba"
     const val DEMO_OBJECTIVE = "w09-demo-objective"
     const val DEMO_MATTER = "w09-demo-matter"
+    const val DEMO_KITCHEN = "w09-synthetic-kitchen-only"
 
     /** Read-only witness supplied by a separately confirmed native button. Not an owner ticket. */
     class ReadScope(
