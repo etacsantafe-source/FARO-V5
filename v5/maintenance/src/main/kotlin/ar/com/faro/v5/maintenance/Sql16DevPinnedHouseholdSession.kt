@@ -7,12 +7,43 @@ import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.store.reality.Household16KitchenBackupRows
 import ar.com.faro.v5.store.reality.RealityStore
 import ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot
+import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection
+import java.util.concurrent.atomic.AtomicBoolean
 import java.nio.file.Path
 
 /** Thread-confined, read-only handoff. No connection, path, write gate or Apply port escapes. */
 internal interface Sql16DevPinnedHouseholdSession {
     fun snapshotKitchen(): Household16KitchenBackupRows
     fun snapshotPlanning(): RealityHousehold16PlanningSnapshot
+}
+
+/** Internal Finance owner read witness, never a public issuer or a Kitchen conversion. */
+internal class Sql16DevFinanceProjectionTicket(
+    val operation: MaintenanceOperationId,
+    val pointer: ActiveGenerationPointer,
+    val seal: String,
+    val pin: String,
+    val principalHash: String,
+    val hostEpoch: String,
+    val selection: W08BalanceProjection.Selection,
+    val issuedAtMs: Long,
+    val expiresAtMs: Long,
+) {
+    private val rejected = AtomicBoolean(false)
+
+    init {
+        val hex64 = Regex("[a-f0-9]{64}")
+        require(hex64.matches(seal) && hex64.matches(pin) && hex64.matches(principalHash))
+        require(hostEpoch.length in 1..160 && hostEpoch == hostEpoch.trim() && hostEpoch.none(Char::isISOControl))
+        require(selection.account != null && issuedAtMs >= 0 && expiresAtMs > issuedAtMs &&
+            expiresAtMs - issuedAtMs <= 60_000L)
+    }
+
+    fun admitted(current: Sql16DevFinanceProjectionTicket?, now: Long): Boolean {
+        if (current !== this || now !in issuedAtMs until expiresAtMs) rejected.set(true)
+        return !rejected.get()
+    }
 }
 
 internal fun <T> useSql16DevPinnedHouseholdStores(
@@ -22,6 +53,46 @@ internal fun <T> useSql16DevPinnedHouseholdStores(
     requireAdmission: () -> Unit,
     quarantine: (Throwable) -> Unit,
     block: (Sql16DevPinnedHouseholdSession) -> T,
+): T = useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, live ->
+    val scope = object : Sql16DevPinnedHouseholdSession {
+        override fun snapshotKitchen(): Household16KitchenBackupRows {
+            live()
+            return reality.snapshotActiveHousehold16KitchenForTrustedHost().also { live() }
+        }
+        override fun snapshotPlanning(): RealityHousehold16PlanningSnapshot {
+            live()
+            return reality.snapshotActiveHousehold16PlanningForTrustedHost().also { live() }
+        }
+    }
+    block(scope)
+}
+
+/** A Kitchen scope never exposes this separate typed Finance projection. */
+internal fun useSql16DevPinnedFinanceProjection(
+    directory: Path,
+    gate: SingleProcessMaterialWriteGate,
+    requireFresh: () -> Unit,
+    requireAdmission: () -> Unit,
+    quarantine: (Throwable) -> Unit,
+    ticket: Sql16DevFinanceProjectionTicket,
+    request: RealityW08ProjectionReadPort.Request,
+    currentFinanceRead: () -> Boolean,
+): W08BalanceProjection.Result? =
+    useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, live ->
+        live()
+        check(request.selection == ticket.selection && currentFinanceRead())
+        reality.snapshotPinnedSql16FinanceProjectionDevOnly(
+            ticket.pointer.generationId.value, ticket.pointer.sequence, request, currentFinanceRead,
+        ).also { live() }
+    }
+
+private fun <T> useSql16DevPinnedReadStores(
+    directory: Path,
+    gate: SingleProcessMaterialWriteGate,
+    requireFresh: () -> Unit,
+    requireAdmission: () -> Unit,
+    quarantine: (Throwable) -> Unit,
+    read: (RealityStore, () -> Unit) -> T,
 ): T {
     val opened = mutableListOf<AutoCloseable>()
     var primary: Throwable? = null
@@ -58,20 +129,11 @@ internal fun <T> useSql16DevPinnedHouseholdStores(
             "Pinned DEV Household Reality16 failed its integrity checks"
         }
         requireFresh()
-        val scope = object : Sql16DevPinnedHouseholdSession {
-            override fun snapshotKitchen(): Household16KitchenBackupRows {
-                check(Thread.currentThread() === thread) { "Pinned Household session belongs to its owner thread" }
-                check(live) { "Pinned Household session expired" }
-                requireFresh()
-                return reality.snapshotActiveHousehold16KitchenForTrustedHost().also { requireFresh() }
-            }
-            override fun snapshotPlanning(): RealityHousehold16PlanningSnapshot {
-                check(Thread.currentThread() === thread && live)
-                requireFresh()
-                return reality.snapshotActiveHousehold16PlanningForTrustedHost().also { requireFresh() }
-            }
+        fun requireLive() {
+            check(Thread.currentThread() === thread && live) { "Pinned read session expired or on another thread" }
+            requireFresh()
         }
-        return block(scope).also { requireFresh() }
+        return read(reality, ::requireLive).also { requireLive() }
     } catch (failure: Throwable) {
         primary = failure
         throw failure

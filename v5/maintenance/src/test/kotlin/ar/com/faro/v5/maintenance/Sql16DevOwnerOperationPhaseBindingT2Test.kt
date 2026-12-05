@@ -16,6 +16,8 @@ import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W09Projection
+import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort as W09ProjectionPort
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -3788,6 +3790,92 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             }
         }
         return W06PhysicalRecovery(mainOnly, replay, original, predecessor)
+    }
+
+    private fun w09FinanceTicket(
+        rig: RecipeRig,
+        now: Long,
+        selected: ActiveGenerationPointer = rig.selected,
+    ) = Sql16DevFinanceProjectionTicket(
+        rig.f.ticket.operation, selected, rig.image.expectedSealSha256, rig.pin,
+        "b".repeat(64), "finance-dev-owner", W09Projection.Selection(w06Currency, w06Cash),
+        now - 1, now + 20_000,
+    )
+
+    @Test fun w09FinanceProjectionSeesPinnedWalWithoutAdditionalEffects() {
+        val rig = recipeRig("w09-sql16-finance-wal") { path ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+                db.execSQL("PRAGMA foreign_keys=ON")
+                db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+                db.execSQL("INSERT INTO finance_account_opening VALUES ('w06-cash','w09-opening',500)")
+                db.execSQL("INSERT INTO finance_opening_confirmation VALUES ('w06-cash',500,'CONFIRMED',0,'fixture-only')")
+            }
+        }
+        val copies = recoverW06PhysicalCopy(rig, Files.createTempDirectory(sandbox, "w09-sql16-immutable-"))
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            copies.mainOnly.toUri().toString() + "?mode=ro&immutable=1",
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_URI,
+        ).use { db ->
+            db.prepare("SELECT count(*) FROM finance_entry WHERE account_id='w06-cash'").use {
+                check(it.step())
+                assertEquals(0L, it.getLong(0))
+            }
+        }
+        val now = System.currentTimeMillis()
+        val ticket = w09FinanceTicket(rig, now)
+        val request = W09ProjectionPort.Request(ticket.selection, java.time.ZoneOffset.UTC, now)
+        val gate = SingleProcessMaterialWriteGate()
+        val result = FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            checkNotNull(owner.observePinnedFinanceRadarDevOnly(ticket, request, { ticket }) { now })
+        }
+        assertEquals(ticket.selection, result.selection)
+        assertEquals(rig.selected.sequence, checkNotNull(result.stamp).sequence)
+        assertEquals(rig.selected.generationId.value, result.stamp?.generation)
+        val cutoff = result.chart[6]
+        assertEquals(W09Projection.Certainty.REAL, cutoff.certainty)
+        assertEquals(375L, cutoff.valueMinor)
+        assertEquals(W09Projection.Certainty.ESTIMATED, result.presentClose.certainty)
+        assertEquals(375L, result.presentClose.valueMinor)
+        verifyW06Rows(rig, 1L)
+        assertEquals(copies.predecessor, hardenP1OriginalSha256(rig.f.root))
+        assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
+    }
+
+    @Test fun w09FinanceProjectionRequiresExactCurrentOwnerSelection() {
+        val rig = w06HostRig("w09-finance-denial")
+        val now = System.currentTimeMillis()
+        val ticket = w09FinanceTicket(rig, now)
+        val request = W09ProjectionPort.Request(ticket.selection, java.time.ZoneOffset.UTC, now)
+        val before = hardenP1OriginalSha256(rig.f.root)
+        p2CutoverOwner(rig.image).use { owner ->
+            assertNull(owner.observePinnedFinanceRadarDevOnly(ticket,
+                request.copy(selection = W09Projection.Selection(
+                    ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("USD"), w06Cash)),
+                { ticket }) { now })
+            assertNull(owner.observePinnedFinanceRadarDevOnly(ticket, request.copy(offsetMonths = 6), { ticket }) { now })
+            assertNull(owner.observePinnedFinanceRadarDevOnly(ticket, request, { w09FinanceTicket(rig, now) }) { now })
+            // An identical claim or a later return of the old reference cannot resurrect it.
+            assertNull(owner.observePinnedFinanceRadarDevOnly(ticket, request, { ticket }) { now })
+
+            val expires = w09FinanceTicket(rig, now)
+            assertNull(owner.observePinnedFinanceRadarDevOnly(expires, request, { expires }) { expires.expiresAtMs })
+            val wasRevoked = w09FinanceTicket(rig, now)
+            var checks = 0
+            assertThrows(IllegalStateException::class.java) {
+                owner.observePinnedFinanceRadarDevOnly(wasRevoked, request,
+                    { if (++checks == 1) wasRevoked else null }) { now }
+            }
+            assertTrue(checks >= 2)
+            assertNull(owner.observePinnedFinanceRadarDevOnly(wasRevoked, request, { wasRevoked }) { now })
+            val changedSequence = w09FinanceTicket(rig, now, rig.selected.copy(sequence = rig.selected.sequence + 1))
+            assertThrows(IllegalStateException::class.java) {
+                owner.observePinnedFinanceRadarDevOnly(changedSequence, request, { changedSequence }) { now }
+            }
+        }
+        assertEquals(before, hardenP1OriginalSha256(rig.f.root))
+        assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
     }
 
     @Test fun w06PostMaterialWalRestoresRealCommitWithoutMutatingOriginals() {

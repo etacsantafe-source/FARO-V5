@@ -609,6 +609,35 @@ class RealityStore(
         }
     }.getOrNull()
 
+    /**
+     * Exact-account projection on an already pinned SQL16 DEV READ_ONLY connection.
+     * Does not select a generation, mint a grant, open a connection or accept Apply.
+     */
+    fun snapshotPinnedSql16FinanceProjectionDevOnly(
+        generation: String,
+        sequence: Long,
+        request: RealityW08ProjectionReadPort.Request,
+        currentFinanceRead: () -> Boolean,
+    ): ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Result? =
+        withMaterialAdmission { synchronized(lock) {
+            checkOpen()
+            val fence = checkNotNull(householdActive16DevReadOnly) { "Pinned SQL16 read profile required" }
+            check(w06AtomicDev == null && householdRecipeSaveWriteDev == null &&
+                activeApplyScope == null && activeTransactionId == null && readSchemaVersion() == 16)
+            require(generation.isNotBlank() && sequence > 0 && request.selection.account != null &&
+                request.offsetMonths == 0)
+            if (!fence() || !currentFinanceRead()) return@synchronized null
+            connection.execSQL("BEGIN DEFERRED TRANSACTION")
+            val answer = try {
+                val sources = RealityW08ProjectionSources(connection)
+                sources.requireBoundedLedger()
+                sources.observe(generation, sequence, readFinance(), request)
+            } finally {
+                connection.execSQL("ROLLBACK TRANSACTION")
+            }
+            answer.takeIf { fence() && currentFinanceRead() && it.selection == request.selection }
+        } }
+
     /** Real owner ports bound to the existing single Reality transaction gate. */
     val objectivePersistence: ObjectivePersistencePort =
         object : ObjectivePersistencePort {

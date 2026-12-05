@@ -1161,6 +1161,32 @@ class FileSql16DevRootLeaseOwner private constructor(
         expectedPinSha256, currentGrant,
     ) { reducer(it.snapshotPlanning()) }
 
+    /** Borrow the existing physical SQL16 read custody without conferring a grant on another owner. */
+    internal fun observePinnedFinanceRadarDevOnly(
+        ticket: Sql16DevFinanceProjectionTicket,
+        request: ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort.Request,
+        currentFinanceTicket: () -> Sql16DevFinanceProjectionTicket?,
+        now: () -> Long = System::currentTimeMillis,
+    ): ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Result? {
+        if (request.selection != ticket.selection || request.offsetMonths != 0 ||
+            request.asOfMillis < ticket.issuedAtMs
+        ) return null
+        fun admitted(): Boolean {
+            val observed = now()
+            val current = ticket.admitted(currentFinanceTicket(), observed)
+            return current && request.asOfMillis <= observed
+        }
+        if (!admitted()) return null
+        return withPinnedHouseholdCustody(
+            Sql16DevBootstrapImage.Result(canonicalRoot, ticket.seal), ticket.operation, ticket.pointer,
+            ticket.pin, ::admitted,
+        ) { target, requireFresh, requireAdmission, quarantine ->
+            useSql16DevPinnedFinanceProjection(
+                target, gate, requireFresh, requireAdmission, quarantine, ticket, request, ::admitted,
+            )
+        }?.takeIf { admitted() }
+    }
+
     fun hasSelectedKitchenPlanningPointerDevOnly(expected: ActiveGenerationPointer): Boolean =
         gate.withQuiescedMaterialWrites {
             assertFilesystemLeaseLiveDevOnly()
