@@ -1,0 +1,8 @@
+# W08-B Snapshot del owner Finance9 · DEV
+
+## B7
+PASS acotado. Código b964716485a891c5f4c2e2412f17ff85e48aa87c, CI 47467511735 SUCCESS, guardia 47467511617 SUCCESS, artefacto XML original 15909199930. ZIP SHA-256 `563eecad5ce4c29ec7061d451ba5fdbbb838c285cd6e6ed0252891fe27cce0cf`. 14/14, cero fallos/errores/skips.
+- TEST-ar.com.faro.v5.owner.finance.api.W08BalanceProjectionTest.xml SHA-256 `3d21b81e40248414912d610b6e3e003b320580cbb412dfdc57c1a84bbb04b47a`: changedOrDuplicatePaymentIdentityMakesAffectedFutureUnknown, exactLedgerCutoffAndOverflowAreOrderIndependent, unknownHistoryIsNotZeroButConfirmedOpeningZeroIs, currenciesStaySeparateAndUnscopedCommitmentsDoNotBecomeAccountDebts, absentAndRevokedInputsFailClosedAndEstimatesNeverBecomeCash, movingDetailKeepsLongOccurrencesAndDoesNotChangeChart, paidLinksAndPartialsCountOnlyOutstandingWithoutDoubleCounting, axisSplitsBothZeroCrossingsAndNeverBridgesAGap, twelveCivilMonthsSeparateCutoffAndEstimatedClose
+- TEST-ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest.xml SHA-256 `cce1a39f05fd2958300f1eb4c58cd16413a55c3d79ae0cba230e1f20e2803c23`: w08SqlExpiredLiveAdmissionDoesNotDiscloseAccountsOrProjection, w08SqlUnknownOpeningIsNotZeroAndVerifiedZeroIsReal, w08SqlLongRangeAndUnassignedAccountDoNotChangeAnyRows, w08SqlConflictingMaterializedSlotsMakeForecastUnknown, w08SqlPartialPaymentDoesNotDuplicateItsTemplateOrLedger
+
+5 SQLite DEV + 9 regresiones puras. Apertura afirmada no se infiere del 0; saldos, cuotas y enlaces leídos en una sola observación autorizada, sin mutar. Plantillas no duplican hechos ni se asignan sin evidencia a cuentas; dependencias largas se conservan. Pendiente montaje y aceptación Android DEV.

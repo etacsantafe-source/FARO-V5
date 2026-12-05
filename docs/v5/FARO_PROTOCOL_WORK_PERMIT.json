@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W08_B_OWNER_SNAPSHOT_DEV",
   "reviewed_head": "29f6998405859dd6152cd657e735ce1a20ba9034",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW08ProjectionSources.kt",
-    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjection.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityFinance9CommitmentLifecycleTest.kt",
-    ".github/workflows/faro-v5-w08-projection-source.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_14_ORIGINAL_DEV"
   },
   "pre_audit_head": "29f6998405859dd6152cd657e735ce1a20ba9034",
   "pre_audit_guard_run_id": 47467184579,
   "last_code_review": {
-    "sha": "217c13d79a03bf449fa4e320fd631380e54bcc07",
-    "unit_id": "S4_W06_W07_H3_DIRECTED_REGRESSION_DEV",
+    "sha": "b964716485a891c5f4c2e2412f17ff85e48aa87c",
+    "unit_id": "S4_W08_B_OWNER_SNAPSHOT_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_W06_W07_H3_DIRECTED_B7_20261204.md",
-        "blob_sha": "0f77ca1c31a27f8d8ab2f92409d6a0b70295bc7f",
+        "path": "docs/v5/FARO_S4_W08_B_OWNER_SNAPSHOT_B7_20261204.md",
+        "blob_sha": "31eb310af20884ca295c7b254f89d1f29719ca59",
         "marker": "## B7"
       }
     ]
@@ -89,7 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo DEV"
+  "last_ci_run_id": 47467511735,
+  "last_guard_run_id": 47467511617,
+  "next": "Guardia y READY exacto de UI/aceptación Android API35"
 }
