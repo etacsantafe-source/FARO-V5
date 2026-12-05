@@ -33,10 +33,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Independent opt-in Finance read for one synthetic account. Never writes or retains a grant across pause. */
+/** The projection only reads its independently admitted synthetic account; the optional DEV Review has its own grant. */
 internal class FaroV5W10SyntheticFinanceView(
     private val activity: FaroV5V2CoreDevActivity,
     private val sessionCurrent: () -> Boolean,
+    reviewControls: View? = null,
 ) : ScrollView(activity) {
     private val chosen = FaroV5W09Sql16NativeRadarReadConsent.Selection.Finance(
         FinanceAccountId.of(Enrollment.DEMO_ACCOUNT), FinanceCurrencyCode.of(Enrollment.DEMO_CURRENCY),
@@ -64,6 +65,7 @@ internal class FaroV5W10SyntheticFinanceView(
         columns.addView(button("Consultar proyección de Finanzas", ::consult))
         columns.addView(status)
         columns.addView(rows)
+        if (reviewControls != null) columns.addView(reviewControls)
     }
 
     override fun onAttachedToWindow() {

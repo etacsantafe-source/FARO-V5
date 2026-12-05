@@ -99,7 +99,7 @@ object FaroV5SurfaceHost {
         radarPortFactory: (() -> FaroV5RadarNativeControls)? = null,
         exactMatterRadar: FaroV5ExactMatterRadarMount? = null,
         s4NavigationMode: Boolean = false,
-        syntheticFinanceViewFactory: (() -> View)? = null,
+        syntheticFinanceViewFactory: ((() -> Boolean) -> View)? = null,
         syntheticKitchenViewFactory: ((() -> Boolean) -> View)? = null,
         syntheticObjectiveViewFactory: ((() -> Boolean) -> View)? = null,
         syntheticMatterReviewViewFactory: ((() -> Boolean) -> View)? = null,
@@ -162,7 +162,13 @@ object FaroV5SurfaceHost {
                                 }, modifier = Modifier.fillMaxSize())
                             }
                         } else if (destination == FaroV5ShellDestination.FINANZAS && syntheticFinanceViewFactory != null) {
-                            AndroidView(factory = { syntheticFinanceViewFactory() }, modifier = Modifier.fillMaxSize())
+                            if (backStack.toList().lastOrNull() == FaroV5ShellDestination.FINANZAS) {
+                                AndroidView(factory = {
+                                    syntheticFinanceViewFactory {
+                                        backStack.toList().lastOrNull() == FaroV5ShellDestination.FINANZAS
+                                    }
+                                }, modifier = Modifier.fillMaxSize())
+                            }
                         } else if (destination == FaroV5ShellDestination.OBJETIVOS && objectivesViewFactory != null) {
                             AndroidView(
                                 factory = {

@@ -643,7 +643,16 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                             syntheticFinanceViewFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
                                 FaroV5W09Sql16SyntheticSetup.isOffered(this)
                             ) {
-                                { FaroV5W10SyntheticFinanceView(this) { session === active && !disposed.get() } }
+                                { isFinanceRoute ->
+                                    val current = {
+                                        session === active && !disposed.get() && isFinanceRoute() &&
+                                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                                    }
+                                    val budget = if (FaroV5W10ReviewSyntheticSetup.isOffered(this)) {
+                                        FaroV5W10SyntheticFinanceBudgetReviewControls(this, current)
+                                    } else null
+                                    FaroV5W10SyntheticFinanceView(this, current, budget)
+                                }
                             } else null,
                             s4NavigationMode = javaClass == FaroV5V2CoreDevActivity::class.java &&
                                 FaroV5W09Sql16SyntheticSetup.isOffered(this),
