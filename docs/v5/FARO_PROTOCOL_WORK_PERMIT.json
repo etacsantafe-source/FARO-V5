@@ -65,13 +65,13 @@
   "pre_audit_head": "ea4b22ac98b3754db926c56ae23842840c861ef8",
   "pre_audit_guard_run_id": 47464313095,
   "last_code_review": {
-    "sha": "d5106b9cd8bf5c609ac4c1efecb901f2e6888cfa",
+    "sha": "e43a679b67eae2cfc38ad433fb363db71566165b",
     "unit_id": "S4_W08_A_PROJECTION_CORE_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W08_A_PROJECTION_CORE_DEV_RED_FIX_3155.md",
-        "blob_sha": "2f6aa805278d4b4b13ccd5f6993db909f6f21f4e",
+        "path": "docs/v5/FARO_S4_W08_A_PROJECTION_CORE_DEV_RED_FIX_3157.md",
+        "blob_sha": "53a1bfb632c907f4330dd7ae8b85038140e4b088",
         "marker": "## B7"
       }
     ]
@@ -87,7 +87,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47465137718,
-  "last_guard_run_id": 47465137647,
+  "last_ci_run_id": 47465604906,
+  "last_guard_run_id": 47465604904,
   "next": "RED_FIX de ruta exacta"
 }
