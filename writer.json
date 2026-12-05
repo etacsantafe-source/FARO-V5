@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.CHAT.H2.LEGACY.DISPATCH",
   "token_hash": "13bb6839fb150b84e53f8e42d85abd70e2a6bfbf14bf1309185b7b3dd5a8bec1",
   "target_head": "1c1b44e09917e7df3147793b16f0f764d0e53f4f",
   "target_branch": "work/s3-night-20261102",
   "epoch": 3147,
-  "timestamp": 1796435068
+  "timestamp": 1796435085
 }
