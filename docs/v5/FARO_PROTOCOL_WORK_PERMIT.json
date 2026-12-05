@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3C1A_SQL16_OWNER_BATCH_ANDROID_TEST_ONLY",
   "reviewed_head": "01e99cc5c968dc377ec725ab3af32125817a4efb",
-  "paths": [
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16OwnerBatchAndroidTest.kt",
-    ".github/workflows/faro-v5-w09-e3c1a-sql16-owner-batch-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "pre_audit_head": "01e99cc5c968dc377ec725ab3af32125817a4efb",
   "pre_audit_guard_run_id": 47499768383,
   "last_code_review": {
-    "sha": "a01c4057823c21791850fbbdf2e144968cddbbd7",
-    "unit_id": "S4_W09_E3C0_SQL16_OWNER_BATCH_READ_DEV",
-    "result": "PASS",
+    "sha": "786dd7da0f8a7ed6a2edb3218887695d7c83ab3e",
+    "unit_id": "S4_W09_E3C1A_SQL16_OWNER_BATCH_ANDROID_TEST_ONLY",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B7_20261205.md",
-        "blob_sha": "53d55d03ff1836563d02ae39e73935cf056bc33a",
+        "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_ROOT_NAME_RED_FIX_20261205.md",
+        "blob_sha": "a62f06081abbd83e53355bfc4091a85e2031bbd2",
         "marker": "## B7"
       }
     ]
@@ -89,5 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Only Android DEV fixture and API35 compatibility; no donated scope to shell"
+  "next": "Same-unit RED_FIX exact1: canonical reserved DEV fixture name",
+  "last_ci_run_id": 47500042047,
+  "last_guard_run_id": 47500042051
 }
