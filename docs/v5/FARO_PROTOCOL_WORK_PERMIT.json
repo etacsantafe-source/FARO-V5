@@ -1,16 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W07_D3C_STAGED_CASH_RETURN_DEV",
-  "reviewed_head": "f3314bb11f25bcf30f6189163d150fd9ed5c61e8",
-  "paths": [],
+  "reviewed_head": "7c00d60eb7d89a40316ad259693c174b3f99c189",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoOriginReader.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReview.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReviewedHost.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoAuthenticatedSession.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW07CashReturn.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
+    ".github/workflows/faro-v5-w07-staged-return.yml",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3C_STAGED_CASH_RETURN_B1_B5_20261204.md",
-          "blob_sha": "d2200e882141143835ba6fa3bbf48dc323b82f96",
+          "path": "docs/v5/FARO_S4_W07_D3C_BUILD_COMPAT_RED_FIX_20261204.md",
+          "blob_sha": "9a57de0d689cda90d659b2d9fa5d2fbfeb8edb92",
           "marker": "## B1"
         }
       ]
@@ -19,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3C_STAGED_CASH_RETURN_B1_B5_20261204.md",
-          "blob_sha": "d2200e882141143835ba6fa3bbf48dc323b82f96",
+          "path": "docs/v5/FARO_S4_W07_D3C_BUILD_COMPAT_RED_FIX_20261204.md",
+          "blob_sha": "9a57de0d689cda90d659b2d9fa5d2fbfeb8edb92",
           "marker": "## B2"
         }
       ]
@@ -29,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3C_STAGED_CASH_RETURN_B1_B5_20261204.md",
-          "blob_sha": "d2200e882141143835ba6fa3bbf48dc323b82f96",
+          "path": "docs/v5/FARO_S4_W07_D3C_BUILD_COMPAT_RED_FIX_20261204.md",
+          "blob_sha": "9a57de0d689cda90d659b2d9fa5d2fbfeb8edb92",
           "marker": "## B3"
         }
       ]
@@ -39,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3C_STAGED_CASH_RETURN_B1_B5_20261204.md",
-          "blob_sha": "d2200e882141143835ba6fa3bbf48dc323b82f96",
+          "path": "docs/v5/FARO_S4_W07_D3C_BUILD_COMPAT_RED_FIX_20261204.md",
+          "blob_sha": "9a57de0d689cda90d659b2d9fa5d2fbfeb8edb92",
           "marker": "## B4"
         }
       ]
@@ -49,8 +59,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_D3C_STAGED_CASH_RETURN_B1_B5_20261204.md",
-          "blob_sha": "d2200e882141143835ba6fa3bbf48dc323b82f96",
+          "path": "docs/v5/FARO_S4_W07_D3C_BUILD_COMPAT_RED_FIX_20261204.md",
+          "blob_sha": "9a57de0d689cda90d659b2d9fa5d2fbfeb8edb92",
           "marker": "## B5"
         }
       ]
@@ -58,8 +68,8 @@
     "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "f3314bb11f25bcf30f6189163d150fd9ed5c61e8",
-  "pre_audit_guard_run_id": 47450853670,
+  "pre_audit_head": "7c00d60eb7d89a40316ad259693c174b3f99c189",
+  "pre_audit_guard_run_id": 47451890923,
   "last_code_review": {
     "sha": "b7330b17889c97436d85e43ad1928037507974e0",
     "unit_id": "S4_W07_D3C_STAGED_CASH_RETURN_DEV",
@@ -75,7 +85,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W07_D3C_STAGED_CASH_RETURN_DEV_ONLY",
+    "mode": "W07_D3C_RETURN_RED_FIX_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -84,7 +94,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47451366757,
-  "last_guard_run_id": 47451366713,
-  "next": "Guardia y READY exact9 de reparación del constructor"
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "B6 sólo DEV"
 }
