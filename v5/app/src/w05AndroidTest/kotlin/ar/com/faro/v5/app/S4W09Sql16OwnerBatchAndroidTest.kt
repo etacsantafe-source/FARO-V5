@@ -4,6 +4,9 @@ package ar.com.faro.v5.app
 import android.app.Application
 import android.os.Build
 import android.os.Process
+import android.widget.Button
+import android.widget.LinearLayout
+import android.view.ViewGroup
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,6 +31,8 @@ import java.util.zip.ZipInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,25 +47,9 @@ class S4W09Sql16OwnerBatchAndroidTest {
         assertEquals(app.applicationInfo.uid, Process.myUid())
         assertEquals(35, Build.VERSION.SDK_INT)
         assertFalse(FaroV5HostCertification.V2_ACTIVE_ENABLED)
-        val assets = instrumentation.context.assets
-        val descriptor = Properties().apply { assets.open("faro-w09-owner-batch-fixture.properties").use { load(it) } }
-        val operation = MaintenanceOperationId(checkNotNull(descriptor.getProperty("operation")))
-        val compressed = assets.open("faro-w09-owner-batch-fixture.zip").use { it.readNBytes(16 * 1024 * 1024 + 1) }
-        check(compressed.size <= 16 * 1024 * 1024 && digest(compressed) == descriptor.getProperty("bundle"))
-        val root = Files.createTempDirectory(app.noBackupFilesDir.toPath().toRealPath(), "faro-p2-sql16-w09-radar-test-")
-        try {
-            expandFixture(root, compressed)
-            val seal = checkNotNull(descriptor.getProperty("seal"))
-            val image = Sql16DevBootstrapImage.Result(root, seal)
-            val transport = FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(app)
+        withFixture(app) { (root, operation, selected, seal, pin) ->
             val gate = SingleProcessMaterialWriteGate()
-            val (selected, pin) = FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(
-                root, gate, { true }, transport,
-            ).use { owner ->
-                val pointer = owner.executeBootstrapCutoverDevOnly(image, operation).selected
-                owner.reserveBootstrapMaterialFenceDevOnly(image, operation, pointer)
-                pointer to owner.materialTargetPinDevOnly(image, operation, pointer)
-            }
+            val transport = FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(app)
             val directory = root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(selected.generationId))
             fun stores() = GenerationStoreFiles.WORKSPACE_V2.associateWith { digest(Files.readAllBytes(directory.resolve(it))) }
             val before = stores()
@@ -121,6 +110,98 @@ class S4W09Sql16OwnerBatchAndroidTest {
                     assertEquals(before, stores())
                 }
             }
+        }
+    }
+
+    @Test fun nativeOwnerConsentRequiresThreeScopedGesturesAndClearsOnPause() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val app = instrumentation.targetContext.applicationContext as Application
+        withFixture(app) { fixture ->
+            ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->
+                val account = FaroV5W09Sql16NativeRadarReadConsent.Selection.Finance(
+                    FinanceAccountId.of("w06-cash"), FinanceCurrencyCode.of("ARS"),
+                )
+                val need = FaroV5W09Sql16NativeRadarReadConsent.Selection.Need(HouseholdNeedId("w09-selected-need"))
+                val product = FaroV5W09Sql16NativeRadarReadConsent.Selection.Product(CommercialProductKey("w09-selected-yerba"))
+                val scope = FaroV5W09Sql16NativeRadarReadConsent.Selections(account, need, product)
+                lateinit var owner: FaroV5W09Sql16NativeRadarReadConsent
+                lateinit var financeButton: Button
+                lateinit var needButton: Button
+                lateinit var productButton: Button
+                scenario.onActivity { activity ->
+                    assertTrue(activity.resources.configuration.fontScale >= 1.9f)
+                    assertNull(FaroV5W09Sql16NativeRadarReadConsent.open(activity, fixture.root,
+                        fixture.selected.copy(sequence = fixture.selected.sequence + 1), scope))
+                    owner = checkNotNull(FaroV5W09Sql16NativeRadarReadConsent.open(
+                        activity, fixture.root, fixture.selected, scope,
+                    ))
+                    val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+                    financeButton = Button(activity).apply { text = "Confirmar lectura de cuenta" }
+                    needButton = Button(activity).apply { text = "Confirmar lectura de necesidad" }
+                    productButton = Button(activity).apply { text = "Confirmar lectura de producto" }
+                    listOf(financeButton, needButton, productButton).forEach { column.addView(it) }
+                    activity.addContentView(column, ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ))
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity {
+                    assertFalse(owner.bind(financeButton, financeButton, productButton))
+                    assertTrue(owner.bind(financeButton, needButton, productButton))
+                    assertNull(owner.current(account))
+                    assertNull(owner.current(need))
+                    assertNull(owner.current(product))
+                    assertTrue(financeButton.performClick())
+                    val a = checkNotNull(owner.current(account))
+                    assertNull(owner.current(need))
+                    assertNull(owner.current(product))
+                    assertNull(owner.current(account.copy(currency = FinanceCurrencyCode.of("USD"))))
+                    assertTrue(productButton.performClick())
+                    assertNotNull(owner.current(product))
+                    assertNull(owner.current(need))
+                    assertTrue(needButton.performClick())
+                    assertNotNull(owner.current(need))
+                    assertSame(a, owner.current(account))
+                }
+                scenario.moveToState(Lifecycle.State.STARTED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                scenario.onActivity {
+                    assertNull(owner.current(account))
+                    assertNull(owner.current(need))
+                    assertNull(owner.current(product))
+                    assertFalse(financeButton.performClick())
+                    assertFalse(owner.bind(financeButton, needButton, productButton))
+                }
+            }
+        }
+    }
+
+    private data class Fixture(
+        val root: Path, val operation: MaintenanceOperationId, val selected: ActiveGenerationPointer,
+        val seal: String, val pin: String,
+    )
+
+    private fun <T> withFixture(app: Application, run: (Fixture) -> T): T {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val descriptor = Properties().apply { assets.open("faro-w09-owner-batch-fixture.properties").use { load(it) } }
+        val operation = MaintenanceOperationId(checkNotNull(descriptor.getProperty("operation")))
+        val compressed = assets.open("faro-w09-owner-batch-fixture.zip").use { it.readNBytes(16 * 1024 * 1024 + 1) }
+        check(compressed.size <= 16 * 1024 * 1024 && digest(compressed) == descriptor.getProperty("bundle"))
+        val root = Files.createTempDirectory(app.noBackupFilesDir.toPath().toRealPath(), "faro-p2-sql16-w09-radar-test-")
+        try {
+            expandFixture(root, compressed)
+            val seal = checkNotNull(descriptor.getProperty("seal"))
+            val image = Sql16DevBootstrapImage.Result(root, seal)
+            val transport = FaroV5Sql16AndroidNoReplace.forIsolatedDevApp(app)
+            val gate = SingleProcessMaterialWriteGate()
+            val (selected, pin) = FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(
+                root, gate, { true }, transport,
+            ).use { owner ->
+                val pointer = owner.executeBootstrapCutoverDevOnly(image, operation).selected
+                owner.reserveBootstrapMaterialFenceDevOnly(image, operation, pointer)
+                pointer to owner.materialTargetPinDevOnly(image, operation, pointer)
+            }
+            return run(Fixture(root, operation, selected, seal, pin))
         } finally {
             Files.walk(root).use { files -> files.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
         }
