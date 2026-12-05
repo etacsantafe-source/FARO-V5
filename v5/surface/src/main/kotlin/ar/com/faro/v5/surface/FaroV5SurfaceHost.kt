@@ -56,11 +56,13 @@ object FaroV5SurfaceHost {
         kitchenPreparationState: StateFlow<FaroV5KitchenOperatorUi>? = null,
         kitchenPreparationActions: FaroV5KitchenPrepActions? = null,
         radarUiPort: FaroV5RadarUiPort? = null,
+        onOpenOwnerRadar: (() -> Boolean)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalFaroV5BookmarkChatActions provides bookmarkChatActions,
                 LocalFaroV5RadarUiPort provides radarUiPort,
+                LocalFaroV5OwnerRadarNavigation provides onOpenOwnerRadar,
             ) {
             FaroV5Theme {
                 val backStack = rememberFaroV5ShellBackStack(

@@ -45,6 +45,7 @@ interface FaroV5RadarUiQuery : AutoCloseable {
 private val NoRadarQueryLive: StateFlow<Boolean> = MutableStateFlow(false)
 
 internal val LocalFaroV5RadarUiPort = staticCompositionLocalOf<FaroV5RadarUiPort?> { null }
+internal val LocalFaroV5OwnerRadarNavigation = staticCompositionLocalOf<(() -> Boolean)?> { null }
 
 fun faroV5RadarCoverageText(result: FaroV5RadarResult): String {
     val label = when (result.coverage) {
@@ -78,8 +79,20 @@ fun faroV5RadarTraceText(finding: FaroV5RadarFinding): String {
 
 @Composable
 internal fun FaroV5RadarPanel(inChat: Boolean) {
-    val port = LocalFaroV5RadarUiPort.current ?: return
+    val port = LocalFaroV5RadarUiPort.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    if (port == null) {
+        val open = LocalFaroV5OwnerRadarNavigation.current ?: return
+        var unavailable by remember(open, inChat) { mutableStateOf(false) }
+        TextButton(
+            onClick = {
+                unavailable = !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || !open()
+            },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(if (inChat) "Radar de Finanzas desde Chat" else "Radar de Finanzas desde Inicio") }
+        if (unavailable) Text("Radar de Finanzas no disponible.")
+        return
+    }
     var query by remember(port, inChat) { mutableStateOf<FaroV5RadarUiQuery?>(null) }
     var attempted by remember(port, inChat) { mutableStateOf(false) }
     var result by remember(port, inChat) { mutableStateOf<FaroV5RadarResult?>(null) }

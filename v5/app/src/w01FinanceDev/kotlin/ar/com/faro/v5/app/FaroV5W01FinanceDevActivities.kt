@@ -35,26 +35,29 @@ internal object S4W01D1B1BFinanceSessionHandoff {
         val session: FaroV5V2CoreDevAuthority.Session,
         val application: Application,
         val issuedAt: Long,
+        val radarOnly: Boolean,
     )
+    data class Admission(val session: FaroV5V2CoreDevAuthority.Session, val radarOnly: Boolean)
     private var ticket: Ticket? = null
 
     @Synchronized fun stage(
         source: FaroV5W01FinanceDevLauncherActivity,
         session: FaroV5V2CoreDevAuthority.Session,
+        radarOnly: Boolean = false,
     ): Boolean {
         ticket = null
         if (source.packageName != S4W01D1B1AActiveFinanceSnapshotRead.DEV_APPLICATION_ID ||
             !source.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
-        ticket = Ticket(WeakReference(source), session, source.application, SystemClock.elapsedRealtime())
+        ticket = Ticket(WeakReference(source), session, source.application, SystemClock.elapsedRealtime(), radarOnly)
         return true
     }
 
-    @Synchronized fun consume(target: FaroV5W01FinanceReadDevActivity): FaroV5V2CoreDevAuthority.Session? {
+    @Synchronized fun consume(target: FaroV5W01FinanceReadDevActivity): Admission? {
         val existing = ticket ?: return null
         ticket = null // irrevocable, including failed validation
         val elapsed = SystemClock.elapsedRealtime() - existing.issuedAt
         val launcher = existing.source.get() ?: return null
-        return existing.session.takeIf {
+        return Admission(existing.session, existing.radarOnly).takeIf {
             elapsed in 0..10_000L &&
                 target.application === existing.application &&
                 target.packageName == S4W01D1B1AActiveFinanceSnapshotRead.DEV_APPLICATION_ID &&
@@ -75,6 +78,19 @@ class FaroV5W01FinanceDevLauncherActivity : FaroV5V2CoreDevActivity() {
     override fun screenTitle(): String = "FARO W01 Finanzas — DEV aislado"
     override fun skipChatSelectionForDedicatedRoute(): Boolean = financeRequested
     override fun onDedicatedOwnerOpenFailed() { financeRequested = false }
+
+    override fun exposesOwnerRadarNavigation(): Boolean = true
+
+    override fun openOwnerRadarFromSurface(active: FaroV5V2CoreDevAuthority.Session): Boolean {
+        if (!S4W01D1B1BFinanceSessionHandoff.stage(this, active, radarOnly = true)) return false
+        return try {
+            startActivity(Intent(this, FaroV5W01FinanceReadDevActivity::class.java))
+            true
+        } catch (_: Exception) {
+            S4W01D1B1BFinanceSessionHandoff.cancel(this)
+            false
+        }
+    }
 
     override fun onDedicatedOwnerSessionOpened(active: FaroV5V2CoreDevAuthority.Session): Boolean {
         if (!financeRequested) return false
@@ -166,6 +182,8 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
     private var projectionPanel: FaroV5W08FinancePanel? = null
     private var radarControls: LinearLayout? = null
     private var radarPanel: FaroV5W09FinanceRadarPanel? = null
+    private var ownerBack: Button? = null
+    private var radarOnly = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -184,10 +202,11 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
                 "Seguridad opcional desactivada; sin huella ni PIN."
             textSize = 18f
         })
-        column.addView(Button(this).apply {
+        ownerBack = Button(this).apply {
             text = "Volver al Chat DEV"
             setOnClickListener { finish() }
-        })
+        }
+        column.addView(checkNotNull(ownerBack))
         display = TextView(this).apply {
             text = "Finanzas no disponible. Ningún saldo supuesto."
             textSize = 16f
@@ -255,7 +274,9 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
         // API levels. Posting the one-shot handoff prevents false denial.
         display?.post {
             if (viewGeneration.get() != id || !foreground()) return@post
-            val session = S4W01D1B1BFinanceSessionHandoff.consume(this)
+            val admission = S4W01D1B1BFinanceSessionHandoff.consume(this)
+            val session = admission?.session
+            if (admission != null) radarOnly = admission.radarOnly
             financePort.enter(session, application, ::foreground)
             radarPanel?.close()
             val reader = session?.mountW01RadarRead(application, ::foreground)
@@ -265,6 +286,13 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
                         execute = { task -> executor.execute { task() } },
                         deliver = { task -> runOnUiThread { if (viewGeneration.get() == id && foreground()) task() } })
                 }
+            }
+            if (radarOnly) {
+                ownerBack?.text = "Volver a la vista anterior"
+                display?.text = if (reader != null) "Radar de Finanzas · acceso de sólo lectura"
+                    else "Radar de Finanzas no disponible. Volvé a iniciar la consulta desde FARO."
+                // Neither forms/Apply nor the broader legacy snapshot are mounted by Radar.
+                return@post
             }
             val controls = financeControls
             val actions = session?.mountW01FinanceActions(application, ::foreground)
@@ -322,6 +350,7 @@ class FaroV5W01FinanceReadDevActivity : FragmentActivity() {
         viewGeneration.incrementAndGet()
         display = null
         financeControls = null
+        ownerBack = null
         projectionPanel?.close()
         projectionPanel = null
         projectionControls = null

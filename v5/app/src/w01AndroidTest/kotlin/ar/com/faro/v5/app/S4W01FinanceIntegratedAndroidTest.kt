@@ -9,6 +9,13 @@ import android.widget.EditText
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -17,12 +24,74 @@ import androidx.test.runner.lifecycle.Stage
 import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class S4W01FinanceIntegratedAndroidTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun w09OwnerRadarNavigationKeepsFinanceInsideOwnerHost() {
+        val app = instrumentation.targetContext.applicationContext as Application
+        val authority = FaroV5V2CoreDevAuthority(
+            app.noBackupFilesDir.toPath().toRealPath().resolve("faro-v2-core-dev-root"), w01Finance9 = true,
+        )
+        authority.open().close()
+        authority.upgradePlanning8AfterExplicitForegroundRequest { true }.close()
+        authority.upgradeFinance9AfterExplicitForegroundRequest { true }.close()
+
+        fun clickRoute(label: String) {
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().size == 1 }
+            compose.onNodeWithText(label).performClick()
+        }
+        ActivityScenario.launch(FaroV5W01FinanceDevLauncherActivity::class.java).use { launcher ->
+            launcher.onActivity { root ->
+                findButton(root.window.decorView, "Finanzas (DEV · sin huella ni PIN)").performClick()
+            }
+            waitText("Sin cuentas registradas")
+            addAccount("Caja local Radar", "25.00")
+            click("Volver al Chat DEV")
+            launcher.onActivity { root ->
+                findButton(root.window.decorView, "Abrir Chat local de desarrollo").performClick()
+            }
+
+            fun verifyOwnerOnlyRoute(label: String) {
+                clickRoute(label)
+                waitText("Radar de Finanzas · acceso de sólo lectura")
+                onFinance { root ->
+                    assertTrue(root.resources.configuration.fontScale >= 1.9f)
+                    assertTrue(views(root).filterIsInstance<Button>().none {
+                        it.text.toString() in setOf("Nueva cuenta", "Ingreso o gasto", "Proyección mensual", "Revisar")
+                    })
+                    assertTrue(views(root).none { it.tag == "w09-finance-fact" })
+                }
+                click("Consultar Radar de esta cuenta")
+                waitText("Moneda y cuenta para Radar")
+                onFinance { root ->
+                    val selector = spinner(root, "Moneda y cuenta para Radar")
+                    selector.setSelection(spinnerIndex(selector, "ARS · Caja local Radar"))
+                }
+                waitFor { root -> findButton(root, "Ver señales de la cuenta").isEnabled }
+                click("Ver señales de la cuenta")
+                waitText("No se observó saldo negativo en los dos puntos consultados.")
+                click("Volver a la vista anterior")
+                compose.waitUntil(20_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().size == 1 }
+                assertTrue(compose.onAllNodesWithText("Caja local Radar", substring = true).fetchSemanticsNodes().isEmpty())
+                assertTrue(compose.onAllNodesWithText("dos puntos consultados", substring = true)
+                    .fetchSemanticsNodes().isEmpty())
+            }
+
+            verifyOwnerOnlyRoute("Radar de Finanzas desde Chat")
+            compose.onNodeWithContentDescription("Abrir menú").performClick()
+            val home = hasText("Inicio") and hasClickAction()
+            compose.waitUntil(20_000) { compose.onAllNodes(home).fetchSemanticsNodes().size == 1 }
+            compose.onNode(home).performClick()
+            verifyOwnerOnlyRoute("Radar de Finanzas desde Inicio")
+        }
+    }
 
     @Test fun nativeFinanceRecordsAccountsMovementTransferAndBudgetAndReopensReceipts() {
         val ars = FinanceCurrencyCode.of("ARS")

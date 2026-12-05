@@ -21,7 +21,7 @@ class S4W01Finance9SessionAndroidTest {
     @Test fun activatesAndReopensTheSameAuthorizedFinance9Generation() {
         val application = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
         assertEquals(S4W01D1B1AActiveFinanceSnapshotRead.DEV_APPLICATION_ID, application.packageName)
-        val root = Files.createTempDirectory(application.noBackupFilesDir.toPath(), "finance9-session-test-")
+        val root = Files.createTempDirectory(application.noBackupFilesDir.toPath().toRealPath(), "finance9-session-test-")
         val authority = FaroV5V2CoreDevAuthority(root, w01Finance9 = true)
         val pointer = FileActiveGenerationPointer(root)
         try {

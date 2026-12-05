@@ -72,6 +72,8 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     internal open fun trustedAssistantComponents(admission: FaroV5DevOpenAdmission): FaroV5TrustedAssistantComponents? = null
     // Inert in every variant except the explicitly isolated W01 DEV launcher.
     internal open fun skipChatSelectionForDedicatedRoute(): Boolean = false
+    internal open fun exposesOwnerRadarNavigation(): Boolean = false
+    internal open fun openOwnerRadarFromSurface(active: FaroV5V2CoreDevAuthority.Session): Boolean = false
     internal open fun onDedicatedOwnerSessionOpened(active: FaroV5V2CoreDevAuthority.Session): Boolean = false
     internal open fun onDedicatedOwnerSessionOpenedWithAvisos(
         active: FaroV5V2CoreDevAuthority.Session,
@@ -544,6 +546,13 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                             bookmarkChatActions = active.bookmarkChatActions(application) {
                                 session === active && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                             },
+                            onOpenOwnerRadar = if (exposesOwnerRadarNavigation()) {
+                                {
+                                    session === active && !disposed.get() && !isDestroyed && !isFinishing &&
+                                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                                        openOwnerRadarFromSurface(active)
+                                }
+                            } else null,
                             // DEV-only canonical Workspace Search; no assistant, Apply or external effects.
                         )
                     }
