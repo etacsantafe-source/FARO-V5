@@ -43,6 +43,112 @@ class RealityFinance9CommitmentLifecycleTest {
         }
     }
 
+
+    private val w08Zone = java.time.ZoneId.of("UTC")
+    private val w08Time = month.atDay(14).atStartOfDay(w08Zone).toInstant().toEpochMilli()
+    private fun w08Request(offset: Int = 0, accountOnly: Boolean = false) = RealityW08ProjectionReadPort.Request(
+        W08BalanceProjection.Selection(ars, account.takeIf { accountOnly }), w08Zone, w08Time, offset,
+    )
+    private fun confirmW08Opening() {
+        BundledSQLiteDriver().open(root.resolve("calendar.db").toString()).use { db ->
+            db.execSQL("INSERT INTO finance_opening_confirmation VALUES ('cash',0,'CONFIRMED',0,'fixture-confirmed')")
+        }
+    }
+    private fun w08Counts(): List<Long> = BundledSQLiteDriver().open(root.resolve("calendar.db").toString()).use { db ->
+        listOf("finance_entry","finance_schedule","finance_plan_item","finance_plan_item_payment","apply_attempt","execution_receipt")
+            .map { table -> db.prepare("SELECT count(*) FROM " + table).use { check(it.step()); it.getLong(0) } }
+    }
+    private fun W08BalanceProjection.Result.w08Monthly(offset: Long) = chart.single { it.period == month.plusMonths(offset) }
+
+    @Test fun w08SqlUnknownOpeningIsNotZeroAndVerifiedZeroIsReal() {
+        fixture().use { s ->
+            val read = s.w08ProjectionInActiveFinance9Dev("dev",4L) { true }
+            val unknown = checkNotNull(read.observe(w08Request()))
+            assertNull(unknown.w08Monthly(0).valueMinor)
+            assertEquals(W08BalanceProjection.Coverage.PARTIAL,unknown.w08Monthly(0).coverage)
+            confirmW08Opening()
+            val known = checkNotNull(read.observe(w08Request()))
+            assertEquals(0L,known.w08Monthly(0).valueMinor)
+            assertEquals(0L,known.w08Monthly(-1).valueMinor)
+            assertEquals(month,known.w08Monthly(0).period)
+            assertEquals("dev",known.stamp?.generation)
+            assertEquals(4L,known.stamp?.sequence)
+            assertEquals(1,read.accounts()?.size)
+        }
+    }
+
+    @Test fun w08SqlPartialPaymentDoesNotDuplicateItsTemplateOrLedger() {
+        fixture().use { s ->
+            confirmW08Opening()
+            create(s,template)
+            val first=item(0)
+            create(s,first)
+            pay(s,first,0L,40L)
+            val read=s.w08ProjectionInActiveFinance9Dev("dev",4L) { true }
+            val before=w08Counts()
+            val model=checkNotNull(read.observe(w08Request()))
+            assertEquals(-40L,model.w08Monthly(0).valueMinor)
+            assertEquals(-100L,model.presentClose.valueMinor)
+            assertEquals(-200L,model.w08Monthly(1).valueMinor)
+            assertEquals(1,model.details.first().obligations.size)
+            assertTrue(model.details.first().obligations.single().exactDueDay)
+            assertFalse(model.details[1].obligations.single().exactDueDay)
+            assertEquals(64,model.stamp?.commitmentsDigest?.length)
+            assertEquals(before,w08Counts())
+        }
+    }
+
+    @Test fun w08SqlLongRangeAndUnassignedAccountDoNotChangeAnyRows() {
+        fixture().use { s ->
+            confirmW08Opening()
+            create(s,template)
+            val read=s.w08ProjectionInActiveFinance9Dev("dev",4L) { true }
+            val before=w08Counts()
+            for (n in listOf(7,12,36)) {
+                val m=checkNotNull(read.observe(w08Request(n)))
+                assertEquals(month.plusMonths(n.toLong()),m.details.first().point.period)
+                assertEquals(100L,m.details.first().obligations.single().minor)
+                assertEquals(-100L*(n+1L),m.details.first().point.valueMinor)
+            }
+            val single=checkNotNull(read.observe(w08Request(7,accountOnly=true)))
+            assertEquals(0L,single.w08Monthly(0).valueMinor)
+            assertNull(single.details.first().point.valueMinor)
+            assertEquals(W08BalanceProjection.Coverage.PARTIAL,single.details.first().point.coverage)
+            assertEquals(before,w08Counts())
+        }
+    }
+
+    @Test fun w08SqlExpiredLiveAdmissionDoesNotDiscloseAccountsOrProjection() {
+        fixture().use { s ->
+            var checks=0
+            val read=s.w08ProjectionInActiveFinance9Dev("dev",4L) { ++checks == 1 }
+            val before=w08Counts()
+            assertNull(read.observe(w08Request()))
+            assertTrue(checks >= 2)
+            assertNull(read.accounts())
+            assertEquals(before,w08Counts())
+        }
+    }
+
+    @Test fun w08SqlConflictingMaterializedSlotsMakeForecastUnknown() {
+        fixture().use { s ->
+            confirmW08Opening()
+            create(s,template)
+            create(s,item(0))
+            val edit = FinanceCommitmentLifecycle.Edit(template.copy(recordedAtEpochMillis=1001),1)
+            assertTrue(execute(s,plan(edit,"w08-edit-for-collision")) is ApplyTransactionExecution.Completed)
+            // Simulate contradictory imported rows in this disposable fixture; the write API refuses this collision.
+            BundledSQLiteDriver().open(root.resolve("calendar.db").toString()).use { db ->
+                db.execSQL("INSERT INTO finance_plan_item VALUES ('legacy-conflict','monthly',2,NULL,'2026-11',1," +
+                    "'2026-11-15','ARS',100,'PLANNED',1001)")
+            }
+            val out=checkNotNull(s.w08ProjectionInActiveFinance9Dev("dev",4L) { true }.observe(w08Request()))
+            assertEquals(0L,out.w08Monthly(0).valueMinor)
+            assertNull(out.presentClose.valueMinor)
+            assertTrue(out.details.first().obligations.all { it.state == W08BalanceProjection.CommitmentState.UNKNOWN })
+        }
+    }
+
     private fun create(store: RealityStore, command: FinanceCommitmentCreate) {
         val port = store.finance9CommitmentWriteForDevOnly()
         store.run(TransactionId("seed-declaration")) { scope ->

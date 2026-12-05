@@ -580,6 +580,35 @@ class RealityStore(
         }
     }
 
+    /** Read-only ADMITTED Finance9, never opens a connection or issues authority. */
+    fun w08ProjectionInActiveFinance9Dev(
+        generation: String, sequence: Long, admitted: () -> Boolean,
+    ): RealityW08ProjectionReadPort = synchronized(lock) {
+        checkOpen()
+        check(financeActive9 && readSchemaVersion() == 9)
+        require(generation.isNotBlank() && sequence > 0)
+        object : RealityW08ProjectionReadPort {
+            override fun accounts() = w08Read(admitted) { RealityW08ProjectionSources(connection).accounts() }
+            override fun observe(request: RealityW08ProjectionReadPort.Request) = w08Read(admitted) {
+                val sources = RealityW08ProjectionSources(connection)
+                sources.requireBoundedLedger()
+                sources.observe(generation, sequence, readFinance(), request)
+            }
+        }
+    }
+
+    private fun <T> w08Read(admitted: () -> Boolean, work: () -> T): T? = runCatching {
+        withMaterialAdmission {
+            synchronized(lock) {
+                if (closed || activeTransactionId != null || readSchemaVersion() != 9 || !admitted())
+                    return@synchronized null
+                connection.execSQL("BEGIN DEFERRED TRANSACTION")
+                val value = try { work() } finally { connection.execSQL("ROLLBACK TRANSACTION") }
+                value.takeIf { admitted() }
+            }
+        }
+    }.getOrNull()
+
     /** Real owner ports bound to the existing single Reality transaction gate. */
     val objectivePersistence: ObjectivePersistencePort =
         object : ObjectivePersistencePort {

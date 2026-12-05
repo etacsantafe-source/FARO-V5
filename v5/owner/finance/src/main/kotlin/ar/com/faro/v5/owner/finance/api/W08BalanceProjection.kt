@@ -12,7 +12,10 @@ object W08BalanceProjection {
     enum class Coverage { COMPLETE, PARTIAL, NO_DATA, NOT_AUTHORIZED }
     enum class Certainty { REAL, COMMITTED, ESTIMATED, SIMULATED }
     enum class CommitmentState { PENDING, PAID, CANCELLED, UNKNOWN }
-    data class Stamp(val generation: String, val sequence: Long, val revision: Long, val asOfMillis: Long) {
+    data class Stamp(
+        val generation: String, val sequence: Long, val revision: Long, val asOfMillis: Long,
+        val commitmentsDigest: String? = null,
+    ) {
         init { require(generation.isNotBlank() && sequence > 0L && revision >= 0L && asOfMillis >= 0L) }
     }
     data class Opening(val minor: Long, val effectiveAtMillis: Long)
@@ -21,6 +24,7 @@ object W08BalanceProjection {
         val due: LocalDate, val minor: Long?, val kind: FinanceEntryKind,
         val state: CommitmentState = CommitmentState.PENDING, val certainty: Certainty = Certainty.COMMITTED,
         val paidEntries: List<FinanceEntryId> = emptyList(),
+        val exactDueDay: Boolean = true,
     )
     data class Selection(val currency: FinanceCurrencyCode, val account: FinanceAccountId? = null)
     data class Input(
