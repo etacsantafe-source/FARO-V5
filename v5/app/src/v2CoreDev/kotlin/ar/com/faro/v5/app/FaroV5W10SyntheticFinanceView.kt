@@ -174,7 +174,7 @@ internal class FaroV5W10SyntheticFinanceView(
             status.text = "Cuenta demo ARS · corte ${format.format(Instant.ofEpochMilli(stamp.asOfMillis))}"
             rows.addView(label("Gráfico anual de saldos", heading = true))
             rows.addView(label("Línea de cero; rojo debajo de cero, trazos discontinuos para estimaciones."))
-            rows.addView(ProjectionChart(activity, model.chart), LinearLayout.LayoutParams(-1, dp(145)))
+            addExpandableChart(model.chart, attempt, ::valid)
             rows.addView(label("Tabla anual de saldos · 12 meses", heading = true))
             val month = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("es-AR"))
             for (point in model.chart) {
@@ -208,6 +208,31 @@ internal class FaroV5W10SyntheticFinanceView(
                 }
             }
         }
+    }
+
+    private fun addExpandableChart(points: List<W.Point>, attempt: Long, isLive: () -> Boolean) {
+        val chart = ProjectionChart(activity, points).apply { tag = "faro-w10-finance-chart" }
+        var expanded = false
+        val size = button("Ampliar gráfico anual") {}
+        size.setOnClickListener {
+            val activeScope = scope ?: return@setOnClickListener
+            if (attempt != serial || !foreground() || !size.isEnabled) return@setOnClickListener
+            size.isEnabled = false
+            activeScope.launch {
+                val allowed = withContext(Dispatchers.IO) { isLive() }
+                if (attempt != serial || !foreground()) return@launch
+                if (!allowed) {
+                    revoke()
+                    return@launch
+                }
+                expanded = !expanded
+                chart.layoutParams = chart.layoutParams.apply { height = dp(if (expanded) 280 else 145) }
+                size.text = if (expanded) "Reducir gráfico anual" else "Ampliar gráfico anual"
+                size.isEnabled = true
+            }
+        }
+        rows.addView(size)
+        rows.addView(chart, LinearLayout.LayoutParams(-1, dp(145)))
     }
 
     private fun label(value: String, heading: Boolean = false) = TextView(activity).apply {
