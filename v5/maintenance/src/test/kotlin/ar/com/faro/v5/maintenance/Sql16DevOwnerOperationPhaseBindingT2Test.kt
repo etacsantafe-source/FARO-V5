@@ -4427,6 +4427,109 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(1L, matterCount())
     }
 
+
+    @Test fun w10FinanceBudgetRecoversSameNonMonetaryCommitOnPinnedSql16() {
+        val (f, pristine) = recipeImage("w10-finance-budget-recovery", {}, reviewEnrollment = true)
+        val root = Files.move(pristine.root, pristine.root.resolveSibling("faro-p2-sql16-w10-synthetic-review-v1"))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, pointer, image.expectedSealSha256)
+        val pin = p2CutoverOwner(image).use { Sql16DevSyntheticEnrollment.enrollFresh(root, it, expected) }
+        val rig = RecipeRig(f, image, pointer, pin)
+        val whenRecorded = 1_760_000_000_000L
+        val excludedTables = listOf(
+            "finance_account", "finance_account_opening", "finance_entry", "finance_transfer", "finance_debt",
+            "finance_schedule", "finance_plan_item", "finance_plan_item_payment", "household_stock_consumption_event",
+            "household_kitchen_recipe_revision", "objective_record", "matter_record", "reality_outbox",
+        )
+        fun <T> raw(block: (androidx.sqlite.SQLiteConnection) -> T): T =
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+                rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+            ).use(block)
+        fun unrelatedRows() = raw { db -> excludedTables.associateWith { table ->
+            db.prepare("SELECT * FROM " + table + " ORDER BY rowid").use { st ->
+                val rows = mutableListOf<List<String?>>()
+                while (st.step()) rows.add((0 until st.getColumnCount()).map { if (st.isNull(it)) null else st.getText(it) })
+                rows
+            }
+        } }
+        fun budgetCount(): Long = raw { db -> db.prepare("SELECT count(*) FROM finance_budget_limit").use {
+            check(it.step()); it.getLong(0)
+        } }
+        fun grant(epoch: Long, read: Boolean, recover: Boolean, principal: String = "w10-finance-owner",
+            currentEpoch: Long = epoch) = Sql16DevFinanceBudgetGrant(principal, epoch, { currentEpoch }, { true },
+            RECIPE_CHAT, receiptOnly = read, reconciliationOnly = recover)
+        fun <T> session(g: Sql16DevFinanceBudgetGrant, block: (Sql16DevFinanceBudgetHost) -> T): T =
+            p2CutoverOwner(image).use { it.withPinnedFinanceBudgetDevOnly(expected.seal, expected.operation, pointer, pin, g, block) }
+
+        val before = unrelatedRows()
+        assertEquals(0L, budgetCount())
+        assertThrows(IllegalStateException::class.java) {
+            p2CutoverOwner(image).use { it.withPinnedFinanceBudgetDevOnly(expected.seal, expected.operation, pointer,
+                "0".repeat(64), grant(1L, true, false)) { error("invalid pin reached Finance host") } }
+        }.also { assertFalse(it.message == "invalid pin reached Finance host") }
+        val interrupted = assertThrows(IllegalStateException::class.java) {
+            p2CutoverOwner(image).use { owner ->
+                owner.withPinnedFinanceBudgetFixture(expected.seal, expected.operation, pointer, pin, grant(2L, false, false),
+                    { error("interrupted after real budget COMMIT") }) { host ->
+                    val review = checkNotNull(recipeSynchronous { host.submit("w10-budget", whenRecorded) })
+                    assertEquals(ConversationPlanReviewState.PENDING, review.state)
+                    assertTrue(host.apply(review.context()) is ReviewedConversationApplyResult.Denied)
+                    assertEquals(0L, budgetCount())
+                    assertEquals(0L, recipeCount(rig, "apply_attempt"))
+                    val approved = checkNotNull(recipeSynchronous { host.approve(review.context()) })
+                    assertEquals(0L, budgetCount())
+                    val wrong = approved.context().copy(planFingerprint = PlanFingerprint("different-budget-plan"))
+                    assertTrue(host.apply(wrong) is ReviewedConversationApplyResult.Denied)
+                    assertEquals(0L, recipeCount(rig, "apply_attempt"))
+                    host.apply(approved.context())
+                }
+            }
+        }
+        assertEquals("interrupted after real budget COMMIT", interrupted.message)
+        assertEquals(1L, budgetCount())
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        assertEquals(1L, recipeCount(rig, "apply_attempt"))
+        session(grant(3L, true, false)) { host ->
+            assertNull(recipeSynchronous { host.observe() })
+            assertTrue(recipeSynchronous { host.hasUnacknowledgedReceipt() })
+            assertTrue(recipeSynchronous { host.reconcileReceipt() } is ReviewedConversationApplyResult.Denied)
+            assertNull(recipeSynchronous { host.submit("read-only-must-not-write", whenRecorded) })
+        }
+        session(grant(4L, true, true, principal = "w10-other-finance-owner")) { host ->
+            assertFalse(recipeSynchronous { host.hasUnacknowledgedReceipt() })
+            assertFalse(recipeSynchronous { host.reconcileReceipt() } is ReviewedConversationApplyResult.Committed)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            session(grant(5L, true, true, currentEpoch = 6L)) { recipeSynchronous { it.reconcileReceipt() } }
+        }
+        val recovered = session(grant(6L, true, true)) { host ->
+            val first = recipeSynchronous { host.reconcileReceipt() } as ReviewedConversationApplyResult.Committed
+            val proof = checkNotNull(recipeSynchronous { host.observe() })
+            assertEquals(first.receipt, proof.receipt)
+            assertEquals(12345L, proof.command.limitMinor)
+            assertEquals("2100-01", proof.command.key.period.toString())
+            assertEquals("ARS", proof.command.key.currency.value)
+            assertEquals("W10-SYNTHETIC", proof.command.key.category.value)
+            assertEquals(pointer, proof.generation)
+            assertEquals(first, recipeSynchronous { host.reconcileReceipt() })
+            assertFalse(recipeSynchronous { host.hasUnacknowledgedReceipt() })
+            first
+        }
+        session(grant(7L, false, false)) { host ->
+            assertNull(recipeSynchronous { host.submit("cannot-overwrite-limit", whenRecorded + 1) })
+            assertTrue(host.apply(recovered.review.context()) is ReviewedConversationApplyResult.Denied)
+        }
+        session(grant(8L, true, false)) { host ->
+            assertEquals(recovered.receipt, recipeSynchronous { host.observe() }?.receipt)
+        }
+        assertEquals(before, unrelatedRows())
+        assertEquals(1L, budgetCount())
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        assertEquals(1L, recipeCount(rig, "apply_attempt"))
+    }
+
     internal fun exportKitchenAndroidFixture(assets: Path, observedUid: String?) {
         exportKitchenAndroidImage(assets, "faro-kitchen-fixture", principal = null) {}
         if (observedUid != null) {

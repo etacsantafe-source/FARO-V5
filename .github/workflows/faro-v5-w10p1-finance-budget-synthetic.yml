@@ -1,0 +1,91 @@
+name: FARO V5 W10P1 exact synthetic SQL16 Finance budget JVM DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9Budget.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceBudgetAdmission.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevFinanceBudgetHost.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt
+      - .github/workflows/faro-v5-w10p1-finance-budget-synthetic.yml
+
+permissions:
+  contents: read
+jobs:
+  synthetic-budget-and-affected-planning:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W10P1_EXACT_FINANCE_BUDGET_REVIEW_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate literal READY scope and previous B7
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W10P1_EXACT_FINANCE_BUDGET_REVIEW_DEV
+          mapfile -t paths < <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#paths[@]}" -ge 1
+          test "${#paths[@]}" -le 7
+          if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
+            test "${#paths[@]}" -eq 7
+          fi
+          diff -u <(printf '%s\n' "${paths[@]}") <(printf '%s\n' "${changed[@]}")
+          args=()
+          for p in "${paths[@]}"; do args+=(--path "$p"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Test actual budget recovery plus the affected Objective and Matter paths
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :maintenance:test \
+            --tests '*w10FinanceBudgetRecoversSameNonMonetaryCommitOnPinnedSql16' \
+            --tests '*w10ObjectiveReceiptSurvivesInterruptedAcknowledgement' \
+            --tests '*w10MatterReceiptSurvivesInterruptedAcknowledgement'
+      - name: Verify original exact-case reports
+        shell: bash
+        run: |
+          python3 - <<'PYXML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          paths=list(Path("v5/maintenance/build/test-results/test").glob("TEST-*.xml"))
+          file,=paths
+          suite=E.parse(file).getroot()
+          assert [suite.get(a) for a in ("tests","failures","errors","skipped")]==["3","0","0","0"]
+          cases=list(suite.iter("testcase"))
+          assert all(c.get("classname")=="ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test" for c in cases)
+          assert {c.get("name").removesuffix("()") for c in cases}=={
+            "w10FinanceBudgetRecoversSameNonMonetaryCommitOnPinnedSql16",
+            "w10ObjectiveReceiptSurvivesInterruptedAcknowledgement",
+            "w10MatterReceiptSurvivesInterruptedAcknowledgement",
+          }
+          assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
+          PYXML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w10p1-synthetic-finance-budget-original-xml
+          if-no-files-found: error
+          path: v5/maintenance/build/test-results/test/TEST-*.xml

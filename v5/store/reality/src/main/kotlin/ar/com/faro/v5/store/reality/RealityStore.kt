@@ -69,6 +69,7 @@ import ar.com.faro.v5.owner.profile.api.DeclaredDisplayName
 import ar.com.faro.v5.owner.profile.api.ProfileFieldProvenance
 import ar.com.faro.v5.owner.profile.api.ProfileSnapshot
 import ar.com.faro.v5.owner.profile.spi.ProfilePersistencePort
+import ar.com.faro.v5.owner.finance.api.FinanceBudgetChange
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetCoverage
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetObservation
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetReadPort
@@ -190,6 +191,7 @@ class RealityStore(
     private val w06AtomicDev: RealityW06Sql16AtomicAdmission? = null,
     private val objectiveCreateSql16Dev: Sql16DevObjectiveCreateAdmission? = null,
     private val matterCreateSql16Dev: Sql16DevMatterCreateAdmission? = null,
+    private val financeBudgetSql16Dev: Sql16DevFinanceBudgetAdmission? = null,
 ) : AtomicApplyTransactionPort,
     ApplyCommitPort,
     DependencyStampLookupPort,
@@ -201,12 +203,22 @@ class RealityStore(
     /** Opt-in staged V2; never activate without one shared five-owner gate. */
     private fun <T> withMaterialAdmission(block: () -> T): T =
         materialWriteGate?.withMaterialWrite(block) ?: block()
-    private val planningCreateSql16 get() = objectiveCreateSql16Dev != null || matterCreateSql16Dev != null
-    private fun checkPlanningCreateSql16Live() {
-        if (objectiveCreateSql16Dev != null) objectiveCreateSql16Dev.checkLive()
-        else checkNotNull(matterCreateSql16Dev).checkLive()
+    private val financeBudgetWriteSql16 get() = financeBudgetSql16Dev?.writable == true
+    private val exactWriteSql16 get() =
+        objectiveCreateSql16Dev != null || matterCreateSql16Dev != null || financeBudgetWriteSql16
+    private fun checkExactWriteSql16Live() {
+        when {
+            objectiveCreateSql16Dev != null -> objectiveCreateSql16Dev.checkLive()
+            matterCreateSql16Dev != null -> matterCreateSql16Dev.checkLive()
+            else -> checkNotNull(financeBudgetSql16Dev).checkLive()
+        }
     }
     private val connection: SQLiteConnection = run {
+        check(financeBudgetSql16Dev == null || (householdActive16DevReadOnly != null &&
+            householdRecipeSaveWriteDev == null && w06AtomicDev == null &&
+            objectiveCreateSql16Dev == null && matterCreateSql16Dev == null)) {
+            "SQL16 Finance budget requires its own isolated DEV profile"
+        }
         check(matterCreateSql16Dev == null || (householdActive16DevReadOnly != null &&
             householdRecipeSaveWriteDev == null && w06AtomicDev == null && objectiveCreateSql16Dev == null)) {
             "SQL16 Matter creation requires its own isolated DEV profile"
@@ -340,8 +352,8 @@ class RealityStore(
                 if (w06AtomicDev != null) {
                     w06AtomicDev.checkLive()
                     BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
-                } else if (planningCreateSql16) {
-                    checkPlanningCreateSql16Live()
+                } else if (exactWriteSql16) {
+                    checkExactWriteSql16Live()
                     BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
                 } else if (householdRecipeSaveWriteDev == null) openHouseholdActiveRead(Path.of(fileName))
                 else {
@@ -406,8 +418,13 @@ class RealityStore(
     private var planningCreatePromoted = false
     private var objectiveCreatedInTransaction: TransactionId? = null
     private var matterCreatedInTransaction: TransactionId? = null
-    private fun planningCreateEffect(): TransactionId? =
-        if (objectiveCreateSql16Dev != null) objectiveCreatedInTransaction else matterCreatedInTransaction
+    private var budgetCommandReserved: FinanceBudgetChange? = null
+    private var budgetSetInTransaction: TransactionId? = null
+    private fun planningCreateEffect(): TransactionId? = when {
+        objectiveCreateSql16Dev != null -> objectiveCreatedInTransaction
+        matterCreateSql16Dev != null -> matterCreatedInTransaction
+        else -> budgetSetInTransaction
+    }
     private var planningCreatePoisoned = false
 
     /** The pinned dedicated host calls this only after the exact canonical Workspace APPLYING state. */
@@ -421,6 +438,14 @@ class RealityStore(
     fun promoteSql16MatterCreateDevOnly(identity: ApplyAttemptIdentity) = synchronized(lock) {
         checkOpen()
         checkNotNull(matterCreateSql16Dev).checkLive()
+        promoteSql16PlanningCreate(identity)
+    }
+
+    /** Promotes the dedicated Finance scope after its canonical Workspace transition. */
+    fun promoteSql16FinanceBudgetDevOnly(identity: ApplyAttemptIdentity) = synchronized(lock) {
+        checkOpen()
+        check(financeBudgetWriteSql16)
+        checkNotNull(financeBudgetSql16Dev).checkLive()
         promoteSql16PlanningCreate(identity)
     }
 
@@ -440,14 +465,20 @@ class RealityStore(
     val applyAttemptIdentities: ApplyAttemptIdentityPort =
         ApplyAttemptIdentityPort { plan ->
             check(w06AtomicDev == null) { "W06 attempt creation requires its exact two-owner admission" }
-            if (planningCreateSql16) withMaterialAdmission {
+            check(financeBudgetSql16Dev?.writable != false) { "Receipt-only Finance has no Apply authority" }
+            if (exactWriteSql16) withMaterialAdmission {
                 synchronized(lock) {
-                    val editedAt = objectiveCreateSql16Dev?.checkPlan(plan) ?: checkNotNull(matterCreateSql16Dev).checkPlan(plan)
+                    val budget = financeBudgetSql16Dev?.checkPlan(plan)
+                    val editedAt = budget?.recordedAtEpochMillis ?: objectiveCreateSql16Dev?.checkPlan(plan)
+                        ?: checkNotNull(matterCreateSql16Dev).checkPlan(plan)
+                    if (budget != null) check(RealityFinance9Budget(connection).exactW10Status().canSet(budget))
                     val reserved = planningCreateAttempt
-                    check(reserved == null || (reserved.planFingerprint == plan.planFingerprint && planningCreateEditedAt == editedAt))
+                    check(reserved == null || (reserved.planFingerprint == plan.planFingerprint &&
+                        planningCreateEditedAt == editedAt && budgetCommandReserved == budget))
                     (reserved ?: resolveAttemptIdentity(plan)).also {
                         planningCreateAttempt = it
                         planningCreateEditedAt = editedAt
+                        budgetCommandReserved = budget
                     }
                 }
             } else if (householdRecipeSaveWriteDev == null) resolveAttemptIdentity(plan)
@@ -550,6 +581,34 @@ class RealityStore(
                 writer.recordPayment(payment) {
                     recordFinanceEntry(payment.expense, scope)
                 }
+            }
+        }
+    }
+
+    fun readExactSql16DevFinanceBudget(): Sql16DevFinanceBudgetAdmission.Status = synchronized(lock) {
+        checkOpen()
+        val profile = checkNotNull(financeBudgetSql16Dev)
+        profile.checkLive()
+        check(readSchemaVersion() == 16)
+        RealityFinance9Budget(connection).exactW10Status().also { profile.checkLive() }
+    }
+
+    fun exactSql16BudgetSetWriterDevOnly(): FinanceBudgetWritePort = synchronized(lock) {
+        checkOpen()
+        val profile = checkNotNull(financeBudgetSql16Dev)
+        check(profile.writable && readSchemaVersion() == 16)
+        profile.checkLive()
+        val budget = RealityFinance9Budget(connection)
+        FinanceBudgetWritePort { command, scope ->
+            synchronized(lock) {
+                checkOpen()
+                requireActiveScope(scope, exactBudgetSet = true)
+                profile.checkLive()
+                check(budgetCommandReserved == command && budgetSetInTransaction == null &&
+                    budget.exactW10Status().canSet(command))
+                budget.change(command)
+                check(budget.exactW10Status().proves(command))
+                budgetSetInTransaction = scope.transactionId
             }
         }
     }
@@ -1040,11 +1099,11 @@ class RealityStore(
                                 validateExistingFinanceLayout(16)
                                 configure(fileName)
                                 w06AtomicDev.checkLive()
-                            } else if (planningCreateSql16) {
-                                checkPlanningCreateSql16Live()
+                            } else if (exactWriteSql16) {
+                                checkExactWriteSql16Live()
                                 validateExistingFinanceLayout(16)
                                 configure(fileName)
-                                checkPlanningCreateSql16Live()
+                                checkExactWriteSql16Live()
                             } else if (householdRecipeSaveWriteDev == null) connection.execSQL("PRAGMA query_only = ON")
                             else {
                                 householdRecipeSaveWriteDev.checkLive()
@@ -2922,13 +2981,13 @@ class RealityStore(
             it.started = true
             w06AtomicDev.checkLive()
         }
-        if (planningCreateSql16) {
-            checkPlanningCreateSql16Live()
+        if (exactWriteSql16) {
+            checkExactWriteSql16Live()
             check(planningCreatePromoted && planningCreateAttempt?.transactionId == transactionId) {
-                "SQL16 Planning create transaction was not promoted by its pinned Review"
+                "Isolated SQL16 transaction was not promoted by its pinned Review"
             }
         }
-        if (householdActive16DevReadOnly != null && w06 == null && !planningCreateSql16)
+        if (householdActive16DevReadOnly != null && w06 == null && !exactWriteSql16)
             checkNotNull(householdRecipeSaveWriteDev).checkLive()
         connection.execSQL("BEGIN IMMEDIATE TRANSACTION")
         activeTransactionId = transactionId
@@ -2954,10 +3013,14 @@ class RealityStore(
                         RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(connection)
                         it.checkLive()
                     }
-                    if (planningCreateSql16) {
-                        checkPlanningCreateSql16Live()
+                    if (exactWriteSql16) {
+                        checkExactWriteSql16Live()
                         val receipt = checkNotNull(findReceipt(transactionId))
                         check(planningCreateEffect() == transactionId && receipt.planFingerprint == planningCreateAttempt?.planFingerprint)
+                        if (financeBudgetWriteSql16) {
+                            check(RealityFinance9Budget(connection).exactW10Status().proves(checkNotNull(budgetCommandReserved)))
+                            checkExactWriteSql16Live()
+                        }
                     }
                     if (w06 != null) {
                         check(w06.finalized && activeApplyScope === scope && findReceipt(transactionId) != null)
@@ -2977,11 +3040,15 @@ class RealityStore(
             }
         } catch (failure: Throwable) {
             val rollbackFailure = runCatching { connection.execSQL("ROLLBACK TRANSACTION") }.exceptionOrNull()
-            if (planningCreateSql16 && rollbackFailure != null) {
+            if (exactWriteSql16 && rollbackFailure != null) {
                 if (rollbackFailure !== failure) failure.addSuppressed(rollbackFailure)
                 planningCreatePoisoned = true
                 try {
-                    objectiveCreateSql16Dev?.quarantine(failure) ?: checkNotNull(matterCreateSql16Dev).quarantine(failure)
+                    when {
+                        objectiveCreateSql16Dev != null -> objectiveCreateSql16Dev.quarantine(failure)
+                        matterCreateSql16Dev != null -> matterCreateSql16Dev.quarantine(failure)
+                        else -> checkNotNull(financeBudgetSql16Dev).quarantine(failure)
+                    }
                 } catch (quarantineFailure: Throwable) {
                     if (quarantineFailure !== failure) failure.addSuppressed(quarantineFailure)
                 }
@@ -3000,6 +3067,7 @@ class RealityStore(
             recipeSavedInTransaction = null
             objectiveCreatedInTransaction = null
             matterCreatedInTransaction = null
+            budgetSetInTransaction = null
             planningCreatePromoted = false
             activeApplyScope = null
             activeTransactionId = null
@@ -3079,9 +3147,9 @@ class RealityStore(
         outboxIntents: List<OutboxEffectIntent>,
     ): ExecutionReceipt = synchronized(lock) {
         checkOpen()
-        requireActiveScope(transactionScope, exactObjectiveWrite = true, exactMatterWrite = true)
-        if (planningCreateSql16) {
-            checkPlanningCreateSql16Live()
+        requireActiveScope(transactionScope, exactObjectiveWrite = true, exactMatterWrite = true, exactBudgetSet = true)
+        if (exactWriteSql16) {
+            checkExactWriteSql16Live()
             check(planningCreateAttempt == identity && planningCreatePromoted &&
                 planningCreateEffect() == identity.transactionId && outboxIntents.isEmpty())
         }
@@ -5660,9 +5728,15 @@ class RealityStore(
             restored
         } }
 
-    private fun requireActiveScope(scope: RealityTransactionScope, exactObjectiveWrite: Boolean = false, exactMatterWrite: Boolean = false) {
-        if (planningCreateSql16) {
-            val isOwnerWrite = if (objectiveCreateSql16Dev != null) exactObjectiveWrite else exactMatterWrite
+    private fun requireActiveScope(scope: RealityTransactionScope, exactObjectiveWrite: Boolean = false,
+        exactMatterWrite: Boolean = false, exactBudgetSet: Boolean = false,
+    ) {
+        if (exactWriteSql16) {
+            val isOwnerWrite = when {
+                objectiveCreateSql16Dev != null -> exactObjectiveWrite
+                matterCreateSql16Dev != null -> exactMatterWrite
+                else -> exactBudgetSet
+            }
             check(isOwnerWrite && planningCreatePromoted && planningCreateAttempt?.transactionId == scope.transactionId)
         }
         val sqliteScope = scope as? SqliteRealityTransactionScope
@@ -5671,7 +5745,7 @@ class RealityStore(
             "Reality transaction scope belongs to another store"
         }
         check(activeTransactionId == sqliteScope.transactionId &&
-            (w06AtomicDev == null || activeApplyScope === sqliteScope)) {
+            ((w06AtomicDev == null && !financeBudgetWriteSql16) || activeApplyScope === sqliteScope)) {
             "Reality transaction identity mismatch"
         }
     }

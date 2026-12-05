@@ -74,6 +74,18 @@ internal class RealityFinance9Budget(private val connection: SQLiteConnection) {
         )
     }
 
+    /** Exact declared limit proof only. No balance, spending, account, or commitment reads. */
+    fun exactW10Status(): Sql16DevFinanceBudgetAdmission.Status {
+        val revision = financeRevision()
+        return connection.prepare(
+            "SELECT limit_minor, revision, updated_at_ms FROM finance_budget_limit WHERE period = ? AND category = ? AND currency_code = ?"
+        ).use { st ->
+            st.bindKey(Sql16DevFinanceBudgetAdmission.KEY)
+            if (st.step()) Sql16DevFinanceBudgetAdmission.Status(revision, st.getLong(0), st.getLong(1), st.getLong(2))
+            else Sql16DevFinanceBudgetAdmission.Status(revision, null, null, null)
+        }
+    }
+
     private fun actualSpent(query: FinanceBudgetQuery): Long {
         val start = query.key.period.atDay(1).atStartOfDay(query.civilZone).toInstant().toEpochMilli()
         val end = query.key.period.plusMonths(1).atDay(1).atStartOfDay(query.civilZone).toInstant().toEpochMilli()
