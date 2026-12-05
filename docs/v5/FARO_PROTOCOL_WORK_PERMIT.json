@@ -63,13 +63,13 @@
   "pre_audit_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
   "pre_audit_guard_run_id": 47553161045,
   "last_code_review": {
-    "sha": "6dda3a782b1dc7134dfba7e8bd4edadbab4389a9",
+    "sha": "9022153fa7d936ca845f6d47ff9c47fe28b3638d",
     "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10M1_OBJECTIVE_TEST_FIXTURE_RED_FIX1_20261205.md",
-        "blob_sha": "e725ff12d22db7cd6199ac4c6c110d4b929f60ee",
+        "path": "docs/v5/FARO_S4_W10M1_OBJECTIVE_TEST_FIXTURE_RED_FIX2_20261205.md",
+        "blob_sha": "f5d3d2cfff235ee54cd6fbd7dd7a5034fc532ad4",
         "marker": "## B7"
       }
     ]
@@ -89,7 +89,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10M1 RED_FIX1 exact1 test only: use local fixed fixture conversation ID.",
-  "last_ci_run_id": 47553673612,
-  "last_guard_run_id": 47553672807
+  "next": "W10M1 RED_FIX2 exact1 test only: instantiate the wrong-target Objective form directly.",
+  "last_ci_run_id": 47554862125,
+  "last_guard_run_id": 47554862082
 }
