@@ -1,0 +1,8 @@
+# W09-E3B · Need + Evidence2 sobre SQL16 activo DEV · B7
+
+## B7 — Evidencia original
+Código 277ff60b2d5b570480d2b3c1256fe1c4ae43aee1. READY exact6 422a54022bdc5d03a5ae73dc10e89b7b0843c909, guardia READY 47498150287 SUCCESS; guardia de código 47498387592 SUCCESS. Writer CAS RELEASED 3284 antes de esperar CI. Puerto backend interno, no issuer Android, IPC, préstamo de Finance/Kitchen, acceso productivo ni modificación de movimientos.
+
+CI 47498387754 SUCCESS en ese SHA, verificado contra el artefacto original 15923293754. Rehash independiente ZIP ca401a8bd5866e6f728c45d98efcfdc6e15660e6ebd98d54ff20201c56a5e605, XML c3b8ba301eb01ee43b36a0befb7a7a197d2cd88c1e657bb01ed2c0b122a7b45a: 2/2 JVM Linux/JDK21, cero errores/failures/skips. Dos necesidades/sku del fixture SQL16/Evidence2, devuelve necesidad y registro exactos, watermark coincide con el conjunto completo antes de filtrar, deniega cada dueño de forma independiente, referencia/producto ajenos más secuencia de la misma generación. No se crean recibos/stock ni se tocan originales. Mismo root OS lease ya admitido y misma conexión Evidence readonly que abrió el grafo seleccionado. El decoder sellado conserva protecciones previas. No se incluye fixture específico WAL-only comercial, ni se certifica actor Android en esta unidad. No confundir quiescencia de dos stores bajo el mismo protocolo con transacción cross-db ante procesos que evadan el lease.
+
+B7 PASS_SCOPED_DEV_BACKEND_2_ORIGINALS. Siguiente: composición local de Finance y comercio bajo un root SQL16 sin herencia de autoridad, como paso hacia permisos/montaje Android. W09 global, W10/W11 y H4 pendientes. V2, SQL16 productivo, pagos, stock, Auto/Noche, egress y Moto G15 intactos.

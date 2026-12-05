@@ -1,0 +1,22 @@
+# FARO V5 — W05-A3 B3A legacy owner workflow routing fix B1–B5 diferencial
+
+Fecha local 2026-11-30; rama `work/s3-night-20261102`; HEAD base `7b06db878fccbfab666db4d25ac3acac729dad6d`. Unidad exacta `S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_WORKFLOW_ROUTE_FIX_DEV`. B5 **GO CONDICIONAL exclusivamente a añadir job-level routing en un workflow existente**. No modifica funcionalidad ni reejecuta B7 previamente certificado.
+
+## B1 — evidencia directa y causa
+- El B3B2 owner-phase read-only DEV cerró B7 PASS en `docs/v5/FARO_S4_W05_A3_B3B2_OWNER_OPERATION_PHASE_B7_PASS_XML30_20261130.md`, blob `a08141ef07e68bc2097adc9f1f268f2cacba660a`, código `3372c0c716a836939350336a30b30fb8c71e8397`. CI propia `46556542214` SUCCESS (30 XML originales); guard funcional `46556542132` SUCCESS; guard cierre `46557073374` SUCCESS, permiso consumido BLOCKED, writer RELEASED época 2542. No repetir.
+- La misma modificación legítima de `FileSql16DevRootLeaseOwner.kt` disparó por `on.push.paths` el workflow histórico `.github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3a-existing-owner-tree.yml` blob `71c78a0a27c06e19b03a7f35c7cd8e1f22d9d36c`, run `46556542175` **FAILURE**. Job `existing-owner-read-tree` falló **antes de Gradle** en paso `Require parent READY exact three paths`: exigía unidad histórica `S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV`, mientras B3B2 tenía permiso de unidad diferente, válido para su propio B6. Gradle y verificación XML históricos no se ejecutaron, así que **no son regresiones Kotlin**.
+- El workflow B3A no tiene job-level `if`, aunque otros workflows compartidos B3B0, B3B1B0 y Ledger ROUTE3 ya usan routing por FARO-UNIT.
+
+## B2 — reutilización, comparación
+Esto es infraestructura CI; V4.4 no tiene equivalente. Reutilizar el patrón ya verificado B3B1B0 ROUTE_FIX (`FARO_S4_W05_A3_B3B1B0_WORKFLOW_ROUTING_FIX_B7_PASS_20261130.md`, blob `515b3aceffccc8e7b4ca1b7fd8d1c108172fa6e9`) y B3B1B1 ROUTE3. Conservar todo el preflight histórico B3A, `on.push.paths`, Gradle, 14 XML originales, artifacts. Ningún nuevo test JVM por cambio de condición.
+
+## B3 — alternativas acotadas
+**ELEGIDA:** añadir `jobs.existing-owner-read-tree.if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_READ_TREE_DEV')`, como una sola línea en el job. Job histórico seguirá ejecutándose y controlando permiso exact3 únicamente cuando un commit declara su FARO-UNIT, y los commits ajenos disparados por el archivo compartido quedarán SKIPPED.
+**DESCARTADAS:** eliminar path compartido, aceptar la unidad ajena como READY del workflow histórico, `continue-on-error`, borrar el preflight, debilitar gate global, convertir SKIPPED en JVM PASS, tocar Kotlin o repetir tests certificados. La condición de message enruta, no autentica; preflight y guard siguen siendo las barreras.
+
+## B4 — unidad y criterio binario de aceptación
+Permiso futuro exact1: `.github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3a-existing-owner-tree.yml`; unidad `S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_WORKFLOW_ROUTE_FIX_DEV`. Un solo cambio textual: línea job `if:` directamente tras `existing-owner-read-tree:`. B6 commit con `FARO-UNIT:S4_W05_A3A1C4J2S1B1D2B0B3A_EXISTING_OWNER_WORKFLOW_ROUTE_FIX_DEV` (no histórico) modifica SOLO ese workflow, mantiene steps y `on.push.paths`. GitHub Actions del B6 debe registrar run B3A **completed SKIPPED esperado**; guard `seven-block-evidence` **completed SUCCESS** con SHA B6; no se requiere ni se debe adjudicar nuevo XML14. B7 scoped routing, permiso consumido, checkpoint, writer RELEASED. Fuentes previas de GitHub Actions `jobs.<job_id>.if` en B3B1B0 se reutilizan sin nueva investigación.
+
+## B5 — revisión adversarial y STOP
+B5 **GO CONDICIONAL sólo al cambio exact1** tras guard documental SUCCESS, permiso READY independiente por documento con evidencia B1–B5 y SHA, guard READY SUCCESS y writer CAS. STOP si falla guard, el job queda ACTIVE en commit ROUTE_FIX, se cambia lógica Kotlin, filtros paths, permisos históricos, preflight, XML, artifacts, tests, owner, cutover o se habilita SQL16 ACTIVE. Un mensaje falsificado no prueba permiso: el gate histórico debe seguir fallando si cambió una ruta protegida sin READY real. B7 routing PASS no demuestra Kotlin ni concede autoridad.
+No tocar C4J1, main, V4.4, V2 productiva, Apply, pagos, stock real ni Auto/Noche; SQL16 ACTIVE NO-GO. Si pasa el routing, siguiente B3C PRE/POST real requiere nueva auditoría diferencial, sin inferir autorización de la lectura B3B2.

@@ -1,0 +1,120 @@
+name: FARO V5 S3 A5 DEV Reality8 Android host mount directed
+
+on:
+  push:
+    branches:
+      - work/s3-night-20261102
+    paths:
+      - "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt"
+      - "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt"
+      - "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2Planning8DevHost.kt"
+      - "v5/app/src/testV2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2Planning8DevHostTest.kt"
+      - ".github/workflows/faro-v5-s3-a5-dev-host-reality8-directed.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: faro-v5-s3-a5-dev-host-reality8-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dev-reality8-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK configuration
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Compile real isolated V2CoreDev variant and eight fresh JVM cases
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
+            -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
+            :app:compileV2CoreDevKotlin \
+            :app:testV2CoreDevUnitTest --tests "ar.com.faro.v5.app.FaroV5V2Planning8DevHostTest"
+      - name: Verify exact newly directed XML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          folder=Path('v5/app/build/test-results/testV2CoreDevUnitTest')
+          found=list(folder.glob('TEST-*FaroV5V2Planning8DevHostTest.xml'))
+          if len(found)!=1: raise SystemExit('S3_A5_DEV_HOST_REALITY8_XML_MISSING')
+          root=ET.parse(found[0]).getroot()
+          vals=tuple(int(root.get(k,'-1')) for k in ('tests','failures','errors','skipped'))
+          if vals!=(8,0,0,0): raise SystemExit('S3_A5_DEV_HOST_REALITY8_XML_RED '+str(vals))
+          print('S3_A5_DEV_HOST_REALITY8_XML_PASS 8/8')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-planning8-host-original-xml
+          if-no-files-found: warn
+          path: v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.FaroV5V2Planning8DevHostTest.xml
+
+  planning8-verified-close:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_PLANNING8_CUTOVER_VERIFIED_HEALTH_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify seven exact READY paths
+        run: |
+          python3 - <<'PREFLIGHT'
+          import subprocess as sp
+          paths=sp.check_output(["git","diff","--name-only","--no-renames","HEAD^","HEAD"],text=True).splitlines()
+          assert len(paths)==7, paths
+          args=[item for path in paths for item in ("--path",path)]
+          sp.run(["python3","scripts/quality/faro-protocol-gate.py","--mode","preflight","--head","HEAD^","--unit","S4_W05_A3_P1_G1B1_PLANNING8_CUTOVER_VERIFIED_HEALTH_DEV",*args],check=True)
+          PREFLIGHT
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK configuration
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Run targeted Planning8 cutover tests
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :store:generation:test --tests 'ar.com.faro.v5.generation.FaroV5Planning8DevCutoverOwnerT2Test'
+      - name: Verify original cutover suite XML
+        run: |
+          python3 - <<'CHECK_XML'
+          from xml.etree import ElementTree as ET
+          path = "v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5Planning8DevCutoverOwnerT2Test.xml"
+          root = ET.parse(path).getroot()
+          assert tuple(int(root.attrib[k]) for k in ("tests", "failures", "errors", "skipped")) == (5, 0, 0, 0)
+          cases = root.findall("testcase")
+          assert len(cases) == 5 == len({c.attrib["name"] for c in cases})
+          assert any(c.attrib["name"].removesuffix("()") == "suppressedUnverifiedHealthCloseDoesNotRollbackOrReplay" for c in cases)
+          assert not any(c.find(k) is not None for c in cases for k in ("failure", "error", "skipped"))
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-planning8-cutover-close-original-xml
+          if-no-files-found: warn
+          path: v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5Planning8DevCutoverOwnerT2Test.xml

@@ -1,0 +1,8 @@
+# FARO V5 · Finance9/Auxiliary4 DEV STAGED · B7
+## B7 — PASS acotado
+Unidad `S4_W05_A3_P1_G1B1_FINANCE9_AUX4_STAGE_CLOSE_DEV`; B6 `8343dc0d0ae101049d788de15dedfaa34cdf1914`; B1–B5 guard 47065547758 SUCCESS, READY exact4 `8aab7b4fdf0bbe59aef4594060c3ed6f8b561652` guard 47065697482 SUCCESS y guard código 47065929282 SUCCESS. Writer liberado antes de CI. CI 47065929656: primer job 144112790157 detenido por HTTP 429 en dependencias, sin resultado de tests. Un reintento del job y mismo SHA, 144113426003 SUCCESS, sin cambio de código ni triggers adicionales.
+Original 15697914537, ZIP SHA `eacbfa4c75f0c9514aa2e3867ecbba8fa0947d4a92bc12ae5fee2b77f06a7305` comprobado contra Actions:
+- Finance9DevStagePreparationTest 7/7 XML `c3e10436a605c34fd39a4f3ebde4e421b05e49b4f971d7a61e6187faec617325`.
+- Finance9DevCutoverRuntimeTest 10/10 XML `f6b6305d4af3ddb12727839a0ed1931c93006d547bfff2592be9d9867ddd85b2`, incluye un proceso competidor real.
+- Auxiliary4DevCutoverRuntimeTest 7/7 XML `42039c09afacd9c9bd302ad5b3945fd6bb1d330cbcde42b16bfb96d8215038a5`, un nuevo caso: los dos owners temporales cierran realmente y se simula incertidumbre a la salida; no se autoriza, no se publica journal, no se mueve el full pointer y los cinco archivos del origen se conservan. El dueño conserva el lease y bloquea al peer.
+24 resultados, 1 nuevo y 23 regresiones, cero failures/errors/skipped. No afirma crash nativo ni vuelve a certificar Finance9 global. G1B sigue abierto; siguiente preauditoría `docs/v5/FARO_S4_W05_A3_P1_G1B1_H11_SEALED_SQL_CLOSE_B1_B5_20261203.md`. No iniciar G2–G5 antes; producción V2, SQL16 ACTIVE, Apply, pagos, stock real y Auto/Noche OFF, main/V4.4 intactos.

@@ -1,0 +1,13 @@
+# FARO V5 — W05-A3A1C4J1 · B7 RED_FIX2, import de verificador en test JVM
+
+## B7 — RED_FIX2, NO PASS
+
+- Unidad `S4_W05_A3A1C4J1_SQL16_TICKET_VALIDATED_ONLY_DEV`, preauditoría B1–B5 `docs/v5/FARO_S4_W05_A3_A3A1C4J1_REVALIDATED_SQL16_TICKET_JOURNAL_B1_B5_20261128.md` blob `18f6326152c3f5244055676c5af4bc97278cd3ec`; guard `46212805593` SUCCESS. READY exact3 `8e3d999512b965148e8a17df1771e7cc17fcb770`, guard `46212891069` SUCCESS.
+- B6 inicial `22321fbb79f20d83a5dfa79d782efa2e956ebfac`, guard `46213085924` SUCCESS; CI `46213085945` FAILURE `:store:generation:compileKotlin` en archivo de producción línea 229, journal nullable, tests NOT_RUN. Disposición RED_FIX1 `docs/v5/FARO_S4_W05_A3_A3A1C4J1_B7_RED_FIX1_NULLABLE_JOURNAL_20261128.md` blob `cadd0bfe5ad32436b0afa43b6cba6c768f61da71`; guard documental `46213337711` SUCCESS.
+- Código corregido **`4b6e5628212afdc645a9569d5b7d98870c16c58a`**, fuente única modificada para journal `BootstrapJournalEntry` no nullable; guard `46213436409` SUCCESS. CI `46213436337` **FAILURE** luego de que `:store:generation:compileKotlin` pasó, pero `:store:generation:compileTestKotlin` falló `UNRESOLVED_REFERENCE` en `FaroV5Household16TicketJournalPrepareTest.kt:155`: `CanonicalPreparedPlanEnvelopeVerifier` no importado. Son **0/8 pruebas ejecutadas**, no se produjo XML original ni artifact, no se declara FAIL de semántica SQL16.
+- El verificador canónico pertenece a `ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier` (ya se importa en suite C4P certificada), y el módulo `:store:generation` declara `testImplementation(project(":kernel:runtime"))`. No requiere nueva dependencia.
+- **RED_FIX2 exactamente un archivo**: `v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16TicketJournalPrepareTest.kt`, agregar un único import tras los `kernel.contracts.*`:
+  `import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier`.
+  No modificar casos, fixtures, workflow, producción, Apply, ticket o journal, ni cambiar `FaroV5Household15Evidence2DevJournaledCutover.kt`.
+- Mantener READY de la **MISMA** unidad exact3 y B1–B5, B6 READY, B7 PENDING. Disposición `last_code_review` = `4b6e5628212afdc645a9569d5b7d98870c16c58a`, `result=RED_FIX` más este documento/blob. Guardia documental SUCCESS antes de commit funcional de un archivo; writer CAS propio, liberado antes CI. CI dirigida exige ocho pruebas originales, 0 fails, 0 skipped, ocho nombres únicos, y el guard protocolo SUCCESS.
+- SQL16 ACTIVE/cutover/read host, V2 productiva/pagos/stock real/Auto/Noche OFF. C4J2 sin permiso. `main`, V4.4, S2 y A1/A2 sin modificaciones.

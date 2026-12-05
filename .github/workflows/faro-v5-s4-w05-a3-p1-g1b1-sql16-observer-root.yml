@@ -1,0 +1,80 @@
+name: FARO V5 P1 G1B1 SQL16 DEV observer root lease
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16ExistingOwnerReadTreeT2Test.kt
+      - .github/workflows/faro-v5-s4-w05-a3-p1-g1b1-sql16-observer-root.yml
+permissions:
+  contents: read
+jobs:
+  sql16-observer-root-lease:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_SQL16_OBSERVER_ROOT_LEASE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify parent READY and authorized paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -gt 0
+          args=()
+          for path in "${paths[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_W05_A3_P1_G1B1_SQL16_OBSERVER_ROOT_LEASE_DEV' "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Verify existing tree and maintenance observer
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :maintenance:test
+          --tests ar.com.faro.v5.maintenance.Sql16DevRootLeaseOwnerT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16ExistingOwnerReadTreeT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test
+      - name: Verify original JUnit XML
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          suites = {"Sql16DevRootLeaseOwnerT2Test":5,"Sql16ExistingOwnerReadTreeT2Test":10,"Sql16DevOwnerOperationPhaseBindingT2Test":84}
+          base = Path("v5/maintenance/build/test-results/test")
+          for name, expected in suites.items():
+              matching = list(base.glob("TEST-*" + name + ".xml"))
+              assert len(matching) == 1, (name, matching)
+              suite = ElementTree.parse(matching[0]).getroot()
+              counts = tuple(int(suite.attrib[k]) for k in ("tests", "failures", "errors", "skipped"))
+              cases = [case.attrib["name"] for case in suite.findall("testcase")]
+              assert counts == (expected, 0, 0, 0) and len(set(cases)) == expected, (name, counts, cases)
+              print(name, counts)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-g1b1-sql16-observer-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevRootLeaseOwnerT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16ExistingOwnerReadTreeT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevOwnerOperationPhaseBindingT2Test.xml

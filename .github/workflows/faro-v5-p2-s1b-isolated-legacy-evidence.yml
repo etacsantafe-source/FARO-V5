@@ -1,0 +1,74 @@
+name: FARO V5 P2 S1B isolated former evidence writers
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-p2-s1b-isolated-legacy-evidence.yml
+permissions:
+  contents: read
+jobs:
+  isolated-legacy-evidence:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check exact six authorized paths
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -eq 6
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 6
+          args=()
+          for path in "${paths[@]}"; do
+            git show HEAD^:$permit | jq -er --arg p "$path" '.paths | index($p) != null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ \
+            --unit S4_W05_A3_P2_S1B_ISOLATED_LEGACY_EVIDENCE_DEV "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Test three former evidence writers and affected normal flows
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :store:generation:test
+          --tests 'ar.com.faro.v5.generation.Sql16DevLegacyEvidenceIsolationTest'
+          --tests 'ar.com.faro.v5.generation.FaroV5Household16TicketJournalPrepareTest.c4j1ExactSql15OriginalV13CanOnlyValidateJournalAndPreservePointer'
+          --tests 'ar.com.faro.v5.generation.FaroV5Household16WalIntentLedgerTest.c4j2s0b0DurableIntentSurvivesRestartAndOnlyEmptySidecarsRemainIntent'
+          --tests 'ar.com.faro.v5.generation.FaroV5Household16WalPhysicalVerifiedReceiptTest.c4j2s0b1bOnlyFiveRealSql16ReadsCanPublishOneDurableVerifiedReceipt'
+      - name: Verify exact original XML suites
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          path=Path("v5/store/generation/build/test-results/test")
+          expected={
+              "Sql16DevLegacyEvidenceIsolationTest": {"j1WriterDeniesReservedRootBeforeForegroundAndTicket","intentWriterDeniesReservedRootThroughAlias","receiptWriterDeniesReservedRootBeforeInvokingPhysicalFence"},
+              "FaroV5Household16TicketJournalPrepareTest": {"c4j1ExactSql15OriginalV13CanOnlyValidateJournalAndPreservePointer"},
+              "FaroV5Household16WalIntentLedgerTest": {"c4j2s0b0DurableIntentSurvivesRestartAndOnlyEmptySidecarsRemainIntent"},
+              "FaroV5Household16WalPhysicalVerifiedReceiptTest": {"c4j2s0b1bOnlyFiveRealSql16ReadsCanPublishOneDurableVerifiedReceipt"},
+          }
+          for name,names in expected.items():
+              root=ET.parse(path / f"TEST-ar.com.faro.v5.generation.{name}.xml").getroot()
+              cases=root.findall("testcase")
+              assert len(cases)==len(names)
+              assert tuple(int(root.attrib[k]) for k in ("tests","failures","errors","skipped"))==(len(names),0,0,0)
+              assert {x.attrib["name"].removesuffix("()") for x in cases}==names
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-p2-s1b-isolated-legacy-evidence-original-xml
+          path: v5/store/generation/build/test-results/test/TEST-*.xml
+          if-no-files-found: warn

@@ -1,0 +1,11 @@
+# W06-3A · recuperación durable de una Review tras crash
+
+## B7
+PASS 4/4 dirigidas (tres pruebas nuevas más una regresión de host), cero fallos/errores/skips. SHA 7ca9821287329c9b1bced1d03dbfef7829cbdbb1, CI 47343204442 SUCCESS, guardia 47343204161 SUCCESS. Artefacto original 15846597428; SHA256 ZIP a56acb7ad832f02daf72fcb563595eb74f7399461f9670925c2a4e8f47b8b0b7; SHA256 XML 5e33212b64919b86957cbc6585521eda05bdadd60be07489438e292252640f3f.
+
+Subprocesos reales con halt después del receipt provisional antes de COMMIT y después de COMMIT antes de ObserveCommitted. Antes del COMMIT no quedaron compra, gasto, grant gastado ni receipt, y el APPLYING no vuelve a ejecutar. Después del COMMIT se reconcilia el mismo transactionId/receipt desde Reality bajo la raíz física, sin grants vigentes ni reloj actual. Plan, filas, sello v2, moneda y tiempos durables verificados. Alterar el sello del gasto bloquea la reconciliación sin repetir Apply. El host original se revalidó con la etiqueta v2. Sello v1 no se promueve automáticamente. Sólo misma generación DEV, sin apertura de producción, stock, pagos, UI ni W07. PREPARED sin receipt no prueba rechazo durable; se conserva fail-closed.
+
+## W06-3B: defensa final y exclusión de escritores
+El hook de fixture hace visible una ventana: después de setear el grant usado/sello y antes del COMMIT, el core vuelve a verificar raíz, pero no comprueba de nuevo el lease Household ni que clock/permiso Finance sigan válidos. El host mantiene el monitor Household, y SQLite excluye otro writer, pero no conviene depender de callback sin prueba después. En la siguiente unidad, imponer justo antes de COMMIT, dentro del mismo scope y sin llamadas a Workspace, la coincidencia del grant gastado, policy/epoch y receipt, límite de tiempo y autoridad Household todavía viva. Concurre con proceso separado intentando adquirir el mismo FileLock y validar que no pueda cambiar policy anticipadamente. Si falla, revertir todo y no inferir efectos en Workspace.
+
+Luego quedan restore/WAL en otra generación con origen auténtico, reversa tipada de ambos dueños en una transacción (sin reetiquetar como ingreso ni borrar la compra), y la matriz T01–T20. Separar evidencia no-efecto del estado PREPARED. W07 continúa BLOCKED.

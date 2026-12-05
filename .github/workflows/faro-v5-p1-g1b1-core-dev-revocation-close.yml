@@ -1,0 +1,63 @@
+name: FARO V5 P1 G1B1 Core DEV revocation before close
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - ".github/workflows/faro-v5-p1-g1b1-core-dev-revocation-close.yml"
+permissions:
+  contents: read
+jobs:
+  core-revocation-close:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify one exact CI correction path
+        run: |
+          python3 - <<'PREFLIGHT'
+          import subprocess as sp
+          paths=sp.check_output(["git","diff","--name-only","--no-renames","HEAD^","HEAD"],text=True).splitlines()
+          assert len(paths)==1, paths
+          args=[item for path in paths for item in ("--path",path)]
+          sp.run(["python3","scripts/quality/faro-protocol-gate.py","--mode","preflight","--head","HEAD^","--unit","S4_W05_A3_P1_G1B1_CORE_DEV_REVOCATION_BEFORE_CLOSE",*args],check=True)
+          PREFLIGHT
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK configuration
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Run only the two missing root characterization cases
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
+            -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false \
+            :app:testV2CoreDevUnitTest --tests '*FaroV5CoreDevRootLeaseCharacterizationTest'
+      - name: Verify original suite
+        run: |
+          python3 - <<'CHECK_XML'
+          from xml.etree import ElementTree as E
+          file="v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.FaroV5CoreDevRootLeaseCharacterizationTest.xml"
+          r=E.parse(file).getroot()
+          assert tuple(int(r.attrib[k]) for k in ("tests","failures","errors","skipped"))==(2,0,0,0)
+          cases=list(r.iter("testcase"))
+          names={c.attrib["name"].removesuffix("()") for c in cases}
+          assert len(cases)==len(names)==2
+          assert {"secondProcessCannotAcquireUntilCoreSessionCloses","independentGateDeniesSecondLeaseAndLostInodeInvalidatesLiveness"} == names
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-core-dev-revocation-characterization-original-xml
+          if-no-files-found: warn
+          path: v5/app/build/test-results/testV2CoreDevUnitTest/TEST-*FaroV5CoreDevRootLeaseCharacterizationTest.xml

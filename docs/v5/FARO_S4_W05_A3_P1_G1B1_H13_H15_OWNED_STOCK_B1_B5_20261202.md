@@ -1,0 +1,17 @@
+# FARO V5 · P1 G1B1 · H13–H15 owned stock DEV session lease
+Unidad `S4_W05_A3_P1_G1B1_H13_H15_OWNED_STOCK_DEV_SHARED_LEASE`, base funcional `5b62a2da92636a5880992db05bef8072a2118abb`. H12 purchase/receive debe cerrar B7 antes del READY de este paquete.
+## B1 — inventario coherente
+Cinco openers propietarios en el mismo grafo: H13 Undo, H14 Reserve/Release, H15 Consume, H15 Reserve/Release y H15 Consume Undo. Todos abren el mismo root lock crudo bajo READ y liberan el canal sin constancia de cierre. Los cinco wrappers poseen su grafo, no prestan el lease. Cada modo H15 demanda ticket COMPLETED, full pointer, perfil compartido y un único flag writable independiente.
+El opener AS-IS de H13 `openActiveHousehold13ForHeldDevHost` recibe tres clases de consumidor (owned Undo, lectura H13 certificada y cutover prestado); ramificar el cleanup de error verificado sólo al owned Undo writable. H14 comparte verificador de perfil con el lector Reality-only; mantener ese verificador y su caller read intactos. H15 one-shot ya pasa B7, no abrir otro lease desde sus getters. Los cinco app wrappers abren en inicialización fuera de READ; panel Undo DEV usa SingleProcessMaterialWriteGate.
+## B2 — reusar
+Mismo shared FileDevRootLease, closeVerifiedDev, fences y formatos ya certificados. V4.4 no tiene este contrato. No extraer ni reescribir los openers ya certificados H10/H12/H15 one-shot por trámite.
+## B3 — alternativa escogida
+Usar un helper privado para adquirir bajo WRITE, elaborar y revalidar el fence READ, mantener propiedad bajo el mismo root y disponer cierre/cleanup fuera de READ. Centralizar el objeto de vida de estos cinco grafo+lease, con cierre idempotente sólo tras cierre comprobado. Conservar diferencias de health y preflight por versión; H15 puede compartir rutina de perfil y modo enumerado si abre exactamente un flag existente y no introduce autoridad nueva. Mantener errores de recuperación como fallo cerrado. Separar fallas de admisión antes de SQLite o limpieza comprobada de incertidumbre real; conservar raíz en el segundo caso. No fusionar con el health prestado del cutover ni con el helper Reality-only. No cambiar API pública, permisos de operación, ticket o Journal; conservar supplied owner callback sin invocaciones extra sobre el camino normal salvo equivalentes al fence original.
+## B4 — rutas exactas y aceptación
+- `v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt`
+- `v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockUndoDevApplyHostTest.kt`
+- `v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockConsumptionUndoDevApplyHostTest.kt`
+- `.github/workflows/faro-v5-s4-w05-a3-p1-g1b1-h13-h15-owned-stock-lease.yml`
+Negativas nuevas: H13 otro gate denegado hasta cierre y después reabre; H15 Undo, Consume y Reserve compiten por el mismo lease, inode sustituido revoca lectura y no se reabre tras close que no verifica identidad. Pruebas impactadas JVM Debug: H13 Undo 10, H14 Reservation 5, H15 Consumption 5, H15 Reservation 4, H15 ConsumptionUndo 9, StockReservationGlobal 2, InventoryGlobal 2. V2CoreDev W05A1 1. Total 38 XML originales/0 fallos, NO Android físico/API35. Las pruebas sólo ejercitan cooperantes; G4 y no cooperantes siguen separados.
+## B5 — límite
+GO condicional de las cinco sesiones DEV propietarias dentro de estas cuatro rutas, luego de guardia y READY independiente. No autoriza nuevos Apply, no cambia cutovers, G2–G5, selector común, SQL16 ACTIVE, V2 productiva, pagos, stock real ni Auto/Noche. No usar como prueba global de G1B/P1.

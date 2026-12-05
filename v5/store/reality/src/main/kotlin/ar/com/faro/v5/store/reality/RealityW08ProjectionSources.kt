@@ -1,0 +1,161 @@
+package ar.com.faro.v5.store.reality
+
+import androidx.sqlite.SQLiteConnection
+import ar.com.faro.v5.kernel.contracts.CanonicalHashBuilder
+import ar.com.faro.v5.owner.finance.api.*
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W
+import java.math.BigInteger
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+
+/** No Apply, writes or authorizing API. Observations exist only for the admitting DEV session. */
+interface RealityW08ProjectionReadPort {
+    data class Account(val id: FinanceAccountId, val name: FinanceAccountDisplayName, val currency: FinanceCurrencyCode)
+    data class Request(val selection: W.Selection, val zone: ZoneId, val asOfMillis: Long, val offsetMonths: Int = 0) {
+        init { require(asOfMillis >= 0 && offsetMonths in 0..114) }
+    }
+    fun accounts(): List<Account>?
+    fun observe(request: Request): W.Result?
+}
+
+internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
+    fun accounts() = db.prepare("SELECT account_id,display_name,currency_code FROM finance_account ORDER BY account_id LIMIT 101").use {
+        buildList {
+            while (it.step()) {
+                check(size < 100)
+                add(RealityW08ProjectionReadPort.Account(FinanceAccountId.of(it.getText(0)),
+                    FinanceAccountDisplayName.of(it.getText(1)), FinanceCurrencyCode.of(it.getText(2))))
+            }
+        }
+    }
+
+    fun requireBoundedLedger() {
+        db.prepare("SELECT (SELECT count(*) FROM finance_account),(SELECT count(*) FROM finance_entry)").use {
+            check(it.step() && it.getLong(0) <= 100 && it.getLong(1) <= 5_000 && !it.step())
+        }
+    }
+
+    private data class Item(val id: String, val schedule: String?, val period: YearMonth, val ordinal: Long,
+                            val due: LocalDate, val amount: Long, val cancelled: Boolean, val updated: Long)
+    private data class Schedule(val id: String, val minor: Long, val start: YearMonth,
+                                val recurrence: FinanceScheduleRecurrence, val count: Long?, val updated: Long)
+    private data class Payment(val entry: FinanceEntryId, val minor: Long)
+
+    fun observe(generation: String, sequence: Long, ledger: FinanceSnapshot, q: RealityW08ProjectionReadPort.Request): W.Result {
+        val c = q.selection.currency
+        val now = q.asOfMillis
+        val month = YearMonth.from(Instant.ofEpochMilli(now).atZone(q.zone))
+        require(month.year in 2..9989)
+        val through = month.plusMonths(maxOf(5, q.offsetMonths + 5).toLong())
+        val opening = db.prepare("SELECT account_id,amount_minor,confirmed_at_ms FROM finance_opening_confirmation " +
+            "WHERE confirmation_state='CONFIRMED' AND confirmed_at_ms<=? ORDER BY account_id").use {
+            it.bindLong(1, now)
+            buildMap {
+                while (it.step()) {
+                    check(!it.isNull(1) && !it.isNull(2))
+                    put(FinanceAccountId.of(it.getText(0)), W.Opening(it.getLong(1), it.getLong(2)))
+                }
+            }
+        }
+        val items = db.prepare("SELECT plan_item_id,schedule_id,period,ordinal,due_local_date,expected_minor,state,updated_at_ms " +
+            "FROM finance_plan_item WHERE currency_code=? AND period<=? ORDER BY period,plan_item_id LIMIT 2001").use {
+            it.bindText(1, c.value); it.bindText(2, through.toString())
+            buildList {
+                while (it.step()) {
+                    check(size < 2000)
+                    val due = LocalDate.parse(it.getText(4))
+                    val period = YearMonth.parse(it.getText(2))
+                    check(YearMonth.from(due) == period)
+                    add(Item(it.getText(0), if (it.isNull(1)) null else it.getText(1), period, it.getLong(3),
+                        due, it.getLong(5), it.getText(6) == "CANCELLED", it.getLong(7)))
+                }
+            }
+        }
+        val links = db.prepare("SELECT p.plan_item_id,pay.entry_id,pay.amount_minor FROM finance_plan_item_payment pay " +
+            "JOIN finance_plan_item p ON p.plan_item_id=pay.plan_item_id WHERE p.currency_code=? AND p.period<=? " +
+            "ORDER BY p.plan_item_id,pay.entry_id LIMIT 5001").use {
+            it.bindText(1, c.value); it.bindText(2, through.toString())
+            buildList {
+                while (it.step()) {
+                    check(size < 5000)
+                    add(it.getText(0) to Payment(FinanceEntryId.of(it.getText(1)),it.getLong(2)))
+                }
+            }.groupBy({ it.first }, { it.second })
+        }
+        val schedules = db.prepare("SELECT schedule_id,installment_minor,start_period,recurrence,total_count,updated_at_ms " +
+            "FROM finance_schedule WHERE currency_code=? AND active=1 ORDER BY schedule_id LIMIT 2001").use {
+            it.bindText(1,c.value)
+            buildList {
+                while (it.step()) {
+                    check(size < 2000)
+                    add(Schedule(it.getText(0),it.getLong(1),YearMonth.parse(it.getText(2)),
+                        FinanceScheduleRecurrence.valueOf(it.getText(3)),if (it.isNull(4)) null else it.getLong(4),it.getLong(5)))
+                }
+            }
+        }
+        var complete = items.none { it.updated > now } && schedules.none { it.updated > now }
+        val recorded = ledger.entries.associateBy { it.entryId }
+        val slots = items.filter { it.schedule != null }.groupBy { it.schedule to it.period }
+        val rows = mutableListOf<W.Commitment>()
+        for (item in items) {
+            if (item.updated > now) continue
+            val pay = links[item.id].orEmpty()
+            val exact = pay.all { x ->
+                val ent = recorded[x.entry]
+                ent != null && ent.amountMinor == x.minor && ent.currency == c && ent.kind == FinanceEntryKind.EXPENSE &&
+                    ent.effectiveAtEpochMillis in 0L..now && ent.recordedAtEpochMillis in 0L..now
+            }
+            val sum = pay.fold(BigInteger.ZERO) { n,x -> n + BigInteger.valueOf(x.minor) }
+            val expected = BigInteger.valueOf(item.amount)
+            val unique = item.schedule == null || slots[item.schedule to item.period]?.size == 1
+            val state = when {
+                !unique || !exact || sum > expected || (item.cancelled && pay.isNotEmpty()) -> W.CommitmentState.UNKNOWN
+                item.cancelled -> W.CommitmentState.CANCELLED
+                sum == expected -> W.CommitmentState.PAID
+                else -> W.CommitmentState.PENDING
+            }
+            rows += W.Commitment("item:" + item.id,c,null,item.due,item.amount,FinanceEntryKind.EXPENSE,state,
+                paidEntries = if (exact) pay.map { it.entry } else emptyList())
+        }
+        for (schedule in schedules) {
+            if (schedule.updated > now) continue
+            val limit = if (schedule.recurrence == FinanceScheduleRecurrence.ONCE) 1L else schedule.count
+            val monthsBefore = ChronoUnit.MONTHS.between(schedule.start, month).coerceAtLeast(0)
+            val past = minOf(monthsBefore,limit ?: monthsBefore)
+            // Without a materialized row, an old template month cannot be assumed paid or still in force.
+            if (past > 0 && slots.keys.count { (id,p) ->
+                    id == schedule.id && p >= schedule.start && p < schedule.start.plusMonths(past)
+                }.toLong() != past) complete = false
+            val pastExpected = minOf(monthsBefore, limit ?: monthsBefore)
+            if (pastExpected > 120L ||
+                (0L until minOf(pastExpected, 120L)).any { old -> slots[schedule.id to schedule.start.plusMonths(old)].isNullOrEmpty() })
+                complete = false
+            var n = monthsBefore
+            while (limit == null || n < limit) {
+                val p = schedule.start.plusMonths(n)
+                if (p > through) break
+                val existing = slots[schedule.id to p].orEmpty()
+                if (existing.isEmpty()) {
+                    rows += W.Commitment("schedule:" + schedule.id + ":" + p, c, null, p.atEndOfMonth(),
+                        schedule.minor, FinanceEntryKind.EXPENSE, exactDueDay = false)
+                }
+                check(rows.size <= 5000)
+                n++
+            }
+        }
+        val version = CanonicalHashBuilder.domain("faro.w08.finance9.projection.v1").string("currency", c.value)
+            .string("through", through.toString()).string("coverage", complete.toString())
+        rows.sortedBy { it.id }.forEachIndexed { index,row ->
+            val item = CanonicalHashBuilder.domain("faro.w08.finance9.commitment.v1").string("id",row.id)
+                .string("date",row.due.toString()).string("exact-day",row.exactDueDay.toString())
+                .string("amount",row.minor.toString()).string("state",row.state.name)
+            row.paidEntries.forEachIndexed { i,v -> item.string("payment:" + i, v.value) }
+            version.string("row:" + index, item.sha256Hex())
+        }
+        return W.project(W.Input(W.Stamp(generation,sequence,ledger.revision,now,version.sha256Hex()),q.zone,
+            ledger,W.Source.COMPLETE,opening,rows,if (complete) W.Source.COMPLETE else W.Source.PARTIAL),q.selection,q.offsetMonths)
+    }
+}

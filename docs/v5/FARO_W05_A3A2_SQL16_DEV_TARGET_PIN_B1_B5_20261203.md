@@ -1,0 +1,17 @@
+# W05-A3A2 · Ancla durable de reapertura SQL16 DEV
+Unidad `S4_W05_A3A2_SQL16_DEV_TARGET_PIN`. HEAD base `227ddd632570c987e6d937f8c6dc9ae12b54ef24`, guard 47172756840 SUCCESS. No abre Apply ni reemplaza la aceptación A3A2.
+## B1 — Evidencia
+B7 anterior 13/13: P2 exacto sigue cerrando ante cualquier cambio de imagen; fence SWITCHED materialWritesAccepted durable impide rollback. `Sql16DevBootstrapImage` autentica el digest externo y árbol entero; `Sql16DevBootstrapCutover.readState` reconstruye la secuencia exacta y fija identidad del puntero. Hoy ni siquiera una escritura legítima en uno de cinco targets permite una reapertura comprobable. No se reabre P2.
+## B2 — Reutilización
+Usar lease raíz y gate, seal externo y atestación de historia propia, canon de cinco nombres `GenerationStoreFiles.WORKSPACE_V2`, validadores SQLite que vienen de G3. V4.4 no tiene autoridad equivalente sobre el árbol SQL16; no se copia ni toca.
+## B3 — Alternativas
+Rechazar reseal, digest autodetectado, destino por Path de caller, descartar directorio completo del sello, duplicar generación o puente por booleano. Usar el mismo directorio canónico SQL16 en la copia privada; un ancla durable específica con identidad Linux dev/inode, ligada a la operación, puntero completo, raíz y sello. El valor SHA-256 emitido por el creador se conserva externamente; no inferirlo del registro al reabrir tras escritura. Sin bibliotecas extra.
+## B4 — Contrato
+Publicar sin reemplazo lógico y fsync bajo el mismo root lease y gate sólo después de reserva durable, con imagen y control íntegros. Repetir pin sólo con bytes originales acreditados y registro idéntico; no adoptar un pin de un árbol ya mutado. Reapertura acotada exige el digest emitido, el puntero completo seleccionado, la historia exacta y las identidades de los cinco main existentes y sus directorios. Permitir cambios de contenido exclusivamente en esos cinco main y aparición/desaparición de sus WAL/SHM de un solo enlace; no excluir carpetas, no seguir symlinks, no permitir rollback journals ni archivos extras. Preservar imágenes SQL15/controles y todas las negativas P2. No exponer escrituras, ACL o conexión SQLite a la app. La observación no acredita contenido material autenticado por sí sola. La siguiente composición tiene que certificar salud, cierre de cinco stores, AtomicApply y primer recibo real.
+- `v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapImage.kt`
+- `v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevBootstrapCutover.kt`
+- `v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt`
+- `v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt`
+- `.github/workflows/faro-v5-w05-a3a2-target-pin.yml`
+## B5 — Auditoría adversarial
+GO Linux/JDK21 DEV para esta ancla exclusivamente. Casos: un solo registro tras fence, reinicio con hash correcto, cinco SQLite auténticas verificadas después de un commit de fixture dejado sólo en WAL por corte de JVM; rechazos de PRE/ajeno/hash y cierre/revocación; reemplazo (bytes idénticos con inode diferente), symlink de sidecar, archivo extra y origen o journal alterados. Resto de pin, raíz o temp desconocido se conserva y bloquea. No certificar power-loss arbitraria, escritor no cooperativo, recibo del producto ni Android. SQL16 productivo, V2 productiva, pagos, stock real, Auto/Noche y Apply automático OFF.

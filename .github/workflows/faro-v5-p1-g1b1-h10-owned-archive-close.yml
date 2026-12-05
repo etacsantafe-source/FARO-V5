@@ -1,0 +1,66 @@
+name: FARO V5 P1 G1B1 H10 owned archive verified close
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - ".github/workflows/faro-v5-p1-g1b1-h10-owned-archive-close.yml"
+permissions:
+  contents: read
+jobs:
+  h10-owned-archive-close:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_VERIFIED_CLOSE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify six exact READY paths
+        run: |
+          python3 - <<'PREFLIGHT'
+          import subprocess as sp
+          paths=sp.check_output(["git","diff","--name-only","--no-renames","HEAD^","HEAD"],text=True).splitlines()
+          assert len(paths)==6, paths
+          args=[item for path in paths for item in ("--path",path)]
+          sp.run(["python3","scripts/quality/faro-protocol-gate.py","--mode","preflight","--head","HEAD^","--unit","S4_W05_A3_P1_G1B1_H10_OWNED_ARCHIVE_VERIFIED_CLOSE_DEV",*args],check=True)
+          PREFLIGHT
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK configuration
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Run both H10 cutover archive profiles
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :store:generation:test --tests '*FaroV5Household10DevCutoverRuntimeTest' --tests '*FaroV5Household10Evidence2CutoverRuntimeTest'
+      - name: Verify original suites
+        run: |
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          suites={'FaroV5Household10DevCutoverRuntimeTest': 10, 'FaroV5Household10Evidence2CutoverRuntimeTest': 8}
+          root=Path("v5/store/generation/build/test-results/test")
+          for name,n in suites.items():
+              r=E.parse(root/("TEST-ar.com.faro.v5.generation."+name+".xml")).getroot()
+              assert tuple(int(r.attrib[k]) for k in ("tests","failures","errors","skipped"))==(n,0,0,0)
+              cs=list(r.iter("testcase"))
+              names={c.attrib["name"].removesuffix("()") for c in cs}
+              assert len(cs)==n==len(names)
+              if n==8: assert "typedArchiveCloseBeforeAuthorizationQuarantinesOriginalOwner" in names
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-h10-owned-archive-close-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household10DevCutoverRuntimeTest.xml
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household10Evidence2CutoverRuntimeTest.xml

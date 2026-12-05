@@ -1,0 +1,89 @@
+name: FARO V5 W05-A3A1C4P real Apply V13 SQL16 STAGED provenance DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05InventoryGlobalDevAcceptanceTest.kt
+      - .github/workflows/faro-v5-s4-w05-a3a1c4p-real-apply-v13-lineage.yml
+
+permissions:
+  contents: read
+
+jobs:
+  real-sql15-to-v13-sql16-provenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact2 test-only scope and parent READY preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit=S4_W05_A3A1C4P_REAL_COMMITTED_V13_SQL16_STAGED_LINEAGE_DEV
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          test "$(git show "HEAD^:$permit" | jq -r '.paths[]' | wc -l)" -eq 2
+          git diff --name-only --no-renames HEAD^ HEAD | while IFS= read -r file; do
+            case "$file" in
+              "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05InventoryGlobalDevAcceptanceTest.kt"|".github/workflows/faro-v5-s4-w05-a3a1c4p-real-apply-v13-lineage.yml") ;;
+              *) echo "OUT_OF_SCOPE=$file"; exit 2 ;;
+            esac
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
+            --path v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05InventoryGlobalDevAcceptanceTest.kt \
+            --path .github/workflows/faro-v5-s4-w05-a3a1c4p-real-apply-v13-lineage.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Install Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: JVM real Apply lineage plus SQL16 STAGED (no cutover)
+        working-directory: v5
+        run: >
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+          -Pkotlin.compiler.execution.strategy=in-process
+          -PfaroW05AndroidTest=true
+          "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          :app:testV2CoreDevUnitTest
+          --tests ar.com.faro.v5.app.S4W05InventoryGlobalDevAcceptanceTest
+      - name: Verify original two-test JUnit XML
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          base = Path('v5/app/build/test-results/testV2CoreDevUnitTest')
+          matches = list(base.glob('TEST-*S4W05InventoryGlobalDevAcceptanceTest.xml'))
+          assert len(matches) == 1, matches
+          suite = ElementTree.parse(matches[0]).getroot()
+          totals = tuple(int(suite.get(key)) for key in ('tests', 'failures', 'errors', 'skipped'))
+          assert totals == (2, 0, 0, 0), totals
+          cases = suite.findall('testcase')
+          assert len(cases) == len({case.attrib['name'] for case in cases}) == 2
+          print('C4P_GENUINE_APPLY_V13_SQL16_XML_PASS', totals)
+          PY
+      - name: Preserve original JVM XML (never relabel failed data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w05-a3a1c4p-real-apply-v13-sql16-junit-xml
+          if-no-files-found: error
+          path: v5/app/build/test-results/testV2CoreDevUnitTest/TEST-*S4W05InventoryGlobalDevAcceptanceTest.xml

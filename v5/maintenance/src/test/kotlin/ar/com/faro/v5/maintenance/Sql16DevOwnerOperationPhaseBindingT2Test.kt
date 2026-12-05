@@ -1,0 +1,5514 @@
+package ar.com.faro.v5.maintenance
+
+import androidx.sqlite.execSQL
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
+import ar.com.faro.v5.owner.household.api.*
+import kotlin.coroutines.startCoroutine
+import ar.com.faro.v5.owner.household.api.HouseholdNeedUnit
+import ar.com.faro.v5.store.reality.*
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
+import ar.com.faro.v5.evidence.*
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W09Projection
+import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort as W09ProjectionPort
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+/** B3B2: 16 NEW owner-bound, inert observation tests. Linux/JDK21 only. */
+class Sql16DevOwnerOperationPhaseBindingT2Test {
+    @TempDir lateinit var sandbox: Path
+
+    private data class Fixture(
+        val root: Path,
+        val ticket: Sql16OriginalTicket,
+        val ticketFile: Path,
+        val intentFile: Path,
+        val journalFile: Path,
+        val hostClosed: AtomicBoolean,
+    )
+
+    private fun digest(bytes: ByteArray): ByteArray =
+        MessageDigest.getInstance("SHA-256").digest(bytes)
+    private fun hex(bytes: ByteArray): String =
+        bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
+
+    private fun ticketBytes(ticket: Sql16OriginalTicket): ByteArray {
+        val payload = ByteArrayOutputStream().use { bytes ->
+            DataOutputStream(bytes).use { out ->
+                out.writeUTF("FARO_SQL16_EVIDENCE2_PREPARED_V1")
+                out.writeUTF(ticket.operation.value)
+                out.writeLong(ticket.origin.sequence)
+                out.writeUTF(ticket.origin.generationId.value)
+                out.writeUTF(ticket.target.value)
+                out.writeUTF(ticket.source.value)
+                out.writeUTF(ticket.archiveHash)
+                out.writeUTF(ticket.sourceHash)
+                out.writeUTF(ticket.targetHash)
+                out.writeUTF(ticket.priorTicketHash)
+                out.writeUTF(ticket.priorOperation.value)
+            }
+            bytes.toByteArray()
+        }
+        return payload + digest(payload)
+    }
+
+    private fun fixture(
+        phase: BootstrapPhase = BootstrapPhase.VALIDATED,
+        accepted: Boolean = false,
+    ): Fixture {
+        val root = Files.createTempDirectory(sandbox, "existing-")
+        val bootstrap = Files.createDirectory(root.resolve("bootstrap"))
+        Files.createDirectory(bootstrap.resolve("active"))
+        val journalDir = Files.createDirectory(bootstrap.resolve("journal"))
+        val intentDir = Files.createDirectory(bootstrap.resolve("sql16-wal-intents"))
+        Files.createDirectory(bootstrap.resolve("replay-fences"))
+        Files.createDirectory(root.resolve("generations"))
+        Files.createFile(root.resolve("finance9-dev-root.lock"))
+        val op = MaintenanceOperationId("b3b2-original")
+        val source = StorageGenerationId("sql15-origin")
+        val target = StorageGenerationId("sql16-target")
+        val ticket = Sql16OriginalTicket(
+            op, ActiveGenerationPointer(31L, source), target, source,
+            "a".repeat(64), "b".repeat(64), "c".repeat(64),
+            "d".repeat(64), MaintenanceOperationId("sql15-prior"),
+        )
+        val ticketFile = bootstrap.resolve("sql16-evidence2-cutover.ticket")
+        val raw = ticketBytes(ticket)
+        Files.write(ticketFile, raw)
+        val intentFile = intentDir.resolve(
+            "intent-" + MaintenancePathIdentity.sha256Hex(op.value) +
+                "-00000000000000000001.bin"
+        )
+        Files.write(intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(ticket, hex(digest(raw)))
+        ))
+        val journalFile = journalDir.resolve(
+            "journal-" + MaintenancePathIdentity.sha256Hex(op.value) +
+                "-00000000000000000001.bin"
+        )
+        Files.write(journalFile, BootstrapJournalCodec.encode(1L, BootstrapJournalEntry(
+            operationId = op,
+            kind = MaintenanceOperationKind.RESTORE,
+            previousGenerationId = source,
+            targetGenerationId = target,
+            phase = phase,
+            materialWritesAccepted = accepted,
+        )))
+        return Fixture(root, ticket, ticketFile, intentFile, journalFile, AtomicBoolean(true))
+    }
+
+    private fun owner(f: Fixture): FileSql16DevRootLeaseOwner =
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            f.root, SingleProcessMaterialWriteGate(), { f.hostClosed.get() },
+        )
+
+    private data class Entry(
+        val path: String, val key: String, val size: Long, val symlink: Boolean,
+    )
+    private fun tree(root: Path): List<Entry> = Files.walk(root).use { paths ->
+        paths.map { path ->
+            val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            Entry(root.relativize(path).toString(),
+                checkNotNull(attrs.fileKey()).toString(), attrs.size(), attrs.isSymbolicLink)
+        }.toList().sortedBy { it.path }
+    }
+
+    private fun replaceJournal(
+        f: Fixture,
+        previous: StorageGenerationId = f.ticket.source,
+        target: StorageGenerationId = f.ticket.target,
+    ) {
+        Files.write(f.journalFile, BootstrapJournalCodec.encode(1L, BootstrapJournalEntry(
+            operationId = f.ticket.operation,
+            kind = MaintenanceOperationKind.RESTORE,
+            previousGenerationId = previous,
+            targetGenerationId = target,
+            phase = BootstrapPhase.VALIDATED,
+        )))
+    }
+
+    @Test fun b3b2ValidOwnerBoundOriginalPhaseAndTreeUnchanged() {
+        val f = fixture()
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            assertEquals(f.ticket.operation, result.operationId)
+            assertEquals(f.ticket.origin, result.origin)
+            assertEquals(f.ticket.target, result.targetGenerationId)
+            assertEquals(1L, result.journalSequence)
+            assertEquals(BootstrapPhase.VALIDATED, result.phase)
+            assertFalse(result.materialWritesAccepted)
+            assertEquals(hex(digest(Files.readAllBytes(f.ticketFile))), result.ticketSha256)
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3b2CompletedJournalIsObservedWithoutGrantingActivation() {
+        val f = fixture(BootstrapPhase.COMPLETED, accepted = true)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            assertEquals(BootstrapPhase.COMPLETED, result.phase)
+            assertTrue(result.materialWritesAccepted)
+        }
+    }
+
+    @Test fun b3b2AbortedJournalStillVisibleInOwnerObservation() {
+        val f = fixture(BootstrapPhase.ABORTED_PRE_SWITCH)
+        owner(f).use { owned ->
+            assertEquals(BootstrapPhase.ABORTED_PRE_SWITCH,
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation).phase)
+        }
+    }
+
+    @Test fun b3b2ForeignOperationCannotBorrowOriginalTicket() {
+        val f = fixture()
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(MaintenanceOperationId("other"))
+            }
+        }
+    }
+
+    @Test fun b3b2MissingJournalFailsWithoutCreatingAnother() {
+        val f = fixture()
+        Files.delete(f.journalFile)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3b2MissingIntentFailsClosed() {
+        val f = fixture()
+        Files.delete(f.intentFile)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+        assertFalse(Files.exists(f.intentFile, NOFOLLOW_LINKS))
+    }
+
+    @Test fun b3b2TicketChecksumTamperingFailsClosed() {
+        val f = fixture()
+        val bytes = Files.readAllBytes(f.ticketFile)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(f.ticketFile, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2FullPointerSequenceMismatchInIntentFailsClosed() {
+        val f = fixture()
+        val different = f.ticket.copy(origin = f.ticket.origin.copy(sequence = 999L))
+        val hash = hex(digest(Files.readAllBytes(f.ticketFile)))
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(different, hash)
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2JournalWrongPreviousGenerationFailsClosed() {
+        val f = fixture()
+        replaceJournal(f, previous = StorageGenerationId("forged-source"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2JournalWrongTargetGenerationFailsClosed() {
+        val f = fixture()
+        replaceJournal(f, target = StorageGenerationId("forged-target"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2CorruptJournalRecordFailsClosed() {
+        val f = fixture()
+        val bytes = Files.readAllBytes(f.journalFile)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(f.journalFile, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2SymlinkJournalRecordFailsClosed() {
+        val f = fixture()
+        val outside = sandbox.resolve("outside-journal")
+        Files.move(f.journalFile, outside)
+        Files.createSymbolicLink(f.journalFile, outside)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2ClosedOwnerCannotObserve() {
+        val f = fixture()
+        val closed = owner(f)
+        closed.close()
+        assertThrows(Exception::class.java) {
+            closed.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+        }
+    }
+
+    @Test fun b3b2RevokedHostPoisonsOwnerPermanently() {
+        val f = fixture()
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2RenamedRootLockPoisonsOwnerEvenIfRestored() {
+        val f = fixture()
+        owner(f).use { owned ->
+            val original = f.root.resolve("finance9-dev-root.lock")
+            val moved = f.root.resolve("moved-root-lock")
+            Files.move(original, moved)
+            Files.createFile(original)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+            Files.delete(original)
+            Files.move(moved, original)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3b2RootPathReplacementRejectsOldOwner() {
+        val f = fixture()
+        owner(f).use { owned ->
+            Files.move(f.root, sandbox.resolve("relocated-root"))
+            Files.createDirectory(f.root)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    private fun writeSelected(
+        f: Fixture,
+        pointer: ActiveGenerationPointer,
+        nameSequence: Long = pointer.sequence,
+    ): Path = Files.write(
+        f.root.resolve("bootstrap/active/active-" +
+            nameSequence.toString().padStart(20, '0') + ".bin"),
+        ActiveGenerationPointerCodec.encode(pointer),
+    )
+
+    @Test fun b3c0OriginFullPointerBoundToSameOwnerAndTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            assertEquals(f.ticket.origin, result.selected)
+            assertEquals(f.ticket.origin, result.operationPhase.origin)
+            assertEquals(BootstrapPhase.VALIDATED, result.operationPhase.phase)
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c0TargetPlusOneFullPointerObservedWithoutActivation() {
+        val f = fixture(phase = BootstrapPhase.SWITCHED)
+        val target = ActiveGenerationPointer(32L, f.ticket.target)
+        writeSelected(f, f.ticket.origin)
+        writeSelected(f, target)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            assertEquals(target, observed.selected)
+            assertEquals(BootstrapPhase.SWITCHED, observed.operationPhase.phase)
+            assertFalse(observed.operationPhase.materialWritesAccepted)
+        }
+    }
+
+    @Test fun b3c0ForeignGenerationCannotMasqueradeAsSelectedPointer() {
+        val f = fixture()
+        writeSelected(f, ActiveGenerationPointer(31L, StorageGenerationId("foreign")))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0SameIdSequencePlusTwoABARejected() {
+        val f = fixture()
+        writeSelected(f, ActiveGenerationPointer(33L, f.ticket.origin.generationId))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0MissingPointerFailsClosedWithoutCreatingRecords() {
+        val f = fixture()
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+            assertEquals(before, tree(f.root))
+        }
+    }
+
+    @Test fun b3c0CorruptActivePointerEnvelopeFailsClosed() {
+        val f = fixture()
+        val file = writeSelected(f, f.ticket.origin)
+        val bytes = Files.readAllBytes(file)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(file, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0PointerFilenameSequenceMismatchFailsClosed() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin, nameSequence = 32L)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0ActivePointerSymlinkFailsClosed() {
+        val f = fixture()
+        val file = writeSelected(f, f.ticket.origin)
+        val outside = sandbox.resolve("pointer-outside")
+        Files.move(file, outside)
+        Files.createSymbolicLink(file, outside)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0ActivePointerHardlinkFailsClosed() {
+        val f = fixture()
+        val file = writeSelected(f, f.ticket.origin)
+        Files.createLink(sandbox.resolve("pointer-hardlink"), file)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0ClosedOwnerCannotObservePointer() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val closed = owner(f)
+        closed.close()
+        assertThrows(Exception::class.java) {
+            closed.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+        }
+    }
+
+    @Test fun b3c0HostRevocationPoisonsOwnerBeforePointerObservation() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c0RootReplacementRejectedUnderOldLease() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        owner(f).use { owned ->
+            Files.move(f.root, sandbox.resolve("moved-b3c0-root"))
+            Files.createDirectory(f.root)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    private fun originalFenceFile(
+        f: Fixture,
+        generation: StorageGenerationId = f.ticket.target,
+    ): Path = f.root.resolve("bootstrap/replay-fences/fence-" +
+        MaintenancePathIdentity.sha256Hex(generation.value) +
+        "-00000000000000000001.bin")
+
+    private fun installOriginalFence(
+        f: Fixture,
+        kind: MaintenanceOperationKind = MaintenanceOperationKind.RESTORE,
+        generation: StorageGenerationId = f.ticket.target,
+    ): Path {
+        FileGenerationReplayFence(f.root).install(kind, generation)
+        return originalFenceFile(f, generation)
+    }
+
+    @Test fun b3c1AbsentFenceIsDistinctAndDoesNotMutateExistingTree() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            assertEquals(FileSql16DevRootLeaseOwner.OriginalDevReplayFenceState.ABSENT,
+                result.replayFence)
+            assertEquals(f.ticket.origin, result.pointerPhase.selected)
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c1OriginalRestorationFenceMatchingAndTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        installOriginalFence(f)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            assertEquals(FileSql16DevRootLeaseOwner.OriginalDevReplayFenceState.PRESENT_MATCHING,
+                result.replayFence)
+            assertEquals(f.ticket.operation, result.pointerPhase.operationPhase.operationId)
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c1SelectedTargetPlusOneWithFenceOnlyObservedNotActivated() {
+        val f = fixture(phase = BootstrapPhase.SWITCHED)
+        writeSelected(f, f.ticket.origin)
+        val target = ActiveGenerationPointer(32L, f.ticket.target)
+        writeSelected(f, target)
+        installOriginalFence(f)
+        owner(f).use { owned ->
+            val result = owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            assertEquals(target, result.pointerPhase.selected)
+            assertEquals(FileSql16DevRootLeaseOwner.OriginalDevReplayFenceState.PRESENT_MATCHING,
+                result.replayFence)
+        }
+    }
+
+    @Test fun b3c1ForeignFenceKindCannotAppearAsAbsent() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val other = MaintenanceOperationKind.values().first {
+            it != MaintenanceOperationKind.RESTORE && it != MaintenanceOperationKind.RESET
+        }
+        installOriginalFence(f, kind = other)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1ForeignFenceGenerationOnExpectedPrefixRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val foreign = StorageGenerationId("b3c1-foreign-generation")
+        val oldFile = installOriginalFence(f, generation = foreign)
+        Files.move(oldFile, originalFenceFile(f))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1UnexpectedFenceSequenceTwoRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val original = installOriginalFence(f)
+        Files.move(original, original.resolveSibling(
+            original.fileName.toString().replace(
+                "00000000000000000001.bin", "00000000000000000002.bin",
+            )
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1CorruptOriginalEnvelopeRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = installOriginalFence(f)
+        val bytes = Files.readAllBytes(file)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(file, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1ReplayFenceSymlinkRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = installOriginalFence(f)
+        val external = sandbox.resolve("b3c1-outside-fence")
+        Files.move(file, external)
+        Files.createSymbolicLink(file, external)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1ReplayFenceHardlinkRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = installOriginalFence(f)
+        Files.createLink(sandbox.resolve("b3c1-fence-hardlink"), file)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1OwnerHostRevocationPoisonsFenceObservation() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        installOriginalFence(f)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c1ClosedOwnerCannotObserveOriginalFence() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        installOriginalFence(f)
+        val owned = owner(f)
+        owned.close()
+        assertThrows(Exception::class.java) {
+            owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+        }
+    }
+
+    @Test fun b3c1RootReplacementUnderOldLeaseFailsClosed() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        installOriginalFence(f)
+        owner(f).use { owned ->
+            Files.move(f.root, sandbox.resolve("b3c1-moved-root"))
+            Files.createDirectory(f.root)
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalOperationPointerPhaseFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+
+    private fun b3c3aCreateFiveMainFiles(f: Fixture): Path {
+        val target = Files.createDirectory(
+            f.root.resolve("generations").resolve(
+                "generation-" + MaintenancePathIdentity.sha256Hex(f.ticket.target.value)
+            )
+        )
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            Files.write(target.resolve(name), byteArrayOf(1, 2, 3))
+        }
+        return target
+    }
+
+    @Test fun b3c3aFiveExistingFilesAndEmptyWalSidecarsWithoutMutation() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.write(target.resolve("reality.db-wal"), ByteArray(32))
+        Files.write(target.resolve("reality.db-shm"), ByteArray(4096))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            assertEquals(f.ticket.operation, observed.operationId)
+            assertEquals(f.ticket.target, observed.targetGenerationId)
+            assertEquals(GenerationStoreFiles.WORKSPACE_V2.toSet(),
+                observed.files.map { it.name }.toSet())
+            assertTrue(observed.files.all { it.mainBytes == 3L })
+            assertEquals(32L, observed.files.single { it.name == "reality.db" }.walBytes)
+            assertEquals(4096L, observed.files.single { it.name == "reality.db" }.shmBytes)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3aMissingGenerationNeverCreatedByObservation() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3aMissingOneDatabaseFailsClosed() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.delete(target.resolve("workspace.db"))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3aSymlinkDatabaseCannotPassAnchoredProfile() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.delete(target.resolve("workspace.db"))
+        Files.createSymbolicLink(target.resolve("workspace.db"), Path.of("reality.db"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aHardlinkDatabaseCannotPassAnchoredProfile() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.delete(target.resolve("workspace.db"))
+        Files.createLink(target.resolve("workspace.db"), target.resolve("reality.db"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aMaterialWalFramesAreNotAnEmptyMetadataSidecar() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.write(target.resolve("reality.db-wal"), ByteArray(33))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aJournalSidecarRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        Files.write(target.resolve("reality.db-journal"), byteArrayOf(1))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aForeignFullPointerRejected() {
+        val f = fixture()
+        b3c3aCreateFiveMainFiles(f)
+        writeSelected(f, ActiveGenerationPointer(33L, f.ticket.source))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3aClosedHostRevokesAndPoisonsProfile() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalWalFileProfileDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+
+    private fun b3c3bBindOriginalTargetDigest(f: Fixture): String {
+        val target = f.root.resolve("generations").resolve(
+            "generation-" + MaintenancePathIdentity.sha256Hex(f.ticket.target.value)
+        )
+        val combined = MessageDigest.getInstance("SHA-256")
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            combined.update(digest(Files.readAllBytes(target.resolve(name))))
+        }
+        val expected = hex(combined.digest())
+        val original = f.ticket.copy(targetHash = expected)
+        val raw = ticketBytes(original)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(original, hex(digest(raw)))
+        ))
+        return expected
+    }
+
+    @Test fun b3c3bFiveOriginalDbDigestMatchesTicketAndDoesNotMutateTree() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        val expected = b3c3bBindOriginalTargetDigest(f)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            assertEquals(expected, observed.sha256)
+            assertEquals(f.ticket.target, observed.targetGenerationId)
+            assertEquals(f.ticket.operation, observed.operationId)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3bSameSizeModifiedBytesDoNotPassOriginalDigest() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        Files.write(target.resolve("reality.db"), byteArrayOf(3, 2, 1))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3bCoherentJ1IntentWithWrongTargetHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        val changed = f.ticket.copy(targetHash = "0".repeat(64))
+        val raw = ticketBytes(changed)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(changed, hex(digest(raw)))
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3bMissingOriginalDbRejectedWithoutCreatingIt() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        Files.delete(target.resolve("workspace.db"))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3bSymlinkOriginalDbRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        Files.delete(target.resolve("workspace.db"))
+        Files.createSymbolicLink(target.resolve("workspace.db"), Path.of("reality.db"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3bMaterialWalSidecarRejectedBeforeHash() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val target = b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        Files.write(target.resolve("reality.db-wal"), ByteArray(33))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3bClosedHostFailsAndPoisonsOwner() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3bForeignOperationCannotBorrowHash() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3aCreateFiveMainFiles(f)
+        b3c3bBindOriginalTargetDigest(f)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalTargetFingerprintDevOnly(
+                    MaintenanceOperationId("another-operation-b3c3b")
+                )
+            }
+        }
+    }
+
+
+    private fun b3c3c0PriorJournalFile(f: Fixture): Path =
+        f.root.resolve("bootstrap/journal/journal-" +
+            MaintenancePathIdentity.sha256Hex(f.ticket.priorOperation.value) +
+            "-00000000000000000001.bin")
+
+    private fun b3c3c0PrepareOriginalSource(f: Fixture): Path {
+        b3c3aCreateFiveMainFiles(f)
+        val targetHash = b3c3bBindOriginalTargetDigest(f)
+        val source = Files.createDirectory(
+            f.root.resolve("generations").resolve(
+                "generation-" + MaintenancePathIdentity.sha256Hex(f.ticket.source.value)
+            )
+        )
+        val compound = MessageDigest.getInstance("SHA-256")
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            val data = byteArrayOf(4, 5, 6)
+            Files.write(source.resolve(name), data)
+            compound.update(digest(data))
+        }
+        val sourceHash = hex(compound.digest())
+        val ticket = f.ticket.copy(sourceHash = sourceHash, targetHash = targetHash)
+        val raw = ticketBytes(ticket)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(ticket, hex(digest(raw)))
+        ))
+        Files.write(b3c3c0PriorJournalFile(f), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                f.ticket.priorOperation, MaintenanceOperationKind.RESTORE,
+                StorageGenerationId("sql14-previous"), f.ticket.source,
+                BootstrapPhase.COMPLETED, materialWritesAccepted = true
+            )
+        ))
+        return source
+    }
+
+    @Test fun b3c3c0OriginalSourceDigestMatchesAndTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        val original = Sql16OriginalTicketIntentCodec.decodeTicket(
+            Files.readAllBytes(f.ticketFile)
+        ).first
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            assertEquals(original.sourceHash, observed.sha256)
+            assertEquals(f.ticket.source, observed.sourceGenerationId)
+            assertEquals(f.ticket.operation, observed.operationId)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c0SameSizeCorruptedSourceBytesFailClosed() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val source = b3c3c0PrepareOriginalSource(f)
+        Files.write(source.resolve("reality.db"), byteArrayOf(6, 5, 4))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c0CoherentJ1IntentWithWrongSourceHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        val old = Sql16OriginalTicketIntentCodec.decodeTicket(
+            Files.readAllBytes(f.ticketFile)
+        ).first
+        val changed = old.copy(sourceHash = "0".repeat(64))
+        val raw = ticketBytes(changed)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(changed, hex(digest(raw)))
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c0MissingCompletedPriorJournalRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        Files.delete(b3c3c0PriorJournalFile(f))
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c0PriorJournalWithoutAcceptedWritesRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        Files.write(b3c3c0PriorJournalFile(f), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                f.ticket.priorOperation, MaintenanceOperationKind.RESTORE,
+                StorageGenerationId("sql14-previous"), f.ticket.source,
+                BootstrapPhase.COMPLETED, materialWritesAccepted = false
+            )
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c0MissingSourceDatabaseRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val source = b3c3c0PrepareOriginalSource(f)
+        Files.delete(source.resolve("workspace.db"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c0MaterialSourceWalSidecarRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val source = b3c3c0PrepareOriginalSource(f)
+        Files.write(source.resolve("reality.db-wal"), ByteArray(33))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c0RevokedHostPoisonsSourceObserver() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c0PrepareOriginalSource(f)
+        owner(f).use { owned ->
+            f.hostClosed.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+            f.hostClosed.set(true)
+            assertThrows(IllegalStateException::class.java) {
+                owned.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+
+    private fun b3c3c1aRebindJ1PriorHash(f: Fixture, hash: String) {
+        val old = Sql16OriginalTicketIntentCodec.decodeTicket(
+            Files.readAllBytes(f.ticketFile),
+        ).first
+        val next = old.copy(priorTicketHash = hash)
+        val raw = ticketBytes(next)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(
+            Sql16OriginalIntent(next, hex(digest(raw))),
+        ))
+    }
+
+    /** Only a synthetic original-ticket/fence fixture; NOT real SQLite15 admission. */
+    private fun b3c3c1aHistoricalSql15Ticket(
+        f: Fixture, target: StorageGenerationId = f.ticket.source,
+        sql14PriorHash: String = "d".repeat(64),
+    ): Path {
+        b3c3c0PrepareOriginalSource(f)
+        val sql14 = StorageGenerationId("sql14-previous")
+        val payload = ByteArrayOutputStream().use { b ->
+            DataOutputStream(b).use { out ->
+                out.writeUTF("FARO_SQL15_EVIDENCE2_CUTOVER_V1")
+                out.writeUTF(f.ticket.priorOperation.value)
+                out.writeLong(f.ticket.origin.sequence - 1L)
+                out.writeUTF(sql14.value)
+                out.writeUTF(target.value)
+                out.writeUTF(sql14.value)
+                out.writeUTF("a".repeat(64))
+                out.writeUTF("b".repeat(64))
+                out.writeUTF("c".repeat(64))
+                out.writeUTF(sql14PriorHash)
+                out.writeUTF("sql14-prior")
+            }
+            b.toByteArray()
+        }
+        val raw = payload + digest(payload)
+        val path = f.root.resolve("bootstrap/sql15-evidence2-cutover.ticket")
+        Files.write(path, raw)
+        b3c3c1aRebindJ1PriorHash(f, hex(digest(raw)))
+        installOriginalFence(f, generation = f.ticket.source)
+        return path
+    }
+
+    @Test fun b3c3c1aOriginalHistoricalTicketFenceTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val ticket = b3c3c1aHistoricalSql15Ticket(f)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalSql15PredecessorTicketFenceDevOnly(
+                f.ticket.operation,
+            )
+            assertEquals(f.ticket.origin, observed.selectedSql15)
+            assertEquals(f.ticket.priorOperation, observed.completedSql15Operation)
+            assertEquals(hex(digest(Files.readAllBytes(ticket))), observed.originalSql15TicketSha256)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c1aMissingOriginalSql15TicketRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        Files.delete(b3c3c1aHistoricalSql15Ticket(f))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aTicketChecksumCorruptionRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val path = b3c3c1aHistoricalSql15Ticket(f)
+        val bytes = Files.readAllBytes(path)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(path, bytes)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aCoherentIntentWrongPriorHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1aHistoricalSql15Ticket(f)
+        b3c3c1aRebindJ1PriorHash(f, "0".repeat(64))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aMissingPriorRestoreFenceRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1aHistoricalSql15Ticket(f)
+        Files.delete(originalFenceFile(f, f.ticket.source))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aMigrationFenceCannotImpersonateRestore() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1aHistoricalSql15Ticket(f)
+        Files.delete(originalFenceFile(f, f.ticket.source))
+        installOriginalFence(f, MaintenanceOperationKind.MIGRATION, f.ticket.source)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1aWrongHistoricalSql15TargetWithCoherentHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1aHistoricalSql15Ticket(f, StorageGenerationId("foreign-sql15"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql15PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+
+    private fun b3c3c1bOriginalSql14JournalFile(
+        f: Fixture,
+        operation: MaintenanceOperationId = MaintenanceOperationId("sql14-prior"),
+    ): Path = f.root.resolve("bootstrap/journal/journal-" +
+        MaintenancePathIdentity.sha256Hex(operation.value) +
+        "-00000000000000000001.bin")
+
+    /** Mutating fixture setup ONLY, never inside observed Maintenance owner. */
+    private fun b3c3c1bOriginalSql14Ticket(
+        f: Fixture,
+        operation: MaintenanceOperationId = MaintenanceOperationId("sql14-prior"),
+        target: StorageGenerationId = StorageGenerationId("sql14-previous"),
+        archiveSource: StorageGenerationId = StorageGenerationId("sql13-previous"),
+        writeLinkedHistory: Boolean = true,
+    ): Path {
+        val sql13 = StorageGenerationId("sql13-previous")
+        val origin = ActiveGenerationPointer(f.ticket.origin.sequence - 2L, sql13)
+        val payload = ByteArrayOutputStream().use { b ->
+            DataOutputStream(b).use { out ->
+                out.writeUTF("FARO_SQL14_EVIDENCE2_CUTOVER_V1")
+                out.writeUTF(operation.value)
+                out.writeLong(origin.sequence)
+                out.writeUTF(origin.generationId.value)
+                out.writeUTF(target.value)
+                out.writeUTF(archiveSource.value)
+                out.writeUTF("a".repeat(64))
+                out.writeUTF("b".repeat(64))
+                out.writeUTF("c".repeat(64))
+            }
+            b.toByteArray()
+        }
+        val raw = payload + digest(payload)
+        val path = f.root.resolve("bootstrap/sql14-evidence2-cutover.ticket")
+        Files.write(path, raw)
+        if (!writeLinkedHistory) return path
+        b3c3c1aHistoricalSql15Ticket(f, sql14PriorHash = hex(digest(raw)))
+        Files.write(b3c3c1bOriginalSql14JournalFile(f, operation), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                operation, MaintenanceOperationKind.RESTORE, sql13, target,
+                BootstrapPhase.COMPLETED, materialWritesAccepted = true,
+            )
+        ))
+        installOriginalFence(f, generation = target)
+        return path
+    }
+
+    @Test fun b3c3c1bArchiveSourceDistinctFromLiveOriginUsesTheOriginalLinkedTicket() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val provenance = StorageGenerationId("sql13-archived-copy")
+        val ticket = b3c3c1bOriginalSql14Ticket(f, archiveSource = provenance)
+        val before = tree(f.root)
+        owner(f).use { hold ->
+            val record = checkNotNull(FileSql16DevExistingRecordSnapshotReader(f.root).readOriginalSql14TicketDevOnly())
+            assertEquals(provenance, record.source)
+            assertEquals(StorageGenerationId("sql13-previous"), record.origin.generationId)
+            val attested = hold.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            assertEquals(hex(digest(Files.readAllBytes(ticket))), attested.originalSql14TicketSha256)
+            assertEquals(record.selectedSql14, attested.selectedSql14)
+            assertEquals(f.ticket.origin, attested.selectedSql15)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c1bArchiveSourceCannotBeTheTargetEvenWithLinkedChecksums() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f, archiveSource = StorageGenerationId("sql14-previous"))
+        owner(f).use { hold ->
+            assertThrows(IllegalStateException::class.java) {
+                hold.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bLiveOriginCannotBeTheTargetEvenWithDifferentArchiveSource() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        // Invalid raw ticket only: a real journal constructor independently forbids origin==target.
+        b3c3c1bOriginalSql14Ticket(f, target = StorageGenerationId("sql13-previous"),
+            archiveSource = StorageGenerationId("sql13-archived-copy"), writeLinkedHistory = false)
+        owner(f).use {
+            assertThrows(IllegalStateException::class.java) {
+                FileSql16DevExistingRecordSnapshotReader(f.root).readOriginalSql14TicketDevOnly()
+            }
+        }
+    }
+
+    @Test fun b3c3c1bOriginalSql14TicketFenceTreeUnchanged() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val ticket = b3c3c1bOriginalSql14Ticket(f)
+        val before = tree(f.root)
+        owner(f).use { owned ->
+            val observed = owned.observeOriginalSql14PredecessorTicketFenceDevOnly(
+                f.ticket.operation,
+            )
+            assertEquals(MaintenanceOperationId("sql14-prior"), observed.completedSql14Operation)
+            assertEquals(StorageGenerationId("sql14-previous"), observed.selectedSql14.generationId)
+            assertEquals(f.ticket.origin, observed.selectedSql15)
+            assertEquals(hex(digest(Files.readAllBytes(ticket))), observed.originalSql14TicketSha256)
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun b3c3c1bMissingOriginalSql14TicketRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        Files.delete(b3c3c1bOriginalSql14Ticket(f))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14ChecksumCorruptionRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = b3c3c1bOriginalSql14Ticket(f)
+        val raw = Files.readAllBytes(file)
+        raw[raw.lastIndex] = (raw.last().toInt() xor 1).toByte()
+        Files.write(file, raw)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bCoherentSql14PayloadWithChangedHashRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = b3c3c1bOriginalSql14Ticket(f)
+        val raw = Files.readAllBytes(file)
+        val payload = raw.copyOfRange(0, raw.size - 32)
+        payload[payload.lastIndex] = 'd'.code.toByte()
+        Files.write(file, payload + digest(payload))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14OperationMismatchRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f, operation = MaintenanceOperationId("foreign-prior"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14TargetMismatchRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f, target = StorageGenerationId("foreign-sql14"))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14JournalMissingRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        Files.delete(b3c3c1bOriginalSql14JournalFile(f))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14JournalWithoutAcceptanceRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        Files.write(b3c3c1bOriginalSql14JournalFile(f), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                MaintenanceOperationId("sql14-prior"), MaintenanceOperationKind.RESTORE,
+                StorageGenerationId("sql13-previous"), StorageGenerationId("sql14-previous"),
+                BootstrapPhase.COMPLETED, materialWritesAccepted = false,
+            )
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14JournalWrongPhaseRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        Files.write(b3c3c1bOriginalSql14JournalFile(f), BootstrapJournalCodec.encode(
+            1L, BootstrapJournalEntry(
+                MaintenanceOperationId("sql14-prior"), MaintenanceOperationKind.RESTORE,
+                StorageGenerationId("sql13-previous"), StorageGenerationId("sql14-previous"),
+                BootstrapPhase.VALIDATED, materialWritesAccepted = false,
+            )
+        ))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14RestoreFenceMissingRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        Files.delete(originalFenceFile(f, StorageGenerationId("sql14-previous")))
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14MigrationFenceRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(f)
+        val target = StorageGenerationId("sql14-previous")
+        Files.delete(originalFenceFile(f, target))
+        installOriginalFence(f, MaintenanceOperationKind.MIGRATION, target)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+    @Test fun b3c3c1bSql14TicketHardlinkRejected() {
+        val f = fixture()
+        writeSelected(f, f.ticket.origin)
+        val file = b3c3c1bOriginalSql14Ticket(f)
+        Files.createLink(sandbox.resolve("sql14-ticket-linked"), file)
+        owner(f).use { owned ->
+            assertThrows(Exception::class.java) {
+                owned.observeOriginalSql14PredecessorTicketFenceDevOnly(f.ticket.operation)
+            }
+        }
+    }
+
+
+    private fun validG2EpochFixture(): Fixture = fixture().also {
+        writeSelected(it, it.ticket.origin)
+        b3c3c1bOriginalSql14Ticket(it)
+    }
+
+    private fun g2OriginStoreFile(f: Fixture): Path = f.root.resolve("generations").resolve(
+        "generation-" + MaintenancePathIdentity.sha256Hex(f.ticket.source.value)
+    ).resolve(GenerationStoreFiles.WORKSPACE_V2.first())
+
+    @Test fun g2EpochValidAndTreeUnchangedThenExpires() {
+        val f = validG2EpochFixture()
+        val original = tree(f.root)
+        lateinit var escaped: FileSql16DevRootLeaseOwner.SnapshotEpochDevOnly
+        owner(f).use { o ->
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                escaped = it
+                val start = it.requireCurrentDevOnly()
+                assertEquals(start, it.requireCurrentDevOnly())
+                assertEquals(original, tree(f.root))
+                start
+            }
+            assertEquals(original, tree(f.root))
+            assertThrows(IllegalStateException::class.java) { escaped.requireCurrentDevOnly() }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                it.requireCurrentDevOnly()
+                assertThrows(IllegalStateException::class.java) { escaped.requireCurrentDevOnly() }
+            }
+            assertEquals(original, tree(f.root))
+        }
+    }
+
+    @Test fun g2EpochForeignThreadRejectedWithoutWaitingForGate() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                val result = java.util.concurrent.atomic.AtomicReference<Throwable>()
+                val worker = Thread {
+                    result.set(runCatching { epoch.requireCurrentDevOnly() }.exceptionOrNull())
+                }.apply { isDaemon = true }
+                worker.start()
+                worker.join(3000)
+                assertFalse(worker.isAlive, "The foreign thread must not wait on the owner's lock")
+                assertTrue(result.get() is IllegalStateException)
+                epoch.requireCurrentDevOnly()
+            }
+        }
+    }
+
+    @Test fun g2EpochSameOwnerCannotNest() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                var second = false
+                assertThrows(IllegalStateException::class.java) {
+                    o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { second = true }
+                }
+                assertFalse(second)
+                epoch.requireCurrentDevOnly()
+            }
+        }
+    }
+
+    @Test fun g2EpochSameContentNewInodePoisonsEvenIfOriginalRestored() {
+        val f = validG2EpochFixture()
+        val db = g2OriginStoreFile(f)
+        val original = db.resolveSibling("g2-test-hold-original")
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                    Files.move(db, original)
+                    Files.copy(original, db)
+                    try {
+                        assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                    } finally {
+                        Files.delete(db)
+                        Files.move(original, db)
+                    }
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                }
+            }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { it.requireCurrentDevOnly() }
+        }
+    }
+
+    @Test fun p2S1BRejectsByteIdenticalReplacementOfSelectedPointer() {
+        val f = validG2EpochFixture()
+        val selected = writeSelected(f, f.ticket.origin)
+        val original = f.root.resolve("pointer-kept-original")
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                    Files.move(selected, original)
+                    Files.copy(original, selected, java.nio.file.StandardCopyOption.COPY_ATTRIBUTES)
+                    try {
+                        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(f.root).readPointerFull())
+                        assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                    } finally {
+                        Files.delete(selected)
+                        Files.move(original, selected)
+                    }
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                }
+            }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { it.requireCurrentDevOnly() }
+        }
+    }
+
+    @Test fun p2S1BRejectsNewActiveDirectoryEvenWhenPointerInodeIsUnchanged() {
+        val f = validG2EpochFixture()
+        val selected = writeSelected(f, f.ticket.origin)
+        val active = selected.parent
+        val stable = active.resolveSibling("active-kept-original")
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                    Files.move(active, stable)
+                    Files.createDirectory(active)
+                    Files.move(stable.resolve(selected.fileName), selected)
+                    try {
+                        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(f.root).readPointerFull())
+                        assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                    } finally {
+                        Files.move(selected, stable.resolve(selected.fileName))
+                        Files.delete(active)
+                        Files.move(stable, active)
+                    }
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                }
+            }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { it.requireCurrentDevOnly() }
+        }
+    }
+
+    @Test fun g2EpochDisallowsFullPointerAba() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                    val before = f.ticket.origin
+                    writeSelected(f, ActiveGenerationPointer(before.sequence + 1L, f.ticket.target))
+                    writeSelected(f, ActiveGenerationPointer(before.sequence + 2L, before.generationId))
+                }
+            }
+        }
+    }
+
+    @Test fun g2EpochRejectsNewOptionalSidecarAfterCapture() {
+        val f = validG2EpochFixture()
+        val db = g2OriginStoreFile(f)
+        val wal = db.resolveSibling(db.fileName.toString() + "-wal")
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                    Files.createFile(wal)
+                }
+            }
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) {
+                it.requireCurrentDevOnly()
+            }
+        }
+    }
+
+    @Test fun g2EpochHostRevokedCannotReauthorizeTheSameOwner() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { epoch ->
+                    f.hostClosed.set(false)
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                    f.hostClosed.set(true)
+                    assertThrows(IllegalStateException::class.java) { epoch.requireCurrentDevOnly() }
+                }
+            }
+            assertThrows(IllegalStateException::class.java) { o.assertFilesystemLeaseLiveDevOnly() }
+        }
+    }
+
+    @Test fun g2EpochOriginalTicketCannotBeBorrowedForAnotherOperation() {
+        val f = validG2EpochFixture()
+        owner(f).use { o ->
+            var observed = false
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(MaintenanceOperationId("g2-other-operation")) {
+                    observed = true
+                }
+            }
+            assertFalse(observed)
+            o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { it.requireCurrentDevOnly() }
+        }
+    }
+
+    private fun g3Generation(f: Fixture, id: StorageGenerationId): Path =
+        f.root.resolve("generations").resolve("generation-" + MaintenancePathIdentity.sha256Hex(id.value))
+
+    private fun g3NativeFifteen(file: Path) {
+        ar.com.faro.v5.store.reality.RealityStore(file.toString(), planningStage8 = true).close()
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { sql ->
+            sql.execSQL("PRAGMA foreign_keys=ON")
+            sql.execSQL("INSERT INTO finance_account VALUES ('g3-fixture','Efectivo','ARS','CASH')")
+            sql.execSQL("INSERT INTO finance_account_opening VALUES ('g3-fixture','opening',100)")
+        }
+        ar.com.faro.v5.store.reality.RealityFinance9StagedFilePort.migrateTrustedStagedEight(
+            file, "g3-fixture", "e".repeat(64), 1L
+        )
+        ar.com.faro.v5.store.reality.RealityHousehold10StagedFilePort.migrateTrustedStagedNine(file)
+        ar.com.faro.v5.store.reality.RealityHousehold11StagedFilePort.migrateTrustedStagedTen(file)
+        ar.com.faro.v5.store.reality.RealityHousehold12StagedFilePort.migrateTrustedStagedEleven(file) {}
+        ar.com.faro.v5.store.reality.RealityHousehold13StagedFilePort.migrateTrustedStagedTwelve(file)
+        ar.com.faro.v5.store.reality.RealityHousehold14StagedFilePort.migrateOrVerifyTrustedStagedFourteen(file) {}
+        ar.com.faro.v5.store.reality.RealityHousehold15StagedFilePort.migrateOrVerifyTrustedStagedFifteen(file) {}
+    }
+
+    private fun g3BindOriginalBytes(f: Fixture) {
+        fun compound(dir: Path): String {
+            val sum = MessageDigest.getInstance("SHA-256")
+            GenerationStoreFiles.WORKSPACE_V2.forEach { sum.update(digest(Files.readAllBytes(dir.resolve(it)))) }
+            return hex(sum.digest())
+        }
+        val before = checkNotNull(
+            FileSql16DevExistingRecordSnapshotReader(f.root).readOriginalJ1TicketAndIntentDevOnly(f.ticket.operation)
+        )
+        val ticket = f.ticket.copy(
+            sourceHash = compound(g3Generation(f,f.ticket.source)),
+            targetHash = compound(g3Generation(f,f.ticket.target)),
+            priorTicketHash = before.priorTicketHash,
+        )
+        val raw = ticketBytes(ticket)
+        Files.write(f.ticketFile, raw)
+        Files.write(f.intentFile, Sql16OriginalTicketIntentCodec.encodeIntent(Sql16OriginalIntent(ticket, hex(digest(raw)))))
+    }
+
+    private fun g3NativeFixture(): Fixture = validG2EpochFixture().also { f ->
+        val source = g3Generation(f, f.ticket.source)
+        val target = g3Generation(f, f.ticket.target)
+        for (dir in listOf(source, target))
+            GenerationStoreFiles.WORKSPACE_V2.forEach { Files.delete(dir.resolve(it)) }
+        val sourceReality = source.resolve(GenerationStoreFiles.REALITY)
+        val targetReality = target.resolve(GenerationStoreFiles.REALITY)
+        g3NativeFifteen(sourceReality)
+        Files.copy(sourceReality, targetReality)
+        ar.com.faro.v5.store.reality.RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(targetReality) {}
+        for (dir in listOf(source, target)) for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            if (name == GenerationStoreFiles.REALITY) continue
+            val version = Sql16DevOfflineStageValidation.expectedVersion(name, dir == target)
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(dir.resolve(name).toString()).use { sql ->
+                sql.execSQL("PRAGMA user_version=$version")
+                sql.execSQL("CREATE TABLE stage_probe(id INTEGER PRIMARY KEY, note TEXT NOT NULL)")
+                sql.execSQL("INSERT INTO stage_probe VALUES (1, 'fixture')")
+            }
+        }
+        g3BindOriginalBytes(f)
+    }
+
+    private fun assertG3NoOutput(parent: Path) = Files.list(parent).use { assertEquals(0L, it.count()) }
+
+    @Test fun g3AStagesTenActualDatabasesAndPreservesAllOriginals() {
+        val f = g3NativeFixture()
+        // Empty optional WAL: supported by the existing authenticated profile.
+        val walName = GenerationStoreFiles.WORKSPACE + "-wal"
+        Files.createFile(g3Generation(f, f.ticket.source).resolve(walName))
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-private-dest"))
+        owner(f).use { o ->
+            val staged = o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, parent)
+            assertTrue(staged.path.startsWith(parent))
+            assertFalse(staged.path.startsWith(f.root))
+            assertEquals(11, staged.manifest.size)
+            assertEquals(0L, staged.manifest.single { it.generation == "source" && it.name == walName }.bytes)
+            for (m in staged.manifest) {
+                assertEquals(m.sha256, hex(digest(Files.readAllBytes(staged.path.resolve(m.generation).resolve(m.name)))))
+            }
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3ARejectsWrongCopiedUserVersionWithoutLeavingOutput() {
+        val f = g3NativeFixture()
+        val db = g3Generation(f,f.ticket.target).resolve(GenerationStoreFiles.WORKSPACE)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(db.toString()).use { it.execSQL("PRAGMA user_version=3") }
+        g3BindOriginalBytes(f)
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-version-dest"))
+        owner(f).use { o ->
+            val e = assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, parent)
+            }
+            assertTrue(e.message.orEmpty().contains("wrong copied schema version"))
+        }
+        assertEquals(before, tree(f.root))
+        assertG3NoOutput(parent)
+    }
+
+    @Test fun g3ARejectsForeignKeyViolationsOnCopiedDatabase() {
+        val f = g3NativeFixture()
+        val db = g3Generation(f,f.ticket.target).resolve(GenerationStoreFiles.WORKSPACE)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(db.toString()).use { sql ->
+            sql.execSQL("PRAGMA foreign_keys=OFF")
+            sql.execSQL("CREATE TABLE g3_parent(id INTEGER PRIMARY KEY)")
+            sql.execSQL("CREATE TABLE g3_child(id INTEGER REFERENCES g3_parent(id))")
+            sql.execSQL("INSERT INTO g3_child VALUES (17)")
+        }
+        g3BindOriginalBytes(f)
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-fk-dest"))
+        owner(f).use { o ->
+            val e = assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, parent)
+            }
+            assertTrue(e.message.orEmpty().contains("foreign-key violations"))
+        }
+        assertEquals(before, tree(f.root))
+        assertG3NoOutput(parent)
+    }
+
+    @Test fun g3ARejectsOutputInsideOriginalTreeOrAliasedParent() {
+        val f = g3NativeFixture()
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-alias-dest"))
+        val alias = Files.createSymbolicLink(sandbox.resolve("g3-dest-link"), parent)
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, f.root.resolve("generations"))
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, alias)
+            }
+        }
+        assertEquals(before, tree(f.root))
+        assertG3NoOutput(parent)
+    }
+
+    @Test fun g3ARejectsRollbackJournalBeforeCreatingPrivateCopy() {
+        val f = g3NativeFixture()
+        Files.createFile(g3Generation(f,f.ticket.source).resolve(GenerationStoreFiles.WORKSPACE + "-journal"))
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("g3-journal-dest"))
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, parent)
+            }
+        }
+        assertEquals(before, tree(f.root))
+        assertG3NoOutput(parent)
+    }
+
+    private fun g3BMaterialFixture(): Pair<Fixture, Path> {
+        val f = g3NativeFixture()
+        val original = g3Generation(f, f.ticket.source).resolve(GenerationStoreFiles.WORKSPACE)
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        // Build real committed WAL in a separate fixture replica. Once files are copied
+        // into the DEV source fixture, no SQLite connection has that source open.
+        driver.open(original.toString()).use {
+            it.prepare("PRAGMA journal_mode=WAL").use { row ->
+                assertTrue(row.step())
+                assertEquals("wal", row.getText(0))
+            }
+        }
+        val replica = Files.createTempDirectory(sandbox, "g3b-replica-").resolve("fixture.db")
+        Files.copy(original, replica)
+        driver.open(replica.toString()).use { connection ->
+            connection.execSQL("PRAGMA wal_autocheckpoint=0")
+            connection.execSQL("INSERT INTO stage_probe VALUES (42, 'g3b-committed-in-sidecar')")
+            assertTrue(Files.readAllBytes(original).contentEquals(Files.readAllBytes(replica)))
+            for (suffix in listOf("-wal", "-shm")) {
+                val sidecar = replica.resolveSibling(replica.fileName.toString() + suffix)
+                assertTrue(Files.size(sidecar) > 32L)
+                Files.copy(sidecar, original.resolveSibling(original.fileName.toString() + suffix))
+            }
+        }
+        g3BindOriginalBytes(f)
+        return f to original
+    }
+
+    private fun g3BMarkerCount(database: Path): Long =
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(database.toString()).use { db ->
+            db.prepare("SELECT count(*) FROM stage_probe WHERE id=42 AND note='g3b-committed-in-sidecar'").use {
+                assertTrue(it.step())
+                it.getLong(0)
+            }
+        }
+
+    @Test fun g3BPreservesCommittedWalOnlyRowAndRawShmWithoutTouchingOriginal() {
+        val (f, db) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val bare = Files.createTempDirectory(sandbox, "g3b-main-only-").resolve("main.db")
+        Files.copy(db, bare)
+        assertEquals(0L, g3BMarkerCount(bare))
+        val dest = Files.createDirectory(sandbox.resolve("g3b-wal-dest"))
+        owner(f).use { o ->
+            val result = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertTrue(result.path.startsWith(dest))
+            val captured = result.path.resolve("source")
+            assertFalse(Files.exists(result.path.resolve(".verification"), NOFOLLOW_LINKS))
+            for (suffix in listOf("-wal", "-shm")) {
+                val name = db.fileName.toString() + suffix
+                val expected = Files.readAllBytes(db.resolveSibling(name))
+                assertTrue(Files.readAllBytes(captured.resolve(name)).contentEquals(expected))
+                assertEquals(hex(digest(expected)), result.manifest.single {
+                    it.generation == "source" && it.name == name
+                }.sha256)
+            }
+            val logical = Files.createTempDirectory(sandbox, "g3b-logical-")
+            for (suffix in listOf("", "-wal"))
+                Files.copy(captured.resolve(db.fileName.toString() + suffix), logical.resolve(db.fileName.toString() + suffix))
+            assertEquals(1L, g3BMarkerCount(logical.resolve(db.fileName)))
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3BRejectsDamagedWalChecksumWithoutLeakingStage() {
+        val (f, db) = g3BMaterialFixture()
+        val wal = db.resolveSibling(db.fileName.toString() + "-wal")
+        val bytes = Files.readAllBytes(wal)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(wal, bytes)
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g3b-corrupt-dest"))
+        owner(f).use { o ->
+            val e = assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(e.message.orEmpty().contains("invalid WAL checksum"))
+        }
+        assertG3NoOutput(dest)
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3BRejectsPartialWalFrameWithoutLeakingStage() {
+        val (f, db) = g3BMaterialFixture()
+        val wal = db.resolveSibling(db.fileName.toString() + "-wal")
+        val bytes = Files.readAllBytes(wal)
+        Files.write(wal, bytes.copyOf(bytes.size - 1))
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g3b-partial-dest"))
+        owner(f).use { o ->
+            val e = assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(e.message.orEmpty().contains("partial WAL frame"))
+        }
+        assertG3NoOutput(dest)
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3BMaterialSuccessNeverWidensLegacyEpochOrFingerprint() {
+        val (f, _) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g3b-full-dest"))
+        val strict = Files.createDirectory(sandbox.resolve("g3b-strict-dest"))
+        owner(f).use { o ->
+            o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertThrows(IllegalStateException::class.java) {
+                o.stageAuthenticatedSnapshotDevOnly(f.ticket.operation, strict)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.observeOriginalSourceFingerprintDevOnly(f.ticket.operation)
+            }
+            var legacyEntered = false
+            assertThrows(IllegalStateException::class.java) {
+                o.withAuthenticatedSnapshotEpochDevOnly(f.ticket.operation) { legacyEntered = true }
+            }
+            assertFalse(legacyEntered)
+        }
+        assertG3NoOutput(strict)
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g3BRequiresOriginalIntentBeforeCreatingOutputEvenWithValidWal() {
+        val (f, _) = g3BMaterialFixture()
+        Files.delete(f.intentFile)
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g3b-no-intent-dest"))
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+        }
+        assertG3NoOutput(dest)
+        assertEquals(before, tree(f.root))
+    }
+
+    private fun g4OutputStarted(dest: Path): Boolean = Files.list(dest).use { list -> list.findAny().isPresent }
+
+    private fun g4Child(mode: String, f: Fixture, dest: Path): Process {
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val paths = (generateSequence(javaClass.classLoader) { it.parent }
+            .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
+            .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
+            listOf(FaroSql16OfflineStageG4Child::class.java, FileSql16DevRootLeaseOwner::class.java,
+                SingleProcessMaterialWriteGate::class.java, kotlin.Unit::class.java,
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
+                androidx.sqlite.SQLiteConnection::class.java,
+                ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort::class.java).map {
+                Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
+            }).distinct()
+        return ProcessBuilder(javaBin.toString(), "-cp", paths.joinToString(java.io.File.pathSeparator),
+            FaroSql16OfflineStageG4Child::class.java.name, mode, f.root.toString(), dest.toString(),
+            f.ticket.operation.value).redirectErrorStream(true).start()
+    }
+
+    private fun g4ProcessOutput(process: Process, code: Int): String {
+        try {
+            assertTrue(process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS), "G4 child timeout")
+            val result = process.inputStream.bufferedReader().use { it.readText() }
+            assertEquals(code, process.exitValue(), result)
+            return result.trim()
+        } finally {
+            if (process.isAlive) {
+                process.destroyForcibly()
+                process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
+    }
+
+    @Test fun g4OfflineGateTimeoutLeavesOriginalAndDestinationUntouched() {
+        val (f, _) = g3BMaterialFixture()
+        val original = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-timeout"))
+        val gate = SingleProcessMaterialWriteGate()
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val live = FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.root, gate) { true }
+        live.use { o ->
+            val t = Thread {
+                gate.withMaterialWrite {
+                    entered.countDown()
+                    release.await(15, java.util.concurrent.TimeUnit.SECONDS)
+                }
+            }.apply { isDaemon = true }
+            t.start()
+            try {
+                assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                val error = assertThrows(java.util.concurrent.TimeoutException::class.java) {
+                    o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest, timeoutMillis = 100L)
+                }
+                assertTrue(error.message.orEmpty().contains("Material quiescence deadline"))
+                assertEquals(original, tree(f.root))
+                assertG3NoOutput(dest)
+            } finally {
+                release.countDown()
+                t.join(5000)
+            }
+            assertFalse(t.isAlive)
+            o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertEquals(original, tree(f.root))
+        }
+    }
+
+    @Test fun g4OfflineObserverInterruptedBeforeCopyKeepsTheOriginal() {
+        val (f, _) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-interrupt"))
+        owner(f).use { o ->
+            Thread.currentThread().interrupt()
+            try {
+                assertThrows(InterruptedException::class.java) { o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest) }
+                assertTrue(Thread.currentThread().isInterrupted)
+            } finally {
+                Thread.interrupted()
+            }
+            assertG3NoOutput(dest)
+            assertEquals(before, tree(f.root))
+        }
+    }
+
+    @Test fun g4OfflineHostRevokedAfterStagingNeverReturnsCopyOrReauthorizes() {
+        val (f, _) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-revoke"))
+        val observed = AtomicBoolean(false)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.root, SingleProcessMaterialWriteGate()) {
+            if (g4OutputStarted(dest)) {
+                observed.set(true)
+                false
+            } else true
+        }.use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(observed.get(), "Revocation must occur after private staging was created")
+            assertG3NoOutput(dest)
+            assertThrows(IllegalStateException::class.java) { o.assertFilesystemLeaseLiveDevOnly() }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g4OfflineFinalPointerAbaCannotPublishPrivateCopy() {
+        val (f, db) = g3BMaterialFixture()
+        val expected = Files.readAllBytes(db)
+        val dest = Files.createDirectory(sandbox.resolve("g4-aba"))
+        val changed = AtomicBoolean(false)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.root, SingleProcessMaterialWriteGate()) {
+            if (g4OutputStarted(dest) && changed.compareAndSet(false, true)) {
+                // Synthetic external movement of the pin, never an admitted material writer.
+                val pin = f.ticket.origin
+                writeSelected(f, ActiveGenerationPointer(pin.sequence + 1L, f.ticket.target))
+                writeSelected(f, ActiveGenerationPointer(pin.sequence + 2L, pin.generationId))
+            }
+            true
+        }.use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(changed.get())
+        }
+        assertG3NoOutput(dest)
+        assertTrue(Files.readAllBytes(db).contentEquals(expected))
+        assertEquals(f.ticket.origin.copy(sequence = f.ticket.origin.sequence + 2L),
+            FileActiveGenerationPointer(f.root).read())
+    }
+
+    @Test fun g4OfflineWalReplacementSameBytesRejectedAfterStaging() {
+        val (f, db) = g3BMaterialFixture()
+        val wal = db.resolveSibling(db.fileName.toString() + "-wal")
+        val expected = Files.readAllBytes(wal)
+        val originalKey = Files.readAttributes(wal, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey()
+        val dest = Files.createDirectory(sandbox.resolve("g4-replacement"))
+        val changed = AtomicBoolean(false)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.root, SingleProcessMaterialWriteGate()) {
+            if (g4OutputStarted(dest) && changed.compareAndSet(false, true)) {
+                val saved = wal.resolveSibling("g4-original-test-inode")
+                Files.move(wal, saved)
+                Files.copy(saved, wal)
+                Files.delete(saved)
+            }
+            true
+        }.use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertTrue(changed.get())
+        }
+        assertG3NoOutput(dest)
+        assertTrue(Files.readAllBytes(wal).contentEquals(expected))
+        assertFalse(originalKey == Files.readAttributes(wal, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey())
+    }
+
+    @Test fun g4OfflineRealPeerCannotAcquireWhileOwnerIsLive() {
+        val (f, _) = g3BMaterialFixture()
+        val original = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-peer"))
+        owner(f).use { o ->
+            assertEquals("G4_PEER_BUSY", g4ProcessOutput(g4Child("peer", f, dest), 0))
+            o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+        }
+        assertEquals("G4_PEER_ACQUIRED", g4ProcessOutput(g4Child("peer", f, dest), 0))
+        assertEquals(original, tree(f.root))
+    }
+
+    @Test fun g4OfflineRealChildCrashAfterRawStageAllowsFreshOwnerWithoutAcceptingOldCopy() {
+        val (f, _) = g3BMaterialFixture()
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g4-child-crash"))
+        assertEquals("G4_CHILD_HALTED_BEFORE_STAGE_RETURN", g4ProcessOutput(g4Child("crash", f, dest), 79))
+        val abandoned = Files.list(dest).use { it.toList().single() }
+        assertTrue(Files.isDirectory(abandoned.resolve("source"), NOFOLLOW_LINKS))
+        assertFalse(Files.exists(abandoned.resolve(".verification"), NOFOLLOW_LINKS))
+        assertEquals(before, tree(f.root))
+        owner(f).use { o ->
+            val fresh = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertFalse(fresh.path == abandoned)
+            assertTrue(Files.isDirectory(abandoned, NOFOLLOW_LINKS))
+            assertEquals(before, tree(f.root))
+        }
+    }
+    private fun g5SeedAllKitchenSections(f: Fixture): Household16KitchenBackupRows {
+        val reality = g3Generation(f, f.ticket.target).resolve(GenerationStoreFiles.REALITY)
+        // Synthetic, already sealed disposable SQL16. No runtime Apply or payment.
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(reality.toString()).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('purchase','item',10000,'UNIT','human',1,'MANUAL_EXPLICIT',1)")
+            db.execSQL("INSERT INTO household_stock_receipt VALUES ('r7','i7','purchase','item',7000,'UNIT',0,20,1)")
+            db.execSQL("UPDATE household_stock_receipt_state SET revision=1")
+            db.execSQL("INSERT INTO household_stock_consumption_event VALUES ('consume','consume-key','CONSUME','consume','item','UNIT',1000,'human','purchase',NULL,50,60,2)")
+            for (tx in listOf("fixture", "recipe-tx", "meal-tx", "prep-tx", "food-tx")) {
+                db.execSQL("INSERT INTO apply_attempt VALUES ('$tx','fingerprint-$tx','COMMITTED')")
+                db.execSQL("INSERT INTO execution_receipt VALUES ('receipt-$tx','$tx','fingerprint-$tx',1)")
+            }
+            db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use {
+                assertTrue(it.step())
+                assertEquals(0L, it.getLong(0))
+            }
+        }
+        val unit = HouseholdNeedUnit.UNIT
+        val expected = Household16KitchenBackupRows(
+            recipes = listOf(KitchenRecipeRow("r", "recipe", "human", 1, KitchenRecipeChange.SAVE, "Soup", 2, "recipe-tx")),
+            ingredients = listOf(KitchenIngredientRow("r", "human", 0, "item", unit, 1000, "purchase")),
+            meals = listOf(KitchenMealRow("m", "meal", "human", 1, KitchenMealChange.PLAN, "r", 0, 2, "meal-tx")),
+            preparations = listOf(KitchenPreparationRow(
+                "p", "human", KitchenPreparationChange.PREPARED, "r", "m", null, 2, "prep-tx",
+            )),
+            consumptionLinks = listOf(KitchenConsumptionLink("consume", "p", "human", KitchenPreparationChange.PREPARED)),
+            preparedFood = listOf(KitchenPreparedFoodRow(
+                "food", "p", "human", KitchenFoodChange.CONFIRM_LEFTOVER, null, unit, 500, 1, "food-tx",
+            )),
+        )
+        assertEquals(RealityHousehold16KitchenRestoreDisposition.INSTALLED,
+            RealityHousehold16KitchenRowsPort.restoreOrVerifyTrustedSealedStageSixteen(reality, expected) {})
+        g3BindOriginalBytes(f)
+        return expected
+    }
+
+
+    private fun seedP2Descriptors(f: Fixture) {
+        for (id in listOf(f.ticket.source, f.ticket.target)) {
+            val dir = g3Generation(f, id)
+            val descriptor = StorageGenerationDescriptor(id, "p2-bootstrap-fixture", 0)
+            val records = DurableRecordDirectory(dir)
+            records.publish("descriptor", 1L, StorageGenerationDescriptorCodec.encode(descriptor))
+            records.publish(ExistingGenerationFormatReader.RECORD_PREFIX, 1L, GenerationFormatMarkerCodec.encode(descriptor))
+        }
+    }
+
+    @Test fun p2BootstrapReopensCanonicalCopyWithOriginalControlAndWal() {
+        val (f, original) = g3BMaterialFixture()
+        seedP2Descriptors(f)
+        val before = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("p2-boot-positive"))
+        val image = owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+        Sql16DevBootstrapImage.requirePristine(image)
+        val reader = FileSql16DevExistingRecordSnapshotReader(image.root)
+        val projected = checkNotNull(reader.readOriginalJ1TicketAndIntentDevOnly(f.ticket.operation))
+        assertEquals(f.ticket.origin, projected.origin)
+        assertTrue(Files.readAllBytes(f.ticketFile).contentEquals(
+            Files.readAllBytes(image.root.resolve("bootstrap/sql16-evidence2-cutover.ticket"))))
+        val layout = FileStorageGenerationLayout(image.root)
+        val dirs = listOf(f.ticket.source, f.ticket.target).map { layout.requireStaged(it).directory }
+        for (dir in dirs) for (name in GenerationStoreFiles.WORKSPACE_V2) assertTrue(Files.isRegularFile(dir.resolve(name)))
+        val copied = dirs.first().resolve(original.fileName)
+        for (suffix in listOf("-wal", "-shm")) assertTrue(
+            Files.readAllBytes(copied.resolveSibling(copied.fileName.toString() + suffix)).contentEquals(
+                Files.readAllBytes(original.resolveSibling(original.fileName.toString() + suffix))))
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { true },
+        ).use { reopened ->
+            assertEquals(f.ticket.origin, reopened.observeOriginalOperationPointerPhaseDevOnly(f.ticket.operation).selected)
+        }
+        assertEquals(1L, g3BMarkerCount(copied))
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun p2BootstrapMissingDescriptorAndForeignOperationCannotAllocate() {
+        val f = g3NativeFixture()
+        val parent = Files.createDirectory(sandbox.resolve("p2-boot-missing"))
+        val before = tree(f.root)
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.materializeAuthenticatedBootstrapDevOnly(MaintenanceOperationId("different-operation"), parent)
+            }
+        }
+        assertG3NoOutput(parent)
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun p2BootstrapRefusesOutputWithinOriginalRoot() {
+        val f = g3NativeFixture()
+        seedP2Descriptors(f)
+        val before = tree(f.root)
+        owner(f).use { o ->
+            assertThrows(IllegalArgumentException::class.java) {
+                o.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, f.root.resolve("bootstrap"))
+            }
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun p2BootstrapReopenRejectsChangedWalExtraEntryAndMissingSeal() {
+        val (f, original) = g3BMaterialFixture()
+        seedP2Descriptors(f)
+        val parent = Files.createDirectory(sandbox.resolve("p2-boot-drift"))
+        val result = owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+        val path = FileStorageGenerationLayout(result.root).requireStaged(f.ticket.source).directory
+            .resolve(original.fileName.toString() + "-wal")
+        val bytes = Files.readAllBytes(path)
+        Files.write(path, bytes.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() })
+        assertThrows(IllegalStateException::class.java) { Sql16DevBootstrapImage.requirePristine(result) }
+        Files.write(path, bytes)
+        val extra = Files.createDirectory(result.root.resolve("unattested"))
+        assertThrows(IllegalStateException::class.java) { Sql16DevBootstrapImage.requirePristine(result) }
+        Files.delete(extra)
+        Sql16DevBootstrapImage.requirePristine(result)
+        Files.delete(result.root.resolve(Sql16DevBootstrapImage.SEAL))
+        assertThrows(java.nio.file.NoSuchFileException::class.java) { Sql16DevBootstrapImage.requirePristine(result) }
+    }
+
+
+    private fun p2AdmissionImage(label: String): Pair<Fixture, Sql16DevBootstrapImage.Result> {
+        val (f, _) = g3BMaterialFixture()
+        seedP2Descriptors(f)
+        val parent = Files.createDirectory(sandbox.resolve(label))
+        return f to owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+    }
+
+    @Test fun p2AdmissionPreIsOwnerAndOperationBoundAndExpires() {
+        val (f, image) = p2AdmissionImage("pre-admission")
+        lateinit var escaped: FileSql16DevRootLeaseOwner.BootstrapAdmissionDevOnly
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { true },
+        ).use { o ->
+            o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.PRE) {
+                escaped = it
+                it.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target)
+                assertThrows(IllegalStateException::class.java) {
+                    it.requireFresh(MaintenanceOperationId("foreign"), f.ticket.origin, f.ticket.target)
+                }
+            }
+            assertThrows(IllegalStateException::class.java) {
+                escaped.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.POST) {
+                    error("PRE cannot serve as POST")
+                }
+            }
+        }
+    }
+
+    @Test fun p2AdmissionPostAcceptsOnlyCanonicalPointerAndTwoJournalAdvances() {
+        val (f, image) = p2AdmissionImage("post-admission")
+        val gate = SingleProcessMaterialWriteGate()
+        val r = FileSql16DevTypedCoreRecordsReader(image.root)
+        val j = checkNotNull(r.readJournal(f.ticket.operation))
+        val prepare = BootstrapTransitionPolicy.transition(j.entry, BootstrapPhase.SWITCH_PREPARED)
+        val switched = BootstrapTransitionPolicy.transition(prepare, BootstrapPhase.SWITCHED)
+        val prefix = "journal-" + MaintenancePathIdentity.sha256Hex(f.ticket.operation.value)
+        val records = DurableRecordDirectory(image.root.resolve("bootstrap/journal"))
+        FileDevRootLease.acquire(image.root, gate).use { lease ->
+            records.publish(prefix, j.sequence + 1, BootstrapJournalCodec.encode(j.sequence + 1, prepare))
+            val pointer = checkNotNull(r.readPointerWithIdentity())
+            assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target),
+                Sql16DevExactPointerAppend(image.root, lease, gate).append(pointer, f.ticket.target))
+            records.publish(prefix, j.sequence + 2, BootstrapJournalCodec.encode(j.sequence + 2, switched))
+        }
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(image.root, gate, { true }).use { o ->
+            val mode = FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.POST
+            o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, mode) {
+                it.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target)
+            }
+            Files.writeString(image.root.resolve("unexpected"), "not in the sealed image")
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, mode) { error("must not enter") }
+            }
+        }
+    }
+
+    @Test fun p2AdmissionWrongSealOrRootCannotOpenScope() {
+        val (f, image) = p2AdmissionImage("wrong-admission")
+        val mode = FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.PRE
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, mode) { error("wrong root entered") }
+            }
+        }
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { true },
+        ).use { o ->
+            val bad = image.copy(expectedSealSha256 = "c".repeat(64))
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(bad, f.ticket.operation, mode) { error("wrong seal entered") }
+            }
+        }
+    }
+
+    @Test fun p2AdmissionForeignThreadAndRevocationFailClosed() {
+        val (f, image) = p2AdmissionImage("revoked-admission")
+        val allowed = AtomicBoolean(true)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { allowed.get() },
+        ).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.withBootstrapAdmissionDevOnly(image, f.ticket.operation, FileSql16DevRootLeaseOwner.BootstrapAdmissionPhase.PRE) {
+                    val failure = java.util.concurrent.atomic.AtomicReference<Throwable>()
+                    val thread = Thread {
+                        failure.set(runCatching { it.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target) }.exceptionOrNull())
+                    }
+                    thread.start()
+                    thread.join(5_000)
+                    assertFalse(thread.isAlive)
+                    assertTrue(failure.get() is IllegalStateException)
+                    allowed.set(false)
+                    assertThrows(IllegalStateException::class.java) {
+                        it.requireFresh(f.ticket.operation, f.ticket.origin, f.ticket.target)
+                    }
+                }
+            }
+        }
+    }
+
+
+    private fun p2CutoverOwner(image: Sql16DevBootstrapImage.Result): FileSql16DevRootLeaseOwner =
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { true },
+        )
+
+    @Test fun p2CutoverSwitchIsIdempotentAndNeverAltersTheOriginal() {
+        val (f, image) = p2AdmissionImage("switch-image")
+        val before = tree(f.root)
+        val expected = ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target)
+        val first = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(Sql16DevBootstrapCutover.Outcome.SWITCHED_NO_WRITES, first.outcome)
+        assertEquals(expected, first.selected)
+        val after = tree(image.root)
+        assertEquals(first, p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) })
+        assertEquals(after, tree(image.root))
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun p2CutoverResumesAfterFreshProcessFindsDurableSwitchPointer() {
+        val (f, image) = p2AdmissionImage("cutover-crash")
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val paths = (generateSequence(javaClass.classLoader) { it.parent }
+            .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
+            .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
+            listOf(FaroSql16DevCutoverChild::class.java, FileSql16DevRootLeaseOwner::class.java,
+                SingleProcessMaterialWriteGate::class.java, kotlin.Unit::class.java,
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
+                androidx.sqlite.SQLiteConnection::class.java,
+                ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort::class.java).map {
+                Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
+            }).distinct()
+        val child = ProcessBuilder(javaBin.toString(), "-cp", paths.joinToString(java.io.File.pathSeparator),
+            FaroSql16DevCutoverChild::class.java.name, image.root.toString(), image.expectedSealSha256,
+            f.ticket.operation.value).redirectErrorStream(true).start()
+        g4ProcessOutput(child, 76)
+        val journal = FileSql16DevTypedCoreRecordsReader(image.root)
+        assertEquals(BootstrapPhase.SWITCH_PREPARED, journal.readJournal(f.ticket.operation)?.entry?.phase)
+        val outcome = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(Sql16DevBootstrapCutover.Outcome.SWITCHED_NO_WRITES, outcome.outcome)
+        assertEquals(BootstrapPhase.SWITCHED, journal.readJournal(f.ticket.operation)?.entry?.phase)
+        assertEquals(f.ticket.origin.sequence + 1, outcome.selected.sequence)
+    }
+
+    @Test fun p2CutoverRecoversPreparedThenResumesInterruptedRollback() {
+        val (f, image) = p2AdmissionImage("cutover-resume-rollback")
+        p2CutoverOwner(image).use {
+            assertThrows(IllegalStateException::class.java) {
+                it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) { edge ->
+                    if (edge == Sql16DevBootstrapCutover.DurableEdge.SWITCH_PREPARED) error("fixture exit after preparation")
+                }
+            }
+        }
+        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+        p2CutoverOwner(image).use {
+            it.executeBootstrapCutoverDevOnly(image, f.ticket.operation)
+            assertThrows(IllegalStateException::class.java) {
+                it.executeBootstrapCutoverDevOnly(image, f.ticket.operation, Sql16DevBootstrapCutover.Request.ROLLBACK) { edge ->
+                    if (edge == Sql16DevBootstrapCutover.DurableEdge.ROLLBACK_POINTER) error("fixture exit during rollback")
+                }
+            }
+        }
+        val outcome = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(Sql16DevBootstrapCutover.Outcome.ROLLBACK_VERIFIED_NO_WRITES, outcome.outcome)
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 2, f.ticket.source), outcome.selected)
+        assertEquals(BootstrapPhase.ROLLBACK_VERIFIED,
+            FileSql16DevTypedCoreRecordsReader(image.root).readJournal(f.ticket.operation)?.entry?.phase)
+    }
+
+    @Test fun p2CutoverNeverRollsBackAnAcceptedWrite() {
+        val (f, image) = p2AdmissionImage("cutover-accepted-write")
+        p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        val typed = FileSql16DevTypedCoreRecordsReader(image.root)
+        val current = checkNotNull(typed.readJournal(f.ticket.operation))
+        DurableRecordDirectory(image.root.resolve("bootstrap/journal")).publish(
+            "journal-" + MaintenancePathIdentity.sha256Hex(f.ticket.operation.value), current.sequence + 1,
+            BootstrapJournalCodec.encode(current.sequence + 1, BootstrapTransitionPolicy.acceptMaterialWrites(current.entry)),
+        )
+        val before = tree(image.root)
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.executeBootstrapCutoverDevOnly(image, f.ticket.operation, Sql16DevBootstrapCutover.Request.ROLLBACK)
+            }
+        }
+        assertEquals(before, tree(image.root))
+        assertEquals(f.ticket.target, typed.readPointerFull()?.generationId)
+    }
+
+    @Test fun p2CutoverDoesNotAdoptUnknownPublicationResidueOrForeignOperation() {
+        val (f, image) = p2AdmissionImage("cutover-unknown")
+        val enemy = image.root.resolve("bootstrap/active/.p2-pointer-unknown.tmp")
+        Files.writeString(enemy, "unknown")
+        val before = tree(image.root)
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.executeBootstrapCutoverDevOnly(image, f.ticket.operation)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.executeBootstrapCutoverDevOnly(image, MaintenanceOperationId("foreign-cutover"))
+            }
+        }
+        assertEquals(before, tree(image.root))
+        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+    }
+
+
+    private fun p2HaltAtPointerEdge(
+        f: Fixture, image: Sql16DevBootstrapImage.Result, edge: Sql16DevBootstrapCutover.DurableEdge,
+        pin: String? = null,
+    ) {
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val paths = (generateSequence(javaClass.classLoader) { it.parent }
+            .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
+            .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
+            listOf(FaroSql16DevCutoverChild::class.java, FileSql16DevRootLeaseOwner::class.java,
+                SingleProcessMaterialWriteGate::class.java, kotlin.Unit::class.java,
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
+                androidx.sqlite.SQLiteConnection::class.java,
+                ar.com.faro.v5.store.reality.RealityHousehold16KitchenRowsPort::class.java).map {
+                Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
+            }).distinct()
+        val child = ProcessBuilder(javaBin.toString(), "-cp", paths.joinToString(java.io.File.pathSeparator),
+            FaroSql16DevCutoverChild::class.java.name, image.root.toString(), image.expectedSealSha256,
+            f.ticket.operation.value, if (pin == null) edge.name else "PIN_WAL", pin.orEmpty()).redirectErrorStream(true).start()
+        g4ProcessOutput(child, 76)
+    }
+
+    @Test fun a3FenceRecordsExactlyOneDurableReservationWithoutChangingStores() {
+        val (f, image) = p2AdmissionImage("a3-fence")
+        val originals = hardenP1OriginalSha256(f.root)
+        val operation = f.ticket.operation
+        val typed = FileSql16DevTypedCoreRecordsReader(image.root)
+        val selected = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, operation).selected }
+        val before = hardenP1OriginalSha256(image.root)
+        val switched = checkNotNull(typed.readJournal(operation))
+        assertEquals(selected, p2CutoverOwner(image).use {
+            it.reserveBootstrapMaterialFenceDevOnly(image, operation, selected)
+        })
+        val journal = checkNotNull(typed.readJournal(operation))
+        assertEquals(switched.sequence + 1L, journal.sequence)
+        assertEquals(BootstrapTransitionPolicy.acceptMaterialWrites(switched.entry), journal.entry)
+        val armed = hardenP1OriginalSha256(image.root)
+        assertEquals(before, armed.filterKeys { it in before })
+        assertTrue((armed.keys - before.keys).single().startsWith("bootstrap/journal/journal-"))
+        p2CutoverOwner(image).use {
+            assertEquals(selected, it.reserveBootstrapMaterialFenceDevOnly(image, operation, selected))
+            assertThrows(IllegalStateException::class.java) {
+                it.executeBootstrapCutoverDevOnly(image, operation, Sql16DevBootstrapCutover.Request.ROLLBACK)
+            }
+        }
+        assertEquals(armed, hardenP1OriginalSha256(image.root))
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3FenceRejectsPreSwitchForeignOperationPointerAbaSealAndRevocation() {
+        val (f, image) = p2AdmissionImage("a3-fence-negative")
+        val originals = hardenP1OriginalSha256(f.root)
+        val operation = f.ticket.operation
+        val expected = ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target)
+        val pristine = hardenP1OriginalSha256(image.root)
+        p2CutoverOwner(image).use {
+            assertThrows(IllegalStateException::class.java) {
+                it.reserveBootstrapMaterialFenceDevOnly(image, operation, expected)
+            }
+        }
+        assertEquals(pristine, hardenP1OriginalSha256(image.root))
+        p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, operation) }
+        val switched = hardenP1OriginalSha256(image.root)
+        val live = java.util.concurrent.atomic.AtomicBoolean(true)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), live::get,
+        ).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.reserveBootstrapMaterialFenceDevOnly(image, operation, expected.copy(sequence = expected.sequence + 1))
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.reserveBootstrapMaterialFenceDevOnly(image, MaintenanceOperationId("a3-foreign"), expected)
+            }
+            assertThrows(IllegalStateException::class.java) {
+                o.reserveBootstrapMaterialFenceDevOnly(image.copy(expectedSealSha256 = "0".repeat(64)), operation, expected)
+            }
+            live.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                o.reserveBootstrapMaterialFenceDevOnly(image, operation, expected)
+            }
+        }
+        assertEquals(switched, hardenP1OriginalSha256(image.root))
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3FenceProcessDeathBeforePublicationLeavesRollbackAvailable() {
+        val (f, image) = p2AdmissionImage("a3-fence-crash-before")
+        val originals = hardenP1OriginalSha256(f.root)
+        val operation = f.ticket.operation
+        p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, operation) }
+        val before = hardenP1OriginalSha256(image.root)
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.MATERIAL_FENCE_BEFORE_PUBLISH)
+        assertEquals(before, hardenP1OriginalSha256(image.root))
+        assertEquals(Sql16DevBootstrapCutover.Outcome.ROLLBACK_VERIFIED_NO_WRITES,
+            p2CutoverOwner(image).use {
+                it.executeBootstrapCutoverDevOnly(image, operation, Sql16DevBootstrapCutover.Request.ROLLBACK).outcome
+            })
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3FenceProcessDeathAfterFsyncNeverReopensRollback() {
+        val (f, image) = p2AdmissionImage("a3-fence-crash-after")
+        val originals = hardenP1OriginalSha256(f.root)
+        val operation = f.ticket.operation
+        val selected = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, operation).selected }
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.MATERIAL_FENCE_DURABLE)
+        assertTrue(checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readJournal(operation)).entry.materialWritesAccepted)
+        val armed = hardenP1OriginalSha256(image.root)
+        p2CutoverOwner(image).use {
+            assertThrows(IllegalStateException::class.java) {
+                it.executeBootstrapCutoverDevOnly(image, operation, Sql16DevBootstrapCutover.Request.ROLLBACK)
+            }
+            assertEquals(selected, it.reserveBootstrapMaterialFenceDevOnly(image, operation, selected))
+        }
+        assertEquals(armed, hardenP1OriginalSha256(image.root))
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    private fun a3PinnedFixture(label: String): Triple<Fixture, Sql16DevBootstrapImage.Result, Pair<ActiveGenerationPointer, String>> {
+        val (f, image) = p2AdmissionImage(label)
+        val operation = f.ticket.operation
+        val pair = p2CutoverOwner(image).use { o ->
+            val selected = o.executeBootstrapCutoverDevOnly(image, operation).selected
+            o.reserveBootstrapMaterialFenceDevOnly(image, operation, selected)
+            selected to o.materialTargetPinDevOnly(image, operation, selected)
+        }
+        return Triple(f, image, pair)
+    }
+
+    @Test fun a3PinRequiresDurableFenceAndPublishesAnExactIdempotentAnchor() {
+        val (f, image) = p2AdmissionImage("a3-pin-order")
+        val original = hardenP1OriginalSha256(f.root)
+        val op = f.ticket.operation
+        p2CutoverOwner(image).use { owner ->
+            val selected = owner.executeBootstrapCutoverDevOnly(image, op).selected
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, op, selected) }
+            assertFalse(Files.exists(image.root.resolve(Sql16DevBootstrapImage.MATERIAL_PIN)))
+            owner.reserveBootstrapMaterialFenceDevOnly(image, op, selected)
+            val fenced = hardenP1OriginalSha256(image.root)
+            val pin = owner.materialTargetPinDevOnly(image, op, selected)
+            val pinned = hardenP1OriginalSha256(image.root)
+            assertEquals(setOf(Sql16DevBootstrapImage.MATERIAL_PIN), pinned.keys - fenced.keys)
+            assertEquals(fenced, pinned.filterKeys { it in fenced })
+            assertEquals(pin, owner.materialTargetPinDevOnly(image, op, selected))
+            assertEquals(pin, owner.materialTargetPinDevOnly(image, op, selected, pin))
+            assertEquals(pinned, hardenP1OriginalSha256(image.root))
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3PinReopensFiveSqliteStoresAfterWalOnlyCommitAndProcessDeath() {
+        val (f, image, binding) = a3PinnedFixture("a3-pin-wal")
+        val original = hardenP1OriginalSha256(f.root)
+        val (pointer, pin) = binding
+        val target = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.SWITCH_POINTER, pin)
+        assertTrue(Files.size(workspace.resolveSibling(workspace.fileName.toString() + "-wal")) > 32L)
+        // WAL mode can change the main header. Prove the committed data itself is
+        // absent without WAL by opening a separate copy with no adjacent sidecars.
+        val mainOnly = Files.copy(workspace, sandbox.resolve("a3-pin-main-without-sidecars.db"))
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            mainOnly.toUri().toString() + "?mode=ro&immutable=1",
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_URI,
+        ).use { db ->
+            db.prepare("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='a3_pin_probe'").use { row ->
+                assertTrue(row.step())
+                assertEquals(0L, row.getLong(0))
+            }
+        }
+        p2CutoverOwner(image).use { owner ->
+            assertEquals(pin, owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin))
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer) }
+            val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+            for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                driver.open(target.resolve(name).toString(),
+                    androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+                    Sql16DevOfflineStageValidation.requireHealthyDatabase(db, Sql16DevOfflineStageValidation.expectedVersion(name, true))
+                    if (name == GenerationStoreFiles.WORKSPACE) db.prepare("SELECT id FROM a3_pin_probe").use { row ->
+                        assertTrue(row.step())
+                        assertEquals(7L, row.getLong(0))
+                        assertFalse(row.step())
+                    }
+                }
+            }
+            assertEquals(pin, owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin))
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3PinRejectsSameBytesDifferentTargetInode() {
+        val (f, image, binding) = a3PinnedFixture("a3-pin-inode")
+        val (pointer, pin) = binding
+        val original = hardenP1OriginalSha256(f.root)
+        val path = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+            .resolve(GenerationStoreFiles.REALITY)
+        val held = sandbox.resolve("a3-pin-held-reality.db")
+        Files.move(path, held)
+        Files.copy(held, path)
+        p2CutoverOwner(image).use { owner ->
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin) }
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3PinRejectsLinkedSidecarExtraAndChangedSource() {
+        val (f, image, binding) = a3PinnedFixture("a3-pin-namespace")
+        val (pointer, pin) = binding
+        val original = hardenP1OriginalSha256(f.root)
+        val target = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val source = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(f.ticket.origin.generationId))
+        val sidecar = target.resolve(GenerationStoreFiles.REALITY + "-wal")
+        val extra = target.resolve("unexpected.db")
+        p2CutoverOwner(image).use { owner ->
+            Files.createSymbolicLink(sidecar, source.resolve(GenerationStoreFiles.REALITY))
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin) }
+            assertTrue(Files.isSymbolicLink(sidecar))
+            Files.delete(sidecar)
+            Files.writeString(extra, "extra")
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin) }
+            assertTrue(Files.exists(extra))
+            Files.delete(extra)
+            Files.writeString(source.resolve(GenerationStoreFiles.REALITY), "changed private copy")
+            assertThrows(IllegalStateException::class.java) { owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin) }
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3PinRejectsForeignExpectationAndRevokedOwner() {
+        val (f, image, binding) = a3PinnedFixture("a3-pin-denied")
+        val (pointer, pin) = binding
+        val before = hardenP1OriginalSha256(image.root)
+        val admission = java.util.concurrent.atomic.AtomicBoolean(true)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), admission::get,
+        ).use { owner ->
+            assertThrows(IllegalStateException::class.java) {
+                owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, "0".repeat(64))
+            }
+            assertThrows(IllegalStateException::class.java) {
+                owner.materialTargetPinDevOnly(image, MaintenanceOperationId("foreign-pin"), pointer, pin)
+            }
+            admission.set(false)
+            assertThrows(IllegalStateException::class.java) {
+                owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer, pin)
+            }
+        }
+        assertEquals(before, hardenP1OriginalSha256(image.root))
+    }
+
+    @Test fun a3SessionReadsKitchenWhileSameRootLockExcludesOtherProcess() {
+        val (f, image) = p2AdmissionImage("a3-session")
+        val originals = hardenP1OriginalSha256(f.root)
+        val lock = image.root.resolve("finance9-dev-root.lock")
+        fun childCanLock(): Boolean {
+            val child = ProcessBuilder("python3", "-c", """
+                import errno, fcntl, sys
+                with open(sys.argv[1], 'r+b') as handle:
+                    try:
+                        fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except OSError as e:
+                        if e.errno not in (errno.EAGAIN, errno.EACCES):
+                            raise
+                        sys.exit(17)
+            """.trimIndent(), lock.toString()).redirectErrorStream(true).start()
+            try {
+                assertTrue(child.waitFor(10, java.util.concurrent.TimeUnit.SECONDS))
+                val code = child.exitValue()
+                assertTrue(code == 0 || code == 17, child.inputStream.bufferedReader().readText())
+                return code == 0
+            } finally {
+                child.destroyForcibly()
+            }
+        }
+        assertTrue(childCanLock())
+        p2CutoverOwner(image).use { owner ->
+            assertFalse(childCanLock(), "open owner holds the root")
+            val pointer = owner.executeBootstrapCutoverDevOnly(image, f.ticket.operation).selected
+            assertFalse(childCanLock(), "cutover and seal verification retained the root")
+            owner.reserveBootstrapMaterialFenceDevOnly(image, f.ticket.operation, pointer)
+            assertFalse(childCanLock(), "durable material fence retained the root")
+            val pin = owner.materialTargetPinDevOnly(image, f.ticket.operation, pointer)
+            assertFalse(childCanLock(), "publication and readback of pin retained the root")
+            val rows = owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) {
+                assertFalse(childCanLock())
+                assertThrows(java.nio.channels.OverlappingFileLockException::class.java) { p2CutoverOwner(image).close() }
+                assertThrows(IllegalStateException::class.java) { owner.close() }
+                assertThrows(IllegalStateException::class.java) {
+                    owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) {
+                        error("Nested session must not run")
+                    }
+                }
+                it.snapshotKitchen()
+            }
+            assertEquals(Household16KitchenBackupRows(), rows)
+            assertFalse(childCanLock())
+        }
+        assertTrue(childCanLock())
+        assertEquals(originals, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun a3SessionRejectsCrossThreadEscapedAndStickyRevokedScopes() {
+        val (f, image, bound) = a3PinnedFixture("a3-session-revoked")
+        val (pointer, pin) = bound
+        val foreground = AtomicBoolean(true)
+        lateinit var escaped: Sql16DevPinnedHouseholdSession
+        p2CutoverOwner(image).use { owner ->
+            assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, foreground::get) { scope ->
+                    escaped = scope
+                    val result = java.util.concurrent.FutureTask(
+                        java.util.concurrent.Callable { runCatching { scope.snapshotKitchen() }.exceptionOrNull() },
+                    )
+                    Thread(result).apply { isDaemon = true; start() }
+                    assertTrue(result.get(5, java.util.concurrent.TimeUnit.SECONDS) is IllegalStateException)
+                    foreground.set(false)
+                    assertThrows(IllegalStateException::class.java) { scope.snapshotKitchen() }
+                    foreground.set(true)
+                    assertThrows(IllegalStateException::class.java) { scope.snapshotKitchen() }
+                }
+            }
+            assertThrows(IllegalStateException::class.java) { escaped.snapshotKitchen() }
+            owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, foreground::get) {
+                assertEquals(Household16KitchenBackupRows(), it.snapshotKitchen())
+            }
+        }
+    }
+
+    @Test fun a3SessionDeniesWrongPinAndRevalidatesInodeBeforeReturningRows() {
+        val (f, image, bound) = a3PinnedFixture("a3-session-inode")
+        val (pointer, pin) = bound
+        val target = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
+        p2CutoverOwner(image).use { owner ->
+            assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, "0".repeat(64), { true }) {
+                    throw AssertionError("Untrusted pin admitted")
+                }
+            }
+            assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) { scope ->
+                    val replaced = Files.move(workspace, sandbox.resolve("owned-original.db"))
+                    Files.copy(replaced, workspace)
+                    assertThrows(IllegalStateException::class.java) { scope.snapshotKitchen() }
+                    Files.move(replaced, workspace, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                    assertThrows(IllegalStateException::class.java) { scope.snapshotKitchen() }
+                }
+            }
+        }
+    }
+
+    @Test fun a3SessionClosesNativePartialOpenBeforeOwnerReleases() {
+        val (f, image, bound) = a3PinnedFixture("a3-session-partial")
+        val (pointer, pin) = bound
+        val target = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        driver.open(workspace.toString()).use { it.execSQL("PRAGMA user_version=3") }
+        p2CutoverOwner(image).use { owner ->
+            val failure = assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) {
+                    throw AssertionError("Unhealthy Workspace admitted")
+                }
+            }
+            assertTrue(failure.message.orEmpty().contains("wrong copied schema version"))
+            Files.list(Path.of("/proc/self/fd")).use { descriptors ->
+                assertFalse(descriptors.anyMatch { fd ->
+                    runCatching { Files.readSymbolicLink(fd).startsWith(target) }.getOrDefault(false)
+                })
+            }
+            assertThrows(java.nio.channels.OverlappingFileLockException::class.java) { p2CutoverOwner(image).close() }
+        }
+        driver.open(workspace.toString()).use { it.execSQL("PRAGMA user_version=4") }
+        p2CutoverOwner(image).use { owner ->
+            owner.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, pointer, pin, { true }) {
+                assertEquals(Household16KitchenBackupRows(), it.snapshotKitchen())
+            }
+        }
+    }
+
+    @Test fun a3SessionClosesAllInReverseAndQuarantinesWithoutMaskingPrimaryFailure() {
+        val completed = mutableListOf<Int>()
+        val primary = IllegalArgumentException("body")
+        val later = IllegalStateException("second close")
+        val first = IllegalStateException("third close")
+        var quarantineCause: Throwable? = null
+        closePinnedHouseholdStoresDevOnly(
+            listOf(AutoCloseable { completed += 1 }, AutoCloseable { completed += 2; throw later },
+                AutoCloseable { completed += 3; throw first }),
+            primary,
+        ) { quarantineCause = it }
+        assertEquals(listOf(3, 2, 1), completed)
+        assertTrue(quarantineCause === first)
+        assertEquals(listOf(first), primary.suppressed.toList())
+        assertEquals(listOf(later), first.suppressed.toList())
+        val closeOnly = IllegalStateException("only close")
+        assertTrue(assertThrows(IllegalStateException::class.java) {
+            closePinnedHouseholdStoresDevOnly(listOf(AutoCloseable { throw closeOnly }), null) {
+                quarantineCause = it
+            }
+        } === closeOnly)
+        assertTrue(quarantineCause === closeOnly)
+    }
+
+    private data class RecipeRig(
+        val f: Fixture, val image: Sql16DevBootstrapImage.Result,
+        val selected: ActiveGenerationPointer, val pin: String,
+    ) {
+        val target: Path get() = image.root.resolve("generations").resolve(
+            Sql16DevBootstrapImage.generationName(selected.generationId))
+    }
+
+    @Test fun w06WitnessUsesThePinnedRealityOfTheAuthenticFiveStoreRoot() {
+        val rig = recipeRig("w06-physical-witness")
+        val gate = SingleProcessMaterialWriteGate()
+        val before = tree(rig.image.root)
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                assertEquals(rig.target.resolve(GenerationStoreFiles.REALITY),
+                    proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence))
+            }
+        }
+        assertEquals(before, tree(rig.image.root))
+    }
+
+    @Test fun w06WitnessRejectsWrongGateEpochThreadAndEscapedBorrow() {
+        val rig = recipeRig("w06-witness-lifetime")
+        val gate = SingleProcessMaterialWriteGate()
+        lateinit var escaped: FileDevRootLease.W06RealityWitness
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                escaped = proof
+                val generation = rig.selected.generationId.value
+                val seq = rig.selected.sequence
+                assertThrows(IllegalStateException::class.java) { proof.requireRealityFile(SingleProcessMaterialWriteGate(), generation, seq) }
+                assertThrows(IllegalStateException::class.java) { proof.requireRealityFile(gate, generation, seq + 1) }
+                val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+                try {
+                    assertTrue(worker.submit<Boolean> {
+                        try { proof.requireRealityFile(gate, generation, seq); false }
+                        catch (_: IllegalStateException) { true }
+                    }.get(5, java.util.concurrent.TimeUnit.SECONDS))
+                } finally { worker.shutdownNow() }
+            }
+            assertThrows(IllegalStateException::class.java) {
+                escaped.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+            }
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) {
+                assertThrows(IllegalStateException::class.java) {
+                    escaped.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                }
+            }
+        }
+    }
+
+    @Test fun w06WitnessRefusesAByteIdenticalReplacementOfReality() {
+        val rig = recipeRig("w06-witness-inode")
+        val gate = SingleProcessMaterialWriteGate()
+        val backup = sandbox.resolve("w06-original-reality.db")
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                val original = proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                Files.move(original, backup)
+                try {
+                    Files.copy(backup, original)
+                    assertThrows(IllegalStateException::class.java) {
+                        proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                    }
+                } finally {
+                    Files.deleteIfExists(original)
+                    Files.move(backup, original)
+                }
+            }
+        }
+    }
+
+    private val w06Currency get() = ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS")
+    private val w06Cash get() = ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("w06-cash")
+
+    private fun w06HostRig(label: String) = recipeRig(label) { path ->
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+            db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+        }
+    }
+
+    private fun w06Command(rig: RecipeRig) = Sql16DevW06PurchaseExpense(
+        HouseholdManualPurchaseReview(
+            HouseholdReviewGeneration(rig.selected.generationId.value, rig.selected.sequence),
+            "w06-human", "host-w06", "w06-purchase", "rice", HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT),
+        ),
+        ar.com.faro.v5.owner.finance.api.FinanceEntryRecord(
+            ar.com.faro.v5.owner.finance.api.FinanceEntryId.of("draft"), w06Cash, 125L,
+            ar.com.faro.v5.owner.finance.api.FinanceEntryKind.EXPENSE,
+            ar.com.faro.v5.owner.finance.api.FinanceEntryConcept.of("Compra"),
+            ar.com.faro.v5.owner.finance.api.FinanceEntryCategory.of("Cocina"), 1L, 1L,
+        ),
+    )
+
+    private fun w06Household() = Sql16DevW06HouseholdAuthority("w06-human", "host-w06") {
+        Sql16DevW06HouseholdAuthority.Quote(w06Currency, 125L, 7L).takeIf { _ -> it.purchaseRef == "w06-purchase" }
+    }
+
+    private fun w06Admin(allow: Boolean) = Sql16DevW06FinanceAdministrator { account, currency, _ ->
+        allow && account == w06Cash && currency == w06Currency
+    }
+
+    private fun <T> withW06Host(
+        rig: RecipeRig, household: Sql16DevW06HouseholdAuthority, finance: Sql16DevW06FinanceAdministrator,
+        block: (Sql16DevW06PinnedHost) -> T,
+    ): T = p2CutoverOwner(rig.image).use { owner ->
+        owner.withPinnedW06ReviewApplyDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin,
+            { true }, household, finance, { 100L }, block = block)
+    }
+
+    private fun verifyW06Rows(rig: RecipeRig, expected: Long) {
+        val path = rig.target.resolve(GenerationStoreFiles.REALITY)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+            fun count(sql: String) = db.prepare(sql).use { check(it.step()); it.getLong(0) }
+            assertEquals(expected, count("SELECT count(*) FROM household_confirmed_purchase WHERE purchase_ref='w06-purchase'"))
+            assertEquals(expected, count("SELECT count(*) FROM finance_entry WHERE account_id='w06-cash' AND amount_minor=125 AND provenance_label GLOB 'w06:v2:*'"))
+            assertEquals(expected, count("SELECT count(*) FROM finance_apply_grant WHERE receipt_id IS NOT NULL"))
+            assertEquals(expected, count("SELECT count(*) FROM execution_receipt"))
+            assertEquals(0L, count("SELECT count(*) FROM reality_outbox"))
+            assertEquals(0L, count("SELECT count(*) FROM household_stock_receipt"))
+        }
+    }
+
+    private fun w06FromChat(cmd: Sql16DevW06PurchaseExpense) = Sql16DevW06Intake.ChatProposal(
+        cmd.purchase.payload, ar.com.faro.v5.owner.finance.api.FinanceEntryRecordPayload.payload(cmd.expense))
+    private fun w06Selection(cmd: Sql16DevW06PurchaseExpense) = Sql16DevW06Intake.Selection(
+        cmd.purchase.generation, cmd.purchase.principal, cmd.purchase.purchaseRef)
+
+    @Test fun w06MatrixChatAndSmartCompraConvergeOnOneRealReviewAndReceipt() {
+        for (chatFirst in listOf(true, false)) {
+            val rig = w06HostRig("w06-matrix-order-" + chatFirst)
+            val cmd = w06Command(rig)
+            var selections = 0
+            withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+                assertEquals(1L, host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+                val intake = Sql16DevW06Intake(host) { s ->
+                    selections++
+                    cmd.purchase.takeIf { it.purchaseRef == s.purchaseRef && it.generation == s.target }
+                }
+                fun chat() = recipeSynchronous { intake.fromChat(RECIPE_CHAT, w06FromChat(cmd)) }
+                fun smart() = recipeSynchronous { intake.fromSmartCompra(RECIPE_CHAT, w06Selection(cmd),
+                    cmd.expense.copy(entryId=ar.com.faro.v5.owner.finance.api.FinanceEntryId.of("smart-ui-draft"))) }
+                val first = checkNotNull(if (chatFirst) chat() else smart())
+                val second = checkNotNull(if (chatFirst) smart() else chat())
+                assertEquals(first, second)
+                assertEquals(ConversationPlanReviewState.PENDING, second.state)
+                val approved = checkNotNull(recipeSynchronous { host.approve(second.context(), cmd) })
+                val done = host.apply(approved.context(), cmd) as ReviewedConversationApplyResult.Committed
+                assertEquals(approved.planFingerprint, done.receipt.planFingerprint)
+                assertTrue(host.apply(approved.context(), cmd) is ReviewedConversationApplyResult.Denied)
+            }
+            assertEquals(1, selections)
+            verifyW06Rows(rig, 1L)
+            assertEquals(ConversationPlanReviewState.COMMITTED, w06CrashReview(rig).state)
+        }
+    }
+
+    @Test fun w06MatrixIngressRejectsConflictingTermsAndMalformedPayload() {
+        val rig = w06HostRig("w06-matrix-conflict")
+        val cmd = w06Command(rig)
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            val intake = Sql16DevW06Intake(host) { s -> cmd.purchase.takeIf { it.purchaseRef == s.purchaseRef } }
+            val first = checkNotNull(recipeSynchronous { intake.fromSmartCompra(RECIPE_CHAT, w06Selection(cmd), cmd.expense) })
+            val malformed = w06FromChat(cmd).copy(expense=CanonicalPayload.fromEncoded("wrong.intent", byteArrayOf(0)))
+            assertNull(recipeSynchronous { intake.fromChat(RECIPE_CHAT, malformed) })
+            val mismatch = cmd.copy(purchase=cmd.purchase.copy(quantity=HouseholdNeedQuantity(2000L, HouseholdNeedUnit.UNIT)))
+            assertNull(recipeSynchronous { intake.fromChat(RECIPE_CHAT, w06FromChat(mismatch)) })
+            assertNull(recipeSynchronous { intake.fromSmartCompra(RECIPE_CHAT, w06Selection(cmd).copy(principal="wrong"), cmd.expense) })
+            assertEquals(first, recipeSynchronous { intake.fromChat(RECIPE_CHAT, w06FromChat(cmd)) })
+        }
+        verifyW06Rows(rig, 0L)
+        assertEquals(ConversationPlanReviewState.PENDING, w06CrashReview(rig).state)
+    }
+
+    @Test fun w06MatrixFirstOwnerConflictLeavesNoFinanceMutationOrReceipt() {
+        val rig = recipeRig("w06-first-binding-conflict") { path ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+                db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+                db.execSQL("INSERT INTO household_confirmed_purchase(purchase_ref,stock_item_ref,quantity_thousandths,unit,confirmed_by,confirmed_at_ms,provenance,revision) " +
+                    "VALUES ('w06-purchase','rice',1000,'UNIT','fixture-existing',0,'" + HouseholdManualPurchaseReview.PROVENANCE + "',1)")
+            }
+        }
+        val command = w06Command(rig)
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.apply(approved.context(), command))
+        }
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(rig.target.resolve(GenerationStoreFiles.REALITY).toString()).use { db ->
+            for (table in listOf("finance_entry","finance_apply_grant","execution_receipt","household_stock_receipt","reality_outbox")) {
+                db.prepare("SELECT count(*) FROM " + table).use { assertTrue(it.step()); assertEquals(0L, it.getLong(0)) }
+            }
+            db.prepare("SELECT confirmed_by FROM household_confirmed_purchase WHERE purchase_ref='w06-purchase'").use {
+                assertTrue(it.step()); assertEquals("fixture-existing", it.getText(0)); assertFalse(it.step())
+            }
+        }
+        assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, w06CrashReview(rig).state)
+    }
+
+    @Test fun w06MatrixFinanceRevokedAfterReviewBeforeApplyDoesNotEnterReality() {
+        val rig = w06HostRig("w06-matrix-revoked")
+        val cmd = w06Command(rig)
+        val approved = withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            val epoch = checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, cmd) })
+            val ready = checkNotNull(recipeSynchronous { host.approve(pending.context(), cmd) })
+            assertTrue(checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Revoke(epoch))) > epoch)
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable"), host.apply(ready.context(), cmd))
+            ready
+        }
+        assertEquals(approved, w06CrashReview(rig))
+        verifyW06Rows(rig, 0L)
+    }
+
+    private class W07CashFixture(
+        val rig: RecipeRig, val command: Sql16DevW06PurchaseExpense, val amount: Long,
+        var offer: Sql16DevW07PaidTerms.Offer, var paid: Sql16DevW07PaidTerms.ConfirmedLocal?,
+    )
+
+    private fun w07CashFixture(label: String, cashback: Boolean = false, rig: RecipeRig = w06HostRig(label)): W07CashFixture {
+        val base = w06Command(rig)
+        val ref = base.purchase.purchaseRef
+        val priceSource = ar.com.faro.v5.owner.household.api.W07EconomicQuote.Source("price-dev", 1L, 20L, 20L, 500L)
+        val promoSource = priceSource.copy(reference = "promo-dev")
+        val price = ar.com.faro.v5.owner.household.api.W07EconomicQuote.Price(ref, "ARS", 100_000L, priceSource)
+        val immediate = if (cashback) null else
+            ar.com.faro.v5.owner.household.api.W07EconomicQuote.Immediate(ref, "ARS", 20_000L, "one-local-medium", promoSource)
+        val deferred = if (!cashback) null else
+            ar.com.faro.v5.owner.household.api.W07EconomicQuote.Deferred(ref, "ARS", 20_000L, "one-local-medium", "sujeto a acreditación", promoSource)
+        val due = if (cashback) 100_000L else 80_000L
+        val paid = Sql16DevW07PaidTerms.ConfirmedLocal(ref, ref, base.purchase.principal, base.purchase.generation,
+            w06Cash, w06Currency, due, 75L, 500L,
+            ar.com.faro.v5.owner.household.api.W07EconomicQuote.Eligibility("one-local-medium", priceSource.copy(reference="finance-local")))
+        return W07CashFixture(rig, base.copy(paymentRef=ref,
+            expense=base.expense.copy(amountMinor=due, effectiveAtEpochMillis=75L, recordedAtEpochMillis=90L)),
+            due, Sql16DevW07PaidTerms.Offer(price, immediate, deferred), paid)
+    }
+
+    private fun <T> withW07Cash(
+        f: W07CashFixture, beforeCommit: () -> Unit = {}, now: Long = 100L,
+        accreditation: ((ReceiptId) -> ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Accreditation?)? = null,
+        grantCredit: Boolean = false, afterCommit: () -> Unit = {},
+        block: (Sql16DevW06PinnedHost) -> T,
+    ): T = p2CutoverOwner(f.rig.image).use { owner ->
+        val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06",
+            archiveReader = { purchase -> f.offer.takeIf { purchase == f.command.purchase } }) { purchase ->
+            Sql16DevW06HouseholdAuthority.Quote(w06Currency, f.amount, 7L, f.offer).takeIf { purchase == f.command.purchase }
+        }
+        val finance = Sql16DevW06FinanceAdministrator(paidReader = { ref -> f.paid?.takeIf { it.paymentRef == ref } },
+            accreditationReader = accreditation,
+            creditAdminAllowed = { account, currency, _ -> grantCredit && account == w06Cash && currency == w06Currency }) { account, currency, _ ->
+            account == w06Cash && currency == w06Currency
+        }
+        owner.withPinnedW06ReviewApplyDevOnly(f.rig.image, f.rig.f.ticket.operation, f.rig.selected, f.rig.pin,
+            { true }, household, finance, clock = { now }, beforeCommitFixture = beforeCommit, afterCommitFixture = afterCommit,
+            w07PaidMode = true, block = block)
+    }
+
+    private fun verifyW07Cash(f: W07CashFixture, count: Long) {
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            f.rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+        ).use { db ->
+            fun scalar(q: String) = db.prepare(q).use { check(it.step()); it.getLong(0) }
+            assertEquals(count, scalar("SELECT count(*) FROM household_confirmed_purchase"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_entry"))
+            assertEquals(f.amount * count, scalar("SELECT coalesce(sum(amount_minor),0) FROM finance_entry WHERE kind='EXPENSE'"))
+            assertEquals(0L, scalar("SELECT count(*) FROM finance_entry WHERE kind='INCOME'"))
+            assertEquals(count, scalar("SELECT count(*) FROM execution_receipt"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_apply_grant WHERE receipt_id IS NOT NULL"))
+            assertEquals(0L, scalar("SELECT count(*) FROM household_stock_receipt"))
+            assertEquals(0L, scalar("SELECT count(*) FROM reality_outbox"))
+        }
+    }
+
+    @Test fun w07CashDealHasOneApprovedReviewAndReceiptAcrossIntakes() {
+        val f = w07CashFixture("w07-paid-discount")
+        withW07Cash(f) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val c = f.command
+            val intake = Sql16DevW06Intake(host) { c.purchase }
+            val chat = w06FromChat(c).copy(paymentRef=c.paymentRef)
+            val first = checkNotNull(recipeSynchronous { intake.fromChat(RECIPE_CHAT, chat) })
+            val second = checkNotNull(recipeSynchronous { intake.fromSmartCompra(RECIPE_CHAT, w06Selection(c), c.expense, c.paymentRef) })
+            assertEquals(first, second)
+            assertTrue(first.reviewText.contains("80000"))
+            assertTrue(host.apply(first.context(), c) is ReviewedConversationApplyResult.Denied)
+            val approved = checkNotNull(recipeSynchronous { host.approve(first.context(), c) })
+            val result = host.apply(approved.context(), c) as ReviewedConversationApplyResult.Committed
+            assertEquals(approved.planFingerprint, result.receipt.planFingerprint)
+            assertTrue(host.apply(approved.context(), c) is ReviewedConversationApplyResult.Denied)
+        }
+        verifyW07Cash(f, 1L)
+    }
+
+    @Test fun w07CashDeferredBenefitDoesNotReducePaidAmountOrBecomeIncome() {
+        val f = w07CashFixture("w07-paid-deferred", cashback = true)
+        withW07Cash(f) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, f.command) })
+            assertTrue(pending.reviewText.contains("100000"))
+            assertTrue(pending.reviewText.contains("no acreditado"))
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), f.command) })
+            assertTrue(host.apply(approved.context(), f.command) is ReviewedConversationApplyResult.Committed)
+        }
+        verifyW07Cash(f, 1L)
+    }
+
+    @Test fun w07CashMissingPaymentOrWrongEligibilityCannotFallBackToW06() {
+        val f = w07CashFixture("w07-paid-missing")
+        withW07Cash(f) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            assertNull(recipeSynchronous { host.submit(RECIPE_CHAT, f.command.copy(paymentRef=null)) })
+            val paid = checkNotNull(f.paid)
+            f.paid = null
+            assertNull(recipeSynchronous { host.submit(RECIPE_CHAT, f.command) })
+            f.paid = paid.copy(eligibility = paid.eligibility.copy(scope="wrong-medium"))
+            assertNull(recipeSynchronous { host.submit(RECIPE_CHAT, f.command) })
+        }
+        assertEquals(0L, recipeCount(f.rig, "apply_attempt"))
+        verifyW07Cash(f, 0L)
+    }
+
+    @Test fun w07CashSourceChangeAtSameAmountInvalidatesApprovedReview() {
+        val f = w07CashFixture("w07-paid-stale-terms")
+        withW07Cash(f) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, f.command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), f.command) })
+            f.offer = f.offer.copy(price=f.offer.price.copy(source=f.offer.price.source.copy(revision=2L)))
+            assertTrue(host.apply(approved.context(), f.command) is ReviewedConversationApplyResult.Denied)
+        }
+        assertEquals(0L, recipeCount(f.rig, "apply_attempt"))
+        verifyW07Cash(f, 0L)
+    }
+
+    @Test fun w07CashLossOfFinanceFactAtFinalGateRollsBackBoth() {
+        val f = w07CashFixture("w07-paid-late-loss")
+        var fixtureReached = false
+        withW07Cash(f, { f.paid = null; fixtureReached = true }) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, f.command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), f.command) })
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.apply(approved.context(), f.command))
+        }
+        assertTrue(fixtureReached)
+        verifyW07Cash(f, 0L)
+        assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, w06CrashReview(f.rig).state)
+    }
+
+    @Test fun w07CashRegressionW06ModeAcceptsOnlyUnstampedLegacyIntake() {
+        val r = w06HostRig("w07-legacy-shape")
+        val cmd = w06Command(r)
+        withW06Host(r, w06Household(), w06Admin(true)) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            assertNull(recipeSynchronous { host.submit(RECIPE_CHAT, cmd.copy(paymentRef=cmd.purchase.purchaseRef)) })
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, cmd) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), cmd) })
+            assertTrue(host.apply(approved.context(), cmd) is ReviewedConversationApplyResult.Committed)
+        }
+        verifyW06Rows(r, 1L)
+    }
+
+
+    private class W07FinancedFixture(
+        val rig: RecipeRig, val command: Sql16DevW07FinancedPurchase,
+        var fact: ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Financing?,
+    )
+
+    private fun w07FinancedFixture(label: String): W07FinancedFixture {
+        val rig = w06HostRig(label)
+        val purchase = w06Command(rig).purchase
+        val scope = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Scope(purchase.principal,
+            purchase.generation.id, purchase.generation.sequence, w06Cash, w06Currency)
+        return W07FinancedFixture(rig, Sql16DevW07FinancedPurchase(purchase, w06Cash),
+            ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Financing(
+                ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Purchase(scope, purchase.purchaseRef), 120_000L, 3,
+                ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Observation("finance-terms", 1L, 50L),
+                java.time.YearMonth.of(1970,1), java.time.YearMonth.of(1970,2), 6_000L))
+    }
+
+    private fun <T> withW07Financed(
+        f: W07FinancedFixture, grantAdmin: Boolean = true, before: () -> Unit = {}, after: () -> Unit = {},
+        block: (Sql16DevW06PinnedHost) -> T,
+    ): T = p2CutoverOwner(f.rig.image).use { owner ->
+        val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06") {
+            Sql16DevW06HouseholdAuthority.Quote(w06Currency, 120_000L, 7L).takeIf { _ -> it == f.command.purchase }
+        }
+        val finance = Sql16DevW06FinanceAdministrator(financingReader = { ref -> f.fact?.takeIf { it.purchase.reference == ref } },
+            scheduleAdminAllowed = { account, currency, _ -> grantAdmin && account == w06Cash && currency == w06Currency }) { _, _, _ -> true }
+        owner.withPinnedW06ReviewApplyDevOnly(f.rig.image, f.rig.f.ticket.operation, f.rig.selected, f.rig.pin,
+            { true }, household, finance, clock = { 100L }, beforeCommitFixture = before, afterCommitFixture = after,
+            w07FinancedMode = true, block = block)
+    }
+
+    private fun approveW07Financed(host: Sql16DevW06PinnedHost, f: W07FinancedFixture): ConversationPlanReviewSnapshot {
+        val pending = checkNotNull(recipeSynchronous { host.submitFinanced(RECIPE_CHAT, f.command) })
+        assertEquals(pending, recipeSynchronous { host.submitFinanced(RECIPE_CHAT, f.command) })
+        assertTrue(pending.reviewText.contains("120000"))
+        assertTrue(pending.reviewText.contains("3 cuotas de 40000"))
+        assertTrue(pending.reviewText.contains("w06-cash"))
+        assertTrue(host.applyFinanced(pending.context(), f.command) is ReviewedConversationApplyResult.Denied)
+        return checkNotNull(recipeSynchronous { host.approveFinanced(pending.context(), f.command) })
+    }
+
+    private fun verifyW07Financed(f: W07FinancedFixture, count: Long) {
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            f.rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+        ).use { db ->
+            fun scalar(q: String) = db.prepare(q).use { check(it.step()); it.getLong(0) }
+            assertEquals(count, scalar("SELECT count(*) FROM household_confirmed_purchase"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_schedule"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_schedule WHERE currency_code='ARS' AND total_count=3 AND installment_minor=40000 AND recurrence='MONTHLY' AND start_period='1970-02' AND debt_id IS NULL"))
+            assertEquals(count, scalar("SELECT count(*) FROM execution_receipt"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_apply_grant WHERE receipt_id IS NOT NULL AND operation_id='finance.schedule.create' AND object_scope='w06-cash'"))
+            assertEquals(0L, scalar("SELECT count(*) FROM finance_entry"))
+            assertEquals(0L, scalar("SELECT count(*) FROM household_stock_receipt"))
+        }
+    }
+
+
+    private fun commitW07AfterSaleCash(f: W07CashFixture): ConversationPlanReviewSnapshot = withW07Cash(f) { host ->
+        checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+        val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, f.command) })
+        val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), f.command) })
+        assertEquals(ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.Denied,
+            host.previewW07Benefit(approved.context(), f.command))
+        (host.apply(approved.context(), f.command) as ReviewedConversationApplyResult.Committed).review
+    }
+
+    private fun w07AfterSaleEvent(
+        f: W07CashFixture, receipt: ReceiptId,
+    ): ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Accreditation {
+        val fact = checkNotNull(f.paid)
+        val s = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Scope(fact.principal, fact.generation.id,
+            fact.generation.sequence, fact.account, fact.currency)
+        val purchase = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Purchase(s, fact.purchaseRef)
+        val origin = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.PaidOrigin(purchase, receipt, fact.amountMinor, fact.paidAt)
+        return ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Accreditation(origin, "cashback-recorded", 20_000L,
+            590L, ar.com.faro.v5.owner.finance.api.W07DeferredFinance.Observation("dev-finance-credit", 1L, 595L))
+    }
+
+    @Test fun w07AfterSaleReadsCommittedOriginAfterOfferExpiryAndNeverPostsCandidate() {
+        val f = w07CashFixture("w07-aftersale-present", cashback = true)
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("cashback-recorded", 110L, 1000L))
+        val original = commitW07AfterSaleCash(f)
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, now = 600L) { host ->
+            val projected = host.previewW07Benefit(original.context(), f.command)
+                as ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.Expected
+            assertEquals(id, projected.benefit.origin.receipt)
+            assertEquals(1000L, projected.benefit.deadlineExclusive)
+        }
+        withW07Cash(f, now = 600L, accreditation = { if (it == id) w07AfterSaleEvent(f, id) else null }) { host ->
+            val projected = host.previewW07Benefit(original.context(), f.command)
+                as ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.AccreditedCandidate
+            assertEquals(id, projected.fact.origin.receipt)
+            assertEquals(20_000L, projected.fact.amountMinor)
+        }
+        verifyW07Cash(f, 1L)
+    }
+
+    @Test fun w07AfterSaleRejectsAnotherReceiptAndReplacementCommercialWindow() {
+        val f = w07CashFixture("w07-aftersale-altered", cashback = true)
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("cashback-recorded", 110L, 1000L))
+        val original = commitW07AfterSaleCash(f)
+        val id = checkNotNull(original.receipt).receiptId
+        val denied = ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.Denied
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, ReceiptId("foreign-receipt")) }) { host ->
+            assertEquals(denied, host.previewW07Benefit(original.context(), f.command))
+        }
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("cashback-recorded", 110L, 1001L))
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }) { host ->
+            assertEquals(denied, host.previewW07Benefit(original.context(), f.command))
+        }
+        verifyW07Cash(f, 1L)
+    }
+
+    @Test fun w07AfterSaleUnsealedWindowCannotBecomeMoney() {
+        val f = w07CashFixture("w07-aftersale-no-window", cashback = true)
+        val original = commitW07AfterSaleCash(f)
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }) { host ->
+            assertEquals(ar.com.faro.v5.owner.finance.api.W07DeferredFinance.BenefitAssessment.Denied,
+                host.previewW07Benefit(original.context(), f.command))
+        }
+        verifyW07Cash(f, 1L)
+    }
+
+
+    private fun setupW07Credit(label: String): Pair<W07CashFixture, ConversationPlanReviewSnapshot> {
+        val f = w07CashFixture(label, cashback = true)
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("cashback-recorded", 110L, 1000L))
+        return f to commitW07AfterSaleCash(f)
+    }
+
+    private fun approveW07Credit(
+        host: Sql16DevW06PinnedHost, f: W07CashFixture, original: ConversationPlanReviewSnapshot,
+    ): ConversationPlanReviewSnapshot {
+        val pending = checkNotNull(recipeSynchronous { host.submitCredit(original.context(), f.command) })
+        assertEquals(pending, recipeSynchronous { host.submitCredit(original.context(), f.command) })
+        assertTrue(host.applyCredit(pending.context(), original.context(), f.command) is ReviewedConversationApplyResult.Denied)
+        assertTrue(pending.reviewText.contains("20000"))
+        return checkNotNull(recipeSynchronous { host.approveCredit(pending.context(), original.context(), f.command) })
+    }
+
+    private fun verifyW07Credit(f: W07CashFixture, count: Long) {
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            f.rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+        ).use { db ->
+            fun scalar(q: String) = db.prepare(q).use { check(it.step()); it.getLong(0) }
+            assertEquals(1L, scalar("SELECT count(*) FROM household_confirmed_purchase"))
+            assertEquals(1L, scalar("SELECT count(*) FROM finance_entry WHERE kind='EXPENSE' AND amount_minor=100000 AND provenance_label GLOB 'w06:v2:*'"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_entry WHERE kind='INCOME' AND amount_minor=20000 AND provenance_label GLOB 'w07-credit:v1:*'"))
+            assertEquals(1L + count, scalar("SELECT count(*) FROM finance_entry"))
+            assertEquals(1L + count, scalar("SELECT count(*) FROM execution_receipt"))
+            assertEquals(count, scalar("SELECT count(*) FROM finance_apply_grant WHERE intent_key GLOB 'w07-credit:*' AND receipt_id IS NOT NULL"))
+            assertEquals(0L, scalar("SELECT count(*) FROM household_stock_receipt"))
+        }
+    }
+
+    @Test fun w07CreditPostsOneLinkedIncomeAndPreservesOriginal() {
+        val (f, original) = setupW07Credit("w07-credit-positive")
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }, grantCredit = true) { host ->
+            checkNotNull(host.creditPolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val ready = approveW07Credit(host, f, original)
+            val result = host.applyCredit(ready.context(), original.context(), f.command) as ReviewedConversationApplyResult.Committed
+            assertTrue(id != result.receipt.receiptId)
+            assertEquals(ready.planFingerprint, result.receipt.planFingerprint)
+            assertTrue(host.applyCredit(ready.context(), original.context(), f.command) is ReviewedConversationApplyResult.Denied)
+        }
+        verifyW07Credit(f, 1L)
+    }
+
+    @Test fun w07CreditEstimateAndCashGrantCannotAuthorizeIncome() {
+        val (f, original) = setupW07Credit("w07-credit-scope")
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, now = 600L) { host ->
+            assertNull(recipeSynchronous { host.submitCredit(original.context(), f.command) })
+        }
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }) { host ->
+            val ready = approveW07Credit(host, f, original)
+            assertEquals(ReviewedConversationApplyResult.Denied("w07_credit_policy_unavailable"),
+                host.applyCredit(ready.context(), original.context(), f.command))
+        }
+        verifyW07Credit(f, 0L)
+    }
+
+    @Test fun w07CreditLossOfEvidenceDuringCommitRollsBack() {
+        val (f, original) = setupW07Credit("w07-credit-rollback")
+        var reached = false
+        val id = checkNotNull(original.receipt).receiptId
+        withW07Cash(f, beforeCommit = { reached = true }, now = 600L,
+            accreditation = { if (reached) null else w07AfterSaleEvent(f, id) }, grantCredit = true) { host ->
+            checkNotNull(host.creditPolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val ready = approveW07Credit(host, f, original)
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.applyCredit(ready.context(), original.context(), f.command))
+        }
+        assertTrue(reached)
+        verifyW07Credit(f, 0L)
+    }
+
+    @Test fun w07CreditDurableReceiptRecoversWithoutLiveCreditFact() {
+        val (f, original) = setupW07Credit("w07-credit-recover")
+        val id = checkNotNull(original.receipt).receiptId
+        var key = ""
+        withW07Cash(f, now = 600L, accreditation = { w07AfterSaleEvent(f, id) }, grantCredit = true,
+            afterCommit = { error("fixture: COMMITTED observation lost") }) { host ->
+            checkNotNull(host.creditPolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val ready = approveW07Credit(host, f, original)
+            key = ready.reviewId
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.applyCredit(ready.context(), original.context(), f.command))
+        }
+        verifyW07Credit(f, 1L)
+        val gate = SingleProcessMaterialWriteGate()
+        val proof = FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(f.rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(f.rig.image, f.rig.f.ticket.operation, f.rig.selected, f.rig.pin, { true }) { witness ->
+                val dir = witness.requireRealityFile(gate, f.rig.selected.generationId.value, f.rig.selected.sequence).parent
+                ar.com.faro.v5.workspace.ConversationWorkspaceStore.openExistingWithPlanVerifier(
+                    dir.resolve(GenerationStoreFiles.WORKSPACE).toString(), ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier,
+                    materialWriteGate = gate,
+                ).use { ws -> recipeSynchronous { ws.reviews(RECIPE_CHAT) }.single { it.reviewId == key } }
+            }
+        }
+        withW07Cash(f, now = 610L) { host ->
+            val result = host.recoverCredit(proof.context(), original.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(proof.transactionId, result.receipt.transactionId)
+        }
+        verifyW07Credit(f, 1L)
+    }
+
+    @Test fun w07AfterSaleRegressionCashDoesNotPostEstimatedIncome() {
+        w07CashDeferredBenefitDoesNotReducePaidAmountOrBecomeIncome()
+    }
+
+    @Test fun w07FinancedOnePurchaseAndMonthlyScheduleCommitWithoutExpense() {
+        val f = w07FinancedFixture("w07-financed-commit")
+        withW07Financed(f) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val approval = approveW07Financed(host, f)
+            val result = host.applyFinanced(approval.context(), f.command) as ReviewedConversationApplyResult.Committed
+            assertEquals(approval.planFingerprint, result.receipt.planFingerprint)
+            assertEquals(result.receipt, result.review.receipt)
+            assertTrue(host.applyFinanced(approval.context(), f.command) is ReviewedConversationApplyResult.Denied)
+        }
+        verifyW07Financed(f, 1L)
+    }
+
+    @Test fun w07FinancedCashPermissionAndOtherTenderCannotAuthorizeSchedule() {
+        val f = w07FinancedFixture("w07-financed-scope")
+        val cash = w06Command(f.rig)
+        withW06Host(f.rig, w06Household(), w06Admin(true)) { cashHost ->
+            checkNotNull(cashHost.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            assertNull(recipeSynchronous { cashHost.submitFinanced(RECIPE_CHAT, f.command) })
+        }
+        withW07Financed(f, grantAdmin = false) { host ->
+            assertNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            assertNull(recipeSynchronous { host.submit(RECIPE_CHAT, cash) })
+            val approval = approveW07Financed(host, f)
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable"), host.applyFinanced(approval.context(), f.command))
+        }
+        assertEquals(0L, recipeCount(f.rig, "apply_attempt"))
+        verifyW07Financed(f, 0L)
+    }
+
+    @Test fun w07FinancedLateEvidenceLossRollsBackBothAndReceipt() {
+        val f = w07FinancedFixture("w07-financed-late")
+        var entered = false
+        withW07Financed(f, before = { entered = true; f.fact = null }) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val approval = approveW07Financed(host, f)
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.applyFinanced(approval.context(), f.command))
+        }
+        assertTrue(entered)
+        assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, w06CrashReview(f.rig).state)
+        verifyW07Financed(f, 0L)
+    }
+
+    @Test fun w07FinancedLostObservationRecoversCommittedReceiptWithoutReplay() {
+        val f = w07FinancedFixture("w07-financed-recover")
+        var reached = false
+        withW07Financed(f, after = { reached = true; error("fixture: lost COMMITTED observation") }) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60000L)))
+            val approval = approveW07Financed(host, f)
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.applyFinanced(approval.context(), f.command))
+        }
+        assertTrue(reached)
+        verifyW07Financed(f, 1L)
+        val applying = w06CrashReview(f.rig)
+        assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+        f.fact = null
+        withW06Host(f.rig, w06Household(), w06Admin(true)) { legacy ->
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, legacy.reconcile(applying.context()))
+        }
+        withW07Financed(f, grantAdmin = false) { host ->
+            val observed = host.reconcile(applying.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(applying.transactionId, observed.receipt.transactionId)
+        }
+        verifyW07Financed(f, 1L)
+    }
+
+    @Test fun w07FinancedRegressionCashStillCommitsExistingContract() {
+        w07CashDealHasOneApprovedReviewAndReceiptAcrossIntakes()
+    }
+
+    @Test fun w06HostLinksRealReviewAndBothOwnersOnThePinnedRoot() {
+        val rig = w06HostRig("w06-host-positive")
+        val command = w06Command(rig)
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            val epoch = checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            assertTrue(epoch > 0)
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            assertEquals(ConversationPlanReviewState.PENDING, pending.state)
+            assertTrue(host.apply(pending.context(), command) is ReviewedConversationApplyResult.Denied)
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            val committed = host.apply(approved.context(), command) as ReviewedConversationApplyResult.Committed
+            assertEquals(ConversationPlanReviewState.COMMITTED, committed.review.state)
+            assertEquals(committed.receipt, committed.review.receipt)
+            assertTrue(host.apply(approved.context(), command) is ReviewedConversationApplyResult.Denied)
+        }
+        verifyW06Rows(rig, 1L)
+    }
+
+    @Test fun w06HostReviewCannotIssueFinancePolicyOrApplyWithoutIt() {
+        val rig = w06HostRig("w06-host-no-finance")
+        val command = w06Command(rig)
+        withW06Host(rig, w06Household(), w06Admin(false)) { host ->
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            assertEquals(null, host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable"), host.apply(approved.context(), command))
+        }
+        verifyW06Rows(rig, 0L)
+    }
+
+    @Test fun w06HostFinancePolicyCannotReplaceARevokedHouseholdLease() {
+        val rig = w06HostRig("w06-host-home-revoked")
+        val command = w06Command(rig)
+        val household = w06Household()
+        withW06Host(rig, household, w06Admin(true)) { host ->
+            checkNotNull(host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            household.revoke()
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_household_lease_unavailable"), host.apply(approved.context(), command))
+        }
+        verifyW06Rows(rig, 0L)
+    }
+
+    private fun w06WithFinalGate(
+        rig: RecipeRig,
+        household: Sql16DevW06HouseholdAuthority,
+        clock: () -> Long,
+        beforeCommit: () -> Unit,
+    ): ReviewedConversationApplyResult = p2CutoverOwner(rig.image).use { owner ->
+        owner.withPinnedW06ReviewApplyDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin,
+            { true }, household, w06Admin(true), clock, beforeCommitFixture = beforeCommit) { host ->
+            assertEquals(1L, host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+            val command = w06Command(rig)
+            val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+            host.apply(approved.context(), command)
+        }
+    }
+
+    @Test fun w06FinalGateRejectsReentrantHouseholdRevocation() {
+        val rig = w06HostRig("w06-final-household-revoked")
+        val household = w06Household()
+        var reached = false
+        val result = w06WithFinalGate(rig, household, { 100L }) {
+            reached = true
+            household.revoke()
+        }
+        assertTrue(reached)
+        assertEquals(ReviewedConversationApplyResult.RecoveryRequired, result)
+        verifyW06Rows(rig, 0L)
+    }
+
+    @Test fun w06MatrixAbsentFinanceAccountNeverPrepares() {
+        val rig = w06HostRig("w06-matrix-account-absent")
+        val cmd = w06Command(rig)
+        val missing = cmd.copy(expense=cmd.expense.copy(accountId=ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("absent-finance")))
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            assertNull(recipeSynchronous { host.submit(RECIPE_CHAT, missing) })
+        }
+        assertEquals(0L, recipeCount(rig, "apply_attempt"))
+        verifyW06Rows(rig, 0L)
+    }
+
+    @Test fun w06MatrixLateFinanceOwnerRevocationRollsBackBothAndReceipt() {
+        val rig = w06HostRig("w06-final-finance-live-revoke")
+        val command = w06Command(rig)
+        val authority = w06Admin(true)
+        val household = w06Household()
+        var revokedInCommitWindow = false
+        p2CutoverOwner(rig.image).use { owner ->
+            owner.withPinnedW06ReviewApplyDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin,
+                { true }, household, authority, { 100L }, beforeCommitFixture = {
+                    check(household.terms(command.purchase) != null)
+                    authority.revoke()
+                    revokedInCommitWindow = true
+                }) { host ->
+                assertEquals(1L, host.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)))
+                val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+                val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+                assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.apply(approved.context(), command))
+            }
+        }
+        assertTrue(revokedInCommitWindow)
+        verifyW06Rows(rig, 0L)
+        val path = rig.target.resolve(GenerationStoreFiles.REALITY)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+            fun count(sql: String) = db.prepare(sql).use { check(it.step()); it.getLong(0) }
+            assertEquals(1L, count("SELECT count(*) FROM finance_acl_policy WHERE revoked=0"))
+            assertEquals(0L, count("SELECT count(*) FROM finance_apply_grant"))
+            assertEquals(1L, count("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'"))
+        }
+        assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, w06CrashReview(rig).state)
+    }
+
+    @Test fun w06FinalGateRejectsGrantExpiry() {
+        val rig = w06HostRig("w06-final-finance-expired")
+        var now = 100L
+        val result = w06WithFinalGate(rig, w06Household(), { now }) { now = 6000L }
+        assertEquals(6000L, now)
+        assertEquals(ReviewedConversationApplyResult.RecoveryRequired, result)
+        verifyW06Rows(rig, 0L)
+    }
+
+    @Test fun w06FinalGateExcludesCompetingFinanceProcess() {
+        val rig = w06HostRig("w06-final-other-process")
+        fun revokeProcess(expectedExit: Int) {
+            val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+            val classpath = checkNotNull(System.getProperty("faro.maintenance.test.runtimeClasspath"))
+            val child = ProcessBuilder(javaBin.toString(), "-cp", classpath, FaroSql16DevCutoverChild::class.java.name,
+                rig.image.root.toString(), rig.image.expectedSealSha256, rig.f.ticket.operation.value,
+                "W06_REVOKE_OWNER", rig.pin).redirectErrorStream(true).start()
+            g4ProcessOutput(child, expectedExit)
+        }
+        val result = w06WithFinalGate(rig, w06Household(), { 100L }) { revokeProcess(81) }
+            as ReviewedConversationApplyResult.Committed
+        assertEquals(result.receipt, result.review.receipt)
+        verifyW06Rows(rig, 1L)
+        revokeProcess(0)
+        verifyW06Rows(rig, 1L)
+        assertEquals(result.receipt, w06CrashReview(rig).receipt)
+    }
+
+    private fun w06CrashChild(rig: RecipeRig, before: Boolean) {
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val classpath = checkNotNull(System.getProperty("faro.maintenance.test.runtimeClasspath"))
+        val child = ProcessBuilder(javaBin.toString(), "-cp", classpath, FaroSql16DevCutoverChild::class.java.name,
+            rig.image.root.toString(), rig.image.expectedSealSha256, rig.f.ticket.operation.value,
+            if (before) "W06_CRASH_BEFORE" else "W06_CRASH_AFTER", rig.pin).redirectErrorStream(true).start()
+        g4ProcessOutput(child, if (before) 78 else 79)
+    }
+
+    private fun w06CrashReview(rig: RecipeRig): ConversationPlanReviewSnapshot {
+        val gate = SingleProcessMaterialWriteGate()
+        return FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                val dir = proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence).parent
+                ar.com.faro.v5.workspace.ConversationWorkspaceStore.openExistingWithPlanVerifier(
+                    dir.resolve(GenerationStoreFiles.WORKSPACE).toString(),
+                    ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate = gate,
+                ).use { ws -> recipeSynchronous { ws.reviews(RECIPE_CHAT) }.single() }
+            }
+        }
+    }
+
+    @Test fun w06CrashAfterCommitReconcilesWithoutOwnerGrantsOrCurrentClock() {
+        val rig = w06HostRig("w06-crash-after")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        w06CrashChild(rig, before = false)
+        val applying = w06CrashReview(rig)
+        assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+        verifyW06Rows(rig, 1L)
+        withW06Host(rig, w06Household(), w06Admin(true)) {
+            assertEquals(2L, it.financePolicy(w06Cash, w06Currency, RealityW06Sql16PinnedCore.PolicyChange.Revoke(1L)))
+        }
+        val deniedHousehold = w06Household().also { it.revoke() }
+        p2CutoverOwner(rig.image).use { owner ->
+            owner.withPinnedW06ReviewApplyDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin,
+                { true }, deniedHousehold, w06Admin(false), clock = { error("Recovery must not depend on a new clock") }) { host ->
+                val committed = host.reconcile(applying.context()) as ReviewedConversationApplyResult.Committed
+                assertEquals(applying.transactionId, committed.receipt.transactionId)
+                assertEquals(applying.planFingerprint, committed.receipt.planFingerprint)
+                assertEquals(committed.receipt, committed.review.receipt)
+                assertTrue(host.apply(committed.review.context(), w06Command(rig)) is ReviewedConversationApplyResult.Denied)
+            }
+        }
+        assertEquals(ConversationPlanReviewState.COMMITTED, w06CrashReview(rig).state)
+        verifyW06Rows(rig, 1L)
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    private data class W06PhysicalRecovery(
+        val mainOnly: Path, val replay: Path, val originals: Map<String, String>, val predecessor: Map<String, String>,
+    )
+
+    private fun recoverW06PhysicalCopy(rig: RecipeRig, dest: Path): W06PhysicalRecovery {
+        val predecessor = hardenP1OriginalSha256(rig.f.root)
+        w06CrashChild(rig, before = false)
+        val original = hardenP1OriginalSha256(rig.image.root)
+        val mainOnly = dest.resolve("reality-main-only.db")
+        val replay = Files.createDirectory(dest.resolve("five-stores"))
+        check(!replay.startsWith(rig.image.root) && !replay.startsWith(rig.f.root))
+        val gate = SingleProcessMaterialWriteGate()
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                fun exactTarget() = proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                val reality = exactTarget()
+                assertEquals(rig.target.resolve(GenerationStoreFiles.REALITY), reality)
+                val wal = reality.resolveSibling(reality.fileName.toString() + "-wal")
+                assertTrue(Files.isRegularFile(wal, NOFOLLOW_LINKS) && Files.size(wal) > 32)
+                fun copyExact(source: Path, target: Path) {
+                    val initial = Files.readAttributes(source, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                    check(initial.isRegularFile && initial.fileKey() != null && initial.size() in 0L..8_388_608L)
+                    check((Files.getAttribute(source, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+                    val before = digest(Files.newInputStream(source, NOFOLLOW_LINKS).use { it.readAllBytes() })
+                    Files.copy(source, target, NOFOLLOW_LINKS)
+                    val copied = Files.readAttributes(target, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                    check(copied.isRegularFile && copied.fileKey() != initial.fileKey() && copied.size() == initial.size())
+                    assertTrue(before.contentEquals(digest(Files.readAllBytes(target))))
+                    assertTrue(before.contentEquals(digest(Files.newInputStream(source, NOFOLLOW_LINKS).use { it.readAllBytes() })))
+                    assertEquals(initial.fileKey(), Files.readAttributes(source, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey())
+                }
+                copyExact(reality, mainOnly)
+                for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                    copyExact(reality.parent.resolve(name), replay.resolve(name))
+                    check(Files.notExists(reality.parent.resolve(name + "-journal"), NOFOLLOW_LINKS))
+                    for (suffix in listOf("-wal", "-shm")) {
+                        val sidecar = reality.parent.resolve(name + suffix)
+                        if (!Files.notExists(sidecar, NOFOLLOW_LINKS)) copyExact(sidecar, replay.resolve(name + suffix))
+                    }
+                    assertEquals(reality, exactTarget())
+                }
+                assertEquals(original, hardenP1OriginalSha256(rig.image.root))
+            }
+        }
+        return W06PhysicalRecovery(mainOnly, replay, original, predecessor)
+    }
+
+    private fun w09FinanceTicket(
+        rig: RecipeRig,
+        now: Long,
+        selected: ActiveGenerationPointer = rig.selected,
+    ) = Sql16DevFinanceProjectionTicket(
+        rig.f.ticket.operation, selected, rig.image.expectedSealSha256, rig.pin,
+        "b".repeat(64), "finance-dev-owner", W09Projection.Selection(w06Currency, w06Cash),
+        now - 1, now + 20_000,
+    )
+
+    @Test fun w09FinanceProjectionSeesPinnedWalWithoutAdditionalEffects() {
+        val rig = recipeRig("w09-sql16-finance-wal") { path ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+                db.execSQL("PRAGMA foreign_keys=ON")
+                db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+                db.execSQL("INSERT INTO finance_account_opening VALUES ('w06-cash','w09-opening',500)")
+                db.execSQL("INSERT INTO finance_opening_confirmation VALUES ('w06-cash',500,'CONFIRMED',0,'fixture-only')")
+            }
+        }
+        val copies = recoverW06PhysicalCopy(rig, Files.createTempDirectory(sandbox, "w09-sql16-immutable-"))
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            copies.mainOnly.toUri().toString() + "?mode=ro&immutable=1",
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_URI,
+        ).use { db ->
+            db.prepare("SELECT count(*) FROM finance_entry WHERE account_id='w06-cash'").use {
+                check(it.step())
+                assertEquals(0L, it.getLong(0))
+            }
+        }
+        val now = System.currentTimeMillis()
+        val ticket = w09FinanceTicket(rig, now)
+        val request = W09ProjectionPort.Request(ticket.selection, java.time.ZoneOffset.UTC, now)
+        val gate = SingleProcessMaterialWriteGate()
+        val result = FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            checkNotNull(owner.observePinnedFinanceRadarDevOnly(ticket, request, { ticket }) { now })
+        }
+        assertEquals(ticket.selection, result.selection)
+        assertEquals(rig.selected.sequence, checkNotNull(result.stamp).sequence)
+        assertEquals(rig.selected.generationId.value, result.stamp?.generation)
+        val cutoff = result.chart[6]
+        assertEquals(W09Projection.Certainty.REAL, cutoff.certainty)
+        assertEquals(375L, cutoff.valueMinor)
+        assertEquals(W09Projection.Certainty.ESTIMATED, result.presentClose.certainty)
+        assertEquals(375L, result.presentClose.valueMinor)
+        verifyW06Rows(rig, 1L)
+        assertEquals(copies.predecessor, hardenP1OriginalSha256(rig.f.root))
+        assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
+    }
+
+    @Test fun w09FinanceProjectionRequiresExactCurrentOwnerSelection() {
+        val rig = w06HostRig("w09-finance-denial")
+        val now = System.currentTimeMillis()
+        val ticket = w09FinanceTicket(rig, now)
+        val request = W09ProjectionPort.Request(ticket.selection, java.time.ZoneOffset.UTC, now)
+        val before = hardenP1OriginalSha256(rig.f.root)
+        p2CutoverOwner(rig.image).use { owner ->
+            assertNull(owner.observePinnedFinanceRadarDevOnly(ticket,
+                request.copy(selection = W09Projection.Selection(
+                    ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("USD"), w06Cash)),
+                { ticket }) { now })
+            assertNull(owner.observePinnedFinanceRadarDevOnly(ticket, request.copy(offsetMonths = 6), { ticket }) { now })
+            assertNull(owner.observePinnedFinanceRadarDevOnly(ticket, request, { w09FinanceTicket(rig, now) }) { now })
+            // An identical claim or a later return of the old reference cannot resurrect it.
+            assertNull(owner.observePinnedFinanceRadarDevOnly(ticket, request, { ticket }) { now })
+
+            val expires = w09FinanceTicket(rig, now)
+            assertNull(owner.observePinnedFinanceRadarDevOnly(expires, request, { expires }) { expires.expiresAtMs })
+            val wasRevoked = w09FinanceTicket(rig, now)
+            var checks = 0
+            assertThrows(IllegalStateException::class.java) {
+                owner.observePinnedFinanceRadarDevOnly(wasRevoked, request,
+                    { if (++checks == 1) wasRevoked else null }) { now }
+            }
+            assertTrue(checks >= 2)
+            assertNull(owner.observePinnedFinanceRadarDevOnly(wasRevoked, request, { wasRevoked }) { now })
+            val changedSequence = w09FinanceTicket(rig, now, rig.selected.copy(sequence = rig.selected.sequence + 1))
+            assertNull(owner.observePinnedFinanceRadarDevOnly(changedSequence, request, { changedSequence }) { now })
+            assertFalse(changedSequence.admitted(changedSequence, now))
+        }
+        assertEquals(before, hardenP1OriginalSha256(rig.f.root))
+        assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
+    }
+
+    private val w09CommerceSku get() = CommercialProductKey("w09-selected-yerba")
+    private val w09CommerceNeed get() = HouseholdNeedId("w09-selected-need")
+
+    private fun seedW09OwnerBatchFixture(path: Path, includeFinance: Boolean): String {
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("INSERT INTO household_need VALUES ('w09-selected-need','Yerba',1000,'UNIT','NORMAL','OPEN',1,NULL)")
+            db.execSQL("INSERT INTO household_need VALUES ('w09-other-need','Arroz',2000,'UNIT','NORMAL','OPEN',2,NULL)")
+            db.execSQL("UPDATE household_need_state SET revision=2 WHERE singleton_id=1")
+            if (includeFinance) {
+                db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+                db.execSQL("INSERT INTO finance_account_opening VALUES ('w06-cash','w09-batch-opening',500)")
+                db.execSQL("INSERT INTO finance_opening_confirmation VALUES ('w06-cash',500,'CONFIRMED',0,'fixture-only')")
+            }
+        }
+        // Replace only the placeholder fixture file, before authentication/materialization.
+        val evidence = path.resolveSibling(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
+        Files.delete(evidence)
+        return CommercialEvidenceStore(evidence.toString(), clock = { 980L }, stagedTypedTermsV2 = true).use { store ->
+            val terms = CommercialEvidenceTypedTerms(
+                localityKind = CommercialLocalityKind.KNOWN, localityCode = "AR-SF",
+                validFromEpochMillis = 700L, validUntilEpochMillis = 1200L,
+                presentationQuantityThousandths = 1000L, presentationUnit = CommercialPresentationUnit.UNIT,
+                packCount = 1, paymentMethod = CommercialPaymentMethod.CASH,
+                eligibility = CommercialEligibility.GENERAL, promotionKind = CommercialPromotionKind.NONE,
+            )
+            listOf(w09CommerceSku, CommercialProductKey("w09-other-sku")).forEachIndexed { i, key ->
+                assertTrue(store.recordWithTypedTerms(
+                    CommercialPriceObservation(key, CommercialMerchant("Comercio DEV"),
+                        CommercialCurrencyCode("ARS"), 12000L + i, CommercialEvidenceSourceKind.MANUAL,
+                        "manual:${key.value}", 910L),
+                    terms, IdempotencyKey("w09-fixture-$i"), PayloadFingerprint("w09-fixture-fingerprint-$i"),
+                ) is CommercialEvidenceRecordOutcome.Committed)
+            }
+            store.stagedTypedPortability.snapshot().sourceWatermark
+        }
+    }
+
+    private fun w09CommerceRig(label: String, includeFinance: Boolean = false): Pair<RecipeRig, String> {
+        var watermark: String? = null
+        val rig = recipeRig(label) { watermark = seedW09OwnerBatchFixture(it, includeFinance) }
+        return rig to checkNotNull(watermark)
+    }
+
+    private fun w09CommerceContext(rig: RecipeRig, now: Long, pointer: ActiveGenerationPointer = rig.selected) =
+        Sql16DevCommerceReadContext(rig.f.ticket.operation, pointer, rig.image.expectedSealSha256, rig.pin,
+            "a".repeat(64), "w09-dev-selected-commerce", now - 1, now + 20_000)
+
+    @Test fun w09CommerceSelectsExactSql16NeedAndKeepsFullEvidenceWatermark() {
+        val (rig, expectedWatermark) = w09CommerceRig("w09-selected-commerce")
+        val baseline = hardenP1OriginalSha256(rig.f.root)
+        val now = System.currentTimeMillis()
+        val ctx = w09CommerceContext(rig, now)
+        val household = Sql16DevCommerceReadTicket.Need(ctx, w09CommerceNeed)
+        val evidence = Sql16DevCommerceReadTicket.Product(ctx, w09CommerceSku)
+        val read = p2CutoverOwner(rig.image).use { owner ->
+            checkNotNull(owner.observePinnedSelectedCommerceDevOnly(household, evidence, { household }, { evidence }) { now })
+        }
+        assertEquals(rig.selected, read.pointer)
+        assertEquals(2L, read.householdRevision)
+        assertEquals(w09CommerceNeed, read.need.id)
+        assertEquals(expectedWatermark, read.evidence.sourceWatermark)
+        val only = read.evidence.records.single()
+        assertEquals(w09CommerceSku.value, only.observation.productKey)
+        assertEquals(1200L, checkNotNull(only.terms).validUntilEpochMillis)
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(baseline, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun w09CommerceRequiresBothIndependentOwnerDecisions() {
+        val (rig, _) = w09CommerceRig("w09-commercial-denials")
+        val original = hardenP1OriginalSha256(rig.f.root)
+        val now = System.currentTimeMillis()
+        fun pair(context: Sql16DevCommerceReadContext = w09CommerceContext(rig, now)) =
+            Sql16DevCommerceReadTicket.Need(context, w09CommerceNeed) to
+                Sql16DevCommerceReadTicket.Product(context, w09CommerceSku)
+        p2CutoverOwner(rig.image).use { owner ->
+            val (n1, p1) = pair()
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n1, p1, { null }, { p1 }) { now })
+            assertFalse(n1.admitted(n1, now))
+            assertTrue(p1.admitted(p1, now))
+            val (n2, p2) = pair()
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n2, p2, { n2 }, { null }) { now })
+            assertTrue(n2.admitted(n2, now))
+            assertFalse(p2.admitted(p2, now))
+
+            val (n3, p3) = pair()
+            val nonSelected = Sql16DevCommerceReadTicket.Product(n3.context, CommercialProductKey("w09-other-sku"))
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n3, p3, { n3 }, { nonSelected }) { now })
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n3, p3, { n3 }, { p3 }) { now })
+
+            val (n4, p4) = pair(w09CommerceContext(rig, now, rig.selected.copy(sequence = rig.selected.sequence + 1)))
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n4, p4, { n4 }, { p4 }) { now })
+            assertFalse(n4.admitted(n4, now))
+            assertFalse(p4.admitted(p4, now))
+        }
+        assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun w09OwnerBatchReadsBothIndependentSourcesUnderOneSelectedSql16Root() {
+        val (rig, digest) = w09CommerceRig("w09-owner-read-batch", includeFinance = true)
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        val now = System.currentTimeMillis()
+        val finance = w09FinanceTicket(rig, now)
+        val ctx = w09CommerceContext(rig, now)
+        val need = Sql16DevCommerceReadTicket.Need(ctx, w09CommerceNeed)
+        val product = Sql16DevCommerceReadTicket.Product(ctx, w09CommerceSku)
+        val batch = p2CutoverOwner(rig.image).use { owner ->
+            owner.observePinnedRadarOwnerBatchDevOnly(
+                rig.selected,
+                Sql16DevRadarFinanceQuery(finance, W09ProjectionPort.Request(finance.selection, java.time.ZoneOffset.UTC, now)) { finance },
+                Sql16DevRadarCommerceQuery(need, product, { need }, { product }),
+            ) { now }
+        }
+        val result = checkNotNull(batch)
+        assertEquals(rig.selected, result.pointer)
+        assertEquals(500L, checkNotNull(result.finance).chart[6].valueMinor)
+        assertEquals(W09Projection.Certainty.REAL, result.finance?.chart?.get(6)?.certainty)
+        assertEquals(W09Projection.Certainty.ESTIMATED, result.finance?.presentClose?.certainty)
+        assertEquals(digest, checkNotNull(result.commerce).evidence.sourceWatermark)
+        assertEquals(w09CommerceNeed, result.commerce?.need?.id)
+        assertEquals(w09CommerceSku.value, result.commerce?.evidence?.records?.single()?.observation?.productKey)
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun w09OwnerBatchRedactsRevokedDataWithoutPromotingTheOtherOwner() {
+        val (rig, _) = w09CommerceRig("w09-owner-batch-revocation", includeFinance = true)
+        val before = hardenP1OriginalSha256(rig.f.root)
+        val now = System.currentTimeMillis()
+        fun financeQuery(ticket: Sql16DevFinanceProjectionTicket, current: () -> Sql16DevFinanceProjectionTicket?) =
+            Sql16DevRadarFinanceQuery(ticket, W09ProjectionPort.Request(ticket.selection, java.time.ZoneOffset.UTC, now), current)
+        p2CutoverOwner(rig.image).use { owner ->
+            val finance = w09FinanceTicket(rig, now)
+            var financeLive: Sql16DevFinanceProjectionTicket? = finance
+            val ctx = w09CommerceContext(rig, now)
+            val need = Sql16DevCommerceReadTicket.Need(ctx, w09CommerceNeed)
+            val product = Sql16DevCommerceReadTicket.Product(ctx, w09CommerceSku)
+            var financeChecked = false
+            val batch = checkNotNull(owner.observePinnedRadarOwnerBatchDevOnly(
+                rig.selected,
+                financeQuery(finance) { financeChecked = true; financeLive },
+                Sql16DevRadarCommerceQuery(need, product, { need }, {
+                    assertTrue(financeChecked)
+                    financeLive = null
+                    product
+                }),
+            ) { now })
+            assertNull(batch.finance)
+            assertEquals(w09CommerceNeed, checkNotNull(batch.commerce).need.id)
+            assertFalse(finance.admitted(finance, now))
+
+            val renewed = w09FinanceTicket(rig, now)
+            val b = checkNotNull(owner.observePinnedRadarOwnerBatchDevOnly(
+                rig.selected, financeQuery(renewed) { renewed },
+                Sql16DevRadarCommerceQuery(need, product, { need }, { null }),
+            ) { now })
+            assertEquals(500L, checkNotNull(b.finance).chart[6].valueMinor)
+            assertNull(b.commerce)
+            val next = checkNotNull(owner.observePinnedRadarOwnerBatchDevOnly(rig.selected, null, null) { now })
+            assertNull(next.finance)
+            assertNull(next.commerce)
+        }
+        assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
+        assertEquals(before, hardenP1OriginalSha256(rig.f.root))
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
+    }
+
+    @Test fun w06PostMaterialWalRestoresRealCommitWithoutMutatingOriginals() {
+        val rig = w06HostRig("w06-real-wal")
+        val (mainOnly, replay, original, predecessor) = recoverW06PhysicalCopy(
+            rig, Files.createTempDirectory(sandbox, "w06-recovery-only-"),
+        )
+        val gate = SingleProcessMaterialWriteGate()
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        driver.open(mainOnly.toUri().toString() + "?mode=ro&immutable=1",
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_URI,
+        ).use { db ->
+            db.prepare("SELECT count(*) FROM execution_receipt").use {
+                assertTrue(it.step()); assertEquals(0L, it.getLong(0)); assertFalse(it.step())
+            }
+        }
+        val writableCopy = androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            driver.open(replay.resolve(name).toString(), writableCopy).use { db ->
+                Sql16DevOfflineStageValidation.requireHealthyDatabase(db, Sql16DevOfflineStageValidation.expectedVersion(name, true))
+            }
+        }
+        val review = ar.com.faro.v5.workspace.ConversationWorkspaceStore.openExistingWithPlanVerifier(
+            replay.resolve(GenerationStoreFiles.WORKSPACE).toString(),
+            ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate = gate,
+        ).use { ws -> recipeSynchronous { ws.reviews(RECIPE_CHAT) }.single() }
+        assertEquals(ConversationPlanReviewState.APPLYING, review.state)
+        assertEquals(null, review.receipt)
+        val tx = checkNotNull(review.transactionId).value
+        val fp = review.planFingerprint.value
+        driver.open(replay.resolve(GenerationStoreFiles.REALITY).toString(), writableCopy).use { db ->
+            fun count(table: String) = db.prepare("SELECT count(*) FROM " + table).use {
+                check(it.step()); it.getLong(0)
+            }
+            assertEquals(1L, count("execution_receipt"))
+            assertEquals(1L, count("household_confirmed_purchase"))
+            assertEquals(1L, count("finance_entry"))
+            assertEquals(0L, count("household_stock_receipt"))
+            assertEquals(0L, count("reality_outbox"))
+            db.prepare("""
+                SELECT r.receipt_id, r.commit_recorded_at_epoch_millis, p.purchase_ref, p.confirmed_by,
+                       p.confirmed_at_ms, e.entry_id, e.currency_code, e.provenance_label
+                FROM execution_receipt r JOIN apply_attempt a ON a.transaction_id=r.transaction_id
+                JOIN finance_apply_grant g ON g.receipt_id=r.receipt_id AND g.fingerprint=r.plan_fingerprint
+                JOIN finance_entry e ON e.account_id=g.object_scope
+                CROSS JOIN household_confirmed_purchase p
+                WHERE a.state='COMMITTED' AND a.plan_fingerprint=r.plan_fingerprint
+                  AND r.transaction_id=?1 AND r.plan_fingerprint=?2 AND g.intent_key=?3
+                  AND e.kind='EXPENSE' AND e.amount_minor=125 AND e.account_id='w06-cash'
+                  AND p.stock_item_ref='rice' AND p.quantity_thousandths=1000 AND p.unit='UNIT'
+            """.trimIndent()).use { row ->
+                row.bindText(1, tx); row.bindText(2, fp); row.bindText(3, review.reviewId)
+                assertTrue(row.step())
+                assertEquals("w06-purchase", row.getText(2))
+                assertEquals("w06-human", row.getText(3))
+                assertEquals("ARS", row.getText(6))
+                val link = "w06:v1:" + CanonicalHashBuilder.domain("faro.w06.receipt-link.v1")
+                    .string("intent", review.reviewId).string("principal", row.getText(3))
+                    .string("generation", rig.selected.generationId.value).string("sequence", rig.selected.sequence.toString())
+                    .string("purchase", row.getText(2)).string("expense", row.getText(5))
+                    .string("transaction", tx).string("receipt", row.getText(0)).string("fingerprint", fp).sha256Hex()
+                val seal = "w06:v2:" + CanonicalHashBuilder.domain("faro.w06.receipt-link.v2")
+                    .string("identity", link).string("currency", row.getText(6))
+                    .string("confirmed", row.getLong(4).toString()).string("committed", row.getLong(1).toString()).sha256Hex()
+                assertEquals(seal, row.getText(7))
+                assertFalse(row.step())
+            }
+        }
+        assertEquals(original, hardenP1OriginalSha256(rig.image.root))
+        assertEquals(predecessor, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    /** Bridge for the generation module's authenticated archive test; no production callers. */
+    private fun archiveReadyRig(label: String): RecipeRig = recipeRig(label) { reality ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(reality.toString()).use { db ->
+                db.execSQL("INSERT INTO finance_account VALUES ('w06-cash','Caja W06','ARS','CASH')")
+            }
+            fun replaceProbe(name: String): String =
+                reality.resolveSibling(name).also { Files.delete(it) }.toString()
+            val commercial = replaceProbe(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
+            ar.com.faro.v5.evidence.CommercialEvidenceStore(commercial).close()
+            ar.com.faro.v5.evidence.CommercialEvidenceStore(commercial,
+                stagedTypedTermsV2 = true, stagedSemanticBackupV2 = true).close()
+            ar.com.faro.v5.evidence.WebEvidenceStore(replaceProbe(GenerationStoreFiles.WEB_EVIDENCE)).close()
+            val auxiliary = replaceProbe(GenerationStoreFiles.AUXILIARY)
+            ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore(auxiliary).close()
+            ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore
+                .openQuarantinedStagedReceiptV4ForTrustedGeneration(auxiliary) { true }.close()
+    }
+
+    internal fun exportCanonicalW06RecoveryFixture(out: Path) {
+        val rig = archiveReadyRig("w06-native-archive")
+        val copy = recoverW06PhysicalCopy(rig, out)
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        driver.open(copy.mainOnly.toUri().toString() + "?mode=ro&immutable=1",
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_URI or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+            db.prepare("SELECT count(*) FROM execution_receipt").use { row ->
+                check(row.step() && row.getLong(0) == 0L && !row.step())
+            }
+        }
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            val file = copy.replay.resolve(name)
+            driver.open(file.toString(), androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+                db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use { status ->
+                    check(status.step() && status.getLong(0) == 0L && !status.step())
+                }
+                Sql16DevOfflineStageValidation.requireHealthyDatabase(db, Sql16DevOfflineStageValidation.expectedVersion(name, true))
+            }
+            check(listOf("-wal", "-shm", "-journal").all { Files.notExists(file.resolveSibling(name + it), NOFOLLOW_LINKS) })
+        }
+        assertEquals(copy.originals, hardenP1OriginalSha256(rig.image.root))
+        assertEquals(copy.predecessor, hardenP1OriginalSha256(rig.f.root))
+        Files.write(out.resolve("source.txt"), listOf(rig.selected.generationId.value, rig.selected.sequence.toString()))
+    }
+
+
+    internal fun exportCanonicalW07ReturnFixture(out: Path) {
+        val rig = archiveReadyRig("w07-authenticated-return-source")
+        val f = w07CashFixture("w07-authenticated-return-source", cashback = true, rig = rig)
+        f.offer = f.offer.copy(accrualWindow = Sql16DevW07PaidTerms.BenefitWindow("w07-integrated-campaign", 110L, 1000L))
+        val review = commitW07AfterSaleCash(f)
+        check(review.state == ConversationPlanReviewState.COMMITTED && review.receipt != null)
+        verifyW07Cash(f, 1L)
+        val before = hardenP1OriginalSha256(rig.image.root)
+        val predecessor = hardenP1OriginalSha256(rig.f.root)
+        val exported = Files.createDirectory(out.resolve("five-stores"))
+        val gate = SingleProcessMaterialWriteGate()
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { root ->
+            root.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { witness ->
+                val dir = witness.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence).parent
+                for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                    val src = dir.resolve(name)
+                    check(Files.isRegularFile(src, NOFOLLOW_LINKS))
+                    check(!Files.exists(dir.resolve(name + "-journal"), NOFOLLOW_LINKS))
+                    Files.copy(src, exported.resolve(name), NOFOLLOW_LINKS)
+                    for (suffix in listOf("-wal", "-shm")) {
+                        val side = dir.resolve(name + suffix)
+                        if (Files.exists(side, NOFOLLOW_LINKS)) {
+                            check(Files.isRegularFile(side, NOFOLLOW_LINKS))
+                            Files.copy(side, exported.resolve(name + suffix), NOFOLLOW_LINKS)
+                        }
+                    }
+                }
+            }
+        }
+        val driver = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+        for (name in GenerationStoreFiles.WORKSPACE_V2) {
+            val copy = exported.resolve(name)
+            driver.open(copy.toString(), androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE or
+                androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+                db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use { status ->
+                    check(status.step() && status.getLong(0) == 0L && !status.step())
+                }
+                Sql16DevOfflineStageValidation.requireHealthyDatabase(db, Sql16DevOfflineStageValidation.expectedVersion(name, true))
+            }
+            check(listOf("-wal", "-shm", "-journal").none { Files.exists(exported.resolve(name + it), NOFOLLOW_LINKS) })
+        }
+        check(before == hardenP1OriginalSha256(rig.image.root) && predecessor == hardenP1OriginalSha256(rig.f.root))
+        Files.write(out.resolve("source.txt"), listOf(rig.selected.generationId.value, rig.selected.sequence.toString()))
+    }
+
+    @Test fun w06CrashBeforeCommitLeavesNoEffectsAndNeverReplaysApplying() {
+        val rig = w06HostRig("w06-crash-before")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        w06CrashChild(rig, before = true)
+        val applying = w06CrashReview(rig)
+        assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.reconcile(applying.context()))
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.apply(applying.context(), w06Command(rig)))
+        }
+        assertEquals(applying, w06CrashReview(rig))
+        verifyW06Rows(rig, 0L)
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun w06CrashRecoveryRejectsAChangedDurableSealWithoutApplyingAgain() {
+        val rig = w06HostRig("w06-crash-tamper")
+        w06CrashChild(rig, before = false)
+        val applying = w06CrashReview(rig)
+        val gate = SingleProcessMaterialWriteGate()
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(rig.image.root, gate, { true }).use { owner ->
+            owner.withPinnedW06RealityWitnessDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) { proof ->
+                val file = proof.requireRealityFile(gate, rig.selected.generationId.value, rig.selected.sequence)
+                // Intentional corruption of this disposable test fixture only.
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+                    db.execSQL("UPDATE finance_entry SET provenance_label='w06:v2:forged' WHERE account_id='w06-cash'")
+                }
+            }
+        }
+        withW06Host(rig, w06Household(), w06Admin(true)) { host ->
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.reconcile(applying.context()))
+            assertEquals(ReviewedConversationApplyResult.Denied("w06_current_terms_mismatch"), host.apply(applying.context(), w06Command(rig)))
+        }
+        assertEquals(applying, w06CrashReview(rig))
+        verifyW06Rows(rig, 1L)
+    }
+
+    private fun recipeImage(label: String, seed: (Path) -> Unit): Pair<Fixture, Sql16DevBootstrapImage.Result> {
+        val f = g3NativeFixture()
+        val target = g3Generation(f, f.ticket.target)
+        val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
+        Files.delete(workspace) // fixture probe only, before authentication
+        ar.com.faro.v5.workspace.ConversationWorkspaceStore(workspace.toString()).use {
+            check(recipeSynchronous { it.createAndSelect(RECIPE_CHAT, 1L, IdempotencyKey("recipe-fixture-chat")) }
+                is ConversationSelectionResult.Saved)
+        }
+        seed(target.resolve(GenerationStoreFiles.REALITY))
+        g3BindOriginalBytes(f)
+        seedP2Descriptors(f)
+        val parent = Files.createDirectory(sandbox.resolve(label))
+        val image = owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+        return f to image
+    }
+
+    internal fun exportKitchenAndroidFixture(assets: Path, observedUid: String?) {
+        exportKitchenAndroidImage(assets, "faro-kitchen-fixture", principal = null) {}
+        if (observedUid != null) {
+            require(observedUid.matches(Regex("[1-9][0-9]{3,6}")))
+            val principal = CanonicalHashBuilder.domain("w05.stock.panel.principal")
+                .string("package", "ar.com.faro.alpha.v2coredev").string("uid", observedUid).sha256Hex()
+            exportKitchenAndroidImage(assets, "faro-kitchen-prep-fixture", principal) {
+                seedBatchStockForDevFixture(it, principal)
+            }
+        }
+    }
+
+    internal fun exportW09RadarAndroidFixture(assets: Path) = exportKitchenAndroidImage(
+        assets, "faro-w09-owner-batch-fixture", principal = null,
+    ) { seedW09OwnerBatchFixture(it, includeFinance = true) }
+
+    internal fun exportW09SyntheticDevEnrollment(assets: Path) = exportKitchenAndroidImage(
+        assets, "faro-w09-synthetic-dev-enrollment", principal = null, syntheticEnrollment = true,
+    ) { seedW09OwnerBatchFixture(it, includeFinance = true) }
+
+    private fun exportKitchenAndroidImage(
+        assets: Path, name: String, principal: String?, syntheticEnrollment: Boolean = false,
+        seed: (Path) -> Unit,
+    ) {
+        val (f, image) = recipeImage(name, seed)
+        Files.createDirectories(assets)
+        val zip = assets.resolve("$name.zip")
+        java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
+            Files.walk(image.root).use { tree ->
+                tree.filter { it != image.root }.sorted().forEach { file ->
+                    val name = image.root.relativize(file).joinToString("/")
+                    val directory = Files.isDirectory(file, NOFOLLOW_LINKS)
+                    check(directory || Files.isRegularFile(file, NOFOLLOW_LINKS))
+                    out.putNextEntry(java.util.zip.ZipEntry(if (directory) "$name/" else name))
+                    if (!directory) Files.copy(file, out)
+                    out.closeEntry()
+                }
+            }
+        }
+        java.util.Properties().apply {
+            setProperty("operation", f.ticket.operation.value)
+            setProperty("seal", image.expectedSealSha256)
+            if (principal != null) setProperty("principal", principal)
+            if (syntheticEnrollment) {
+                check(principal == null)
+                setProperty("purpose", "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V1")
+                setProperty("target", f.ticket.target.value)
+                setProperty("sequence", Math.addExact(f.ticket.origin.sequence, 1L).toString())
+            }
+            setProperty("bundle", Files.newInputStream(zip).use { source ->
+                val sha = MessageDigest.getInstance("SHA-256")
+                val bytes = ByteArray(8192)
+                while (true) {
+                    val n = source.read(bytes)
+                    if (n < 0) break
+                    sha.update(bytes, 0, n)
+                }
+                hex(sha.digest())
+            })
+        }.let { manifest ->
+            Files.newOutputStream(assets.resolve("$name.properties")).use {
+                manifest.store(it, "Pre-cutover sealed test image; no Linux inode pin")
+            }
+        }
+    }
+
+    private fun recipeRig(label: String, seed: (Path) -> Unit = {}): RecipeRig {
+        val (f, image) = recipeImage(label, seed)
+        return p2CutoverOwner(image).use { o ->
+            val pointer = o.executeBootstrapCutoverDevOnly(image, f.ticket.operation).selected
+            o.reserveBootstrapMaterialFenceDevOnly(image, f.ticket.operation, pointer)
+            RecipeRig(f, image, pointer, o.materialTargetPinDevOnly(image, f.ticket.operation, pointer))
+        }
+    }
+
+    private fun RecipeRig.withRecipe(
+        actor: Sql16DevRecipeActor = recipeTestActor(),
+        block: (Sql16DevRecipeSaveHost) -> Unit,
+    ) {
+        p2CutoverOwner(image).use { it.withPinnedRecipeSaveDevOnly(image, f.ticket.operation, selected, pin, actor, block = block) }
+    }
+
+    private fun recipeCount(rig: RecipeRig, table: String): Long {
+        check(table in setOf("execution_receipt", "apply_attempt", "household_kitchen_recipe_revision",
+            "household_kitchen_recipe_ingredient", "household_stock_consumption_event", "reality_outbox", "finance_account"))
+        return androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+        ).use { db ->
+            db.prepare("SELECT count(*) FROM $table").use { check(it.step()); it.getLong(0) }
+        }
+    }
+
+    @Test fun a3RecipeSaveCommitsCreateEditAndRetriesSameReceiptWithoutSideEffects() {
+        val rig = recipeRig("a3-recipe-save")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        assertEquals(1L, recipeCount(rig, "finance_account"))
+        rig.withRecipe { host ->
+            val draft = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "create", testRecipe()) })
+            assertEquals(ConversationPlanReviewState.PENDING, draft.state)
+            assertTrue(host.apply(draft.context()) is ReviewedConversationApplyResult.Denied)
+            assertEquals(0L, recipeCount(rig, "apply_attempt"))
+            val approved = checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+            assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
+            val first = host.apply(approved.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(first, host.apply(first.review.context()))
+            val edit = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "edit", testRecipe(1L)) })
+            val approval = checkNotNull(recipeSynchronous { host.approve(edit.context()) })
+            val second = host.apply(approval.context()) as ReviewedConversationApplyResult.Committed
+            assertTrue(first.receipt != second.receipt)
+        }
+        val snapshot = p2CutoverOwner(rig.image).use { o ->
+            o.withPinnedHouseholdSessionDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) {
+                it.snapshotKitchen()
+            }
+        }
+        assertEquals(listOf(1L, 2L), snapshot.recipes.map { it.revision }.sorted())
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+        assertEquals(2L, recipeCount(rig, "household_kitchen_recipe_ingredient"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(1L, recipeCount(rig, "finance_account"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3RecipeSaveRejectsStaleRevisionAndForeignOwnerEpochBeforePrepared() {
+        val rig = recipeRig("a3-recipe-stale")
+        lateinit var stale: ConversationPlanReviewContext
+        rig.withRecipe { host ->
+            fun approval(key: String): ConversationPlanReviewContext {
+                val draft = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, key, testRecipe()) })
+                return checkNotNull(recipeSynchronous { host.approve(draft.context()) }).context()
+            }
+            stale = approval("duplicate-revision")
+            assertTrue(host.apply(approval("accepted")) is ReviewedConversationApplyResult.Committed)
+            assertTrue(host.apply(stale) is ReviewedConversationApplyResult.Denied)
+        }
+        rig.withRecipe(recipeTestActor("other-household")) {
+            assertTrue(it.apply(stale) is ReviewedConversationApplyResult.Denied)
+        }
+        rig.withRecipe(recipeTestActor(epoch = 12L)) {
+            assertTrue(it.apply(stale) is ReviewedConversationApplyResult.Denied)
+        }
+        assertEquals(1L, recipeCount(rig, "apply_attempt"))
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+    }
+
+    @Test fun a3RecipeSaveRecoversCommittedReceiptAfterChildHaltsBeforeWorkspaceReconciliation() {
+        val rig = recipeRig("a3-recipe-crash")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+        val paths = (generateSequence(javaClass.classLoader) { it.parent }
+            .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
+            .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
+            listOf(FaroSql16DevCutoverChild::class.java, FileSql16DevRootLeaseOwner::class.java, kotlin.Unit::class.java,
+                SingleProcessMaterialWriteGate::class.java, androidx.sqlite.SQLiteConnection::class.java,
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
+                ar.com.faro.v5.kernel.runtime.PreparedPlan::class.java,
+                ar.com.faro.v5.kernel.apply.ReviewedConversationApplyCoordinator::class.java,
+                ar.com.faro.v5.workspace.ConversationWorkspaceStore::class.java,
+                RealityStore::class.java, HouseholdRecipe::class.java).map {
+                Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
+            }).distinct()
+        val testClasspath = System.getProperty("faro.maintenance.test.runtimeClasspath").orEmpty()
+            .split(java.io.File.pathSeparator).filter { it.isNotBlank() }
+        val child = ProcessBuilder(javaBin.toString(), "-cp",
+            (testClasspath + paths).distinct().joinToString(java.io.File.pathSeparator),
+            FaroSql16DevCutoverChild::class.java.name, rig.image.root.toString(), rig.image.expectedSealSha256,
+            rig.f.ticket.operation.value, "RECIPE_CRASH", rig.pin).redirectErrorStream(true).start()
+        g4ProcessOutput(child, 76)
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        rig.withRecipe(recipeTestActor(epoch = 12L)) { host ->
+            val applying = recipeSynchronous { host.reviews(RECIPE_CHAT) }.single()
+            assertEquals(ConversationPlanReviewState.APPLYING, applying.state)
+            val recovered = host.reconcile(applying.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(recovered.receipt.transactionId, applying.transactionId)
+            assertEquals(recovered, host.apply(recovered.review.context()))
+        }
+        assertEquals(1L, recipeCount(rig, "household_kitchen_recipe_revision"))
+        assertEquals(1L, recipeCount(rig, "apply_attempt"))
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    private fun kitchenActor(
+        principal: String = "household-dev",
+        mayChange: (OperationId, String) -> Boolean = { _, _ -> true },
+    ) = Sql16DevRecipeActor(principal, 11L, { 11L }, { true }, { true }, mayChange, { 20_000L })
+
+    private fun Sql16DevRecipeSaveHost.confirmKitchen(
+        draft: ConversationPlanReviewSnapshot,
+    ): ReviewedConversationApplyResult.Committed {
+        val approved = checkNotNull(recipeSynchronous { approve(draft.context()) })
+        return apply(approved.context()) as ReviewedConversationApplyResult.Committed
+    }
+
+    private fun mealPlan(
+        day: Long = 20_001L, revision: Long = 0L, recipeRevision: Long = 1L,
+    ) = HouseholdKitchenLifecycleChange(
+        HouseholdKitchenLifecycleAction.PLAN_MEAL, "lunch", revision,
+        HouseholdRecipeId("recipes:rice"), recipeRevision, day, 3,
+    )
+
+    @Test fun a3KitchenLifecyclePlansCancelsAndBlocksRecipeDeletionUntilReferenceEnds() {
+        val rig = recipeRig("a3-kitchen-lifecycle")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        rig.withRecipe(kitchenActor()) { host ->
+            fun save(key: String, revision: Long) {
+                host.confirmKitchen(checkNotNull(recipeSynchronous {
+                    host.submit(RECIPE_CHAT, key, testRecipe(revision))
+                }))
+            }
+            fun draft(key: String, command: HouseholdKitchenLifecycleChange) =
+                recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, key, command) }
+            save("save", 0L)
+            val planned = host.confirmKitchen(checkNotNull(draft("plan", mealPlan())))
+            assertEquals(planned, host.apply(planned.review.context()))
+            save("edit", 1L)
+            val delete = HouseholdKitchenLifecycleChange(
+                HouseholdKitchenLifecycleAction.DELETE_RECIPE, "recipes:rice", 2L)
+            assertEquals(null, draft("still-referenced", delete))
+            val cancel = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.CANCEL_MEAL, "lunch", 1L)
+            val cancelled = host.confirmKitchen(checkNotNull(draft("cancel", cancel)))
+            assertEquals(cancelled, host.apply(cancelled.review.context()))
+            assertEquals(null, draft("cancel-stale", cancel))
+            val deleted = host.confirmKitchen(checkNotNull(draft("delete", delete)))
+            assertEquals(deleted, host.apply(deleted.review.context()))
+            assertEquals(null, draft("deleted-recipe", mealPlan(revision = 2L, recipeRevision = 2L)))
+        }
+        val rows = p2CutoverOwner(rig.image).use { o ->
+            o.withPinnedHouseholdSessionDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) {
+                it.snapshotKitchen()
+            }
+        }
+        assertEquals(KitchenRecipeChange.DELETE, rows.recipes.single { it.revision == 3L }.type)
+        val planned = rows.meals.single { it.type == KitchenMealChange.PLAN }
+        val cancelled = rows.meals.single { it.type == KitchenMealChange.CANCEL }
+        assertEquals(planned.recipeEventRef, cancelled.recipeEventRef)
+        assertEquals(planned.day, cancelled.day)
+        assertEquals(planned.servings, cancelled.servings)
+        assertEquals(5L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(1L, recipeCount(rig, "finance_account"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3KitchenLifecycleRejectsPastStaleForeignPrincipalAndUnapprovedOperation() {
+        val rig = recipeRig("a3-kitchen-negative")
+        val planOp = HouseholdKitchenLifecycleAction.PLAN_MEAL.operationId
+        rig.withRecipe(kitchenActor(mayChange = { op, _ -> op == planOp })) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "save", testRecipe()) }))
+            assertEquals(null, recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "past", mealPlan(day = 19_999L)) })
+            val planned = checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "stale-plan", mealPlan()) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(planned.context()) })
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "edit", testRecipe(1L)) }))
+            assertTrue(host.apply(approved.context()) is ReviewedConversationApplyResult.Denied)
+            assertEquals(null, recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "delete",
+                HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.DELETE_RECIPE, "recipes:rice", 2L)) })
+        }
+        rig.withRecipe(kitchenActor("another-household")) { host ->
+            assertEquals(null, recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "foreign",
+                mealPlan(recipeRevision = 2L)) })
+        }
+        assertEquals(2L, recipeCount(rig, "apply_attempt"))
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+    }
+
+    @Test fun a3KitchenUndoRestoresEditAndDeleteAndReplansOnlyExactCancelledMenu() {
+        val rig = recipeRig("a3-kitchen-undo")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        rig.withRecipe(kitchenActor()) { host ->
+            fun save(key: String, rev: Long) = host.confirmKitchen(checkNotNull(recipeSynchronous {
+                host.submit(RECIPE_CHAT, key, testRecipe(rev))
+            }))
+            fun undo(key: String, src: ReviewedConversationApplyResult.Committed) =
+                host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(src.review.context(), key) }))
+            fun act(key: String, change: HouseholdKitchenLifecycleChange) =
+                host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, key, change) }))
+
+            save("save", 0L)
+            val updated = save("edit", 1L)
+            val restored = undo("undo-edit", updated)
+            assertEquals(restored, host.apply(restored.review.context()))
+            val planned = act("plan", mealPlan(recipeRevision = 3L))
+            val cancelled = act("cancel", HouseholdKitchenLifecycleChange(
+                HouseholdKitchenLifecycleAction.CANCEL_MEAL, "lunch", 1L))
+            undo("undo-cancel", cancelled)
+            assertEquals(null, recipeSynchronous { host.submitUndo(planned.review.context(), "stale-plan-origin") })
+            val replan = act("replan", mealPlan(day = 20_003L, revision = 3L, recipeRevision = 3L))
+            undo("undo-replan", replan)
+            act("cancel-again", HouseholdKitchenLifecycleChange(
+                HouseholdKitchenLifecycleAction.CANCEL_MEAL, "lunch", 5L))
+            val deleted = act("delete", HouseholdKitchenLifecycleChange(
+                HouseholdKitchenLifecycleAction.DELETE_RECIPE, "recipes:rice", 3L))
+            undo("undo-delete", deleted)
+            val dinner = act("plan-dinner", mealPlan(recipeRevision = 5L).copy(ref = "dinner"))
+            undo("undo-first-plan", dinner)
+        }
+        val rows = p2CutoverOwner(rig.image).use { o ->
+            o.withPinnedHouseholdSessionDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, { true }) {
+                it.snapshotKitchen()
+            }
+        }
+        assertEquals("Arroz", rows.recipes.single { it.revision == 3L }.title)
+        assertEquals("Arroz", rows.recipes.single { it.revision == 5L }.title)
+        val lunch = rows.meals.filter { it.mealRef == "lunch" }
+        assertEquals(KitchenMealChange.PLAN, lunch.single { it.revision == 3L }.type)
+        assertEquals(20_003L, lunch.single { it.revision == 4L }.day)
+        assertEquals(20_001L, lunch.single { it.revision == 5L }.day)
+        assertEquals(KitchenMealChange.CANCEL, lunch.single { it.revision == 6L }.type)
+        assertEquals(KitchenMealChange.CANCEL, rows.meals.single { it.mealRef == "dinner" && it.revision == 2L }.type)
+        assertEquals(13L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3KitchenUndoRequiresIndependentGrantAndAuthenticCurrentOrigin() {
+        val rig = recipeRig("a3-kitchen-undo-source")
+        lateinit var origin: ConversationPlanReviewContext
+        rig.withRecipe(kitchenActor(mayChange = { _, _ -> false })) { host ->
+            val large = HouseholdRecipe(HouseholdRecipeId("recipes:rice"), "Receta con muchos ingredientes", 4,
+                (1..90).map { line ->
+                    HouseholdRecipeIngredient(HouseholdRecipeStockItemRef("ingredient-" + line + "-"+ "x".repeat(92)),
+                        HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT))
+                }, 0L)
+            val created = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "save", large) }))
+            origin = created.review.context()
+            assertEquals(null, recipeSynchronous { host.submitUndo(origin, "no-grant") })
+        }
+        rig.withRecipe(kitchenActor("other-household")) { host ->
+            assertEquals(null, recipeSynchronous { host.submitUndo(origin, "other-principal") })
+        }
+        rig.withRecipe(kitchenActor()) { host ->
+            assertEquals(null, recipeSynchronous { host.submitUndo(origin.copy(planFingerprint = PlanFingerprint("a".repeat(64))), "forged") })
+            val undo = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(origin, "undo-create") }))
+            assertEquals(undo, host.apply(undo.review.context()))
+            assertEquals(null, recipeSynchronous { host.submitUndo(origin, "old-origin") })
+            assertEquals(null, recipeSynchronous { host.submitUndo(undo.review.context(), "undo-the-undo") })
+        }
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+        assertEquals(2L, recipeCount(rig, "household_kitchen_recipe_revision"))
+    }
+
+    @Test fun a3KitchenPlanningReadsBothViewsUnderOnePinnedReadOnlyCustody() {
+        val rig = recipeRig("a3-kitchen-planning")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "save", testRecipe()) }))
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "plan", mealPlan()) }))
+        }
+        p2CutoverOwner(rig.image).use { owner ->
+            val rows = owner.withPinnedKitchenPlanningReadDevOnly(rig.f.ticket.operation, rig.selected,
+                rig.image.expectedSealSha256, rig.pin, { true }) { it }
+            assertEquals("Arroz", rows.kitchen.recipes.single().title)
+            assertEquals(3, rows.kitchen.meals.single().servings)
+            assertTrue(rows.stock.consumptions.isEmpty() && rows.stock.historical.reservations.isEmpty())
+            assertThrows(IllegalStateException::class.java) {
+                owner.withPinnedKitchenPlanningReadDevOnly(rig.f.ticket.operation, rig.selected,
+                    rig.image.expectedSealSha256, rig.pin, { false }) {
+                    throw AssertionError("revoked read entered snapshot callback")
+                }
+            }
+        }
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    private fun seedBatchStock(file: Path) = seedBatchStockForDevFixture(file, "household-dev")
+
+    // DEV test setup only: these are inputs to preparation, not certified purchases or receipts.
+    private fun seedBatchStockForDevFixture(file: Path, principal: String) {
+        require(principal == "household-dev" || principal.matches(Regex("[a-f0-9]{64}")))
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('rice-lot','rice',10000,'UNIT','$principal',1,'MANUAL_EXPLICIT',1)")
+            db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('beans-lot','beans',5000,'UNIT','$principal',2,'MANUAL_EXPLICIT',2)")
+            db.execSQL("INSERT INTO household_stock_receipt VALUES ('r-rice','i-rice','rice-lot','rice',7000,'UNIT',0,20,1)")
+            db.execSQL("INSERT INTO household_stock_receipt VALUES ('r-beans','i-beans','beans-lot','beans',3000,'UNIT',0,21,2)")
+            db.execSQL("UPDATE household_stock_receipt_state SET revision=2")
+        }
+    }
+
+    private fun batchAllocations(beans: Long) = listOf(
+        HouseholdPreparationAllocation(HouseholdRecipeStockItemRef("rice"),
+            HouseholdNeedQuantity(2000L, HouseholdNeedUnit.UNIT), HouseholdRecipeSourceRef("rice-lot")),
+        HouseholdPreparationAllocation(HouseholdRecipeStockItemRef("beans"),
+            HouseholdNeedQuantity(beans, HouseholdNeedUnit.UNIT), HouseholdRecipeSourceRef("beans-lot")),
+    )
+
+    private fun batchRecipe(beans: Long) = HouseholdRecipe(HouseholdRecipeId("recipe:beans"), "Arroz con porotos", 2,
+        batchAllocations(beans).map {
+            HouseholdRecipeIngredient(it.item, it.quantity, it.lot)
+        }, 0L)
+
+    private fun RecipeRig.batch(beans: Long, mealRef: String? = null, mealRevision: Long? = null) = HouseholdKitchenPreparationReview(
+        "household-dev", RECIPE_CHAT.value, HouseholdReviewGeneration(selected.generationId.value, selected.sequence),
+        11L, HouseholdRecipeId("recipe:beans"), 1L, 2, mealRef, mealRevision, 2L, batchAllocations(beans),
+    )
+
+    @Test fun a3KitchenBatchCommitsBothLotsWithOnePreparationReceipt() {
+        val rig = recipeRig("a3-kitchen-batch", ::seedBatchStock)
+        val original = hardenP1OriginalSha256(rig.f.root)
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            val draft = checkNotNull(recipeSynchronous { host.submitPreparation(RECIPE_CHAT, "prep", rig.batch(1000L)) })
+            assertTrue(host.apply(draft.context()) is ReviewedConversationApplyResult.Denied)
+            assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+            val committed = host.confirmKitchen(draft)
+            assertEquals(committed, host.apply(committed.review.context()))
+            val rows = recipeSynchronous { host.reviews(RECIPE_CHAT) }
+            assertEquals(2, rows.count { it.state == ConversationPlanReviewState.COMMITTED })
+        }
+        val joined = p2CutoverOwner(rig.image).use { owner ->
+            owner.withPinnedKitchenPlanningReadDevOnly(rig.f.ticket.operation, rig.selected,
+                rig.image.expectedSealSha256, rig.pin, { true }) { it }
+        }
+        assertEquals(1, joined.kitchen.preparations.size)
+        assertEquals(2, joined.kitchen.consumptionLinks.size)
+        assertEquals(setOf("rice-lot", "beans-lot"), joined.stock.consumptions.map { it.sourceRef }.toSet())
+        assertEquals(2L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3KitchenBatchRejectsShortLotAndRollsBackFirstNativeInsertOnFailure() {
+        val short = recipeRig("a3-kitchen-short", ::seedBatchStock)
+        short.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(4000L)) }))
+            assertEquals(null, recipeSynchronous { host.submitPreparation(RECIPE_CHAT, "short", short.batch(4000L)) })
+        }
+        assertEquals(0L, recipeCount(short, "household_stock_consumption_event"))
+        assertEquals(1L, recipeCount(short, "execution_receipt"))
+
+        val fail = recipeRig("a3-kitchen-rollback", ::seedBatchStock)
+        var sawNativeAppend = false
+        val actor = Sql16DevRecipeActor("household-dev", 11L, { 11L }, { true }, { true },
+            { _, _ -> true }, { 20_000L }, { 50L }, { index ->
+                if (index == 1) { sawNativeAppend = true; error("Fixture fails after first SQL insert") }
+            })
+        fail.withRecipe(actor) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            val draft = checkNotNull(recipeSynchronous { host.submitPreparation(RECIPE_CHAT, "rollback", fail.batch(1000L)) })
+            val approved = checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+            assertTrue(host.apply(approved.context()) is ReviewedConversationApplyResult.RecoveryRequired)
+        }
+        assertTrue(sawNativeAppend)
+        assertEquals(0L, recipeCount(fail, "household_stock_consumption_event"))
+        assertEquals(1L, recipeCount(fail, "execution_receipt"))
+        val after = p2CutoverOwner(fail.image).use { owner ->
+            owner.withPinnedHouseholdSessionDevOnly(fail.image, fail.f.ticket.operation, fail.selected, fail.pin, { true }) {
+                it.snapshotKitchen()
+            }
+        }
+        assertTrue(after.preparations.isEmpty() && after.consumptionLinks.isEmpty())
+    }
+
+    @Test fun a3KitchenBatchDeniesPreviouslyApprovedMenuAfterCancellation() {
+        val rig = recipeRig("a3-kitchen-batch-cancelled", ::seedBatchStock)
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            val plan = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.PLAN_MEAL, "batch-lunch", 0L,
+                HouseholdRecipeId("recipe:beans"), 1L, 20_001L, 2)
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "m", plan) }))
+            val draft = checkNotNull(recipeSynchronous {
+                host.submitPreparation(RECIPE_CHAT, "prep", rig.batch(1000L, "batch-lunch", 1L))
+            })
+            val approved = checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+            val cancel = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.CANCEL_MEAL, "batch-lunch", 1L)
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitLifecycle(RECIPE_CHAT, "cancel", cancel) }))
+            assertTrue(host.apply(approved.context()) is ReviewedConversationApplyResult.Denied)
+        }
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(3L, recipeCount(rig, "execution_receipt"))
+    }
+
+    private fun seedApprovedBatchChild(label: String, mode: String): RecipeRig {
+        val rig = recipeRig(label, ::seedBatchStock)
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            val draft = checkNotNull(recipeSynchronous { host.submitPreparation(RECIPE_CHAT, "prep", rig.batch(1000L)) })
+            checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+        }
+        val runtime = checkNotNull(System.getProperty("faro.maintenance.test.runtimeClasspath"))
+        val jvm = Path.of(System.getProperty("java.home"), "bin", "java")
+        val child = ProcessBuilder(jvm.toString(), "-cp", runtime, FaroSql16DevCutoverChild::class.java.name,
+            rig.image.root.toString(), rig.image.expectedSealSha256, rig.f.ticket.operation.value, mode, rig.pin)
+            .redirectErrorStream(true).start()
+        g4ProcessOutput(child, 76)
+        return rig
+    }
+
+    @Test fun a3KitchenBatchCrashBeforeCommitLeavesNoPartialConsumptionAndCannotReplayUnknown() {
+        val rig = seedApprovedBatchChild("a3-batch-real-crash-before", "BATCH_CRASH_BEFORE")
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+        rig.withRecipe(kitchenActor()) { host ->
+            val pending = recipeSynchronous { host.reviews(RECIPE_CHAT) }.single { it.state == ConversationPlanReviewState.APPLYING }
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.reconcile(pending.context()))
+            assertEquals(ReviewedConversationApplyResult.RecoveryRequired, host.apply(pending.context()))
+        }
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(1L, recipeCount(rig, "execution_receipt"))
+    }
+
+    @Test fun a3KitchenBatchCrashAfterCommitReconcilesAndUndoReturnsBothLotsInOneReceipt() {
+        val rig = seedApprovedBatchChild("a3-batch-real-crash-after", "BATCH_CRASH_AFTER")
+        val original = hardenP1OriginalSha256(rig.f.root)
+        assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
+        lateinit var committed: ConversationPlanReviewContext
+        rig.withRecipe(kitchenActor()) { host ->
+            val pending = recipeSynchronous { host.reviews(RECIPE_CHAT) }.single { it.state == ConversationPlanReviewState.APPLYING }
+            val recovered = host.reconcile(pending.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(pending.transactionId, recovered.receipt.transactionId)
+            assertEquals(recovered, host.apply(recovered.review.context()))
+            committed = recovered.review.context()
+        }
+        rig.withRecipe(kitchenActor(mayChange = { _, _ -> false })) { host ->
+            assertEquals(null, recipeSynchronous { host.submitUndo(committed, "no-grant") })
+        }
+        rig.withRecipe(kitchenActor()) { host ->
+            val undo = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(committed, "return-batch") }))
+            assertEquals(undo, host.apply(undo.review.context()))
+            assertEquals(null, recipeSynchronous { host.submitUndo(committed, "new-cannot-repeat") })
+        }
+        val after = p2CutoverOwner(rig.image).use { o ->
+            o.withPinnedKitchenPlanningReadDevOnly(rig.f.ticket.operation, rig.selected, rig.image.expectedSealSha256,
+                rig.pin, { true }) { it }
+        }
+        assertEquals(3L, recipeCount(rig, "execution_receipt"))
+        val returns = after.stock.consumptions.filter { it.type == RealityHousehold15ConsumptionType.CONSUME_UNDO }
+        assertEquals(setOf("rice-lot", "beans-lot"), returns.map { it.sourceRef }.toSet())
+        assertEquals(2, returns.size)
+        val initial = after.kitchen.preparations.single { it.type == KitchenPreparationChange.PREPARED }
+        val corrected = after.kitchen.preparations.single { it.type == KitchenPreparationChange.UNDO }
+        assertEquals(initial.eventRef, corrected.originRef)
+        assertEquals(2, after.kitchen.consumptionLinks.count { it.preparationEventRef == corrected.eventRef })
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    private fun foodActor() = Sql16DevRecipeActor("household-dev", 11L, { 11L }, { true }, { true },
+        mayChange = { _, _ -> true }, todayEpochDay = { 20_000L }, mayMeasureLeftover = { true })
+
+    private fun RecipeRig.kitchenRows() = p2CutoverOwner(image).use {
+        it.withPinnedHouseholdSessionDevOnly(image, f.ticket.operation, selected, pin, { true }) { session ->
+            session.snapshotKitchen()
+        }
+    }
+
+    private fun confirmedFoodPrep(label: String): Pair<RecipeRig, ConversationPlanReviewContext> {
+        val rig = recipeRig(label, ::seedBatchStock)
+        lateinit var source: ConversationPlanReviewContext
+        rig.withRecipe(kitchenActor()) { host ->
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "r", batchRecipe(1000L)) }))
+            source = host.confirmKitchen(checkNotNull(recipeSynchronous {
+                host.submitPreparation(RECIPE_CHAT, "prep", rig.batch(1000L))
+            })).review.context()
+        }
+        return rig to source
+    }
+
+    private fun RecipeRig.food(
+        prep: KitchenPreparationRow, action: HouseholdPreparedFoodAction,
+        rev: Long, qty: Int, origin: String? = null,
+    ) = HouseholdPreparedFoodReview(action, "household-dev", RECIPE_CHAT.value,
+        HouseholdReviewGeneration(selected.generationId.value, selected.sequence), 11L,
+        prep.eventRef, prep.transactionRef, rev, HouseholdNeedUnit.GRAM, qty, origin)
+
+    @Test fun a3PreparedFoodMeasuresExplicitlyAndUseUndoStayOutOfIngredientLedger() {
+        val (rig, _) = confirmedFoodPrep("a3-food-measure")
+        val original = hardenP1OriginalSha256(rig.f.root)
+        val before = rig.kitchenRows()
+        val prep = before.preparations.single()
+        assertTrue(before.preparedFood.isEmpty())
+        val measure = rig.food(prep, HouseholdPreparedFoodAction.CONFIRM_LEFTOVER, 0L, 1500)
+        rig.withRecipe(kitchenActor()) { host ->
+            assertEquals(null, recipeSynchronous { host.submitPreparedFood(RECIPE_CHAT, "no-grant", measure) })
+        }
+        rig.withRecipe(foodActor()) { host ->
+            assertEquals(null, recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "untrusted", measure.copy(prepTransactionRef = "not-prep-receipt"))
+            })
+            val draft = checkNotNull(recipeSynchronous { host.submitPreparedFood(RECIPE_CHAT, "measure", measure) })
+            assertTrue(host.apply(draft.context()) is ReviewedConversationApplyResult.Denied)
+            val saved = host.confirmKitchen(draft)
+            assertEquals(saved, host.apply(saved.review.context()))
+        }
+        val lot = rig.kitchenRows().preparedFood.single()
+        rig.withRecipe(foodActor()) { host ->
+            val use = rig.food(prep, HouseholdPreparedFoodAction.USE, 1L, 600, lot.eventRef)
+            val first = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitPreparedFood(RECIPE_CHAT, "use", use) }))
+            assertEquals(null, recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "too-much", use.copy(expectedRevision = 2L, thousandths = 901))
+            })
+            val undo = host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(first.review.context(), "undo-use") }))
+            assertEquals(undo, host.apply(undo.review.context()))
+            host.confirmKitchen(checkNotNull(recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "restored-amount", use.copy(expectedRevision = 3L, thousandths = 1500))
+            }))
+        }
+        val after = rig.kitchenRows()
+        assertEquals(before.consumptionLinks, after.consumptionLinks)
+        assertEquals(listOf(KitchenFoodChange.CONFIRM_LEFTOVER, KitchenFoodChange.USE,
+            KitchenFoodChange.UNDO, KitchenFoodChange.USE), after.preparedFood.sortedBy { it.revision }.map { it.type })
+        assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(6L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "reality_outbox"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun a3PreparedFoodUndoMeasurementErasesAvailableLotNotHistoricalEvents() {
+        val (rig, source) = confirmedFoodPrep("a3-food-measure-undo")
+        val prep = rig.kitchenRows().preparations.single()
+        rig.withRecipe(foodActor()) { host ->
+            val draft = checkNotNull(recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "measure", rig.food(prep, HouseholdPreparedFoodAction.CONFIRM_LEFTOVER, 0L, 1200))
+            })
+            val measure = host.confirmKitchen(draft)
+            host.confirmKitchen(checkNotNull(recipeSynchronous { host.submitUndo(measure.review.context(), "undo-measure") }))
+            assertEquals(null, recipeSynchronous { host.submitUndo(source, "prep-has-food-history") })
+        }
+        val rows = rig.kitchenRows().preparedFood.sortedBy { it.revision }
+        assertEquals(listOf(KitchenFoodChange.CONFIRM_LEFTOVER, KitchenFoodChange.UNDO), rows.map { it.type })
+        assertEquals(rows[0].eventRef, rows[1].originRef)
+        rig.withRecipe(foodActor()) { host ->
+            assertEquals(null, recipeSynchronous {
+                host.submitPreparedFood(RECIPE_CHAT, "no-lot-left",
+                    rig.food(prep, HouseholdPreparedFoodAction.USE, 2L, 1, rows[0].eventRef))
+            })
+        }
+        assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(4L, recipeCount(rig, "execution_receipt"))
+    }
+
+    private fun p2PointerTemps(image: Sql16DevBootstrapImage.Result): List<Path> =
+        Files.list(image.root.resolve("bootstrap/active")).use { files ->
+            files.filter { it.fileName.toString().startsWith(".p2-pointer-") }.toList()
+        }
+
+    @Test fun p2LinkRecoveryResumesAfterRealCrashBeforeLink() {
+        val (f, image) = p2AdmissionImage("p2-unlinked-owner-crash")
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.SWITCH_LINK_PENDING)
+        assertEquals(1L, (Files.getAttribute(p2PointerTemps(image).single(), "unix:nlink") as Number).toLong())
+        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+        val result = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target), result.selected)
+        assertTrue(p2PointerTemps(image).isEmpty())
+    }
+
+    @Test fun p2LinkRecoveryRetainsExactPointerAfterRealCrashWithTwoLinks() {
+        val (f, image) = p2AdmissionImage("p2-two-links-owner-crash")
+        val before = tree(f.root)
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.SWITCH_LINK_CREATED)
+        assertEquals(2L, (Files.getAttribute(p2PointerTemps(image).single(), "unix:nlink") as Number).toLong())
+        assertThrows(IllegalStateException::class.java) { FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull() }
+        val result = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target), result.selected)
+        assertTrue(p2PointerTemps(image).isEmpty())
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun p2LinkRecoveryResumesDurableRollbackIntentWithoutNewPermission() {
+        val (f, image) = p2AdmissionImage("p2-two-links-rollback")
+        p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        p2HaltAtPointerEdge(f, image, Sql16DevBootstrapCutover.DurableEdge.ROLLBACK_LINK_CREATED)
+        assertEquals(2L, (Files.getAttribute(p2PointerTemps(image).single(), "unix:nlink") as Number).toLong())
+        val result = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(Sql16DevBootstrapCutover.Outcome.ROLLBACK_VERIFIED_NO_WRITES, result.outcome)
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 2, f.ticket.source), result.selected)
+        assertTrue(p2PointerTemps(image).isEmpty())
+    }
+
+    @Test fun p2LinkRecoveryRejectsCanonicalNameWithWrongBytesWithoutDeletion() {
+        val (f, image) = p2AdmissionImage("p2-link-wrong-bytes")
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.executeBootstrapCutoverDevOnly(image, f.ticket.operation) {
+                    if (it == Sql16DevBootstrapCutover.DurableEdge.SWITCH_PREPARED) error("only journal prepared")
+                }
+            }
+        }
+        val temp = image.root.resolve("bootstrap/active/.p2-pointer-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.tmp")
+        Files.write(temp, ActiveGenerationPointerCodec.encode(ActiveGenerationPointer(f.ticket.origin.sequence + 2, f.ticket.target)))
+        val before = tree(image.root)
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) { o.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        }
+        assertEquals(before, tree(image.root))
+        assertEquals(f.ticket.origin, FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+    }
+
+
+    @Test fun p2FinalAcceptsAuthenticatedFiveStoreCutoverAndRollbackWithoutTouchingOriginals() {
+        val (f, _) = g3BMaterialFixture()
+        val requiredKitchen = g5SeedAllKitchenSections(f)
+        seedP2Descriptors(f)
+        val invariant = tree(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("p2-final-image"))
+        val image = owner(f).use { it.materializeAuthenticatedBootstrapDevOnly(f.ticket.operation, parent) }
+        val switched = p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) }
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target), switched.selected)
+        assertEquals(Sql16DevBootstrapCutover.Outcome.SWITCHED_NO_WRITES, switched.outcome)
+
+        val reviewed = tree(image.root)
+        val layout = FileStorageGenerationLayout(image.root)
+        val copies = listOf(f.ticket.source, switched.selected.generationId).mapIndexed { index, id ->
+            val from = layout.requireStaged(id).directory
+            val scratch = Files.createDirectory(sandbox.resolve("p2-final-native-$index"))
+            for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                // Rebuild SQLite's process-local WAL index only in the verification scratch.
+                for (suffix in listOf("", "-wal")) {
+                    val parentFile = from.resolve(name + suffix)
+                    if (Files.exists(parentFile, NOFOLLOW_LINKS)) Files.copy(parentFile, scratch.resolve(name + suffix))
+                }
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+                    scratch.resolve(name).toString(),
+                    androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+                ).use { sql ->
+                    Sql16DevOfflineStageValidation.requireHealthyDatabase(
+                        sql, Sql16DevOfflineStageValidation.expectedVersion(name, target = index == 1),
+                    )
+                }
+            }
+            scratch
+        }
+        val capturedSource = layout.requireStaged(f.ticket.source).directory
+        val originalSource = g3Generation(f, f.ticket.source)
+        for (suffix in listOf("-wal", "-shm")) {
+            val name = GenerationStoreFiles.WORKSPACE + suffix
+            assertTrue(Files.readAllBytes(capturedSource.resolve(name)).contentEquals(Files.readAllBytes(originalSource.resolve(name))))
+        }
+        assertEquals(1L, g3BMarkerCount(copies.first().resolve(GenerationStoreFiles.WORKSPACE)))
+        val selectedReality = copies.last().resolve(GenerationStoreFiles.REALITY)
+        assertEquals(requiredKitchen, RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(selectedReality) {})
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            selectedReality.toString(), androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY,
+        ).use { sql ->
+            sql.prepare("SELECT count(*) FROM execution_receipt WHERE receipt_id IN ('receipt-fixture','receipt-recipe-tx','receipt-meal-tx','receipt-prep-tx','receipt-food-tx')").use { row ->
+                assertTrue(row.step())
+                assertEquals(5L, row.getLong(0))
+            }
+        }
+        assertEquals(reviewed, tree(image.root))
+        val rollback = p2CutoverOwner(image).use {
+            it.executeBootstrapCutoverDevOnly(image, f.ticket.operation, Sql16DevBootstrapCutover.Request.ROLLBACK)
+        }
+        assertEquals(Sql16DevBootstrapCutover.Outcome.ROLLBACK_VERIFIED_NO_WRITES, rollback.outcome)
+        assertEquals(ActiveGenerationPointer(f.ticket.origin.sequence + 2L, f.ticket.source), rollback.selected)
+        val terminal = tree(image.root)
+        assertEquals(rollback, p2CutoverOwner(image).use { it.executeBootstrapCutoverDevOnly(image, f.ticket.operation) })
+        assertEquals(terminal, tree(image.root))
+        assertEquals(invariant, tree(f.root))
+    }
+
+    @Test fun g5P1FinalAuthenticatesTenStoresSixKitchenSectionsAndWalOnlyRow() {
+        val (f, _) = g3BMaterialFixture()
+        val rows = g5SeedAllKitchenSections(f)
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g5-accepted-copy"))
+        owner(f).use { o ->
+            val copy = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertEquals(listOf("source", "target").flatMap { role ->
+                GenerationStoreFiles.WORKSPACE_V2.map { role to it }
+            }.toSet(), copy.manifest.filter { it.name.endsWith(".db") }.map { it.generation to it.name }.toSet())
+            assertTrue(copy.manifest.any { it.generation == "source" && it.name.endsWith("-wal") && it.bytes > 32L })
+            assertTrue(copy.manifest.any { it.generation == "source" && it.name.endsWith("-shm") && it.bytes > 0L })
+            val copiedTarget = copy.path.resolve("target").resolve(GenerationStoreFiles.REALITY)
+            val copiedSource = copy.path.resolve("source").resolve(GenerationStoreFiles.WORKSPACE)
+            assertEquals(rows, RealityHousehold16KitchenRowsPort.captureCandidateWalAwareReadOnly(copiedTarget) {
+                assertTrue(copiedTarget.startsWith(dest) && !copiedTarget.startsWith(f.root))
+            })
+            assertEquals(1L, g3BMarkerCount(copiedSource))
+            assertEquals(f.ticket.origin, FileActiveGenerationPointer(f.root).read())
+            assertEquals(before, tree(f.root))
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    @Test fun g5P1FinalRejectsStagingAfterPostSwitchWritesWithoutMovingSelection() {
+        val (f, _) = g3BMaterialFixture()
+        val selected = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        writeSelected(f, selected)
+        val secondJournal = f.journalFile.resolveSibling(f.journalFile.fileName.toString()
+            .replace("00000000000000000001.bin", "00000000000000000002.bin"))
+        Files.write(secondJournal, BootstrapJournalCodec.encode(2L, BootstrapJournalEntry(
+            operationId = f.ticket.operation,
+            kind = MaintenanceOperationKind.RESTORE,
+            previousGenerationId = f.ticket.origin.generationId,
+            targetGenerationId = f.ticket.target,
+            phase = BootstrapPhase.COMPLETED,
+            materialWritesAccepted = true,
+        )))
+        val before = tree(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("g5-rejected-copy"))
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            }
+            assertG3NoOutput(dest)
+            assertEquals(selected, FileActiveGenerationPointer(f.root).read())
+        }
+        assertEquals(before, tree(f.root))
+    }
+
+    /** H1: byte-level independent witness, including ALL original material sidecars. */
+    private fun hardenP1OriginalSha256(root: Path): Map<String, String> =
+        Files.walk(root).use { entries ->
+            entries.filter { Files.isRegularFile(it, NOFOLLOW_LINKS) }
+                .map { root.relativize(it).toString() to hex(digest(Files.readAllBytes(it))) }
+                .toList().toMap()
+        }
+
+    @Test fun hardenP1H1OriginalSha256PositiveIncludesWalShmAndRecords() {
+        val (f, _) = g3BMaterialFixture()
+        val before = hardenP1OriginalSha256(f.root)
+        assertTrue(before.keys.any { it.endsWith(".db") })
+        assertTrue(before.keys.any { it.endsWith("-wal") })
+        assertTrue(before.keys.any { it.endsWith("-shm") })
+        assertTrue(before.keys.any { it.endsWith(".ticket") })
+        assertTrue(before.keys.any { it.contains("sql16-wal-intents/intent-") })
+        assertTrue(before.keys.any { it.contains("journal/journal-") })
+        assertTrue(before.keys.any { it.contains("replay-fences/") })
+        assertTrue(before.keys.any { it.endsWith(".lock") })
+        val parent = Files.createDirectory(sandbox.resolve("h1-hashes-positive"))
+        owner(f).use { o ->
+            val output = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            assertTrue(output.manifest.size >= 12)
+            for (record in output.manifest) {
+                val captured = output.path.resolve(record.generation).resolve(record.name)
+                assertEquals(record.sha256, hex(digest(Files.readAllBytes(captured))))
+            }
+            assertEquals(before, hardenP1OriginalSha256(f.root))
+        }
+        assertEquals(before, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP1H1OriginalSha256NegativeWalChecksumFailureIsNonMutating() {
+        val (f, source) = g3BMaterialFixture()
+        val wal = source.resolveSibling(source.fileName.toString() + "-wal")
+        val corrupted = Files.readAllBytes(wal)
+        corrupted[corrupted.lastIndex] = (corrupted.last().toInt() xor 1).toByte()
+        Files.write(wal, corrupted)
+        val before = hardenP1OriginalSha256(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("h1-hashes-negative"))
+        owner(f).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            }
+        }
+        assertG3NoOutput(parent)
+        assertEquals(before, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP1H2TransversalLeaseEpochStagingRevokeAndNewOwnerRecovery() {
+        val (f, _) = g3BMaterialFixture()
+        val before = hardenP1OriginalSha256(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("h2-transversal"))
+        owner(f).use { live ->
+            // G3B's material-WAL stage authenticates the scoped snapshot epoch itself.
+            // G2's legacy epoch profile rejects nonempty material WAL by design.
+            val accepted = live.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            assertTrue(accepted.path.startsWith(parent))
+            assertEquals(before, hardenP1OriginalSha256(f.root))
+            f.hostClosed.set(false)
+            assertThrows(IllegalStateException::class.java) { live.assertFilesystemLeaseLiveDevOnly() }
+            f.hostClosed.set(true)
+            assertThrows(IllegalStateException::class.java) {
+                live.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            }
+            assertEquals(1L, Files.list(parent).use { it.count() })
+        }
+        owner(f).use { recovered ->
+            // Fresh owner authenticates the new epoch under G3B material-WAL policy.
+            val newCopy = recovered.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            assertTrue(Files.isDirectory(newCopy.path, NOFOLLOW_LINKS))
+            assertEquals(2L, Files.list(parent).use { it.count() })
+        }
+        assertEquals(before, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP1H3CrashOrphanIsRetainedButNeverSelectedByFreshStaging() {
+        val (f, _) = g3BMaterialFixture()
+        val before = hardenP1OriginalSha256(f.root)
+        val parent = Files.createDirectory(sandbox.resolve("h3-orphan"))
+        assertEquals("G4_CHILD_HALTED_BEFORE_STAGE_RETURN", g4ProcessOutput(g4Child("crash", f, parent), 79))
+        val orphan = Files.list(parent).use { it.toList().single() }
+        assertTrue(Files.isDirectory(orphan.resolve("source"), NOFOLLOW_LINKS))
+        assertFalse(Files.exists(orphan.resolve(".verification"), NOFOLLOW_LINKS))
+        val orphanHashes = hardenP1OriginalSha256(orphan)
+        owner(f).use { fresh ->
+            val stage = fresh.stageMaterialWalSnapshotDevOnly(f.ticket.operation, parent)
+            assertFalse(stage.path == orphan)
+            assertTrue(stage.path.startsWith(parent))
+            assertEquals(2L, Files.list(parent).use { it.count() })
+            assertEquals(orphanHashes, hardenP1OriginalSha256(orphan))
+            assertEquals(before, hardenP1OriginalSha256(f.root))
+        }
+        assertTrue(Files.isDirectory(orphan, NOFOLLOW_LINKS)) // no implicit deletion or reuse
+        assertEquals(before, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP1H3SealVerifiedStageOnlyAfterFullValidation() {
+        val (f, _) = g3BMaterialFixture()
+        val original = hardenP1OriginalSha256(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("h3-seal-positive"))
+        owner(f).use { o ->
+            val stage = o.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertTrue(stage.path.fileName.toString().startsWith("faro-g3a-verified-"))
+            assertFalse(Files.exists(stage.path.resolve(".verification"), NOFOLLOW_LINKS))
+            assertEquals(1L, Files.list(dest).use { it.count() })
+            assertTrue(stage.manifest.any { it.name.endsWith("-wal") && it.bytes > 32L })
+            for (entry in stage.manifest) {
+                assertEquals(entry.sha256, hex(digest(
+                    Files.readAllBytes(stage.path.resolve(entry.generation).resolve(entry.name))
+                )))
+            }
+            assertEquals(original, hardenP1OriginalSha256(f.root))
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP1H3SealCrashKeepsPendingAndFreshStagePublishesVerified() {
+        val (f, _) = g3BMaterialFixture()
+        val original = hardenP1OriginalSha256(f.root)
+        val dest = Files.createDirectory(sandbox.resolve("h3-seal-crash"))
+        assertEquals("G4_CHILD_HALTED_BEFORE_STAGE_RETURN", g4ProcessOutput(g4Child("crash", f, dest), 79))
+        val orphan = Files.list(dest).use { it.toList().single() }
+        assertTrue(orphan.fileName.toString().startsWith("faro-g3a-pending-"))
+        assertTrue(Files.isDirectory(orphan.resolve("source"), NOFOLLOW_LINKS))
+        val orphanHash = hardenP1OriginalSha256(orphan)
+        owner(f).use { fresh ->
+            val stage = fresh.stageMaterialWalSnapshotDevOnly(f.ticket.operation, dest)
+            assertTrue(stage.path.fileName.toString().startsWith("faro-g3a-verified-"))
+            assertFalse(stage.path == orphan)
+            assertEquals(2L, Files.list(dest).use { it.count() })
+            assertEquals(orphanHash, hardenP1OriginalSha256(orphan))
+            assertEquals(original, hardenP1OriginalSha256(f.root))
+        }
+        assertTrue(Files.isDirectory(orphan, NOFOLLOW_LINKS))
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP2H1PrivateSealSymlinkIsNeverAdmission() {
+        val (f, image) = p2AdmissionImage("harden-p2-h1-seal")
+        val original = hardenP1OriginalSha256(f.root)
+        val seal = image.root.resolve(Sql16DevBootstrapImage.SEAL)
+        val kept = sandbox.resolve("harden-p2-h1-seal-kept")
+        Files.move(seal, kept)
+        Files.createSymbolicLink(seal, kept)
+        assertThrows(IllegalStateException::class.java) {
+            Sql16DevBootstrapImage.requirePristine(image)
+        }
+        assertTrue(Files.isSymbolicLink(seal))
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP2H2ForeignExpectedSealDigestCannotAdoptImage() {
+        val (f, image) = p2AdmissionImage("harden-p2-h2-digest")
+        val original = hardenP1OriginalSha256(f.root)
+        val alien = image.copy(expectedSealSha256 = "0".repeat(64))
+        assertThrows(IllegalStateException::class.java) {
+            Sql16DevBootstrapImage.requirePristine(alien)
+        }
+        Sql16DevBootstrapImage.requirePristine(image)
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP2H3TwoValidlyNamedPointerTempsCannotBeAdoptedOrDeleted() {
+        val (f, image) = p2AdmissionImage("harden-p2-h3-duplicate-pointer")
+        val original = hardenP1OriginalSha256(f.root)
+        val active = image.root.resolve("bootstrap/active")
+        val leftovers = (1..2).map {
+            active.resolve(".p2-pointer-" + java.util.UUID.randomUUID() + ".tmp").also { path ->
+                Files.writeString(path, "untrusted-pointer")
+            }
+        }
+        val copied = hardenP1OriginalSha256(image.root)
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.executeBootstrapCutoverDevOnly(image, f.ticket.operation)
+            }
+        }
+        assertTrue(leftovers.all { Files.isRegularFile(it, NOFOLLOW_LINKS) })
+        assertEquals(copied, hardenP1OriginalSha256(image.root))
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun hardenP2H4UnverifiedJournalTempRejectsResumeWithoutCleanup() {
+        val (f, image) = p2AdmissionImage("harden-p2-h4-journal-residue")
+        val original = hardenP1OriginalSha256(f.root)
+        val temp = image.root.resolve("bootstrap/journal/.p2-journal-crash.tmp")
+        Files.writeString(temp, "untrusted-journal")
+        val copied = hardenP1OriginalSha256(image.root)
+        p2CutoverOwner(image).use { o ->
+            assertThrows(IllegalStateException::class.java) {
+                o.executeBootstrapCutoverDevOnly(image, f.ticket.operation)
+            }
+        }
+        assertTrue(Files.isRegularFile(temp, NOFOLLOW_LINKS))
+        assertEquals(copied, hardenP1OriginalSha256(image.root))
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
+}
+
+/** Spawned only by the two disposable root tests above. */
+object FaroSql16OfflineStageG4Child {
+    @JvmStatic fun main(args: Array<String>) {
+        val mode = args[0]
+        val root = Path.of(args[1])
+        val output = Path.of(args[2])
+        val operation = MaintenanceOperationId(args[3])
+        val gate = SingleProcessMaterialWriteGate()
+        if (mode == "peer") {
+            try {
+                FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(root, gate) { true }.use {
+                    it.assertFilesystemLeaseLiveDevOnly()
+                    println("G4_PEER_ACQUIRED")
+                }
+            } catch (failure: IllegalStateException) {
+                if (failure.message?.contains("lease is occupied") != true) throw failure
+                println("G4_PEER_BUSY")
+            }
+            return
+        }
+        check(mode == "crash")
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(root, gate) {
+            if (Files.list(output).use { it.findAny().isPresent }) {
+                println("G4_CHILD_HALTED_BEFORE_STAGE_RETURN")
+                System.out.flush()
+                Runtime.getRuntime().halt(79)
+            }
+            true
+        }.use { it.stageMaterialWalSnapshotDevOnly(operation, output) }
+        error("G4 crash fixture must not return a stage")
+    }
+}
+
+
+/** Child process fixture; halt deliberately skips close() after the durable pointer append. */
+private val RECIPE_CHAT = ConversationId("kitchen-dev-chat")
+
+private fun recipeTestActor(principal: String = "household-dev", epoch: Long = 11L) =
+    Sql16DevRecipeActor(principal, epoch, { epoch }, { true }, { true })
+
+private fun testRecipe(revision: Long = 0L) =
+    HouseholdRecipe(HouseholdRecipeId("recipes:rice"), if (revision == 0L) "Arroz" else "Arroz familiar", 4,
+        listOf(HouseholdRecipeIngredient(HouseholdRecipeStockItemRef("rice"),
+            HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT))), revision)
+
+private fun <T> recipeSynchronous(block: suspend () -> T): T {
+    var result: Result<T>? = null
+    block.startCoroutine(object : kotlin.coroutines.Continuation<T> {
+        override val context = kotlin.coroutines.EmptyCoroutineContext
+        override fun resumeWith(resumed: Result<T>) { result = resumed }
+    })
+    return checkNotNull(result) { "DEV recipe test expected a synchronous SQLite port" }.getOrThrow()
+}
+
+internal object FaroSql16W06RecoveryFixtureExport {
+    @JvmStatic fun main(args: Array<String>) {
+        val out = Files.createDirectory(Path.of(args.single()))
+        Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+            sandbox = Files.createTempDirectory(out, "synthetic-original-")
+            if (System.getenv("FARO_TEST_W07_RETURN") == "1") exportCanonicalW07ReturnFixture(out)
+            else exportCanonicalW06RecoveryFixture(out)
+        }
+    }
+}
+
+internal object FaroSql16DevCutoverChild {
+    @JvmStatic fun main(args: Array<String>) {
+        val image = Sql16DevBootstrapImage.Result(Path.of(args[0]), args[1])
+        val operation = MaintenanceOperationId(args[2])
+        if (args.getOrNull(3) == "W06_REVOKE_OWNER") {
+            val lease = try {
+                FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+                    image.root, SingleProcessMaterialWriteGate(), { true },
+                )
+            } catch (busy: IllegalStateException) {
+                if (busy.message == "DEV root lease is occupied") kotlin.system.exitProcess(81)
+                throw busy
+            }
+            lease.use { owner ->
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                val currency = ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS")
+                val cash = ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("w06-cash")
+                val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06") { null }
+                val finance = Sql16DevW06FinanceAdministrator { account, code, _ -> account == cash && code == currency }
+                owner.withPinnedW06ReviewApplyDevOnly(image, operation, pointer, args[4], { true }, household, finance,
+                    clock = { 100L }) { host ->
+                    check(host.financePolicy(cash, currency, RealityW06Sql16PinnedCore.PolicyChange.Revoke(1L)) == 2L)
+                }
+            }
+            return
+        }
+        FileSql16DevRootLeaseOwner.acquireExistingReadTreeDevOnly(
+            image.root, SingleProcessMaterialWriteGate(), { true },
+        ).use { owner ->
+            if (args.getOrNull(3) == "BATCH_CRASH_BEFORE" || args.getOrNull(3) == "BATCH_CRASH_AFTER") {
+                val before = args[3] == "BATCH_CRASH_BEFORE"
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                val actor = Sql16DevRecipeActor("household-dev", 11L, { 11L }, { true }, { true }, { _, _ -> true },
+                    { 20_000L }, { 50L }, { count -> if (before && count == 1) Runtime.getRuntime().halt(76) })
+                owner.withPinnedRecipeSaveDevOnly(image, operation, pointer, args[4], actor,
+                    afterRealityCommitFixture = { if (!before) Runtime.getRuntime().halt(76) }) { host ->
+                    val approved = recipeSynchronous { host.reviews(RECIPE_CHAT) }
+                        .single { it.state == ConversationPlanReviewState.APPROVED }
+                    host.apply(approved.context())
+                    error("Batch did not hit durability edge")
+                }
+                return
+            }
+            if (args.getOrNull(3) == "W06_CRASH_BEFORE" || args.getOrNull(3) == "W06_CRASH_AFTER") {
+                val before = args[3] == "W06_CRASH_BEFORE"
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                val currency = ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS")
+                val cash = ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("w06-cash")
+                val purchase = HouseholdManualPurchaseReview(
+                    HouseholdReviewGeneration(pointer.generationId.value, pointer.sequence), "w06-human", "host-w06",
+                    "w06-purchase", "rice", HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT),
+                )
+                val expense = ar.com.faro.v5.owner.finance.api.FinanceEntryRecord(
+                    ar.com.faro.v5.owner.finance.api.FinanceEntryId.of("draft"), cash, 125L,
+                    ar.com.faro.v5.owner.finance.api.FinanceEntryKind.EXPENSE,
+                    ar.com.faro.v5.owner.finance.api.FinanceEntryConcept.of("Compra"),
+                    ar.com.faro.v5.owner.finance.api.FinanceEntryCategory.of("Cocina"), 1L, 1L,
+                )
+                val command = Sql16DevW06PurchaseExpense(purchase, expense)
+                val household = Sql16DevW06HouseholdAuthority("w06-human", "host-w06") {
+                    Sql16DevW06HouseholdAuthority.Quote(currency, 125L, 7L).takeIf { _ -> it == purchase }
+                }
+                val finance = Sql16DevW06FinanceAdministrator { account, code, _ -> account == cash && code == currency }
+                owner.withPinnedW06ReviewApplyDevOnly(image, operation, pointer, args[4], { true }, household, finance,
+                    clock = { 100L },
+                    beforeCommitFixture = { if (before) Runtime.getRuntime().halt(78) },
+                    afterCommitFixture = { if (!before) Runtime.getRuntime().halt(79) },
+                ) { host ->
+                    check(host.financePolicy(cash, currency, RealityW06Sql16PinnedCore.PolicyChange.Admit(null, 60_000L)) == 1L)
+                    val pending = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, command) })
+                    val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
+                    val outcome = host.apply(approved.context(), command)
+                    error("W06 child did not reach requested transaction edge: " + outcome)
+                }
+                return
+            }
+            if (args.getOrNull(3) == "RECIPE_CRASH") {
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                owner.withPinnedRecipeSaveDevOnly(image, operation, pointer, args[4], recipeTestActor(),
+                    afterRealityCommitFixture = { Runtime.getRuntime().halt(76) }) { host ->
+                    val draft = checkNotNull(recipeSynchronous { host.submit(RECIPE_CHAT, "crash", testRecipe()) })
+                    val approved = checkNotNull(recipeSynchronous { host.approve(draft.context()) })
+                    host.apply(approved.context())
+                    error("Recipe child did not hit the durable Reality receipt edge")
+                }
+                return
+            }
+            if (args.getOrNull(3) == "PIN_WAL") {
+                val pin = args[4]
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                check(owner.materialTargetPinDevOnly(image, operation, pointer, pin) == pin)
+                val path = image.root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+                    .resolve(GenerationStoreFiles.WORKSPACE)
+                androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString(),
+                    androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+                    db.prepare("PRAGMA journal_mode=WAL").use { row -> check(row.step() && row.getText(0) == "wal") }
+                    db.execSQL("PRAGMA synchronous=FULL")
+                    db.execSQL("PRAGMA wal_autocheckpoint=0")
+                    db.execSQL("BEGIN IMMEDIATE")
+                    db.execSQL("CREATE TABLE a3_pin_probe(id INTEGER NOT NULL)")
+                    db.execSQL("INSERT INTO a3_pin_probe VALUES (7)")
+                    db.execSQL("COMMIT")
+                    check(owner.materialTargetPinDevOnly(image, operation, pointer, pin) == pin)
+                    Runtime.getRuntime().halt(76)
+                }
+            }
+            val target = args.getOrNull(3)?.let { Sql16DevBootstrapCutover.DurableEdge.valueOf(it) }
+                ?: Sql16DevBootstrapCutover.DurableEdge.SWITCH_POINTER
+            if (target == Sql16DevBootstrapCutover.DurableEdge.MATERIAL_FENCE_BEFORE_PUBLISH ||
+                target == Sql16DevBootstrapCutover.DurableEdge.MATERIAL_FENCE_DURABLE) {
+                val selected = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                owner.reserveBootstrapMaterialFenceDevOnly(image, operation, selected) {
+                    if (it == target) Runtime.getRuntime().halt(76)
+                }
+                error("Expected child fault at material fence publication")
+            }
+            val request = if (target == Sql16DevBootstrapCutover.DurableEdge.ROLLBACK_LINK_CREATED)
+                Sql16DevBootstrapCutover.Request.ROLLBACK else Sql16DevBootstrapCutover.Request.START_OR_RESUME
+            owner.executeBootstrapCutoverDevOnly(image, operation, request) {
+                if (it == target) Runtime.getRuntime().halt(76)
+            }
+        }
+        error("Expected child fault after durable SQL16 DEV pointer")
+    }
+}
+
+
+internal object FaroSql16KitchenDevFixtureExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size in 1..2)
+        val sandbox = Files.createTempDirectory("faro-w05-android-fixture-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportKitchenAndroidFixture(Path.of(args[0]), args.getOrNull(1))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree -> tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
+        }
+    }
+}
+
+internal object FaroSql16RadarBatchAndroidFixtureExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-w09-android-fixture-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportW09RadarAndroidFixture(Path.of(args[0]))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree -> tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
+        }
+    }
+}
+
+/** Offline packaging only: emits an image contract, never a user/owner ticket or inode pin. */
+internal object FaroSql16SyntheticDevEnrollmentExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-w09-synthetic-dev-build-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportW09SyntheticDevEnrollment(Path.of(args[0]))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree ->
+                tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
+            }
+        }
+    }
+}

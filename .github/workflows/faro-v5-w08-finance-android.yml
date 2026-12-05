@@ -1,0 +1,132 @@
+name: FARO V5 W08-C Finance Android global DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/S4W01F2FinanceSessionActions.kt
+      - v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W01FinanceDevActivities.kt
+      - v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W08FinancePanel.kt
+      - v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt
+      - .github/workflows/faro-v5-w08-finance-android.yml
+      - v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjection.kt
+      - v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjectionTest.kt
+
+permissions:
+  contents: read
+
+jobs:
+  w08-finance-android:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W08_C_FINANCE_ANDROID_GLOBAL_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact scope and READY parent
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit=S4_W08_C_FINANCE_ANDROID_GLOBAL_DEV
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t permitted < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#permitted[@]}" -eq 7
+          test "${#changed[@]}" -gt 0
+          if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
+            test "${#changed[@]}" -eq 7
+          fi
+          for route in "${changed[@]}"; do
+            grep -Fxq "$route" <(printf '%s\n' "${permitted[@]}")
+          done
+          args=()
+          for route in "${permitted[@]}"; do
+            args+=(--path "$route")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: Verify affected JVM views and SQLite owner
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
+            :owner:finance:test --tests "ar.com.faro.v5.owner.finance.api.W08BalanceProjectionTest" \
+            :store:reality:test --tests "ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest.w08Sql*"
+      - name: Allow KVM on runner
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Verify real Finance UI on Android API35 at 200 percent
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            adb shell wm size 720x1280 &&
+            adb shell wm density 320 &&
+            adb shell settings put system font_scale 2.0 &&
+            cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
+            -PfaroW01AndroidTest=true
+            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4W01FinanceIntegratedAndroidTest#w08ProjectionNativeSeparatesCurrencyAndClearsAcrossFinanceSessions"
+            :app:connectedW01FinanceDevAndroidTest
+      - name: Verify exact reports and the released-scope DEV manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/faro-w08-proof
+          mapfile -t apks < <(find v5/app/build/outputs/apk -type f -iname '*w01financedev*.apk' ! -path '*/androidTest/*')
+          test "${#apks[@]}" -eq 1
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "${apks[0]}" > /tmp/faro-w08-proof/badging.txt
+          sha256sum "${apks[0]}" | cut -d' ' -f1 > /tmp/faro-w08-proof/apk-sha256.txt
+          python3 - <<'PYXML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          expected = {"TEST-ar.com.faro.v5.owner.finance.api.W08BalanceProjectionTest.xml":["twelveCivilMonthsSeparateCutoffAndEstimatedClose","unknownHistoryIsNotZeroButConfirmedOpeningZeroIs","currenciesStaySeparateAndUnscopedCommitmentsDoNotBecomeAccountDebts","paidLinksAndPartialsCountOnlyOutstandingWithoutDoubleCounting","changedOrDuplicatePaymentIdentityMakesAffectedFutureUnknown","absentAndRevokedInputsFailClosedAndEstimatesNeverBecomeCash","movingDetailKeepsLongOccurrencesAndDoesNotChangeChart","exactLedgerCutoffAndOverflowAreOrderIndependent","axisSplitsBothZeroCrossingsAndNeverBridgesAGap","openingCivilDayAcceptsOnlyNewlyBookedSameDayEntries"],"TEST-ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest.xml":["w08SqlUnknownOpeningIsNotZeroAndVerifiedZeroIsReal","w08SqlPartialPaymentDoesNotDuplicateItsTemplateOrLedger","w08SqlLongRangeAndUnassignedAccountDoNotChangeAnyRows","w08SqlExpiredLiveAdmissionDoesNotDiscloseAccountsOrProjection","w08SqlConflictingMaterializedSlotsMakeForecastUnknown"]}
+          for name,want in expected.items():
+              candidates=[p for p in Path("v5").rglob(name) if "test-results" in p.parts]
+              assert len(candidates)==1,candidates
+              s=E.parse(candidates[0]).getroot()
+              assert tuple(int(s.attrib[k]) for k in ("tests","failures","errors","skipped"))==(len(want),0,0,0)
+              assert sorted(x.attrib["name"].split("(")[0].strip() for x in s.findall("testcase"))==sorted(want)
+          reports=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          cases=[case for p in reports for case in E.parse(p).getroot().iter("testcase")]
+          assert len(cases)==1 and cases[0].get("name")=="w08ProjectionNativeSeparatesCurrencyAndClearsAcrossFinanceSessions",reports
+          assert cases[0].get("classname")=="ar.com.faro.v5.app.S4W01FinanceIntegratedAndroidTest"
+          assert all(cases[0].find(k) is None for k in ("failure","error","skipped"))
+          badging=Path("/tmp/faro-w08-proof/badging.txt").read_text()
+          assert "package: name='ar.com.faro.alpha.w01financedev'" in badging
+          assert badging.count("launchable-activity:")==1
+          for forbidden in ("INTERNET","ACCESS_NETWORK_STATE","POST_NOTIFICATIONS","SCHEDULE_EXACT_ALARM","RECEIVE_BOOT_COMPLETED"):
+              assert "android.permission."+forbidden not in badging,forbidden
+          PYXML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w08-finance-android-original-xml
+          if-no-files-found: error
+          path: |
+            v5/owner/finance/build/test-results/**/TEST-ar.com.faro.v5.owner.finance.api.W08BalanceProjectionTest.xml
+            v5/store/reality/build/test-results/**/TEST-ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest.xml
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            /tmp/faro-w08-proof/badging.txt
+            /tmp/faro-w08-proof/apk-sha256.txt

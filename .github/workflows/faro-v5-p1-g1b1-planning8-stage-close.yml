@@ -1,0 +1,68 @@
+name: FARO V5 P1 G1B1 Planning8 STAGED verified close
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - ".github/workflows/faro-v5-p1-g1b1-planning8-stage-close.yml"
+permissions:
+  contents: read
+jobs:
+  planning8-stage-close:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_PLANNING8_STAGE_VERIFIED_CLOSE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify eight exact READY paths
+        run: |
+          python3 - <<'PREFLIGHT'
+          import subprocess as sp
+          paths=sp.check_output(["git","diff","--name-only","--no-renames","HEAD^","HEAD"],text=True).splitlines()
+          assert len(paths)==8, paths
+          args=[item for path in paths for item in ("--path",path)]
+          sp.run(["python3","scripts/quality/faro-protocol-gate.py","--mode","preflight","--head","HEAD^","--unit","S4_W05_A3_P1_G1B1_PLANNING8_STAGE_VERIFIED_CLOSE_DEV",*args],check=True)
+          PREFLIGHT
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK configuration
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Run targeted Planning8 staged owner tests
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :store:generation:test \
+            --tests '*FaroV5WorkspaceV2Planning8StageOwnerT2Test' \
+            --tests '*FaroV5Planning8DevStageJournalOwnerT2Test'
+      - name: Validate original XML
+        run: |
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          base=Path("v5/store/generation/build/test-results/test")
+          tests={"FaroV5WorkspaceV2Planning8StageOwnerT2Test":"rawCloseIsTypedAndRetainsPrimaryFailure",
+                 "FaroV5Planning8DevStageJournalOwnerT2Test":"simulatedUnverifiedHealthCloseLeavesPreparingAndCannotBeAdopted"}
+          for name, expected in tests.items():
+              r=E.parse(base/("TEST-ar.com.faro.v5.generation."+name+".xml")).getroot()
+              vals=tuple(int(r.attrib[k]) for k in ("tests","failures","errors","skipped"))
+              cases=list(r.iter("testcase"))
+              names={c.attrib["name"].removesuffix("()") for c in cases}
+              assert vals==(6,0,0,0) and len(cases)==len(names)==6 and expected in names
+          CHECK_XML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-planning8-stage-close-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/store/generation/build/test-results/test/TEST-*FaroV5WorkspaceV2Planning8StageOwnerT2Test.xml
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Planning8DevStageJournalOwnerT2Test.xml

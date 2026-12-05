@@ -1,0 +1,93 @@
+name: FARO V5 W05-A3A1C3B1 authenticated V13 SQL16 staged replay DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplay.kt
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household15V12StagedReplay.kt
+      - v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16V13StagedReplayTest.kt
+      - .github/workflows/faro-v5-s4-w05-a3a1c3b1-v13-sql16-staged-replay.yml
+
+permissions:
+  contents: read
+
+jobs:
+  v13-sql16-authenticated-staged-replay:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C3B1_V13_SQL16_AUTHENTICATED_STAGED_REPLAY_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact four routes, parent permit and protocol preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit=S4_W05_A3A1C3B1_V13_SQL16_AUTHENTICATED_STAGED_REPLAY_DEV
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t allowed < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#allowed[@]}" -eq 4
+          test "${#changed[@]}" -ge 1
+          # B6 changes exact4; same-unit RED_FIX may touch only an audited subset.
+          for path in "${changed[@]}"; do
+            printf '%s\n' "${allowed[@]}" | grep -Fxq -- "$path"
+          done
+          args=()
+          for path in "${changed[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: Execute authenticated V13→SQL16 and sealed SQL15 regressions
+        working-directory: v5
+        run: >
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :store:generation:test
+          --tests ar.com.faro.v5.generation.FaroV5Household16V13StagedReplayTest
+          --tests ar.com.faro.v5.generation.FaroV5Household16SealedFiveStoreReadbackTest
+          --tests ar.com.faro.v5.generation.FaroV5Household15V12StagedReplayTest
+      - name: Verify original JUnit XML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          base=Path('v5/store/generation/build/test-results/test')
+          for name,count in (
+              ('FaroV5Household16V13StagedReplayTest',10),
+              ('FaroV5Household16SealedFiveStoreReadbackTest',4),
+              ('FaroV5Household15V12StagedReplayTest',19),
+          ):
+              matches=list(base.glob(f'TEST-*{name}.xml'))
+              assert len(matches)==1, (name,matches)
+              suite=ElementTree.parse(matches[0]).getroot()
+              totals=tuple(int(suite.attrib[key]) for key in ('tests','failures','errors','skipped'))
+              assert totals==(count,0,0,0), (name,totals)
+              cases=suite.findall('testcase')
+              assert len(cases)==len({c.attrib['name'] for c in cases})==count
+          PY
+      - name: Preserve original authenticated V13 SQL16 and regression JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w05-a3a1c3b1-auth-v13-sql16-junit-xml
+          if-no-files-found: error
+          path: |
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household16V13StagedReplayTest.xml
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household16SealedFiveStoreReadbackTest.xml
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household15V12StagedReplayTest.xml

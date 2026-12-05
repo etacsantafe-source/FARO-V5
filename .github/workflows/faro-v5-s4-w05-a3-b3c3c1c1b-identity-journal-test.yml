@@ -1,0 +1,64 @@
+name: FARO V5 B3C3C1C1B identity and rollback-journal TEST ONLY
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - scripts/v5/test_b3c3c1c1b_identity_journal_guard.py
+      - .github/workflows/faro-v5-s4-w05-a3-b3c3c1c1b-identity-journal-test.yml
+permissions:
+  contents: read
+jobs:
+  identity-journal:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_ONLY')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify B1-B5 exact two path permission from parent
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3_B3C3C1C1B_IDENTITY_JOURNAL_TEST_ONLY
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git show HEAD^:$permit | jq -r '.last_code_review.result')" = PASS
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 2
+          while IFS= read -r path; do
+            git show HEAD^:$permit | jq -er --arg p "$path" '.paths | index($p) != null' >/dev/null
+          done < <(git diff --name-only HEAD^ HEAD)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ \
+            --unit "$unit" \
+            --path scripts/v5/test_b3c3c1c1b_identity_journal_guard.py \
+            --path .github/workflows/faro-v5-s4-w05-a3-b3c3c1c1b-identity-journal-test.yml
+      - name: Exercise original 8 identity and rollback-journal adversarial cases
+        run: |
+          set -euo pipefail
+          python3 scripts/v5/test_b3c3c1c1b_identity_journal_guard.py \
+            --xml b3c3c1c1b-results/TEST-IdentityJournalGuardTest.xml
+      - name: Verify original XML eight unique green cases
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from xml.etree import ElementTree as ET
+          p='b3c3c1c1b-results/TEST-IdentityJournalGuardTest.xml'
+          root=ET.parse(p).getroot()
+          result=tuple(int(root.attrib[x]) for x in ('tests','failures','errors','skipped'))
+          assert result==(8,0,0,0),result
+          names=[t.attrib['name'] for t in root.findall('testcase')]
+          assert len(names)==8 and len(set(names))==8
+          assert sum('inode_aba' in s for s in names)==3
+          assert sum('journal' in s for s in names)==3
+          assert sum('descriptor_open' in s for s in names)==1
+          assert sum('offline_visible' in s for s in names)==1
+          print('B3C3C1C1B_ORIGINAL_XML8_OF8_PASS_OWNER_NO_GO')
+          PY
+      - name: Upload original XML even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-b3c3c1c1b-identity-journal-original-xml8
+          if-no-files-found: warn
+          path: b3c3c1c1b-results/TEST-IdentityJournalGuardTest.xml

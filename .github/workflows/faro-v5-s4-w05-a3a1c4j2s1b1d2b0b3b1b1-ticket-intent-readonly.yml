@@ -1,0 +1,123 @@
+name: FARO V5 B3B1B1 original J1 ticket and INTENT read-only Linux DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16OriginalTicketIntentCodec.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevJ1TicketIntentReadOnlyT2Test.kt
+      - .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b1b1-ticket-intent-readonly.yml
+
+permissions:
+  contents: read
+
+jobs:
+  b3b1b1-original-j1-intent:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C4J2S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require exact parent READY B3B1B1 and five paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3A1C4J2S1B1D2B0B3B1B1_J1_TICKET_INTENT_READONLY_DEV
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 5
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 5
+          while IFS= read -r changed; do
+            git show HEAD^:$permit | jq -er --arg path "$changed" '.paths | index($path) != null' >/dev/null
+          done < <(git diff --name-only HEAD^ HEAD)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
+            --path v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16OriginalTicketIntentCodec.kt \
+            --path v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16WalIntentLedger.kt \
+            --path v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt \
+            --path v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevJ1TicketIntentReadOnlyT2Test.kt \
+            --path .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b1b1-ticket-intent-readonly.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Run 18 new and 40 impacted maintenance JVM tests
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :maintenance:test
+          --tests ar.com.faro.v5.maintenance.Sql16DevJ1TicketIntentReadOnlyT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16DevExistingRecordSnapshotT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16DevTypedCoreRecordsT2Test
+          --tests ar.com.faro.v5.maintenance.Sql16DevRawWorkspaceFormatMarkerT2Test
+      - name: Run 30 impacted original Ledger owner JVM tests
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :store:generation:test
+          --tests ar.com.faro.v5.generation.FaroV5Household16WalIntentLedgerTest
+          --tests ar.com.faro.v5.generation.FaroV5Household16WalIntentPhysicalReadTest
+          --tests ar.com.faro.v5.generation.FaroV5Household16BorrowedRootPrePointerWitnessTest
+      - name: Verify original XML all 88 without skipped or missing classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          expected = {
+              'v5/maintenance/build/test-results/test': {
+                  'Sql16DevJ1TicketIntentReadOnlyT2Test': 18,
+                  'Sql16DevExistingRecordSnapshotT2Test': 14,
+                  'Sql16DevTypedCoreRecordsT2Test': 14,
+                  'Sql16DevRawWorkspaceFormatMarkerT2Test': 12,
+              },
+              'v5/store/generation/build/test-results/test': {
+                  'FaroV5Household16WalIntentLedgerTest': 8,
+                  'FaroV5Household16WalIntentPhysicalReadTest': 8,
+                  'FaroV5Household16BorrowedRootPrePointerWitnessTest': 14,
+              },
+          }
+          total = 0
+          for directory, suites in expected.items():
+              root = Path(directory)
+              for cls, count in suites.items():
+                  files = list(root.glob('TEST-*' + cls + '.xml'))
+                  assert len(files) == 1, (cls, files)
+                  suite = ET.parse(files[0]).getroot()
+                  actual = tuple(int(suite.attrib[k]) for k in
+                      ('tests', 'failures', 'errors', 'skipped'))
+                  assert actual == (count, 0, 0, 0), (cls, actual)
+                  cases = suite.findall('testcase')
+                  assert len(cases) == count, (cls, len(cases))
+                  if cls == 'Sql16DevJ1TicketIntentReadOnlyT2Test':
+                      names = [item.attrib['name'] for item in cases]
+                      assert len(set(names)) == 18 and all(
+                          name.startswith('b3b1b1') for name in names), names
+                  total += count
+          assert total == 88, total
+          print('B3B1B1_ORIGINAL_XML_18_NEW_70_IMPACTED_PASS')
+          PY
+      - name: Upload original XML even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-b3b1b1-j1-intent-original-xml-88
+          if-no-files-found: warn
+          path: |
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevJ1TicketIntentReadOnlyT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevExistingRecordSnapshotT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevTypedCoreRecordsT2Test.xml
+            v5/maintenance/build/test-results/test/TEST-*Sql16DevRawWorkspaceFormatMarkerT2Test.xml
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household16WalIntentLedgerTest.xml
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household16WalIntentPhysicalReadTest.xml
+            v5/store/generation/build/test-results/test/TEST-*FaroV5Household16BorrowedRootPrePointerWitnessTest.xml

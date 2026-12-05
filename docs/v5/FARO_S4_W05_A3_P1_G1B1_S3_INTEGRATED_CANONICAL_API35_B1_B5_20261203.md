@@ -1,0 +1,13 @@
+# FARO V5 · G1B Android API35 · fixture nativo de S3 integrada DEV
+## B1
+Al publicar el delta DEV nativo `b42d924bf3099bb52c03881d1af88896d73127b9`, GitHub disparó el workflow histórico de S3 integrada 47080622725 (job 144163288052, FAILURE). Compiló S3 y montó API35, pero `nativeSourcesShareCanonicalWorkspaceRealityAndGeneration` falló al preparar fixture en FaroV5S3IntegratedHostUiTest.kt:74: DEV root must be a canonical directory. El fixture invoca directamente Authority con noBackupFilesDir sin canonizar; ni siquiera montó el ciclo normal de Activity. La segunda prueba encontró raíz residual del primer setup y falló `Never delete existing app data to admit a test`. No contar como fallo del host ya corregido ni ignorar una frontera de prueba aplicable. El foreground de Core es distinto y debe cerrar separado.
+## B2
+Reusar la suite y aserciones nativas existentes (ambos métodos afectadas por fixture común), sólo inicialización Android del padre confiable antes del nombre fijo. Conservar guardia de emulador SDK35 y package ar.com.faro.alpha.s3integrateddev. No relajar ninguna identidad/root lease, no mover ningún dato ni lanzar app productiva.
+## B3
+Admitir fixture sólo si se creó su propio directorio nuevo y la ruta no existía. Abarcar la preparación, Activity y restauración en la unidad de cleanup; nunca borrar con cierre dudoso, ni cuando exista raíz externa; confirmar adquisición/release antes de eliminar el fixture. Conservar causa original si cleanup falla. Correr la pareja vía Gradle connected en emulador de CI; APK original app, XML Gradle exacto, API/SDK y hashes, no sumar XML sintético como original. Reutilizar el workflow de S3 con un job dirigido por FARO-UNIT y exclusión mutua del job histórico para ese commit; preservar dispatch y comportamiento histórico para otras unidades. El segundo método usa exclusivamente el gateway local sintético del test APK y una DB dev desechable; no cambia Apply ni requiere Groq/credenciales/pagos.
+## B4 — exact2
+- `v5/app/src/s3IntegratedAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5S3IntegratedHostUiTest.kt`
+- `.github/workflows/faro-v5-s3-final-integrated-host-directed.yml`
+Contar exactamente los dos métodos afectados por la apertura compartida; no repetir otras unidades B7. Actualizar el inventario G1B sólo con guard y evidencia original, distinguir la compilación anterior del funcionamiento instrumentado.
+## B5
+GO condicionado al B7 scoped Core, guardia preauditoría y READY TEST_ONLY exact2. No activar G2 hasta cerrar esta ruta de host DEV de forma verificable. V2 productiva, SQL16 ACTIVE, stock real, pagos, Auto/Noche, Apply real OFF. main/V4.4 sin cambios.

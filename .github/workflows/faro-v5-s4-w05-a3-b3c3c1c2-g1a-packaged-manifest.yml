@@ -1,0 +1,186 @@
+name: FARO V5 C1C2 G1A packaged manifest inspection TEST ONLY
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-s4-w05-a3-b3c3c1c2-g1a-packaged-manifest.yml
+permissions:
+  contents: read
+jobs:
+  packaged-manifest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Enforce exact one path and parent protocol preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3_B3C3C1C2_G1A_PACKAGED_MANIFEST_TEST_ONLY
+          path=.github/workflows/faro-v5-s4-w05-a3-b3c3c1c2-g1a-packaged-manifest.yml
+          test "$(git diff --name-only --no-renames HEAD^ HEAD)" = "$path"
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git show HEAD^:$permit | jq -c '.paths')" = "[\"$path\"]"
+          git show -s --format=%B HEAD | grep -Fx "FARO-UNIT:$unit"
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" --path "$path"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install existing compile SDK used by W05
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Produce exact V2 Core DEV packaged manifest only
+        working-directory: v5
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+            -PfaroW05AndroidTest=true :app:processV2CoreDevManifestForPackage
+      - name: Preserve original manifest and inspect component and process boundaries
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import sys
+          import unittest
+          from xml.etree import ElementTree as ET
+
+          result_dir = Path("g1a-manifest-results")
+          result_dir.mkdir()
+          directory = Path("v5/app/build/intermediates/packaged_manifests/v2CoreDev")
+          found = sorted(directory.rglob("AndroidManifest.xml")) if directory.is_dir() else []
+          if len(found) != 1:
+              raise SystemExit(f"G1A_MANIFEST_COUNT_STOP {len(found)} {[str(p) for p in found]}")
+          original = result_dir / "AndroidManifest.xml"
+          shutil.copyfile(found[0], original)
+          report_dir = Path("v5/app/build/outputs/logs")
+          for report in report_dir.glob("manifest-merger-*report.txt"):
+              if "v2coredev" in report.name.lower():
+                  shutil.copyfile(report, result_dir / report.name)
+          root = ET.parse(original).getroot()
+          app = root.find("application")
+          ns = "{http://schemas.android.com/apk/res/android}"
+          package = "ar.com.faro.alpha.v2coredev"
+          launcher = "ar.com.faro.v5.app.FaroV5V2CoreDevActivity"
+          component_tags = {"activity", "activity-alias", "provider", "receiver", "service"}
+          components = [] if app is None else [c for c in app if c.tag in component_tags]
+          permissions = [c.get(ns+"name") for c in root if c.tag.startswith("uses-permission")]
+          inventory = {
+              "git_sha": os.environ["GITHUB_SHA"],
+              "variant": "v2CoreDev",
+              "manifest_source": str(found[0]),
+              "manifest_sha256": hashlib.sha256(original.read_bytes()).hexdigest(),
+              "package": root.get("package"),
+              "shared_user_id": root.get(ns+"sharedUserId"),
+              "application": None if app is None else dict(app.attrib),
+              "components": [{"tag": c.tag, "attributes": dict(c.attrib)} for c in components],
+              "instrumentation": [dict(c.attrib) for c in root.findall("instrumentation")],
+              "permissions": permissions,
+              "scope": "packaged XML only; not runtime process or SQLite writer exclusion"
+          }
+          (result_dir/"inventory.json").write_text(json.dumps(inventory, indent=2, sort_keys=True)+"\n")
+
+          class G1APackagedManifestAudit(unittest.TestCase):
+              def test_package_application_and_no_shared_uid(self):
+                  self.assertEqual(root.tag, "manifest")
+                  self.assertEqual(root.get("package"), package)
+                  self.assertIsNone(root.get(ns+"sharedUserId"))
+                  self.assertIsNone(root.get(ns+"sharedUserLabel"))
+                  self.assertEqual(len(root.findall("application")), 1)
+                  self.assertIsNotNone(app)
+                  self.assertEqual(app.get(ns+"name"), "ar.com.faro.v5.app.FaroV5V2CoreDevApplication")
+
+              def test_only_expected_launcher_no_other_components(self):
+                  self.assertIsNotNone(app)
+                  self.assertEqual([(c.tag, c.get(ns+"name")) for c in components],
+                                   [("activity", launcher)])
+                  self.assertEqual(root.findall("instrumentation"), [])
+                  activity = components[0]
+                  filters = activity.findall("intent-filter")
+                  self.assertEqual(len(filters), 1)
+                  self.assertEqual({x.get(ns+"name") for x in filters[0].findall("action")},
+                                   {"android.intent.action.MAIN"})
+                  self.assertEqual({x.get(ns+"name") for x in filters[0].findall("category")},
+                                   {"android.intent.category.LAUNCHER"})
+
+              def test_no_secondary_or_isolated_process_declarations(self):
+                  self.assertIsNotNone(app)
+                  self.assertIn(app.get(ns+"process"), (None, package))
+                  for c in [app] + components:
+                      self.assertIn(c.get(ns+"process"), (None, package))
+                      for attr in ("isolatedProcess", "multiprocess", "externalService", "useAppZygote"):
+                          self.assertIn(c.get(ns+attr), (None, "false"), (c.tag, attr))
+
+              def test_backup_permissions_export_boundary(self):
+                  self.assertIsNotNone(app)
+                  self.assertEqual(app.get(ns+"allowBackup"), "false")
+                  self.assertEqual(permissions, [])
+                  exported = [(c.tag, c.get(ns+"name")) for c in components
+                              if c.get(ns+"exported") == "true"]
+                  self.assertEqual(exported, [("activity", launcher)])
+                  self.assertEqual(len(components), 1)
+                  self.assertEqual(components[0].get(ns+"exported"), "true")
+
+          suite = unittest.defaultTestLoader.loadTestsFromTestCase(G1APackagedManifestAudit)
+          names = [case.id().split(".")[-1] for case in suite]
+          results = unittest.TextTestRunner(verbosity=2, stream=sys.stdout).run(suite)
+          failures = {case.id().split(".")[-1]: msg for case, msg in results.failures}
+          errors = {case.id().split(".")[-1]: msg for case, msg in results.errors}
+          report = ET.Element("testsuite", name="G1APackagedManifestAudit",
+                              tests=str(results.testsRun), failures=str(len(failures)),
+                              errors=str(len(errors)), skipped=str(len(results.skipped)))
+          for name in names:
+              case = ET.SubElement(report, "testcase", name=name, classname="G1APackagedManifestAudit")
+              if name in failures:
+                  ET.SubElement(case, "failure").text = failures[name]
+              if name in errors:
+                  ET.SubElement(case, "error").text = errors[name]
+          ET.ElementTree(report).write(result_dir/"TEST-G1APackagedManifestAudit.xml",
+                                       encoding="utf-8", xml_declaration=True)
+          print("G1A_MANIFEST_SHA256", inventory["manifest_sha256"])
+          if not results.wasSuccessful() or results.testsRun != 4 or results.skipped:
+              sys.exit(1)
+          print("G1A_PACKAGED_MANIFEST_XML4_PASS_SCOPE_ONLY")
+          PY
+      - name: Verify original XML and inventory binding
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          directory=Path("g1a-manifest-results")
+          report=ET.parse(directory/"TEST-G1APackagedManifestAudit.xml").getroot()
+          assert tuple(int(report.get(k)) for k in ("tests","failures","errors","skipped")) == (4,0,0,0)
+          names={c.attrib["name"] for c in report.findall("testcase")}
+          assert len(names)==4
+          assert all(len(c)==0 for c in report.findall("testcase"))
+          data=json.loads((directory/"inventory.json").read_text())
+          assert data["git_sha"]==os.environ["GITHUB_SHA"]
+          assert data["manifest_sha256"]==hashlib.sha256((directory/"AndroidManifest.xml").read_bytes()).hexdigest()
+          print("G1A_ORIGINAL_MANIFEST_AND_XML4_VERIFIED_G1_GLOBAL_NO_GO")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-g1a-packaged-manifest-original
+          path: g1a-manifest-results/
+          if-no-files-found: warn

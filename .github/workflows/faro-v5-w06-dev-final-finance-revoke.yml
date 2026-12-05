@@ -1,0 +1,106 @@
+name: FARO V5 W06-4B final Finance owner revocation DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevW06PinnedHost.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt
+      - scripts/v5/faro-w06-matrix-evidence.py
+      - .github/workflows/faro-v5-w06-dev-final-finance-revoke.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  w06-dev-final-finance-revoke:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W06_4B_LATE_FINANCE_OWNER_REVOCATION_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact scope and READY parent
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit=S4_W06_4B_LATE_FINANCE_OWNER_REVOCATION_DEV
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t permitted < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#permitted[@]}" -eq 7
+          test "${#changed[@]}" -gt 0
+          if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
+            test "${#changed[@]}" -eq 7
+          fi
+          for route in "${changed[@]}"; do
+            grep -Fxq "$route" <(printf '%s\n' "${permitted[@]}")
+          done
+          args=()
+          for route in "${permitted[@]}"; do
+            args+=(--path "$route")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
+      - name: Run W06 physical late Finance revocation check
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
+            :maintenance:test --tests "ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.w06MatrixLateFinanceOwnerRevocationRollsBackBothAndReceipt" --tests "ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.w06MatrixAbsentFinanceAccountNeverPrepares"
+      - name: Verify the two original JUnit cases
+        run: |
+          python3 - <<'PYXML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          reports = list(Path('v5/maintenance/build/test-results').glob(
+              '**/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml'))
+          assert len(reports) == 1, reports
+          suite = E.parse(reports[0]).getroot()
+          assert tuple(int(suite.attrib[key]) for key in ('tests','failures','errors','skipped')) == (2,0,0,0)
+          assert {c.attrib['name'].removesuffix('()') for c in suite.findall('testcase')} == {
+              'w06MatrixLateFinanceOwnerRevocationRollsBackBothAndReceipt',
+              'w06MatrixAbsentFinanceAccountNeverPrepares',
+          }
+          PYXML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w06-dev-final-finance-revoke-original-xml
+          if-no-files-found: error
+          path: v5/maintenance/build/test-results/**/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml
+
+      - name: Verify all 20 matrix cases using the original evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          local_xml="$(find v5/maintenance/build/test-results -name 'TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml' -print -quit)"
+          test -s "$local_xml"
+          python3 scripts/v5/faro-w06-matrix-evidence.py --head "$GITHUB_SHA" --manifest docs/v5/FARO_S4_W06_T01_T20_MATRIX_EVIDENCE_WORKING_20261204.json --local-xml "$local_xml" --output build/w06-matrix/w06-original-evidence-verification.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w06-dev-final-matrix-verification-original-xml
+          if-no-files-found: error
+          path: build/w06-matrix/w06-original-evidence-verification.xml

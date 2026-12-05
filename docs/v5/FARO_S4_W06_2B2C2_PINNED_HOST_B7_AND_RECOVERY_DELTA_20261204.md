@@ -1,0 +1,11 @@
+# W06-2B2C2 · Review y Apply bajo raíz SQL16 DEV auténtica
+
+## B7
+PASS 3/3 originales dirigidas, 0 fallos/errores/skips. SHA 895e13f407f4fb5416863faf04cfffbe3f66f42d, CI 47340995672 SUCCESS, guardia 47340995776 SUCCESS. Artefacto 15846285134; SHA256 ZIP 9d5b6ca1d4d809f1f8cbbfbee10491964eff055b151bdd2d0bb93be1e798ce8e; SHA256 XML 3374a0b62b86006efe7a1efd8d41eb3bb870a4c78a963854fea84983eb6f0c6a.
+
+Cinco propietarios en la raíz P2 materializada, con pin/testigo real, misma Reality SQLite, Review Workspace persistente y autorización de cada dueño: Finance emite policy por ruta independiente y Household sostiene permiso de compra hasta COMMIT, sin que una aprobación cree grants. El caso positivo reabre y verifica una compra, un gasto, un COMMITTED y un grant consumido; no toca stock ni Outbox. Los negativos prueban ausencia de policy Finance con Review aprobada y retiro de la autoridad Household pese a policy Finance activa. Repetir la Review no crea otra compra ni gasto. Sin app, pagos, producción, Android o W07. No se declara la matriz integral ni el Undo certificados.
+
+## W06-3 · recuperación y endurecimiento (READ_ONLY hasta B5 y READY)
+1. Usar el host nuevo sobre raíz P2 para subprocess/crash antes de segundo efecto/COMMIT y después de COMMIT antes de ObserveCommitted. Evidencia durable: el plan exacto, un receipt, ambas filas y procedencia; no el clock actual ni reemitir grants. En recuperación ante cambio de generación, exigir origen de archive autenticado, no heredar permission. Falta fijar sello histórico suficiente para moneda/tiempos/origen; la prueba inmediata de hasExact usa issuedAt y facts de aprobación aún vivos. No rebautizar replay negado como recuperación.
+2. El Workspace sólo admite BeginApply, MarkRecovering y ObserveCommitted en advance. Un PREPARED sin receipt no certifica no-efecto. Modelar resultado negativo durable verificable de la misma Reality para cierre fail-closed y no repetir UNKNOWN. Probar revocaciones en ambos bordes con procesos reales y exclusión de writers.
+3. Undo requiere proyección tipada de reversión por cada dueño en una sola Reality: conservar ambas filas, no inventar ingreso ni eliminar compra, no aceptar dependencias de stock derivadas sin mecanismo en contrato. Verificar versión/schema y backup de cualquier nuevo registro contra P2 antes de READY. W06-4 T01–T20, W07 BLOCKED.

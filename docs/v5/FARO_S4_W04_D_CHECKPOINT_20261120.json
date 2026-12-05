@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "branch": "work/s3-night-20261102",
+  "scope": "W04_D0_D1_D2A_D2B_D2C0_D2C1_D3A_D3B_B7_PASS_D3C_PREAUDIT_ONLY",
+  "last_functional_code_sha": "46b96cc326d529744aadbd60e13efb71d53684ea",
+  "writer_expected_released_epoch": 1554,
+  "d0": {
+    "status": "PASS_SCOPED_DEV",
+    "code_sha": "7ba9c5c97dda3b8e228680954b997d9bc5d46c05",
+    "ci": 44853703822,
+    "xml": "12/12",
+    "b7_doc": "docs/v5/FARO_S4_W04_D0_CART_DRAFT_B7_PASS_20261120.md"
+  },
+  "d1": {
+    "status": "PASS_SCOPED_STAGED_DEV",
+    "code_sha": "7c7aaa18acb9c3b9d084fbd0c02f0e1f6ee13d18",
+    "ci": 44856347260,
+    "guard": 44856347218,
+    "xml": "12/12",
+    "b7_doc": "docs/v5/FARO_S4_W04_D1_CART_COVERAGE_B7_PASS_20261120.md",
+    "failed_ci_runs": [
+      44855192529,
+      44855793778
+    ],
+    "fix_scopes": [
+      "TEST_PLUS_WORKFLOW",
+      "TEST_ONLY"
+    ],
+    "product_code_unchanged": true
+  },
+  "d2a": {
+    "status": "PASS_SCOPED_DEV_JVM",
+    "unit_id": "S4_W04_D2A_OBSERVED_BUDGET_DEV",
+    "code_sha": "98a764eae0879b1849d643a8955e33edcc0058f1",
+    "guard": 44899739792,
+    "ci": 44899739776,
+    "xml": "12/12_ZERO_FAIL_ERROR_SKIP",
+    "artifact_id": 14705727077,
+    "b7_doc": "docs/v5/FARO_S4_W04_D2A_OBSERVED_BUDGET_B7_PASS_20261121.md",
+    "initial_code_sha": "7410f26599fb55254a8524e7f1d1c6c39a36be25",
+    "red_fix_code_sha": "863c002f997a135b35e9e837fc20e0fc6160d5e1",
+    "failed_ci_runs": [
+      44899047048,
+      44899537390
+    ],
+    "android_g15": "NOT_RUN"
+  },
+  "d2b": {
+    "status": "PASS_SCOPED_DEV_JVM_WHAT_IF",
+    "unit_id": "S4_W04_D2B_PROMOTION_SCENARIO_DEV",
+    "code_sha": "783760d8a36419f4f6e41eddcbb2a613df9f4814",
+    "guard": 44902037906,
+    "ci": 44902037919,
+    "xml": "12/12_ZERO_FAIL_ERROR_SKIP_DISTINCT",
+    "artifact_id": 14706477108,
+    "b7_doc": "docs/v5/FARO_S4_W04_D2B_PROMOTION_SCENARIO_B7_PASS_20261121.md",
+    "preaudit": "docs/v5/FARO_S4_W04_D2B_PROMOTION_SCENARIO_B1_B5_20261121.md",
+    "preaudit_guard": 44901600570,
+    "ready_guard": 44901692841,
+    "android_g15": "NOT_RUN",
+    "finance_mutation": "NOT_AUTHORIZED"
+  },
+  "d3": "DESIGN_ONLY",
+  "d4": "DESIGN_ONLY",
+  "android_g15": "NOT_RUN",
+  "active_quote_host": "NOT_RUN",
+  "finance_mutation": "NOT_AUTHORIZED",
+  "v2_productive": "OFF",
+  "next": "WORK_D3C_B6_B7_EXACT3_READ_ONLY_TRACE",
+  "d2c": "DESIGN_ONLY_NO_READY",
+  "d2c0": {
+    "status": "PASS_SCOPED_DEV_JVM_WHAT_IF",
+    "unit_id": "S4_W04_D2C0_MERCHANT_WHATIF_SUMMARY_DEV",
+    "preaudit": "docs/v5/FARO_S4_W04_D2C0_MERCHANT_SUMMARY_B1_B5_20261121.md",
+    "preaudit_blob_sha": "0370e9f5edd5bf06504d6e279e21710bb0b4b632",
+    "b6": "NOT_RUN",
+    "b7": "NOT_RUN",
+    "tests": "8_PLANNED_NOT_RUN",
+    "ready_on_parent": "5286d912fc008095b52baf8fea5fcb2da0c11662",
+    "preaudit_guard": 44916476485,
+    "exact_paths": [
+      "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W04MerchantWhatIfSummary.kt",
+      "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W04MerchantWhatIfSummaryTest.kt",
+      ".github/workflows/faro-v5-s4-w04-d2c0-merchant-summary.yml"
+    ],
+    "code_sha": "c0a575f2312714b4abcc62c83eb30bb4c6311951",
+    "guard": 44917138983,
+    "ci": 44917139054,
+    "final_guard": 44917669918,
+    "artifact_id": 14712660055,
+    "xml": "8/8_ZERO_FAIL_ERROR_SKIP",
+    "b7_doc": "docs/v5/FARO_S4_W04_D2C0_MERCHANT_SUMMARY_B7_PASS_20261121.md",
+    "b7_blob_sha": "feef13ddfc97dfa3bb42827d8a06aef01165ade1"
+  },
+  "d2c1": {
+    "status": "PASS_SCOPED_DEV_JVM_READ_ONLY",
+    "unit_id": "S4_W04_D2C1_CONDITIONAL_BENEFIT_NOTES_DEV",
+    "preaudit": "docs/v5/FARO_S4_W04_D2C1_DEFERRED_BENEFITS_B1_B5_20261121.md",
+    "preaudit_blob_sha": "b925f6d31f8bfe06b1ce55357d307c800c826bc1",
+    "b6": "NOT_RUN",
+    "b7": "NOT_RUN",
+    "tests": "8_JUNIT_PLANNED_NOT_RUN",
+    "preaudit_guard": 44919975105,
+    "paths": [
+      "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W04DeferredCommercialBenefitNotes.kt",
+      "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W04DeferredCommercialBenefitNotesTest.kt",
+      ".github/workflows/faro-v5-s4-w04-d2c1-deferred-notes.yml"
+    ],
+    "ready_from": "e2c300b0d907afaef75d6c73aab32f1144b44ad0",
+    "code_sha": "891b67b1645ee4de467b05a6a3d14c931baffa22",
+    "guard": 44920363123,
+    "ci": 44920363191,
+    "xml": "8/8_ZERO_FAIL_ERROR_SKIP_DISTINCT",
+    "artifact_id": 14713731446,
+    "b7_doc": "docs/v5/FARO_S4_W04_D2C1_DEFERRED_BENEFITS_B7_PASS_20261121.md",
+    "b7_blob_sha": "72a4a4aabb8c367676a4c35206cc8b048dfbe590",
+    "android_g15": "NOT_RUN"
+  },
+  "d3a": {
+    "status": "PASS_SCOPED_DEV_JVM_READ_ONLY",
+    "unit_id": "S4_W04_D3A_PRE_REVIEW_ENVELOPE_DEV",
+    "preaudit": "docs/v5/FARO_S4_W04_D3A_PRE_REVIEW_B1_B5_20261121.md",
+    "preaudit_blob_sha": "93626f7556f699d2b95a6d3924ce225edd1ca023",
+    "code": "NOT_RUN",
+    "ci": 44923205445,
+    "tests": "8_PLANNED_NOT_RUN",
+    "preaudit_guard": 44921127903,
+    "paths": [
+      "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W04CommercialPreReviewEnvelope.kt",
+      "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W04CommercialPreReviewEnvelopeTest.kt",
+      ".github/workflows/faro-v5-s4-w04-d3a-pre-review-envelope.yml"
+    ],
+    "ready_parent": "6fa5518d6d20d473eed4599d16828c66b4bcc5af",
+    "permit": "BLOCKED_CONSUMED",
+    "ready_sha": "d1367148c385fbfd529b8a259d0ce6ad3b568ce1",
+    "ready_guard": 44921265948,
+    "code_sha": "46b96cc326d529744aadbd60e13efb71d53684ea",
+    "guard": 44923205285,
+    "artifact_id": 14715075769,
+    "xml": "8/8_JUNIT_DISTINCT_ZERO_FAIL_ERROR_SKIP",
+    "b7_document": "docs/v5/FARO_S4_W04_D3A_PRE_REVIEW_B7_PASS_20261121.md",
+    "b7_blob_sha": "74ffedb6599930e5ba694c91afb05a1c5b47f48d",
+    "android_g15": "NOT_RUN"
+  },
+  "d3b": {
+    "status": "PASS_SCOPED_DEV_JVM_READ_ONLY",
+    "unit_id": "S4_W04_D3B_LIVE_READ_RECHECK_DEV",
+    "preaudit": "docs/v5/FARO_S4_W04_D3B_LIVE_READ_RECHECK_B1_B5_20261122.md",
+    "preaudit_blob_sha": "19930365ef27f915d604c22d8605a4b95fb25200",
+    "b6": "DONE_VERIFIED",
+    "b7": "PASS_SCOPED_DEV_JVM_READ_ONLY",
+    "tests": "8_JUNIT_PLANNED_NOT_RUN",
+    "ready_parent": "74780c8394101c35ad4a915826680a28ea821d2d",
+    "preaudit_guard": 45023898670,
+    "paths": [
+      "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W04CommercialLiveReadRecheck.kt",
+      "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W04CommercialLiveReadRecheckTest.kt",
+      ".github/workflows/faro-v5-s4-w04-d3b-live-read-recheck.yml"
+    ],
+    "code_sha": "c5fe25a5787100e1d1f434df62ae611da58e21ab",
+    "guard": 45024661867,
+    "ci": 45024661742,
+    "xml": "8/8_JUNIT_DISTINCT_ZERO_FAIL_ERROR_SKIP",
+    "b7_document": "docs/v5/FARO_S4_W04_D3B_LIVE_READ_RECHECK_B7_PASS_20261122.md",
+    "b7_blob_sha": "35323226b0370f92d30237448c7853188591b3f7",
+    "artifact_id": 14755477381,
+    "permit": "BLOCKED_CONSUMED"
+  },
+  "d3c": {
+    "status": "READY_EXACT3_GUARD_PENDING",
+    "unit_id": "S4_W04_D3C_EXPLICIT_OBSERVATION_TRACE_DEV",
+    "preaudit": "docs/v5/FARO_S4_W04_D3C_EXPLICIT_OBSERVATION_TRACE_B1_B5_20261122.md",
+    "preaudit_blob_sha": "dce044319075cbc2f8321f5124d940357fa91262",
+    "b6": "NOT_RUN",
+    "b7": "NOT_RUN",
+    "tests": "8_JUNIT5_PLANNED_NOT_RUN",
+    "preaudit_guard": 45027120964,
+    "ready_parent": "0d990c198c18b5095eb08b3064c40060eb0e8fd8",
+    "paths": [
+      "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W04ExplicitObservationTrace.kt",
+      "v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W04ExplicitObservationTraceTest.kt",
+      ".github/workflows/faro-v5-s4-w04-d3c-observation-trace.yml"
+    ]
+  }
+}

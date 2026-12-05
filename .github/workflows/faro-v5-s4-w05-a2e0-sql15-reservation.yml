@@ -1,0 +1,119 @@
+name: FARO V5 W05-A2E0 SQL15 reservation continuity DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold15ReservationApplyPort.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt
+      - v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5GenerationStoreGraph.kt
+      - v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W05StockReservation15DevApplyHost.kt
+      - v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05StockReservation15DevApplyHostTest.kt
+      - .github/workflows/faro-v5-s4-w05-a2e0-sql15-reservation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sql15-reservation-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact6 change set and guarded parent
+        shell: bash
+        run: |
+          set -euo pipefail
+          unit=S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_DEV
+          mapfile -t allowed < <(git show 'HEAD^:docs/v5/FARO_PROTOCOL_WORK_PERMIT.json' | jq -r '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#allowed[@]}" -eq 6
+          test "${#changed[@]}" -gt 0
+          test -z "$(comm -23 <(printf '%s\n' "${changed[@]}") <(printf '%s\n' "${allowed[@]}"))"
+          args=()
+          for path in "${changed[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Install Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Run real SQL15 cutover and reservation/consumption regression tests and isolated APK
+        working-directory: v5
+        run: |
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroW05AndroidTest=true \
+            :app:testV2CoreDevUnitTest \
+            --tests ar.com.faro.v5.app.S4W05StockReservation15DevApplyHostTest \
+            --tests ar.com.faro.v5.app.S4W05StockConsumptionDevApplyHostTest \
+            --tests ar.com.faro.v5.app.S4W05StockConsumptionUndoDevApplyHostTest \
+            --tests ar.com.faro.v5.app.S4W05StockReservationGlobalDevAcceptanceTest \
+            :app:assembleV2CoreDev
+      - name: Verify original JVM XML and DEV APK
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTEST'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          root = Path('v5/app/build/test-results/testV2CoreDevUnitTest')
+          expected = {
+              'S4W05StockReservation15DevApplyHostTest': 4,
+              'S4W05StockConsumptionDevApplyHostTest': 5,
+              'S4W05StockConsumptionUndoDevApplyHostTest': 8,
+              'S4W05StockReservationGlobalDevAcceptanceTest': 2,
+          }
+          cases = set()
+          observed = {}
+          for path in root.rglob('TEST-*.xml'):
+              data = ET.parse(path).getroot()
+              for suite in data.iter('testsuite'):
+                  assert all(int(suite.attrib.get(k, '0')) == 0 for k in ('failures','errors','skipped')), path
+              for case in data.iter('testcase'):
+                  name = case.attrib['classname'].rsplit('.',1)[-1]
+                  key = (case.attrib['classname'],case.attrib['name'])
+                  assert key not in cases and name in expected, key
+                  assert all(case.find(k) is None for k in ('failure','error','skipped')), key
+                  cases.add(key)
+                  observed[name] = observed.get(name,0)+1
+          assert observed == expected, observed
+          print('FARO_A2E0_XML_PASS',len(cases),'cases')
+          PYTEST
+          apk="$(find v5/app/build/outputs/apk/v2CoreDev -maxdepth 1 -name '*.apk' -type f -print -quit)"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > /tmp/a2e0-apk-badging.txt
+          python3 - <<'PYAPK'
+          from pathlib import Path
+          s=Path('/tmp/a2e0-apk-badging.txt').read_text()
+          assert "package: name='ar.com.faro.alpha.v2coredev'" in s
+          assert "launchable-activity: name='ar.com.faro.v5.app.FaroV5V2CoreDevActivity'" in s
+          for permission in ('INTERNET','ACCESS_NETWORK_STATE','POST_NOTIFICATIONS',
+                             'SCHEDULE_EXACT_ALARM','RECEIVE_BOOT_COMPLETED','WAKE_LOCK'):
+              assert 'android.permission.'+permission not in s, permission
+          PYAPK
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a2e0-sql15-reservation-original-xml-apk
+          if-no-files-found: warn
+          path: |
+            v5/app/build/test-results/testV2CoreDevUnitTest/TEST-*.xml
+            v5/app/build/outputs/apk/v2CoreDev/*.apk

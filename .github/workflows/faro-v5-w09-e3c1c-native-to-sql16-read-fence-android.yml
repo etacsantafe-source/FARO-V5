@@ -1,0 +1,131 @@
+name: FARO V5 W09 E3C1C native decisions to pinned SQL16 reader Android DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt
+      - v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16OwnerBatchAndroidTest.kt
+      - .github/workflows/faro-v5-w09-e3c1c-native-to-sql16-read-fence-android.yml
+
+permissions:
+  contents: read
+jobs:
+  android-cocina-radar:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate literal READY scope and previous B7
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_DEV
+          mapfile -t paths < <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#paths[@]}" -ge 1
+          test "${#paths[@]}" -le 3
+          if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
+            test "${#paths[@]}" -eq 3
+          fi
+          diff -u <(printf '%s\n' "${paths[@]}") <(printf '%s\n' "${changed[@]}")
+          args=()
+          for p in "${paths[@]}"; do args+=(--path "$p"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build native transport only for isolated V2CoreDev
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/v2CoreDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+      - name: Export sealed pre-cutover fixture to isolated test APK only
+        working-directory: v5
+        run: |
+          set -euo pipefail
+          export FARO_W09_ANDROID_ASSETS="$GITHUB_WORKSPACE/v5/app/src/w05AndroidTest/assets"
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache  :maintenance:exportW09RadarAndroidFixture
+          test -s "$FARO_W09_ANDROID_ASSETS/faro-w09-owner-batch-fixture.zip"
+          test -s "$FARO_W09_ANDROID_ASSETS/faro-w09-owner-batch-fixture.properties"
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Verify real SQL16 Android process at font scale 200% on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c 'adb shell settings put system font_scale 2.0; cd v5;
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroW05AndroidTest=true
+            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4W09Sql16OwnerBatchAndroidTest#nativeOwnerConsentRequiresThreeScopedGesturesAndClearsOnPause,ar.com.faro.v5.app.S4W09Sql16OwnerBatchAndroidTest#nativeReadFencesDriveOnlyAdmittedSql16SourcesOffMain"
+            :app:connectedV2CoreDevAndroidTest'
+      - name: Verify original native read consent API35 XML and isolated app
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          files=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          assert len(files)==1, files
+          root=E.parse(files[0]).getroot()
+          cases=list(root.iter("testcase"))
+          assert len(cases)==2 and all(root.get(k)==v for k,v in zip(("tests","failures","errors","skipped"),("2","0","0","0")))
+          assert all(c.get("classname")=="ar.com.faro.v5.app.S4W09Sql16OwnerBatchAndroidTest" for c in cases)
+          assert {c.get("name") for c in cases}=={
+              "nativeOwnerConsentRequiresThreeScopedGesturesAndClearsOnPause",
+              "nativeReadFencesDriveOnlyAdmittedSql16SourcesOffMain",
+          }
+          assert all(c.find(x) is None for c in cases for x in ("failure","error","skipped"))
+          PY
+          apk="$(find v5/app/build/outputs/apk/v2CoreDev -maxdepth 1 -name '*.apk' -type f -print -quit)"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" >/tmp/faro-w09-e3c1c-apk.txt
+          grep -Fq "package: name='ar.com.faro.alpha.v2coredev'" /tmp/faro-w09-e3c1c-apk.txt
+          if grep -Fq 'android.permission.INTERNET' /tmp/faro-w09-e3c1c-apk.txt; then exit 1; fi
+          sha256sum "$apk" | cut -d' ' -f1 > /tmp/faro-w09-e3c1c-apk-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w09-e3c1c-native-to-sql16-read-fence-android-original-xml
+          if-no-files-found: error
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            /tmp/faro-w09-e3c1c-apk.txt
+            /tmp/faro-w09-e3c1c-apk-sha256.txt

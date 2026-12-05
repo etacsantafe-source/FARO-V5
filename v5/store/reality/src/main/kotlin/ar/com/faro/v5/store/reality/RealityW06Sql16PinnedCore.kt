@@ -1,0 +1,188 @@
+package ar.com.faro.v5.store.reality
+
+import ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.maintenance.FileDevRootLease
+import ar.com.faro.v5.owner.finance.api.*
+import ar.com.faro.v5.owner.household.api.HouseholdManualPurchaseReview
+import ar.com.faro.v5.owner.household.api.HouseholdReviewGeneration
+
+/** Only a live W06 DEV root witness can open this narrow session; no store or SQLite handle escapes. */
+class RealityW06Sql16PinnedCore private constructor(
+    private val store: RealityStore,
+    private val requireLive: () -> Unit,
+    private val clock: () -> Long,
+    private val afterCommitFixture: () -> Unit,
+    private val w07PaidMode: Boolean,
+    private val w07FinancedMode: Boolean,
+) : AutoCloseable {
+    data class AccountFact(val account: FinanceAccountSnapshot, val revision: Long)
+    sealed interface PolicyChange {
+        data class Admit(val expectedRevokedEpoch: Long?, val expiresAt: Long) : PolicyChange
+        data class Revoke(val expectedEpoch: Long) : PolicyChange
+    }
+
+    fun account(account: FinanceAccountId): AccountFact? {
+        requireLive()
+        val snapshot = store.financePersistence.read()
+        requireLive()
+        return snapshot.accounts.singleOrNull { it.accountId == account }?.let { AccountFact(it, snapshot.revision) }
+    }
+
+    fun changePolicy(
+        account: FinanceAccountId, currency: FinanceCurrencyCode, change: PolicyChange,
+        hasIndependentAdminLease: () -> Boolean,
+    ): Long? {
+        requireLive()
+        val command = when (change) {
+            is PolicyChange.Admit -> RealityW06Sql16FinancePolicyOwner.Change.Admit(change.expectedRevokedEpoch, change.expiresAt)
+            is PolicyChange.Revoke -> RealityW06Sql16FinancePolicyOwner.Change.Revoke(change.expectedEpoch)
+        }
+        return store.withW06FinancePolicy(account, currency, { hasIndependentAdminLease() }, clock) { it.transition(command) }
+    }
+
+    fun applyReviewed(
+        context: ConversationPlanReviewContext, workspace: TrustedConversationApplyReviewPort,
+        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
+        account: FinanceAccountId, currency: FinanceCurrencyCode, amountMinor: Long,
+        quoteRevision: Long, financeRevision: Long,
+        financeLeaseAllows: () -> Boolean,
+        paidTermsSeal: String? = null,
+        scheduleTermsSeal: String? = null,
+        householdLeaseAllows: (HouseholdManualPurchaseReview) -> Boolean,
+    ): ReviewedConversationApplyResult {
+        requireLive()
+        if (w07PaidMode != (paidTermsSeal != null) || w07FinancedMode != (scheduleTermsSeal != null))
+            return ReviewedConversationApplyResult.Denied("dev_tender_mode_mismatch")
+        if (!financeLeaseAllows()) return ReviewedConversationApplyResult.Denied("w06_finance_runtime_lease_unavailable")
+        val epoch = store.withW06FinancePolicy(account, currency, { false }, clock) { it.currentEpoch() }
+            ?: return ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable")
+        val now = clock()
+        val grantId = "w06:" + CanonicalHashBuilder.domain("faro.w06.pinned-grant.v1")
+            .string("review", context.reviewId).string("plan", context.planFingerprint.value)
+            .string("epoch", epoch.toString()).sha256Hex()
+        val approval = RealityW06Sql16Authorization(context.planFingerprint, currency, amountMinor, quoteRevision,
+            financeRevision, epoch, grantId, now, Math.addExact(now, 5_000L), householdLeaseAllows, clock, financeLeaseAllows,
+            paidTermsSeal, account.takeIf { w07FinancedMode }, scheduleTermsSeal)
+        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).apply(context, approval, afterCommitFixture)
+    }
+
+    fun reconcileReviewed(
+        context: ConversationPlanReviewContext, workspace: TrustedConversationApplyReviewPort,
+        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
+    ): ReviewedConversationApplyResult {
+        requireLive()
+        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).reconcile(context)
+    }
+
+    fun changeCreditPolicy(
+        account: FinanceAccountId, currency: FinanceCurrencyCode, change: PolicyChange, independentlyAllowed: () -> Boolean,
+    ): Long? {
+        requireLive()
+        if (!w07PaidMode) return null
+        val ask = when (change) {
+            is PolicyChange.Admit -> RealityW06Sql16FinancePolicyOwner.Change.Admit(change.expectedRevokedEpoch, change.expiresAt)
+            is PolicyChange.Revoke -> RealityW06Sql16FinancePolicyOwner.Change.Revoke(change.expectedEpoch)
+        }
+        return store.withW07CreditPolicy(account, currency, { independentlyAllowed() }, clock) { it.transition(ask) }
+    }
+
+    fun applyCredit(
+        context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext, credit: RealityW07AfterSaleCredit,
+        seal: String, workspace: TrustedConversationApplyReviewPort, history: TrustedCommittedConversationPlanReadPort,
+        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean, current: () -> Boolean,
+    ): ReviewedConversationApplyResult {
+        requireLive()
+        fun deny(reason: String) = ReviewedConversationApplyResult.Denied(reason)
+        if (!w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId) ||
+            !current() || proveW07CashOrigin(origin, history, decode, seal) != credit.original) return deny("w07_credit_origin")
+        val source = history.loadCommitted(origin) ?: return deny("w07_credit_origin")
+        val plan = decode(source.envelope())
+        val epoch = store.withW07CreditPolicy(credit.scope.account, credit.scope.currency, { false }, clock) { it.currentEpoch() }
+            ?: return deny("w07_credit_policy_unavailable")
+        val now = clock()
+        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).applyCanonical(context, context.planFingerprint,
+            "w07-credit", ":credit",
+            { approved, before -> store.applyW07Credit(approved, credit, plan, origin.reviewId, epoch, now, clock, current, before) },
+            { approved, receipt -> store.findW07Credit(approved, context.reviewId, receipt.transactionId, plan, origin.reviewId,
+                credit.original) == receipt }, afterCommitFixture)
+    }
+
+    fun reconcileCredit(
+        context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext,
+        workspace: TrustedConversationApplyReviewPort, history: TrustedCommittedConversationPlanReadPort,
+        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
+    ): ReviewedConversationApplyResult {
+        requireLive()
+        fun deny() = ReviewedConversationApplyResult.Denied("w07_credit_origin")
+        if (!w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId)) return deny()
+        val source = history.loadCommitted(origin) ?: return deny()
+        val original = source.review.receipt ?: return deny()
+        if (source.review.context() != origin || source.review.state != ConversationPlanReviewState.COMMITTED) return deny()
+        val p = try { decode(source.envelope()) } catch (_: Exception) { return deny() }
+        if (p.planFingerprint != original.planFingerprint ||
+            p.applyPlan.nodesInTopologicalOrder().firstOrNull()?.preparedOperation?.dependencyStamps?.asCanonicalList()
+                ?.none { it.authorityBoundary.value == "w07-paid-terms" && it.dependencyKey.value == origin.reviewId + ":settled" } != false ||
+            store.findHistoricalW06Sql16Commit(p, origin.reviewId, original.transactionId) != original) return deny()
+        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).reconcile(context) { plan, key, tx ->
+            store.findW07Credit(plan, key, tx, p, origin.reviewId, original)
+        }
+    }
+
+    /** Read-only origin proof from an exact COMMITTED paid Review and its two durable Reality rows. */
+    fun proveW07CashOrigin(
+        context: ConversationPlanReviewContext,
+        history: TrustedCommittedConversationPlanReadPort,
+        decode: (ByteArray) -> PreparedPlanView,
+        expectedTermsSeal: String,
+    ): ExecutionReceipt? {
+        requireLive()
+        if (!w07PaidMode || !Regex("[0-9a-f]{64}").matches(expectedTermsSeal)) return null
+        val proof = history.loadCommitted(context) ?: return null
+        val review = proof.review
+        val receipt = review.receipt ?: return null
+        if (review.context() != context || review.state != ConversationPlanReviewState.COMMITTED ||
+            review.transactionId != receipt.transactionId || receipt.planFingerprint != context.planFingerprint) return null
+        val plan = try { decode(proof.envelope()) } catch (_: Exception) { return null }
+        if (plan.planFingerprint != receipt.planFingerprint) return null
+        val first = plan.applyPlan.nodesInTopologicalOrder().firstOrNull() ?: return null
+        val required = DependencyStamp(AuthorityBoundaryId("w07-paid-terms"), DependencyKey(context.reviewId + ":settled"),
+            DependencyStampValue(expectedTermsSeal))
+        if (first.nodeId.value != "w06.purchase" || required !in first.preparedOperation.dependencyStamps.asCanonicalList()) return null
+        val found = store.findHistoricalW06Sql16Commit(plan, context.reviewId, receipt.transactionId)
+        requireLive()
+        return receipt.takeIf { found == it }
+    }
+
+    override fun close() = store.close()
+
+    companion object {
+        fun open(
+            witness: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: HouseholdReviewGeneration, principal: String, clock: () -> Long,
+            quarantine: (Throwable) -> Unit,
+            beforeCommitFixture: () -> Unit = {},
+            afterCommitFixture: () -> Unit = {},
+            w07PaidMode: Boolean = false,
+            w07FinancedMode: Boolean = false,
+        ): RealityW06Sql16PinnedCore {
+            require(!(w07PaidMode && w07FinancedMode))
+            val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
+            fun requireLive() { check(witness.requireRealityFile(gate, generation.id, generation.sequence) == file) }
+            val store = RealityStore(file.toString(), planningStage8 = true, materialWriteGate = gate,
+                householdActive16DevReadOnly = { requireLive(); true },
+                w06AtomicDev = RealityW06Sql16AtomicAdmission(generation, principal, { requireLive(); true },
+                    historicalSeal = true, beforeCommitFixture = beforeCommitFixture, quarantine = quarantine, financedMode = w07FinancedMode),
+                receiptClockEpochMillis = clock)
+            return try {
+                val health = store.maintenance.inspect()
+                check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
+                requireLive()
+                RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture, w07PaidMode, w07FinancedMode)
+            } catch (failure: Throwable) {
+                failure.suppressResourceClose(store)
+                throw failure
+            }
+        }
+    }
+}

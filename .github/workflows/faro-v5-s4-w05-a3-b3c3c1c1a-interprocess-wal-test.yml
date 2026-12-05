@@ -1,0 +1,60 @@
+name: FARO V5 B3C3C1C1A interprocess WAL negative TEST ONLY
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - scripts/v5/test_b3c3c1c1a_interprocess_wal_race.py
+      - .github/workflows/faro-v5-s4-w05-a3-b3c3c1c1a-interprocess-wal-test.yml
+permissions:
+  contents: read
+jobs:
+  interprocess-wal:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_TEST_ONLY')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact2 permission and prior B7
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3_B3C3C1C1A_INTERPROCESS_WAL_TEST_ONLY
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 2
+          while IFS= read -r path; do
+            git show HEAD^:$permit | jq -er --arg p "$path" '.paths | index($p) != null' >/dev/null
+          done < <(git diff --name-only HEAD^ HEAD)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ \
+            --unit "$unit" \
+            --path scripts/v5/test_b3c3c1c1a_interprocess_wal_race.py \
+            --path .github/workflows/faro-v5-s4-w05-a3-b3c3c1c1a-interprocess-wal-test.yml
+      - name: Run external process WAL and identity blind spot negative tests
+        run: |
+          set -euo pipefail
+          python3 scripts/v5/test_b3c3c1c1a_interprocess_wal_race.py \
+            --xml b3c3c1c1a-results/TEST-InterprocessWalAdversarialTest.xml
+      - name: Verify original XML five cases 0 red
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from xml.etree import ElementTree as ET
+          p='b3c3c1c1a-results/TEST-InterprocessWalAdversarialTest.xml'
+          root=ET.parse(p).getroot()
+          result=tuple(int(root.attrib[x]) for x in ('tests','failures','errors','skipped'))
+          assert result==(5,0,0,0),result
+          names=[t.attrib['name'] for t in root.findall('testcase')]
+          assert len(names)==5 and len(set(names))==5
+          assert sum('exposes_missing_identity' in s or 'exposes_missing_sidecar' in s for s in names)==2
+          print('B3C3C1C1A_INTERPROCESS_ORIGINAL_XML5_OF5_PASS_OWNER_NO_GO')
+          PY
+      - name: Upload original XML even on red
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-b3c3c1c1a-interprocess-original-xml5
+          if-no-files-found: warn
+          path: b3c3c1c1a-results/TEST-InterprocessWalAdversarialTest.xml

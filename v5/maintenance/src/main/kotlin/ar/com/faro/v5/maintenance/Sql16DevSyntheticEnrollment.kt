@@ -1,0 +1,108 @@
+package ar.com.faro.v5.maintenance
+
+import ar.com.faro.v5.evidence.CommercialProductKey
+import ar.com.faro.v5.owner.finance.api.FinanceAccountId
+import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection
+import ar.com.faro.v5.owner.household.api.HouseholdNeedId
+import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort
+import java.nio.file.Path
+import java.time.ZoneId
+
+/**
+ * Technical setup only. The Android launcher supplies the expected values from its
+ * independently packaged, synthetic-only manifest and protects the returned pin.
+ * This neither issues an owner grant nor opens any business store.
+ */
+object Sql16DevSyntheticEnrollment {
+    class Expected(
+        val operation: MaintenanceOperationId,
+        val pointer: ActiveGenerationPointer,
+        val seal: String,
+    ) {
+        init { require(HEX.matches(seal)) }
+    }
+
+    fun enrollFresh(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected,
+    ): String {
+        val image = Sql16DevBootstrapImage.Result(root, expected.seal)
+        Sql16DevBootstrapImage.requirePristine(image)
+        val original = checkNotNull(FileSql16DevExistingRecordSnapshotReader(root)
+            .readOriginalJ1TicketAndIntentDevOnly(expected.operation))
+        check(expected.pointer == ActiveGenerationPointer(
+            Math.addExact(original.origin.sequence, 1L), original.target,
+        ))
+        check(owner.executeBootstrapCutoverDevOnly(image, expected.operation).selected == expected.pointer)
+        check(owner.reserveBootstrapMaterialFenceDevOnly(image, expected.operation, expected.pointer) == expected.pointer)
+        return owner.materialTargetPinDevOnly(image, expected.operation, expected.pointer)
+    }
+
+    fun verify(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, externallyRecordedPin: String,
+    ) {
+        require(HEX.matches(externallyRecordedPin))
+        val image = Sql16DevBootstrapImage.Result(root, expected.seal)
+        check(owner.materialTargetPinDevOnly(image, expected.operation, expected.pointer,
+            externallyRecordedPin) == externallyRecordedPin)
+        check(FileActiveGenerationPointer(root).read() == expected.pointer)
+    }
+
+    const val LAUNCHER_ROOT = "faro-p2-sql16-w09-synthetic-launcher-v1"
+    const val DEMO_ACCOUNT = "w06-cash"
+    const val DEMO_CURRENCY = "ARS"
+    const val DEMO_NEED = "w09-selected-need"
+    const val DEMO_PRODUCT = "w09-selected-yerba"
+
+    /** Read-only witness supplied by a separately confirmed native button. Not an owner ticket. */
+    class ReadScope(
+        val technicalPrincipal: String,
+        val sessionEpoch: String,
+        val live: () -> Boolean,
+    )
+    data class Commercial(val revision: Long, val evidenceRef: String, val validUntilMillis: Long?)
+    data class Observations(val finance: W08BalanceProjection.Result?, val commerce: Commercial?)
+
+    /** Deliberately limited to the synthetic selectors; never returns a store or a reusable grant. */
+    fun readLauncherRadar(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        finance: ReadScope?, need: ReadScope?, product: ReadScope?, zone: ZoneId, asOf: Long,
+    ): Observations? {
+        check(root.fileName.toString() == LAUNCHER_ROOT)
+        val f = finance?.takeIf { it.live() }
+        val n = need?.takeIf { it.live() }
+        val p = product?.takeIf { it.live() }
+        val commerce = n != null && p != null && n !== p &&
+            n.technicalPrincipal == p.technicalPrincipal && n.sessionEpoch == p.sessionEpoch
+        if (f == null && !commerce) return null
+        verify(root, owner, expected, pin)
+        val expires = Math.addExact(asOf, 30_000L)
+        val financeQuery = f?.let { accountScope ->
+            val selection = W08BalanceProjection.Selection(FinanceCurrencyCode.of(DEMO_CURRENCY),
+                FinanceAccountId.of(DEMO_ACCOUNT))
+            val ticket = Sql16DevFinanceProjectionTicket(expected.operation, expected.pointer, expected.seal, pin,
+                accountScope.technicalPrincipal, accountScope.sessionEpoch, selection, asOf, expires)
+            Sql16DevRadarFinanceQuery(ticket, RealityW08ProjectionReadPort.Request(selection, zone, asOf)) {
+                ticket.takeIf { accountScope.live() }
+            }
+        }
+        val commerceQuery = if (!commerce) null else {
+            val needScope = checkNotNull(n)
+            val productScope = checkNotNull(p)
+            val context = Sql16DevCommerceReadContext(expected.operation, expected.pointer, expected.seal, pin,
+                needScope.technicalPrincipal, needScope.sessionEpoch, asOf, expires)
+            val needTicket = Sql16DevCommerceReadTicket.Need(context, HouseholdNeedId(DEMO_NEED))
+            val productTicket = Sql16DevCommerceReadTicket.Product(context, CommercialProductKey(DEMO_PRODUCT))
+            Sql16DevRadarCommerceQuery(needTicket, productTicket,
+                { needTicket.takeIf { needScope.live() } }, { productTicket.takeIf { productScope.live() } })
+        }
+        val out = owner.observePinnedRadarOwnerBatchDevOnly(expected.pointer, financeQuery, commerceQuery) ?: return null
+        val selected = out.commerce?.takeIf { n?.live() == true && p?.live() == true }?.let {
+            Commercial(it.householdRevision, it.evidence.sourceWatermark,
+                it.evidence.records.singleOrNull()?.terms?.validUntilEpochMillis)
+        }
+        return Observations(out.finance?.takeIf { f?.live() == true }, selected)
+    }
+
+    private val HEX = Regex("[a-f0-9]{64}")
+}

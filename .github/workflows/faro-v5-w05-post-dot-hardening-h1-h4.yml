@@ -1,0 +1,82 @@
+name: FARO V5 W05 post-Dot hardening H1-H4 original JVM
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-w05-post-dot-hardening-h1-h4.yml
+      - v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05KitchenGlobalDevAcceptanceTest.kt
+permissions:
+  contents: read
+jobs:
+  hardened-jvm:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_POST_DOT_HARDENING_H1_H4_TEST_ONLY')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Preflight exact parent READY and functional paths
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 2
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 2
+          for path in $(git diff --name-only HEAD^ HEAD); do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p) != null' >/dev/null
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_W05_POST_DOT_HARDENING_H1_H4_TEST_ONLY --path v5/app/src/test/kotlin/ar/com/faro/v5/app/S4W05KitchenGlobalDevAcceptanceTest.kt --path .github/workflows/faro-v5-w05-post-dot-hardening-h1-h4.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android build SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Run only four new W05 post-Dot adversarial tests
+        working-directory: v5
+        run: |
+          set -euo pipefail
+          cmd=(--no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process -PfaroW05AndroidTest=true "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" :app:testV2CoreDevUnitTest --tests '*S4W05KitchenGlobalDevAcceptanceTest.hardenW05*')
+          if ./gradlew --offline "${cmd[@]}" 2>&1 | tee "$RUNNER_TEMP/faro-w05-hardening.log"; then
+            echo "Directed offline Gradle PASS"
+          elif grep -Eiq '(No cached version|No cached resource|not available for offline mode)' "$RUNNER_TEMP/faro-w05-hardening.log" && ! grep -Eq '^> Task .*test.* FAILED' "$RUNNER_TEMP/faro-w05-hardening.log"; then
+            sleep 60
+            ./gradlew "${cmd[@]}"
+          else
+            exit 1
+          fi
+      - name: Validate four original JUnit XML cases and no skips
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          path = Path("v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest.xml")
+          assert path.is_file(),path
+          root=E.parse(path).getroot()
+          assert tuple(int(root.attrib[k]) for k in ("tests","failures","errors","skipped"))==(4,0,0,0)
+          observed={c.attrib["name"].removesuffix("()") for c in root.iter("testcase")}
+          expected={
+            "hardenW05H1AuthenticPredecessorPointerDoesNotOpenRecipeWriter",
+            "hardenW05H2ForegroundRevokedAfterApprovalDoesNotCommitRecipe",
+            "hardenW05H3ApprovedRecipeFromOldEpochCannotCrossIntoNewEpoch",
+            "hardenW05H4ForeignPrincipalCannotReplayApprovedRecipe",
+          }
+          assert observed==expected,(observed,expected)
+          assert all(c.find(x) is None for c in root.iter("testcase") for x in ("failure","error","skipped"))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w05-post-dot-hardening-h1-h4-original-xml
+          if-no-files-found: warn
+          path: v5/app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W05KitchenGlobalDevAcceptanceTest.xml

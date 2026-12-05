@@ -1,0 +1,149 @@
+package ar.com.faro.v5.surface
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.StateFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import android.view.View
+import androidx.activity.compose.setContent
+import android.net.Uri
+import ar.com.faro.v5.kernel.contracts.ConversationId
+import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceReadPort
+import ar.com.faro.v5.kernel.contracts.ConversationTimelineReadPort
+import ar.com.faro.v5.kernel.contracts.ConversationAssistantTurnDispatchPort
+import ar.com.faro.v5.kernel.contracts.ConversationComposerPort
+import ar.com.faro.v5.kernel.contracts.ConversationReviewPort
+import ar.com.faro.v5.kernel.contracts.ConversationApplyRequestPort
+import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceSelectionPort
+
+object FaroV5SurfaceHost {
+    @JvmStatic
+    @JvmOverloads
+    fun install(
+        activity: ComponentActivity,
+        workspaceReadPort: ConversationWorkspaceReadPort? = null,
+        timelineReadPort: ConversationTimelineReadPort? = null,
+        composerPort: ConversationComposerPort? = null,
+        reviewPort: ConversationReviewPort? = null,
+        selectionPort: ConversationWorkspaceSelectionPort? = null,
+        applyRequestPort: ConversationApplyRequestPort? = null,
+        assistantTurnPort: ConversationAssistantTurnDispatchPort? = null,
+        onOpenAiSettings: Runnable? = null,
+        attachmentIngress: (suspend (ConversationId, String, List<Uri>) -> FaroV5AttachmentIngressResult)? = null,
+        homeReadPort: FaroV5HomeReadPort? = null,
+        searchReadPort: FaroV5SearchReadPort? = null,
+        avisosReadPort: FaroV5AvisosReadPort? = null,
+        activityReadPort: FaroV5ActivityReadPort? = null,
+        bookmarkChatActions: FaroV5BookmarkChatActions? = null,
+        bookmarkSourceTarget: FaroV5BookmarkSourceTarget? = null,
+        assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
+        reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
+        objectivesViewFactory: ((openChat: () -> Unit) -> View)? = null,
+        mattersViewFactory: ((openChat: () -> Unit) -> View)? = null,
+        stockReadState: StateFlow<FaroV5StockUiState>? = null,
+        kitchenReadState: StateFlow<FaroV5KitchenUiState>? = null,
+        onOpenKitchen: (() -> Unit)? = null,
+        kitchenOperatorState: StateFlow<FaroV5KitchenOperatorUi>? = null,
+        kitchenActions: FaroV5KitchenOperatorActions? = null,
+        kitchenPreparationState: StateFlow<FaroV5KitchenOperatorUi>? = null,
+        kitchenPreparationActions: FaroV5KitchenPrepActions? = null,
+        radarUiPort: FaroV5RadarUiPort? = null,
+        onOpenOwnerRadar: (() -> Boolean)? = null,
+        radarPortFactory: (() -> FaroV5RadarNativeControls)? = null,
+    ) {
+        activity.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalFaroV5BookmarkChatActions provides bookmarkChatActions,
+                LocalFaroV5RadarUiPort provides radarUiPort,
+                LocalFaroV5RadarPortFactory provides radarPortFactory,
+                LocalFaroV5OwnerRadarNavigation provides onOpenOwnerRadar,
+            ) {
+            FaroV5Theme {
+                val backStack = rememberFaroV5ShellBackStack(
+                    if (stockReadState == null) FaroV5ShellDestination.CHAT else FaroV5ShellDestination.SMART_COMPRA,
+                )
+                val objectivesReviewRefresh = remember { mutableIntStateOf(0) }
+                val currentReviewPort = remember(reviewPort, objectivesReviewRefresh.intValue) {
+                    if (objectivesReviewRefresh.intValue == 0) reviewPort
+                    else reviewPort?.let { base -> object : ConversationReviewPort by base {} }
+                }
+                FaroV5AdaptiveShell(
+                    backStack = backStack,
+                    destinationContent = { destination ->
+                        if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
+                            if (kitchenReadState == null) {
+                                FaroV5StockReadSurface(stockReadState.collectAsState().value)
+                            } else {
+                                val tab = remember { mutableIntStateOf(0) }
+                                Column(Modifier.fillMaxSize()) {
+                                    Row {
+                                        TextButton(onClick = { tab.intValue = 0 }) { Text("Ver Stock") }
+                                        TextButton(onClick = { onOpenKitchen?.invoke(); tab.intValue = 1 }) { Text("Ver Cocina") }
+                                    }
+                                    if (tab.intValue == 0) {
+                                        FaroV5StockReadSurface(stockReadState.collectAsState().value, Modifier.weight(1f))
+                                    } else {
+                                        FaroV5KitchenSurface(
+                                            kitchenReadState.collectAsState().value, Modifier.weight(1f),
+                                            kitchenOperatorState?.collectAsState()?.value, kitchenActions,
+                                            kitchenPreparationState?.collectAsState()?.value, kitchenPreparationActions,
+                                        )
+                                    }
+                                }
+                            }
+                        } else if (destination == FaroV5ShellDestination.OBJETIVOS && objectivesViewFactory != null) {
+                            AndroidView(
+                                factory = {
+                                    objectivesViewFactory {
+                                        backStack.clear()
+                                        backStack.add(FaroV5ShellDestination.CHAT)
+                                        objectivesReviewRefresh.intValue++
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else if (destination == FaroV5ShellDestination.ASUNTOS && mattersViewFactory != null) {
+                            AndroidView(
+                                factory = {
+                                    mattersViewFactory {
+                                        backStack.clear()
+                                        backStack.add(FaroV5ShellDestination.CHAT)
+                                        objectivesReviewRefresh.intValue++
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            FaroV5UnavailableDestination(destination)
+                        }
+                    },
+                    workspaceReadPort = workspaceReadPort,
+                    timelineReadPort = timelineReadPort,
+                    composerPort = composerPort,
+                    reviewPort = currentReviewPort,
+                    selectionPort = selectionPort,
+                    applyRequestPort = applyRequestPort,
+                    assistantTurnPort = assistantTurnPort,
+                    assistantRequestMode = assistantRequestMode,
+                    reviewDisclosureMode = reviewDisclosureMode,
+                    onOpenAiSettings = onOpenAiSettings?.let { launcher -> { launcher.run() } },
+                    attachmentIngress = attachmentIngress,
+                    homeReadPort = homeReadPort,
+                    searchReadPort = searchReadPort,
+                    avisosReadPort = avisosReadPort,
+                    activityReadPort = activityReadPort,
+                    bookmarkSourceTarget = bookmarkSourceTarget,
+                )
+            }
+            }
+        }
+    }
+}

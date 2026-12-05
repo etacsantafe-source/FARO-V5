@@ -1,0 +1,95 @@
+name: FARO V5 B3B0 existing record snapshot Linux DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevExistingRecordSnapshotT2Test.kt
+      - .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b0-existing-record-snapshot.yml
+
+permissions:
+  contents: read
+
+jobs:
+  b3b0-existing-snapshot:
+    # Routing only: do not fail another unit merely for reusing this shared source.
+    # For genuine B3B0 commits, the original exact-READY preflight stays mandatory.
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C4J2S1B1D2B0B3B0_EXISTING_RECORD_SNAPSHOT_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require exact parent READY B3B0, only three paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3A1C4J2S1B1D2B0B3B0_EXISTING_RECORD_SNAPSHOT_DEV
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 3
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 3
+          while IFS= read -r changed; do
+            git show HEAD^:$permit | jq -er --arg p "$changed" '.paths | index($p) != null' >/dev/null
+          done < <(git diff --name-only HEAD^ HEAD)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
+            --path v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevExistingRecordSnapshotReader.kt \
+            --path v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevExistingRecordSnapshotT2Test.kt \
+            --path .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2b0b3b0-existing-record-snapshot.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Run isolated fourteen new B3B0 tests
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :maintenance:test
+          --tests ar.com.faro.v5.maintenance.Sql16DevExistingRecordSnapshotT2Test
+      - name: Verify original JUnit XML and exact new cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          files=list(Path('v5/maintenance/build/test-results/test').glob('TEST-*Sql16DevExistingRecordSnapshotT2Test.xml'))
+          assert len(files)==1,files
+          suite=ET.parse(files[0]).getroot()
+          counts=tuple(int(suite.attrib[k]) for k in ('tests','failures','errors','skipped'))
+          assert counts==(14,0,0,0),counts
+          expected={
+            'b3b0LatestExistingRecordDoesNotMutateTree()',
+            'b3b0AbsentPrefixDoesNotCreateRecord()',
+            'b3b0MissingBootstrapNeverCreated()',
+            'b3b0MissingRecordDirectoryNeverCreated()',
+            'b3b0MalformedSequenceFailsClosed()',
+            'b3b0OversizedRecordFailsClosed()',
+            'b3b0CorruptEnvelopeFailsClosed()',
+            'b3b0BootstrapSymlinkRejected()',
+            'b3b0RecordSymlinkRejected()',
+            'b3b0HardlinkRejected()',
+            'b3b0RootReplacementRejected()',
+            'b3b0GenerationDirectorySymlinkRejected()',
+            'b3b0JournalMultipleSequencesLatest()',
+            'b3b0InvalidPrefixAndGenerationArgumentsRejected()',
+          }
+          actual={t.attrib['name'] for t in suite.findall('testcase')}
+          assert actual==expected,(actual,expected)
+          print('B3B0_EXISTING_RECORD_SNAPSHOT_ORIGINAL_XML_14_NEW_PASS')
+          PY
+      - name: Upload original XML even when red
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-b3b0-record-snapshot-original-xml
+          if-no-files-found: warn
+          path: v5/maintenance/build/test-results/test/TEST-*Sql16DevExistingRecordSnapshotT2Test.xml

@@ -1,0 +1,201 @@
+package ar.com.faro.v5.surface
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
+
+/** S3.A4 read-only projection. Only the canonical Auxiliary owner supplies items. */
+enum class FaroV5AvisoImportance { REQUIERE_ATENCION, INFORMATIVO }
+
+data class FaroV5AvisoItem(
+    val opaqueId: String,
+    val summary: String,
+    val importance: FaroV5AvisoImportance,
+    val ownerRevision: Long? = null,
+    /** Current canonical owner attention; exposed only in authorized W03 DEV. */
+    val ownerSeen: Boolean? = null,
+) {
+    init {
+        require(opaqueId.isNotBlank())
+        require(summary.isNotBlank())
+        require(summary.length <= 512)
+    }
+}
+
+data class FaroV5AvisosPage(
+    val items: List<FaroV5AvisoItem>,
+    val complete: Boolean,
+) {
+    init {
+        require(items.size <= 100)
+        require(items.map { it.opaqueId }.distinct().size == items.size)
+    }
+}
+
+interface FaroV5AvisosReadPort {
+    val invalidations: Flow<Unit>
+    /** null is UNAVAILABLE, not empty. No read can mutate attention or OS delivery. */
+    suspend fun readNotices(): FaroV5AvisosPage?
+    /** No mutation in standard Avisos. W03 explicitly installs a reviewed click port. */
+    val supportsReviewedAttention: Boolean get() = false
+    suspend fun actAfterReviewedClick(id: String, revision: Long, seen: Boolean): String? = null
+}
+
+object FaroV5AvisosSurfacePolicy {
+    @JvmStatic
+    fun message(page: FaroV5AvisosPage): String = when {
+        !page.complete -> "Cobertura parcial: pueden existir más avisos."
+        page.items.isEmpty() -> "No hay avisos abiertos."
+        else -> "Avisos abiertos de la fuente autorizada."
+    }
+
+    /**
+     * An explicit local summary of the CURRENT admitted page, not an AI summary.
+     * No item text, opaque identifiers, timestamps or new owner reads escape.
+     */
+    @JvmStatic
+    fun summary(page: FaroV5AvisosPage): String {
+        val urgent = page.items.count {
+            it.importance == FaroV5AvisoImportance.REQUIERE_ATENCION
+        }
+        val other = page.items.size - urgent
+        val coverage = if (page.complete)
+            "Cobertura completa de la fuente autorizada."
+        else
+            "Cobertura parcial: pueden existir más avisos."
+        return "Resumen solicitado: $urgent requieren atención y " +
+            "$other informativos en la página autorizada. $coverage"
+    }
+}
+
+/** Each owner invalidation changes this epoch even when the next page equals the old page. */
+private data class FaroV5AvisosReadState(
+    val page: FaroV5AvisosPage?,
+    val authorizationEpoch: Long,
+)
+
+/** Never render cached notices across generation, readiness or owner changes. */
+@Composable
+fun FaroV5AvisosScreen(readPort: FaroV5AvisosReadPort?) {
+    val readState by produceState(
+        initialValue = FaroV5AvisosReadState(null, 0L),
+        key1 = readPort,
+    ) {
+        if (readPort != null) {
+            var epoch = 0L
+            readPort.invalidations.onStart { emit(Unit) }.collectLatest {
+                epoch += 1L
+                value = FaroV5AvisosReadState(null, epoch)
+                val currentPage = try {
+                    withContext(Dispatchers.IO) { readPort.readNotices() }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                value = FaroV5AvisosReadState(currentPage, epoch)
+            }
+        }
+    }
+    val current = readState.page
+    val scope = rememberCoroutineScope()
+    var reviewed by remember(readPort, current, readState.authorizationEpoch) {
+        mutableStateOf<Pair<String, Boolean>?>(null)
+    }
+    var receipt by remember(readPort, current, readState.authorizationEpoch) {
+        mutableStateOf<String?>(null)
+    }
+    // Consent never survives an invalidation, even if the new page is equal by value.
+    var summaryRequested by remember(readPort, current, readState.authorizationEpoch) {
+        mutableStateOf(false)
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(FaroV5Spacing.large),
+        verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.medium),
+    ) {
+        Text(
+            "Avisos",
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        if (current == null) {
+            Text("Avisos no disponibles. No se consultaron datos.")
+        } else {
+            Text(FaroV5AvisosSurfacePolicy.message(current))
+            Button(onClick = { summaryRequested = true }) {
+                Text("Ver resumen local")
+            }
+            if (summaryRequested) {
+                Text(FaroV5AvisosSurfacePolicy.summary(current))
+            }
+            receipt?.let { Text(it) }
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
+            ) {
+                items(current.items, key = { it.opaqueId }) { item ->
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = FaroV5Spacing.small)) {
+                        Text(
+                            if (item.importance == FaroV5AvisoImportance.REQUIERE_ATENCION)
+                                "Requiere atención" else "Informativo",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                        Text(item.summary, style = MaterialTheme.typography.bodyLarge)
+                        item.ownerSeen?.let { seen -> Text(if (seen) "Visto" else "Sin leer") }
+                        val port = readPort
+                        val revision = item.ownerRevision
+                        if (port?.supportsReviewedAttention == true && revision != null) {
+                            for (seen in listOf(true, false)) {
+                                val request = item.opaqueId to seen
+                                if (reviewed == request) {
+                                    Text(if (seen) "Revisar: marcar visto" else "Revisar: descartar aviso")
+                                    Button(onClick = {
+                                        reviewed = null
+                                        scope.launch {
+                                            val result = try {
+                                                withContext(Dispatchers.IO) {
+                                                    port.actAfterReviewedClick(item.opaqueId, revision, seen)
+                                                }
+                                            } catch (cancel: CancellationException) {
+                                                throw cancel
+                                            } catch (_: Exception) { null }
+                                            receipt = result ?: "Acción no confirmada. Volvé a consultar."
+                                        }
+                                    }) { Text(if (seen) "Confirmar visto" else "Confirmar descarte") }
+                                    Button(onClick = { reviewed = null }) { Text("Cancelar") }
+                                } else if (reviewed == null) {
+                                    Button(onClick = { reviewed = request }) {
+                                        Text(if (seen) "Revisar visto" else "Revisar descarte")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

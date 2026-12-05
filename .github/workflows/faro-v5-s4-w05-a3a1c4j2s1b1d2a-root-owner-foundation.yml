@@ -1,0 +1,81 @@
+name: FARO V5 W05-A3A1C4J2S1B1D2A dormant Maintenance root owner DEV-only
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevRootLeaseOwnerT2Test.kt
+      - .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2a-root-owner-foundation.yml
+
+permissions:
+  contents: read
+
+jobs:
+  d2a-dev-owner:
+    # Legacy D2A-specific CI must not misread a new unit's exact READY permit.
+    # New owner units run their impacted D2A regression in the unit-specific CI.
+    if: ${{ contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3A1C4J2S1B1D2A_MAINTENANCE_ROOT_OWNER_FOUNDATION_DEV') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify previous RED_FIX READY exact1 workflow-only and no pointer or host changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W05_A3A1C4J2S1B1D2A_MAINTENANCE_ROOT_OWNER_FOUNDATION_DEV
+          test "$(git show HEAD^:$permit | jq -r '.status')" = READY
+          test "$(git show HEAD^:$permit | jq -r '.unit_id')" = "$unit"
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 1
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 1
+          while IFS= read -r changed; do
+            git show HEAD^:$permit | jq -er --arg path "$changed" '.paths | index($path) != null' >/dev/null
+          done < <(git diff --name-only HEAD^ HEAD)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
+            --path .github/workflows/faro-v5-s4-w05-a3a1c4j2s1b1d2a-root-owner-foundation.yml
+          ! grep -nE 'FileActiveGenerationPointer|DurableRecord|BootstrapJournal|GenerationSwitch|pointer[.]compareAndSet|activePointer[.]compareAndSet|fun[[:space:]]+.*withLease' \
+            v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Execute 5 DEV-only owner tests on real Linux
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :maintenance:test
+          --tests ar.com.faro.v5.maintenance.Sql16DevRootLeaseOwnerT2Test
+      - name: Verify original JUnit XML exactly 5 and no failure, error or skip
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          folder=Path("v5/maintenance/build/test-results/test")
+          xmls=list(folder.glob("TEST-*Sql16DevRootLeaseOwnerT2Test.xml"))
+          assert len(xmls)==1,xmls
+          root=ElementTree.parse(xmls[0]).getroot()
+          counts=tuple(int(root.attrib[k]) for k in ("tests","failures","errors","skipped"))
+          assert counts==(5,0,0,0),counts
+          cases=[e.attrib["name"] for e in root.findall("testcase")]
+          assert len(cases)==5 and len(set(cases))==5,cases
+          assert all(name.startswith("s1b1d2a") for name in cases),cases
+          print("S1B1D2A_DEV_DORMANT_OWNER_XML5_5_PASS_NOT_POINTER_CAS_CERTIFICATION")
+          PY
+      - name: Preserve original JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-s1b1d2a-dormant-owner-original-xml
+          if-no-files-found: warn
+          path: v5/maintenance/build/test-results/test/TEST-*Sql16DevRootLeaseOwnerT2Test.xml
