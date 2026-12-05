@@ -1,18 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_DEV",
-  "reviewed_head": "acb843bb3e51a6d7ec5cc2763f2aefa733c8b11b",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10D_INDEPENDENT_SYNTHETIC_FINANCE_VIEW_DEV",
+  "reviewed_head": "4de2c84f6fb94127aceff1e1827ab2b7a9e73cf5",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceView.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticFinanceAndroidTest.kt",
+    ".github/workflows/faro-v5-w10d-synthetic-finance-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
-          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
+          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
+          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
           "marker": "## B1"
         }
       ]
@@ -21,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
-          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
+          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
+          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
           "marker": "## B2"
         }
       ]
@@ -31,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
-          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
+          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
+          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
           "marker": "## B3"
         }
       ]
@@ -41,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
-          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
+          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
+          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
           "marker": "## B4"
         }
       ]
@@ -51,15 +58,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_B1_B5_20261205.md",
-          "blob_sha": "b5c4e00aac1001777dc70da2a1ab577b024a36cc",
+          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
+          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "acb843bb3e51a6d7ec5cc2763f2aefa733c8b11b",
-  "pre_audit_guard_run_id": 47530825284,
+  "pre_audit_head": "4de2c84f6fb94127aceff1e1827ab2b7a9e73cf5",
+  "pre_audit_guard_run_id": 47531973671,
   "last_code_review": {
     "sha": "04b3d8aec129d7260cf92ac8b592de5b4c71f6b8",
     "unit_id": "S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_DEV",
@@ -86,7 +93,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "W10D scope exact6 preaudited, separate READY after guard.",
+  "next": "Exact six-path synthetic Finance view read-only.",
   "last_ci_run_id": 47531137826,
   "last_guard_run_id": 47531137890
 }
