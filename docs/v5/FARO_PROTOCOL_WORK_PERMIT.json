@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "0933db5c923b422960d5f521d157e71025288297",
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_JVM_3_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -59,13 +59,13 @@
   "pre_audit_head": "0933db5c923b422960d5f521d157e71025288297",
   "pre_audit_guard_run_id": 47566135470,
   "last_code_review": {
-    "sha": "e7858c6c291dbe52b5482ee581d31e775c089c30",
-    "unit_id": "S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_DEV",
+    "sha": "e12ed9663d8a07aeecc2874e9597e76b453f339c",
+    "unit_id": "S4_W10P1_EXACT_FINANCE_BUDGET_REVIEW_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B7_20261205.md",
-        "blob_sha": "bfe8767b8de9780c92976001091724dfd9620e6d",
+        "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B7_20261205.md",
+        "blob_sha": "2ab398c8a77c6816675d869be4addb665dd860ec",
         "marker": "## B7"
       }
     ]
@@ -85,17 +85,9 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "Implement exact W10P1 synthetic Finance budget backend and original directed CI. No W11.",
-  "last_ci_run_id": 47564943967,
-  "last_guard_run_id": 47564943904,
+  "next": "W10P2 ordinary Finance card pre-audited; guarded READY required. W11 prohibited.",
+  "last_ci_run_id": 47566634090,
+  "last_guard_run_id": 47566634233,
   "unit_id": "S4_W10P1_EXACT_FINANCE_BUDGET_REVIEW_DEV",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9Budget.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceBudgetAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevFinanceBudgetHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-w10p1-finance-budget-synthetic.yml"
-  ]
+  "paths": []
 }
