@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "dcc8ccbfa42ba1f539bc0a5d0fb088874b625dd5",
+  "status": "READY",
+  "reviewed_head": "0933db5c923b422960d5f521d157e71025288297",
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_JVM_ANDROID_2_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
-          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
+          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
+          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
-          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
+          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
+          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
-          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
+          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
+          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
-          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
+          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
+          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
           "marker": "## B4"
         }
       ]
@@ -49,15 +49,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
-          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
+          "path": "docs/v5/FARO_S4_W10P1_EXACT_FINANCE_BUDGET_B1_B5_20261205.md",
+          "blob_sha": "523d4163750375f09bd45c4ed1f7caea53b917df",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "dcc8ccbfa42ba1f539bc0a5d0fb088874b625dd5",
-  "pre_audit_guard_run_id": 47564563566,
+  "pre_audit_head": "0933db5c923b422960d5f521d157e71025288297",
+  "pre_audit_guard_run_id": 47566135470,
   "last_code_review": {
     "sha": "e7858c6c291dbe52b5482ee581d31e775c089c30",
     "unit_id": "S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_DEV",
@@ -73,7 +73,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SYNTHETIC_DEV_EXACT_MATTER_COMMITTED_RECEIPT_ACK_ONLY",
+    "mode": "EXACT_W10_SYNTHETIC_FINANCE_BUDGET_SET_ONLY",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -85,9 +85,17 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10P1 exact synthetic Finance BUDGET_SET pre-audited, code blocked until separate READY. W11 prohibited.",
+  "next": "Implement exact W10P1 synthetic Finance budget backend and original directed CI. No W11.",
   "last_ci_run_id": 47564943967,
   "last_guard_run_id": 47564943904,
-  "unit_id": "S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_DEV",
-  "paths": []
+  "unit_id": "S4_W10P1_EXACT_FINANCE_BUDGET_REVIEW_DEV",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9Budget.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceBudgetAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevFinanceBudgetHost.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-w10p1-finance-budget-synthetic.yml"
+  ]
 }
