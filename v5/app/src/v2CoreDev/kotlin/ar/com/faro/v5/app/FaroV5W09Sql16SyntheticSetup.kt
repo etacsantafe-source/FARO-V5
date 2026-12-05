@@ -25,6 +25,7 @@ import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.time.ZoneId
 import java.util.Properties
 import java.util.zip.ZipInputStream
 import javax.crypto.KeyGenerator
@@ -33,7 +34,7 @@ import javax.crypto.SecretKey
 
 /** This setup is independent of owner confirmation and never grants access to business data. */
 internal object FaroV5W09Sql16SyntheticSetup {
-    const val ROOT = "faro-p2-sql16-w09-synthetic-launcher-v1"
+    const val ROOT = Sql16DevSyntheticEnrollment.LAUNCHER_ROOT
     const val RECORD = "faro-w09-synthetic-enrollment-v1.receipt"
     private const val LOCK = "faro-w09-synthetic-enrollment-v1.lock"
     private const val KEY = "faro.w09.synthetic.enrollment.v1"
@@ -56,6 +57,63 @@ internal object FaroV5W09Sql16SyntheticSetup {
         check(Looper.myLooper() != Looper.getMainLooper())
         if (!isolated(context)) return false
         return runCatching { setup(context.applicationContext); true }.getOrDefault(false)
+    }
+
+    // No owner consent or SQL access is conveyed by this installation witness.
+    internal class Enrolled(
+        val root: Path, val expected: Sql16DevSyntheticEnrollment.Expected,
+        internal val manifestDigest: String, internal val pin: String,
+    )
+
+    /** Verify in the worker only; this path can never create or repair a setup. */
+    @Synchronized
+    fun existing(context: Context): Enrolled? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context)) return null
+        return runCatching { authenticated(context, null) { enrollment, _ -> enrollment } }.getOrNull()
+    }
+
+    @Synchronized
+    fun readRadar(
+        context: Context, enrollment: Enrolled,
+        finance: Sql16DevSyntheticEnrollment.ReadScope?,
+        need: Sql16DevSyntheticEnrollment.ReadScope?, product: Sql16DevSyntheticEnrollment.ReadScope?,
+        zone: ZoneId, asOf: Long,
+    ): Sql16DevSyntheticEnrollment.Observations? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context) ||
+            (finance?.live?.invoke() != true && (need?.live?.invoke() != true || product?.live?.invoke() != true))) return null
+        return runCatching {
+            authenticated(context, enrollment) { e, owner ->
+                Sql16DevSyntheticEnrollment.readLauncherRadar(
+                    e.root, owner, e.expected, e.pin, finance, need, product, zone, asOf,
+                )
+            }
+        }.getOrNull()
+    }
+
+    private fun <T> authenticated(
+        context: Context, previous: Enrolled?, body: (Enrolled, FileSql16DevRootLeaseOwner) -> T,
+    ): T {
+        val parent = context.noBackupFilesDir.toPath().toRealPath()
+        val lock = parent.resolve(LOCK)
+        check(Files.isRegularFile(lock, NOFOLLOW_LINKS) &&
+            (Files.getAttribute(lock, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+        FileChannel.open(lock, WRITE, NOFOLLOW_LINKS).use { channel ->
+            checkNotNull(channel.tryLock()).use {
+                val manifest = manifest(context)
+                val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                val key = checkNotNull(keys.getKey(KEY, null) as? SecretKey)
+                val pin = verifyReceipt(parent.resolve(RECORD), manifest, key)
+                val e = Enrolled(parent.resolve(ROOT), manifest.expected, manifest.digest, pin)
+                if (previous != null) check(e.root == previous.root && e.manifestDigest == previous.manifestDigest &&
+                    e.pin == previous.pin && e.expected.pointer == previous.expected.pointer)
+                owner(context, e.root).use { owner ->
+                    if (previous == null) Sql16DevSyntheticEnrollment.verify(e.root, owner, e.expected, e.pin)
+                    return body(e, owner)
+                }
+            }
+        }
     }
 
     private fun isolated(context: Context): Boolean =

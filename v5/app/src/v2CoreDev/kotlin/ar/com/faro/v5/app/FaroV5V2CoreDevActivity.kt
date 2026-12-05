@@ -573,6 +573,11 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                             bookmarkChatActions = active.bookmarkChatActions(application) {
                                 session === active && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                             },
+                            radarPortFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
+                                FaroV5W09Sql16SyntheticSetup.isOffered(this)
+                            ) {
+                                { faroV5W09SyntheticRadar(this) { session === active && !disposed.get() } }
+                            } else null,
                             onOpenOwnerRadar = if (exposesOwnerRadarNavigation()) {
                                 {
                                     session === active && !disposed.get() && !isDestroyed && !isFinishing &&

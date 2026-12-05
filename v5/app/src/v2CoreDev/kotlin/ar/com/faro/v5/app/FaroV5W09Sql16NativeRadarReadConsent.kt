@@ -16,6 +16,7 @@ import ar.com.faro.v5.owner.household.api.HouseholdNeedId
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -43,7 +44,10 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
     class Confirmation internal constructor(val selection: Selection, internal val issuedAt: Long)
 
     /** Safe on the read worker: no UI methods, data, or operation grant is captured. */
-    class ReadFence internal constructor(val selection: Selection, private val allowed: () -> Boolean) {
+    class ReadFence internal constructor(
+        val selection: Selection, val principalHash: String, val epoch: String,
+        private val allowed: () -> Boolean,
+    ) {
         fun isCurrent(): Boolean = allowed()
     }
 
@@ -108,7 +112,10 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
         val isActive = active
         val reader = witness
         val expected = initial
-        return ReadFence(selection) {
+        val principal = MessageDigest.getInstance("SHA-256")
+            .digest(("${expected.sessionNonce}:${expected.applicationId}:${expected.applicationUid}").toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        return ReadFence(selection, principal, expected.sessionNonce) {
             fun stillCurrent() =
                 isActive.get() && published.get()[selection] === token &&
                     SystemClock.elapsedRealtime() - token.issuedAt in 0L until 30_000L

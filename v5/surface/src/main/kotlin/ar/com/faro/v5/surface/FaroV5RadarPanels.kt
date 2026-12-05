@@ -44,6 +44,8 @@ interface FaroV5RadarUiQuery : AutoCloseable {
 
 private val NoRadarQueryLive: StateFlow<Boolean> = MutableStateFlow(false)
 
+internal val LocalFaroV5RadarPortFactory =
+    staticCompositionLocalOf<(@Composable () -> FaroV5RadarUiPort)?> { null }
 internal val LocalFaroV5RadarUiPort = staticCompositionLocalOf<FaroV5RadarUiPort?> { null }
 internal val LocalFaroV5OwnerRadarNavigation = staticCompositionLocalOf<(() -> Boolean)?> { null }
 
@@ -79,7 +81,7 @@ fun faroV5RadarTraceText(finding: FaroV5RadarFinding): String {
 
 @Composable
 internal fun FaroV5RadarPanel(inChat: Boolean) {
-    val port = LocalFaroV5RadarUiPort.current
+    val port = LocalFaroV5RadarPortFactory.current?.invoke() ?: LocalFaroV5RadarUiPort.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     if (port == null) {
         val open = LocalFaroV5OwnerRadarNavigation.current ?: return

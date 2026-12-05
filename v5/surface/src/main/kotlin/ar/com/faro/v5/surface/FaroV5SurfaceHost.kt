@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
@@ -57,11 +58,13 @@ object FaroV5SurfaceHost {
         kitchenPreparationActions: FaroV5KitchenPrepActions? = null,
         radarUiPort: FaroV5RadarUiPort? = null,
         onOpenOwnerRadar: (() -> Boolean)? = null,
+        radarPortFactory: (@Composable () -> FaroV5RadarUiPort)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalFaroV5BookmarkChatActions provides bookmarkChatActions,
                 LocalFaroV5RadarUiPort provides radarUiPort,
+                LocalFaroV5RadarPortFactory provides radarPortFactory,
                 LocalFaroV5OwnerRadarNavigation provides onOpenOwnerRadar,
             ) {
             FaroV5Theme {
