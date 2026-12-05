@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W09_E3C1A_SQL16_OWNER_BATCH_ANDROID_TEST_ONLY",
-  "reviewed_head": "01e99cc5c968dc377ec725ab3af32125817a4efb",
-  "paths": [],
+  "reviewed_head": "5673f8e14e9abd20a8dff5974acd42c0379c697e",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16OwnerBatchAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_ROOT_NAME_RED_FIX_20261205.md",
+          "blob_sha": "a62f06081abbd83e53355bfc4091a85e2031bbd2",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_ROOT_NAME_RED_FIX_20261205.md",
+          "blob_sha": "a62f06081abbd83e53355bfc4091a85e2031bbd2",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_ROOT_NAME_RED_FIX_20261205.md",
+          "blob_sha": "a62f06081abbd83e53355bfc4091a85e2031bbd2",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_ROOT_NAME_RED_FIX_20261205.md",
+          "blob_sha": "a62f06081abbd83e53355bfc4091a85e2031bbd2",
           "marker": "## B4"
         }
       ]
@@ -49,17 +51,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-          "blob_sha": "4869ba11d46ccf9fa9471a8b9d5c5b071d35dfc2",
+          "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_ROOT_NAME_RED_FIX_20261205.md",
+          "blob_sha": "a62f06081abbd83e53355bfc4091a85e2031bbd2",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "01e99cc5c968dc377ec725ab3af32125817a4efb",
-  "pre_audit_guard_run_id": 47499768383,
+  "pre_audit_head": "5673f8e14e9abd20a8dff5974acd42c0379c697e",
+  "pre_audit_guard_run_id": 47500778700,
   "last_code_review": {
     "sha": "786dd7da0f8a7ed6a2edb3218887695d7c83ab3e",
     "unit_id": "S4_W09_E3C1A_SQL16_OWNER_BATCH_ANDROID_TEST_ONLY",
@@ -84,7 +86,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Same-unit RED_FIX exact1: canonical reserved DEV fixture name",
+  "next": "Same-unit Android fixture root prefix exact1, leave runtime unchanged",
   "last_ci_run_id": 47500042047,
   "last_guard_run_id": 47500042051
 }
