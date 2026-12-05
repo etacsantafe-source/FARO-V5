@@ -1,18 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_ANDROID_DEV",
-  "reviewed_head": "695113095dc02f9c60cf04babc22e198d6928e14",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10M1_SQL16_EXACT_OBJECTIVE_CREATE_DEV",
+  "reviewed_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevObjectiveCreateHost.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10Sql16ObjectiveCreateAndroidTest.kt",
+    ".github/workflows/faro-v5-w10m1-objective-create-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_B1_B5_20261205.md",
-          "blob_sha": "8862a7625324395492a4a26188f7b6828d28d053",
+          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
+          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
           "marker": "## B1"
         }
       ]
@@ -21,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_B1_B5_20261205.md",
-          "blob_sha": "8862a7625324395492a4a26188f7b6828d28d053",
+          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
+          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
           "marker": "## B2"
         }
       ]
@@ -31,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_B1_B5_20261205.md",
-          "blob_sha": "8862a7625324395492a4a26188f7b6828d28d053",
+          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
+          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
           "marker": "## B3"
         }
       ]
@@ -41,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_B1_B5_20261205.md",
-          "blob_sha": "8862a7625324395492a4a26188f7b6828d28d053",
+          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
+          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
           "marker": "## B4"
         }
       ]
@@ -51,15 +58,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_B1_B5_20261205.md",
-          "blob_sha": "8862a7625324395492a4a26188f7b6828d28d053",
+          "path": "docs/v5/FARO_S4_W10M1_EXACT_OBJECTIVE_CREATE_B1_B5_20261205.md",
+          "blob_sha": "19214961737d1721f08c0780dbb018cd339a9144",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "695113095dc02f9c60cf04babc22e198d6928e14",
-  "pre_audit_guard_run_id": 47550863055,
+  "pre_audit_head": "3d140a3a5b6a3ff42c316b88aed0a4ca5c099465",
+  "pre_audit_guard_run_id": 47553161045,
   "last_code_review": {
     "sha": "3ed7e294186e27538de07fb68f43f2d300a1c23a",
     "unit_id": "S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_ANDROID_DEV",
@@ -75,7 +82,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SYNTHETIC_DEV_SQL16_PLANNING_DEFAULT_DENIAL_TEST_ONLY",
+    "mode": "SYNTHETIC_DEV_ONLY_ONE_EXACT_OBJECTIVE_CREATE",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -87,7 +94,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10M1 independent exact Objective SQL16 authority; READ_ONLY design, no READY. W11 out of scope.",
+  "next": "One nonmonetary objective.create under dedicated SQL16 owner admission. No UI or W11.",
   "last_ci_run_id": 47551140573,
   "last_guard_run_id": 47551140325
 }
