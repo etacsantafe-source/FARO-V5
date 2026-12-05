@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_DEV",
-  "reviewed_head": "4115c8636bd5685713c904007a6648a1d0494fc3",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_E3C0_SQL16_OWNER_BATCH_READ_DEV",
+  "reviewed_head": "87da7f3c36357200c9eb1024a1a6545c8865474e",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-w09-e3c0-sql16-owner-batch-read.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
-          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
+          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
-          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
+          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
-          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
+          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
-          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
+          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_B1_B5_20261205.md",
-          "blob_sha": "9b7640d8391fc58b4b15efddf4af801064b23e19",
+          "path": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B1_B5_20261205.md",
+          "blob_sha": "dcc169b6d63f565325f87bb5d0fd86c7e3929a73",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_BACKEND_2_ORIGINALS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "4115c8636bd5685713c904007a6648a1d0494fc3",
-  "pre_audit_guard_run_id": 47498049287,
+  "pre_audit_head": "87da7f3c36357200c9eb1024a1a6545c8865474e",
+  "pre_audit_guard_run_id": 47498892637,
   "last_code_review": {
     "sha": "277ff60b2d5b570480d2b3c1256fe1c4ae43aee1",
     "unit_id": "S4_W09_E3B_SQL16_SELECTED_COMMERCIAL_READ_DEV",
@@ -75,7 +79,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SQL16_PINNED_HOUSEHOLD_AND_EVIDENCE2_READ_ONLY_DEV",
+    "mode": "SQL16_COMMON_READ_LEASE_INDEPENDENT_FINANCE_AND_COMMERCIAL_DEV",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -84,7 +88,5 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "E3C0 batch with distinct Finance and Commerce read authorization; no shell until own READY",
-  "last_ci_run_id": 47498387754,
-  "last_guard_run_id": 47498387592
+  "next": "Scoped internal batch only, preserve two scope decisions and no Android issuer"
 }
