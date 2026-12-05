@@ -207,10 +207,27 @@ class S4W01FinanceIntegratedAndroidTest {
             onFinance { root ->
                 assertTrue(views(root).filterIsInstance<TextView>().filter { it.tag == "w08-mes" }.none { it.text.contains("ARS -15") })
             }
+            lateinit var oldDecor: View
+            onFinance { root -> oldDecor = root }
             click("Volver al Chat DEV")
+            // finish() asks Android to transition asynchronously. Check the old view was erased,
+            // then identify a different resumed Activity, not the old heading with the same prefix.
+            var oldCleared = false
+            val limit = SystemClock.elapsedRealtime() + 15_000L
+            do {
+                instrumentation.runOnMainSync {
+                    val live = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    oldCleared = live.none { it.window.decorView === oldDecor } &&
+                        views(oldDecor).none { it.tag == "w08-mes" }
+                }
+                if (!oldCleared) SystemClock.sleep(75)
+            } while (!oldCleared && SystemClock.elapsedRealtime() < limit)
+            assertTrue("El panel anterior debe quedar borrado al salir", oldCleared)
             launcher.onActivity { root -> findButton(root.window.decorView, open).performClick() }
-            waitText("Proyección mensual")
+            waitFor { root -> root !== oldDecor &&
+                views(root).filterIsInstance<Button>().any { it.text.toString() == "Proyección mensual" } }
             onFinance { root ->
+                assertTrue(root !== oldDecor)
                 assertTrue(views(root).none { it.tag == "w08-mes" })
                 assertTrue(views(root).filterIsInstance<TextView>().none { it.text.toString().startsWith("Saldo al corte:") })
             }
