@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W06_W07_H3_DIRECTED_REGRESSION_DEV",
   "reviewed_head": "fb80b813f624062afd45fffeeb3516177d5229fc",
-  "paths": [
-    ".github/workflows/faro-v5-w06-w07-h3-directed.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_10_ORIGINAL_DEV"
   },
   "pre_audit_head": "fb80b813f624062afd45fffeeb3516177d5229fc",
   "pre_audit_guard_run_id": 47466300020,
   "last_code_review": {
-    "sha": "65be92947aa74bc78773a7c35dacaa52d077127a",
-    "unit_id": "S4_W08_A_PROJECTION_CORE_DEV",
+    "sha": "217c13d79a03bf449fa4e320fd631380e54bcc07",
+    "unit_id": "S4_W06_W07_H3_DIRECTED_REGRESSION_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W08_A_PROJECTION_CORE_B7_20261204.md",
-        "blob_sha": "b3d902625248d3e29ab3065dd7a3a1fee35caf62",
+        "path": "docs/v5/FARO_W06_W07_H3_DIRECTED_B7_20261204.md",
+        "blob_sha": "0f77ca1c31a27f8d8ab2f92409d6a0b70295bc7f",
         "marker": "## B7"
       }
     ]
@@ -85,7 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo DEV"
+  "last_ci_run_id": 47466597629,
+  "last_guard_run_id": 47466597768,
+  "next": "W08-B lectura SQLite bajo owner Finance9"
 }
