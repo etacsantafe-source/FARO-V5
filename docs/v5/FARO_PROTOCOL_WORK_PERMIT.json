@@ -1,19 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
   "reviewed_head": "06c4af2b9d1a704532659df125ac2dba65e72084",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/S4W03OwnerSessionActions.kt",
-    "v5/app/src/w03MattersDev/kotlin/ar/com/faro/v5/app/FaroV5W03MattersDevActivity.kt",
-    "v5/app/src/w03MattersDev/kotlin/ar/com/faro/v5/app/FaroV5W03MattersPanel.kt",
-    "v5/app/src/w03MattersDev/kotlin/ar/com/faro/v5/app/FaroV5W03RadarMatterRead.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5HomeIndicators.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
-    "v5/app/src/w03AndroidTest/kotlin/ar/com/faro/v5/app/S4W03MattersAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -65,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX_NAV_TEST_SELECTOR"
   },
   "pre_audit_head": "06c4af2b9d1a704532659df125ac2dba65e72084",
   "pre_audit_guard_run_id": 47478224697,
   "last_code_review": {
-    "sha": "b0ff2a409d3e66fcd1615f122064e0790151943d",
-    "unit_id": "S4_W01_F2_ANDROID_CANONICAL_FIXTURE_SCOPE_DEV",
-    "result": "PASS",
+    "sha": "410ad84e7b79ab53ef651c820f37dc8a24b9ccc5",
+    "unit_id": "S4_W09_B_W03_RADAR_FOREGROUND_SURFACES_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md",
-        "blob_sha": "2f2f7c353c51bff8af1b6fe676ed0d9074dddc19",
+        "path": "docs/v5/FARO_S4_W09_B_W03_RADAR_ANDROID_NAVIGATION_RED_FIX_20261205.md",
+        "blob_sha": "45c41ebd408b58ef2faf137671d784fa1a1ebc8a",
         "marker": "## B7"
       }
     ]
@@ -93,5 +83,7 @@
     "auto_night": false,
     "write_authority_expanded": false
   },
-  "next": "Guard ready, exact paths preflight and B6; require original XML before B7"
+  "next": "Same W09-B unit, exact1 Android test nav fix only after guard and independent READY",
+  "last_ci_run_id": 47478579078,
+  "last_guard_run_id": 47478579113
 }
