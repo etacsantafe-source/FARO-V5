@@ -53,8 +53,10 @@ class FaroV5W03MattersDevActivity : FaroV5V2CoreDevActivity() {
         owner?.close()
         val actions = active.mountW03OwnerActions(application, ::foreground) ?: return false
         owner = actions
+        val radar = FaroV5W03RadarMatterRead(actions)
         FaroV5SurfaceHost.install(
             activity = this,
+            radarUiPort = radar,
             workspaceReadPort = active.workspaceReadPort,
             timelineReadPort = active.timelineReadPort,
             selectionPort = active.selectionPort,
@@ -65,7 +67,7 @@ class FaroV5W03MattersDevActivity : FaroV5V2CoreDevActivity() {
             applyRequestPort = actions,
             reviewDisclosureMode = FaroV5ReviewDisclosureMode.EXPLICIT_OPEN,
             mattersViewFactory = { openChat ->
-                FaroV5W03MattersPanel(this, actions, openChat).also { panel = it }
+                FaroV5W03MattersPanel(this, actions, openChat, radar).also { panel = it }
             },
         )
         return true

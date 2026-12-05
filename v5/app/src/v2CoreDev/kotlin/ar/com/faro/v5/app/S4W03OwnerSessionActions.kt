@@ -4,6 +4,7 @@ import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.ActiveGenerationPointerPort
+import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
 import ar.com.faro.v5.owner.matters.api.MatterId
 import ar.com.faro.v5.owner.matters.api.MatterReviewIntent
 import ar.com.faro.v5.owner.matters.api.MatterReviewOperations
@@ -18,8 +19,11 @@ import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
@@ -42,6 +46,8 @@ internal class S4W03OwnerSessionActions(
     private enum class Owner { MATTER, REMINDER }
 
     private val closed = AtomicBoolean(false)
+    private val radarReadEpoch = AtomicLong()
+    private val radarReads = ConcurrentHashMap.newKeySet<W03RadarMatterRead>()
     private val matterGrant = AtomicReference<String?>(null)
     private val reminderGrant = AtomicReference<String?>(null)
     private val projection = AtomicReference<String?>(null)
@@ -98,6 +104,8 @@ internal class S4W03OwnerSessionActions(
     fun grantReminderReadAfterExplicitRequest(): Boolean = grant(reminderGrant)
 
     fun clearViewGrants() {
+        radarReadEpoch.incrementAndGet()
+        radarReads.toList().forEach { it.close() }
         matterGrant.set(null)
         reminderGrant.set(null)
         projection.set(null)
@@ -111,6 +119,28 @@ internal class S4W03OwnerSessionActions(
             block().takeIf { admitted() && grant.get() == before }
         }
     }.getOrNull()
+
+    /**
+     * Explicit foreground query only. This nonce is never consulted by policyEpoch
+     * and cannot authorize Matter Review, Apply, Reminder or notifications.
+     */
+    internal fun openRadarMatterRead(): W03RadarMatterRead? {
+        val origin = pointer as? FileActiveGenerationPointer ?: return null
+        val attempt = radarReadEpoch.get()
+        if (!admitted()) return null
+        val grant = AtomicReference<String?>(UUID.randomUUID().toString())
+        fun stamp() = grant.get()?.takeIf { radarReadEpoch.get() == attempt && admitted() }
+        val handle = W03RadarMatterRead(
+            origin, grant, ::stamp,
+            { read(grant) { reality.matterPersistence.read() } },
+            { radarReads.remove(it) },
+        )
+        radarReads.add(handle)
+        handle.listen()
+        if (handle.stamp() != null) return handle
+        handle.close()
+        return null
+    }
 
     fun matterSnapshot(): MatterSnapshot? = read(matterGrant) { reality.matterPersistence.read() }
 
@@ -222,5 +252,37 @@ internal class S4W03OwnerSessionActions(
         reminderHost.close()
         reconcileHost.close()
         onClose()
+    }
+}
+
+/** Pin-specific validity signal for UI teardown; never a domain write capability. */
+internal class W03RadarMatterRead(
+    private val pointer: FileActiveGenerationPointer,
+    private val grant: AtomicReference<String?>,
+    private val authorizedStamp: () -> String?,
+    private val reader: () -> MatterSnapshot?,
+    private val onClose: (W03RadarMatterRead) -> Unit,
+) : AutoCloseable {
+    private val activity = MutableStateFlow(true)
+    val live: StateFlow<Boolean> get() = activity
+    private val observer = Runnable { close() }
+    private var listening = false
+
+    @Synchronized internal fun listen() {
+        if (!listening && grant.get() != null) {
+            pointer.addChangeListener(observer)
+            listening = true
+        }
+    }
+
+    internal fun stamp(): String? = authorizedStamp()
+    internal fun snapshot(): MatterSnapshot? = if (stamp() == null) null else reader()
+
+    @Synchronized override fun close() {
+        if (grant.getAndSet(null) == null) return
+        if (listening) pointer.removeChangeListener(observer)
+        listening = false
+        activity.value = false
+        onClose(this)
     }
 }

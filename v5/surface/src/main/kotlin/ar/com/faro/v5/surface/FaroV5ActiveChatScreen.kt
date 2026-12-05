@@ -256,6 +256,7 @@ private fun FaroV5ActiveChatScreenSession(
                 bookmarkChatActions = bookmarkChatActions,
             )
         }
+        if (activeConversationId != null) FaroV5RadarPanel(inChat = true)
         if (activeConversationId != null && reviewPort != null) {
             canonicalReviews.forEach { review ->
                 val disclosed = !explicitReview || openedReview == review.context()

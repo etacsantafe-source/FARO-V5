@@ -110,6 +110,7 @@ internal fun FaroV5HomeScreen(
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
         )
+        FaroV5RadarPanel(inChat = false)
         FaroV5HomeIndicator.entries.forEach { indicator ->
             val value = faroV5HomeCountText(counts?.get(indicator))
             Column(

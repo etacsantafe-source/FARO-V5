@@ -1,0 +1,179 @@
+package ar.com.faro.v5.surface
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+
+/** Only a native, explicit foreground click should open a read query. */
+fun interface FaroV5RadarUiPort {
+    fun begin(context: FaroV5RadarContext): FaroV5RadarUiQuery?
+}
+
+interface FaroV5RadarUiQuery : AutoCloseable {
+    val live: StateFlow<Boolean>
+    fun read(): FaroV5RadarResult?
+}
+
+internal val LocalFaroV5RadarUiPort = staticCompositionLocalOf<FaroV5RadarUiPort?> { null }
+
+fun faroV5RadarCoverageText(result: FaroV5RadarResult): String {
+    val label = when (result.coverage) {
+        FaroV5RadarCoverage.UNAVAILABLE -> "Cobertura no disponible"
+        FaroV5RadarCoverage.STALE -> "Cobertura desactualizada"
+        FaroV5RadarCoverage.PARTIAL -> "Cobertura parcial"
+        FaroV5RadarCoverage.COMPLETE -> "Cobertura completa"
+    }
+    val observed = result.sources.values.count {
+        it.coverage == FaroV5RadarCoverage.COMPLETE || it.coverage == FaroV5RadarCoverage.PARTIAL
+    }
+    return "$label · $observed de ${result.sources.size} fuentes vigentes"
+}
+
+fun faroV5RadarTraceText(finding: FaroV5RadarFinding): String {
+    val source = when (finding.source) {
+        FaroV5RadarSource.W01_FINANCE -> "Finanzas"
+        FaroV5RadarSource.W02_OBJECTIVES -> "Objetivos"
+        FaroV5RadarSource.W03_MATTERS -> "Asuntos"
+        FaroV5RadarSource.W04_COMMERCE -> "SmartCompra"
+        FaroV5RadarSource.W05_KITCHEN -> "Cocina"
+        FaroV5RadarSource.W08_PROJECTION -> "Proyección de saldos"
+    }
+    val certainty = when (finding.fact.certainty) {
+        FaroV5RadarCertainty.OBSERVED -> "Observado"
+        FaroV5RadarCertainty.CONDITIONAL -> "Condicional"
+    }
+    return "$source · $certainty · ${finding.fact.rule}\n" +
+        "Consulta: ${finding.observedAt} · Evidencia: ${finding.fact.canonicalEvidenceRef}"
+}
+
+@Composable
+internal fun FaroV5RadarPanel(inChat: Boolean) {
+    val port = LocalFaroV5RadarUiPort.current ?: return
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var query by remember(port, inChat) { mutableStateOf<FaroV5RadarUiQuery?>(null) }
+    var attempted by remember(port, inChat) { mutableStateOf(false) }
+    var result by remember(port, inChat) { mutableStateOf<FaroV5RadarResult?>(null) }
+    var finished by remember(port, inChat) { mutableStateOf(false) }
+    fun clear() {
+        query?.close()
+        query = null
+        attempted = false
+        result = null
+        finished = false
+    }
+    DisposableEffect(port, inChat, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) clear()
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            clear()
+        }
+    }
+    val q = query
+    val live = if (q == null) false else q.live.collectAsState().value
+    LaunchedEffect(q) {
+        if (q == null) return@LaunchedEffect
+        try {
+            val value = withContext(Dispatchers.IO) {
+                try { q.read() } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) { null }
+            }
+            if (query === q && q.live.value && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                result = value
+                finished = true
+            }
+            // A visible temporal observation is never a session-long cache.
+            delay(60_000)
+            if (query === q) clear()
+        } finally {
+            q.close()
+        }
+    }
+    LaunchedEffect(q, live) {
+        if (q != null && !live && query === q) clear()
+    }
+
+    if (!inChat) Text("Radar", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    TextButton(
+        onClick = {
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                clear()
+                val context = if (inChat) FaroV5RadarContext.Chat() else FaroV5RadarContext.Home
+                query = port.begin(context)
+                attempted = true
+                finished = query == null
+            }
+        },
+        modifier = Modifier.heightIn(min = 48.dp),
+    ) { Text(if (inChat) "Consultar Radar en Chat" else "Consultar Radar en Inicio") }
+    if (!attempted) return
+    val visible = if (q != null && live && q.live.value &&
+        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+    ) result else null
+    if (inChat) {
+        AlertDialog(
+            onDismissRequest = { clear() },
+            title = { Text("Radar contextual") },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    FaroV5RadarResults(visible, finished, showTrace = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { clear() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cerrar consulta") }
+            },
+        )
+    } else {
+        FaroV5RadarResults(visible, finished, showTrace = false)
+    }
+}
+
+@Composable
+private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, showTrace: Boolean) {
+    if (value == null) {
+        Text(if (finished) "Radar no disponible" else "Consultando fuentes locales…")
+        return
+    }
+    Text(faroV5RadarCoverageText(value))
+    if (value.findings.isEmpty()) Text(
+        if (value.coverage == FaroV5RadarCoverage.UNAVAILABLE || value.coverage == FaroV5RadarCoverage.STALE) {
+            "No hay una lectura vigente para evaluar."
+        } else "Sin hallazgos en las fuentes consultadas.",
+    )
+    value.findings.forEach {
+        Column(Modifier.fillMaxWidth()) {
+            Text(it.fact.explanation, style = MaterialTheme.typography.bodyLarge)
+            if (showTrace) Text(faroV5RadarTraceText(it))
+        }
+    }
+}

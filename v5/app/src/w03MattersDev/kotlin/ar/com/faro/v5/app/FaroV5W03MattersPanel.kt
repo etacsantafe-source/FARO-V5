@@ -3,6 +3,16 @@ package ar.com.faro.v5.app
 import android.graphics.Typeface
 import android.view.View
 import android.widget.*
+import androidx.lifecycle.lifecycleScope
+import ar.com.faro.v5.surface.FaroV5RadarContext
+import ar.com.faro.v5.surface.FaroV5RadarUiPort
+import ar.com.faro.v5.surface.FaroV5RadarUiQuery
+import ar.com.faro.v5.surface.faroV5RadarCoverageText
+import ar.com.faro.v5.surface.faroV5RadarTraceText
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import ar.com.faro.v5.kernel.contracts.ConversationApplyHostOutcome
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewSnapshot
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState
@@ -16,6 +26,7 @@ internal class FaroV5W03MattersPanel(
     private val activity: FaroV5W03MattersDevActivity,
     private val actions: S4W03OwnerSessionActions,
     private val openChat: () -> Unit,
+    private val radar: FaroV5RadarUiPort,
 ) : ScrollView(activity) {
     private val content = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
@@ -26,9 +37,15 @@ internal class FaroV5W03MattersPanel(
     private var selectedReminder: ReminderRuleId? = null
     private var remindersMode = false
     private var grant = false
+    private var radarQuery: FaroV5RadarUiQuery? = null
+    private var radarExpiry: Job? = null
 
     init { isFillViewport = true; addView(content) }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); start() }
+    override fun onDetachedFromWindow() {
+        clearRadar()
+        super.onDetachedFromWindow()
+    }
 
     fun clearOnPause() {
         grant = false
@@ -92,6 +109,9 @@ internal class FaroV5W03MattersPanel(
         if (selected.detail.value.isNotBlank()) text(selected.detail.value)
         selected.dueAtEpochMillis?.let { text("Vence: " + date(it)) }
         selected.details.reviewDate?.let { text("Revisión: " + it) }
+        val radarResult = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        button("Consultar Radar de este asunto") { showRadar(selected.id, radarResult) }
+        content.addView(radarResult)
         button("Editar asunto") { editMatter(s, selected) }
         button("Cambiar estado") { changeStatus(s, selected) }
         button("Cambiar vencimiento") { changeDue(s, selected) }
@@ -111,6 +131,49 @@ internal class FaroV5W03MattersPanel(
                 (if (it.reason.isEmpty()) "" else " · " + it.reason))
         }
     }
+    private fun clearRadar() {
+        val q = radarQuery
+        radarQuery = null
+        radarExpiry?.cancel()
+        radarExpiry = null
+        q?.close()
+    }
+
+    private fun showRadar(id: MatterId, holder: LinearLayout) {
+        clearRadar()
+        holder.removeAllViews()
+        fun row(label: String) { holder.addView(TextView(activity).apply { text = label; textSize = 16f }) }
+        val q = radar.begin(FaroV5RadarContext.Matter(id.value))
+        if (q == null) {
+            row("Radar no disponible")
+            return
+        }
+        radarQuery = q
+        row("Consultando fuentes locales…")
+        radarExpiry = activity.lifecycleScope.launch {
+            withTimeoutOrNull(60_000) { q.live.first { !it } }
+            if (radarQuery === q) {
+                radarQuery = null
+                q.close()
+                holder.removeAllViews()
+                if (holder.isAttachedToWindow && selectedMatter == id) row("Radar no disponible")
+            }
+        }
+        activity.work({ q.read() }) deliver@{ outcome ->
+            if (radarQuery !== q || !q.live.value || !holder.isAttachedToWindow || selectedMatter != id) return@deliver
+            holder.removeAllViews()
+            val value = outcome.getOrNull()
+            if (value == null) row("Radar no disponible") else {
+                row(faroV5RadarCoverageText(value))
+                if (value.findings.isEmpty()) row("Sin hallazgos vigentes para este asunto.")
+                value.findings.forEach {
+                    row(it.fact.explanation)
+                    row(faroV5RadarTraceText(it))
+                }
+            }
+        }
+    }
+
     private fun editMatter(s: MatterSnapshot, old: MatterRecord?) {
         begin(if (old == null) "Nuevo asunto" else "Editar asunto")
         val title = field("Título", old?.title?.value.orEmpty())
@@ -333,7 +396,7 @@ internal class FaroV5W03MattersPanel(
         .atStartOfDay(ZoneId.of("America/Argentina/Cordoba")).toInstant().toEpochMilli()
     private fun now(previous: Long?): Long = maxOf(System.currentTimeMillis(),
         previous?.let { Math.incrementExact(it) } ?: 0L)
-    private fun begin(title: String) { content.removeAllViews(); scrollTo(0, 0); heading(title) }
+    private fun begin(title: String) { clearRadar(); content.removeAllViews(); scrollTo(0, 0); heading(title) }
     private fun heading(value: String) {
         content.addView(TextView(activity).apply {
             text = value

@@ -181,6 +181,46 @@ class S4W03MattersAndroidTest {
         click("Abrir Recordatorios")
         click("Recordatorio vinculado W03")
         waitForText("Asunto vinculado:", prefix = true)
+
+        // Radar uses the real, reviewed Matter row and never writes back a signal.
+        click("Asuntos")
+        click("Asunto W03 Android · En curso")
+        click("Cambiar vencimiento")
+        fill("Fecha AAAA-MM-DD (vacío para quitar)", "2020-01-02")
+        fill("Motivo", "Vencimiento antiguo para Radar DEV")
+        click("Revisar fecha")
+        commit()
+        waitForText("Vence: 2020-01-02")
+        click("Consultar Radar de este asunto")
+        waitForText("Cobertura completa · 1 de 1 fuentes vigentes")
+        val signal = "Asunto vencido: Asunto W03 Android"
+        waitForText(signal)
+
+        openRadarShellRoot("Inicio")
+        clickComposeText("Consultar Radar en Inicio")
+        awaitComposeText("Cobertura parcial · 1 de 6 fuentes vigentes")
+        awaitComposeText(signal)
+        openRadarShellRoot("Chat")
+        clickComposeText("Consultar Radar en Chat")
+        awaitComposeText("Radar contextual")
+        awaitComposeText(signal)
+        rule.waitUntil(25_000) {
+            rule.onAllNodesWithText("Evidencia: matter:", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitUntil(25_000) {
+            rule.onAllNodesWithText(signal).fetchSemanticsNodes().isEmpty() &&
+                rule.onAllNodesWithText("Radar contextual").fetchSemanticsNodes().isEmpty()
+        }
+        awaitComposeText("Consultar Radar en Chat")
+    }
+
+    private fun openRadarShellRoot(label: String) {
+        rule.onNodeWithContentDescription("Abrir menú").assertIsDisplayed().performClick()
+        val target = hasText(label) and hasClickAction()
+        rule.waitUntil(25_000) { rule.onAllNodes(target).fetchSemanticsNodes().size == 1 }
+        rule.onNode(target).performClick()
     }
 
     private fun bootstrap(button: String) {
