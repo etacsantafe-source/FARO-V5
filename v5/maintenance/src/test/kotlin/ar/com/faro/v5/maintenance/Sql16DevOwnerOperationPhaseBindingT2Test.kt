@@ -3869,9 +3869,8 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             assertTrue(checks >= 2)
             assertNull(owner.observePinnedFinanceRadarDevOnly(wasRevoked, request, { wasRevoked }) { now })
             val changedSequence = w09FinanceTicket(rig, now, rig.selected.copy(sequence = rig.selected.sequence + 1))
-            assertThrows(IllegalStateException::class.java) {
-                owner.observePinnedFinanceRadarDevOnly(changedSequence, request, { changedSequence }) { now }
-            }
+            assertNull(owner.observePinnedFinanceRadarDevOnly(changedSequence, request, { changedSequence }) { now })
+            assertFalse(changedSequence.admitted(changedSequence, now))
         }
         assertEquals(before, hardenP1OriginalSha256(rig.f.root))
         assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())

@@ -1177,13 +1177,21 @@ class FileSql16DevRootLeaseOwner private constructor(
             return current && request.asOfMillis <= observed
         }
         if (!admitted()) return null
-        return withPinnedHouseholdCustody(
-            Sql16DevBootstrapImage.Result(canonicalRoot, ticket.seal), ticket.operation, ticket.pointer,
-            ticket.pin, ::admitted,
-        ) { target, requireFresh, requireAdmission, quarantine ->
-            useSql16DevPinnedFinanceProjection(
-                target, gate, requireFresh, requireAdmission, quarantine, ticket, request, ::admitted,
-            )
+        return gate.withQuiescedMaterialWrites {
+            assertFilesystemLeaseLiveDevOnly()
+            // Select by durable current pointer before resolving any path from this ticket.
+            if (FileSql16DevTypedCoreRecordsReader(canonicalRoot).readPointerFull() != ticket.pointer) {
+                ticket.admitted(null, now())
+                return@withQuiescedMaterialWrites null
+            }
+            withPinnedHouseholdCustody(
+                Sql16DevBootstrapImage.Result(canonicalRoot, ticket.seal), ticket.operation, ticket.pointer,
+                ticket.pin, ::admitted,
+            ) { target, requireFresh, requireAdmission, quarantine ->
+                useSql16DevPinnedFinanceProjection(
+                    target, gate, requireFresh, requireAdmission, quarantine, ticket, request, ::admitted,
+                )
+            }
         }?.takeIf { admitted() }
     }
 
