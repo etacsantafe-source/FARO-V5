@@ -1,0 +1,7 @@
+# W10M0 — signed SQL16 default Planning denial, scoped test-only Android B7
+
+## B7
+Code 3ed7e294186e27538de07fb68f43f2d300a1c23a, exact two-path READY guard 47550985205 and code guard 47551140325 SUCCESS. A transient remote ref visibility issue was reconciled by verifying own acquire/release lineage, reacquiring only the already-RELEASED lock against the published HEAD and releasing at epoch 3492, without republishing the work commit or forcing refs.
+Android API35 font 200% run 47551140573 SUCCESS; original artifact 15946260936 tied to exact SHA. ZIP SHA-256 1019cbca233400240656cc7bfae782f96e0f94624e1b749186f7232960fea426; XML SHA-256 37c0e3272edfddc70b442c5b8e4db1185f4e1d64e83e9c6e0a68186514b657a3; APK report 383421eee511ff63e40cc59227cdd794b78465fa30ff67b9ca12e3c9de29496c; recorded APK SHA-256 7ecea3fa5cb3c22e5446663044815b0773d26aeb35715aeac25dec29fbcd88ed. Original `readablePlanningTablesDoNotAuthorizeMaterialEntryInSignedSql16Root`: 1/1, zero failures/errors/skips. Isolated package ar.com.faro.alpha.v2coredev without INTERNET.
+
+Under real Android exclusive root custody, exact verified synthetic generation, actual SQL16 health and readable Objective/Matter ports, the default read profile rejected material entry before the rollback-only callback could execute. Objective and Matter snapshots and active pointer stayed unchanged, and there was no attempt or receipt for the denied request. No change to runtime code, product permissions or W09. Does not certify any new Planning write authority or W10 global. No W11 or G15.

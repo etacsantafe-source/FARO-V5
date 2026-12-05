@@ -1,15 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_ANDROID_DEV",
   "reviewed_head": "695113095dc02f9c60cf04babc22e198d6928e14",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10Sql16PlanningAdmissionAndroidTest.kt",
-    ".github/workflows/faro-v5-w10m0-planning-admission-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -64,13 +61,13 @@
   "pre_audit_head": "695113095dc02f9c60cf04babc22e198d6928e14",
   "pre_audit_guard_run_id": 47550863055,
   "last_code_review": {
-    "sha": "db9423433839bd830f66d12d7ba060e0dac72c92",
-    "unit_id": "S4_W10L_SAME_ROOT_RECIPE_COMMIT_WINDOW_RECONCILIATION_DEV",
+    "sha": "3ed7e294186e27538de07fb68f43f2d300a1c23a",
+    "unit_id": "S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_ANDROID_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10L_RECIPE_COMMIT_WINDOW_RECOVERY_B7_20261205.md",
-        "blob_sha": "2301ccad15eb2099bb23f08ed6fa42055a634287",
+        "path": "docs/v5/FARO_S4_W10M0_SQL16_PLANNING_DEFAULT_DENIAL_B7_20261205.md",
+        "blob_sha": "62c7e5810bab0eeea813469b50ed03fd5674d2bb",
         "marker": "## B7"
       }
     ]
@@ -90,7 +87,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "Android only characterization of default SQL16 material denial. No permission or runtime changes.",
-  "last_ci_run_id": 47549835098,
-  "last_guard_run_id": 47549835037
+  "next": "W10M1 independent exact Objective SQL16 authority; READ_ONLY design, no READY. W11 out of scope.",
+  "last_ci_run_id": 47551140573,
+  "last_guard_run_id": 47551140325
 }
