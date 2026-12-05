@@ -1,19 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W07_D3C_STAGED_CASH_RETURN_DEV",
   "reviewed_head": "7c00d60eb7d89a40316ad259693c174b3f99c189",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoOriginReader.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReview.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoTransaction.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoReviewedHost.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06DevUndoAuthenticatedSession.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW07CashReturn.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicCoreTest.kt",
-    ".github/workflows/faro-v5-w07-staged-return.yml",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -71,13 +61,13 @@
   "pre_audit_head": "7c00d60eb7d89a40316ad259693c174b3f99c189",
   "pre_audit_guard_run_id": 47451890923,
   "last_code_review": {
-    "sha": "b7330b17889c97436d85e43ad1928037507974e0",
+    "sha": "c1d4b948f1672f31fa3aa1b3e9904e6072657462",
     "unit_id": "S4_W07_D3C_STAGED_CASH_RETURN_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W07_D3C_BUILD_COMPAT_RED_FIX_20261204.md",
-        "blob_sha": "9a57de0d689cda90d659b2d9fa5d2fbfeb8edb92",
+        "path": "docs/v5/FARO_S4_W07_D3C_POLICY_OWNER_BUILD_RED_FIX_20261204.md",
+        "blob_sha": "3deb0993953692e66d46b9fe83c42f676f49124a",
         "marker": "## B7"
       }
     ]
@@ -94,7 +84,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": null,
-  "last_guard_run_id": null,
-  "next": "B6 sólo DEV"
+  "last_ci_run_id": 47452152526,
+  "last_guard_run_id": 47452152716,
+  "next": "Guardia y READY exact10 de reparación de owner Finance"
 }
