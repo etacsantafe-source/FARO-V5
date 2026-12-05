@@ -1,18 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10A_ACCESSIBLE_HEADER_AND_TOOLS_DEV",
-  "reviewed_head": "9d64e5aeb2b07f43e23907ff936ef87c3ef4fb32",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10B_RESTORED_CHAT_ACTION_DISTINCTION_DEV",
+  "reviewed_head": "4b88c019e7f2c4601c218f527a3d98def0768157",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10RestoredChatDrawerAndroidTest.kt",
+    ".github/workflows/faro-v5-w10b-restored-chat-drawer-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
-          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
+          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
+          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
           "marker": "## B1"
         }
       ]
@@ -21,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
-          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
+          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
+          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
           "marker": "## B2"
         }
       ]
@@ -31,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
-          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
+          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
+          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
           "marker": "## B3"
         }
       ]
@@ -41,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
-          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
+          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
+          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
           "marker": "## B4"
         }
       ]
@@ -51,15 +55,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10A_SHELL_HEADER_TOOLS_B1_B5_20261205.md",
-          "blob_sha": "bc4f60d98fdeb44835f4b35e4aa241852becdc3d",
+          "path": "docs/v5/FARO_S4_W10B_CREATE_CHAT_DISAMBIGUATION_B1_B5_20261205.md",
+          "blob_sha": "a08b8c35bae990187b265236806d8cb8e23f0779",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "9d64e5aeb2b07f43e23907ff936ef87c3ef4fb32",
-  "pre_audit_guard_run_id": 47525072554,
+  "pre_audit_head": "4b88c019e7f2c4601c218f527a3d98def0768157",
+  "pre_audit_guard_run_id": 47526473809,
   "last_code_review": {
     "sha": "7717b533bb2f9da22660274333440fd2a3496711",
     "unit_id": "S4_W10A_ACCESSIBLE_HEADER_AND_TOOLS_DEV",
@@ -86,7 +90,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "W10B exact3 preaudited, separate READY after guard; W10/W11 open.",
+  "next": "W10B exact3: restored Chat action distinction, no owner grant change.",
   "last_ci_run_id": 47525430976,
   "last_guard_run_id": 47525430857
 }
