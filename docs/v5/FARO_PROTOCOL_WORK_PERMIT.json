@@ -1,18 +1,12 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_DEV",
   "reviewed_head": "acb843bb3e51a6d7ec5cc2763f2aefa733c8b11b",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5TextComposer.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10LocalDraftSaveAndroidTest.kt",
-    ".github/workflows/faro-v5-w10c-local-draft-save-android.yml"
-  ],
+  "paths": [],
   "stages": {
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT",
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
@@ -67,13 +61,13 @@
   "pre_audit_head": "acb843bb3e51a6d7ec5cc2763f2aefa733c8b11b",
   "pre_audit_guard_run_id": 47530825284,
   "last_code_review": {
-    "sha": "88b3c94f63e6a7169db775b20341efe999d6764c",
-    "unit_id": "S4_W10B_RESTORED_CHAT_ACTION_DISTINCTION_DEV",
+    "sha": "04b3d8aec129d7260cf92ac8b592de5b4c71f6b8",
+    "unit_id": "S4_W10C_EXPLICIT_LOCAL_DRAFT_SAVE_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10B_RESTORED_CHAT_DRAWER_B7_20261205.md",
-        "blob_sha": "8e19e4645c23327c0f71774e8a73ae785ba04a72",
+        "path": "docs/v5/FARO_S4_W10C_EXPLICIT_LOCAL_DRAFT_B7_20261205.md",
+        "blob_sha": "03eabe4c001c118e74b7f4162ee12775235c2b57",
         "marker": "## B7"
       }
     ]
@@ -92,7 +86,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "Explicit local draft save only, no send.",
-  "last_ci_run_id": 47529976037,
-  "last_guard_run_id": 47529975911
+  "next": "W10D scope exact6 preaudited, separate READY after guard.",
+  "last_ci_run_id": 47531137826,
+  "last_guard_run_id": 47531137890
 }
