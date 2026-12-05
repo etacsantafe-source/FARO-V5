@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "7c94e38077cb50d4744e691bc2bf1f4ff790ebf0",
+  "status": "READY",
+  "reviewed_head": "dcc8ccbfa42ba1f539bc0a5d0fb088874b625dd5",
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
+          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
+          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
+          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
+          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
           "marker": "## B4"
         }
       ]
@@ -49,15 +49,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
-          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
+          "path": "docs/v5/FARO_S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "7992de2f942dc090b6a15fee7c08ab4c71f64e5f",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "7c94e38077cb50d4744e691bc2bf1f4ff790ebf0",
-  "pre_audit_guard_run_id": 47562742222,
+  "pre_audit_head": "dcc8ccbfa42ba1f539bc0a5d0fb088874b625dd5",
+  "pre_audit_guard_run_id": 47564563566,
   "last_code_review": {
     "sha": "bb1dd529c65a77d566b68e9e9e1f97390ee7f90c",
     "unit_id": "S4_W10N2_ANDROID_MATTER_REVIEW_WITH_EXACT_SCOPE_DEV",
@@ -73,7 +73,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SYNTHETIC_DEV_EXACT_MATTER_ANDROID_UI_AND_READ_ONLY_RECEIPT",
+    "mode": "SYNTHETIC_DEV_EXACT_MATTER_COMMITTED_RECEIPT_ACK_ONLY",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -85,9 +85,16 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10N3 independent Matter acknowledgement only, separate READY. No W11.",
+  "next": "Only exact Matter COMMITTED receipt acknowledgement under independent scope. No W11.",
   "last_ci_run_id": 47563195300,
   "last_guard_run_id": 47563195103,
-  "unit_id": "S4_W10N2_ANDROID_MATTER_REVIEW_WITH_EXACT_SCOPE_DEV",
-  "paths": []
+  "unit_id": "S4_W10N3_MATTER_COMMITTED_RECEIPT_RECONCILIATION_DEV",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevMatterCreateHost.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticMatterReviewControls.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10MatterReviewUiAndroidTest.kt",
+    ".github/workflows/faro-v5-w10n3-matter-receipt-recovery.yml"
+  ]
 }
