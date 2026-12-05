@@ -9627,7 +9627,7 @@
     "productive_v2": false
   },
   "w09": {
-    "status": "A_B_C_D_SCOPED_B7_PASS_DEV_E_AUTHORITY_PENDING",
+    "status": "A_B_C_D_E1A_SCOPED_B7_PASS_DEV_GLOBAL_PENDING",
     "plan": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
     "a": {
       "code": "1df5651887d016daa40d03f56a09bddcb5650108",
@@ -9653,7 +9653,7 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W09-E validate source admission; W10/W11 pending, H4 separate",
+    "next": "W09-E2A local selected SmartCompra awaiting guard then READY; shell integration pending",
     "b": {
       "status": "B7_PASS_W03_DEV",
       "code": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
@@ -9697,8 +9697,19 @@
       "writer_release_epoch": 3232
     },
     "e": {
-      "status": "READ_ONLY_NO_READY",
-      "handoff": "docs/v5/FARO_S4_W09_REMAINING_AUTHORITY_AND_W10_W11_HANDOFF_20261205.md"
+      "status": "E1A_B7_PASS_FINANCE_OWNER_ONLY_E2A_PREAUDITED_NO_READY",
+      "handoff": "docs/v5/FARO_S4_W09_REMAINING_AUTHORITY_AND_W10_W11_HANDOFF_20261205.md",
+      "e1a": {
+        "code": "e943e76d484dee82ea3da11280b07761edc66257",
+        "ci": 47490954093,
+        "guard": 47490953969,
+        "artifact": 15920965570,
+        "tests": 1,
+        "xml_sha256": "7c6ee2c208fc84e50295b9ac854f4bcce896b9e28e8fdcbe9e3ad2dd197c1854",
+        "b7": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_B7_20261205.md",
+        "writer_release_epoch": 3240
+      },
+      "e2a": { "status": "PREAUDITED_NO_READY", "audit": "docs/v5/FARO_S4_W09_E2A_SELECTED_COMMERCIAL_RADAR_DELTA_B1_B5_20261205.md" }
     }
   }
 }

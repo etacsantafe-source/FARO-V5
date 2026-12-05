@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E1A_FINANCE_RADAR_OWNER_DEV",
   "reviewed_head": "e8685a5b3c2807fa6319a91c58177f01bb6756d3",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W01FinanceDevActivities.kt",
-    "v5/app/src/w01FinanceDev/kotlin/ar/com/faro/v5/app/FaroV5W09FinanceRadarPanel.kt",
-    "v5/app/src/w01AndroidTest/kotlin/ar/com/faro/v5/app/S4W01FinanceIntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-w09-e1a-finance-radar-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_1_1"
   },
   "pre_audit_head": "e8685a5b3c2807fa6319a91c58177f01bb6756d3",
   "pre_audit_guard_run_id": 47490640943,
   "last_code_review": {
-    "sha": "5b8d052777684bcff1660ed16650bf9033b0d19d",
-    "unit_id": "S4_PRE_W10_SEARCH_G4_CI_OOM_DEV",
+    "sha": "e943e76d484dee82ea3da11280b07761edc66257",
+    "unit_id": "S4_W09_E1A_FINANCE_RADAR_OWNER_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_PRE_W10_G4_CI_RESOURCE_B7_20261205.md",
-        "blob_sha": "a4a2a66fc7a19da8e5650f345a28d4d9d5f21817",
+        "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_B7_20261205.md",
+        "blob_sha": "49a63c618dba476e23da451a0d5de586673e86d4",
         "marker": "## B7"
       }
     ]
@@ -90,5 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "W09 E1A owner-native contextual read only; W04 and W09 global remain pending"
+  "next": "W09-E2A local W04 selected read, separate READY after guard. W09 global/W10/W11 not opened.",
+  "last_ci_run_id": 47490954093,
+  "last_guard_run_id": 47490953969
 }
