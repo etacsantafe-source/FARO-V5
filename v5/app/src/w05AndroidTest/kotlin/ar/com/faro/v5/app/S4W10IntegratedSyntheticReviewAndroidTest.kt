@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.maintenance.FileActiveGenerationPointer
@@ -117,8 +118,9 @@ class S4W10IntegratedSyntheticReviewAndroidTest {
         reopenShell()
         cases.forEach { case ->
             section(case.destination)
-            waitNative(case.admit, button = true)
+            waitNative(case.admitRead, button = true)
             assertMissing(case.receipt, prefix = true)
+            assertMissing(case.apply)
             tap(case.admitRead, accessible = true)
             assertMissing(case.apply)
             tap(case.read)
@@ -211,7 +213,11 @@ class S4W10IntegratedSyntheticReviewAndroidTest {
     }
     private fun section(label: String) {
         drawer()
-        press(hasText(label) and hasClickAction())
+        val route = hasText(label) and hasClickAction()
+        expect(route)
+        if (!shown(route)) rule.onNode(route).performScrollTo()
+        rule.waitUntil(45_000) { shown(route) }
+        rule.onNode(route).performClick()
     }
 
     private fun count(matcher: SemanticsMatcher): Int =
@@ -251,7 +257,20 @@ class S4W10IntegratedSyntheticReviewAndroidTest {
 
     private fun waitNative(text: String, prefix: Boolean = false, button: Boolean = false): String {
         var result: String? = null
-        rule.waitUntil(60_000) { native(text, prefix, button).also { result = it } != null }
+        try {
+            rule.waitUntil(60_000) { native(text, prefix, button).also { result = it } != null }
+        } catch (failure: RuntimeException) {
+            var inventory = ""
+            rule.activityRule.scenario.onActivity { activity ->
+                val screen = activity.resources.configuration
+                val labels = views(activity.window.decorView).filterIsInstance<TextView>().take(32)
+                    .joinToString(" | ") { view ->
+                        view.text.toString().take(96) + " [shown=" + view.isShown + ", enabled=" + view.isEnabled + "]"
+                    }
+                inventory = "orientation=" + screen.orientation + " widthDp=" + screen.screenWidthDp + " " + labels
+            }
+            throw AssertionError("Expected native control: " + text + "; button=" + button + "; " + inventory, failure)
+        }
         return checkNotNull(result)
     }
 
