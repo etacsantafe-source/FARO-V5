@@ -1,0 +1,6 @@
+# W10K — RED_FIX 2: use two canonical conversations, not empty-chat reuse
+
+## B7 — RED_FIX, no PASS
+Code 0b75ee20647337946d88ff4f32c485073d28af30, guard 47545954828 SUCCESS. Android API35 run 47545954994/job 145754490864; original artifact 15943593080, ZIP SHA-256 dfdcaea415495ca9a8e93015971ed12d537120b98bf4ef0c415fe908be5ebf35, XML SHA-256 695dc08ed82b9c6295cdd921d381b62ad9c65f0f4e634ca7fa53be0b0ffcccb4. The exact scenario passed the corrected Cocina-to-Inicio boundary and matched the real receipt in Inicio and the original Chat. It timed out at test line 69 when asking for a new conversation while the active conversation had no messages or draft. Canonical Workspace create() intentionally keeps the same ID for an empty Chat; this test did not yet establish a distinct conversation. Do not modify that product rule.
+
+Exact one-path test-only correction: save and verify a nonempty unsent local draft in the original chat before opening its receipt. Then select the explicit new-conversation action, prove there are two conversations and its old draft and receipt are absent in the new one. Keep the real Apply, no duplicate receipt, exact redaction and separate consents. No product changes, new grants, W11 or physical device.
