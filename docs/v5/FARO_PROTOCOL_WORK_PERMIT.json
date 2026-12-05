@@ -1,18 +1,16 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10N1_SQL16_EXACT_MATTER_CREATE_DEV",
-  "reviewed_head": "a74b7507e88419edd2e7489a7fe4d5a5ad2d3dc3",
-  "paths": [],
+  "status": "READY",
+  "reviewed_head": "7c94e38077cb50d4744e691bc2bf1f4ff790ebf0",
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_2_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N1_EXACT_MATTER_CREATE_B1_B5_20261205.md",
-          "blob_sha": "7c7f28a55cecd0d193b2d168a335f8206fc8f375",
+          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
           "marker": "## B1"
         }
       ]
@@ -21,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N1_EXACT_MATTER_CREATE_B1_B5_20261205.md",
-          "blob_sha": "7c7f28a55cecd0d193b2d168a335f8206fc8f375",
+          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
           "marker": "## B2"
         }
       ]
@@ -31,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N1_EXACT_MATTER_CREATE_B1_B5_20261205.md",
-          "blob_sha": "7c7f28a55cecd0d193b2d168a335f8206fc8f375",
+          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
           "marker": "## B3"
         }
       ]
@@ -41,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N1_EXACT_MATTER_CREATE_B1_B5_20261205.md",
-          "blob_sha": "7c7f28a55cecd0d193b2d168a335f8206fc8f375",
+          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
           "marker": "## B4"
         }
       ]
@@ -51,15 +49,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10N1_EXACT_MATTER_CREATE_B1_B5_20261205.md",
-          "blob_sha": "7c7f28a55cecd0d193b2d168a335f8206fc8f375",
+          "path": "docs/v5/FARO_S4_W10N2_ANDROID_MATTER_REVIEW_B1_B5_20261205.md",
+          "blob_sha": "a957c62cedee0a5dd8a57bfea864bc68d959c22c",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "a74b7507e88419edd2e7489a7fe4d5a5ad2d3dc3",
-  "pre_audit_guard_run_id": 47561113581,
+  "pre_audit_head": "7c94e38077cb50d4744e691bc2bf1f4ff790ebf0",
+  "pre_audit_guard_run_id": 47562742222,
   "last_code_review": {
     "sha": "7b1af7493295a02a9415350fbf6bcb86586f37f8",
     "unit_id": "S4_W10N1_SQL16_EXACT_MATTER_CREATE_DEV",
@@ -75,7 +73,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SYNTHETIC_DEV_EXACT_MATTER_CREATE_ONLY",
+    "mode": "SYNTHETIC_DEV_EXACT_MATTER_ANDROID_UI_AND_READ_ONLY_RECEIPT",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -87,7 +85,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10N2 exact Android Asuntos surface with protected receipt. Separate READY. No W11.",
+  "next": "Actual ordinary DEV Asuntos route: one exact N-031 create plus protected receipt. No W11.",
   "last_ci_run_id": 47561521709,
   "last_guard_run_id": 47561521614
 }
