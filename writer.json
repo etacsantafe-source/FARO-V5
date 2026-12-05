@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.CHAT.W06.POSTW07.AUDIT",
   "token_hash": "13bb6839fb150b84e53f8e42d85abd70e2a6bfbf14bf1309185b7b3dd5a8bec1",
   "target_head": "9d99271d07c2794d2af339ed8c823dea1a1a2067",
   "target_branch": "work/s3-night-20261102",
   "epoch": 3146,
-  "timestamp": 1796434776
+  "timestamp": 1796434804
 }
