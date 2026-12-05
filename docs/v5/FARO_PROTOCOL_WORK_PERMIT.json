@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_DEV",
-  "reviewed_head": "31ac02f29678809d6efae3984fceec25452536bf",
-  "paths": [],
+  "reviewed_head": "cde2e4574c5b2a7d7196eb1366b99e1ea628cde8",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16OwnerBatchAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B1_B5_20261205.md",
-          "blob_sha": "edce451fd5c5a6f43c6294270520fe99ab2b5d73",
+          "path": "docs/v5/FARO_S4_W09_E3C1C_ANDROID_TEST_TYPES_RED_FIX_20261205.md",
+          "blob_sha": "f9efa4b17492aa9f5584678c3e0aae72958dedc1",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B1_B5_20261205.md",
-          "blob_sha": "edce451fd5c5a6f43c6294270520fe99ab2b5d73",
+          "path": "docs/v5/FARO_S4_W09_E3C1C_ANDROID_TEST_TYPES_RED_FIX_20261205.md",
+          "blob_sha": "f9efa4b17492aa9f5584678c3e0aae72958dedc1",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B1_B5_20261205.md",
-          "blob_sha": "edce451fd5c5a6f43c6294270520fe99ab2b5d73",
+          "path": "docs/v5/FARO_S4_W09_E3C1C_ANDROID_TEST_TYPES_RED_FIX_20261205.md",
+          "blob_sha": "f9efa4b17492aa9f5584678c3e0aae72958dedc1",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B1_B5_20261205.md",
-          "blob_sha": "edce451fd5c5a6f43c6294270520fe99ab2b5d73",
+          "path": "docs/v5/FARO_S4_W09_E3C1C_ANDROID_TEST_TYPES_RED_FIX_20261205.md",
+          "blob_sha": "f9efa4b17492aa9f5584678c3e0aae72958dedc1",
           "marker": "## B4"
         }
       ]
@@ -49,17 +51,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_B1_B5_20261205.md",
-          "blob_sha": "edce451fd5c5a6f43c6294270520fe99ab2b5d73",
+          "path": "docs/v5/FARO_S4_W09_E3C1C_ANDROID_TEST_TYPES_RED_FIX_20261205.md",
+          "blob_sha": "f9efa4b17492aa9f5584678c3e0aae72958dedc1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "31ac02f29678809d6efae3984fceec25452536bf",
-  "pre_audit_guard_run_id": 47502927166,
+  "pre_audit_head": "cde2e4574c5b2a7d7196eb1366b99e1ea628cde8",
+  "pre_audit_guard_run_id": 47503813789,
   "last_code_review": {
     "sha": "60f86f43e335679e173578de83cce0efe6a32c59",
     "unit_id": "S4_W09_E3C1C_NATIVE_TO_SQL16_READ_FENCE_DEV",
@@ -84,7 +86,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Same-unit exact1 Android test value typing; no runtime change",
+  "next": "Same-unit Android test value types exact1; no runtime change",
   "last_ci_run_id": 47503198458,
   "last_guard_run_id": 47503198323
 }
