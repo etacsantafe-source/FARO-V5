@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
   "reviewed_head": "58aee6782e4940a1c5f18f053724dd88b090f583",
-  "paths": [
-    "v5/app/src/w04CommercialDev/kotlin/ar/com/faro/v5/app/FaroV5W04CommercialDevTrustedSelectedHost.kt",
-    "v5/app/src/w04CommercialDev/kotlin/ar/com/faro/v5/app/FaroV5W04CommercialReviewPanel.kt",
-    "v5/app/src/w04AndroidTest/kotlin/ar/com/faro/v5/app/S4W04CommercialOwnerBackedPositiveAndroidTest.kt",
-    ".github/workflows/faro-v5-w09-e2a-commercial-radar-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "pre_audit_head": "58aee6782e4940a1c5f18f053724dd88b090f583",
   "pre_audit_guard_run_id": 47491696098,
   "last_code_review": {
-    "sha": "e943e76d484dee82ea3da11280b07761edc66257",
-    "unit_id": "S4_W09_E1A_FINANCE_RADAR_OWNER_DEV",
-    "result": "PASS",
+    "sha": "e21d558771b57a6c02b99a3bd39cf852141cb390",
+    "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_B7_20261205.md",
-        "blob_sha": "49a63c618dba476e23da451a0d5de586673e86d4",
+        "path": "docs/v5/FARO_S4_W09_E2A_COMMERCIAL_RADAR_RED_FIX_20261205.md",
+        "blob_sha": "c3e3efb5900e2389c08b05a8d1c872402be39f7d",
         "marker": "## B7"
       }
     ]
@@ -89,5 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "W09-E2A contextual expiry warning, no price or shell grant."
+  "next": "Same-unit RED_FIX exact2 after guard and separate READY",
+  "last_ci_run_id": 47491933559,
+  "last_guard_run_id": 47491933539
 }
