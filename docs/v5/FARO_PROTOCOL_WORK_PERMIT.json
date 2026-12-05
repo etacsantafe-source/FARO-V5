@@ -1,18 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10F_INDEPENDENT_SYNTHETIC_OBJECTIVE_VIEW_DEV",
-  "reviewed_head": "f426518231a3fe08c8c1291bebb35fb4de42e158",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10G_SYNTHETIC_CROSS_CONTEXT_READ_ACCEPTANCE_DEV",
+  "reviewed_head": "b11e06ed22d86d8113ee5b3e0bb45b5e75dd41f1",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10IntegratedReadOnlyAndroidTest.kt",
+    ".github/workflows/faro-v5-w10g-integrated-read-only-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10F_SCOPED_SYNTHETIC_OBJECTIVES_B1_B5_20261205.md",
-          "blob_sha": "ffd54ddb941ed03f45b484cedd8abafe507f8240",
+          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
+          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
           "marker": "## B1"
         }
       ]
@@ -21,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10F_SCOPED_SYNTHETIC_OBJECTIVES_B1_B5_20261205.md",
-          "blob_sha": "ffd54ddb941ed03f45b484cedd8abafe507f8240",
+          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
+          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
           "marker": "## B2"
         }
       ]
@@ -31,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10F_SCOPED_SYNTHETIC_OBJECTIVES_B1_B5_20261205.md",
-          "blob_sha": "ffd54ddb941ed03f45b484cedd8abafe507f8240",
+          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
+          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
           "marker": "## B3"
         }
       ]
@@ -41,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10F_SCOPED_SYNTHETIC_OBJECTIVES_B1_B5_20261205.md",
-          "blob_sha": "ffd54ddb941ed03f45b484cedd8abafe507f8240",
+          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
+          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
           "marker": "## B4"
         }
       ]
@@ -51,15 +54,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10F_SCOPED_SYNTHETIC_OBJECTIVES_B1_B5_20261205.md",
-          "blob_sha": "ffd54ddb941ed03f45b484cedd8abafe507f8240",
+          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
+          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "f426518231a3fe08c8c1291bebb35fb4de42e158",
-  "pre_audit_guard_run_id": 47535080305,
+  "pre_audit_head": "b11e06ed22d86d8113ee5b3e0bb45b5e75dd41f1",
+  "pre_audit_guard_run_id": 47536546611,
   "last_code_review": {
     "sha": "3705e5ef860e200b73eed8cc03e825f55719dde6",
     "unit_id": "S4_W10F_INDEPENDENT_SYNTHETIC_OBJECTIVE_VIEW_DEV",
@@ -86,7 +89,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "W10G exact2 test-only preaudited, separate READY after guard.",
+  "next": "Exact two-path cross-context API35 read-only test only.",
   "last_ci_run_id": 47535412661,
   "last_guard_run_id": 47535412713
 }
