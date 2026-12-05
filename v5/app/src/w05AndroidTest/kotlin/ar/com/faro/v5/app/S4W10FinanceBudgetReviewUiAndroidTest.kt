@@ -142,6 +142,11 @@ class S4W10FinanceBudgetReviewUiAndroidTest {
         val chat = hasText("Nuevo chat") and hasClickAction() and !hasContentDescription("Crear una conversación nueva")
         rule.waitUntil(40_000) { runCatching { rule.onAllNodes(chat).fetchSemanticsNodes().size == 1 }.getOrDefault(false) }
         rule.onNode(chat).performClick()
+        // A press starts canonical selection on IO. Assert only after Chat owns the screen.
+        val incoming = hasText("¿En qué querés trabajar?")
+        rule.waitUntil(45_000) { runCatching {
+            rule.onAllNodes(incoming).fetchSemanticsNodes().size == 1
+        }.getOrDefault(false) }
     }
 
     private fun section(label: String) {

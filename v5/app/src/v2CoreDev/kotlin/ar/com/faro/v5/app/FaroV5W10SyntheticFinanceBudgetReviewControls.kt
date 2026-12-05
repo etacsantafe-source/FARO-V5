@@ -55,8 +55,11 @@ internal class FaroV5W10SyntheticFinanceBudgetReviewControls(
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) redact()
     }
     private val redraw = ViewTreeObserver.OnPreDrawListener {
-        if (!foreground() && (admitted != null || busy)) redact()
-        true
+        if (!foreground() && (admitted != null || busy)) {
+            // Discard this frame: TextView geometry may still refer to the outgoing receipt.
+            redact()
+            false
+        } else true
     }
 
     init {
