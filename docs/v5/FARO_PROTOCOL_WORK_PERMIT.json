@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "READY",
-  "reviewed_head": "178faafb1b339d281d5fe43940e75a37d632ba62",
+  "reviewed_head": "c047bb9d4fbef6a177597d32644ea4ab68e71676",
   "stages": {
     "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT",
@@ -59,13 +59,13 @@
   "pre_audit_head": "1500d0f5f57191fe9c44a5402923705f3efb869b",
   "pre_audit_guard_run_id": 47569549696,
   "last_code_review": {
-    "sha": "178faafb1b339d281d5fe43940e75a37d632ba62",
+    "sha": "c047bb9d4fbef6a177597d32644ea4ab68e71676",
     "unit_id": "S4_W10Q_INTEGRATED_SYNTHETIC_UX_ACCEPTANCE_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W10Q_ANDROID_ACCESSIBLE_LABEL_RED_FIX1_20261205.md",
-        "blob_sha": "334beb9c7f3b7a6425a4e7d4ca533fbef852feb8",
+        "path": "docs/v5/FARO_S4_W10Q_ROTATED_ADAPTIVE_DRAWER_RED_FIX2_20261205.md",
+        "blob_sha": "0b67487f2bac6c1734a1129252d9300eadd27644",
         "marker": "## B7"
       }
     ]
@@ -85,9 +85,9 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10Q exact one test path RED_FIX1; wait guard before code. No W11.",
-  "last_ci_run_id": 47569901568,
-  "last_guard_run_id": 47569901466,
+  "next": "W10Q RED_FIX2 one test path; wait guard. No W11.",
+  "last_ci_run_id": 47570918430,
+  "last_guard_run_id": 47570918420,
   "unit_id": "S4_W10Q_INTEGRATED_SYNTHETIC_UX_ACCEPTANCE_DEV",
   "paths": [
     "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10IntegratedSyntheticReviewAndroidTest.kt"

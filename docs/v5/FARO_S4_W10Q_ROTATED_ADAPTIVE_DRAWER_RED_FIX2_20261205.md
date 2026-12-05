@@ -1,0 +1,6 @@
+# W10Q — restore through the rendered adaptive drawer RED_FIX2
+
+## B7
+RED_FIX, NOT global PASS. Code c047bb9d4fbef6a177597d32644ea4ab68e71676, guard 47570918420 SUCCESS. Original Android API35 run 47570918430, job 145833288725, artifact 15954179181, ZIP SHA-256 f57adda7d4470c39f2c745029c7f99d595ebc356a0756796540ca91db2aaa363, original XML 6eac2cb5164bd927637e927049d521d4d3d39058843b3e1762b838b49572bda2. The scenario reached line 116 after four authentic approaches/commits with distinct receipts, valid counters and accessible labels, protected Home and original Chat read, then actual landscape transition. Its post-recreation helper mistakenly required the modal menu icon in every layout (line 197). The existing adaptive shell uses a permanent directly visible drawer in a wide window and deliberately omits that icon in permanent mode. The original failure did not reach post-rotation re-reads or the final byte comparison.
+
+One authorized test path only: detect an actually visible accessible drawer navigation target, or open the rendered modal menu if needed. Keep ordinary launcher handling, real rotation/recreation, both roots, four fresh read-only authorizations, exact same receipts and final canonical DB/WAL hash assertions. No product changes, no claim of PASS until rerun and originals. No W11.
