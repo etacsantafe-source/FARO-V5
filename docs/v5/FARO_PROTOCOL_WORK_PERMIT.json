@@ -1,18 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10M2_ANDROID_OBJECTIVE_REVIEW_WITH_EXACT_SCOPE_DEV",
-  "reviewed_head": "c99863c4a530afad0b5d02b21911a7340e07f24e",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_DEV",
+  "reviewed_head": "12e2f0b07c56f5ad07d710730e9736dc9e7f3a5e",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevObjectiveCreateHost.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveReviewControls.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10ObjectiveReviewUiAndroidTest.kt",
+    ".github/workflows/faro-v5-w10m3-objective-receipt-recovery.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
-          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
+          "path": "docs/v5/FARO_S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "eec727dcbe94b401d113f905342359fbd41036c2",
           "marker": "## B1"
         }
       ]
@@ -21,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
-          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
+          "path": "docs/v5/FARO_S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "eec727dcbe94b401d113f905342359fbd41036c2",
           "marker": "## B2"
         }
       ]
@@ -31,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
-          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
+          "path": "docs/v5/FARO_S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "eec727dcbe94b401d113f905342359fbd41036c2",
           "marker": "## B3"
         }
       ]
@@ -41,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
-          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
+          "path": "docs/v5/FARO_S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "eec727dcbe94b401d113f905342359fbd41036c2",
           "marker": "## B4"
         }
       ]
@@ -51,15 +58,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10M2_ANDROID_OBJECTIVE_REVIEW_UI_B1_B5_20261205.md",
-          "blob_sha": "23993e980335f20d1229c410e40b2cfd04233568",
+          "path": "docs/v5/FARO_S4_W10M3_OBJECTIVE_COMMITTED_RECEIPT_RECONCILIATION_B1_B5_20261205.md",
+          "blob_sha": "eec727dcbe94b401d113f905342359fbd41036c2",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "c99863c4a530afad0b5d02b21911a7340e07f24e",
-  "pre_audit_guard_run_id": 47558264431,
+  "pre_audit_head": "12e2f0b07c56f5ad07d710730e9736dc9e7f3a5e",
+  "pre_audit_guard_run_id": 47559611062,
   "last_code_review": {
     "sha": "244d26d7203e8a6e38105ad7ce02b18757304c12",
     "unit_id": "S4_W10M2_ANDROID_OBJECTIVE_REVIEW_WITH_EXACT_SCOPE_DEV",
@@ -75,7 +82,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "SYNTHETIC_DEV_EXACT_OBJECTIVE_ANDROID_UI_AND_READ_ONLY_RECEIPT",
+    "mode": "SYNTHETIC_DEV_EXACT_OBJECTIVE_COMMITTED_RECEIPT_ACK_ONLY",
     "synthetic_only": true,
     "productive_v2": false,
     "sql16_active_productive": false,
@@ -87,7 +94,7 @@
     "auto_night": false,
     "w11": false
   },
-  "next": "W10M3 exact Objective reconcile-only and affected tests, separate READY. No W11.",
+  "next": "Independent Objective same-root acknowledgement only after proven COMMITTED. No W11.",
   "last_ci_run_id": 47558654318,
   "last_guard_run_id": 47558654321
 }
