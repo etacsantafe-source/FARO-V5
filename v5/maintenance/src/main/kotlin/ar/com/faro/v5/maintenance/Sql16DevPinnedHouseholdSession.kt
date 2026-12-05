@@ -1,5 +1,7 @@
 package ar.com.faro.v5.maintenance
 
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
@@ -9,6 +11,15 @@ import ar.com.faro.v5.store.reality.RealityStore
 import ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot
 import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort
 import ar.com.faro.v5.owner.finance.api.W08BalanceProjection
+import ar.com.faro.v5.evidence.CommercialEvidence2DevReadScopeOwner
+import ar.com.faro.v5.evidence.CommercialEvidenceStagedTypedPortabilityPort
+import ar.com.faro.v5.evidence.CommercialEvidenceStagedTypedPortabilitySnapshot
+import ar.com.faro.v5.evidence.CommercialProductKey
+import ar.com.faro.v5.evidence.SealedCommercialEvidence2SnapshotReader
+import ar.com.faro.v5.owner.household.api.*
+import ar.com.faro.v5.owner.household.spi.Household10DevReadScopeOwner
+import ar.com.faro.v5.owner.household.spi.HouseholdNeedsSnapshot
+import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicBoolean
 import java.nio.file.Path
 
@@ -46,6 +57,44 @@ internal class Sql16DevFinanceProjectionTicket(
     }
 }
 
+/** Join identity alone confers neither of the independent owner decisions. */
+internal class Sql16DevCommerceReadContext(
+    val operation: MaintenanceOperationId,
+    val pointer: ActiveGenerationPointer,
+    val seal: String,
+    val pin: String,
+    val principal: String,
+    val hostEpoch: String,
+    val issuedAtMs: Long,
+    val expiresAtMs: Long,
+) {
+    init {
+        val hex64 = Regex("[a-f0-9]{64}")
+        require(hex64.matches(seal) && hex64.matches(pin) && hex64.matches(principal))
+        require(hostEpoch.isNotBlank() && hostEpoch.length <= 160 && hostEpoch == hostEpoch.trim() &&
+            hostEpoch.none(Char::isISOControl))
+        require(issuedAtMs >= 0 && expiresAtMs > issuedAtMs && expiresAtMs - issuedAtMs <= 60_000L)
+    }
+}
+
+internal sealed class Sql16DevCommerceReadTicket(val context: Sql16DevCommerceReadContext) {
+    private val rejected = AtomicBoolean(false)
+    fun admitted(current: Sql16DevCommerceReadTicket?, now: Long): Boolean {
+        if (current !== this || now !in context.issuedAtMs until context.expiresAtMs) rejected.set(true)
+        return !rejected.get()
+    }
+
+    class Need(context: Sql16DevCommerceReadContext, val id: HouseholdNeedId) : Sql16DevCommerceReadTicket(context)
+    class Product(context: Sql16DevCommerceReadContext, val key: CommercialProductKey) : Sql16DevCommerceReadTicket(context)
+}
+
+internal data class Sql16DevSelectedCommerceRead(
+    val pointer: ActiveGenerationPointer,
+    val householdRevision: Long,
+    val need: HouseholdNeed,
+    val evidence: CommercialEvidenceStagedTypedPortabilitySnapshot,
+)
+
 internal fun <T> useSql16DevPinnedHouseholdStores(
     directory: Path,
     gate: SingleProcessMaterialWriteGate,
@@ -53,7 +102,7 @@ internal fun <T> useSql16DevPinnedHouseholdStores(
     requireAdmission: () -> Unit,
     quarantine: (Throwable) -> Unit,
     block: (Sql16DevPinnedHouseholdSession) -> T,
-): T = useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, live ->
+): T = useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, _, live ->
     val scope = object : Sql16DevPinnedHouseholdSession {
         override fun snapshotKitchen(): Household16KitchenBackupRows {
             live()
@@ -78,12 +127,77 @@ internal fun useSql16DevPinnedFinanceProjection(
     request: RealityW08ProjectionReadPort.Request,
     currentFinanceRead: () -> Boolean,
 ): W08BalanceProjection.Result? =
-    useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, live ->
+    useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, _, live ->
         live()
         check(request.selection == ticket.selection && currentFinanceRead())
         reality.snapshotPinnedSql16FinanceProjectionDevOnly(
             ticket.pointer.generationId.value, ticket.pointer.sequence, request, currentFinanceRead,
         ).also { live() }
+    }
+
+internal fun useSql16DevPinnedSelectedCommerce(
+    directory: Path,
+    gate: SingleProcessMaterialWriteGate,
+    requireFresh: () -> Unit,
+    requireAdmission: () -> Unit,
+    quarantine: (Throwable) -> Unit,
+    needTicket: Sql16DevCommerceReadTicket.Need,
+    productTicket: Sql16DevCommerceReadTicket.Product,
+    householdCurrent: () -> Boolean,
+    evidenceCurrent: () -> Boolean,
+): Sql16DevSelectedCommerceRead? =
+    useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, evidenceDb, live ->
+        val ctx = needTicket.context
+        check(ctx === productTicket.context)
+        live()
+        evidenceDb.execSQL("PRAGMA query_only=ON")
+        val generation = ctx.pointer.generationId.value
+        val sequence = ctx.pointer.sequence
+        val householdIdentity = Household10DevReadScopeOwner.Identity(ctx.principal, generation, sequence, ctx.hostEpoch)
+        val evidenceIdentity = CommercialEvidence2DevReadScopeOwner.Identity(ctx.principal, generation, sequence, ctx.hostEpoch)
+        fun selectedNeed(): HouseholdNeedsSnapshot? {
+            live()
+            val rows = reality.snapshotPinnedSql16SelectedNeedDevOnly(needTicket.id, householdCurrent) ?: return null
+            val n = rows.needs.single()
+            val need = HouseholdNeed(
+                HouseholdNeedId(n.id), HouseholdNeedName(n.name), HouseholdNeedQuantity(n.quantityThousandths.toLong(),
+                    HouseholdNeedUnit.valueOf(n.unit)), HouseholdNeedPriority.valueOf(n.priority),
+                HouseholdNeedStatus.valueOf(n.status), n.revision, n.dueEpochDay?.let(LocalDate::ofEpochDay),
+            )
+            return HouseholdNeedsSnapshot(rows.revision, listOf(need))
+        }
+        fun selectedEvidence(): CommercialEvidenceStagedTypedPortabilitySnapshot? {
+            live()
+            return SealedCommercialEvidence2SnapshotReader.readPinnedActiveSelectionForTrustedOwner(
+                evidenceDb, productTicket.key, evidenceCurrent,
+            )
+        }
+        var issuedNeed: HouseholdNeedsSnapshot? = null
+        var issuedEvidence: CommercialEvidenceStagedTypedPortabilitySnapshot? = null
+        Household10DevReadScopeOwner(ctx.principal, generation, sequence, ctx.hostEpoch,
+            { householdIdentity.takeIf { householdCurrent() } }, householdCurrent,
+            { selectedNeed().also { if (issuedNeed == null) issuedNeed = it } },
+        ).use { household ->
+            CommercialEvidence2DevReadScopeOwner(ctx.principal, generation, sequence, ctx.hostEpoch,
+                { evidenceIdentity.takeIf { evidenceCurrent() } }, evidenceCurrent,
+                CommercialEvidenceStagedTypedPortabilityPort {
+                    checkNotNull(selectedEvidence()).also { if (issuedEvidence == null) issuedEvidence = it }
+                },
+            ).use { commercial ->
+                val h = household.issueAfterTrustedOwnerDecision(needTicket.id, householdCurrent)
+                    ?: return@useSql16DevPinnedReadStores null
+                val c = commercial.issueAfterTrustedOwnerDecision(productTicket.key, evidenceCurrent)
+                    ?: return@useSql16DevPinnedReadStores null
+                fun admitted(): Boolean = household.admitted(needTicket.id, h) && commercial.admitted(productTicket.key, c)
+                if (!admitted()) return@useSql16DevPinnedReadStores null
+                val need = selectedNeed() ?: return@useSql16DevPinnedReadStores null
+                val evidence = selectedEvidence() ?: return@useSql16DevPinnedReadStores null
+                if (need != issuedNeed || evidence != issuedEvidence || !admitted())
+                    return@useSql16DevPinnedReadStores null
+                live()
+                Sql16DevSelectedCommerceRead(ctx.pointer, need.revision, need.needs.single(), evidence)
+            }
+        }
     }
 
 private fun <T> useSql16DevPinnedReadStores(
@@ -92,7 +206,7 @@ private fun <T> useSql16DevPinnedReadStores(
     requireFresh: () -> Unit,
     requireAdmission: () -> Unit,
     quarantine: (Throwable) -> Unit,
-    read: (RealityStore, () -> Unit) -> T,
+    read: (RealityStore, SQLiteConnection, () -> Unit) -> T,
 ): T {
     val opened = mutableListOf<AutoCloseable>()
     var primary: Throwable? = null
@@ -100,10 +214,12 @@ private fun <T> useSql16DevPinnedReadStores(
     var live = true
     try {
         val driver = BundledSQLiteDriver()
+        var typedEvidenceDb: SQLiteConnection? = null
         for (name in GenerationStoreFiles.WORKSPACE_V2.filterNot { it == GenerationStoreFiles.REALITY }) {
             requireAdmission()
             val db = driver.open(directory.resolve(name).toString(), SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW)
             opened.add(db)
+            if (name == GenerationStoreFiles.COMMERCIAL_EVIDENCE) typedEvidenceDb = db
             Sql16DevOfflineStageValidation.requireHealthyDatabase(
                 db, Sql16DevOfflineStageValidation.expectedVersion(name, target = true),
             )
@@ -133,7 +249,7 @@ private fun <T> useSql16DevPinnedReadStores(
             check(Thread.currentThread() === thread && live) { "Pinned read session expired or on another thread" }
             requireFresh()
         }
-        return read(reality, ::requireLive).also { requireLive() }
+        return read(reality, checkNotNull(typedEvidenceDb), ::requireLive).also { requireLive() }
     } catch (failure: Throwable) {
         primary = failure
         throw failure

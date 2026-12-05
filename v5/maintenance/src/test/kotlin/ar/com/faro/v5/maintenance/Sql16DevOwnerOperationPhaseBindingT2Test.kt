@@ -16,6 +16,7 @@ import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
+import ar.com.faro.v5.evidence.*
 import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W09Projection
 import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort as W09ProjectionPort
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -3875,6 +3876,101 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(before, hardenP1OriginalSha256(rig.f.root))
         assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
         assertEquals(0L, recipeCount(rig, "execution_receipt"))
+    }
+
+    private val w09CommerceSku get() = CommercialProductKey("w09-selected-yerba")
+    private val w09CommerceNeed get() = HouseholdNeedId("w09-selected-need")
+
+    private fun w09CommerceRig(label: String): Pair<RecipeRig, String> {
+        var watermark: String? = null
+        val rig = recipeRig(label) { path ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+                db.execSQL("PRAGMA foreign_keys=ON")
+                db.execSQL("INSERT INTO household_need VALUES ('w09-selected-need','Yerba',1000,'UNIT','NORMAL','OPEN',1,NULL)")
+                db.execSQL("INSERT INTO household_need VALUES ('w09-other-need','Arroz',2000,'UNIT','NORMAL','OPEN',2,NULL)")
+                db.execSQL("UPDATE household_need_state SET revision=2 WHERE singleton_id=1")
+            }
+            // Replace only the placeholder fixture file, before authentication/materialization.
+            val evidence = path.resolveSibling(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
+            Files.delete(evidence)
+            CommercialEvidenceStore(evidence.toString(), clock = { 980L }, stagedTypedTermsV2 = true).use { store ->
+                val terms = CommercialEvidenceTypedTerms(
+                    localityKind = CommercialLocalityKind.KNOWN, localityCode = "AR-SF",
+                    validFromEpochMillis = 700L, validUntilEpochMillis = 1200L,
+                    presentationQuantityThousandths = 1000L, presentationUnit = CommercialPresentationUnit.UNIT,
+                    packCount = 1, paymentMethod = CommercialPaymentMethod.CASH,
+                    eligibility = CommercialEligibility.GENERAL, promotionKind = CommercialPromotionKind.NONE,
+                )
+                listOf(w09CommerceSku, CommercialProductKey("w09-other-sku")).forEachIndexed { i, key ->
+                    assertTrue(store.recordWithTypedTerms(
+                        CommercialPriceObservation(key, CommercialMerchant("Comercio DEV"),
+                            CommercialCurrencyCode("ARS"), 12000L + i, CommercialEvidenceSourceKind.MANUAL,
+                            "manual:${key.value}", 910L),
+                        terms, IdempotencyKey("w09-fixture-$i"), PayloadFingerprint("w09-fixture-fingerprint-$i"),
+                    ) is CommercialEvidenceRecordOutcome.Committed)
+                }
+                watermark = store.stagedTypedPortability.snapshot().sourceWatermark
+            }
+        }
+        return rig to checkNotNull(watermark)
+    }
+
+    private fun w09CommerceContext(rig: RecipeRig, now: Long, pointer: ActiveGenerationPointer = rig.selected) =
+        Sql16DevCommerceReadContext(rig.f.ticket.operation, pointer, rig.image.expectedSealSha256, rig.pin,
+            "a".repeat(64), "w09-dev-selected-commerce", now - 1, now + 20_000)
+
+    @Test fun w09CommerceSelectsExactSql16NeedAndKeepsFullEvidenceWatermark() {
+        val (rig, expectedWatermark) = w09CommerceRig("w09-selected-commerce")
+        val baseline = hardenP1OriginalSha256(rig.f.root)
+        val now = System.currentTimeMillis()
+        val ctx = w09CommerceContext(rig, now)
+        val household = Sql16DevCommerceReadTicket.Need(ctx, w09CommerceNeed)
+        val evidence = Sql16DevCommerceReadTicket.Product(ctx, w09CommerceSku)
+        val read = p2CutoverOwner(rig.image).use { owner ->
+            checkNotNull(owner.observePinnedSelectedCommerceDevOnly(household, evidence, { household }, { evidence }) { now })
+        }
+        assertEquals(rig.selected, read.pointer)
+        assertEquals(2L, read.householdRevision)
+        assertEquals(w09CommerceNeed, read.need.id)
+        assertEquals(expectedWatermark, read.evidence.sourceWatermark)
+        val only = read.evidence.records.single()
+        assertEquals(w09CommerceSku.value, only.observation.productKey)
+        assertEquals(1200L, checkNotNull(only.terms).validUntilEpochMillis)
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(baseline, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun w09CommerceRequiresBothIndependentOwnerDecisions() {
+        val (rig, _) = w09CommerceRig("w09-commercial-denials")
+        val original = hardenP1OriginalSha256(rig.f.root)
+        val now = System.currentTimeMillis()
+        fun pair(context: Sql16DevCommerceReadContext = w09CommerceContext(rig, now)) =
+            Sql16DevCommerceReadTicket.Need(context, w09CommerceNeed) to
+                Sql16DevCommerceReadTicket.Product(context, w09CommerceSku)
+        p2CutoverOwner(rig.image).use { owner ->
+            val (n1, p1) = pair()
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n1, p1, { null }, { p1 }) { now })
+            assertFalse(n1.admitted(n1, now))
+            assertTrue(p1.admitted(p1, now))
+            val (n2, p2) = pair()
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n2, p2, { n2 }, { null }) { now })
+            assertTrue(n2.admitted(n2, now))
+            assertFalse(p2.admitted(p2, now))
+
+            val (n3, p3) = pair()
+            val nonSelected = Sql16DevCommerceReadTicket.Product(n3.context, CommercialProductKey("w09-other-sku"))
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n3, p3, { n3 }, { nonSelected }) { now })
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n3, p3, { n3 }, { p3 }) { now })
+
+            val (n4, p4) = pair(w09CommerceContext(rig, now, rig.selected.copy(sequence = rig.selected.sequence + 1)))
+            assertNull(owner.observePinnedSelectedCommerceDevOnly(n4, p4, { n4 }, { p4 }) { now })
+            assertFalse(n4.admitted(n4, now))
+            assertFalse(p4.admitted(p4, now))
+        }
+        assertEquals(rig.selected, FileSql16DevTypedCoreRecordsReader(rig.image.root).readPointerFull())
+        assertEquals(0L, recipeCount(rig, "execution_receipt"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
     }
 
     @Test fun w06PostMaterialWalRestoresRealCommitWithoutMutatingOriginals() {

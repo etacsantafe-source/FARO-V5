@@ -1195,6 +1195,42 @@ class FileSql16DevRootLeaseOwner private constructor(
         }?.takeIf { admitted() }
     }
 
+    /** Two independently bound owners, using only the already-selected SQL16 and Evidence2 files. */
+    internal fun observePinnedSelectedCommerceDevOnly(
+        need: Sql16DevCommerceReadTicket.Need,
+        product: Sql16DevCommerceReadTicket.Product,
+        currentNeed: () -> Sql16DevCommerceReadTicket.Need?,
+        currentProduct: () -> Sql16DevCommerceReadTicket.Product?,
+        now: () -> Long = System::currentTimeMillis,
+    ): Sql16DevSelectedCommerceRead? {
+        val ctx = need.context
+        if (ctx !== product.context) return null
+        fun householdCurrent() = need.admitted(currentNeed(), now())
+        fun evidenceCurrent() = product.admitted(currentProduct(), now())
+        fun admitted(): Boolean {
+            val first = householdCurrent()
+            val second = evidenceCurrent()
+            return first && second
+        }
+        if (!admitted()) return null
+        return gate.withQuiescedMaterialWrites {
+            assertFilesystemLeaseLiveDevOnly()
+            if (FileSql16DevTypedCoreRecordsReader(canonicalRoot).readPointerFull() != ctx.pointer) {
+                need.admitted(null, now())
+                product.admitted(null, now())
+                return@withQuiescedMaterialWrites null
+            }
+            withPinnedHouseholdCustody(
+                Sql16DevBootstrapImage.Result(canonicalRoot, ctx.seal), ctx.operation, ctx.pointer, ctx.pin, ::admitted,
+            ) { target, requireFresh, requireAdmission, quarantine ->
+                useSql16DevPinnedSelectedCommerce(
+                    target, gate, requireFresh, requireAdmission, quarantine, need, product,
+                    ::householdCurrent, ::evidenceCurrent,
+                )
+            }
+        }?.takeIf { admitted() }
+    }
+
     fun hasSelectedKitchenPlanningPointerDevOnly(expected: ActiveGenerationPointer): Boolean =
         gate.withQuiescedMaterialWrites {
             assertFilesystemLeaseLiveDevOnly()

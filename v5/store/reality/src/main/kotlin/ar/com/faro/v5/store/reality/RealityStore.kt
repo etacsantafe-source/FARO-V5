@@ -1514,6 +1514,27 @@ class RealityStore(
             }
         } }
 
+    /** Only the requested open need, from the existing SQL16 read-only custody. */
+    fun snapshotPinnedSql16SelectedNeedDevOnly(
+        selectedId: ar.com.faro.v5.owner.household.api.HouseholdNeedId,
+        currentHouseholdRead: () -> Boolean,
+    ): RealityHousehold10Rows? = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val fence = checkNotNull(householdActive16DevReadOnly) { "Pinned SQL16 read profile required" }
+        check(w06AtomicDev == null && householdRecipeSaveWriteDev == null && activeTransactionId == null &&
+            activeApplyScope == null && readSchemaVersion() == 16)
+        if (!currentHouseholdRead() || !fence()) return@synchronized null
+        connection.execSQL("BEGIN DEFERRED TRANSACTION")
+        val result = try {
+            val snapshot = readValidatedHousehold10Rows(connection)
+            val row = snapshot.needs.singleOrNull { it.id == selectedId.value && it.status == "OPEN" }
+            row?.let { RealityHousehold10Rows(snapshot.revision, listOf(it)) }
+        } finally {
+            connection.execSQL("ROLLBACK TRANSACTION")
+        }
+        result?.takeIf { fence() && currentHouseholdRead() }
+    } }
+
     /** Capability of the explicitly admitted Household10 DEV Apply graph. */
     fun householdNeedsPersistenceForTrustedDev(): HouseholdNeedPersistencePort {
         check(householdNeedsWritableDev) { "Household persistence requires its writable DEV mode" }
