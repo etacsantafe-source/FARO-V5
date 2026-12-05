@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "FARO.DOT.W08.RED_FIX",
   "token_hash": "e6ed0899daa580447fda44ad8662b27c08532a40f52d80892e2a936c20af3bd9",
   "target_head": "e43a679b67eae2cfc38ad433fb363db71566165b",
   "target_branch": "work/s3-night-20261102",
   "epoch": 3158,
-  "timestamp": 1796436623
+  "timestamp": 1796436634
 }
