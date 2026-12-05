@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W06_W07_H2_LEGACY_SCOPE_DISPATCH_DEV",
-  "reviewed_head": "673eb3266a403e8ac817140605efbc1f14de38e9",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W08_A_PROJECTION_CORE_DEV",
+  "reviewed_head": "ea4b22ac98b3754db926c56ae23842840c861ef8",
+  "paths": [
+    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjection.kt",
+    "v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjectionTest.kt",
+    ".github/workflows/faro-v5-w08-projection-core.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
-          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
+          "path": "docs/v5/FARO_S4_W08_INTEGRAL_TREE_CORE_B1_B5_20261204.md",
+          "blob_sha": "9c3e1fcf0c782b2c7575b23498d0f85904c8ee8b",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
-          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
+          "path": "docs/v5/FARO_S4_W08_INTEGRAL_TREE_CORE_B1_B5_20261204.md",
+          "blob_sha": "9c3e1fcf0c782b2c7575b23498d0f85904c8ee8b",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
-          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
+          "path": "docs/v5/FARO_S4_W08_INTEGRAL_TREE_CORE_B1_B5_20261204.md",
+          "blob_sha": "9c3e1fcf0c782b2c7575b23498d0f85904c8ee8b",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
-          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
+          "path": "docs/v5/FARO_S4_W08_INTEGRAL_TREE_CORE_B1_B5_20261204.md",
+          "blob_sha": "9c3e1fcf0c782b2c7575b23498d0f85904c8ee8b",
           "marker": "## B4"
         }
       ]
@@ -49,17 +53,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
-          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
+          "path": "docs/v5/FARO_S4_W08_INTEGRAL_TREE_CORE_B1_B5_20261204.md",
+          "blob_sha": "9c3e1fcf0c782b2c7575b23498d0f85904c8ee8b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "TEST_ONLY_IMPLEMENTED",
-    "B7": "PASS_5_ORIGINAL_XML_UNIT_ROUTING_DEV"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "673eb3266a403e8ac817140605efbc1f14de38e9",
-  "pre_audit_guard_run_id": 47463296259,
+  "pre_audit_head": "ea4b22ac98b3754db926c56ae23842840c861ef8",
+  "pre_audit_guard_run_id": 47464313095,
   "last_code_review": {
     "sha": "ca338a694787bdcde6e4ec050524d975652993ee",
     "unit_id": "S4_W06_W07_H2_LEGACY_SCOPE_DISPATCH_DEV",
@@ -75,16 +79,15 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "H2_LEGACY_WORKFLOW_DISPATCH_ONLY",
+    "mode": "W08-A",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
     "stock_real": false,
     "auto_night": false,
-    "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47463647008,
-  "last_guard_run_id": 47463646925,
-  "next": "W08 READ_ONLY; H4 branch required status admin pending"
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "B6 sólo DEV"
 }
