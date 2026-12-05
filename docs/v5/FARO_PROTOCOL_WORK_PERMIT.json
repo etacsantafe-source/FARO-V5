@@ -1,18 +1,28 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
-  "reviewed_head": "9071889bd8431eb29d055027bb1d0a014843d242",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_DEV",
+  "reviewed_head": "60d6d0948ccbb849a4cb26cf71eb52abfedbc9ea",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticSetup.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16SyntheticPlanningAndroidTest.kt",
+    ".github/workflows/faro-v5-w09-e3c2c-goal-matter-radar-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATE_EACH_SURFACE_TEST_RED_FIX_20261205.md",
-          "blob_sha": "9e06db4586a26f590d943006132eb22fdb942d97",
+          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
+          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
           "marker": "## B1"
         }
       ]
@@ -21,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATE_EACH_SURFACE_TEST_RED_FIX_20261205.md",
-          "blob_sha": "9e06db4586a26f590d943006132eb22fdb942d97",
+          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
+          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
           "marker": "## B2"
         }
       ]
@@ -31,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATE_EACH_SURFACE_TEST_RED_FIX_20261205.md",
-          "blob_sha": "9e06db4586a26f590d943006132eb22fdb942d97",
+          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
+          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
           "marker": "## B3"
         }
       ]
@@ -41,8 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATE_EACH_SURFACE_TEST_RED_FIX_20261205.md",
-          "blob_sha": "9e06db4586a26f590d943006132eb22fdb942d97",
+          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
+          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
           "marker": "## B4"
         }
       ]
@@ -51,15 +61,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E3C2B_ROTATE_EACH_SURFACE_TEST_RED_FIX_20261205.md",
-          "blob_sha": "9e06db4586a26f590d943006132eb22fdb942d97",
+          "path": "docs/v5/FARO_S4_W09_E3C2C_SYNTHETIC_GOAL_MATTER_RADAR_B1_B5_20261205.md",
+          "blob_sha": "a11be7c39ac62476185d2b4dcb8362aead03cc0b",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "9071889bd8431eb29d055027bb1d0a014843d242",
-  "pre_audit_guard_run_id": 47518970063,
+  "pre_audit_head": "60d6d0948ccbb849a4cb26cf71eb52abfedbc9ea",
+  "pre_audit_guard_run_id": 47519993915,
   "last_code_review": {
     "sha": "8b63582fb82073155dee1a5683be74fa51d200e1",
     "unit_id": "S4_W09_E3C2B_SYNTHETIC_RADAR_SHELL_READ_DEV",
@@ -86,7 +96,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "E3C2C exact9 preaudited, separate READY after this guard.",
+  "next": "Synthetic Objective and Matter consent and read-only snapshot in Inicio and Chat; not Cocina.",
   "last_ci_run_id": 47519249217,
   "last_guard_run_id": 47519249167
 }
