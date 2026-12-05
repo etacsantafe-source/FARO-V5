@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_W09_E3C1A_SQL16_OWNER_BATCH_ANDROID_TEST_ONLY",
   "reviewed_head": "5673f8e14e9abd20a8dff5974acd42c0379c697e",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W09Sql16OwnerBatchAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,19 +55,19 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED_DEV_ANDROID_TEST_ONLY_1_1"
   },
   "pre_audit_head": "5673f8e14e9abd20a8dff5974acd42c0379c697e",
   "pre_audit_guard_run_id": 47500778700,
   "last_code_review": {
-    "sha": "786dd7da0f8a7ed6a2edb3218887695d7c83ab3e",
+    "sha": "b38528365d2c6975c86ad4903a25489639aa2d04",
     "unit_id": "S4_W09_E3C1A_SQL16_OWNER_BATCH_ANDROID_TEST_ONLY",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_ROOT_NAME_RED_FIX_20261205.md",
-        "blob_sha": "a62f06081abbd83e53355bfc4091a85e2031bbd2",
+        "path": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B7_20261205.md",
+        "blob_sha": "bd793e4f723f4bfa821b49dc0a7ca1c9d9c32a77",
         "marker": "## B7"
       }
     ]
@@ -86,7 +84,7 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "Same-unit Android fixture root prefix exact1, leave runtime unchanged",
-  "last_ci_run_id": 47500042047,
-  "last_guard_run_id": 47500042051
+  "next": "E3C1B internal independent native read consent; READY separately; no shell/backend bridge yet",
+  "last_ci_run_id": 47500999062,
+  "last_guard_run_id": 47500999032
 }

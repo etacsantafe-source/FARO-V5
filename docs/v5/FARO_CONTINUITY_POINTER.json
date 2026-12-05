@@ -9627,7 +9627,7 @@
     "productive_v2": false
   },
   "w09": {
-    "status": "A_B_C_D_E1A_E2A_E1B_E3A_E3B_E3C0_SCOPED_B7_PASS_DEV_GLOBAL_PENDING",
+    "status": "A_D_E1A_E2A_E1B_E3A_E3B_E3C0_E3C1A_SCOPED_B7_PASS_DEV_GLOBAL_PENDING",
     "plan": "docs/v5/FARO_S4_W09_RADAR_CORE_AND_INTEGRAL_B1_B5_20261205.md",
     "a": {
       "code": "1df5651887d016daa40d03f56a09bddcb5650108",
@@ -9653,7 +9653,7 @@
       "xml_sha256": "9eba62eb0cac78cbf58e02a15c147490efef00cd7754a7070555869051ef7a23",
       "b7": "docs/v5/FARO_S4_W01_F2_ANDROID_CANONICAL_FIXTURE_B7_20261205.md"
     },
-    "next": "W09 E3C1A Android test only on real private SQL16; app owner consent separate",
+    "next": "E3C1B native decision tokens; Android actor wiring and shell still pending",
     "b": {
       "status": "B7_PASS_W03_DEV",
       "code": "8adaeeae85d6bb57c3f113707ed75634b53d45d2",
@@ -9733,7 +9733,7 @@
         "writer_release_epoch": 3264
       },
       "e3": {
-        "status": "E3A_E3B_E3C0_BACKEND_B7_PASS_E3C1A_PREAUDITED",
+        "status": "E3A_E3B_E3C0_E3C1A_B7_PASS_E3C1B_PREAUDITED",
         "handoff": "docs/v5/FARO_S4_W09_E3_MULTI_OWNER_READONLY_HANDOFF_20261205.md",
         "finance": {
           "code": "b8b756220e458021a8ff32d439553fd5eaa7a421",
@@ -9767,8 +9767,19 @@
         "b7": "docs/v5/FARO_S4_W09_E3C0_SQL16_OWNER_BATCH_B7_20261205.md",
         "writer_release_epoch": 3290
       },
-      "android": { "status": "TEST_PREAUDITED_NO_READY", "audit": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B1_B5_20261205.md",
-        "actor_scope": "docs/v5/FARO_S4_W09_E3C_ANDROID_SCOPE_READONLY_20261205.md" }
+      "android": {
+        "status": "PASS_SCOPED_DEV_TEST_ONLY",
+        "code": "b38528365d2c6975c86ad4903a25489639aa2d04",
+        "ci": 47500999062,
+        "guard": 47500999032,
+        "artifact": 15924119657,
+        "tests": 1,
+        "xml_sha256": "e440c9295cc0701066b4fe48d2741a7ea4ae89a2095f665a12ad4aa9400da226",
+        "b7": "docs/v5/FARO_S4_W09_E3C1A_ANDROID_SQL16_OWNER_BATCH_B7_20261205.md",
+        "writer_release_epoch": 3302,
+        "actor_scope": "docs/v5/FARO_S4_W09_E3C_ANDROID_SCOPE_READONLY_20261205.md",
+        "next_consent_audit": "docs/v5/FARO_S4_W09_E3C1B_NATIVE_OWNER_READ_CONSENT_B1_B5_20261205.md"
+      }
       }
     }
   }
