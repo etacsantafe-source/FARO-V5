@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W09_E1A_FINANCE_RADAR_OWNER_DEV",
-  "reviewed_head": "e8685a5b3c2807fa6319a91c58177f01bb6756d3",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W09_E2A_COMMERCIAL_SELECTED_RADAR_DEV",
+  "reviewed_head": "58aee6782e4940a1c5f18f053724dd88b090f583",
+  "paths": [
+    "v5/app/src/w04CommercialDev/kotlin/ar/com/faro/v5/app/FaroV5W04CommercialDevTrustedSelectedHost.kt",
+    "v5/app/src/w04CommercialDev/kotlin/ar/com/faro/v5/app/FaroV5W04CommercialReviewPanel.kt",
+    "v5/app/src/w04AndroidTest/kotlin/ar/com/faro/v5/app/S4W04CommercialOwnerBackedPositiveAndroidTest.kt",
+    ".github/workflows/faro-v5-w09-e2a-commercial-radar-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
-          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
+          "path": "docs/v5/FARO_S4_W09_E2A_SELECTED_COMMERCIAL_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "f252d5aefb7278f5262746aa7cde4ea0f3a47424",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
-          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
+          "path": "docs/v5/FARO_S4_W09_E2A_SELECTED_COMMERCIAL_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "f252d5aefb7278f5262746aa7cde4ea0f3a47424",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
-          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
+          "path": "docs/v5/FARO_S4_W09_E2A_SELECTED_COMMERCIAL_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "f252d5aefb7278f5262746aa7cde4ea0f3a47424",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
-          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
+          "path": "docs/v5/FARO_S4_W09_E2A_SELECTED_COMMERCIAL_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "f252d5aefb7278f5262746aa7cde4ea0f3a47424",
           "marker": "## B4"
         }
       ]
@@ -49,17 +54,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W09_E1A_FINANCE_RADAR_DELTA_B1_B5_20261205.md",
-          "blob_sha": "454c3e910a7828b94a681fb959505ea9e3e4eb6c",
+          "path": "docs/v5/FARO_S4_W09_E2A_SELECTED_COMMERCIAL_RADAR_DELTA_B1_B5_20261205.md",
+          "blob_sha": "f252d5aefb7278f5262746aa7cde4ea0f3a47424",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_1"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "e8685a5b3c2807fa6319a91c58177f01bb6756d3",
-  "pre_audit_guard_run_id": 47490640943,
+  "pre_audit_head": "58aee6782e4940a1c5f18f053724dd88b090f583",
+  "pre_audit_guard_run_id": 47491696098,
   "last_code_review": {
     "sha": "e943e76d484dee82ea3da11280b07761edc66257",
     "unit_id": "S4_W09_E1A_FINANCE_RADAR_OWNER_DEV",
@@ -75,7 +80,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "FINANCE_OWNER_CONTEXT_READ_ONLY_DEV",
+    "mode": "COMMERCIAL_OWNER_CONTEXT_READ_ONLY_DEV",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -84,7 +89,5 @@
     "write_authority_expanded": false,
     "cross_app_transfer": false
   },
-  "next": "W09-E2A local W04 selected read, separate READY after guard. W09 global/W10/W11 not opened.",
-  "last_ci_run_id": 47490954093,
-  "last_guard_run_id": 47490953969
+  "next": "W09-E2A contextual expiry warning, no price or shell grant."
 }
