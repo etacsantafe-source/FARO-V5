@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -42,10 +44,16 @@ interface FaroV5RadarUiQuery : AutoCloseable {
     fun read(): FaroV5RadarResult?
 }
 
+/** Native owner controls are provided by the host; only :surface owns their Compose lifecycle. */
+interface FaroV5RadarNativeControls : FaroV5RadarUiPort, AutoCloseable {
+    fun create(): View
+    fun revoke()
+}
+
 private val NoRadarQueryLive: StateFlow<Boolean> = MutableStateFlow(false)
 
 internal val LocalFaroV5RadarPortFactory =
-    staticCompositionLocalOf<(@Composable () -> FaroV5RadarUiPort)?> { null }
+    staticCompositionLocalOf<(() -> FaroV5RadarNativeControls)?> { null }
 internal val LocalFaroV5RadarUiPort = staticCompositionLocalOf<FaroV5RadarUiPort?> { null }
 internal val LocalFaroV5OwnerRadarNavigation = staticCompositionLocalOf<(() -> Boolean)?> { null }
 
@@ -81,8 +89,22 @@ fun faroV5RadarTraceText(finding: FaroV5RadarFinding): String {
 
 @Composable
 internal fun FaroV5RadarPanel(inChat: Boolean) {
-    val port = LocalFaroV5RadarPortFactory.current?.invoke() ?: LocalFaroV5RadarUiPort.current
+    val factory = LocalFaroV5RadarPortFactory.current
+    val native = remember(factory) { factory?.invoke() }
+    val port = native ?: LocalFaroV5RadarUiPort.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    if (native != null) {
+        DisposableEffect(native, lifecycle) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) native.revoke()
+            }
+            lifecycle.addObserver(observer)
+            onDispose {
+                lifecycle.removeObserver(observer)
+                native.close()
+            }
+        }
+    }
     if (port == null) {
         val open = LocalFaroV5OwnerRadarNavigation.current ?: return
         var unavailable by remember(open, inChat) { mutableStateOf(false) }
@@ -147,6 +169,7 @@ internal fun FaroV5RadarPanel(inChat: Boolean) {
     }
 
     if (!inChat) Text("Radar", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    if (native != null) AndroidView(factory = { native.create() }, modifier = Modifier.fillMaxWidth())
     TextButton(
         onClick = {
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {

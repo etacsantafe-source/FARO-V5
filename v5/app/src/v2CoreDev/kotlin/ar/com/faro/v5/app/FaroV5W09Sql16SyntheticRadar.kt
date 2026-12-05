@@ -4,16 +4,7 @@ import android.os.SystemClock
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import ar.com.faro.v5.evidence.CommercialProductKey
 import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment as Enrollment
 import ar.com.faro.v5.owner.finance.api.FinanceAccountId
@@ -30,40 +21,20 @@ import java.time.ZoneId
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Scoped to the mounted Home or exact active Chat composition, never a destination or message API. */
-@Composable
-internal fun faroV5W09SyntheticRadar(
-    activity: FaroV5V2CoreDevActivity,
-    sessionCurrent: () -> Boolean,
-): FaroV5RadarUiPort {
-    val scope = rememberCoroutineScope()
-    val current = rememberUpdatedState(sessionCurrent)
-    val controller = remember(activity) { SyntheticRadarControls(activity, scope) { current.value() } }
-    DisposableEffect(controller) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) controller.revoke()
-        }
-        activity.lifecycle.addObserver(observer)
-        onDispose {
-            activity.lifecycle.removeObserver(observer)
-            controller.close()
-        }
-    }
-    AndroidView(factory = { controller.create() }, modifier = Modifier.fillMaxWidth())
-    return controller
-}
-
-private class SyntheticRadarControls(
+/** Native controller scoped to the mounted Home or exact Chat composition; wrapping lives in :surface. */
+internal class SyntheticRadarControls(
     private val activity: FaroV5V2CoreDevActivity,
-    private val scope: CoroutineScope,
     private val sessionCurrent: () -> Boolean,
-) : FaroV5RadarUiPort, AutoCloseable {
+) : FaroV5RadarNativeControls {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val selections = FaroV5W09Sql16NativeRadarReadConsent.Selections(
         FaroV5W09Sql16NativeRadarReadConsent.Selection.Finance(
             FinanceAccountId.of(Enrollment.DEMO_ACCOUNT), FinanceCurrencyCode.of(Enrollment.DEMO_CURRENCY)),
@@ -79,7 +50,7 @@ private class SyntheticRadarControls(
     private var status: TextView? = null
     private var prepareButton: Button? = null
 
-    fun create() = LinearLayout(activity).apply {
+    override fun create() = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         val root = this
         val info = TextView(activity).apply { text = "Radar DEV · sólo datos sintéticos" }
@@ -150,7 +121,7 @@ private class SyntheticRadarControls(
         return query
     }
 
-    fun revoke() {
+    override fun revoke() {
         generation++
         liveQuery?.close()
         liveQuery = null
@@ -162,7 +133,12 @@ private class SyntheticRadarControls(
         status?.text = "Radar DEV · sólo datos sintéticos"
     }
 
-    override fun close() { closed = true; revoke() }
+    override fun close() {
+        if (closed) return
+        closed = true
+        revoke()
+        scope.cancel()
+    }
 }
 
 private class SyntheticRadarQuery(

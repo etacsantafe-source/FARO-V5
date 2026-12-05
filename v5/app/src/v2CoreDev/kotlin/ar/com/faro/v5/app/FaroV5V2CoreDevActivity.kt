@@ -576,7 +576,7 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                             radarPortFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
                                 FaroV5W09Sql16SyntheticSetup.isOffered(this)
                             ) {
-                                { faroV5W09SyntheticRadar(this) { session === active && !disposed.get() } }
+                                { SyntheticRadarControls(this) { session === active && !disposed.get() } }
                             } else null,
                             onOpenOwnerRadar = if (exposesOwnerRadarNavigation()) {
                                 {
