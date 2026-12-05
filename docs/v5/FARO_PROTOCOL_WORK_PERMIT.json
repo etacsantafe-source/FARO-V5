@@ -1,18 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10D_INDEPENDENT_SYNTHETIC_FINANCE_VIEW_DEV",
-  "reviewed_head": "4de2c84f6fb94127aceff1e1827ab2b7a9e73cf5",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10E_INDEPENDENT_SYNTHETIC_KITCHEN_VIEW_DEV",
+  "reviewed_head": "d93f23c85bc4f95b985877ab74536218de514599",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticKitchenView.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticKitchenAndroidTest.kt",
+    ".github/workflows/faro-v5-w10e-synthetic-kitchen-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
-          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
+          "path": "docs/v5/FARO_S4_W10E_SCOPED_SYNTHETIC_KITCHEN_B1_B5_20261205.md",
+          "blob_sha": "dcfdb9a6961519903d23ec65fed4d88c2ad4ccf1",
           "marker": "## B1"
         }
       ]
@@ -21,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
-          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
+          "path": "docs/v5/FARO_S4_W10E_SCOPED_SYNTHETIC_KITCHEN_B1_B5_20261205.md",
+          "blob_sha": "dcfdb9a6961519903d23ec65fed4d88c2ad4ccf1",
           "marker": "## B2"
         }
       ]
@@ -31,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
-          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
+          "path": "docs/v5/FARO_S4_W10E_SCOPED_SYNTHETIC_KITCHEN_B1_B5_20261205.md",
+          "blob_sha": "dcfdb9a6961519903d23ec65fed4d88c2ad4ccf1",
           "marker": "## B3"
         }
       ]
@@ -41,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
-          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
+          "path": "docs/v5/FARO_S4_W10E_SCOPED_SYNTHETIC_KITCHEN_B1_B5_20261205.md",
+          "blob_sha": "dcfdb9a6961519903d23ec65fed4d88c2ad4ccf1",
           "marker": "## B4"
         }
       ]
@@ -51,15 +59,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10D_SCOPED_SYNTHETIC_FINANCE_VIEW_B1_B5_20261205.md",
-          "blob_sha": "fc8d48a6c98dce1d780894233835c9943af53053",
+          "path": "docs/v5/FARO_S4_W10E_SCOPED_SYNTHETIC_KITCHEN_B1_B5_20261205.md",
+          "blob_sha": "dcfdb9a6961519903d23ec65fed4d88c2ad4ccf1",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "4de2c84f6fb94127aceff1e1827ab2b7a9e73cf5",
-  "pre_audit_guard_run_id": 47531973671,
+  "pre_audit_head": "d93f23c85bc4f95b985877ab74536218de514599",
+  "pre_audit_guard_run_id": 47533281522,
   "last_code_review": {
     "sha": "b2983207e029352ef97decb6aebfcd67e16b8c4e",
     "unit_id": "S4_W10D_INDEPENDENT_SYNTHETIC_FINANCE_VIEW_DEV",
@@ -86,7 +94,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "W10E kitchen forecast exact7 preaudited, separate READY after guard.",
+  "next": "Exact seven-path synthetic Kitchen forecast read-only in SmartCompra.",
   "last_ci_run_id": 47532303374,
   "last_guard_run_id": 47532303152
 }
