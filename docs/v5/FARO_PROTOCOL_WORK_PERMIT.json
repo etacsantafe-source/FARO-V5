@@ -1,18 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W10G_SYNTHETIC_CROSS_CONTEXT_READ_ACCEPTANCE_DEV",
-  "reviewed_head": "b11e06ed22d86d8113ee5b3e0bb45b5e75dd41f1",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W10H_SYNTHETIC_FINANCE_EXPANDED_GRAPH_DEV",
+  "reviewed_head": "c124e5585d79e84f926cc70e2a3525ecffd266b4",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceView.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10SyntheticFinanceExpansionAndroidTest.kt",
+    ".github/workflows/faro-v5-w10h-finance-expansion-android.yml"
+  ],
   "stages": {
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED_DEV_ANDROID_1_ORIGINAL",
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT",
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
-          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
+          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
+          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
           "marker": "## B1"
         }
       ]
@@ -21,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
-          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
+          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
+          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
           "marker": "## B2"
         }
       ]
@@ -31,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
-          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
+          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
+          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
           "marker": "## B3"
         }
       ]
@@ -41,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
-          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
+          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
+          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
           "marker": "## B4"
         }
       ]
@@ -51,15 +55,15 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W10G_INTEGRATED_SYNTHETIC_READ_SCOPE_B1_B5_20261205.md",
-          "blob_sha": "9c073294166564ca032b33abd9aaf4f287f550f9",
+          "path": "docs/v5/FARO_S4_W10H_EXPANDED_FINANCE_GRAPH_B1_B5_20261205.md",
+          "blob_sha": "8af786f373d25d8912851e6c4279a035624c991f",
           "marker": "## B5"
         }
       ]
     }
   },
-  "pre_audit_head": "b11e06ed22d86d8113ee5b3e0bb45b5e75dd41f1",
-  "pre_audit_guard_run_id": 47536546611,
+  "pre_audit_head": "c124e5585d79e84f926cc70e2a3525ecffd266b4",
+  "pre_audit_guard_run_id": 47538008757,
   "last_code_review": {
     "sha": "e0ca882b9c604a44e9e5de30e177afddd3357c2f",
     "unit_id": "S4_W10G_SYNTHETIC_CROSS_CONTEXT_READ_ACCEPTANCE_DEV",
@@ -86,7 +90,7 @@
     "payments": false,
     "auto_night": false
   },
-  "next": "W10 only: separate owner-specific synthetic Review/receipt authority decision, and remaining Android UX deltas. No W11.",
+  "next": "W10H only; inline projection expansion, no authority change; W11 not permitted.",
   "last_ci_run_id": 47536921234,
   "last_guard_run_id": 47536921147
 }
