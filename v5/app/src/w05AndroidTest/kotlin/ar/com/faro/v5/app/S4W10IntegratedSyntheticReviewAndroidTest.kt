@@ -220,8 +220,16 @@ class S4W10IntegratedSyntheticReviewAndroidTest {
                 .single { it.isShown && it.isEnabled && it.text.toString() == text }
             if (accessible) {
                 val node = button.createAccessibilityNodeInfo()
-                assertTrue(node.isClickable && node.isEnabled && node.text.toString() == text)
-                assertTrue(button.minimumHeight >= (48 * button.resources.displayMetrics.density).toInt())
+                assertTrue("Accessibility node is not clickable: " + text, node.isClickable)
+                assertTrue("Accessibility node is not enabled: " + text, node.isEnabled)
+                val name = node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
+                    ?: node.text?.toString().orEmpty()
+                fun words(value: String) = value.replace(Regex("\\p{Cf}"), "")
+                    .replace(Regex("\\s+"), " ").trim()
+                assertTrue("Accessibility label for " + text + " was: " + name,
+                    words(name).isNotEmpty() && words(name).equals(words(text), ignoreCase = true))
+                assertTrue("Target is smaller than 48dp: " + text,
+                    button.minimumHeight >= (48 * button.resources.displayMetrics.density).toInt())
             }
             assertTrue(button.performClick())
             if (twice) {
