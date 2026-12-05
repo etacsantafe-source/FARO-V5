@@ -34,7 +34,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t permitted < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#permitted[@]}" -eq 9
+          test "${#permitted[@]}" -eq 10
           test "${#changed[@]}" -gt 0
           if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
             test "${#changed[@]}" -eq 8

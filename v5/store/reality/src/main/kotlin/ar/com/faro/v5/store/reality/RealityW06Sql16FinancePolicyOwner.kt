@@ -19,8 +19,14 @@ internal class RealityW06Sql16FinancePolicyOwner(
     private val administrativelyAllowed: (Change) -> Boolean,
     private val clock: () -> Long,
     private val quarantine: (Throwable) -> Unit,
-    private val financedMode: Boolean = false,
+    private val financedMode: Boolean,
 ) {
+    constructor(
+        db: SQLiteConnection, scope: Finance9AclScope, currency: FinanceCurrencyCode,
+        requireCustody: () -> Unit, administrativelyAllowed: (Change) -> Boolean, clock: () -> Long,
+        quarantine: (Throwable) -> Unit,
+    ) : this(db, scope, currency, requireCustody, administrativelyAllowed, clock, quarantine, false)
+
     sealed interface Change {
         /** null is an exact assertion of absence; a revoked epoch must be observed explicitly. */
         data class Admit(val expectedRevokedEpoch: Long?, val expiresAt: Long) : Change {
