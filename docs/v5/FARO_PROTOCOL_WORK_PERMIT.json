@@ -1,16 +1,32 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_W07_E_GLOBAL_ACCEPTANCE_DEV",
-  "reviewed_head": "b5678de7d258f190f1c0c16d5a3152333ea43953",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_W06_W07_H2_LEGACY_SCOPE_DISPATCH_DEV",
+  "reviewed_head": "673eb3266a403e8ac817140605efbc1f14de38e9",
+  "paths": [
+    ".github/workflows/faro-v5-w06-sql16-material-wal-restore.yml",
+    ".github/workflows/faro-v5-w06-sql16-authenticated-wal-restore.yml",
+    ".github/workflows/faro-v5-w06-sql16-pinned-host.yml",
+    ".github/workflows/faro-v5-s4-w05-a3a1c3b1-v13-sql16-staged-replay.yml",
+    ".github/workflows/faro-v5-w06-dev-undo-full-stage.yml",
+    ".github/workflows/faro-v5-w06-sql16-crash-recovery.yml",
+    ".github/workflows/faro-v5-w06-dev-undo-authenticated-stage.yml",
+    ".github/workflows/faro-v5-w06-sql16-root-witness.yml",
+    ".github/workflows/faro-v5-w06-sql16-restore.yml",
+    ".github/workflows/faro-v5-w06-sql16-final-authorization.yml",
+    ".github/workflows/faro-v5-w06-dev-final-finance-revoke.yml",
+    ".github/workflows/faro-v5-w06-dev-matrix-intake.yml",
+    ".github/workflows/faro-v5-w07-paid-cash.yml",
+    "scripts/v5/test_faro_legacy_workflow_dispatch_h2.py",
+    ".github/workflows/faro-v5-w06-w07-legacy-dispatch-h2.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_E_GLOBAL_ACCEPTANCE_B1_B5_20261204.md",
-          "blob_sha": "c7444d1170b793c6a89b4aee0d66ac18f9679ecf",
+          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
+          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
           "marker": "## B1"
         }
       ]
@@ -19,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_E_GLOBAL_ACCEPTANCE_B1_B5_20261204.md",
-          "blob_sha": "c7444d1170b793c6a89b4aee0d66ac18f9679ecf",
+          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
+          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
           "marker": "## B2"
         }
       ]
@@ -29,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_E_GLOBAL_ACCEPTANCE_B1_B5_20261204.md",
-          "blob_sha": "c7444d1170b793c6a89b4aee0d66ac18f9679ecf",
+          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
+          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
           "marker": "## B3"
         }
       ]
@@ -39,8 +55,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_E_GLOBAL_ACCEPTANCE_B1_B5_20261204.md",
-          "blob_sha": "c7444d1170b793c6a89b4aee0d66ac18f9679ecf",
+          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
+          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
           "marker": "## B4"
         }
       ]
@@ -49,17 +65,17 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W07_E_GLOBAL_ACCEPTANCE_B1_B5_20261204.md",
-          "blob_sha": "c7444d1170b793c6a89b4aee0d66ac18f9679ecf",
+          "path": "docs/v5/FARO_W06_W07_H2_LEGACY_WORKFLOW_DISPATCH_B1_B5_20261204.md",
+          "blob_sha": "defcecb5bc9956d9325289ee40a4df4336b4ef3c",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "TEST_ONLY_IMPLEMENTED",
-    "B7": "PASS_25_ORIGINAL_EXACT_SHA_PLUS_10_UNCHANGED_ORIGINAL_DEV"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
-  "pre_audit_head": "b5678de7d258f190f1c0c16d5a3152333ea43953",
-  "pre_audit_guard_run_id": 47453424734,
+  "pre_audit_head": "673eb3266a403e8ac817140605efbc1f14de38e9",
+  "pre_audit_guard_run_id": 47463296259,
   "last_code_review": {
     "sha": "cff7a5e924bec91e9001d4e4e962d07b4ee45448",
     "unit_id": "S4_W07_E_GLOBAL_ACCEPTANCE_DEV",
@@ -75,7 +91,7 @@
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": {
-    "mode": "W07_E_GLOBAL_ACCEPTANCE_DEV_ONLY",
+    "mode": "H2_LEGACY_WORKFLOW_DISPATCH_ONLY",
     "productive_v2": false,
     "sql16_active_productive": false,
     "payments": false,
@@ -84,7 +100,7 @@
     "android": false,
     "write_authority_expanded": false
   },
-  "last_ci_run_id": 47454060364,
-  "last_guard_run_id": 47454060288,
-  "next": "W08 READ_ONLY, no functional authorization"
+  "last_ci_run_id": null,
+  "last_guard_run_id": null,
+  "next": "H2 B6 CI routing test-only exact15; W08 READ_ONLY"
 }
