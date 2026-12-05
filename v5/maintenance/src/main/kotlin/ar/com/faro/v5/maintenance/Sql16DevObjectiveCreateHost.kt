@@ -21,6 +21,7 @@ import java.nio.file.Path
 class Sql16DevObjectiveCreateGrant(
     internal val principal: String, internal val epoch: Long, private val currentEpoch: () -> Long,
     private val foreground: () -> Boolean, internal val chat: ConversationId, internal val form: ObjectiveReviewedEdit,
+    internal val receiptOnly: Boolean = false,
 ) {
     init {
         require(principal.isNotBlank() && epoch > 0L && form.id.value == "w10-objective-fixed-dev" &&
@@ -80,7 +81,8 @@ internal fun <T> useSql16DevObjectiveCreateHost(
         current()
         val reality = retain { RealityStore(directory.resolve(GenerationStoreFiles.REALITY).toString(),
             planningStage8 = true, materialWriteGate = gate, householdActive16DevReadOnly = { current(); true },
-            objectiveCreateSql16Dev = Sql16DevObjectiveCreateAdmission(grant.form, { current(); true }, quarantine),
+            objectiveCreateSql16Dev = if (grant.receiptOnly) null
+                else Sql16DevObjectiveCreateAdmission(grant.form, { current(); true }, quarantine),
         ) }
         val health = reality.maintenance.inspect()
         check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
@@ -118,7 +120,7 @@ private class ObjectiveCreateHost(
         context.conversationId == grant.chat && context.reviewId.startsWith(prefix)
 
     override suspend fun submit(requestId: String, editedAt: Long): ConversationPlanReviewSnapshot? {
-        if (!selected() || !requestId.matches(Regex("[A-Za-z0-9:_-]{1,90}")) || editedAt < 0L) return null
+        if (grant.receiptOnly || !selected() || !requestId.matches(Regex("[A-Za-z0-9:_-]{1,90}")) || editedAt < 0L) return null
         val objective = reality.objectivePersistence.read()
         if (objective.objectives.any { it.id == grant.form.id }) return null
         val reviewId = prefix + CanonicalHashBuilder.domain("w10.objective.request.v1")
@@ -127,7 +129,10 @@ private class ObjectiveCreateHost(
             editedAt, grant.form)), DependencyStampSet.empty(), IdempotencyKey(reviewId))
         if (binding.revalidate(prepared) != OperationRevalidationResult.Valid) return null
         val plan = PreparedPlan.of(ApplyPlanNode(PlanNodeId("w10-objective-create"), prepared, emptySet()))
-        workspace.reviews(grant.chat).firstOrNull { it.reviewId == reviewId }?.let {
+        val history = workspace.reviews(grant.chat)
+        if (history.any { it.reviewId.startsWith(ownerPrefix) &&
+                (it.state == ConversationPlanReviewState.APPLYING || it.state == ConversationPlanReviewState.RECOVERING_UNKNOWN) }) return null
+        history.firstOrNull { it.reviewId == reviewId }?.let {
             return it.takeIf { it.planFingerprint == plan.planFingerprint && selected() }
         }
         val snapshot = workspace.snapshot()
@@ -142,7 +147,7 @@ private class ObjectiveCreateHost(
     }
 
     override suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot? {
-        if (!owns(context)) return null
+        if (grant.receiptOnly || !owns(context)) return null
         return (workspace.decide(ConversationPlanReviewIntent.Approve(context),
             IdempotencyKey("approve:" + context.reviewId)) as? ConversationReviewDecision.Saved)?.review
     }
@@ -182,7 +187,7 @@ private class ObjectiveCreateHost(
 
     override fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult {
         val denied = ReviewedConversationApplyResult.Denied("sql16_objective_create_not_admitted")
-        if (!owns(context)) return denied
+        if (grant.receiptOnly || !owns(context)) return denied
         committed(context)?.let { return it }
         val loaded = workspace.load(context) ?: return denied
         val envelope = loaded.envelope()

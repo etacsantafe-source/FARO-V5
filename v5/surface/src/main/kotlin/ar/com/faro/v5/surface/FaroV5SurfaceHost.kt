@@ -101,7 +101,7 @@ object FaroV5SurfaceHost {
         s4NavigationMode: Boolean = false,
         syntheticFinanceViewFactory: (() -> View)? = null,
         syntheticKitchenViewFactory: ((() -> Boolean) -> View)? = null,
-        syntheticObjectiveViewFactory: (() -> View)? = null,
+        syntheticObjectiveViewFactory: ((() -> Boolean) -> View)? = null,
         syntheticReceiptPeekChatId: ConversationId? = null,
         syntheticReceiptPeekFactory: ((() -> Boolean) -> View)? = null,
     ) {
@@ -174,7 +174,13 @@ object FaroV5SurfaceHost {
                                 modifier = Modifier.fillMaxSize(),
                             )
                         } else if (destination == FaroV5ShellDestination.OBJETIVOS && syntheticObjectiveViewFactory != null) {
-                            AndroidView(factory = { syntheticObjectiveViewFactory() }, modifier = Modifier.fillMaxSize())
+                            if (backStack.toList().lastOrNull() == FaroV5ShellDestination.OBJETIVOS) {
+                                AndroidView(factory = {
+                                    syntheticObjectiveViewFactory {
+                                        backStack.toList().lastOrNull() == FaroV5ShellDestination.OBJETIVOS
+                                    }
+                                }, modifier = Modifier.fillMaxSize())
+                            }
                         } else if (destination == FaroV5ShellDestination.ASUNTOS && exactMatterRadar != null) {
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FaroV5Spacing.large)) {
                                 Text("Asunto demo seleccionado · sólo lectura")

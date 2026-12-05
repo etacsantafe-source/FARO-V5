@@ -615,7 +615,11 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
                             syntheticObjectiveViewFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
                                 FaroV5W09Sql16SyntheticSetup.isOffered(this)
                             ) {
-                                { FaroV5W10SyntheticObjectiveView(this) { session === active && !disposed.get() } }
+                                { isObjectiveRoute ->
+                                    FaroV5W10SyntheticObjectiveView(this) {
+                                        session === active && !disposed.get() && isObjectiveRoute()
+                                    }
+                                }
                             } else null,
                             syntheticKitchenViewFactory = if (javaClass == FaroV5V2CoreDevActivity::class.java &&
                                 FaroV5W09Sql16SyntheticSetup.isOffered(this)

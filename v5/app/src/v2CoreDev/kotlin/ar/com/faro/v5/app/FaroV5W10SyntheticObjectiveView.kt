@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Presentation of the one signed demo objective; never builds an Objective mutation mount. */
+/** Original signed read view, plus an independently authorized section for one Objective in the separate synthetic root. */
 internal class FaroV5W10SyntheticObjectiveView(
     private val activity: FaroV5V2CoreDevActivity,
     private val sessionCurrent: () -> Boolean,
@@ -50,6 +50,9 @@ internal class FaroV5W10SyntheticObjectiveView(
         })
         page.addView(status)
         page.addView(data)
+        if (FaroV5W10ReviewSyntheticSetup.isOffered(activity)) {
+            page.addView(FaroV5W10SyntheticObjectiveReviewControls(activity, ::foreground))
+        }
     }
 
     override fun onAttachedToWindow() {
