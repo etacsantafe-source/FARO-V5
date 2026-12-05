@@ -123,7 +123,9 @@ class S4W10SyntheticReceiptRecoveryAndroidTest {
         assertTrue(receipt.startsWith("Recibo verificado: " + row.transactionRef + "\n"))
         assertTrue(receipt.contains("Household · recipe.save · w10-review-sql16"))
         assertAbsent("Reconciliar recibo sin reaplicar")
-        tap("Consultar recibo de receta sintética")
+        val lookupButton = "Consultar recibo de receta sintética"
+        tap(lookupButton, expectBusy = true)
+        rule.waitUntil(60_000) { native(lookupButton, button = true) != null }
         assertEquals(receipt, waitLabel("Recibo verificado:", prefix = true))
         val recovered = snapshot(app, root)
         assertEquals(material.kitchen.recipes, recovered.kitchen.recipes)
@@ -174,12 +176,13 @@ class S4W10SyntheticReceiptRecoveryAndroidTest {
         rule.onNode(section).performClick()
     }
 
-    private fun tap(text: String) {
+    private fun tap(text: String, expectBusy: Boolean = false) {
         rule.waitUntil(60_000) { native(text, button = true) != null }
         rule.activityRule.scenario.onActivity { activity ->
             val button = views(activity.window.decorView).filterIsInstance<Button>()
                 .single { it.isShown && it.isEnabled && it.text.toString() == text }
             assertTrue(button.performClick())
+            if (expectBusy) assertFalse(button.isEnabled)
         }
     }
 
