@@ -48,12 +48,12 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
     private var serial = 0L
     private var needsReceipt = false
     private val label = TextView(activity)
-    private val write = button("Autorizar guardado de receta sintética") { admit(receiptOnly = false) }
-    private val read = button("Autorizar consulta del recibo sintético") { admit(receiptOnly = true) }
-    private val review = button("Revisar receta sintética", ::submit)
-    private val approve = button("Aprobar receta sintética", ::approveDraft)
-    private val apply = button("Aplicar receta sintética", ::applyDraft)
-    private val receipt = button("Consultar recibo de receta sintética", ::lookup)
+    private val writeButton: Button = button("Autorizar guardado de receta sintética") { admit(receiptOnly = false) }
+    private val readButton: Button = button("Autorizar consulta del recibo sintético") { admit(receiptOnly = true) }
+    private val reviewButton: Button = button("Revisar receta sintética", ::submit)
+    private val approveButton: Button = button("Aprobar receta sintética", ::approveDraft)
+    private val applyButton: Button = button("Aplicar receta sintética", ::applyDraft)
+    private val receiptButton: Button = button("Consultar recibo de receta sintética", ::lookup)
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) revoke()
     }
@@ -64,7 +64,7 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
             text = "Review de Cocina · copia DEV separada"
             isAccessibilityHeading = true
         })
-        listOf(write, read, review, approve, apply, receipt).forEach { addView(it) }
+        listOf(writeButton, readButton, reviewButton, approveButton, applyButton, receiptButton).forEach { addView(it) }
         addView(label)
         revoke()
     }
@@ -97,12 +97,12 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
 
     private fun render() {
         val current = grant
-        write.isEnabled = !busy
-        read.isEnabled = !busy
-        review.visible(current?.receiptOnly == false && draft == null && !needsReceipt)
-        approve.visible(current?.receiptOnly == false && draft?.approved == false && !needsReceipt)
-        apply.visible(current?.receiptOnly == false && draft?.approved == true && !needsReceipt)
-        receipt.visible(current != null && (current.receiptOnly || needsReceipt))
+        writeButton.isEnabled = !busy
+        readButton.isEnabled = !busy
+        reviewButton.visible(current?.receiptOnly == false && draft == null && !needsReceipt)
+        approveButton.visible(current?.receiptOnly == false && draft?.approved == false && !needsReceipt)
+        applyButton.visible(current?.receiptOnly == false && draft?.approved == true && !needsReceipt)
+        receiptButton.visible(current != null && (current.receiptOnly || needsReceipt))
     }
 
     private fun Button.visible(show: Boolean) {
@@ -232,10 +232,12 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
         }
     }
 
-    private fun button(label: String, action: () -> Unit) = Button(activity).apply {
-        text = label
-        minimumHeight = (48 * resources.displayMetrics.density).toInt()
-        setOnClickListener { action() }
+    private fun button(label: String, action: () -> Unit): Button {
+        val control = Button(activity)
+        control.text = label
+        control.minimumHeight = (48 * resources.displayMetrics.density).toInt()
+        control.setOnClickListener { action() }
+        return control
     }
 
     private companion object {
