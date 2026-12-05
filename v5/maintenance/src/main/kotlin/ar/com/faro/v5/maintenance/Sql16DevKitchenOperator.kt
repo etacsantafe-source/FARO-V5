@@ -17,8 +17,12 @@ class Sql16DevRecipeMenuAdmission(
     internal val isCurrent: () -> Boolean,
     internal val exactSave: HouseholdRecipeId? = null,
     internal val receiptOnly: Boolean = false,
+    internal val allowReconciliation: Boolean = false,
 ) {
-    init { require(principal.isNotBlank() && epoch > 0 && (!receiptOnly || exactSave != null)) }
+    init {
+        require(principal.isNotBlank() && epoch > 0 && (!receiptOnly || exactSave != null) &&
+            (!allowReconciliation || receiptOnly))
+    }
 }
 
 /** Narrow commands. There is intentionally no preparation, stock, Undo, or generic Apply method. */
@@ -119,6 +123,15 @@ class Sql16DevRecipeMenuOperator internal constructor(
         val recipe = admission.exactSave ?: return Sql16DevRecipeMenuOutcome.Denied
         return exact(HouseholdRecipeSaveReview.OPERATION, recipe.value) {
             direct { it.observeExactRecipeReceipt(admission.chat, recipe) }.outcome()
+        }
+    }
+
+    /** An explicit Cocina-only authorization can acknowledge an existing COMMITTED receipt in Workspace. */
+    fun reconcileExactRecipeReceipt(): Sql16DevRecipeMenuOutcome {
+        val recipe = admission.exactSave ?: return Sql16DevRecipeMenuOutcome.Denied
+        if (!admission.receiptOnly || !admission.allowReconciliation) return Sql16DevRecipeMenuOutcome.Denied
+        return exact(HouseholdRecipeSaveReview.OPERATION, recipe.value) {
+            direct { it.reconcileExactRecipeReceipt(admission.chat, recipe) }.outcome()
         }
     }
 

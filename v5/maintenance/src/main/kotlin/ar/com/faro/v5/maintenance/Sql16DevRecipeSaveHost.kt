@@ -47,6 +47,7 @@ internal interface Sql16DevRecipeSaveHost {
     fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
     fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
     suspend fun observeExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult
+    suspend fun reconcileExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult
 }
 
 internal fun <T> useSql16DevRecipeSaveHost(
@@ -409,6 +410,24 @@ private class RecipeHost(
             reality.executionReceiptLookup.find(receipt.transactionId) != receipt) return ReviewedConversationApplyResult.RecoveryRequired
         if (!selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch) return denied()
         return ReviewedConversationApplyResult.Committed(receipt, closed.review)
+    }
+
+    override suspend fun reconcileExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult {
+        val observed = observeExactRecipeReceipt(chat, recipe)
+        if (observed != ReviewedConversationApplyResult.RecoveryRequired) return observed
+        if (!selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch || !actor.maySave(recipe)) return denied()
+        val history = workspace.reviews(chat).filter { it.reviewId.startsWith(prefix) }
+        if (history.any { it.state == ConversationPlanReviewState.COMMITTED })
+            return ReviewedConversationApplyResult.RecoveryRequired
+        val interrupted = history.filter { it.state == ConversationPlanReviewState.APPLYING ||
+            it.state == ConversationPlanReviewState.RECOVERING_UNKNOWN }.singleOrNull()
+            ?: return ReviewedConversationApplyResult.RecoveryRequired
+        val context = interrupted.context()
+        val loaded = workspace.load(context) ?: return ReviewedConversationApplyResult.RecoveryRequired
+        val exact = decode(context, loaded.envelope(), exactEpoch = false)?.save
+        if (exact == null || exact.recipe.id != recipe || exact.recipe.revision != 0L) return denied()
+        // This coordinator path verifies a previously committed Reality attempt; it cannot execute a binding.
+        return reconcile(context)
     }
 
     private fun coordinator(

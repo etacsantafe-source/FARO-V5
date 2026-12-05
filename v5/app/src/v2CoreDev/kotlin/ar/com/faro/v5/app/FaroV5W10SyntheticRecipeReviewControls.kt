@@ -49,6 +49,7 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
     private var busy = false
     private var serial = 0L
     private var needsReceipt = false
+    private var uncertainReceipt = false
     private val label = TextView(activity)
     private val writeButton: Button = button("Autorizar guardado de receta sintética") { admit(receiptOnly = false) }
     private val readButton: Button = button("Autorizar consulta del recibo sintético") { admit(receiptOnly = true) }
@@ -56,6 +57,7 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
     private val approveButton: Button = button("Aprobar receta sintética", ::approveDraft)
     private val applyButton: Button = button("Aplicar receta sintética", ::applyDraft)
     private val receiptButton: Button = button("Consultar recibo de receta sintética", ::lookup)
+    private val reconcileButton: Button = button("Reconciliar recibo sin reaplicar", ::recoverReceipt)
     // The navigation animation can still hold an Android View after its route lost ownership.
     private val redactOutgoing = ViewTreeObserver.OnPreDrawListener {
         if (!foreground() && (grant != null || busy)) revoke()
@@ -73,7 +75,7 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
             isAccessibilityHeading = true
         })
         val offered = if (receiptOnlyPanel) listOf(readButton, receiptButton)
-            else listOf(writeButton, readButton, reviewButton, approveButton, applyButton, receiptButton)
+            else listOf(writeButton, readButton, reviewButton, approveButton, applyButton, receiptButton, reconcileButton)
         offered.forEach { addView(it) }
         addView(label)
         revoke()
@@ -103,6 +105,7 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
         draft = null
         busy = false
         needsReceipt = false
+        uncertainReceipt = false
         label.text = "Sin permiso para Review de Cocina."
         render()
     }
@@ -115,6 +118,7 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
         approveButton.visible(current?.receiptOnly == false && draft?.approved == false && !needsReceipt)
         applyButton.visible(current?.receiptOnly == false && draft?.approved == true && !needsReceipt)
         receiptButton.visible(current != null && (current.receiptOnly || needsReceipt))
+        reconcileButton.visible(!receiptOnlyPanel && current?.receiptOnly == true && uncertainReceipt)
     }
 
     private fun Button.visible(show: Boolean) {
@@ -164,6 +168,7 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
                     .string("operation", enrollment.expected.operation.value).sha256Hex()
                 fresh.scope = Sql16DevRecipeMenuAdmission(
                     CHAT, principal, fresh.epoch, { grant === fresh && foreground() }, RECIPE_ID, receiptOnly,
+                    allowReconciliation = receiptOnly && !receiptOnlyPanel,
                 )
                 grant = fresh
                 label.text = if (receiptOnly) "Consulta del recibo autorizada. No permite Apply."
@@ -232,7 +237,14 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
         task({ operate(admitted, Sql16DevRecipeMenuOperator::observeExactRecipeReceipt) }) { renderReceipt(it, admitted) }
     }
 
+    private fun recoverReceipt() {
+        val admitted = grant?.takeIf { it.receiptOnly } ?: return
+        if (receiptOnlyPanel || !uncertainReceipt) return
+        task({ operate(admitted, Sql16DevRecipeMenuOperator::reconcileExactRecipeReceipt) }) { renderReceipt(it, admitted) }
+    }
+
     private fun renderReceipt(outcome: Sql16DevRecipeMenuOutcome, admitted: Granted) {
+        uncertainReceipt = outcome == Sql16DevRecipeMenuOutcome.CheckRequired
         needsReceipt = outcome != Sql16DevRecipeMenuOutcome.Denied || needsReceipt
         val pointer = admitted.root.expected.pointer
         label.text = when (outcome) {
