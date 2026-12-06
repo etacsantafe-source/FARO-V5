@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "fa489e7e42949ab42697cf88dfea58699ba5bbaa",
   "stages": {
     "B1": {
@@ -53,40 +53,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_FOCUS_FIX",
+    "B7": "PASS_W11_A_READY_FOR_G15"
   },
   "last_code_review": {
-    "sha": "91ea7ccd172f40005614cd8f9a9168133bfa47b2",
+    "sha": "b94a8cf942f3d7a2f5108c122d82c7f65e841340",
     "unit_id": "S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
-        "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
+        "path": "docs/v5/FARO_S4_W11_A_READY_FOR_G15_B7_AND_DELIVERY_20261206.md",
+        "blob_sha": "e8639aef17ebafe5dbda6bb9a290d37784bec31e",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceBudgetReviewControls.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticMatterReviewControls.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveReviewControls.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticRecipeReviewControls.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceView.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticKitchenView.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveView.kt",
-    "scripts/v5/test_w11_a3_exact_artifact_ui_restart.py",
-    ".github/workflows/faro-v5-w11-a4-runtime-focus-red-fix-android.yml"
-  ],
+  "paths": [],
   "pre_audit_head": "fa489e7e42949ab42697cf88dfea58699ba5bbaa",
   "pre_audit_guard_run_id": 47606352160,
-  "last_ci_run_id": 47605806251,
-  "last_guard_run_id": 47605806312,
+  "last_ci_run_id": 47606666930,
+  "last_guard_run_id": 47606667330,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -96,5 +83,5 @@
     "NO_GLOBAL_CLOSURE",
     "EXACT_FOCUS_RED_FIX"
   ],
-  "next": "Fix top-resumed loss for synthetic DEV and verify exact new APK and preserved two test source lanes"
+  "next": "STOP: W11-A ready for human-only G15 campaign after checkpoint guard; W11-B and W11/S4 global not started"
 }
