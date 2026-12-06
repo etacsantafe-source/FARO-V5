@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "2536ddf813823cb5edd086d58b57895dbdd223eb",
+  "status": "READY",
+  "reviewed_head": "6efd1a8e40108c956a622f395fe90a823c955719",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
-          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
+          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
+          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
           "marker": "## B1"
         }
       ]
@@ -17,8 +17,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
-          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
+          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
+          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
           "marker": "## B2"
         }
       ]
@@ -27,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
-          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
+          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
+          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
           "marker": "## B3"
         }
       ]
@@ -37,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
-          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
+          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
+          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
           "marker": "## B4"
         }
       ]
@@ -47,14 +47,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
-          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
+          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
+          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY",
-    "B7": "PASS_SCOPED_W11_A3_APK_RESTART_AND_KEYBOARD"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "176bbb27cc6c285fb393685d09f88aa45d9aebe0",
@@ -68,21 +68,25 @@
       }
     ]
   },
-  "unit_id": "S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV",
-  "paths": [],
-  "pre_audit_head": "66773fcacda44c6ed865c425098a2d06f9b76fc4",
-  "pre_audit_guard_run_id": 47602853095,
+  "unit_id": "S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV",
+  "paths": [
+    "v5/app/build.gradle.kts",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W11CompanionDeliveryAndroidTest.kt",
+    "v5/app/src/w11CompanionAndroidTest/kotlin/ar/com/faro/v5/app/S4W11CompanionDeliveryAndroidTest.kt",
+    "scripts/v5/test_w11_a4_exact_artifact_split_focus.py",
+    ".github/workflows/faro-v5-w11-a4-exact-split-and-test-isolation.yml"
+  ],
+  "pre_audit_head": "6efd1a8e40108c956a622f395fe90a823c955719",
+  "pre_audit_guard_run_id": 47605566910,
   "last_ci_run_id": 47604884294,
   "last_guard_run_id": 47604884243,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "TEST_ONLY",
-    "EXACT_PINNED_APK",
-    "SYNTHETIC_EMULATOR_ONLY",
+    "TEST_ONLY_EXACT_FIVE",
+    "NO_PRODUCT_CODE_OR_NEW_SIGNATURE",
     "NO_G15",
-    "NO_PRODUCTION",
     "NO_GLOBAL_CLOSURE"
   ],
-  "next": "A3 real split screen and A4 test discovery hardening; A5 withheld; G15 and global acceptance barred"
+  "next": "W11 standalone test-source isolation and real focus/split capability on pinned API35 APK"
 }
