@@ -162,7 +162,23 @@ jobs:
             for attempt in {1..5}; do
               if adb shell uiautomator dump "/sdcard/faro-$name.xml" &&
                  adb pull "/sdcard/faro-$name.xml" "evidence/$name.xml" &&
-                 grep -Fq 'Abrir Chat local de desarrollo' "evidence/$name.xml"; then
+                 python3 - "evidence/$name.xml" "$app" <<'PYUI'
+          import sys
+          from xml.etree import ElementTree as ET
+          
+          root = ET.parse(sys.argv[1]).getroot()
+          found = [
+              n for n in root.iter("node")
+              if n.get("package") == sys.argv[2]
+              and n.get("class") == "android.widget.Button"
+              and n.get("enabled") == "true"
+              and n.get("clickable") == "true"
+              and " ".join(n.get("text", "").split()).casefold() == "abrir chat local de desarrollo"
+          ]
+          if root.tag != "hierarchy" or len(found) != 1:
+              raise SystemExit("Expected one enabled clickable Chat button from the exact DEV package")
+          PYUI
+              then
                 return 0
               fi
               sleep 2
