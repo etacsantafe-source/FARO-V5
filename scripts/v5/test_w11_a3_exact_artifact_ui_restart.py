@@ -359,8 +359,12 @@ def test_home_background_revokes_grant_and_chat_keyboard_at_font_200(exact_insta
     d.shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
     for _ in range(8):
         chat = d.dump()
-        editors = [n for n in chat.iter("node") if n.get("package") == APP and
-                   n.get("class") == "android.widget.EditText" and n.get("enabled") == "true"]
+        editors = [
+            n for n in chat.iter("node")
+            if n.get("package") == APP and n.get("class") == "android.widget.EditText"
+            and n.get("enabled") == "true" and n.get("clickable") == "true"
+            and any(label(child.get("text", "")) == label("Preguntale a FARO") for child in n.iter("node"))
+        ]
         if len(editors) == 1:
             d.tap_node(editors[0])
             break

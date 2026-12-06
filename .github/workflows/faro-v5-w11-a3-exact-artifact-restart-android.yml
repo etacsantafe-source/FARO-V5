@@ -25,7 +25,13 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t paths < <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort)
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#paths[@]}" -eq 2
+          test "${#paths[@]}" -ge 1 && test "${#paths[@]}" -le 2
+          for route in "${paths[@]}"; do
+            case "$route" in
+              .github/workflows/faro-v5-w11-a3-exact-artifact-restart-android.yml|scripts/v5/test_w11_a3_exact_artifact_ui_restart.py) ;;
+              *) exit 1 ;;
+            esac
+          done
           diff -u <(printf '%s\n' "${paths[@]}") <(printf '%s\n' "${changed[@]}")
           args=()
           for f in "${paths[@]}"; do args+=(--path "$f"); done
