@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "678f3c3b8c437b5796023c28915c24551b2a076e",
+  "status": "READY",
+  "reviewed_head": "66773fcacda44c6ed865c425098a2d06f9b76fc4",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
-          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
+          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
+          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
           "marker": "## B1"
         }
       ]
@@ -17,8 +17,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
-          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
+          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
+          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
           "marker": "## B2"
         }
       ]
@@ -27,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
-          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
+          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
+          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
           "marker": "## B3"
         }
       ]
@@ -37,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
-          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
+          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
+          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
           "marker": "## B4"
         }
       ]
@@ -47,14 +47,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
-          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
+          "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_B1_B5_20261206.md",
+          "blob_sha": "326eb7bccb27813d2f295a7bd4ed9c1e3085a60b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_COMPANION_AND_CI",
-    "B7": "PASS_SCOPED_W11_A2_DEV_COMPANION_EXACT_APK"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "4dd237a667feb701100b354711514575805f0ac7",
@@ -68,21 +68,24 @@
       }
     ]
   },
-  "unit_id": "S4_W11_A2_COMPANION_AND_APK_PROVENANCE_DEV",
-  "paths": [],
-  "pre_audit_head": "678f3c3b8c437b5796023c28915c24551b2a076e",
-  "pre_audit_guard_run_id": 47601390954,
+  "unit_id": "S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV",
+  "paths": [
+    ".github/workflows/faro-v5-w11-a3-exact-artifact-restart-android.yml",
+    "scripts/v5/test_w11_a3_exact_artifact_ui_restart.py"
+  ],
+  "pre_audit_head": "66773fcacda44c6ed865c425098a2d06f9b76fc4",
+  "pre_audit_guard_run_id": 47602853095,
   "last_ci_run_id": 47601708229,
   "last_guard_run_id": 47601708161,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "SYNTHETIC_DEV_ONLY",
-    "EXACT_NEW_APPLICATION_ID",
-    "NO_OTHER_OWNER_AUTHORITY",
+    "TEST_ONLY",
+    "EXACT_PINNED_APK",
+    "SYNTHETIC_EMULATOR_ONLY",
     "NO_G15",
     "NO_PRODUCTION",
-    "NO_W11_OR_S4_GLOBAL"
+    "NO_GLOBAL_CLOSURE"
   ],
-  "next": "W11-A3 exact recovery and UI delta with own B1–B5/READY, then A4/A5. No G15 or global acceptance."
+  "next": "W11 A3 exact pinned APK on API35 synthetic emulator only"
 }
