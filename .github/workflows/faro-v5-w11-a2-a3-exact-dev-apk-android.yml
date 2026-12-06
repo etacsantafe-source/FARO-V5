@@ -1,0 +1,217 @@
+name: FARO V5 W11-A exact isolated DEV APK candidate
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-w11-a2-a3-exact-dev-apk-android.yml
+
+permissions:
+  contents: read
+jobs:
+  exact-dev-apk:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W11_A2_A3_EXACT_DEV_APK_ANDROID_ACCEPTANCE')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate literal READY scope and previous B7
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W11_A2_A3_EXACT_DEV_APK_ANDROID_ACCEPTANCE
+          mapfile -t paths < <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#paths[@]}" -eq 1
+          diff -u <(printf '%s\n' "${paths[@]}") <(printf '%s\n' "${changed[@]}")
+          args=()
+          for p in "${paths[@]}"; do args+=(--path "$p"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build native transport only for isolated V2CoreDev
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/v2CoreDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+      - name: Produce both independent signed-app synthetic enrollments
+        working-directory: v5
+        run: |
+          set -euo pipefail
+          export FARO_W09_SYNTHETIC_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/v2CoreDev/assets"
+          export FARO_W10_SYNTHETIC_REVIEW_ASSETS="$FARO_W09_SYNTHETIC_DEV_ASSETS"
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :maintenance:exportW09SyntheticDevEnrollment :maintenance:exportW10ReviewSyntheticEnrollment
+          test -s "$FARO_W10_SYNTHETIC_REVIEW_ASSETS/faro-w10-synthetic-review-enrollment.zip"
+          test -s "$FARO_W10_SYNTHETIC_REVIEW_ASSETS/faro-w10-synthetic-review-enrollment.properties"
+          test -s "$FARO_W09_SYNTHETIC_DEV_ASSETS/faro-w09-synthetic-dev-enrollment.zip"
+          test -s "$FARO_W09_SYNTHETIC_DEV_ASSETS/faro-w09-synthetic-dev-enrollment.properties"
+      - name: Assemble exact standalone V2CoreDev app APK
+        working-directory: v5
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            :app:assembleV2CoreDev
+      - name: Inspect app manifest, certificate, payload, and source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence delivery
+          apk=v5/app/build/outputs/apk/v2CoreDev/app-v2CoreDev.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          test -s "$apk"
+          cp "$apk" delivery/FARO-V5-W11-A-DEV.apk
+          cmp "$apk" delivery/FARO-V5-W11-A-DEV.apk
+          (cd delivery; sha256sum FARO-V5-W11-A-DEV.apk > SHA256SUMS)
+          "$tools/apksigner" verify --print-certs --min-sdk-version 35 --max-sdk-version 35 "$apk" > evidence/certificate.txt
+          "$tools/aapt" dump badging "$apk" > evidence/badging.txt
+          "$tools/aapt" dump permissions "$apk" > evidence/permissions.txt
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > evidence/manifest.txt
+          git rev-parse HEAD > evidence/source-sha.txt
+          test "$(cat evidence/source-sha.txt)" = "$GITHUB_SHA"
+          {
+            printf 'appVariant=v2CoreDev\ncompileSdk=37\nbuildTools=36.0.0\nndk=28.2.13676358\nemulatorApi=35\n'
+            java -version 2>&1
+            grep -E '^distribution(Url|Sha256Sum)' v5/gradle/wrapper/gradle-wrapper.properties
+          } > evidence/build-inputs.txt
+          python3 - "$apk" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          evidence = Path("evidence")
+          package = "ar.com.faro.alpha.v2coredev"
+          activity = "ar.com.faro.v5.app.FaroV5V2CoreDevActivity"
+          badging = (evidence / "badging.txt").read_text()
+          tree = (evidence / "manifest.txt").read_text()
+          assert f"package: name='{package}' versionCode='66' versionName='5.0.0-dev-v2coredev'" in badging
+          assert "sdkVersion:'29'" in badging and "targetSdkVersion:'36'" in badging
+          assert f"launchable-activity: name='{activity}'" in badging
+          permissions = (evidence / "permissions.txt").read_text()
+          assert "android.permission.INTERNET" not in permissions
+          assert not re.search(r"uses-permission(?:-sdk-\d+)?:", permissions), permissions
+          assert re.search(r"android:allowBackup(?:\([^)]*\))?=\(type 0x12\)0x0\b", tree)
+          assert not re.search(r"^\s*E: (provider|receiver|service|activity-alias|instrumentation)(?:\s|$)", tree, re.M)
+          exports = re.findall(r"android:exported(?:\([^)]*\))?=\(type 0x12\)(0x[0-9a-f]+)", tree)
+          assert sum(int(x, 16) != 0 for x in exports) == 1, exports
+          cert = (evidence / "certificate.txt").read_text()
+          assert re.search(r"Signer #1 certificate SHA-256 digest: [a-fA-F0-9]{64}\b", cert)
+          with ZipFile(sys.argv[1]) as apk:
+              names = set(apk.namelist())
+              for prefix in ("faro-w09-synthetic-dev-enrollment", "faro-w10-synthetic-review-enrollment"):
+                  assert {f"assets/{prefix}.zip", f"assets/{prefix}.properties"} <= names
+              for abi in ("x86_64", "arm64-v8a"):
+                  assert f"lib/{abi}/libfaro_sql16_android_noreplace.so" in names
+          PY
+      - name: Prepare readback of exact installed APK and original launcher XML
+        shell: bash
+        run: |
+          cat > /tmp/faro-w11-smoke.sh <<'BASH'
+          set -euo pipefail
+          app=ar.com.faro.alpha.v2coredev
+          component="$app/ar.com.faro.v5.app.FaroV5V2CoreDevActivity"
+          apk=delivery/FARO-V5-W11-A-DEV.apk
+          trap 'adb logcat -d -s AndroidRuntime > evidence/android-runtime-log.txt || true' EXIT
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell cmd connectivity airplane-mode enable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          adb shell settings put system font_scale 1.0
+          test "$(adb shell settings get system font_scale | tr -d '\r')" = 1.0
+          test -z "$(adb shell pm path "$app" | tr -d '\r')"
+          adb install "$apk" | tee evidence/install.txt
+          grep -Fxq Success evidence/install.txt
+          installed="$(adb shell pm path "$app" | tr -d '\r' | sed -n 's/^package://p')"
+          test -n "$installed"
+          adb pull "$installed" /tmp/faro-w11-installed.apk
+          cmp "$apk" /tmp/faro-w11-installed.apk
+          sha256sum /tmp/faro-w11-installed.apk > evidence/installed-sha256.txt
+          launch() {
+            local name="$1"
+            adb shell am start -W -n "$component" | tee "evidence/$name-start.txt"
+            tr -d '\r' < "evidence/$name-start.txt" | grep -qx 'Status: ok'
+            for attempt in {1..5}; do
+              if adb shell uiautomator dump "/sdcard/faro-$name.xml" &&
+                 adb pull "/sdcard/faro-$name.xml" "evidence/$name.xml" &&
+                 grep -Fq 'Abrir Chat local de desarrollo' "evidence/$name.xml"; then
+                return 0
+              fi
+              sleep 2
+            done
+            return 1
+          }
+          launch cold
+          first="$(adb shell pidof "$app" | tr -d '\r')"
+          [[ "$first" =~ ^[0-9]+$ ]]
+          adb shell am force-stop "$app"
+          if adb shell pidof "$app"; then exit 1; fi
+          launch relaunched
+          second="$(adb shell pidof "$app" | tr -d '\r')"
+          [[ "$second" =~ ^[0-9]+$ ]]
+          test "$first" != "$second"
+          printf 'api=35\nairplaneMode=1\nfontScale=1.0\ncoldPid=%s\nnewPid=%s\n' "$first" "$second" > evidence/emulator.txt
+          BASH
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Install and relaunch the same APK offline on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash /tmp/faro-w11-smoke.sh
+      - name: Record candidate install boundary
+        run: |
+          set -euo pipefail
+          cp evidence/{certificate,badging,permissions,manifest,source-sha,build-inputs}.txt delivery/
+          cat > delivery/LEEME.txt <<'EOF'
+          W11-A: candidato DEV aislado, no READY_FOR_G15.
+          No instalar todavía en Moto G15. Esta prueba es sólo emulador API35.
+          El APK no es de instrumentación, no es productivo y contiene únicamente datos sintéticos.
+          Si ya existe ar.com.faro.alpha.v2coredev en el teléfono, detenerse: no actualizar,
+          desinstalar, limpiar datos ni usar adb install -r. Las demás variantes deben conservarse.
+          Para verificar este ZIP descomprimido: sha256sum -c SHA256SUMS.
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w11-a-api35-original-smoke-evidence
+          if-no-files-found: error
+          path: evidence/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faro-w11-a-isolated-dev-apk-candidate
+          if-no-files-found: error
+          path: delivery/
