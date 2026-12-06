@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "6efd1a8e40108c956a622f395fe90a823c955719",
+  "status": "READY",
+  "reviewed_head": "fa489e7e42949ab42697cf88dfea58699ba5bbaa",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
-          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
+          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
+          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
           "marker": "## B1"
         }
       ]
@@ -17,8 +17,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
-          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
+          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
+          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
           "marker": "## B2"
         }
       ]
@@ -27,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
-          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
+          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
+          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
           "marker": "## B3"
         }
       ]
@@ -37,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
-          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
+          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
+          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
           "marker": "## B4"
         }
       ]
@@ -47,14 +47,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_TEST_DISCOVERY_SPLIT_PROBE_B1_B5_20261206.md",
-          "blob_sha": "0b7b1fb45491c636a5080f56192c30f46c905316",
+          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
+          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
           "marker": "## B5"
         }
       ]
     },
     "B6": "READY_TO_IMPLEMENT",
-    "B7": "RED_FIX_ACTUAL_SPLIT_FOCUS"
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "91ea7ccd172f40005614cd8f9a9168133bfa47b2",
@@ -69,18 +69,32 @@
     ]
   },
   "unit_id": "S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV",
-  "paths": [],
-  "pre_audit_head": "6efd1a8e40108c956a622f395fe90a823c955719",
-  "pre_audit_guard_run_id": 47605566910,
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticRadar.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceBudgetReviewControls.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticMatterReviewControls.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveReviewControls.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticRecipeReviewControls.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticFinanceView.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticKitchenView.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10SyntheticObjectiveView.kt",
+    "scripts/v5/test_w11_a3_exact_artifact_ui_restart.py",
+    ".github/workflows/faro-v5-w11-a4-runtime-focus-red-fix-android.yml"
+  ],
+  "pre_audit_head": "fa489e7e42949ab42697cf88dfea58699ba5bbaa",
+  "pre_audit_guard_run_id": 47606352160,
   "last_ci_run_id": 47605806251,
   "last_guard_run_id": 47605806312,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "TEST_ONLY_EXACT_FIVE",
-    "NO_PRODUCT_CODE_OR_NEW_SIGNATURE",
+    "RUNTIME_DEV_SYNTHETIC_ONLY",
     "NO_G15",
-    "NO_GLOBAL_CLOSURE"
+    "NO_PRODUCTIVE_PATHS",
+    "NO_GLOBAL_CLOSURE",
+    "EXACT_FOCUS_RED_FIX"
   ],
-  "next": "RED_FIX exact runtime scope after delta guard; old candidate NOT_READY_FOR_G15"
+  "next": "Fix top-resumed loss for synthetic DEV and verify exact new APK and preserved two test source lanes"
 }
