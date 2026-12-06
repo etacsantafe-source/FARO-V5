@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "READY",
-  "reviewed_head": "dc310d462bcd1b55f96b83090e03fdee3c5b90e1",
+  "reviewed_head": "2536ddf813823cb5edd086d58b57895dbdd223eb",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,13 +57,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "dc310d462bcd1b55f96b83090e03fdee3c5b90e1",
+    "sha": "2536ddf813823cb5edd086d58b57895dbdd223eb",
     "unit_id": "S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W11_A3_CHAT_LOCATOR_RED_FIX_20261206.md",
-        "blob_sha": "c37adc9686bf80a183a835a003eb557d779b9ea0",
+        "path": "docs/v5/FARO_S4_W11_A3_COMPOSER_IDENTITY_RED_FIX_20261206.md",
+        "blob_sha": "5c4697924410cbf1cc81f2e51777b292c804cf8b",
         "marker": "## B7"
       }
     ]
@@ -75,8 +75,8 @@
   ],
   "pre_audit_head": "66773fcacda44c6ed865c425098a2d06f9b76fc4",
   "pre_audit_guard_run_id": 47602853095,
-  "last_ci_run_id": 47603556472,
-  "last_guard_run_id": 47603556500,
+  "last_ci_run_id": 47604359508,
+  "last_guard_run_id": 47604359372,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -87,5 +87,5 @@
     "NO_PRODUCTION",
     "NO_GLOBAL_CLOSURE"
   ],
-  "next": "Retain passed original restart proof. Repeat only background/keyboard using native accessible menu action."
+  "next": "Select native composer identified by placeholder in original UI and rerun only keyboard"
 }
