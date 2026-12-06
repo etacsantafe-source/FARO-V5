@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "READY",
-  "reviewed_head": "66773fcacda44c6ed865c425098a2d06f9b76fc4",
+  "reviewed_head": "89f70e8a95ee79544c245851d4c4bec76b86da87",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,26 +57,25 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "4dd237a667feb701100b354711514575805f0ac7",
-    "unit_id": "S4_W11_A2_COMPANION_AND_APK_PROVENANCE_DEV",
-    "result": "PASS",
+    "sha": "89f70e8a95ee79544c245851d4c4bec76b86da87",
+    "unit_id": "S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B7_20261206.md",
-        "blob_sha": "74474efb5c966b3d19d8d4de76cbb27681b4bdc3",
+        "path": "docs/v5/FARO_S4_W11_A3_EMULATOR_ENV_RED_FIX_20261206.md",
+        "blob_sha": "7ebe15763243f41f5ee630b640dfb83df0e37964",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV",
   "paths": [
-    ".github/workflows/faro-v5-w11-a3-exact-artifact-restart-android.yml",
-    "scripts/v5/test_w11_a3_exact_artifact_ui_restart.py"
+    ".github/workflows/faro-v5-w11-a3-exact-artifact-restart-android.yml"
   ],
   "pre_audit_head": "66773fcacda44c6ed865c425098a2d06f9b76fc4",
   "pre_audit_guard_run_id": 47602853095,
-  "last_ci_run_id": 47601708229,
-  "last_guard_run_id": 47601708161,
+  "last_ci_run_id": 47603132772,
+  "last_guard_run_id": 47603132625,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -87,5 +86,5 @@
     "NO_PRODUCTION",
     "NO_GLOBAL_CLOSURE"
   ],
-  "next": "W11 A3 exact pinned APK on API35 synthetic emulator only"
+  "next": "A3 exact same APK RED_FIX, CI-only env inline and original evidence"
 }
