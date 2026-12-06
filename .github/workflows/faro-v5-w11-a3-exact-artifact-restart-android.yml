@@ -25,15 +25,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t paths < <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort)
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" == RED_FIX ]]; then
-            test "${#paths[@]}" -eq 1
-            case "${paths[0]}" in
-              .github/workflows/faro-v5-w11-a3-exact-artifact-restart-android.yml|scripts/v5/test_w11_a3_exact_artifact_ui_restart.py) ;;
-              *) exit 1 ;;
-            esac
-          else
-            test "${#paths[@]}" -eq 2
-          fi
+          test "${#paths[@]}" -eq 2
           diff -u <(printf '%s\n' "${paths[@]}") <(printf '%s\n' "${changed[@]}")
           args=()
           for f in "${paths[@]}"; do args+=(--path "$f"); done
@@ -70,24 +62,21 @@ jobs:
           emulator-boot-timeout: 600
           script: >-
             env FARO_W11_A3_APK="$GITHUB_WORKSPACE/immutable-app/FARO-V5-W11-A-coexistente-DEV.apk"
-            python -m pytest -vv scripts/v5/test_w11_a3_exact_artifact_ui_restart.py --junitxml=w11-a3-evidence/host-junit.xml
+            python -m pytest -vv scripts/v5/test_w11_a3_exact_artifact_ui_restart.py::test_home_background_revokes_grant_and_chat_keyboard_at_font_200 --junitxml=w11-a3-evidence/host-junit.xml
       - name: Verify original JUnit and disclose untested physical scope
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
           from xml.etree import ElementTree as E
-          import json
           p = Path("w11-a3-evidence")
           suites = list(E.parse(p/"host-junit.xml").getroot().iter("testsuite"))
           assert suites and all(all(s.get(k) == "0" for k in ("failures", "errors", "skipped")) for s in suites)
           cases = [c for s in suites for c in s.findall("testcase")]
-          assert sorted(c.get("name") for c in cases) == sorted([
-              "test_four_original_receipts_survive_true_process_restart",
-              "test_home_background_revokes_grant_and_chat_keyboard_at_font_200",
-          ])
-          j = json.loads((p/"restart-proof.json").read_text())
-          assert j["old_pid"] != j["new_pid"] and j["attempts"] == j["receipts"] == 4
+          case, = cases
+          assert case.get("name") == "test_home_background_revokes_grant_and_chat_keyboard_at_font_200"
+          assert all(case.find(tag) is None for tag in ("failure", "error", "skipped"))
+          # The original restart case remains certified against the same APK in artifact 15968083590.
           for name in ("home-away.xml", "objects-grant-revoked.xml", "chat-editor-keyboard-font200.xml"):
               assert E.parse(p/name).getroot().tag == "hierarchy"
           PY

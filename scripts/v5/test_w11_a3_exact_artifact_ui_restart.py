@@ -353,7 +353,10 @@ def test_home_background_revokes_grant_and_chat_keyboard_at_font_200(exact_insta
     revoked = d.dump("objects-grant-revoked")
     assert d.find(revoked, pair.read, interact=True) is None
     assert d.find(revoked, pair.receipt, prefix=True) is None
-    d.section("Chat")
+    d.tap("Abrir menú", scroll=False)
+    d.tap("Crear una conversación nueva", scroll=False)
+    # The disposable emulator may advertise a hardware keyboard; test its real soft IME.
+    d.shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
     for _ in range(8):
         chat = d.dump()
         editors = [n for n in chat.iter("node") if n.get("package") == APP and
