@@ -1,0 +1,172 @@
+name: FARO V5 W11-A4 test discovery and real split-screen probe
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-w11-a4-exact-split-and-test-isolation.yml
+      - scripts/v5/test_w11_a4_exact_artifact_split_focus.py
+      - v5/app/src/w11CompanionAndroidTest/kotlin/ar/com/faro/v5/app/S4W11CompanionDeliveryAndroidTest.kt
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-scope:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify five literal authorized code and test routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t paths < <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#paths[@]}" -eq 5
+          diff -u <(printf '%s\n' "${paths[@]}") <(printf '%s\n' "${changed[@]}")
+          args=()
+          for p in "${paths[@]}"; do args+=(--path "$p"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ \
+            --unit S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV "${args[@]}"
+  test-lane-isolation:
+    needs: exact-scope
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Rebuild test APKs and prove companion test discovery is opt-in
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p w11-a4-discovery
+          (
+            cd v5
+            args=(--no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+                  -PfaroW05AndroidTest=true -Pkotlin.compiler.execution.strategy=in-process
+                  "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8")
+            for variant in baseline companion; do
+              extra=()
+              if [[ "$variant" == companion ]]; then extra+=(-PfaroW11G15Companion=true); fi
+              ./gradlew "${args[@]}" "${extra[@]}" :app:clean :app:assembleV2CoreDevAndroidTest
+              mapfile -t apk < <(find app/build/outputs/apk/androidTest/v2CoreDev -name '*.apk' -type f)
+              test "APK_${#paths[@]}" -eq 1
+              cp "${apk[0]}" "/tmp/w11-$variant-test.apk"
+            done
+          )
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          for variant in baseline companion; do
+            "$tools/aapt" dump xmltree "/tmp/w11-$variant-test.apk" AndroidManifest.xml > "w11-a4-discovery/$variant-manifest.txt"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib, json
+          observed = {}
+          for lane, package, expected in (("baseline", "ar.com.faro.alpha.v2coredev", False),
+                                             ("companion", "ar.com.faro.alpha.w11g15dev", True)):
+              path = Path("/tmp/w11-" + lane + "-test.apk")
+              body = Path("w11-a4-discovery/" + lane + "-manifest.txt").read_text()
+              assert any('android:targetPackage' in l and '"' + package + '"' in l for l in body.splitlines())
+              with ZipFile(path) as f:
+                  dex = [n for n in f.namelist() if n.startswith("classes") and n.endswith(".dex")]
+                  assert dex
+                  present = any(b"Lar/com/faro/v5/app/S4W11CompanionDeliveryAndroidTest;" in f.read(n) for n in dex)
+              assert present == expected
+              observed[lane] = dict(target_package=package, companion_discovered=present, test_apk_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+          Path("w11-a4-discovery/discovery-proof.json").write_text(json.dumps(observed, indent=2))
+          PY
+          git rev-parse HEAD > w11-a4-discovery/source-sha.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w11-a4-test-lane-discovery-proof
+          if-no-files-found: error
+          path: w11-a4-discovery/
+  split-focus:
+    needs: exact-scope
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: faro-w11-a-coexistence-verified-dev-apk
+          run-id: 47601708229
+          github-token: ${{ github.token }}
+          path: immutable-app
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen APK input and prepare pytest
+        run: |
+          set -euo pipefail
+          mkdir -p w11-a3-evidence
+          echo '4dd237a667feb701100b354711514575805f0ac7' | cmp - immutable-app/source-sha.txt
+          printf '%s  %s\n' a219cd62c64a61476d03151a189f69d40169c1edfd883315dc89f96d130ff4af \
+            immutable-app/FARO-V5-W11-A-coexistente-DEV.apk | sha256sum -c
+          cp immutable-app/{SHA256SUMS,source-sha.txt} w11-a3-evidence/
+          python -m pip install --disable-pip-version-check pytest==8.4.2
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Observe actual split support, focus and explicit grant on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            env FARO_W11_A3_APK="$GITHUB_WORKSPACE/immutable-app/FARO-V5-W11-A-coexistente-DEV.apk"
+            python -m pytest -vv -rs scripts/v5/test_w11_a4_exact_artifact_split_focus.py --junitxml=w11-a3-evidence/split-junit.xml
+      - name: Verify original split verdict (do not count an unsupported image as PASS)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          p=Path("w11-a3-evidence")
+          s,=list(E.parse(p/"split-junit.xml").getroot().iter("testsuite"))
+          n,=list(s.findall("testcase"))
+          assert s.get("failures")==s.get("errors")=="0"
+          assert n.get("name")=="test_real_split_screen_revokes_consent_on_effective_focus_loss"
+          result=(p/"split-result.txt").read_text()
+          if n.find("skipped") is not None:
+              assert result.startswith("NOT_RUN:")
+          else:
+              assert result.startswith("PASS:")
+              assert (p/"split-faro-visible-unfocused.txt").exists() and (p/"split-faro-return-ui.xml").exists()
+          print(result)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w11-a4-exact-split-focus-original
+          if-no-files-found: error
+          path: w11-a3-evidence/

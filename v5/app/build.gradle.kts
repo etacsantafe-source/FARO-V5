@@ -110,6 +110,11 @@ android {
             s1A5PhysicalApplicationId, s1A6PhysicalApplicationId).isEmpty())
         testBuildType = "v2CoreDev"
         sourceSets.getByName("androidTest").setRoot("src/w05AndroidTest")
+        // The delivery case needs the exact companion package and APK digest.
+        // Keep it out of unfiltered tests of the original DEV installation.
+        if (w11G15Companion) {
+            sourceSets.getByName("androidTest").kotlin.srcDir("src/w11CompanionAndroidTest/kotlin")
+        }
     }
 
     // W04-E native review renderer only; never changes existing Android test source sets.
