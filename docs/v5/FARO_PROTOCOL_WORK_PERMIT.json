@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "974a1a6f826c552ec5c8e4a6184bba717d5c4c40",
   "stages": {
     "B1": {
@@ -53,29 +53,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_CI_ONLY",
+    "B7": "PASS_SCOPED_CANDIDATE_APK_OFFLINE_COLD_AND_PROCESS_RELAUNCH"
   },
   "last_code_review": {
-    "sha": "974a1a6f826c552ec5c8e4a6184bba717d5c4c40",
+    "sha": "53dd1107e28806d0297b277798a77c5a159e6229",
     "unit_id": "S4_W11_A2_A3_EXACT_DEV_APK_ANDROID_ACCEPTANCE",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W11_A2_A3_APK_LAUNCH_LABEL_RED_FIX_20261206.md",
-        "blob_sha": "56bad00063de379a3c17a628deb9f21a3e9ba82f",
+        "path": "docs/v5/FARO_S4_W11_A2_A3_EXACT_DEV_APK_SMOKE_B7_20261206.md",
+        "blob_sha": "7df12b899edc61b2894a423635195f9018ef8f0e",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_W11_A2_A3_EXACT_DEV_APK_ANDROID_ACCEPTANCE",
-  "paths": [
-    ".github/workflows/faro-v5-w11-a2-a3-exact-dev-apk-android.yml"
-  ],
+  "paths": [],
   "pre_audit_head": "e08e3bc4f304b63a1473b87a39809e19cc568be0",
   "pre_audit_guard_run_id": 47599204995,
-  "last_ci_run_id": 47599504903,
-  "last_guard_run_id": 47599504876,
+  "last_ci_run_id": 47600426461,
+  "last_guard_run_id": 47600426459,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -84,5 +82,5 @@
     "NO_PRODUCTION",
     "NO_W11_GLOBAL_OR_S4_CLOSED"
   ],
-  "next": "Obtain SUCCESS of this RED_FIX READY guard before CI-only B6, then verify originals"
+  "next": "W11A coexistence and A3–A5 only after own READY; no G15 or global acceptance"
 }
