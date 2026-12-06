@@ -91,7 +91,7 @@ internal object FaroV5W10ReviewSyntheticSetup {
     }
 
     private fun isolated(context: Context): Boolean =
-        Build.VERSION.SDK_INT >= 35 && context.packageName == "ar.com.faro.alpha.v2coredev" &&
+        Build.VERSION.SDK_INT >= 35 && FaroV5V2CoreDevPackagePolicy.acceptsSyntheticEnrollment(context.packageName) &&
             context.applicationInfo.uid == Process.myUid() &&
             (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
             !FaroV5HostCertification.V2_ACTIVE_ENABLED

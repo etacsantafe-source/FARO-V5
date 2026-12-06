@@ -202,7 +202,7 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
         ): FaroV5W09Sql16NativeRadarReadConsent? {
             assertMain()
             val app = activity.application
-            if (app.packageName != "ar.com.faro.alpha.v2coredev" ||
+            if (!FaroV5V2CoreDevPackagePolicy.acceptsSyntheticEnrollment(app.packageName) ||
                 (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0 ||
                 FaroV5HostCertification.V2_ACTIVE_ENABLED ||
                 activity.isFinishing || activity.isDestroyed ||

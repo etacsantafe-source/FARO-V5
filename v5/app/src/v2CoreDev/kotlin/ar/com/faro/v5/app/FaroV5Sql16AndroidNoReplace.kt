@@ -13,7 +13,7 @@ internal object FaroV5Sql16AndroidNoReplace {
     fun forIsolatedDevApp(context: Context): Sql16DevNoReplacePublisher {
         val app = context.applicationContext
         fun requireIsolated() {
-            check(app.packageName == "ar.com.faro.alpha.v2coredev" &&
+            check(FaroV5V2CoreDevPackagePolicy.acceptsSyntheticEnrollment(app.packageName) &&
                 (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
                 app.applicationInfo.uid == Process.myUid() &&
                 !FaroV5HostCertification.V2_ACTIVE_ENABLED) { "Android SQL16 publisher is isolated DEV only" }

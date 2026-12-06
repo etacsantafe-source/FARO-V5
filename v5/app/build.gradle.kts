@@ -16,6 +16,19 @@ val s1A5PhysicalApplicationId =
     providers.gradleProperty("faroS1A5PhysicalApplicationId").orNull
 val s1A6PhysicalApplicationId =
     providers.gradleProperty("faroS1A6PhysicalApplicationId").orNull
+val w11G15Companion = providers.gradleProperty("faroW11G15Companion").orNull == "true"
+if (w11G15Companion) {
+    check(listOfNotNull(p5PhysicalApplicationId, p5PhysicalVersionCode, p5PhysicalVersionName,
+        p6PhysicalApplicationId, s0PhysicalApplicationId, s1A5PhysicalApplicationId,
+        s1A6PhysicalApplicationId).isEmpty()) {
+        "The W11 synthetic companion cannot inherit another package or version override"
+    }
+    check(listOf("faroG5AndroidTestV2CoreDev", "faroX03AndroidTest", "faroS3IntegratedAndroidTest",
+        "faroW01AndroidTest", "faroW02AndroidTest", "faroW03AndroidTest", "faroW04AndroidTest")
+        .none { providers.gradleProperty(it).orNull == "true" }) {
+        "The W11 companion cannot share a different Android acceptance lane"
+    }
+}
 
 android {
     namespace = "ar.com.faro.v5.app"
@@ -165,10 +178,10 @@ android {
     // Isolated offline-only V2 development build. No productive V2 activation.
     buildTypes.create("v2CoreDev") {
         initWith(buildTypes.getByName("debug"))
-        applicationIdSuffix = ".v2coredev"
-        versionNameSuffix = "-v2coredev"
+        applicationIdSuffix = if (w11G15Companion) ".w11g15dev" else ".v2coredev"
+        versionNameSuffix = if (w11G15Companion) "-w11g15dev" else "-v2coredev"
         matchingFallbacks += listOf("debug")
-        manifestPlaceholders["faroAppLabel"] = "FARO V2 CORE DEV"
+        manifestPlaceholders["faroAppLabel"] = if (w11G15Companion) "FARO W11 DEV" else "FARO V2 CORE DEV"
     }
 
     // RED_FIX W01: separate offline DEV package. V2 Core remains zero-provider.

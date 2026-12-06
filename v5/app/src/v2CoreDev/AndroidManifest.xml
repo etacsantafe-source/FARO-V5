@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
-    <uses-permission android:name="ar.com.faro.alpha.v2coredev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" tools:node="remove" />
+    <uses-permission android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" tools:node="remove" />
     <application
         android:name="ar.com.faro.v5.app.FaroV5V2CoreDevApplication"
         tools:replace="android:name">
@@ -37,7 +37,7 @@
         <activity
             android:name="ar.com.faro.v5.app.FaroV5V2CoreDevActivity"
             android:exported="true"
-            android:label="FARO V2 CORE DEV"
+            android:label="${faroAppLabel}"
             android:excludeFromRecents="false"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">

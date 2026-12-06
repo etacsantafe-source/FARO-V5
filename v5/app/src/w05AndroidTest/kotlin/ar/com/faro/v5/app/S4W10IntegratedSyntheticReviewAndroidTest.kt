@@ -38,19 +38,24 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class S4W10IntegratedSyntheticReviewAndroidTest {
+open class S4W10IntegratedSyntheticReviewAndroidTest {
+    protected open val expectedApplicationId = "ar.com.faro.alpha.v2coredev"
+    protected open fun verifyDeliveredApk(app: Context) = Unit
+
     @get:Rule val rule = createAndroidComposeRule<FaroV5V2CoreDevActivity>()
 
     @Test fun fourIndependentSyntheticReceiptsSurviveOfflineNavigationAndRotation() {
         lateinit var app: Context
         rule.activityRule.scenario.onActivity {
             app = it.applicationContext
-            assertEquals("ar.com.faro.alpha.v2coredev", app.packageName)
+            assertEquals(expectedApplicationId, app.packageName)
             assertEquals(35, Build.VERSION.SDK_INT)
             assertTrue(it.resources.configuration.fontScale >= 1.9f)
             assertEquals(PackageManager.PERMISSION_DENIED, app.checkSelfPermission("android.permission.INTERNET"))
             assertEquals(1, Settings.Global.getInt(it.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0))
         }
+        // Digest I/O stays off Android's main thread.
+        verifyDeliveredApk(app)
         tap("Preparar o verificar copia SQL16 sintética")
         waitNative("Copia SQL16 sintética verificada. Sin permisos de lectura.")
         tap("Preparar o verificar copia sintética de Review")
