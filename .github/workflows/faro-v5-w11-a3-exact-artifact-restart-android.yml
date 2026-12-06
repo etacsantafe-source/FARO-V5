@@ -1,0 +1,93 @@
+name: FARO V5 W11-A3 true process restart on exact companion APK
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-w11-a3-exact-artifact-restart-android.yml
+      - scripts/v5/test_w11_a3_exact_artifact_ui_restart.py
+permissions:
+  actions: read
+  contents: read
+jobs:
+  api35-pinned-apk:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check READY on the parent and exact two executable routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t paths < <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#paths[@]}" -eq 2
+          diff -u <(printf '%s\n' "${paths[@]}") <(printf '%s\n' "${changed[@]}")
+          args=()
+          for f in "${paths[@]}"; do args+=(--path "$f"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ \
+            --unit S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV "${args[@]}"
+      - uses: actions/download-artifact@v4
+        with:
+          name: faro-w11-a-coexistence-verified-dev-apk
+          run-id: 47601708229
+          github-token: ${{ github.token }}
+          path: immutable-app
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen input before enabling tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p w11-a3-evidence
+          echo '4dd237a667feb701100b354711514575805f0ac7' | cmp - immutable-app/source-sha.txt
+          printf '%s  %s\n' a219cd62c64a61476d03151a189f69d40169c1edfd883315dc89f96d130ff4af \
+            immutable-app/FARO-V5-W11-A-coexistente-DEV.apk | sha256sum -c
+          cp immutable-app/{SHA256SUMS,source-sha.txt} w11-a3-evidence/
+          python -m pip install --disable-pip-version-check pytest==8.4.2
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Run original host assertions against the API35 launcher and app controls
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: |
+            export FARO_W11_A3_APK="$GITHUB_WORKSPACE/immutable-app/FARO-V5-W11-A-coexistente-DEV.apk"
+            python -m pytest -vv scripts/v5/test_w11_a3_exact_artifact_ui_restart.py --junitxml=w11-a3-evidence/host-junit.xml
+      - name: Verify original JUnit and disclose untested physical scope
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          import json
+          p = Path("w11-a3-evidence")
+          suites = list(E.parse(p/"host-junit.xml").getroot().iter("testsuite"))
+          assert suites and all(all(s.get(k) == "0" for k in ("failures", "errors", "skipped")) for s in suites)
+          cases = [c for s in suites for c in s.findall("testcase")]
+          assert sorted(c.get("name") for c in cases) == sorted([
+              "test_four_original_receipts_survive_true_process_restart",
+              "test_home_background_revokes_grant_and_chat_keyboard_at_font_200",
+          ])
+          j = json.loads((p/"restart-proof.json").read_text())
+          assert j["old_pid"] != j["new_pid"] and j["attempts"] == j["receipts"] == 4
+          for name in ("home-away.xml", "objects-grant-revoked.xml", "chat-editor-keyboard-font200.xml"):
+              assert E.parse(p/name).getroot().tag == "hierarchy"
+          PY
+          printf '%s\n' 'system_split_screen=NOT_RUN_THIS_LANE' 'talkback_spoken=NOT_RUN_PHYSICAL' 'moto_g15=NOT_RUN_PHYSICAL' \
+            'crash_during_commit=NOT_RUN_THIS_LANE' > w11-a3-evidence/exclusions.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w11-a3-exact-apk-process-restart-original-evidence
+          if-no-files-found: error
+          path: w11-a3-evidence/
