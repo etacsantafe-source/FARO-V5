@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "678f3c3b8c437b5796023c28915c24551b2a076e",
   "stages": {
     "B1": {
@@ -53,38 +53,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_COMPANION_AND_CI",
+    "B7": "PASS_SCOPED_W11_A2_DEV_COMPANION_EXACT_APK"
   },
   "last_code_review": {
-    "sha": "53dd1107e28806d0297b277798a77c5a159e6229",
-    "unit_id": "S4_W11_A2_A3_EXACT_DEV_APK_ANDROID_ACCEPTANCE",
+    "sha": "4dd237a667feb701100b354711514575805f0ac7",
+    "unit_id": "S4_W11_A2_COMPANION_AND_APK_PROVENANCE_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W11_A2_A3_EXACT_DEV_APK_SMOKE_B7_20261206.md",
-        "blob_sha": "7df12b899edc61b2894a423635195f9018ef8f0e",
+        "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B7_20261206.md",
+        "blob_sha": "74474efb5c966b3d19d8d4de76cbb27681b4bdc3",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_W11_A2_COMPANION_AND_APK_PROVENANCE_DEV",
-  "paths": [
-    "v5/app/build.gradle.kts",
-    "v5/app/src/v2CoreDev/AndroidManifest.xml",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticSetup.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10ReviewSyntheticSetup.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10IntegratedSyntheticReviewAndroidTest.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W11CompanionDeliveryAndroidTest.kt",
-    ".github/workflows/faro-v5-w11-a-companion-delivery-android.yml"
-  ],
+  "paths": [],
   "pre_audit_head": "678f3c3b8c437b5796023c28915c24551b2a076e",
   "pre_audit_guard_run_id": 47601390954,
-  "last_ci_run_id": 47600426461,
-  "last_guard_run_id": 47600426459,
+  "last_ci_run_id": 47601708229,
+  "last_guard_run_id": 47601708161,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -95,5 +84,5 @@
     "NO_PRODUCTION",
     "NO_W11_OR_S4_GLOBAL"
   ],
-  "next": "W11 A2 companion exact10 CI and evidence; no Moto G15, no W11/S4 global"
+  "next": "W11-A3 exact recovery and UI delta with own B1–B5/READY, then A4/A5. No G15 or global acceptance."
 }
