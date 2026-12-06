@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "974a1a6f826c552ec5c8e4a6184bba717d5c4c40",
+  "status": "READY",
+  "reviewed_head": "678f3c3b8c437b5796023c28915c24551b2a076e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_A3_EXACT_DEV_APK_B1_B5_20261206.md",
-          "blob_sha": "2d35a9937a5a7415bc9ddf3ea654ddf143567fc5",
+          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
+          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
           "marker": "## B1"
         }
       ]
@@ -17,8 +17,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_A3_EXACT_DEV_APK_B1_B5_20261206.md",
-          "blob_sha": "2d35a9937a5a7415bc9ddf3ea654ddf143567fc5",
+          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
+          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
           "marker": "## B2"
         }
       ]
@@ -27,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_A3_EXACT_DEV_APK_B1_B5_20261206.md",
-          "blob_sha": "2d35a9937a5a7415bc9ddf3ea654ddf143567fc5",
+          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
+          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
           "marker": "## B3"
         }
       ]
@@ -37,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_A3_EXACT_DEV_APK_B1_B5_20261206.md",
-          "blob_sha": "2d35a9937a5a7415bc9ddf3ea654ddf143567fc5",
+          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
+          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
           "marker": "## B4"
         }
       ]
@@ -47,14 +47,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A2_A3_EXACT_DEV_APK_B1_B5_20261206.md",
-          "blob_sha": "2d35a9937a5a7415bc9ddf3ea654ddf143567fc5",
+          "path": "docs/v5/FARO_S4_W11_A2_COMPANION_AND_APK_PROVENANCE_B1_B5_20261206.md",
+          "blob_sha": "486b307527ee2516e060fc96e312ef70bb83623a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_CI_ONLY",
-    "B7": "PASS_SCOPED_CANDIDATE_APK_OFFLINE_COLD_AND_PROCESS_RELAUNCH"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "53dd1107e28806d0297b277798a77c5a159e6229",
@@ -68,19 +68,32 @@
       }
     ]
   },
-  "unit_id": "S4_W11_A2_A3_EXACT_DEV_APK_ANDROID_ACCEPTANCE",
-  "paths": [],
-  "pre_audit_head": "e08e3bc4f304b63a1473b87a39809e19cc568be0",
-  "pre_audit_guard_run_id": 47599204995,
+  "unit_id": "S4_W11_A2_COMPANION_AND_APK_PROVENANCE_DEV",
+  "paths": [
+    "v5/app/build.gradle.kts",
+    "v5/app/src/v2CoreDev/AndroidManifest.xml",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevActivity.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16NativeRadarReadConsent.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W09Sql16SyntheticSetup.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5W10ReviewSyntheticSetup.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W10IntegratedSyntheticReviewAndroidTest.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W11CompanionDeliveryAndroidTest.kt",
+    ".github/workflows/faro-v5-w11-a-companion-delivery-android.yml"
+  ],
+  "pre_audit_head": "678f3c3b8c437b5796023c28915c24551b2a076e",
+  "pre_audit_guard_run_id": 47601390954,
   "last_ci_run_id": 47600426461,
   "last_guard_run_id": 47600426459,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "CI_ONLY_EXACT_PATH",
+    "SYNTHETIC_DEV_ONLY",
+    "EXACT_NEW_APPLICATION_ID",
+    "NO_OTHER_OWNER_AUTHORITY",
     "NO_G15",
     "NO_PRODUCTION",
-    "NO_W11_GLOBAL_OR_S4_CLOSED"
+    "NO_W11_OR_S4_GLOBAL"
   ],
-  "next": "W11A coexistence and A3–A5 only after own READY; no G15 or global acceptance"
+  "next": "W11 A2 companion exact10 CI and evidence; no Moto G15, no W11/S4 global"
 }
