@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "6efd1a8e40108c956a622f395fe90a823c955719",
   "stages": {
     "B1": {
@@ -54,32 +54,26 @@
       ]
     },
     "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX_ACTUAL_SPLIT_FOCUS"
   },
   "last_code_review": {
-    "sha": "176bbb27cc6c285fb393685d09f88aa45d9aebe0",
-    "unit_id": "S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV",
-    "result": "PASS",
+    "sha": "91ea7ccd172f40005614cd8f9a9168133bfa47b2",
+    "unit_id": "S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_RESTART_KEYBOARD_B7_20261206.md",
-        "blob_sha": "8d991044572e34fbc7d945ca51a20cb14a34dbe1",
+        "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
+        "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV",
-  "paths": [
-    "v5/app/build.gradle.kts",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/S4W11CompanionDeliveryAndroidTest.kt",
-    "v5/app/src/w11CompanionAndroidTest/kotlin/ar/com/faro/v5/app/S4W11CompanionDeliveryAndroidTest.kt",
-    "scripts/v5/test_w11_a4_exact_artifact_split_focus.py",
-    ".github/workflows/faro-v5-w11-a4-exact-split-and-test-isolation.yml"
-  ],
+  "paths": [],
   "pre_audit_head": "6efd1a8e40108c956a622f395fe90a823c955719",
   "pre_audit_guard_run_id": 47605566910,
-  "last_ci_run_id": 47604884294,
-  "last_guard_run_id": 47604884243,
+  "last_ci_run_id": 47605806251,
+  "last_guard_run_id": 47605806312,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -88,5 +82,5 @@
     "NO_G15",
     "NO_GLOBAL_CLOSURE"
   ],
-  "next": "W11 standalone test-source isolation and real focus/split capability on pinned API35 APK"
+  "next": "RED_FIX exact runtime scope after delta guard; old candidate NOT_READY_FOR_G15"
 }
