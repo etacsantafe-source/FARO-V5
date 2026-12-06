@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "2536ddf813823cb5edd086d58b57895dbdd223eb",
   "stages": {
     "B1": {
@@ -53,30 +53,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_TEST_ONLY",
+    "B7": "PASS_SCOPED_W11_A3_APK_RESTART_AND_KEYBOARD"
   },
   "last_code_review": {
-    "sha": "2536ddf813823cb5edd086d58b57895dbdd223eb",
+    "sha": "176bbb27cc6c285fb393685d09f88aa45d9aebe0",
     "unit_id": "S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W11_A3_COMPOSER_IDENTITY_RED_FIX_20261206.md",
-        "blob_sha": "5c4697924410cbf1cc81f2e51777b292c804cf8b",
+        "path": "docs/v5/FARO_S4_W11_A3_EXACT_ARTIFACT_RESTART_KEYBOARD_B7_20261206.md",
+        "blob_sha": "8d991044572e34fbc7d945ca51a20cb14a34dbe1",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_W11_A3_EXACT_ARTIFACT_FOUR_OWNER_RESTART_DEV",
-  "paths": [
-    ".github/workflows/faro-v5-w11-a3-exact-artifact-restart-android.yml",
-    "scripts/v5/test_w11_a3_exact_artifact_ui_restart.py"
-  ],
+  "paths": [],
   "pre_audit_head": "66773fcacda44c6ed865c425098a2d06f9b76fc4",
   "pre_audit_guard_run_id": 47602853095,
-  "last_ci_run_id": 47604359508,
-  "last_guard_run_id": 47604359372,
+  "last_ci_run_id": 47604884294,
+  "last_guard_run_id": 47604884243,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -87,5 +84,5 @@
     "NO_PRODUCTION",
     "NO_GLOBAL_CLOSURE"
   ],
-  "next": "Select native composer identified by placeholder in original UI and rerun only keyboard"
+  "next": "A3 real split screen and A4 test discovery hardening; A5 withheld; G15 and global acceptance barred"
 }
