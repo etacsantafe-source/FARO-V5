@@ -56,6 +56,9 @@ internal class SyntheticRadarControls(
     )
     private var generation = 0L
     private var closed = false
+    private val revokeOnTopLoss: () -> Unit = ::revoke
+
+    init { activity.onSyntheticFocusLoss(revokeOnTopLoss) }
     private var owner: FaroV5W09Sql16NativeRadarReadConsent? = null
     private var enrollment: FaroV5W09Sql16SyntheticSetup.Enrolled? = null
     private var liveQuery: SyntheticRadarQuery? = null
@@ -154,7 +157,8 @@ internal class SyntheticRadarControls(
     private fun add(target: LinearLayout, label: String): Button =
         Button(activity).apply { text = label }.also { target.addView(it) }
 
-    private fun foreground(): Boolean = !closed && sessionCurrent() && !activity.isFinishing &&
+    private fun foreground(): Boolean = !closed && activity.hasSyntheticTopFocus() &&
+        sessionCurrent() && !activity.isFinishing &&
         !activity.isDestroyed && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 
     override fun begin(context: FaroV5RadarContext): FaroV5RadarUiQuery? {
@@ -218,6 +222,7 @@ internal class SyntheticRadarControls(
     override fun close() {
         if (closed) return
         closed = true
+        activity.removeSyntheticFocusLossListener(revokeOnTopLoss)
         revoke()
         scope.cancel()
     }

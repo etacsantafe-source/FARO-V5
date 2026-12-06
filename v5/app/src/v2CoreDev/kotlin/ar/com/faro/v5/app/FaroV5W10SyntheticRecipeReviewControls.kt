@@ -63,6 +63,8 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
         if (!foreground() && (grant != null || busy)) revoke()
         true
     }
+    private val revokeOnTopLoss: () -> Unit = ::revoke
+
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) revoke()
     }
@@ -85,11 +87,13 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
         super.onAttachedToWindow()
         uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         activity.lifecycle.addObserver(observer)
+        activity.onSyntheticFocusLoss(revokeOnTopLoss)
         viewTreeObserver.addOnPreDrawListener(redactOutgoing)
     }
 
     override fun onDetachedFromWindow() {
         activity.lifecycle.removeObserver(observer)
+        activity.removeSyntheticFocusLossListener(revokeOnTopLoss)
         viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(redactOutgoing)
         revoke()
         uiScope?.cancel()
@@ -97,7 +101,7 @@ internal class FaroV5W10SyntheticRecipeReviewControls(
         super.onDetachedFromWindow()
     }
 
-    private fun foreground() = isAttachedToWindow && isShown && ownerSurfaceLive()
+    private fun foreground() = activity.hasSyntheticTopFocus() && isAttachedToWindow && isShown && ownerSurfaceLive()
 
     private fun revoke() {
         serial++

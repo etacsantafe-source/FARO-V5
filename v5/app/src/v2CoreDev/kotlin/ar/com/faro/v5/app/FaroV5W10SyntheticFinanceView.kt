@@ -52,6 +52,8 @@ internal class FaroV5W10SyntheticFinanceView(
     private var serial = 0L
     private var consent: FaroV5W09Sql16NativeRadarReadConsent? = null
     private var enrolled: FaroV5W09Sql16SyntheticSetup.Enrolled? = null
+    private val revokeOnTopLoss: () -> Unit = ::revoke
+
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) revoke()
     }
@@ -72,17 +74,19 @@ internal class FaroV5W10SyntheticFinanceView(
         super.onAttachedToWindow()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         activity.lifecycle.addObserver(observer)
+        activity.onSyntheticFocusLoss(revokeOnTopLoss)
     }
 
     override fun onDetachedFromWindow() {
         activity.lifecycle.removeObserver(observer)
+        activity.removeSyntheticFocusLossListener(revokeOnTopLoss)
         revoke()
         scope?.cancel()
         scope = null
         super.onDetachedFromWindow()
     }
 
-    private fun foreground() = isAttachedToWindow && isShown && sessionCurrent() &&
+    private fun foreground() = activity.hasSyntheticTopFocus() && isAttachedToWindow && isShown && sessionCurrent() &&
         !activity.isDestroyed && !activity.isFinishing &&
         activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 

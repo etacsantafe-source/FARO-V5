@@ -1,0 +1,390 @@
+name: FARO V5 W11-A4 runtime top-focus revocation and exact APK
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-w11-a4-runtime-focus-red-fix-android.yml
+
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-dev-apk:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate literal READY scope and previous B7
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV
+          mapfile -t paths < <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort)
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
+          test "${#paths[@]}" -eq 12
+          diff -u <(printf '%s\n' "${paths[@]}") <(printf '%s\n' "${changed[@]}")
+          args=()
+          for p in "${paths[@]}"; do args+=(--path "$p"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build native transport only for isolated V2CoreDev
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/v2CoreDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+      - name: Produce both independent signed-app synthetic enrollments
+        working-directory: v5
+        run: |
+          set -euo pipefail
+          export FARO_W09_SYNTHETIC_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/v2CoreDev/assets"
+          export FARO_W10_SYNTHETIC_REVIEW_ASSETS="$FARO_W09_SYNTHETIC_DEV_ASSETS"
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :maintenance:exportW09SyntheticDevEnrollment :maintenance:exportW10ReviewSyntheticEnrollment
+          test -s "$FARO_W10_SYNTHETIC_REVIEW_ASSETS/faro-w10-synthetic-review-enrollment.zip"
+          test -s "$FARO_W10_SYNTHETIC_REVIEW_ASSETS/faro-w10-synthetic-review-enrollment.properties"
+          test -s "$FARO_W09_SYNTHETIC_DEV_ASSETS/faro-w09-synthetic-dev-enrollment.zip"
+          test -s "$FARO_W09_SYNTHETIC_DEV_ASSETS/faro-w09-synthetic-dev-enrollment.properties"
+      - uses: actions/download-artifact@v4
+        with:
+          name: faro-w11-a-isolated-dev-apk-candidate
+          run-id: 47600426461
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Build twice with the same synthetic assets and signer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ci-evidence delivery
+          printf '%s  %s\n' 6c5576405658cd885de598235cb62147af67f3e779b7d82e89ae2280e830b1a6 baseline/FARO-V5-W11-A-DEV.apk | sha256sum -c
+          (
+            cd v5/app/src/v2CoreDev/assets
+            sha256sum faro-w09-synthetic-dev-enrollment.{zip,properties} faro-w10-synthetic-review-enrollment.{zip,properties}
+          ) > ci-evidence/synthetic-assets-sha256.txt
+          (
+            cd v5
+            args=(--no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+                  -PfaroW11G15Companion=true -PfaroW05AndroidTest=true
+                  -Pkotlin.compiler.execution.strategy=in-process
+                  "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8")
+            ./gradlew "${args[@]}" :app:assembleV2CoreDev
+            cp app/build/outputs/apk/v2CoreDev/app-v2CoreDev.apk /tmp/w11-companion-first.apk
+            ./gradlew "${args[@]}" :app:clean :app:assembleV2CoreDev :app:assembleV2CoreDevAndroidTest
+          )
+          cp v5/app/build/outputs/apk/v2CoreDev/app-v2CoreDev.apk delivery/FARO-V5-W11-A-coexistente-DEV.apk
+          sha256sum /tmp/w11-companion-first.apk delivery/FARO-V5-W11-A-coexistente-DEV.apk > ci-evidence/rebuild-sha256.txt
+          if cmp -s /tmp/w11-companion-first.apk delivery/FARO-V5-W11-A-coexistente-DEV.apk; then
+            echo SAME_APK_SAME_INPUTS > ci-evidence/rebuild-result.txt
+          else
+            echo DIFFERENT_APK_SAME_INPUTS > ci-evidence/rebuild-result.txt
+          fi
+      - name: Attest exact companion APK identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=delivery/FARO-V5-W11-A-coexistente-DEV.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          (cd delivery; sha256sum FARO-V5-W11-A-coexistente-DEV.apk > SHA256SUMS)
+          "$tools/apksigner" verify --print-certs --min-sdk-version 35 --max-sdk-version 35 "$apk" > ci-evidence/certificate.txt
+          "$tools/aapt" dump badging "$apk" > ci-evidence/badging.txt
+          "$tools/aapt" dump permissions "$apk" > ci-evidence/permissions.txt
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > ci-evidence/manifest.txt
+          git rev-parse HEAD > ci-evidence/source-sha.txt
+          test "$(cat ci-evidence/source-sha.txt)" = "$GITHUB_SHA"
+          {
+            printf 'appVariant=v2CoreDev\npackage=ar.com.faro.alpha.w11g15dev\ncompileSdk=37\nbuildTools=36.0.0\nndk=28.2.13676358\nemulatorApi=35\n'
+            java -version 2>&1
+            grep -E '^distribution(Url|Sha256Sum)' v5/gradle/wrapper/gradle-wrapper.properties
+          } > ci-evidence/build-inputs.txt
+          python3 - "$apk" <<'PY'
+          import re, sys
+          from pathlib import Path
+          from zipfile import ZipFile
+          e = Path("ci-evidence")
+          badging = (e / "badging.txt").read_text()
+          manifest = (e / "manifest.txt").read_text()
+          permissions = (e / "permissions.txt").read_text()
+          assert "package: name='ar.com.faro.alpha.w11g15dev' versionCode='66' versionName='5.0.0-dev-w11g15dev'" in badging
+          assert "sdkVersion:'29'" in badging and "targetSdkVersion:'36'" in badging
+          assert "launchable-activity: name='ar.com.faro.v5.app.FaroV5V2CoreDevActivity'" in badging
+          assert re.search(r"android:allowBackup(?:\([^)]*\))?=\(type 0x12\)0x0\b", manifest)
+          assert not re.search(r"android:sharedUserId|^\s*E: (provider|receiver|service|activity-alias|instrumentation)(?:\s|$)", manifest, re.M)
+          assert not re.search(r"uses-permission(?:-sdk-\d+)?:", permissions)
+          exports = re.findall(r"android:exported(?:\([^)]*\))?=\(type 0x12\)(0x[0-9a-f]+)", manifest)
+          assert sum(int(x, 16) != 0 for x in exports) == 1, exports
+          with ZipFile(sys.argv[1]) as apk:
+              names = set(apk.namelist())
+              for prefix in ("faro-w09-synthetic-dev-enrollment", "faro-w10-synthetic-review-enrollment"):
+                  assert {f"assets/{prefix}.zip", f"assets/{prefix}.properties"} <= names
+              for abi in ("x86_64", "arm64-v8a"):
+                  assert f"lib/{abi}/libfaro_sql16_android_noreplace.so" in names
+          PY
+      - name: Prepare disposable emulator coexistence and receipt proof
+        shell: bash
+        run: |
+          cat >/tmp/w11-companion-proof.sh <<'BASH'
+          set -euo pipefail
+          old=ar.com.faro.alpha.v2coredev
+          new=ar.com.faro.alpha.w11g15dev
+          component=ar.com.faro.v5.app.FaroV5V2CoreDevActivity
+          candidate=delivery/FARO-V5-W11-A-coexistente-DEV.apk
+          exact_hash="$(sha256sum "$candidate" | cut -d' ' -f1)"
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          adb shell settings put system font_scale 2.0
+          for id in "$old" "$new"; do
+            test -z "$(adb shell pm path "$id" | tr -d '\r')"
+          done
+          adb install baseline/FARO-V5-W11-A-DEV.apk
+          old_apk="$(adb shell pm path "$old" | tr -d '\r' | sed -n 's/^package://p')"
+          test -n "$old_apk"
+          adb pull "$old_apk" /tmp/w11-original-base.apk
+          cmp baseline/FARO-V5-W11-A-DEV.apk /tmp/w11-original-base.apk
+          adb shell "run-as $old sh -c 'printf w11-disposable-canary > files-w11-canary'"
+          adb install "$candidate"
+          new_apk="$(adb shell pm path "$new" | tr -d '\r' | sed -n 's/^package://p')"
+          adb pull "$new_apk" /tmp/w11-companion-base.apk
+          cmp "$candidate" /tmp/w11-companion-base.apk
+          old_uid="$(adb shell run-as "$old" id -u | tr -d '\r')"
+          new_uid="$(adb shell run-as "$new" id -u | tr -d '\r')"
+          [[ "$old_uid" =~ ^[0-9]+$ && "$new_uid" =~ ^[0-9]+$ && "$old_uid" != "$new_uid" ]]
+          printf 'original=%s\noriginalUid=%s\ncompanion=%s\ncompanionUid=%s\n' "$old" "$old_uid" "$new" "$new_uid" > ci-evidence/packages.txt
+          if adb shell run-as "$new" cat "/data/user/0/$old/files-w11-canary" > ci-evidence/foreign-read.txt 2>&1; then exit 1; fi
+          grep -Fi 'Permission denied' ci-evidence/foreign-read.txt
+          adb shell am start -W -n "$new/$component" > ci-evidence/start.txt
+          grep -E '^Status: ok\r?$' ci-evidence/start.txt
+          (
+            cd v5
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -PfaroW11G15Companion=true -PfaroW05AndroidTest=true -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4W11CompanionDeliveryAndroidTest" \
+              "-Pandroid.testInstrumentationRunnerArguments.faroExpectedDeliverySha256=$exact_hash" \
+              :app:connectedV2CoreDevAndroidTest
+          )
+          test "$(adb shell run-as "$old" cat files-w11-canary | tr -d '\r')" = w11-disposable-canary
+          test "$(adb shell pm path "$old" | tr -d '\r')" = "package:$old_apk"
+          adb pull "$old_apk" /tmp/w11-original-base-after.apk
+          cmp /tmp/w11-original-base.apk /tmp/w11-original-base-after.apk
+          cmp "$candidate" v5/app/build/outputs/apk/v2CoreDev/app-v2CoreDev.apk
+          sha256sum /tmp/w11-original-base.apk /tmp/w11-original-base-after.apk /tmp/w11-companion-base.apk > ci-evidence/installed-apk-sha256.txt
+          BASH
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Prove coexistence and four owners on the exact companion APK offline API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash /tmp/w11-companion-proof.sh
+      - name: Retain original evidence and enforce scoped acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          suites = [E.parse(p).getroot() for p in Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml")]
+          assert suites and all(all(s.get(k) == "0" for k in ("failures", "errors", "skipped")) for s in suites)
+          case, = [c for s in suites for c in s.iter("testcase")]
+          assert case.get("name") == "fourIndependentSyntheticReceiptsSurviveOfflineNavigationAndRotation"
+          assert case.get("classname") == "ar.com.faro.v5.app.S4W11CompanionDeliveryAndroidTest"
+          assert not any(case.find(t) is not None for t in ("failure", "error", "skipped"))
+          PY
+          test "$(cat ci-evidence/rebuild-result.txt)" = SAME_APK_SAME_INPUTS
+          cp ci-evidence/{source-sha,certificate,manifest,badging,permissions,rebuild-sha256,build-inputs,synthetic-assets-sha256}.txt delivery/
+          printf '%s\n' 'FARO W11-A DEV: candidato de corrección de foco. No instalar en G15 antes de READY_FOR_G15.' > delivery/LEEME.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w11-a4-focus-fixed-provenance-and-owner-junit
+          if-no-files-found: error
+          path: |
+            ci-evidence/
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faro-w11-a4-focus-fixed-dev-apk
+          if-no-files-found: error
+          path: delivery/
+  exact-runtime-regressions:
+    needs: exact-dev-apk
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: faro-w11-a4-focus-fixed-dev-apk
+          path: immutable-app
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin app identity and build SHA before emulator use
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p w11-a3-evidence
+          test "$(cat immutable-app/source-sha.txt)" = "$GITHUB_SHA"
+          (
+            cd immutable-app
+            sha256sum -c SHA256SUMS
+          )
+          cp immutable-app/{SHA256SUMS,source-sha.txt} w11-a3-evidence/
+          python -m pip install --disable-pip-version-check pytest==8.4.2
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Prepare scope-bound launcher for both exact-artifact regression groups
+        shell: bash
+        run: |
+          cat > /tmp/w11-focus-regressions.sh <<'BASH'
+          set -euo pipefail
+          export FARO_W11_A3_APK="$GITHUB_WORKSPACE/immutable-app/FARO-V5-W11-A-coexistente-DEV.apk"
+          export FARO_W11_A3_EXPECTED_SHA256="$(cut -d' ' -f1 immutable-app/SHA256SUMS)"
+          [[ "$FARO_W11_A3_EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          python -m pytest -vv scripts/v5/test_w11_a3_exact_artifact_ui_restart.py --junitxml=w11-a3-evidence/host-junit.xml
+          mapfile -t serials < <(adb devices | awk '$2 == "device" { print $1 }')
+          test "${#serials[@]}" -eq 1
+          [[ "${serials[0]}" =~ ^emulator-[0-9]+$ ]]
+          test "$(adb -s "${serials[0]}" shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          # Remove only this job's disposable synthetic install. Never update or clear a user device.
+          adb -s "${serials[0]}" uninstall ar.com.faro.alpha.w11g15dev
+          python -m pytest -vv -rs scripts/v5/test_w11_a4_exact_artifact_split_focus.py --junitxml=w11-a3-evidence/split-junit.xml
+          BASH
+      - name: Re-run Home and real split focus, process restart, and keyboard on exact APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash /tmp/w11-focus-regressions.sh
+      - name: Require two runtime cases and one real split PASS
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          import json
+          p=Path("w11-a3-evidence")
+          expected={
+              "host-junit.xml": {"test_four_original_receipts_survive_true_process_restart",
+                                 "test_home_background_revokes_grant_and_chat_keyboard_at_font_200"},
+              "split-junit.xml": {"test_real_split_screen_revokes_consent_on_effective_focus_loss"},
+          }
+          for fn,names in expected.items():
+              s,=list(E.parse(p/fn).getroot().iter("testsuite"))
+              assert all(s.get(k)=="0" for k in ("failures","errors","skipped")), fn
+              cases=list(s.findall("testcase"))
+              assert len(cases)==len(names) and {c.get("name") for c in cases}==names, fn
+              assert not any(c.find(tag) is not None for c in cases for tag in ("failure","error","skipped")), fn
+          proof=json.loads((p/"restart-proof.json").read_text())
+          assert proof["source_apk_sha256"]==(p/"SHA256SUMS").read_text().split()[0]
+          assert proof["old_pid"]!=proof["new_pid"] and proof["attempts"]==proof["receipts"]==4
+          assert (p/"split-result.txt").read_text().startswith("PASS:")
+          for f in ("split-faro-visible-unfocused.txt", "split-faro-return-ui.xml",
+                    "split-return-fullscreen.txt", "chat-editor-keyboard-font200.xml"):
+              assert (p/f).stat().st_size>0, f
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w11-a4-focus-fixed-exact-apk-runtime-originals
+          if-no-files-found: error
+          path: w11-a3-evidence/
+  test-lane-discovery:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare compile SDK and prove test class isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p w11-a4-discovery
+          git rev-parse HEAD > w11-a4-discovery/source-sha.txt
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          (
+            cd v5
+            args=(--no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+                  -PfaroW05AndroidTest=true -Pkotlin.compiler.execution.strategy=in-process
+                  "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8")
+            for lane in baseline companion; do
+              extra=()
+              if [[ "$lane" == companion ]]; then extra+=(-PfaroW11G15Companion=true); fi
+              ./gradlew "${args[@]}" "${extra[@]}" :app:clean :app:compileV2CoreDevAndroidTestKotlin \
+                | tee "../w11-a4-discovery/$lane-compile.log"
+              find app/build -type f \( -name 'S4W10IntegratedSyntheticReviewAndroidTest.class' -o \
+                -name 'S4W11CompanionDeliveryAndroidTest.class' \) | sort > "../w11-a4-discovery/$lane-compiled-test-classes.txt"
+              grep -Fq 'S4W10IntegratedSyntheticReviewAndroidTest.class' "../w11-a4-discovery/$lane-compiled-test-classes.txt"
+              if [[ "$lane" == companion ]]; then
+                grep -Fq 'S4W11CompanionDeliveryAndroidTest.class' "../w11-a4-discovery/$lane-compiled-test-classes.txt"
+              elif grep -Fq 'S4W11CompanionDeliveryAndroidTest.class' "../w11-a4-discovery/$lane-compiled-test-classes.txt"; then
+                exit 1
+              fi
+            done
+          )
+          echo 'PASS: standard W05 suite keeps its existing test; W11 companion class belongs only to opt-in lane' \
+            > w11-a4-discovery/verdict.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-w11-a4-isolated-compiled-test-discovery
+          if-no-files-found: error
+          path: w11-a4-discovery/

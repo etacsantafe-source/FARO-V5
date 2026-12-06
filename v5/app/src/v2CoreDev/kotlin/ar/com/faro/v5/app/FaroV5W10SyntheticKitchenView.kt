@@ -35,6 +35,11 @@ internal class FaroV5W10SyntheticKitchenView(
     private var scope: CoroutineScope? = null
     private var read: Job? = null
     private var freshness: Job? = null
+    private val revokeOnTopLoss: () -> Unit = {
+        showUnavailable()
+        controller?.revoke()
+    }
+
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) {
             showUnavailable()
@@ -64,10 +69,12 @@ internal class FaroV5W10SyntheticKitchenView(
         super.onAttachedToWindow()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         activity.lifecycle.addObserver(observer)
+        activity.onSyntheticFocusLoss(revokeOnTopLoss)
     }
 
     override fun onDetachedFromWindow() {
         activity.lifecycle.removeObserver(observer)
+        activity.removeSyntheticFocusLossListener(revokeOnTopLoss)
         showUnavailable()
         controller?.close()
         controller = null
@@ -78,7 +85,7 @@ internal class FaroV5W10SyntheticKitchenView(
         super.onDetachedFromWindow()
     }
 
-    private fun foreground() = isShown && isAttachedToWindow && sessionCurrent() &&
+    private fun foreground() = activity.hasSyntheticTopFocus() && isShown && isAttachedToWindow && sessionCurrent() &&
         !activity.isFinishing && !activity.isDestroyed &&
         activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 

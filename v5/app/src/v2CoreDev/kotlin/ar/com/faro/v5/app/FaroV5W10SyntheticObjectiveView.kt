@@ -31,6 +31,11 @@ internal class FaroV5W10SyntheticObjectiveView(
     private var scope: CoroutineScope? = null
     private var read: Job? = null
     private var freshness: Job? = null
+    private val revokeOnTopLoss: () -> Unit = {
+        redact()
+        controller?.revoke()
+    }
+
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) {
             redact()
@@ -59,6 +64,7 @@ internal class FaroV5W10SyntheticObjectiveView(
         super.onAttachedToWindow()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         activity.lifecycle.addObserver(observer)
+        activity.onSyntheticFocusLoss(revokeOnTopLoss)
         val native = SyntheticRadarControls(activity, ::foreground, onlyGoal = true)
         controller = native
         controls.addView(native.create())
@@ -66,6 +72,7 @@ internal class FaroV5W10SyntheticObjectiveView(
 
     override fun onDetachedFromWindow() {
         activity.lifecycle.removeObserver(observer)
+        activity.removeSyntheticFocusLossListener(revokeOnTopLoss)
         redact()
         controller?.close()
         controller = null
@@ -75,7 +82,7 @@ internal class FaroV5W10SyntheticObjectiveView(
         super.onDetachedFromWindow()
     }
 
-    private fun foreground() = isShown && isAttachedToWindow && sessionCurrent() &&
+    private fun foreground() = activity.hasSyntheticTopFocus() && isShown && isAttachedToWindow && sessionCurrent() &&
         !activity.isFinishing && !activity.isDestroyed &&
         activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
 

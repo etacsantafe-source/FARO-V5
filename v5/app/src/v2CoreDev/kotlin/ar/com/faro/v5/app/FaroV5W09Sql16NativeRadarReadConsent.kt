@@ -66,7 +66,12 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) close()
     }
 
-    init { activity.lifecycle.addObserver(observer) }
+    private val revokeOnTopLoss: () -> Unit = ::close
+
+    init {
+        activity.lifecycle.addObserver(observer)
+        activity.onSyntheticFocusLoss(revokeOnTopLoss)
+    }
 
     fun bind(
         approveFinance: Button, approveNeed: Button, approveProduct: Button,
@@ -154,7 +159,7 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
             .joinToString("") { "%02x".format(it) }
         return ReadFence(selection, principal, expected.sessionNonce) {
             fun stillCurrent() =
-                isActive.get() && published.get()[selection] === token &&
+                isActive.get() && activity.hasSyntheticTopFocus() && published.get()[selection] === token &&
                     SystemClock.elapsedRealtime() - token.issuedAt in 0L until 30_000L
             stillCurrent() && reader.currentEvidenceOrNull() == expected && stillCurrent()
         }
@@ -166,7 +171,7 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
 
     private fun live(): Boolean {
         if (!active.get()) return false
-        if (activity.isFinishing || activity.isDestroyed ||
+        if (!activity.hasSyntheticTopFocus() || activity.isFinishing || activity.isDestroyed ||
             !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             witness.currentEvidenceOrNull() != initial
         ) {
@@ -187,6 +192,7 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
         observers.clear()
         views.clear()
         activity.lifecycle.removeObserver(observer)
+        activity.removeSyntheticFocusLossListener(revokeOnTopLoss)
         witness.close()
     }
 
@@ -205,7 +211,7 @@ internal class FaroV5W09Sql16NativeRadarReadConsent private constructor(
             if (!FaroV5V2CoreDevPackagePolicy.acceptsSyntheticEnrollment(app.packageName) ||
                 (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0 ||
                 FaroV5HostCertification.V2_ACTIVE_ENABLED ||
-                activity.isFinishing || activity.isDestroyed ||
+                !activity.hasSyntheticTopFocus() || activity.isFinishing || activity.isDestroyed ||
                 !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             ) return null
             val rootValid = runCatching {

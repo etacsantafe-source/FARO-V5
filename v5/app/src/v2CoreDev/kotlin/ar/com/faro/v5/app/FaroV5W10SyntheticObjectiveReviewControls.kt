@@ -56,6 +56,8 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
     private val applyButton: Button = button("Aplicar objetivo sintético", ::confirm)
     private val receiptButton: Button = button("Consultar recibo de Objetivos", ::observe)
     private val reconcileButton: Button = button("Reconciliar recibo de Objetivos sin reaplicar", ::reconcile)
+    private val revokeOnTopLoss: () -> Unit = ::redact
+
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) redact()
     }
@@ -76,11 +78,13 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
         super.onAttachedToWindow()
         uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         activity.lifecycle.addObserver(observer)
+        activity.onSyntheticFocusLoss(revokeOnTopLoss)
         viewTreeObserver.addOnPreDrawListener(redraw)
     }
 
     override fun onDetachedFromWindow() {
         activity.lifecycle.removeObserver(observer)
+        activity.removeSyntheticFocusLossListener(revokeOnTopLoss)
         viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(redraw)
         redact()
         uiScope?.cancel()
@@ -88,7 +92,7 @@ internal class FaroV5W10SyntheticObjectiveReviewControls(
         super.onDetachedFromWindow()
     }
 
-    private fun foreground() = isShown && isAttachedToWindow && objectiveRouteLive()
+    private fun foreground() = activity.hasSyntheticTopFocus() && isShown && isAttachedToWindow && objectiveRouteLive()
     private fun redact() {
         serial++
         admitted = null

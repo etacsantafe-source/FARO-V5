@@ -51,6 +51,8 @@ internal class FaroV5W10SyntheticFinanceBudgetReviewControls(
     private val applyButton: Button = button("Aplicar límite sintético", ::confirm)
     private val receiptButton: Button = button("Consultar recibo de Finanzas", ::observe)
     private val reconcileButton: Button = button("Reconciliar recibo de Finanzas sin reaplicar", ::reconcile)
+    private val revokeOnTopLoss: () -> Unit = ::redact
+
     private val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_DESTROY) redact()
     }
@@ -74,11 +76,13 @@ internal class FaroV5W10SyntheticFinanceBudgetReviewControls(
         super.onAttachedToWindow()
         uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         activity.lifecycle.addObserver(observer)
+        activity.onSyntheticFocusLoss(revokeOnTopLoss)
         viewTreeObserver.addOnPreDrawListener(redraw)
     }
 
     override fun onDetachedFromWindow() {
         activity.lifecycle.removeObserver(observer)
+        activity.removeSyntheticFocusLossListener(revokeOnTopLoss)
         viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(redraw)
         redact()
         uiScope?.cancel()
@@ -86,7 +90,7 @@ internal class FaroV5W10SyntheticFinanceBudgetReviewControls(
         super.onDetachedFromWindow()
     }
 
-    private fun foreground() = isShown && isAttachedToWindow && financeRouteLive()
+    private fun foreground() = activity.hasSyntheticTopFocus() && isShown && isAttachedToWindow && financeRouteLive()
     private fun redact() {
         serial++
         admitted = null

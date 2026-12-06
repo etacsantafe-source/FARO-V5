@@ -91,6 +91,35 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val opening = AtomicBoolean(false)
     private val disposed = AtomicBoolean(false)
+    // Android can keep this Activity RESUMED and visible while a different split task owns focus.
+    private val syntheticTopResumed = AtomicBoolean(false)
+    private val syntheticFocusLossListeners = linkedSetOf<() -> Unit>()
+
+    internal fun hasSyntheticTopFocus(): Boolean = syntheticTopResumed.get()
+
+    internal fun onSyntheticFocusLoss(listener: () -> Unit) {
+        check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper())
+        syntheticFocusLossListeners.add(listener)
+    }
+
+    internal fun removeSyntheticFocusLossListener(listener: () -> Unit) {
+        check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper())
+        syntheticFocusLossListeners.remove(listener)
+    }
+
+    private fun revokeSyntheticTopFocus() {
+        // Close backend liveness before any UI invalidation. The callback list is a snapshot
+        // because consent shutdown can unregister itself during loss.
+        if (syntheticTopResumed.getAndSet(false)) {
+            syntheticFocusLossListeners.toList().forEach { it() }
+        }
+    }
+
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        if (!FaroV5V2CoreDevPackagePolicy.acceptsSyntheticEnrollment(packageName)) return
+        if (isTopResumedActivity) syntheticTopResumed.set(true) else revokeSyntheticTopFocus()
+    }
     private val pendingActivityReadRequest = AtomicBoolean(false)
     private val pendingAvisosReadRequest = AtomicBoolean(false)
     private val pendingDueReadRequest = AtomicBoolean(false)
@@ -869,6 +898,7 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        revokeSyntheticTopFocus()
         closeKitchenPanel()
         stockOverview?.close()
         stockPanel?.close()
@@ -896,6 +926,8 @@ open class FaroV5V2CoreDevActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        revokeSyntheticTopFocus()
+        syntheticFocusLossListeners.clear()
         closeKitchenPanel()
         stockOverview?.close()
         stockOverview = null

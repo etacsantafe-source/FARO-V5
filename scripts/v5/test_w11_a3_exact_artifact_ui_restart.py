@@ -16,7 +16,11 @@ import unicodedata
 
 import pytest
 
-APK_SHA = "a219cd62c64a61476d03151a189f69d40169c1edfd883315dc89f96d130ff4af"
+# The pinned acceptance lane defaults to its original immutable artifact. A code
+# regression build supplies its authoritative CI SHA computed before any install.
+APK_SHA = os.getenv("FARO_W11_A3_EXPECTED_SHA256",
+                    "a219cd62c64a61476d03151a189f69d40169c1edfd883315dc89f96d130ff4af")
+assert re.fullmatch(r"[0-9a-f]{64}", APK_SHA)
 APP = "ar.com.faro.alpha.w11g15dev"
 ACTIVITY = APP + "/ar.com.faro.v5.app.FaroV5V2CoreDevActivity"
 REVIEW = "no_backup/faro-p2-sql16-w10-synthetic-review-v1"
