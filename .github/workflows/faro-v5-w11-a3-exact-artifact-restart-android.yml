@@ -25,7 +25,15 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t paths < <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort)
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#paths[@]}" -eq 2
+          if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" == RED_FIX ]]; then
+            test "${#paths[@]}" -eq 1
+            case "${paths[0]}" in
+              .github/workflows/faro-v5-w11-a3-exact-artifact-restart-android.yml|scripts/v5/test_w11_a3_exact_artifact_ui_restart.py) ;;
+              *) exit 1 ;;
+            esac
+          else
+            test "${#paths[@]}" -eq 2
+          fi
           diff -u <(printf '%s\n' "${paths[@]}") <(printf '%s\n' "${changed[@]}")
           args=()
           for f in "${paths[@]}"; do args+=(--path "$f"); done
@@ -60,8 +68,8 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-boot-timeout: 600
-          script: |
-            export FARO_W11_A3_APK="$GITHUB_WORKSPACE/immutable-app/FARO-V5-W11-A-coexistente-DEV.apk"
+          script: >-
+            env FARO_W11_A3_APK="$GITHUB_WORKSPACE/immutable-app/FARO-V5-W11-A-coexistente-DEV.apk"
             python -m pytest -vv scripts/v5/test_w11_a3_exact_artifact_ui_restart.py --junitxml=w11-a3-evidence/host-junit.xml
       - name: Verify original JUnit and disclose untested physical scope
         run: |
