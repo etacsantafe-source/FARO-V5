@@ -1,1 +1,10 @@
-{"schema":1,"status":"RELEASED","owner":"DOT.W11.A5","token_hash":"3e54008e87d5c1713254a83d001b7960e05c22168f1d243af4a43ff94adb3b73","target_head":"1c87ac77f62a34a70d429862e987017540e56796","target_branch":"work/s3-night-20261102","epoch":3619,"timestamp":1796561147}
+{
+  "schema": 1,
+  "status": "HELD",
+  "owner": "CHATGPT.W11.B.PREAUDIT",
+  "token_hash": "423ca3b1e865a9063daafe221aeab7dab113c4e41155f3107ccf37995312a519",
+  "target_head": "1c87ac77f62a34a70d429862e987017540e56796",
+  "target_branch": "work/s3-night-20261102",
+  "epoch": 3620,
+  "timestamp": 1796606460
+}
