@@ -10165,5 +10165,19 @@
     "audit_commit": "feee98bab736859070337d33dd6b6e2b240f5ac5",
     "audit_guard_run": 47576126926,
     "audit_guard_conclusion": "SUCCESS"
+  },
+  "w11_b_physical_instrumentation_preparation": {
+    "status": "PREAUDIT_RECORDED_NO_READY_B6",
+    "unit": "S4_W11_B_PHYSICAL_INSTRUMENTATION_DEV",
+    "audit": "docs/v5/FARO_S4_W11_B_PHYSICAL_INSTRUMENTATION_PREAUDIT_20261206.md",
+    "baseline_head": "1c87ac77f62a34a70d429862e987017540e56796",
+    "doc_commit": "17365ef61a34596609403bd917194fd3cdd45c73",
+    "original_w11_app_sha256": "55b709fab258bf6c480d85e4d9ccea261023c289b096c7eaf0e8af01767e3511",
+    "physical_target": "NEW_ISOLATED_PACKAGE_ONLY",
+    "original_w11_installed": "PRESERVE",
+    "writer_expected_release_epoch": 3621,
+    "blocker": "NO_TEST_APK_SAME_SIGNER_AND_PHYSICAL_SAFE_SUITE",
+    "no_apply_retry": true,
+    "no_auto_night": true
   }
 }
