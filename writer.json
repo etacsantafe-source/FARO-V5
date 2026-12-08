@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "CHATGPT.PRODUCT.PHASE2.G0.SECURITYDELTA.20261208",
   "token_hash": "b67fc395a6de5701ed4ac085fcd3af41c224e53b736b29d06105a134e1cb8d09",
-  "target_head": "077a18e0b2ccae13c8263ab463a58d9bad440087",
+  "target_head": "ac90338684423b1d714d99a9c8616efe58935088",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3630,
-  "timestamp": 1796748095
+  "epoch": 3631,
+  "timestamp": 1796748187
 }
