@@ -82,13 +82,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "b94a8cf942f3d7a2f5108c122d82c7f65e841340",
-    "unit_id": "S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV",
-    "result": "PASS",
+    "sha": "6515d3072f1b220608c34d99a73dc05a7499d1ac",
+    "unit_id": "S4_PRODUCT_FIRST_F2_G0_ISOLATED_CHAT_HOST_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_S4_W11_A_READY_FOR_G15_B7_AND_DELIVERY_20261206.md",
-        "blob_sha": "e8639aef17ebafe5dbda6bb9a290d37784bec31e",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_B6_COMPILE_RED_FIX_B7_20261208.md",
+        "blob_sha": "d8064c212e8c48f3b942ef15fd8e7f93e8df3d1d",
         "marker": "## B7"
       }
     ]
@@ -104,8 +104,8 @@
   ],
   "pre_audit_head": "ac90338684423b1d714d99a9c8616efe58935088",
   "pre_audit_guard_run_id": 48109394165,
-  "last_ci_run_id": null,
-  "last_guard_run_id": 48109394165,
+  "last_ci_run_id": 48113008347,
+  "last_guard_run_id": 48113007504,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -117,7 +117,8 @@
     "NO_PRODUCTIVE_V2",
     "NO_FINANCE_APPLY",
     "NO_EXTERNAL_EGRESS",
-    "ONE_FUNCTIONAL_COMMIT_THEN_B7"
+    "ONE_FUNCTIONAL_COMMIT_THEN_B7",
+    "RED_FIX_ONLY_ACTIVITY_AND_G0_WORKFLOW"
   ],
-  "next": "Authorized G0 B6 on six exact paths; gate preflight required before code; stop and document B7/CI after one functional commit"
+  "next": "G0 RED_FIX authorized same unit after B7 disposition; fix Compose import by native TextView status; CI workflow must allow RED_FIX subset with same reviewed unit, preserve six-path permit; B7 new SHA required"
 }
