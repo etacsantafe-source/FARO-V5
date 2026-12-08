@@ -10179,5 +10179,31 @@
     "blocker": "NO_TEST_APK_SAME_SIGNER_AND_PHYSICAL_SAFE_SUITE",
     "no_apply_retry": true,
     "no_auto_night": true
+  },
+  "product_first_phase1": {
+    "status": "READY_FOR_READ_ONLY_AUDIT_NOT_STARTED",
+    "unit": "S4_PRODUCT_FIRST_PHASE1_HANDOFF_20261208",
+    "source": "docs/v5/FARO_V5_PRODUCT_FIRST_PHASE1_HANDOFF_20261208.md",
+    "doc_commit": "5eead643f002098321e1c63d44fe943afbe11e52",
+    "baseline_head": "ad60e41bc6730c5dd8386a77a48bb6853c8dfddd",
+    "scope": "READ_ONLY_22_P05_FLOWS_AND_30_P06_UX",
+    "initial_priority": [
+      "CHAT",
+      "INICIO",
+      "FINANZAS"
+    ],
+    "next_chat_only": true,
+    "required_outputs": [
+      "22_FLOW_EVIDENCE_MATRIX",
+      "30_UX_EVIDENCE_MATRIX",
+      "PRIORITIZED_PRODUCT_BACKLOG",
+      "PRODUCT_READINESS_A_B"
+    ],
+    "w11_b_parallel": "PREAUDIT_RECORDED_NO_READY_B6",
+    "physical_g15": "NO_NEW_TESTS_OR_INSTALLATIONS",
+    "user_principle": "PRODUCT_FIRST_NO_REDO_CERTIFIED_B7",
+    "permission": "BLOCKED_NO_FUNCTIONAL_CODE",
+    "writer_release_expected_epoch": 3623,
+    "no_auto_night": true
   }
 }
