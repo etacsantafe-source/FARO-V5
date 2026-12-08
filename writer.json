@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "CHATGPT.PRODUCT.PHASE1.AUDIT.20261208",
   "token_hash": "f6edd04847b92090079b954779c82614068be1d28d23cd978b94a57ae4640566",
-  "target_head": "fd16ef42dd79263c8fa072fea208e4627608e540",
+  "target_head": "14d0631c675c0fccf54e2bdb6787d80c102fbd47",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3624,
-  "timestamp": 1796746592
+  "epoch": 3625,
+  "timestamp": 1796746963
 }
