@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "CHATGPT.PRODUCT.PHASE2.G0.UI_TEST_RED_FIX.20261208",
   "token_hash": "a6c430798f4de0c98b17523da44a7ac99b12d390eb5cf5a4d7167ead22a681b7",
-  "target_head": "703521c3791233be9e71a14997a4086ec5ae7096",
+  "target_head": "fe2c6f1dda54d8cb7ca143d3ae2fa90e163f7cbf",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3642,
-  "timestamp": 1796750625
+  "epoch": 3643,
+  "timestamp": 1796750671
 }
