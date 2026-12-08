@@ -3,7 +3,7 @@
   "unit": "S4_PRODUCT_FIRST_F2_G0_ISOLATED_HOST_DESIGN_20261208",
   "date": "2026-12-08",
   "baseline_head": "600d26d12ccf7cebee8b505e7688d34e09346936",
-  "status": "DESIGNED_DOC_ONLY_NO_READY_B6",
+  "status": "DESIGN_B1_B5_CORRECTED_SEARCH_GRANTS_NO_READY",
   "permission_status": "BLOCKED",
   "scope": "future isolated Chat-first DEV host, no real user data, no productive V2, no Apply/Finance grants",
   "design": {
@@ -27,7 +27,12 @@
     "manifest_merge_audit_required": true,
     "backup_and_transfer_audit_required": true,
     "on_pause_revoke_required": true,
-    "radar_port": false
+    "radar_port": false,
+    "search_grant_policy": "WORKSPACE_ONLY; no Finance/Objectives/Matters grants on bootstrap",
+    "legacy_compatibility": "unchanged LEGACY_FEDERATED for previously certified variants; new focused regression only",
+    "search_on_resume": "do not revive revoked Workspace Search ACL silently; gesture/session re-admission or show unavailable",
+    "verified_implementation": false,
+    "no_new_code_this_turn": true
   },
   "future_tests_not_run": [
     "G0-T01",
@@ -38,9 +43,15 @@
     "G0-T06",
     "G0-T07",
     "G0-T08",
-    "G0-T09"
+    "G0-T09",
+    "G0-S01",
+    "G0-S02",
+    "G0-S03",
+    "G0-S04",
+    "G0-S05"
   ],
   "gates_before_code": [
+    "Address automatic Reality search grant minting before authorizing G0; original 5-route scope is insufficient and must be replaced with six exact paths",
     "explicit new implementation authorization for G0; current Continuamos only continues documentary work",
     "B1-B5 approved and guard SUCCESS of exact preaudit head",
     "separate GitHub permit READY with exact literal paths, no glob",
@@ -68,13 +79,25 @@
       "47574579443",
       "47606666930"
     ],
-    "phase2_guard": "48106563830 SUCCESS"
+    "phase2_guard": "48106563830 SUCCESS",
+    "delta_doc": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md"
   },
   "candidate_paths_not_ready": [
     "v5/app/build.gradle.kts",
     "v5/app/src/productFirstDev/AndroidManifest.xml",
     "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
     "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4G0ProductFirstHostAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-g0-android.yml"
-  ]
+  ],
+  "delta_finding": {
+    "severity": "HIGH_ARCHITECTURAL_REVIEW_NOT_VERIFIED_LEAK",
+    "source_path": "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "source_blob": "d04979dbfa1b306d6cb738cfeb2796ae35186ff9",
+    "evidence_lines": "openSession 354-445 unconditional Reality Finance/Objectives/Matters search grants; revokeSearchReadingOnPause 1054-1061 closes all four",
+    "fix_condition": "new typed WORKSPACE_ONLY mode must skip creating ALL three Reality grants, select Workspace-only adapter, legacy mode unchanged",
+    "doc": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
+    "needs_extra_path": true,
+    "no_leak_claim": true
+  }
 }
