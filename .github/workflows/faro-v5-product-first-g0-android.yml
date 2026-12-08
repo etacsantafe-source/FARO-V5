@@ -36,8 +36,11 @@ jobs:
           last_result="$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')"
           if [ "$last_result" = RED_FIX ]; then
             test "$(git show "HEAD^:$permit" | jq -r '.last_code_review.unit_id')" = "$unit"
-            # A B7-reviewed RED_FIX is allowed only for this exact same-unit two-file correction.
-            diff -u <(printf '%s\n'               .github/workflows/faro-v5-product-first-g0-android.yml               v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt)               <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+            # G0-T04 first-use RED_FIX: only its test and this CI gate, no app code.
+            diff -u <(printf '%s\n' \
+              .github/workflows/faro-v5-product-first-g0-android.yml \
+              v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4G0ProductFirstHostAndroidTest.kt) \
+              <(git diff --no-renames --name-only HEAD^ HEAD | sort)
           else
             diff -u <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
           fi

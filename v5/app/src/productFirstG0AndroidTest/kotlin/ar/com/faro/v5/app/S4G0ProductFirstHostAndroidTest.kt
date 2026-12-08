@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -67,15 +68,19 @@ class S4G0ProductFirstHostAndroidTest {
     }
 
     @Test fun g0T04ConversationPersistsAfterHostRecreation() {
-        expect(hasContentDescription("Abrir menú") and hasClickAction())
+        // A clean G0 UID has no active conversation. Only a user gesture may create one.
+        val menu = hasContentDescription("Abrir menú") and hasClickAction()
+        expect(menu)
+        press(menu)
+        press(hasContentDescription("Crear una conversación nueva") and hasClickAction() and isEnabled())
         val value = "G0 conversación local " + UUID.randomUUID().toString().take(8)
         val editor = hasSetTextAction()
-        rule.waitUntil(60_000) { count(editor) >= 2 }
+        rule.waitUntil(60_000) { count(editor) >= 1 }
         rule.onAllNodes(editor)[count(editor) - 1].performTextInput(value)
-        press(hasText("Enviar") and hasClickAction())
+        press(hasText("Enviar") and hasClickAction() and isEnabled())
         expect(hasText(value))
         rule.activityRule.scenario.recreate()
-        expect(hasContentDescription("Abrir menú") and hasClickAction())
+        expect(menu)
         expect(hasText(value))
     }
 
