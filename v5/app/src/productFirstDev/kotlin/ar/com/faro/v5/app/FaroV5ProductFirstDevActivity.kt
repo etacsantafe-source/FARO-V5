@@ -2,15 +2,8 @@ package ar.com.faro.v5.app
 
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.widget.TextView
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import ar.com.faro.v5.surface.FaroV5AssistantRequestMode
 import ar.com.faro.v5.surface.FaroV5ReviewDisclosureMode
@@ -135,13 +128,13 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     }
 
     private fun showStatus(title: String, description: String) {
-        setContent {
-            MaterialTheme {
-                Column(Modifier.fillMaxSize().padding(24.dp)) {
-                    Text(title, style = MaterialTheme.typography.headlineMedium)
-                    Text(description, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
+        // The app module deliberately does not depend on activity-compose.
+        // The real Chat shell is installed by :surface after verified Workspace admission.
+        setContentView(TextView(this).apply {
+            text = title + "\n\n" + description
+            textSize = 18f
+            val p = (24 * resources.displayMetrics.density).toInt()
+            setPadding(p, p, p, p)
+        })
     }
 }

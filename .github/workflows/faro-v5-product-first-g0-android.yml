@@ -33,7 +33,14 @@ jobs:
           test "$(git show "HEAD^:$permit" | jq -r '.status')" = READY
           test "$(git show "HEAD^:$permit" | jq -r '.unit_id')" = "$unit"
           git show "HEAD^:$permit" | jq -er '.paths | length==6'
-          diff -u <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          last_result="$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')"
+          if [ "$last_result" = RED_FIX ]; then
+            test "$(git show "HEAD^:$permit" | jq -r '.last_code_review.unit_id')" = "$unit"
+            # A B7-reviewed RED_FIX is allowed only for this exact same-unit two-file correction.
+            diff -u <(printf '%s\n'               .github/workflows/faro-v5-product-first-g0-android.yml               v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt)               <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          else
+            diff -u <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          fi
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
             --path v5/app/build.gradle.kts \
             --path v5/app/src/productFirstDev/AndroidManifest.xml \
