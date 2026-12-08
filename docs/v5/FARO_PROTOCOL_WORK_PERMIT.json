@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "ac90338684423b1d714d99a9c8616efe58935088",
   "stages": {
     "B1": {
@@ -78,47 +78,37 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_G0_CHAT_FIRST_DEV",
+    "B7": "PASS_G0_ANDROID_API35_14_14"
   },
   "last_code_review": {
-    "sha": "6cf9aa81dbe3b91e5afe02c5134af9ec16e11260",
+    "sha": "fe2c6f1dda54d8cb7ca143d3ae2fa90e163f7cbf",
     "unit_id": "S4_PRODUCT_FIRST_F2_G0_ISOLATED_CHAT_HOST_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_B7_ANDROID_13_14_UI_RED_FIX_20261208.md",
-        "blob_sha": "46b02ff5e3681755976af8b94854c240dfadc48b",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_B7_PASS_API35_14_14_20261208.md",
+        "blob_sha": "47a14942a2fca0116fcbf397d3c1d5f8de3d5191",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_PRODUCT_FIRST_F2_G0_ISOLATED_CHAT_HOST_DEV",
-  "paths": [
-    "v5/app/build.gradle.kts",
-    "v5/app/src/productFirstDev/AndroidManifest.xml",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4G0ProductFirstHostAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-g0-android.yml"
-  ],
+  "paths": [],
   "pre_audit_head": "ac90338684423b1d714d99a9c8616efe58935088",
   "pre_audit_guard_run_id": 48109394165,
-  "last_ci_run_id": 48114539014,
-  "last_guard_run_id": 48114538418,
+  "last_ci_run_id": 48117897806,
+  "last_guard_run_id": 48117897378,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "ONLY_PRODUCT_FIRST_G0_DEV",
-    "EXACT_SIX_PATHS",
-    "WORKSPACE_ONLY_SEARCH_GRANTS",
+    "G0_DEV_SCOPED_B7_PASS",
+    "NO_NEW_FUNCTIONAL_WRITES",
     "NO_G15",
-    "NO_W11_APK_CHANGES",
-    "NO_PRODUCTIVE_V2",
-    "NO_FINANCE_APPLY",
-    "NO_EXTERNAL_EGRESS",
-    "ONE_FUNCTIONAL_COMMIT_THEN_B7",
-    "RED_FIX_ONLY_ACTIVITY_AND_G0_WORKFLOW"
+    "W11_UNTOUCHED",
+    "V2_PRODUCTIVE_OFF",
+    "AUTO_NIGHT_OFF",
+    "FINANCE_APPLY_NOT_AUTHORIZED"
   ],
-  "next": "G0 RED_FIX test first-run requires explicit New chat; 13/14 API35 verified on failed run, 1 timeout; test+workflow only, exact parent permit/preflight and B7 after patch"
+  "next": "G0 Android DEV 14/14 PASS, permit consumed/BLOCKED. P0-01 Chat UX product acceptance requires own delta B1-B5 and independent READY before code. W11/G15 no touch."
 }
