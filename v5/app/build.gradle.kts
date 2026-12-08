@@ -17,6 +17,20 @@ val s1A5PhysicalApplicationId =
 val s1A6PhysicalApplicationId =
     providers.gradleProperty("faroS1A6PhysicalApplicationId").orNull
 val w11G15Companion = providers.gradleProperty("faroW11G15Companion").orNull == "true"
+
+val productFirstG0AndroidTest = providers.gradleProperty("faroProductFirstG0AndroidTest").orNull == "true"
+if (productFirstG0AndroidTest) {
+    val otherTestFlags = listOf(
+        "faroG5AndroidTestV2CoreDev", "faroX03AndroidTest", "faroS3IntegratedAndroidTest",
+        "faroW01AndroidTest", "faroW02AndroidTest", "faroW03AndroidTest",
+        "faroW04AndroidTest", "faroW05AndroidTest"
+    )
+    check(!w11G15Companion && otherTestFlags.none { providers.gradleProperty(it).orNull == "true" } &&
+        listOfNotNull(p5PhysicalApplicationId, p6PhysicalApplicationId, s0PhysicalApplicationId,
+            s1A5PhysicalApplicationId, s1A6PhysicalApplicationId).isEmpty()) {
+        "G0 Product First tests cannot share a legacy Android acceptance lane or physical target"
+    }
+}
 if (w11G15Companion) {
     check(listOfNotNull(p5PhysicalApplicationId, p5PhysicalVersionCode, p5PhysicalVersionName,
         p6PhysicalApplicationId, s0PhysicalApplicationId, s1A5PhysicalApplicationId,
@@ -33,6 +47,12 @@ if (w11G15Companion) {
 android {
     namespace = "ar.com.faro.v5.app"
     compileSdk = 37
+
+    // Product First G0: dedicated sandboxed Android test lane; never compile legacy androidTest.
+    if (productFirstG0AndroidTest) {
+        testBuildType = "productFirstDev"
+        sourceSets.getByName("androidTest").setRoot("src/productFirstG0AndroidTest")
+    }
 
     // Explicit G5 Android CI only: instrumentation must target the isolated DEV
     // build type, never the ordinary debug/shipping application. Without this
@@ -188,6 +208,17 @@ android {
         matchingFallbacks += listOf("debug")
         manifestPlaceholders["faroAppLabel"] = if (w11G15Companion) "FARO W11 DEV" else "FARO V2 CORE DEV"
     }
+
+    // Chat-first isolated DEV product surface. No G15/W11, no productive activation.
+    buildTypes.create("productFirstDev") {
+        initWith(buildTypes.getByName("v2CoreDev"))
+        applicationIdSuffix = ".productfirstdev"
+        versionNameSuffix = "-productfirstdev"
+        matchingFallbacks += listOf("v2CoreDev", "debug")
+        manifestPlaceholders["faroAppLabel"] = "FARO Producto DEV"
+    }
+    // Reuse audited local Workspace/lease runtime without inheriting the technical launcher manifest.
+    sourceSets.getByName("productFirstDev").kotlin.srcDir("src/v2CoreDev/kotlin")
 
     // RED_FIX W01: separate offline DEV package. V2 Core remains zero-provider.
     buildTypes.create("w01FinanceDev") {

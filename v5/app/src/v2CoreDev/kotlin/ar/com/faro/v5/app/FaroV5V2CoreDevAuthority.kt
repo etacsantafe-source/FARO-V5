@@ -42,7 +42,11 @@ internal class FaroV5V2CoreDevAuthority(
     private val root: Path,
     private val admission: FaroV5DevOpenAdmission? = null,
     private val w01Finance9: Boolean = false,
+    private val searchMode: SearchMode = SearchMode.LEGACY_FEDERATED,
 ) {
+    /** Product First G0 must not even mint Reality search epochs. Existing DEV defaults unchanged. */
+    internal enum class SearchMode { LEGACY_FEDERATED, WORKSPACE_ONLY }
+
     companion object {
         // One DEV material-write authority for all Activity sessions in this process.
         private val sharedGate = SingleProcessMaterialWriteGate()
@@ -400,6 +404,11 @@ internal class FaroV5V2CoreDevAuthority(
             val workspaceSearch = FaroV5WorkspaceSearchSurfaceAdapter(
                 canonical, selection.port, access.invalidations,
             )
+            // G0 fail-closed: Workspace-only opens NO Finance/Objectives/Matters search
+            // owner epochs or canonical Reality read sources. Legacy DEV remains federated.
+            val search: FaroV5SearchReadPort = if (searchMode == SearchMode.WORKSPACE_ONLY) {
+                workspaceSearch
+            } else {
             // Independent DEV-only grants for Reality Finance, Objectives and
             // Matters; none of these epochs reuses the Workspace read grant.
             fun grantRealityRead(): FaroV5V2CoreDevSearchReadAuthority =
@@ -429,7 +438,7 @@ internal class FaroV5V2CoreDevAuthority(
                 { matterGrant.epochOrNull() },
                 { ready.getAsBoolean() },
             )
-            val search = FaroV5FederatedSearchSurfaceAdapter(
+            FaroV5FederatedSearchSurfaceAdapter(
                 canonical, workspaceSearch, financeSource, objectiveSource, matterSource,
                 merge(
                     workspaceSearch.invalidations,
@@ -438,6 +447,7 @@ internal class FaroV5V2CoreDevAuthority(
                     matterGrant.invalidations,
                 ),
             )
+            }
             Session(
                 graph, alive, reads.workspaceReadPort, reads.timelineReadPort,
                 selection.port, composer.port, search, readAccesses.toList(), pointer, observer, openingPointer,

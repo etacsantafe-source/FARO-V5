@@ -1,0 +1,154 @@
+name: FARO V5 Product First G0 isolated Chat-first Android
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/app/build.gradle.kts
+      - v5/app/src/productFirstDev/AndroidManifest.xml
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt
+      - v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4G0ProductFirstHostAndroidTest.kt
+      - .github/workflows/faro-v5-product-first-g0-android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-chat:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_F2_G0_ISOLATED_CHAT_HOST_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify READY parent permit and exactly six allowed files
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_F2_G0_ISOLATED_CHAT_HOST_DEV
+          test "$(git show "HEAD^:$permit" | jq -r '.status')" = READY
+          test "$(git show "HEAD^:$permit" | jq -r '.unit_id')" = "$unit"
+          git show "HEAD^:$permit" | jq -er '.paths | length==6'
+          diff -u <(git show "HEAD^:$permit" | jq -er '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" \
+            --path v5/app/build.gradle.kts \
+            --path v5/app/src/productFirstDev/AndroidManifest.xml \
+            --path v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt \
+            --path v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt \
+            --path v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4G0ProductFirstHostAndroidTest.kt \
+            --path .github/workflows/faro-v5-product-first-g0-android.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build G0 app and Android test using one CI signer
+        working-directory: v5
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroProductFirstG0AndroidTest=true \
+            :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+      - name: Certify package, merged manifest, signer and exact SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p g0-evidence
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          runner=v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk
+          test -s "$app" && test -s "$runner"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/aapt" dump badging "$app" > g0-evidence/badging.txt
+          "$tools/aapt" dump xmltree "$app" AndroidManifest.xml > g0-evidence/manifest.txt
+          "$tools/aapt" dump permissions "$app" > g0-evidence/permissions.txt
+          "$tools/apksigner" verify --print-certs --min-sdk-version 35 --max-sdk-version 35 "$app" > g0-evidence/app-cert.txt
+          "$tools/apksigner" verify --print-certs --min-sdk-version 35 --max-sdk-version 35 "$runner" > g0-evidence/test-cert.txt
+          sha256sum "$app" "$runner" > g0-evidence/apk-sha256.txt
+          git rev-parse HEAD > g0-evidence/source-sha.txt
+          test "$(cat g0-evidence/source-sha.txt)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          evidence=Path("g0-evidence")
+          badging=(evidence/"badging.txt").read_text()
+          manifest=(evidence/"manifest.txt").read_text()
+          permissions=(evidence/"permissions.txt").read_text()
+          assert "package: name='ar.com.faro.alpha.productfirstdev'" in badging
+          assert "versionName='5.0.0-dev-productfirstdev'" in badging
+          assert "launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'" in badging
+          assert "sdkVersion:'29'" in badging and "targetSdkVersion:'36'" in badging
+          assert re.search(r"android:allowBackup(?:\([^)]*\))?=\(type 0x12\)0x0\b",manifest)
+          assert not re.search(r"^\s*E: (provider|receiver|service|activity-alias|instrumentation)(?:\s|$)",manifest,re.M)
+          assert not re.search(r"uses-permission(?:-sdk-\d+)?:",permissions)
+          exported=re.findall(r"android:exported(?:\([^)]*\))?=\(type 0x12\)(0x[0-9a-f]+)",manifest)
+          assert sum(int(v,16)!=0 for v in exported)==1,exported
+          def signer(filename):
+            m=re.search(r"Signer #1 certificate SHA-256 digest:\s*([a-fA-F0-9]+)",(evidence/filename).read_text())
+            assert m,filename
+            return m.group(1).lower()
+          assert signer("app-cert.txt")==signer("test-cert.txt")
+          PY
+      - name: Enable disposable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Run fourteen G0-only cases offline on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c 'cd v5;
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroProductFirstG0AndroidTest=true
+            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4G0ProductFirstHostAndroidTest"
+            :app:connectedProductFirstDevAndroidTest'
+      - name: Verify 14 exact original test cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          sources=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          assert sources,"Missing original G0 XML"
+          suites=[E.parse(p).getroot() for p in sources]
+          cases=[c for s in suites for c in s.iter("testcase")]
+          assert len(cases)==14,(len(cases),sources)
+          assert len({c.get("name") for c in cases})==14
+          expected={f"g0T{i:02d}" for i in range(1,10)} | {f"g0S{i:02d}" for i in range(1,6)}
+          assert {c.get("name","")[:5] for c in cases}==expected
+          assert all(c.get("classname")=="ar.com.faro.v5.app.S4G0ProductFirstHostAndroidTest" for c in cases)
+          assert all(c.find(tag) is None for c in cases for tag in ("failure","error","skipped"))
+          assert all(s.get(k)=="0" for s in suites for k in ("failures","errors","skipped"))
+          print("G0_PRODUCT_FIRST_API35_B7_SCOPED_PASS",len(cases))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-product-first-g0-original-android-xml-and-manifest
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            g0-evidence/
