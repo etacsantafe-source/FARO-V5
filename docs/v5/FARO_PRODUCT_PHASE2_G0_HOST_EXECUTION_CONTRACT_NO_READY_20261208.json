@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "unit": "S4_PRODUCT_FIRST_F2_G0_ISOLATED_HOST_DESIGN_20261208",
+  "date": "2026-12-08",
+  "baseline_head": "600d26d12ccf7cebee8b505e7688d34e09346936",
+  "status": "DESIGNED_DOC_ONLY_NO_READY_B6",
+  "permission_status": "BLOCKED",
+  "scope": "future isolated Chat-first DEV host, no real user data, no productive V2, no Apply/Finance grants",
+  "design": {
+    "candidate_build_type": "productFirstDev",
+    "candidate_application_id": "ar.com.faro.alpha.productfirstdev",
+    "candidate_app_label": "FARO Producto DEV",
+    "candidate_launcher": "ar.com.faro.v5.app.FaroV5ProductFirstDevActivity",
+    "candidate_root": "noBackupFilesDir/faro-product-first-dev-root",
+    "one_launcher": true,
+    "network_permission": false,
+    "android_os_delivery": false,
+    "model_port": false,
+    "review_port": false,
+    "apply_port": false,
+    "finance_port": false,
+    "chat_first": true,
+    "shell": "FaroV5SurfaceHost.install",
+    "required_shell_navigation_mode": true,
+    "source_set_self_contained": "must be variant-scoped; may explicitly reference v2CoreDev Kotlin and must prove no shipping bleed",
+    "reuse": "v2CoreDev Authority/Workspace via explicit sourceSet only after audit; no W11 launcher subclass",
+    "manifest_merge_audit_required": true,
+    "backup_and_transfer_audit_required": true,
+    "on_pause_revoke_required": true,
+    "radar_port": false
+  },
+  "future_tests_not_run": [
+    "G0-T01",
+    "G0-T02",
+    "G0-T03",
+    "G0-T04",
+    "G0-T05",
+    "G0-T06",
+    "G0-T07",
+    "G0-T08",
+    "G0-T09"
+  ],
+  "gates_before_code": [
+    "explicit new implementation authorization for G0; current Continuamos only continues documentary work",
+    "B1-B5 approved and guard SUCCESS of exact preaudit head",
+    "separate GitHub permit READY with exact literal paths, no glob",
+    "preflight for ALL exact paths; writer CAS revalidation",
+    "no W11 APK modification or phone activity"
+  ],
+  "immutable_limits": [
+    "V2_ACTIVE_ENABLED=false",
+    "no new grants",
+    "no real account money or stock",
+    "no real APIs paid",
+    "no Auto/Noche",
+    "no G15",
+    "no main/V4.4",
+    "no broad package allowlist",
+    "W11-B remains NO_READY_B6"
+  ],
+  "evidence": {
+    "source_doc": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
+    "phase2_map": "docs/v5/FARO_PRODUCT_PHASE2_P0_EXECUTION_MAP_NO_READY_20261208.md",
+    "existing_ci_reused": [
+      "47525430976",
+      "47529976037",
+      "47524285698",
+      "47574579443",
+      "47606666930"
+    ],
+    "phase2_guard": "48106563830 SUCCESS"
+  },
+  "candidate_paths_not_ready": [
+    "v5/app/build.gradle.kts",
+    "v5/app/src/productFirstDev/AndroidManifest.xml",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4G0ProductFirstHostAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-g0-android.yml"
+  ]
+}
