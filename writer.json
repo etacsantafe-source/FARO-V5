@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "CHATGPT.PRODUCT.PHASE2.G0.DESIGN.20261208",
-  "token_hash": "e2b835c6a72e44cf48791e8701b80f6c8d9e4b5f79311c6673409a86c562db28",
+  "status": "HELD",
+  "owner": "CHATGPT.PRODUCT.PHASE2.G0.SECURITYDELTA.20261208",
+  "token_hash": "b67fc395a6de5701ed4ac085fcd3af41c224e53b736b29d06105a134e1cb8d09",
   "target_head": "077a18e0b2ccae13c8263ab463a58d9bad440087",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3629,
-  "timestamp": 1796747710
+  "epoch": 3630,
+  "timestamp": 1796748095
 }
