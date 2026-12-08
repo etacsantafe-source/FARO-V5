@@ -1,14 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "fa489e7e42949ab42697cf88dfea58699ba5bbaa",
+  "status": "READY",
+  "reviewed_head": "ac90338684423b1d714d99a9c8616efe58935088",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
-          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
+          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
+          "marker": "## B1"
+        },
+        {
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
+          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
           "marker": "## B1"
         }
       ]
@@ -17,8 +22,13 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
-          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
+          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
+          "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
+          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
           "marker": "## B2"
         }
       ]
@@ -27,8 +37,13 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
-          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
+          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
+          "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
+          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
           "marker": "## B3"
         }
       ]
@@ -37,8 +52,13 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
-          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
+          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
+          "marker": "## B4"
+        },
+        {
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
+          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
           "marker": "## B4"
         }
       ]
@@ -47,14 +67,19 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_S4_W11_A4_REAL_SPLIT_FOCUS_RUNTIME_RED_FIX_B1_B5_20261206.md",
-          "blob_sha": "867949f73eb32e5dcda643afe81e01001857e804",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
+          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
+          "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
+          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_FOCUS_FIX",
-    "B7": "PASS_W11_A_READY_FOR_G15"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "b94a8cf942f3d7a2f5108c122d82c7f65e841340",
@@ -68,20 +93,31 @@
       }
     ]
   },
-  "unit_id": "S4_W11_A4_TEST_DISCOVERY_AND_SPLIT_PROBE_DEV",
-  "paths": [],
-  "pre_audit_head": "fa489e7e42949ab42697cf88dfea58699ba5bbaa",
-  "pre_audit_guard_run_id": 47606352160,
-  "last_ci_run_id": 47606666930,
-  "last_guard_run_id": 47606667330,
+  "unit_id": "S4_PRODUCT_FIRST_F2_G0_ISOLATED_CHAT_HOST_DEV",
+  "paths": [
+    "v5/app/build.gradle.kts",
+    "v5/app/src/productFirstDev/AndroidManifest.xml",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4G0ProductFirstHostAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-g0-android.yml"
+  ],
+  "pre_audit_head": "ac90338684423b1d714d99a9c8616efe58935088",
+  "pre_audit_guard_run_id": 48109394165,
+  "last_ci_run_id": null,
+  "last_guard_run_id": 48109394165,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "RUNTIME_DEV_SYNTHETIC_ONLY",
+    "ONLY_PRODUCT_FIRST_G0_DEV",
+    "EXACT_SIX_PATHS",
+    "WORKSPACE_ONLY_SEARCH_GRANTS",
     "NO_G15",
-    "NO_PRODUCTIVE_PATHS",
-    "NO_GLOBAL_CLOSURE",
-    "EXACT_FOCUS_RED_FIX"
+    "NO_W11_APK_CHANGES",
+    "NO_PRODUCTIVE_V2",
+    "NO_FINANCE_APPLY",
+    "NO_EXTERNAL_EGRESS",
+    "ONE_FUNCTIONAL_COMMIT_THEN_B7"
   ],
-  "next": "STOP: W11-A ready for human-only G15 campaign after checkpoint guard; W11-B and W11/S4 global not started"
+  "next": "Authorized G0 B6 on six exact paths; gate preflight required before code; stop and document B7/CI after one functional commit"
 }
