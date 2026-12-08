@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "date": "2026-12-08",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P001A_CHAT_FIRST_USE_ENTRY_DEV",
+  "status": "B1_B5_DOCUMENTED_NO_READY",
+  "baseline_head": "5bdf24c9d93583c90b335f1b51135eb522f89274",
+  "expected_permission": "BLOCKED",
+  "approved_functional_scope": false,
+  "purpose": "Clear first-run Chat creation affordance, no technical launcher or auto-creation; never present a fake editor before canonical Workspace selection",
+  "approved_design_sources": [
+    "docs/v5/FARO_S4_P00_DECISION_AUTHORITY_MATRIX_20261112.md",
+    "docs/v5/FARO_S4_P06_FINAL_UX_SPEC_20261113.md",
+    "docs/v5/FARO_PRODUCT_PHASE2_P0_CHAT_HOME_B1_B5_20261208.md"
+  ],
+  "new_preaudit_doc": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
+  "proposed_b6_paths_not_ready": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001AChatFirstUseAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p001a-chat-android.yml"
+  ],
+  "new_android_tests_not_run": [
+    "P0C-A01",
+    "P0C-A02",
+    "P0C-A03",
+    "P0C-A04",
+    "P0C-A05",
+    "P0C-A06"
+  ],
+  "tests_executed_this_turn": 0,
+  "existing_g0_evidence": {
+    "code_sha": "fe2c6f1dda54d8cb7ca143d3ae2fa90e163f7cbf",
+    "ci_run": 48117897806,
+    "passed": 14,
+    "failed": 0,
+    "documentary_checkpoint": "5bdf24c9d93583c90b335f1b51135eb522f89274",
+    "documentary_guard": 48120030692
+  },
+  "b6": "NOT_AUTHORIZED_NOT_RUN",
+  "b7": "NOT_RUN",
+  "deferred_without_reversing_approval": [
+    "P00-D08 coldstart reuse/new chat exact semantics with crash/idempotency (P0-01B)",
+    "P00-D05 7 recent + pinned outside cap with archived expansion (P0-01B)",
+    "draft multi-module/process (P0-01B)",
+    "physical TalkBack and G15 later"
+  ],
+  "immutable_limits": [
+    "NO_G15",
+    "NO_W11_OR_PRODUCTION",
+    "NO_G0_RETRO_TEST_REPETITION",
+    "NO_AUTO_CREATE_ON_ACTIVITY_LIFECYCLE_IN_P001A",
+    "NO_NEW_OWNER_OR_FINANCE_GRANT",
+    "NO_PAID_API",
+    "NO_AUTO_NOCHE",
+    "NO_SECOND_CHAT_ROUTER",
+    "NO_REAL_DATA"
+  ],
+  "ready_conditions": [
+    "Explicit human authorization for exact P0-01A 3-path implementation scope",
+    "Guard SUCCESS on exact SHA of preaudit documentation",
+    "Separate DOC_ONLY READY permit for 3 paths and same unit",
+    "Protocol preflight exact route set and CAS writer",
+    "Android API35 original XML 6 new cases and compatibility check",
+    "Independent B7 and consumed BLOCKED permit"
+  ],
+  "next": "If user approves P0-01A code: issue scoped READY after guard, then implement/CI/B7. Otherwise continue READ_ONLY on P0-01B without modifying code or phone"
+}
