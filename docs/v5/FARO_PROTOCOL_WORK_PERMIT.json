@@ -1,18 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P002A_RADAR_COVERAGE_DEV",
-  "reviewed_head": "e5644fc19f0b0f69a85d176b4261d26a14b24967",
-  "pre_audit_head": "c9952299e22c0ea290586b350296df2c696193b5",
-  "pre_audit_guard_run_id": 48287775684,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
+  "reviewed_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
+  "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
+  "pre_audit_guard_run_id": 48327292608,
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveRadarPort.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002BObjectiveRadarAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
-          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
+          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
           "marker": "## B1"
         }
       ]
@@ -21,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
-          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
+          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
           "marker": "## B2"
         }
       ]
@@ -31,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
-          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
+          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
           "marker": "## B3"
         }
       ]
@@ -41,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
-          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
+          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
           "marker": "## B4"
         }
       ]
@@ -51,14 +62,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
-          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
+          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_PRODUCT_RADAR_NO_SOURCE_UI_DEV",
-    "B7": "PASS_SCOPED_P002A_ANDROID_2_ORIGINAL"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "e5644fc19f0b0f69a85d176b4261d26a14b24967",
@@ -74,13 +85,11 @@
   },
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
-    "PRESENTATION_ONLY_NO_GRANTS_OR_DATA",
-    "NO_W11_G15_PRODUCTION",
-    "NO_NEW_ROOT_OR_OWNER",
-    "NO_AUTO_NIGHT"
+    "SYNTHETIC_OBJECTIVE_HOME_ONLY",
+    "NO_OTHER_OWNER_GRANTS",
+    "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
-  "authorization": "Human exact-five-path approval, P0-02A only.",
-  "last_ci_run_id": 48290749374,
-  "last_guard_run_id": 48290749391,
-  "next": "P0-02B first authentic Objectives source READ_ONLY; own design, exact approval, guard and READY. P0-02 global OPEN."
+  "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
+  "last_guard_run_id": 48327292608,
+  "next": "Run ten exact preflights after READY guard SUCCESS; B6 and Android API35 original evidence, then B7."
 }
