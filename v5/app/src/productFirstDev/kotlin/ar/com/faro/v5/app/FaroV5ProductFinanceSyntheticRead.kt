@@ -38,21 +38,33 @@ import javax.crypto.SecretKey
 internal object FaroV5ProductFinanceSyntheticRead {
     const val ROOT = Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_ROOT
     const val RECORD = "faro-p003a-finance-enrollment-v1.receipt"
-    private const val LOCK = "faro-p003a-finance-enrollment-v1.lock"
-    private const val KEY = "faro.product.p003a.finance.enrollment.v1"
-    private const val ASSET = "faro-product-finance-enrollment"
-    private const val PURPOSE = "FARO_PRODUCT_FINANCE_ENROLLMENT_V1"
     private const val MAX_ZIP = 16 * 1024 * 1024
     private val HEX = Regex("[a-f0-9]{64}")
     private val PART = Regex("[a-zA-Z0-9._-]{1,140}")
-    private val gate = SingleProcessMaterialWriteGate()
+
+    private enum class Profile(
+        val root: String, val record: String, val lock: String, val key: String, val asset: String,
+        val purpose: String, val operation: String, val generation: String, val sequence: Long,
+    ) {
+        READ(ROOT, RECORD, "faro-p003a-finance-enrollment-v1.lock", "faro.product.p003a.finance.enrollment.v1",
+            "faro-product-finance-enrollment", "FARO_PRODUCT_FINANCE_ENROLLMENT_V1",
+            Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_OPERATION, Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_GENERATION,
+            Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_SEQUENCE),
+        WRITE_SEED(Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_ROOT, FaroV5ProductFinanceWriteEnrollment.RECORD,
+            "faro-p004c1-finance-write-enrollment-v1.lock", "faro.product.p004c1.finance.write.enrollment.v1",
+            "faro-product-finance-write-enrollment", "FARO_PRODUCT_FINANCE_WRITE_ENROLLMENT_V1",
+            Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_OPERATION, Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_GENERATION,
+            Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_SEQUENCE);
+
+        val gate = SingleProcessMaterialWriteGate()
+    }
     private val directoryMode = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
 
-    private class Manifest(val expected: Sql16DevSyntheticEnrollment.Expected, val bundle: String, val digest: String)
+    private class Manifest(val profile: Profile, val expected: Sql16DevSyntheticEnrollment.Expected, val bundle: String, val digest: String)
 
     fun isOffered(context: Context): Boolean = isolated(context) && runCatching {
-        context.assets.open("$ASSET.properties").use { it.read() } >= 0 &&
-            context.assets.open("$ASSET.zip").use { it.read() } >= 0
+        context.assets.open("${Profile.READ.asset}.properties").use { it.read() } >= 0 &&
+            context.assets.open("${Profile.READ.asset}.zip").use { it.read() } >= 0
     }.getOrDefault(false)
 
     /** Explicit Finance gesture only; technical installation witness is not a read grant. */
@@ -67,9 +79,9 @@ internal object FaroV5ProductFinanceSyntheticRead {
         var stage = "enrollment"
         return runCatching {
             val app = context.applicationContext
-            setup(app, live) { stage = "enrollment/$it" }
+            setup(app, live, Profile.READ) { stage = "enrollment/$it" }
             stage = "verify-installation"
-            authenticated(app, live) { root, expected, pin, owner ->
+            authenticated(app, live, Profile.READ) { root, expected, pin, owner ->
                 stage = "exact-finance-query"
                 val scope = Sql16DevSyntheticEnrollment.ReadScope(principalHash, epoch, live)
                 Sql16DevSyntheticEnrollment.readProductFinance(root, owner, expected, pin, account, window, scope, zone, asOf)
@@ -86,27 +98,40 @@ internal object FaroV5ProductFinanceSyntheticRead {
     @Synchronized
     fun isStillVerified(context: Context, live: () -> Boolean): Boolean =
         isolated(context) && live() && runCatching {
-            authenticated(context.applicationContext, live) { root, expected, pin, owner ->
+            authenticated(context.applicationContext, live, Profile.READ) { root, expected, pin, owner ->
                 Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
             }
         }.isSuccess && live()
 
-    private fun <T> authenticated(context: Context, live: () -> Boolean,
+    /** Only the fixed technical seed profile can be selected here, and nothing is lent to callers. */
+    @Synchronized
+    internal fun checkWriteSeed(context: Context, live: () -> Boolean, prepare: Boolean): Boolean {
+        if (!isolated(context) || !live() || Looper.myLooper() == Looper.getMainLooper()) return false
+        return runCatching {
+            val app = context.applicationContext
+            if (prepare) setup(app, live, Profile.WRITE_SEED) {}
+            authenticated(app, live, Profile.WRITE_SEED) { root, expected, pin, owner ->
+                Sql16DevSyntheticEnrollment.verifyProductFinanceWriteSeed(root, owner, expected, pin, live)
+            }
+        }.isSuccess && live()
+    }
+
+    private fun <T> authenticated(context: Context, live: () -> Boolean, profile: Profile,
         body: (Path, Sql16DevSyntheticEnrollment.Expected, String, FileSql16DevRootLeaseOwner) -> T,
     ): T {
         check(Looper.myLooper() != Looper.getMainLooper() && live())
         val parent = context.noBackupFilesDir.toPath().toRealPath()
-        val lock = parent.resolve(LOCK)
+        val lock = parent.resolve(profile.lock)
         check(Files.isRegularFile(lock, NOFOLLOW_LINKS) &&
             (Files.getAttribute(lock, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
         FileChannel.open(lock, WRITE, NOFOLLOW_LINKS).use { channel ->
             checkNotNull(channel.tryLock()).use {
-                val manifest = manifest(context)
+                val manifest = manifest(context, profile)
                 val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-                val key = checkNotNull(keys.getKey(KEY, null) as? SecretKey)
-                val pin = verifyReceipt(parent.resolve(RECORD), manifest, key)
-                val root = parent.resolve(ROOT)
-                return owner(context, root).use {
+                val key = checkNotNull(keys.getKey(profile.key, null) as? SecretKey)
+                val pin = verifyReceipt(parent.resolve(profile.record), manifest, key)
+                val root = parent.resolve(profile.root)
+                return owner(context, root, profile).use {
                     check(live())
                     body(root, manifest.expected, pin, it).also { check(live()) }
                 }
@@ -120,14 +145,14 @@ internal object FaroV5ProductFinanceSyntheticRead {
             (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
             !FaroV5HostCertification.V2_ACTIVE_ENABLED
 
-    private fun setup(context: Context, live: () -> Boolean, checkpoint: (String) -> Unit) {
+    private fun setup(context: Context, live: () -> Boolean, profile: Profile, checkpoint: (String) -> Unit) {
         check(live())
         checkpoint("embedded-manifest")
-        val manifest = manifest(context)
+        val manifest = manifest(context, profile)
         val parent = context.noBackupFilesDir.toPath().toRealPath()
-        val root = parent.resolve(ROOT)
-        val receipt = parent.resolve(RECORD)
-        val lockPath = parent.resolve(LOCK)
+        val root = parent.resolve(profile.root)
+        val receipt = parent.resolve(profile.record)
+        val lockPath = parent.resolve(profile.lock)
         checkpoint("private-installation-lock")
         FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS).use { lockChannel ->
             val acquired = checkNotNull(lockChannel.tryLock())
@@ -139,14 +164,14 @@ internal object FaroV5ProductFinanceSyntheticRead {
                 if (!Files.notExists(root, NOFOLLOW_LINKS) || !Files.notExists(receipt, NOFOLLOW_LINKS)) {
                     // Never bless a pre-existing root, partial enrollment or missing keystore identity.
                     checkpoint("recognize-existing-installation")
-                    val key = checkNotNull(keys.getKey(KEY, null) as? SecretKey)
+                    val key = checkNotNull(keys.getKey(profile.key, null) as? SecretKey)
                     val pin = verifyReceipt(receipt, manifest, key)
-                    owner(context, root).use { Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin) }
+                    owner(context, root, profile).use { Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin) }
                     return
                 }
-                check(!keys.containsAlias(KEY))
+                check(!keys.containsAlias(profile.key))
                 checkpoint("embedded-archive-digest")
-                val zip = context.assets.open("$ASSET.zip").use { it.readNBytes(MAX_ZIP + 1) }
+                val zip = context.assets.open("${profile.asset}.zip").use { it.readNBytes(MAX_ZIP + 1) }
                 check(zip.isNotEmpty() && zip.size <= MAX_ZIP && sha(zip) == manifest.bundle)
                 check(live())
                 checkpoint("create-private-root")
@@ -154,17 +179,21 @@ internal object FaroV5ProductFinanceSyntheticRead {
                 checkpoint("expand-private-root")
                 expand(root, zip)
                 checkpoint("acquire-root-owner")
-                owner(context, root).use {
+                owner(context, root, profile).use {
                     checkpoint("authenticate-and-enroll-pristine")
                     val pin = Sql16DevSyntheticEnrollment.enrollFresh(root, it, manifest.expected)
                     checkpoint("verify-pinned-target")
-                    Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
+                    if (profile == Profile.WRITE_SEED)
+                        Sql16DevSyntheticEnrollment.verifyProductFinanceWriteSeed(root, it, manifest.expected, pin, live)
+                    else Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
+                    if (profile == Profile.WRITE_SEED) check(live())
                     checkpoint("create-installation-key")
                     val key = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore")
-                        .apply { init(KeyGenParameterSpec.Builder(KEY, KeyProperties.PURPOSE_SIGN).build()) }
+                        .apply { init(KeyGenParameterSpec.Builder(profile.key, KeyProperties.PURPOSE_SIGN).build()) }
                         .generateKey()
+                    if (profile == Profile.WRITE_SEED) check(live())
                     checkpoint("publish-local-witness")
-                    val record = "$pin\n${mac(key, manifest.digest, pin)}\n".toByteArray(Charsets.US_ASCII)
+                    val record = "$pin\n${mac(key, manifest, pin)}\n".toByteArray(Charsets.US_ASCII)
                     val bytes = ByteBuffer.wrap(record)
                     FileChannel.open(receipt, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { out ->
                         while (bytes.hasRemaining()) check(out.write(bytes) > 0)
@@ -178,28 +207,28 @@ internal object FaroV5ProductFinanceSyntheticRead {
         }
     }
 
-    private fun owner(context: Context, root: Path): FileSql16DevRootLeaseOwner =
+    private fun owner(context: Context, root: Path, profile: Profile): FileSql16DevRootLeaseOwner =
         FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(
-            root, gate, { isolated(context) }, FaroV5Sql16AndroidNoReplace.forProductFinanceDev(context),
+            root, profile.gate, { isolated(context) }, FaroV5Sql16AndroidNoReplace.forProductFinanceDev(context),
         )
 
-    private fun manifest(context: Context): Manifest {
-        val raw = context.assets.open("$ASSET.properties").use { it.readNBytes(8193) }
+    private fun manifest(context: Context, profile: Profile): Manifest {
+        val raw = context.assets.open("${profile.asset}.properties").use { it.readNBytes(8193) }
         check(raw.size in 1..8192)
         val m = Properties().apply { raw.inputStream().use { load(it) } }
         check(m.stringPropertyNames() == setOf("purpose", "operation", "target", "sequence", "seal", "bundle"))
-        check(m.getProperty("purpose") == PURPOSE)
+        check(m.getProperty("purpose") == profile.purpose)
         val expected = Sql16DevSyntheticEnrollment.Expected(
             MaintenanceOperationId(checkNotNull(m.getProperty("operation"))),
             ActiveGenerationPointer(checkNotNull(m.getProperty("sequence")).toLong(),
                 StorageGenerationId(checkNotNull(m.getProperty("target")))),
             checkNotNull(m.getProperty("seal")),
         )
-        check(expected.operation.value == Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_OPERATION &&
-            expected.pointer.generationId.value == Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_GENERATION)
+        check(expected.operation.value == profile.operation && expected.pointer.generationId.value == profile.generation &&
+            expected.pointer.sequence == profile.sequence)
         val bundle = checkNotNull(m.getProperty("bundle"))
         check(HEX.matches(bundle))
-        return Manifest(expected, bundle, sha(raw))
+        return Manifest(profile, expected, bundle, sha(raw))
     }
 
     private fun verifyReceipt(path: Path, manifest: Manifest, key: SecretKey): String {
@@ -211,14 +240,14 @@ internal object FaroV5ProductFinanceSyntheticRead {
         val pin = text.substring(0, 64)
         val signature = text.substring(65, 129)
         check(HEX.matches(pin) && HEX.matches(signature) && MessageDigest.isEqual(
-            signature.toByteArray(Charsets.US_ASCII), mac(key, manifest.digest, pin).toByteArray(Charsets.US_ASCII),
+            signature.toByteArray(Charsets.US_ASCII), mac(key, manifest, pin).toByteArray(Charsets.US_ASCII),
         ))
         return pin
     }
 
-    private fun mac(key: SecretKey, manifest: String, pin: String): String =
+    private fun mac(key: SecretKey, manifest: Manifest, pin: String): String =
         hex(Mac.getInstance("HmacSHA256").apply { init(key) }
-            .doFinal("$PURPOSE\n$manifest\n$pin\n".toByteArray(Charsets.US_ASCII)))
+            .doFinal("${manifest.profile.purpose}\n${manifest.digest}\n$pin\n".toByteArray(Charsets.US_ASCII)))
 
     private fun sha(bytes: ByteArray) = hex(MessageDigest.getInstance("SHA-256").digest(bytes))
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }

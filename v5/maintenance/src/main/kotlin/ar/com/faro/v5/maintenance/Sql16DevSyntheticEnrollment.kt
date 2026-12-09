@@ -6,7 +6,11 @@ import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
 import ar.com.faro.v5.owner.finance.api.W08BalanceProjection
 import ar.com.faro.v5.owner.household.api.HouseholdNeedId
 import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption.READ
+import java.security.MessageDigest
 import java.time.ZoneId
 
 /**
@@ -109,6 +113,74 @@ object Sql16DevSyntheticEnrollment {
                 } == true
             }
     }
+
+    const val PRODUCT_FINANCE_WRITE_ROOT = "faro-p2-sql16-productfirst-finance-write-v1"
+    const val PRODUCT_FINANCE_WRITE_OPERATION = "p004c1-product-finance-write-original"
+    const val PRODUCT_FINANCE_WRITE_GENERATION = "p004c1-product-finance-write-sql16"
+    const val PRODUCT_FINANCE_WRITE_SEQUENCE = 32L
+
+    /**
+     * C1 can only verify an unmodified seed. The general material pin authenticates custody,
+     * not the contents of the selected stores after writes. Require the build-authored bytes
+     * as well, including whether each selected WAL/SHM was originally present.
+     */
+    fun verifyProductFinanceWriteSeed(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        live: () -> Boolean,
+    ) {
+        check(root.fileName.toString() == PRODUCT_FINANCE_WRITE_ROOT &&
+            expected.operation.value == PRODUCT_FINANCE_WRITE_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_FINANCE_WRITE_GENERATION &&
+            expected.pointer.sequence == PRODUCT_FINANCE_WRITE_SEQUENCE && live())
+        verify(root, owner, expected, pin)
+        val seal = Files.newInputStream(root.resolve(Sql16DevBootstrapImage.SEAL), READ, NOFOLLOW_LINKS)
+            .use { it.readNBytes(32 * 1024 + 1) }
+        check(seal.size in 1..32 * 1024 && hex(MessageDigest.getInstance("SHA-256").digest(seal)) == expected.seal)
+        val selected = "generations/" + Sql16DevBootstrapImage.generationName(expected.pointer.generationId)
+        val directory = root.resolve(selected)
+        check(directory.toRealPath() == directory)
+        val entries = seal.toString(Charsets.US_ASCII).lineSequence()
+            .map { it.split('	') }.filter { it.size == 4 && it[0] == "F" && it[1].startsWith("$selected/") }
+            .associate { fields -> fields[1] to (fields[2].toLong() to fields[3]) }
+        for (main in GenerationStoreFiles.WORKSPACE_V2) {
+            check(entries.containsKey("$selected/$main"))
+            for (name in listOf(main, "$main-wal", "$main-shm")) {
+                check(live())
+                val path = directory.resolve(name)
+                val entry = entries["$selected/$name"]
+                if (entry == null) {
+                    check(Files.notExists(path, NOFOLLOW_LINKS))
+                    continue
+                }
+                val (length, digest) = entry
+                fun stamp() = Files.readAttributes(path, "unix:dev,ino,nlink,size,lastModifiedTime", NOFOLLOW_LINKS)
+                val before = stamp()
+                check(Files.isRegularFile(path, NOFOLLOW_LINKS) &&
+                    (before["nlink"] as Number).toLong() == 1L && (before["size"] as Number).toLong() == length &&
+                    length in 0L..64L * 1024 * 1024)
+                val hash = MessageDigest.getInstance("SHA-256")
+                Files.newInputStream(path, READ, NOFOLLOW_LINKS).use { stream ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        check(live())
+                        val n = stream.read(buffer)
+                        if (n < 0) break
+                        check(n > 0)
+                        total += n
+                        check(total <= length)
+                        hash.update(buffer, 0, n)
+                    }
+                    check(total == length)
+                }
+                check(stamp() == before && hex(hash.digest()) == digest)
+            }
+        }
+        verify(root, owner, expected, pin)
+        check(live())
+    }
+
+    private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
     const val LAUNCHER_ROOT = "faro-p2-sql16-w09-synthetic-launcher-v3"
     const val DEMO_ACCOUNT = "w06-cash"

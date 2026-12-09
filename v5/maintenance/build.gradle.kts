@@ -83,3 +83,12 @@ tasks.register<JavaExec>("exportProductFinanceSyntheticEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductFinanceSyntheticEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_FINANCE_DEV_ASSETS").get()) }
 }
+
+
+// Offline build-author only: package an independent technical SQL16 seed.
+tasks.register<JavaExec>("exportProductFinanceWriteEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductFinanceWriteEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_FINANCE_WRITE_DEV_ASSETS").get()) }
+}
