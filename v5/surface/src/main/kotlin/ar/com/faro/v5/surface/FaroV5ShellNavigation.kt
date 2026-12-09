@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -335,6 +336,8 @@ fun FaroV5ShellScaffold(
     // Keep canonical asynchronous selection observable inside that entry.
     val activeConversationForEntry = rememberUpdatedState(workspaceProjection?.activeConversationId)
 
+    val workspaceStateForEntry = rememberUpdatedState(workspaceReadState)
+    val firstUseEnabledForEntry = rememberUpdatedState(selectionPort != null && !selectionBusy && !selectionUncertain)
     val sourceTargetForEntry = rememberUpdatedState(sourceTarget)
     val sourceVerifiedForEntry = rememberUpdatedState(sourceVerified)
     val sourceUncertainForEntry = rememberUpdatedState(sourceUncertain)
@@ -401,6 +404,9 @@ fun FaroV5ShellScaffold(
             }
         }
     }
+
+    // Navigation3 may retain the first entry lambda. Always invoke the latest canonical selector.
+    val firstUseCreateForEntry = rememberUpdatedState<() -> Unit>({ selectChat(true) })
 
     LaunchedEffect(drawerMode) {
         if (
@@ -507,6 +513,12 @@ fun FaroV5ShellScaffold(
                         } else if (key == FaroV5ShellDestination.CHAT && timelineReadPort != null) {
                             if (sourceUncertainForEntry.value) {
                                 Text("No disponible. Volvé a consultar Guardados.")
+                            } else if (s4NavigationMode && activeConversationForEntry.value == null) {
+                                FaroV5FirstConversationState(
+                                    state = workspaceStateForEntry.value,
+                                    selectionAvailable = firstUseEnabledForEntry.value,
+                                    onCreate = { firstUseCreateForEntry.value() },
+                                )
                             } else FaroV5ActiveChatScreen(
                                 activeConversationId = activeConversationForEntry.value,
                                 timelineReadPort = requireNotNull(timelinePortForEntry.value),
@@ -790,6 +802,38 @@ private fun FaroV5WorkspaceGroup(
                     vertical = FaroV5Spacing.small,
                 ),
         )
+    }
+}
+
+/** Product-first empty Chat: no draft, conversation ID or permission is fabricated. */
+@Composable
+private fun FaroV5FirstConversationState(
+    state: FaroV5WorkspaceReadState,
+    selectionAvailable: Boolean,
+    onCreate: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(FaroV5Spacing.large),
+    ) {
+        when (state) {
+            is FaroV5WorkspaceReadState.Ready -> {
+                Text("Tu espacio para conversar con FARO", style = MaterialTheme.typography.headlineSmall)
+                Text("Empezá una conversación local. Tus mensajes se guardan en este dispositivo.",
+                    modifier = Modifier.padding(vertical = FaroV5Spacing.large))
+                Button(
+                    onClick = onCreate,
+                    enabled = selectionAvailable,
+                    modifier = Modifier.heightIn(min = 48.dp).semantics {
+                        contentDescription = "Empezar una conversación"
+                        if (!selectionAvailable) stateDescription = "No disponible hasta verificar Workspace"
+                    },
+                ) { Text("Empezar una conversación") }
+            }
+            FaroV5WorkspaceReadState.Loading -> Text("Cargando conversaciones…")
+            FaroV5WorkspaceReadState.Failed -> Text("No se pudieron cargar las conversaciones.")
+            FaroV5WorkspaceReadState.Unbound -> Text("Chat no disponible. Workspace no está conectado.")
+        }
     }
 }
 

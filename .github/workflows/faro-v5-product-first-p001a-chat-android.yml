@@ -1,0 +1,115 @@
+name: FARO V5 Product First P0-01A first Chat UX Android
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001AChatFirstUseAndroidTest.kt
+      - .github/workflows/faro-v5-product-first-p001a-chat-android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  first-chat:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_F2_P001A_CHAT_FIRST_USE_ENTRY_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact3 READY parent and scoped protocol preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_F2_P001A_CHAT_FIRST_USE_ENTRY_DEV
+          test "$(git show "HEAD^:$permit" | jq -r '.status')" = READY
+          test "$(git show "HEAD^:$permit" | jq -r '.unit_id')" = "$unit"
+          git show "HEAD^:$permit" | jq -e '.paths | length==3'
+          diff -u <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit"             --path v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt             --path v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001AChatFirstUseAndroidTest.kt             --path .github/workflows/faro-v5-product-first-p001a-chat-android.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build isolated Product First app and test
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache             -Pkotlin.compiler.execution.strategy=in-process             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"             -PfaroProductFirstG0AndroidTest=true             :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+      - name: Certify isolated package and source hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p p001a-evidence
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          test -s "$app"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$app" > p001a-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" p001a-evidence/package.txt
+          git rev-parse HEAD > p001a-evidence/source-sha.txt
+          test "$(cat p001a-evidence/source-sha.txt)" = "$GITHUB_SHA"
+          sha256sum "$app" > p001a-evidence/app-sha256.txt
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Run six new P0-01A tests on disposable API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c 'cd v5;
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroProductFirstG0AndroidTest=true
+            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4P001AChatFirstUseAndroidTest"
+            :app:connectedProductFirstDevAndroidTest'
+      - name: Verify exact six original P0-01A XML cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          files=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          assert files,"No original test XML"
+          suites=[E.parse(f).getroot() for f in files]
+          cases=[c for s in suites for c in s.iter("testcase")]
+          assert len(cases)==6,(len(cases),files)
+          assert {c.get("name","")[:6] for c in cases}=={f"p0cA0{i}" for i in range(1,7)}
+          assert len({c.get("name") for c in cases})==6
+          assert all(c.get("classname")=="ar.com.faro.v5.app.S4P001AChatFirstUseAndroidTest" for c in cases)
+          assert all(c.find(x) is None for c in cases for x in ("failure","error","skipped"))
+          assert all(s.get(x)=="0" for s in suites for x in ("failures","errors","skipped"))
+          print("P001A_PRODUCT_FIRST_ANDROID_API35_B7_PASS",len(cases))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-p001a-original-android-xml-and-manifest
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            p001a-evidence/
