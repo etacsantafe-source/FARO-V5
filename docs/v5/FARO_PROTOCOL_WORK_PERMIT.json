@@ -2,16 +2,12 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004B_PRODUCT_BUDGET_PREVIEW_REVIEW_DEV",
-  "reviewed_head": "fe70f43857ac6158dc1529a065f780fb03bb053b",
+  "reviewed_head": "90de2a5c44b2a23fa0ec9ee3a258dadbce19075a",
   "pre_audit_head": "fe70f43857ac6158dc1529a065f780fb03bb053b",
   "pre_audit_guard_run_id": 48406784079,
   "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
     "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBudgetReviewControls.kt",
     "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/WorkspacePlanReviewT2Test.kt",
     "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004BBudgetPreviewReviewAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p004b-budget-preview-review-android.yml"
   ],
@@ -70,13 +66,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "342b55f011af4b837dfe02066b03f343a1635016",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P004A_SELECTED_WORKSPACE_REVIEW_DEV",
-    "result": "PASS",
+    "sha": "90de2a5c44b2a23fa0ec9ee3a258dadbce19075a",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P004B_PRODUCT_BUDGET_PREVIEW_REVIEW_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004A_SELECTED_WORKSPACE_REVIEW_B7_20261209.md",
-        "blob_sha": "27be86ea5774a930021a301e9dd8c5029393cfc1",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004B_BUDGET_PREVIEW_REVIEW_RED_FIX_20261209.md",
+        "blob_sha": "574671cb779800be08e8bed2b4f5e260a3972931",
         "marker": "## B7"
       }
     ]
@@ -87,6 +83,7 @@
     "NO_G15_W11_MAIN_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved eight exact P0-04B paths on 2026-12-09.",
-  "last_guard_run_id": 48399973255,
-  "next": "READY: guard and exact preflight before B6."
+  "last_guard_run_id": 48407834790,
+  "next": "Narrow RED_FIX 1 only; verify guard and preflight.",
+  "last_ci_run_id": 48407835291
 }
