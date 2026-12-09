@@ -1,0 +1,6 @@
+# P0-02B: diferencial de foco táctil en AVD
+
+## B7
+RED_FIX, no PASS. Código `4c5e1e5e5bdcc2b32ea403e514491d4dbe5c07eb`, guardia 48342717298 SUCCESS. CI 48342717313 job 148441310887, 1/2. ZIP 16304298120, SHA-256 `048abd301cf1ec447c4b983d28b7cd7a6f7995dc5b91a883fb7e308a8ef191d3`; XML `7d4bbcf37f43511ab92cc4a7d156fdb6557ba8b98258c453c81bd28324cfa116`. El XML y los logs coinciden: top-resumed=true, RESUMED, pantalla interactiva y no bloqueada; hasWindowFocus=false y callback=false. El sistema lista ProductFirst como top-resumed. No se abrió SQL16. El sistema no distingue todavía qué ventana retuvo foco porque el filtro anterior de WindowManager no arrojó línea de foco.
+
+Acción dirigida de arnés, dos rutas ya aprobadas: entrar a Inicio desde Chat vacío sin disparar composición/IME mediante navegación semántica. Usar toques reales para abrir menú, entrar a Inicio y tocar un encabezado neutro antes de pedir la fuente; el toque neutro no autoriza lectura. Mantener los dos checkboxes Android top y foco real SÓLO si se verifican. Si todavía falla, archivar `dumpsys window displays` y `dumpsys input` filtrados a ventanas enfocadas y flag focusable del decor, para saber qué retiene el foco; no forzar permisos. Conserva UI 200 %, scope DEV y ausencia de red. Sin cambios de producto.
