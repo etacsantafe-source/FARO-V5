@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "date": "2026-12-08",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_PREAUDIT",
+  "status": "B1_B5_DOCUMENTED_NO_READY",
+  "baseline_head": "a391219e4cc6a2690476e33d51fed3dee682d038",
+  "document": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
+  "scope": "P0-01B D08 owner cold-start canonical recents pinned saved drafts; not product/global acceptance",
+  "approved_functional_scope": false,
+  "permission": "BLOCKED_ZERO_PATHS",
+  "writer_expected_release_epoch": 3659,
+  "candidate_paths_not_ready": [
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/ConversationWorkspace.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/ConversationColdStartPolicyTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001BColdStartAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p001b-coldstart-android.yml"
+  ],
+  "open_blockers": [
+    "B01_OWNER_ATOMIC_D08_SELECTION_IDEMPOTENCY",
+    "B02_SHARED_AUTHORITY_W11_NO_BEHAVIOR_CHANGE_PROOF",
+    "B03_ACTIVITY_MS_RECENCY_NOT_UPDATED_ON_SEND_PROOF",
+    "B04_DRAFT_UNSAVED_VS_SAVED_UX_BOUNDARY"
+  ],
+  "proposed_negative_scenarios": [
+    "P0B-B01",
+    "P0B-B02",
+    "P0B-B03",
+    "P0B-B04",
+    "P0B-B05",
+    "P0B-B06",
+    "P0B-B07",
+    "P0B-B08",
+    "P0B-B09",
+    "P0B-B10"
+  ],
+  "new_tests_run": 0,
+  "b6": "NOT_RUN",
+  "b7": "NOT_RUN",
+  "immutable_limits": [
+    "NO_G15",
+    "NO_W11_CHANGES",
+    "NO_PRODUCTION",
+    "NO_AUTO_NOCHE",
+    "NO_G0_OR_P001A_CERTIFIED_TESTS_REDO",
+    "NO_PAID_API",
+    "NO_NEW_GRANTS",
+    "NO_REAL_DATA"
+  ],
+  "next": "Resolve owner atomicity / recency / W11 shared-source isolation READ_ONLY, then separate scope authorization and DOC_ONLY READY before B6"
+}
