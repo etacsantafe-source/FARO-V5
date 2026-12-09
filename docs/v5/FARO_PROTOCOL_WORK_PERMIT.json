@@ -1,18 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P001B_DRAWER_RESTORE_DEV",
-  "reviewed_head": "86a2143819d7127a8857c07193ea4ab6ec8af0a5",
-  "pre_audit_head": "7471b5b420a56032ebb4f04a2603a55e2d33a3b5",
-  "pre_audit_guard_run_id": 48269688118,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P002A_RADAR_COVERAGE_DEV",
+  "reviewed_head": "c9952299e22c0ea290586b350296df2c696193b5",
+  "pre_audit_head": "c9952299e22c0ea290586b350296df2c696193b5",
+  "pre_audit_guard_run_id": 48287775684,
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002ACoverageAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p002a-radar-coverage-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
-          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
+          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
           "marker": "## B1"
         }
       ]
@@ -21,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
-          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
+          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
           "marker": "## B2"
         }
       ]
@@ -31,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
-          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
+          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
           "marker": "## B3"
         }
       ]
@@ -41,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
-          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
+          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
           "marker": "## B4"
         }
       ]
@@ -51,14 +57,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
-          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B1_B5_20261209.md",
+          "blob_sha": "39dbe6f532efb53da3f4a206b17bc8d2063afbdd",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_PRODUCT_RECENTS_ARCHIVE_DEV",
-    "B7": "PASS_SCOPED_P001B_B2_7_ORIGINAL_DEV"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "86a2143819d7127a8857c07193ea4ab6ec8af0a5",
@@ -74,15 +80,10 @@
   },
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
-    "RESTORE_ARCHIVED_WITHOUT_ACTIVATE_OR_PROMOTE",
-    "NO_G15",
-    "W11_UNCHANGED",
-    "NO_AUTO_NIGHT",
-    "NO_PRODUCTION",
-    "NO_NEW_OWNER"
+    "PRESENTATION_ONLY_NO_GRANTS_OR_DATA",
+    "NO_W11_G15_PRODUCTION",
+    "NO_NEW_ROOT_OR_OWNER",
+    "NO_AUTO_NIGHT"
   ],
-  "authorization": "Human chat approval 2026-12-09, exact seven routes from B2 B1-B5 document.",
-  "last_ci_run_id": 48280432687,
-  "last_guard_run_id": 48280432446,
-  "next": "P0-02 Inicio/Radar readiness READ_ONLY; own exact reviewed scope + guard + human authorization + READY before B6."
+  "authorization": "Human exact-five-path approval, P0-02A only."
 }
