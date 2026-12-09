@@ -656,8 +656,9 @@ internal class FaroV5V2CoreDevAuthority(
         internal fun decideBudgetPreview(
             preview: BudgetPreview, confirm: Boolean, gesture: ProductChatCommitFence, live: () -> Boolean,
         ): BudgetPreview? = gate.withMaterialWrite {
-            if (!previewOwnerCurrent() || !live() || preview.state != ConversationPlanReviewState.PENDING)
-                return@withMaterialWrite null
+            val canDecide = preview.state == ConversationPlanReviewState.PENDING ||
+                (!confirm && preview.state == ConversationPlanReviewState.APPROVED)
+            if (!previewOwnerCurrent() || !live() || !canDecide) return@withMaterialWrite null
             val c = preview.context
             val owner = graph.workspace ?: return@withMaterialWrite null
             val id = previewId(c.conversationId)

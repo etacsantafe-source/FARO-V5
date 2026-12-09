@@ -38,11 +38,13 @@ class S4P004BBudgetPreviewReviewAndroidTest {
             home = it.noBackupFilesDir.toPath()
             assertEquals(2f, it.resources.configuration.fontScale, 0.001f)
             assertEquals(PackageManager.PERMISSION_DENIED, it.checkSelfPermission("android.permission.INTERNET"))
+            assertTrue("Expected certified Finance read-only assets",
+                FaroV5ProductFinanceSyntheticRead.isOffered(it))
         }
         val financeRoot = home.resolve(FaroV5ProductFinanceSyntheticRead.ROOT)
         assertFalse(Files.exists(financeRoot))
-        val active = session()
-        val store = workspace(active)
+        val seededSession = session()
+        val store = workspace(seededSession)
         val create = store.javaClass.methods.single {
             it.parameterTypes.contentEquals(arrayOf(WorkspaceCreateRequest::class.java, ProductChatCommitFence::class.java))
         }
@@ -52,7 +54,11 @@ class S4P004BBudgetPreviewReviewAndroidTest {
                 IdempotencyKey("seed-${id.value}"),
             ), null) is WorkspaceWriteResult.Committed)
         }
-        select(active, a, "initial-a")
+        select(seededSession, a, "initial-a")
+        rule.activityRule.scenario.recreate()
+        mounted()
+        val active = session()
+        assertEquals(a, workspace(active).snapshot().workspace.activeConversationId)
         val before = realityBytes(home)
         assertTrue(before.isNotEmpty())
         finance()
@@ -110,6 +116,14 @@ class S4P004BBudgetPreviewReviewAndroidTest {
         withFocus { button("p004b-open").performClick() }
         awaitNative { status()?.contains("Revisión confirmada. No se aplicó nada.") == true && buttonOrNull("p004b-confirm") == null }
         assertEquals(confirmed, readReviews(session(), a).single())
+        assertTrue(workspace(session()).snapshot().workspace.conversations.single { it.id == a }.hasPendingReview)
+        withFocus { button("p004b-discard").performClick() }
+        awaitNative { status()?.contains("Revisión descartada.") == true }
+        val released = readReviews(session(), a).single()
+        assertEquals(confirmed.reviewId, released.reviewId)
+        assertEquals(ConversationPlanReviewState.DISCARDED, released.state)
+        assertNull(released.receipt)
+        assertFalse(workspace(session()).snapshot().workspace.conversations.single { it.id == a }.hasPendingReview)
 
         select(session(), b, "choose-b")
         withFocus { button("p004b-open").performClick() }
@@ -154,7 +168,20 @@ class S4P004BBudgetPreviewReviewAndroidTest {
         val entry = hasText("Finanzas") and hasClickAction()
         rule.waitUntil(45_000) { rule.onAllNodes(entry).fetchSemanticsNodes().size == 1 }
         rule.onNode(entry).performScrollTo().performClick()
-        awaitNative { findViewWithTag<View>("p004b-controls") != null }
+        val destination = hasText("Finanzas") and !hasClickAction()
+        rule.waitUntil(45_000) { rule.onAllNodes(destination).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            awaitNative { findViewWithTag<View>("p004b-controls") != null }
+        } catch (failure: AssertionError) {
+            var nativeMount = false
+            var sdkOffered = false
+            rule.activityRule.scenario.onActivity {
+                val f = it.javaClass.getDeclaredField("financeView").apply { isAccessible = true }
+                nativeMount = f.get(it) != null
+                sdkOffered = FaroV5ProductFinanceSyntheticRead.isOffered(it)
+            }
+            throw AssertionError("Finance destination reached: nativeMount=$nativeMount, imageOffered=$sdkOffered", failure)
+        }
     }
     private fun hasPanel(): Boolean {
         var present = false

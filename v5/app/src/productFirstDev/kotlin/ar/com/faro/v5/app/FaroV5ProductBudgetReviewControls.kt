@@ -120,6 +120,8 @@ internal class FaroV5ProductBudgetReviewControls(
                 }
             if (result.state == ConversationPlanReviewState.PENDING) {
                 actions.addView(button("Confirmar revisión") { start(result, gesture) }.apply { tag = "p004b-confirm" })
+            }
+            if (result.state == ConversationPlanReviewState.PENDING || result.state == ConversationPlanReviewState.APPROVED) {
                 actions.addView(button("Descartar revisión") { start(result, gesture, false) }.apply { tag = "p004b-discard" })
             }
         }

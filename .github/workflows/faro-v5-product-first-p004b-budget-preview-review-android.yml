@@ -205,7 +205,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 600
           script: bash "$RUNNER_TEMP/p004b-emulator.sh"
-      - name: Verify original JVM and Android test results
+      - name: Verify original JVM and Android results including confirmed-preview discard
         shell: bash
         run: |
           set -euo pipefail
