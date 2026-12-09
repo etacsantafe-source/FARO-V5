@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "reviewed_head": "73bce1c2db20d065b09128a06f0c49923085ac9b",
+  "status": "BLOCKED",
+  "reviewed_head": "fbb35ca05b62c9373035cdeaa53e0d853fe6e321",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,29 +63,27 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_PRODUCT_CHAT_COLD_START_DEV",
+    "B7": "PASS_SCOPED_P001B_B1_11_ORIGINAL_DEV"
   },
   "last_code_review": {
-    "sha": "73bce1c2db20d065b09128a06f0c49923085ac9b",
+    "sha": "fbb35ca05b62c9373035cdeaa53e0d853fe6e321",
     "unit_id": "S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B7_RED_FIX_EMULATOR_SCRIPT_20261209.md",
-        "blob_sha": "74e00e2e0180b67af583a5beaa0d069992f3a872",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_OWNER_COLDSTART_B7_20261209.md",
+        "blob_sha": "766e22271e29f27a2f79436bd127673ba31c0fda",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-p001b-coldstart-android.yml"
-  ],
+  "paths": [],
   "pre_audit_head": "f816dd15fc5fcb8d84870b240ba449c64eb8e207",
   "pre_audit_guard_run_id": 48214012970,
-  "last_ci_run_id": 48215915694,
-  "last_guard_run_id": 48215915781,
+  "last_ci_run_id": 48217272849,
+  "last_guard_run_id": 48217272802,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -98,5 +96,5 @@
     "NO_PRODUCTION_AUTO_NIGHT",
     "NO_D08_FUNCTIONAL_PASS_BEFORE_ORIGINAL_EVIDENCE"
   ],
-  "next": "RED_FIX 2 workflow exact1: pass the API35 script as one Bash command; no product edits."
+  "next": "P0-01B/B2 recents/pins/archive/drafts UI acceptance READ_ONLY; no READY for a new unit."
 }
