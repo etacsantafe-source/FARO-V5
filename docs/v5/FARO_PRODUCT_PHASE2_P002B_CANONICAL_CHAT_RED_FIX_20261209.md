@@ -1,0 +1,6 @@
+# P0-02B · RED_FIX del recorrido canónico de Chat
+
+## B7
+RED_FIX / NO PASS. SHA `9413d3f735e206c8190b5d2a1a8833e0288264b2`, guardia 48358142029 SUCCESS. CI Android API35 al 200 % 48358142178, job 148496947415: 1/2. ZIP 16311608517 SHA-256 `06eefd6233473a9ce51f15c2b18382081f425f614bef8d4e27e33e4ef42c1aa0`, XML SHA-256 `78e673bfb0f523817208375fe0dd55a99185ca6dafceb05728d45b51f0027798`. Ya se prueban dos lecturas auténticas, antes y después de recrear la Activity, la revocación top-resumed y la conservación de bytes de Reality. Falla al volver a Chat (líneas 91/221): el arnés intenta pulsar una fila Chat inexistente. El código del drawer `faroV5PrimaryDrawerRoots` excluye expresamente CHAT. El acceso canónico es seleccionar una conversación de Recientes o el botón explícito Nuevo chat cuando no existe ninguna. P0-02A ya validó el matcher de la fila de Recientes. No cambiar producto, no crear chats extra si hay uno válido y no utilizar Back de Inicio (raíz).
+
+RED_FIX de dos rutas exactas ya autorizadas: arnés P0-02B y disparador/evidencia CI. Reutilizar fila `Nuevo chat` con acción y excluir el botón creador por contentDescription; si no existe, seleccionar el creador explícito. Mantener espera y entrada táctil, preservando foco y todas las comprobaciones. Revisar sólo P0-02B, XML originales y el escenario final de testigo alterado.

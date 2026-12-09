@@ -2,12 +2,10 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "edf7a6e7ea5063bbd437540c067d2a0f22e40f09",
+  "reviewed_head": "9413d3f735e206c8190b5d2a1a8833e0288264b2",
   "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
   "pre_audit_guard_run_id": 48327292608,
   "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveRadarPort.kt",
     "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002BObjectiveRadarAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml"
   ],
@@ -66,13 +64,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "edf7a6e7ea5063bbd437540c067d2a0f22e40f09",
+    "sha": "9413d3f735e206c8190b5d2a1a8833e0288264b2",
     "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_RECREATED_FOCUS_RED_FIX_20261209.md",
-        "blob_sha": "f3c2ac7a397d9d33d18b03747d373c5ac3d4c9f8",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_CANONICAL_CHAT_RED_FIX_20261209.md",
+        "blob_sha": "8e9377e3110d4f6981b7fc7bd3c690f2799602bc",
         "marker": "## B7"
       }
     ]
@@ -84,7 +82,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
-  "last_guard_run_id": 48355238190,
-  "next": "Require current native window focus on each explicit click; existing revocation remains; re-run only directed API35.",
-  "last_ci_run_id": 48355239814
+  "last_guard_run_id": 48358142029,
+  "next": "Exercise existing canonical Chat row; exact android regression only.",
+  "last_ci_run_id": 48358142178
 }
