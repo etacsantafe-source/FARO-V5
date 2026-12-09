@@ -1,18 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P003B_FINANCE_CALENDAR_WINDOWS_DEV",
-  "reviewed_head": "fc431547277bd88cc1357be46bba1d9125aa5cf1",
-  "pre_audit_head": "43744cd49542c3d4bec2d443634bc2d8ba96108d",
-  "pre_audit_guard_run_id": 48381722602,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P004A_SELECTED_WORKSPACE_REVIEW_DEV",
+  "reviewed_head": "4d85ab3606cfa90406af9ba5d7c2800c6eb521eb",
+  "pre_audit_head": "4d85ab3606cfa90406af9ba5d7c2800c6eb521eb",
+  "pre_audit_guard_run_id": 48393732647,
+  "paths": [
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/WorkspacePlanReviewT2Test.kt",
+    ".github/workflows/faro-v5-product-first-p004a-selected-review-jvm.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
-          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004A_SELECTED_WORKSPACE_REVIEW_NO_READY_20261209.md",
+          "blob_sha": "e56b372f48b711162f484a2fa2bd8003346daa07",
           "marker": "## B1"
         }
       ]
@@ -21,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
-          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004A_SELECTED_WORKSPACE_REVIEW_NO_READY_20261209.md",
+          "blob_sha": "e56b372f48b711162f484a2fa2bd8003346daa07",
           "marker": "## B2"
         }
       ]
@@ -31,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
-          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004A_SELECTED_WORKSPACE_REVIEW_NO_READY_20261209.md",
+          "blob_sha": "e56b372f48b711162f484a2fa2bd8003346daa07",
           "marker": "## B3"
         }
       ]
@@ -41,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
-          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004A_SELECTED_WORKSPACE_REVIEW_NO_READY_20261209.md",
+          "blob_sha": "e56b372f48b711162f484a2fa2bd8003346daa07",
           "marker": "## B4"
         }
       ]
@@ -51,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
-          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004A_SELECTED_WORKSPACE_REVIEW_NO_READY_20261209.md",
+          "blob_sha": "e56b372f48b711162f484a2fa2bd8003346daa07",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_SYNTHETIC_FINANCE_EXACT_WINDOWS",
-    "B7": "PASS_SCOPED_TWO_JVM_AND_TWO_ANDROID_API35_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "fc431547277bd88cc1357be46bba1d9125aa5cf1",
@@ -73,13 +77,11 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "SYNTHETIC_PRODUCTFIRST_DEV_ONLY",
-    "FINANCE_READ_ONLY_EXACT_ACCOUNT_CURRENCY_WINDOW",
-    "NO_REVIEW_APPLY_REAL_MONEY",
+    "SELECTED_WORKSPACE_REVIEW_ONLY",
+    "NO_APPLY_RECEIPT_REALITY_UI_OR_ANDROID",
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
-  "authorization": "Diego approved P0-03B's nine literal paths on 2026-12-09.",
+  "authorization": "Exact three P0-04A paths authorized by Diego on 2026-12-09.",
   "last_guard_run_id": 48389318521,
-  "next": "P0-04 non-monetary synthetic budget Review/receipt READ_ONLY only; own canonical Workspace, exact routes and permission. General obligations stay out of P0-03B.",
-  "last_ci_run_id": 48389315465
+  "next": "Verify READY guard and preflight, then implement the selected-chat staged checks."
 }
