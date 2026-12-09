@@ -1,14 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "fbb35ca05b62c9373035cdeaa53e0d853fe6e321",
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P001B_DRAWER_RESTORE_DEV",
+  "reviewed_head": "7471b5b420a56032ebb4f04a2603a55e2d33a3b5",
+  "pre_audit_head": "7471b5b420a56032ebb4f04a2603a55e2d33a3b5",
+  "pre_audit_guard_run_id": 48269688118,
+  "paths": [
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/ConversationWorkspace.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/ConversationRestoreProductTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001BRecentsArchiveAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p001b-recents-archive-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
-          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
+          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
           "marker": "## B1"
         }
       ]
@@ -17,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
-          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
+          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
           "marker": "## B2"
         }
       ]
@@ -27,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
-          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
+          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
           "marker": "## B3"
         }
       ]
@@ -37,13 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
-          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
-          "marker": "## B4"
-        },
-        {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_OWNER_COLDSTART_DELTA_20261209.md",
-          "blob_sha": "00a34430b11133b751fe4c63aac69ae068d07937",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
+          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
           "marker": "## B4"
         }
       ]
@@ -52,19 +59,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
-          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
-          "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_OWNER_COLDSTART_DELTA_20261209.md",
-          "blob_sha": "00a34430b11133b751fe4c63aac69ae068d07937",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_DELTA_20261209.md",
+          "blob_sha": "c1643a8d2c5c94cc26531971fd6d368c2cf4b31a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_PRODUCT_CHAT_COLD_START_DEV",
-    "B7": "PASS_SCOPED_P001B_B1_11_ORIGINAL_DEV"
+    "B6": "NOT_RUN",
+    "B7": "NOT_RUN"
   },
   "last_code_review": {
     "sha": "fbb35ca05b62c9373035cdeaa53e0d853fe6e321",
@@ -78,23 +80,14 @@
       }
     ]
   },
-  "unit_id": "S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV",
-  "paths": [],
-  "pre_audit_head": "f816dd15fc5fcb8d84870b240ba449c64eb8e207",
-  "pre_audit_guard_run_id": 48214012970,
-  "last_ci_run_id": 48217272849,
-  "last_guard_run_id": 48217272802,
-  "productive_v2_enabled": false,
-  "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "ONLY_EXACT_SEVEN_P001B_B1_PATHS",
-    "NO_G15",
-    "NO_W11_BEHAVIOR_CHANGE",
     "PRODUCTFIRST_DEV_ONLY",
-    "NO_NEW_OWNER_NO_PAID_APIS",
-    "VIRGIN_WORKSPACE_EXPLICIT_FIRST_CHAT_CTA",
-    "NO_PRODUCTION_AUTO_NIGHT",
-    "NO_D08_FUNCTIONAL_PASS_BEFORE_ORIGINAL_EVIDENCE"
+    "RESTORE_ARCHIVED_WITHOUT_ACTIVATE_OR_PROMOTE",
+    "NO_G15",
+    "W11_UNCHANGED",
+    "NO_AUTO_NIGHT",
+    "NO_PRODUCTION",
+    "NO_NEW_OWNER"
   ],
-  "next": "P0-01B/B2 recents/pins/archive/drafts UI acceptance READ_ONLY; no READY for a new unit."
+  "authorization": "Human chat approval 2026-12-09, exact seven routes from B2 B1-B5 document."
 }
