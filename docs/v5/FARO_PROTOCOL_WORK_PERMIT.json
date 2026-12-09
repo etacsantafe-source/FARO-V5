@@ -1,19 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "ac90338684423b1d714d99a9c8616efe58935088",
+  "status": "READY",
+  "reviewed_head": "ee6271f228d4b33cfc98c5bff20119f0d927a52f",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
-          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
-          "marker": "## B1"
-        },
-        {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
-          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
+          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
           "marker": "## B1"
         }
       ]
@@ -22,13 +17,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
-          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
-          "marker": "## B2"
-        },
-        {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
-          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
+          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
           "marker": "## B2"
         }
       ]
@@ -37,13 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
-          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
-          "marker": "## B3"
-        },
-        {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
-          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
+          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
           "marker": "## B3"
         }
       ]
@@ -52,13 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
-          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
-          "marker": "## B4"
-        },
-        {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
-          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
+          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
           "marker": "## B4"
         }
       ]
@@ -67,19 +47,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_HOST_B1_B5_DESIGN_20261208.md",
-          "blob_sha": "def68b015bd46e288c103c88c279a8ea2347a0d0",
-          "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_SEARCH_GRANTS_SECURITY_DELTA_20261208.md",
-          "blob_sha": "3a47cae7c98dfc51ab3583fc07532f38d2998bcf",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
+          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_G0_CHAT_FIRST_DEV",
-    "B7": "PASS_G0_ANDROID_API35_14_14"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "fe2c6f1dda54d8cb7ca143d3ae2fa90e163f7cbf",
@@ -93,22 +68,28 @@
       }
     ]
   },
-  "unit_id": "S4_PRODUCT_FIRST_F2_G0_ISOLATED_CHAT_HOST_DEV",
-  "paths": [],
-  "pre_audit_head": "ac90338684423b1d714d99a9c8616efe58935088",
-  "pre_audit_guard_run_id": 48109394165,
+  "unit_id": "S4_PRODUCT_FIRST_F2_P001A_CHAT_FIRST_USE_ENTRY_DEV",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001AChatFirstUseAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p001a-chat-android.yml"
+  ],
+  "pre_audit_head": "ee6271f228d4b33cfc98c5bff20119f0d927a52f",
+  "pre_audit_guard_run_id": 48185215101,
   "last_ci_run_id": 48117897806,
   "last_guard_run_id": 48117897378,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "G0_DEV_SCOPED_B7_PASS",
-    "NO_NEW_FUNCTIONAL_WRITES",
+    "ONLY_EXACT_3_P001A_PATHS",
     "NO_G15",
     "W11_UNTOUCHED",
+    "PRODUCTFIRST_DEV_ONLY",
+    "NO_OWNER_OR_AI_GRANT",
     "V2_PRODUCTIVE_OFF",
     "AUTO_NIGHT_OFF",
-    "FINANCE_APPLY_NOT_AUTHORIZED"
+    "FINANCE_APPLY_NOT_AUTHORIZED",
+    "G0_14_CASES_NO_RERUN"
   ],
-  "next": "G0 Android DEV 14/14 PASS, permit consumed/BLOCKED. P0-01 Chat UX product acceptance requires own delta B1-B5 and independent READY before code. W11/G15 no touch."
+  "next": "P0-01A exact3 B6 Android API35 6 new cases, B7 independently; then consume permit, checkpoint. No G15/W11."
 }
