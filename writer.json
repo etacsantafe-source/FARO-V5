@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P002B.TOUCH_B6",
   "token_hash": "d69827e7e378b7dedf391dac8e090e0c2f8be2e3d4dbccb7d75e3683b478af5c",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "bc972d89fbd97870914a5984b5054836de3cd844",
-  "epoch": 3728,
-  "timestamp": 1796832589
+  "target_head": "6900682a510700c684196ab4b48dcd7a56b771f9",
+  "epoch": 3729,
+  "timestamp": 1796832613
 }
