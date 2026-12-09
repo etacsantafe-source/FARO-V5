@@ -1,13 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P003A_FINANCE_ACCOUNT_ANNUAL_READ_DEV",
-  "reviewed_head": "544b14a69ba59cbeef2cbda68689c91c36edc251",
+  "reviewed_head": "f9e844c4b1291dbf7073e7c9d5cecd21af719f2d",
   "pre_audit_head": "5dd9ffdd196a3e6195b8515c0931b726b150ba21",
   "pre_audit_guard_run_id": 48370330675,
-  "paths": [
-    ".github/workflows/faro-v5-product-first-p003a-finance-read-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_FINANCE_ACCOUNT_ANNUAL_READ",
+    "B7": "PASS_SCOPED_P003A_2_ORIGINAL_ANDROID_API35"
   },
   "last_code_review": {
-    "sha": "544b14a69ba59cbeef2cbda68689c91c36edc251",
+    "sha": "f9e844c4b1291dbf7073e7c9d5cecd21af719f2d",
     "unit_id": "S4_PRODUCT_FIRST_F2_P003A_FINANCE_ACCOUNT_ANNUAL_READ_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_VERIFIER_LABEL_RED_FIX_20261209.md",
-        "blob_sha": "d692eb45bd0093c5ef469a999d4a4775693da1fd",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_B7_20261209.md",
+        "blob_sha": "f1a3632260702b3549f0a7ac02f7cf7208e5eff9",
         "marker": "## B7"
       }
     ]
@@ -81,7 +79,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego exact nine P0-03A routes approved on 2026-12-09.",
-  "last_guard_run_id": 48376567928,
-  "next": "Fix only Finance evidence prefix and rerun the directed API35 CI.",
-  "last_ci_run_id": 48376568024
+  "last_guard_run_id": 48379654295,
+  "next": "P0-03B calendar windows designed; requires its own exact authorization and READY before code. No Review/Apply.",
+  "last_ci_run_id": 48379654103
 }
