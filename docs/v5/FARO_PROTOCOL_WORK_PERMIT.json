@@ -2,13 +2,10 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "02d70ce5b01e129f84b41a1f06f2740238dadebc",
+  "reviewed_head": "05e28687fa4d0d8824699452293d87c25b2dd3e4",
   "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
   "pre_audit_guard_run_id": 48327292608,
   "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveRadarPort.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
     "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002BObjectiveRadarAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml"
   ],
@@ -67,13 +64,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "02d70ce5b01e129f84b41a1f06f2740238dadebc",
+    "sha": "05e28687fa4d0d8824699452293d87c25b2dd3e4",
     "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_ADMISSION_RED_FIX_20261209.md",
-        "blob_sha": "7c844bc4fa24d86c85700b63e133e9167e77efd5",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_FOREGROUND_RED_FIX_20261209.md",
+        "blob_sha": "f3067c2f9fb8edd4ac94402efbbeeced64360ac6",
         "marker": "## B7"
       }
     ]
@@ -85,7 +82,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
-  "last_guard_run_id": 48332483231,
-  "next": "Run bounded P0-02B admission RED_FIX after exact READY guard and preflight.",
-  "last_ci_run_id": 48332483672
+  "last_guard_run_id": 48335440370,
+  "next": "Verify exact READY guard and run foreground emulator test-only delta.",
+  "last_ci_run_id": 48335440722
 }
