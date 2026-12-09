@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P002B.FOREGROUND_B6",
   "token_hash": "954cc4a2b2d3fabe66ffc48c3fd9b1a6ab90082454894d4975aa6d6b50637340",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "1b8bd2257f22da2d4e60db16228a9debe214cda8",
-  "epoch": 3718,
-  "timestamp": 1796830689
+  "target_head": "b8554335c4d82ffb2d88a7e989435674f2baaaee",
+  "epoch": 3719,
+  "timestamp": 1796830710
 }
