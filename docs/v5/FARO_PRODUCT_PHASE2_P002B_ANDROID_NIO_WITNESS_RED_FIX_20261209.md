@@ -1,0 +1,4 @@
+# P0-02B · RED_FIX de API NIO de la prueba
+
+## B7
+RED_FIX / NO PASS. SHA `3d0fdbcef88792f2fea412f9e5996a53f9ce5c8b` guardia 48361208862 SUCCESS. CI 48361208782 job 148507930239, 1/2. ZIP 16313431521 SHA-256 `49ed4d8a59abe970adb0ebc8778ccead4e1e6b0d16331c54c04a38c060069280`, XML `cedc5d5345721a7fa86cf564c9d42c58fd4bebe92a2789f524ea24d032c9e423`. Se comprueban tres lecturas materiales, denegación de otros contextos y foco, navegación real entre Inicio y Chat, y conservación de bytes. El sabotaje del testigo del propio fixture descartable no comienza: `Files.writeString` no existe en el core Android API35 (NoSuchMethodError, línea 104). Sustituir `writeString/readString` por `write/readAllBytes` con ASCII y verificar bytes. No cambia el dato producido ni el flujo de seguridad, no se modifica ningún archivo del APK normal. Dos rutas exactas ya aprobadas: caso Android y comprobación CI de sus evidencias. B7 pendiente.
