@@ -6,6 +6,9 @@ on:
     paths:
       - .github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml
       - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveRadarPort.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002BObjectiveRadarAndroidTest.kt
 
 
 permissions:

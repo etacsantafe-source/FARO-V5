@@ -120,7 +120,14 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                     } else {
                         val (opened, objectiveImageOffered) = loaded
                         session = opened
-                        objectiveRadar = if (objectiveImageOffered) FaroV5ProductObjectiveRadarPort(applicationContext) {
+                        objectiveRadar = if (objectiveImageOffered) FaroV5ProductObjectiveRadarPort(
+                            applicationContext,
+                            refreshFocusOnGesture = {
+                                // A recreated window can regain native focus before publication
+                                // by the callback. An explicit new gesture samples Android again.
+                                hasWindowFocus().also { focused = it }
+                            },
+                        ) {
                             topResumed && focused && !destroyed && !quarantined && generation.get() == ticket
                         } else null
                         // Missing module ports stay unavailable; no owner access comes from Workspace.

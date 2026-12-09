@@ -1,6 +1,7 @@
 package ar.com.faro.v5.app
 
 import android.content.Context
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import ar.com.faro.v5.surface.FaroV5RadarBinding
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** Local DEV disclosure, not a reusable owner or generation grant. */
 internal class FaroV5ProductObjectiveRadarPort(
     private val app: Context,
+    private val refreshFocusOnGesture: (() -> Boolean)? = null,
     private val foreground: () -> Boolean,
 ) : FaroV5RadarUiPort {
     private val current = AtomicReference<Query?>(null)
@@ -36,7 +38,9 @@ internal class FaroV5ProductObjectiveRadarPort(
 
     override fun begin(context: FaroV5RadarContext): FaroV5RadarUiQuery? {
         if (!supports(context)) return null
-        if (!foreground()) {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        if (refreshFocusOnGesture?.invoke() == false || !foreground()) {
+            revoke()
             Log.d("FaroP002BDev", "Objective gesture denied: not foreground")
             return null
         }

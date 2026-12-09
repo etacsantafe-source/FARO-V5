@@ -164,7 +164,9 @@ class S4P002BObjectiveRadarAndroidTest {
                 val focusable = flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0
                 status = "top=$top, publishedFocus=$published, windowFocus=$focus, " +
                     "locked=$locked, interactive=$interactive, lifecycle=$lifecycle, windowFocusable=$focusable"
-                valid = top && published && focus && locked == false && interactive == true
+                // Gate on native facts. ProductFirst refreshes the witness on the next
+                // touch, not on an instrumentation callback or a cached grant.
+                valid = top && focus && locked == false && interactive == true
             }
             if (last != status) {
                 Log.i("FaroP002BDev", "Focus probe: $status")
