@@ -12,9 +12,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
 import ar.com.faro.v5.surface.FaroV5RadarContext
+import ar.com.faro.v5.surface.FaroV5RadarUiQuery
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -101,9 +103,21 @@ class S4P002BObjectiveRadarAndroidTest {
         // Only the disposable ProductFirst test installation is modified.
         val originalRecord = Files.readAllBytes(receipt)
         val damagedRecord = "not an installation witness".toByteArray(Charsets.US_ASCII)
+        val observed = activeQuery()
+        assertTrue(observed.live.value)
         try {
             Files.write(receipt, damagedRecord)
-            awaitGone(finding)
+            // Let the real integrity recheck revoke its query before interrogating
+            // Compose while the rendered snapshot is being invalidated.
+            val stop = SystemClock.elapsedRealtime() + 10_000L
+            rule.mainClock.advanceTimeBy(1_250L)
+            while (observed.live.value && SystemClock.elapsedRealtime() < stop) {
+                SystemClock.sleep(50L)
+                rule.mainClock.advanceTimeBy(50L)
+            }
+            assertFalse("Tampered installation must revoke its live query", observed.live.value)
+            rule.waitForIdle()
+            rule.onNodeWithText(finding).assertDoesNotExist()
             speak()
             awaitText("Cobertura no disponible · 0 de 6 fuentes vigentes")
             assertArrayEquals(damagedRecord, Files.readAllBytes(receipt))
@@ -140,6 +154,22 @@ class S4P002BObjectiveRadarAndroidTest {
             assertNull(foreground.begin(FaroV5RadarContext.Chat()))
             assertNull(foreground.begin(FaroV5RadarContext.Matter("synthetic-unrelated-matter")))
         }
+    }
+
+    private fun activeQuery(): FaroV5RadarUiQuery {
+        var result: FaroV5RadarUiQuery? = null
+        rule.activityRule.scenario.onActivity { activity ->
+            val port = FaroV5ProductFirstDevActivity::class.java.getDeclaredField("objectiveRadar").let {
+                it.isAccessible = true
+                checkNotNull(it.get(activity))
+            }
+            val slot = port.javaClass.getDeclaredField("current").let {
+                it.isAccessible = true
+                it.get(port) as AtomicReference<*>
+            }
+            result = slot.get() as? FaroV5RadarUiQuery
+        }
+        return checkNotNull(result)
     }
 
     private fun speak() {
