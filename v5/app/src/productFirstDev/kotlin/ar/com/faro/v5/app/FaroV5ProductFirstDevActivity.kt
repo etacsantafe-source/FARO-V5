@@ -37,6 +37,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private val pendingStartup = AtomicReference<ColdStart?>()
     private var session: FaroV5V2CoreDevAuthority.Session? = null
     private var objectiveRadar: FaroV5ProductObjectiveRadarPort? = null
+    private var financeView: FaroV5ProductFinanceReadView? = null
     @Volatile private var topResumed = false
     @Volatile private var focused = false
     @Volatile private var destroyed = false
@@ -94,7 +95,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             launch.time, IdempotencyKey("p0:d08:${launch.id}"))
                         check(result is ConversationSelectionResult.Saved)
                     }
-                    opened to FaroV5ProductObjectiveSyntheticEnrollment.isOffered(applicationContext)
+                    Triple(opened, FaroV5ProductObjectiveSyntheticEnrollment.isOffered(applicationContext),
+                        FaroV5ProductFinanceSyntheticRead.isOffered(applicationContext))
                 } catch (e: Throwable) {
                     closeVerified(opened)
                     throw e
@@ -118,7 +120,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                         quarantined = true
                         showStatus("Chat no disponible", "No se pudo verificar el almacenamiento local. No se cambiaron los datos.")
                     } else {
-                        val (opened, objectiveImageOffered) = loaded
+                        val (opened, objectiveImageOffered, financeImageOffered) = loaded
                         session = opened
                         objectiveRadar = if (objectiveImageOffered) FaroV5ProductObjectiveRadarPort(
                             applicationContext,
@@ -143,6 +145,23 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             s4NavigationMode = true,
                             showRadarWithoutSources = true,
                             radarUiPort = objectiveRadar,
+                            syntheticFinanceViewFactory = if (financeImageOffered) { destination ->
+                                financeView?.revoke()
+                                FaroV5ProductFinanceReadView(
+                                    this,
+                                    visibleDestination = {
+                                        destination() && session === opened &&
+                                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                                    },
+                                    verifyForegroundOnGesture = {
+                                        focused = hasWindowFocus()
+                                        focused && topResumed
+                                    },
+                                    hostLive = {
+                                        topResumed && focused && !destroyed && !quarantined && generation.get() == ticket
+                                    },
+                                ).also { financeView = it }
+                            } else null,
                         )
                     }
                 }
@@ -163,18 +182,26 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
         topResumed = isTopResumedActivity
-        if (!isTopResumedActivity) objectiveRadar?.revoke()
+        if (!isTopResumedActivity) {
+            objectiveRadar?.revoke()
+            financeView?.revoke()
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         focused = hasFocus
-        if (!hasFocus) objectiveRadar?.revoke()
+        if (!hasFocus) {
+            objectiveRadar?.revoke()
+            financeView?.revoke()
+        }
     }
 
     private fun revokeObjectiveRadar() {
         objectiveRadar?.revoke()
         objectiveRadar = null
+        financeView?.revoke()
+        financeView = null
     }
 
     override fun onPause() {

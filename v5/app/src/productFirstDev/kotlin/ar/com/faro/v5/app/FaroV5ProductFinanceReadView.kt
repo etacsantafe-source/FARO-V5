@@ -1,0 +1,254 @@
+package ar.com.faro.v5.app
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.os.Looper
+import android.os.SystemClock
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.ProductFinanceAccount
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W
+import java.math.BigDecimal
+import java.security.MessageDigest
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** No reviews, owner writer, receipt lookup, search or export is reachable from this view. */
+internal class FaroV5ProductFinanceReadView(
+    activity: FaroV5ProductFirstDevActivity,
+    private val visibleDestination: () -> Boolean,  // Main only
+    private val verifyForegroundOnGesture: () -> Boolean, // Main only
+    private val hostLive: () -> Boolean, // Published by the Activity for workers
+) : ScrollView(activity) {
+    private val app = activity.applicationContext
+    private val contents = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    private val statusLine = label(IDLE).apply { tag = "p003a-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
+    private val current = AtomicReference<Attempt?>(null)
+    private var scope: CoroutineScope? = null
+    private var pending: Job? = null
+    private var freshness: Job? = null
+
+    private data class Attempt(
+        val account: ProductFinanceAccount, val epoch: String, val asOf: Long, val started: Long, val zone: ZoneId,
+    )
+
+    init {
+        tag = "p003a-finance"
+        addView(contents)
+        contents.setPadding(dp(16), dp(8), dp(16), dp(16))
+        contents.addView(label("Finanzas de solo lectura", heading = true))
+        contents.addView(label("Datos sintéticos de desarrollo. No representan tu dinero."))
+        for (account in ProductFinanceAccount.entries) {
+            contents.addView(button("Consultar cuenta demo ${account.currency}") { consult(account) })
+        }
+        contents.addView(statusLine)
+        contents.addView(rows)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    }
+
+    override fun onDetachedFromWindow() {
+        revoke()
+        scope?.cancel()
+        scope = null
+        super.onDetachedFromWindow()
+    }
+
+    fun revoke() {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        current.set(null)
+        pending?.cancel()
+        freshness?.cancel()
+        pending = null
+        freshness = null
+        rows.removeAllViews()
+        statusLine.text = IDLE
+    }
+
+    private fun visibleNow(): Boolean = isAttachedToWindow && isShown && visibleDestination()
+
+    private fun live(attempt: Attempt): Boolean {
+        val elapsed = SystemClock.elapsedRealtime() - attempt.started
+        return current.get() === attempt && hostLive() && elapsed in 0L until 30_000L &&
+            abs((System.currentTimeMillis() - attempt.asOf) - elapsed) < 2_000L
+    }
+
+    private fun consult(account: ProductFinanceAccount) {
+        if (Looper.myLooper() != Looper.getMainLooper()) return
+        revoke()
+        val active = scope ?: return
+        if (!visibleNow() || !verifyForegroundOnGesture() || !hostLive()) return
+        val attempt = Attempt(account, UUID.randomUUID().toString(), System.currentTimeMillis(),
+            SystemClock.elapsedRealtime(), ZoneId.systemDefault())
+        current.set(attempt)
+        statusLine.text = "Consultando cuenta demo ${account.currency}…"
+        pending = active.launch {
+            val model = withContext(Dispatchers.IO) {
+                val principal = MessageDigest.getInstance("SHA-256")
+                    .digest("${app.packageName}:${app.applicationInfo.uid}:${attempt.epoch}".toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+                FaroV5ProductFinanceSyntheticRead.read(app, account, principal, attempt.epoch,
+                    attempt.zone, attempt.asOf) { live(attempt) }
+            }
+            if (current.get() !== attempt) return@launch
+            if (!visibleNow() || !live(attempt)) {
+                revoke()
+                return@launch
+            }
+            if (model == null || model.stamp?.asOfMillis != attempt.asOf || model.selection != account.selection() ||
+                model.chart.size != 12 || model.details.size != 6
+            ) {
+                statusLine.text = "Proyección no disponible. No se muestran importes."
+                return@launch
+            }
+            render(attempt, model)
+            freshness = active.launch {
+                while (current.get() === attempt) {
+                    delay(1_000)
+                    val verified = live(attempt) && visibleNow() &&
+                        withContext(Dispatchers.IO) {
+                            FaroV5ProductFinanceSyntheticRead.isStillVerified(app) { live(attempt) }
+                        }
+                    if (current.get() !== attempt) break
+                    if (!verified || !live(attempt) || !visibleNow()) {
+                        revoke()
+                        break
+                    }
+                }
+            }
+        }
+    }
+
+    private fun render(attempt: Attempt, answer: W.Result) {
+        val currency = attempt.account.currency
+        val locale = Locale.forLanguageTag("es-AR")
+        val cutoff = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", locale).withZone(attempt.zone)
+        statusLine.text = "Cuenta demo $currency · corte ${cutoff.format(Instant.ofEpochMilli(attempt.asOf))}"
+        rows.addView(label("Saldo al corte: ${amount(currency, answer.chart[6])}").apply { tag = "p003a-current" })
+        rows.addView(label("Cierre estimado del mes: ${amount(currency, answer.presentClose)}"))
+        rows.addView(label("Gráfico anual de saldos", heading = true))
+        rows.addView(label("Eje cero. En rojo sólo los saldos bajo cero. Línea discontinua: estimado."))
+        val chart = FinanceChart(context, answer.chart).apply { tag = "p003a-chart" }
+        var expanded = false
+        val enlarge = button("Ampliar gráfico anual") {}
+        enlarge.setOnClickListener {
+            if (!visibleNow() || !live(attempt)) {
+                revoke()
+                return@setOnClickListener
+            }
+            expanded = !expanded
+            chart.layoutParams = chart.layoutParams.apply { height = dp(if (expanded) 290 else 172) }
+            enlarge.text = if (expanded) "Reducir gráfico anual" else "Ampliar gráfico anual"
+        }
+        rows.addView(enlarge)
+        rows.addView(chart, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(172)))
+        val month = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+        rows.addView(label("Tabla anual de saldos · 12 meses", heading = true))
+        answer.chart.forEach { point ->
+            rows.addView(label("${month.format(point.period)}: ${amount(currency, point)} · ${certainty(point)}")
+                .apply { tag = "p003a-month" })
+        }
+        rows.addView(label("Próximos cinco cierres estimados", heading = true))
+        answer.details.drop(1).forEach { detail ->
+            rows.addView(label("${month.format(detail.point.period)}: ${amount(currency, detail.point)} · ${certainty(detail.point)}"))
+        }
+    }
+
+    private fun amount(currency: String, point: W.Point) =
+        point.valueMinor?.let { minor ->
+            val formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("es-AR")).apply {
+                minimumFractionDigits = 2
+                maximumFractionDigits = 2
+            }
+            "$currency ${formatter.format(BigDecimal.valueOf(minor, 2))}"
+        } ?: "Importe no disponible"
+
+    private fun certainty(point: W.Point): String = when (point.certainty) {
+        W.Certainty.REAL -> "Observado"
+        W.Certainty.COMMITTED -> "Comprometido"
+        W.Certainty.ESTIMATED -> "Estimado"
+        W.Certainty.SIMULATED -> "Simulado"
+    } + if (point.coverage == W.Coverage.COMPLETE) "" else " · ${point.note}"
+
+    private fun label(value: String, heading: Boolean = false) = TextView(context).apply {
+        text = value
+        if (heading) isAccessibilityHeading = true
+        setPadding(0, dp(6), 0, dp(6))
+    }
+
+    private fun button(value: String, action: () -> Unit) = Button(context).apply {
+        text = value
+        minHeight = dp(48)
+        setOnClickListener { action() }
+    }
+
+    private fun dp(value: Int) = (resources.displayMetrics.density * value).toInt()
+
+    private companion object { const val IDLE = "Elegí una cuenta para consultar." }
+
+    /** Decorative chart: the same owner points have a complete text alternative immediately below. */
+    private class FinanceChart(context: android.content.Context, private val points: List<W.Point>) : View(context) {
+        private val graph = W.chart(points)
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val density = resources.displayMetrics.density
+        private val dash = DashPathEffect(floatArrayOf(6f * density, 4f * density), 0f)
+        init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            canvas.drawColor(Color.WHITE)
+            val left = 29f * density
+            val pad = 11f * density
+            val w = (width - left - pad).coerceAtLeast(1f)
+            val h = (height - 2 * pad).coerceAtLeast(1f)
+            val range = (graph.upper - graph.lower).coerceAtLeast(1.0)
+            fun x(value: Double) = left + w * value.toFloat()
+            fun y(value: Double) = pad + h * ((graph.upper - value) / range).toFloat()
+            paint.style = Paint.Style.FILL
+            paint.color = Color.DKGRAY
+            paint.strokeWidth = density
+            paint.textSize = 13f * density
+            canvas.drawLine(left, y(0.0), x(1.0), y(0.0), paint)
+            canvas.drawText("0", 5f * density, y(0.0) + 4f * density, paint)
+            graph.segments.forEach {
+                paint.color = ink(it.belowZero)
+                paint.strokeWidth = 2.5f * density
+                paint.pathEffect = if (it.estimated) dash else null
+                canvas.drawLine(x(it.from.x), y(it.from.minor), x(it.to.x), y(it.to.minor), paint)
+            }
+            paint.pathEffect = null
+            val steps = (points.size - 1).coerceAtLeast(1)
+            points.forEachIndexed { index, point ->
+                val value = point.valueMinor ?: return@forEachIndexed
+                paint.color = ink(value < 0L)
+                paint.style = if (point.certainty == W.Certainty.REAL) Paint.Style.FILL else Paint.Style.STROKE
+                canvas.drawCircle(x(index.toDouble() / steps), y(value.toDouble()), 3f * density, paint)
+            }
+        }
+
+        private fun ink(negative: Boolean) = if (negative) Color.rgb(164, 29, 31) else Color.rgb(17, 84, 90)
+    }
+}

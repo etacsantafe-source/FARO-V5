@@ -75,3 +75,11 @@ tasks.register<JavaExec>("exportProductObjectiveSyntheticEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductObjectiveSyntheticEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_OBJECTIVE_DEV_ASSETS").get()) }
 }
+
+// Offline producer of the distinct Finance-only image for ProductFirst DEV.
+tasks.register<JavaExec>("exportProductFinanceSyntheticEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductFinanceSyntheticEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_FINANCE_DEV_ASSETS").get()) }
+}

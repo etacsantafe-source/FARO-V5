@@ -67,6 +67,42 @@ object Sql16DevSyntheticEnrollment {
             Sql16DevSyntheticPlanningRows.Source.OBJECTIVE, PRODUCT_OBJECTIVE, current)
     }
 
+    const val PRODUCT_FINANCE_ROOT = "faro-p2-sql16-productfirst-finance-read-v1"
+    const val PRODUCT_FINANCE_OPERATION = "p003a-product-finance-original"
+    const val PRODUCT_FINANCE_GENERATION = "p003a-product-finance-sql16"
+
+    enum class ProductFinanceAccount(val id: String, val currency: String) {
+        PESOS("p003a-caja-ars", "ARS"),
+        DOLLARS("p003a-caja-usd", "USD");
+
+        fun selection() = W08BalanceProjection.Selection(FinanceCurrencyCode.of(currency),
+            FinanceAccountId.of(id))
+    }
+
+    /** A developer image is never consent. Only the selected account enters the bound owner ticket. */
+    fun readProductFinance(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        account: ProductFinanceAccount, scope: ReadScope, zone: ZoneId, asOf: Long,
+    ): W08BalanceProjection.Result? {
+        check(root.fileName.toString() == PRODUCT_FINANCE_ROOT &&
+            expected.operation.value == PRODUCT_FINANCE_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_FINANCE_GENERATION)
+        if (!scope.live()) return null
+        verify(root, owner, expected, pin)
+        if (!scope.live()) return null
+        val selection = account.selection()
+        val ticket = Sql16DevFinanceProjectionTicket(expected.operation, expected.pointer, expected.seal, pin,
+            scope.technicalPrincipal, scope.sessionEpoch, selection, asOf, Math.addExact(asOf, 30_000L))
+        val request = RealityW08ProjectionReadPort.Request(selection, zone, asOf, offsetMonths = 0)
+        return owner.observePinnedFinanceRadarDevOnly(ticket, request, { ticket.takeIf { scope.live() } })
+            ?.takeIf { result ->
+                scope.live() && result.selection == selection && result.stamp?.let {
+                    it.generation == expected.pointer.generationId.value &&
+                        it.sequence == expected.pointer.sequence && it.asOfMillis == asOf
+                } == true
+            }
+    }
+
     const val LAUNCHER_ROOT = "faro-p2-sql16-w09-synthetic-launcher-v3"
     const val DEMO_ACCOUNT = "w06-cash"
     const val DEMO_CURRENCY = "ARS"
