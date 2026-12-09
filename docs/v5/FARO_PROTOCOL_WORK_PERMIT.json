@@ -1,14 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "05e28687fa4d0d8824699452293d87c25b2dd3e4",
+  "reviewed_head": "b8554335c4d82ffb2d88a7e989435674f2baaaee",
   "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
   "pre_audit_guard_run_id": 48327292608,
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002BObjectiveRadarAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_NOT_ACCEPTED",
+    "B7": "RED_FIX_BLOCKED_ON_ANDROID_FOREGROUND"
   },
   "last_code_review": {
-    "sha": "05e28687fa4d0d8824699452293d87c25b2dd3e4",
+    "sha": "b8554335c4d82ffb2d88a7e989435674f2baaaee",
     "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_FOREGROUND_RED_FIX_20261209.md",
-        "blob_sha": "f3067c2f9fb8edd4ac94402efbbeeced64360ac6",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_FOREGROUND_BLOCKED_20261209.md",
+        "blob_sha": "865ce9836ee7650deffe650b3c619ec5be249684",
         "marker": "## B7"
       }
     ]
@@ -82,7 +79,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
-  "last_guard_run_id": 48335440370,
-  "next": "Verify exact READY guard and run foreground emulator test-only delta.",
-  "last_ci_run_id": 48335440722
+  "last_guard_run_id": 48338868517,
+  "next": "Separate Android top-resumed, window focus, keyguard and callback evidence; no policy relaxation.",
+  "last_ci_run_id": 48338868347
 }
