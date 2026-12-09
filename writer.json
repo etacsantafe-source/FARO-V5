@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P002B.AVD_ANR_READY",
   "token_hash": "ec71beb024ec9e863a8761ecebbd2e691fc467b1fb8be0a7daa77733a77a6df1",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "4771b198f0fbf316af50fb9f1ce46ad73dca1a6b",
-  "epoch": 3734,
-  "timestamp": 1796834228
+  "target_head": "52047dc6e87a774fd2c8989fa8f2e5155ed23ec7",
+  "epoch": 3735,
+  "timestamp": 1796834252
 }
