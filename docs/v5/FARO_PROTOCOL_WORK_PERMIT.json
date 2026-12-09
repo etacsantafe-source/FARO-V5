@@ -2,12 +2,10 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "6900682a510700c684196ab4b48dcd7a56b771f9",
+  "reviewed_head": "4771b198f0fbf316af50fb9f1ce46ad73dca1a6b",
   "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
   "pre_audit_guard_run_id": 48327292608,
   "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002BObjectiveRadarAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml"
   ],
   "stages": {
@@ -65,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "6900682a510700c684196ab4b48dcd7a56b771f9",
+    "sha": "4771b198f0fbf316af50fb9f1ce46ad73dca1a6b",
     "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_ENROLLMENT_TELEMETRY_RED_FIX_20261209.md",
-        "blob_sha": "e1ac83cceebe55a30247d36545eecd2782d2b670",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_AVD_LAUNCHER_ANR_RED_FIX_20261209.md",
+        "blob_sha": "750553857e1f3486d59c7a6984de129c8d3ecfbe",
         "marker": "## B7"
       }
     ]
@@ -83,7 +81,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
-  "last_guard_run_id": 48345558108,
-  "next": "Narrow authenticated enrollment error, fail closed, run only dedicated CI.",
-  "last_ci_run_id": 48345558897
+  "last_guard_run_id": 48348900104,
+  "next": "Isolate launcher ANR in disposable API35 only; retain real focus and audit application ANR events.",
+  "last_ci_run_id": 48348900108
 }
