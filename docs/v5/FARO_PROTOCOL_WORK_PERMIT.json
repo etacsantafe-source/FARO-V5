@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "reviewed_head": "6318a74ad5fc54ab48cdeaa77198ce93c332eb70",
   "stages": {
     "B1": {
@@ -53,43 +53,40 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_P001A_FIRST_USE_CHAT_DEV",
+    "B7": "PASS_ANDROID_API35_6_OF_6_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "6318a74ad5fc54ab48cdeaa77198ce93c332eb70",
+    "sha": "a59f665f94454c9a9c65ca075922d6084be570ef",
     "unit_id": "S4_PRODUCT_FIRST_F2_P001A_CHAT_FIRST_USE_ENTRY_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_B7_RED_FIX1_20261208.md",
-        "blob_sha": "c2a259a794f954f91846c64db98887644131bb85",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B7_PASS_API35_6_6_20261208.md",
+        "blob_sha": "0b851a1971ded2a1740382d8af0e8ae19bfad868",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_PRODUCT_FIRST_F2_P001A_CHAT_FIRST_USE_ENTRY_DEV",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001AChatFirstUseAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p001a-chat-android.yml"
-  ],
+  "paths": [],
   "pre_audit_head": "ee6271f228d4b33cfc98c5bff20119f0d927a52f",
   "pre_audit_guard_run_id": 48185215101,
-  "last_ci_run_id": 48204595130,
-  "last_guard_run_id": 48204594942,
+  "last_ci_run_id": 48206196989,
+  "last_guard_run_id": 48206197020,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "ONLY_EXACT_3_P001A_PATHS",
+    "P001A_B7_PASS_DEV_SCOPED",
+    "NO_NEW_FUNCTIONAL_WRITES",
+    "P001B_REQUIRES_OWN_B1_B5_READY",
+    "G0_14_NO_RERUN",
     "NO_G15",
     "W11_UNTOUCHED",
-    "PRODUCTFIRST_DEV_ONLY",
-    "NO_OWNER_OR_AI_GRANT",
-    "V2_PRODUCTIVE_OFF",
+    "NO_PRODUCTION",
+    "NO_PAID_API",
     "AUTO_NIGHT_OFF",
-    "FINANCE_APPLY_NOT_AUTHORIZED",
-    "G0_14_CASES_NO_RERUN"
+    "NO_FINANCE_APPLY"
   ],
-  "next": "RED_FIX1 exact A03 mount race: test+workflow only; B7 final only after 6 original XML PASS; no G0 reruns."
+  "next": "P0-01A B7 PASS DEV 6/6. Next P0-01B coldstart D08, seven recents/pinned and drafts only after differential B1-B5/new READY; G15 untouched."
 }
