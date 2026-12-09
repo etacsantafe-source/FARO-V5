@@ -136,7 +136,8 @@ jobs:
             # Collect only focused component and top-resumed component, not other system state.
             for i in {1..65}; do
               date -u +%FT%TZ
-              adb shell dumpsys window windows | grep -E 'mCurrentFocus=|mFocusedApp=' || true
+              adb shell dumpsys window displays | grep -E 'mCurrentFocus=|mFocusedApp=' || true
+              adb shell dumpsys input | grep -E -A 2 'FocusedWindows:|FocusedApplications:' || true
               adb shell dumpsys activity activities | grep -E 'topResumedActivity=|mTopResumedActivity=' || true
               sleep 5
             done

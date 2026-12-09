@@ -48,10 +48,11 @@ class S4P002BObjectiveRadarAndroidTest {
         val receipt = checkNotNull(record)
         assertFalse(Files.exists(imageRoot))
         assertFalse(Files.exists(receipt))
-        chat()
-        rule.onNodeWithText(passive).assertExists()
+        mounted()
         rule.onNodeWithText(query).assertDoesNotExist()
 
+        // Enter Home directly before selecting or creating a conversation.
+        // Use actual input, not semantics actions that can run on an unfocused window.
         home()
         rule.onNodeWithText(finding).assertDoesNotExist()
         assertFalse(Files.exists(imageRoot))
@@ -159,8 +160,10 @@ class S4P002BObjectiveRadarAndroidTest {
                 val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked
                 val interactive = app.getSystemService(PowerManager::class.java)?.isInteractive
                 val lifecycle = app.lifecycle.currentState
+                val flags = app.window.attributes.flags
+                val focusable = flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0
                 status = "top=$top, publishedFocus=$published, windowFocus=$focus, " +
-                    "locked=$locked, interactive=$interactive, lifecycle=$lifecycle"
+                    "locked=$locked, interactive=$interactive, lifecycle=$lifecycle, windowFocusable=$focusable"
                 valid = top && published && focus && locked == false && interactive == true
             }
             if (last != status) {
@@ -199,21 +202,22 @@ class S4P002BObjectiveRadarAndroidTest {
 
     private fun home() {
         mounted()
-        rule.onNode(menu).performClick()
+        rule.onNode(menu).performTouchInput { click() }
         val entry = hasText("Inicio") and hasClickAction()
         rule.waitUntil(45_000) { rule.onAllNodes(entry).fetchSemanticsNodes().size == 1 }
-        rule.onNode(entry).performClick()
+        rule.onNode(entry).performScrollTo().performTouchInput { click() }
         awaitText(query)
+        // This heading has no click action and must never qualify as a read gesture.
+        rule.onNode(hasText("Radar") and !hasClickAction()).performScrollTo().performTouchInput { click() }
     }
 
     private fun chat() {
         mounted()
         if (rule.onAllNodesWithText(query).fetchSemanticsNodes().isNotEmpty()) {
             rule.onNode(menu).performClick()
-            val recent = hasText("Nuevo chat") and hasClickAction() and
-                !hasContentDescription("Crear una conversación nueva")
-            rule.waitUntil(45_000) { rule.onAllNodes(recent).fetchSemanticsNodes().size == 1 }
-            rule.onNode(recent).performScrollTo().performClick()
+            val chatEntry = hasText("Chat") and hasClickAction()
+            rule.waitUntil(45_000) { rule.onAllNodes(chatEntry).fetchSemanticsNodes().size == 1 }
+            rule.onNode(chatEntry).performScrollTo().performClick()
         }
         rule.waitUntil(45_000) {
             rule.onAllNodes(start).fetchSemanticsNodes().size == 1 ||
