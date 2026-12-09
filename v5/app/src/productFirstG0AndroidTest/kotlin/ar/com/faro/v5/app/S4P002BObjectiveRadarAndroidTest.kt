@@ -216,10 +216,19 @@ class S4P002BObjectiveRadarAndroidTest {
     private fun chat() {
         mounted()
         if (rule.onAllNodesWithText(query).fetchSemanticsNodes().isNotEmpty()) {
-            rule.onNode(menu).performClick()
-            val chatEntry = hasText("Chat") and hasClickAction()
-            rule.waitUntil(45_000) { rule.onAllNodes(chatEntry).fetchSemanticsNodes().size == 1 }
-            rule.onNode(chatEntry).performScrollTo().performClick()
+            rule.onNode(menu).performTouchInput { click() }
+            val create = hasContentDescription("Crear una conversación nueva") and hasClickAction()
+            val recent = hasText("Nuevo chat") and hasClickAction() and !create
+            rule.waitUntil(45_000) {
+                rule.onAllNodes(recent).fetchSemanticsNodes().size == 1 ||
+                    rule.onAllNodes(create).fetchSemanticsNodes().size == 1
+            }
+            // Chat is not a primary drawer row. Prefer the real saved conversation.
+            if (rule.onAllNodes(recent).fetchSemanticsNodes().size == 1) {
+                rule.onNode(recent).performScrollTo().performTouchInput { click() }
+            } else {
+                rule.onNode(create).performTouchInput { click() }
+            }
         }
         rule.waitUntil(45_000) {
             rule.onAllNodes(start).fetchSemanticsNodes().size == 1 ||

@@ -220,6 +220,8 @@ jobs:
               assert all(c.find(tag) is None for c in cases for tag in ("failure", "error", "skipped"))
           print("P0-02B original XML 2 Android PASS")
           PY2
+          # The original log must also attest material reads across recreation.
+          test "$(grep -c 'Pinned Objective read completed' p002b-evidence/objective-diagnostics.txt)" -ge 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
