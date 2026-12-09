@@ -40,6 +40,7 @@ internal class Sql16DevFinanceProjectionTicket(
     val selection: W08BalanceProjection.Selection,
     val issuedAtMs: Long,
     val expiresAtMs: Long,
+    val productWindow: Sql16DevSyntheticEnrollment.ProductFinanceWindow? = null,
 ) {
     private val rejected = AtomicBoolean(false)
 
@@ -130,9 +131,17 @@ internal fun useSql16DevPinnedFinanceProjection(
     useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, _, live ->
         live()
         check(request.selection == ticket.selection && currentFinanceRead())
-        reality.snapshotPinnedSql16FinanceProjectionDevOnly(
-            ticket.pointer.generationId.value, ticket.pointer.sequence, request, currentFinanceRead,
-        ).also { live() }
+        val generation = ticket.pointer.generationId.value
+        val sequence = ticket.pointer.sequence
+        val window = ticket.productWindow
+        val answer = if (window == null) {
+            reality.snapshotPinnedSql16FinanceProjectionDevOnly(generation, sequence, request, currentFinanceRead)
+        } else {
+            reality.snapshotPinnedSql16ProductFinanceWindowDevOnly(
+                generation, sequence, request, window.offset, currentFinanceRead,
+            )
+        }
+        answer.also { live() }
     }
 
 internal fun useSql16DevPinnedSelectedCommerce(

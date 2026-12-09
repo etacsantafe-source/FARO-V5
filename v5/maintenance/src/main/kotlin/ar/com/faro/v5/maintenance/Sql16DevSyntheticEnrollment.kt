@@ -71,6 +71,12 @@ object Sql16DevSyntheticEnrollment {
     const val PRODUCT_FINANCE_OPERATION = "p003a-product-finance-original"
     const val PRODUCT_FINANCE_GENERATION = "p003a-product-finance-sql16"
 
+    const val PRODUCT_FINANCE_SEQUENCE = 32L
+
+    enum class ProductFinanceWindow(val offset: Int) {
+        CURRENT(0), MONTH_7(7), MONTH_12(12), MONTH_36(36),
+    }
+
     enum class ProductFinanceAccount(val id: String, val currency: String) {
         PESOS("p003a-caja-ars", "ARS"),
         DOLLARS("p003a-caja-usd", "USD");
@@ -82,19 +88,20 @@ object Sql16DevSyntheticEnrollment {
     /** A developer image is never consent. Only the selected account enters the bound owner ticket. */
     fun readProductFinance(
         root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
-        account: ProductFinanceAccount, scope: ReadScope, zone: ZoneId, asOf: Long,
+        account: ProductFinanceAccount, window: ProductFinanceWindow, scope: ReadScope, zone: ZoneId, asOf: Long,
     ): W08BalanceProjection.Result? {
         check(root.fileName.toString() == PRODUCT_FINANCE_ROOT &&
             expected.operation.value == PRODUCT_FINANCE_OPERATION &&
-            expected.pointer.generationId.value == PRODUCT_FINANCE_GENERATION)
+            expected.pointer.generationId.value == PRODUCT_FINANCE_GENERATION &&
+            expected.pointer.sequence == PRODUCT_FINANCE_SEQUENCE)
         if (!scope.live()) return null
         verify(root, owner, expected, pin)
         if (!scope.live()) return null
         val selection = account.selection()
         val ticket = Sql16DevFinanceProjectionTicket(expected.operation, expected.pointer, expected.seal, pin,
-            scope.technicalPrincipal, scope.sessionEpoch, selection, asOf, Math.addExact(asOf, 30_000L))
-        val request = RealityW08ProjectionReadPort.Request(selection, zone, asOf, offsetMonths = 0)
-        return owner.observePinnedFinanceRadarDevOnly(ticket, request, { ticket.takeIf { scope.live() } })
+            scope.technicalPrincipal, scope.sessionEpoch, selection, asOf, Math.addExact(asOf, 30_000L), window)
+        val request = RealityW08ProjectionReadPort.Request(selection, zone, asOf, offsetMonths = window.offset)
+        return owner.observePinnedProductFinanceDevOnly(ticket, request, { ticket.takeIf { scope.live() } })
             ?.takeIf { result ->
                 scope.live() && result.selection == selection && result.stamp?.let {
                     it.generation == expected.pointer.generationId.value &&

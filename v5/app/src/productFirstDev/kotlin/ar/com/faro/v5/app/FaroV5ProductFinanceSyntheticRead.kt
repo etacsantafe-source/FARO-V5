@@ -59,6 +59,7 @@ internal object FaroV5ProductFinanceSyntheticRead {
     @Synchronized
     fun read(
         context: Context, account: Sql16DevSyntheticEnrollment.ProductFinanceAccount,
+        window: Sql16DevSyntheticEnrollment.ProductFinanceWindow,
         principalHash: String, epoch: String, zone: ZoneId, asOf: Long, live: () -> Boolean,
     ): W08BalanceProjection.Result? {
         check(Looper.myLooper() != Looper.getMainLooper())
@@ -71,7 +72,7 @@ internal object FaroV5ProductFinanceSyntheticRead {
             authenticated(app, live) { root, expected, pin, owner ->
                 stage = "exact-finance-query"
                 val scope = Sql16DevSyntheticEnrollment.ReadScope(principalHash, epoch, live)
-                Sql16DevSyntheticEnrollment.readProductFinance(root, owner, expected, pin, account, scope, zone, asOf)
+                Sql16DevSyntheticEnrollment.readProductFinance(root, owner, expected, pin, account, window, scope, zone, asOf)
             }
         }.onFailure {
             val trace = it.stackTrace.filter { frame -> frame.className.startsWith("ar.com.faro.v5.") }

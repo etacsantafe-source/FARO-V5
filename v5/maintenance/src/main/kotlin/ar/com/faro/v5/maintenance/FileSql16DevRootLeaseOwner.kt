@@ -1202,8 +1202,35 @@ class FileSql16DevRootLeaseOwner private constructor(
         currentFinanceTicket: () -> Sql16DevFinanceProjectionTicket?,
         now: () -> Long = System::currentTimeMillis,
     ): ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Result? {
-        if (request.selection != ticket.selection || request.offsetMonths != 0 ||
-            request.asOfMillis < ticket.issuedAtMs
+        if (ticket.productWindow != null || request.offsetMonths != 0) return null
+        return observePinnedFinanceProjection(ticket, request, currentFinanceTicket, now)
+    }
+
+    internal fun observePinnedProductFinanceDevOnly(
+        ticket: Sql16DevFinanceProjectionTicket,
+        request: ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort.Request,
+        currentFinanceTicket: () -> Sql16DevFinanceProjectionTicket?,
+        now: () -> Long = System::currentTimeMillis,
+    ): ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Result? {
+        val window = ticket.productWindow ?: return null
+        if (canonicalRoot.fileName.toString() != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_ROOT ||
+            ticket.operation.value != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_OPERATION ||
+            ticket.pointer.generationId.value != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_GENERATION ||
+            ticket.pointer.sequence != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_SEQUENCE ||
+            request.offsetMonths != window.offset ||
+            Sql16DevSyntheticEnrollment.ProductFinanceAccount.entries.none { it.selection() == ticket.selection }
+        ) return null
+        return observePinnedFinanceProjection(ticket, request, currentFinanceTicket, now)
+    }
+
+    private fun observePinnedFinanceProjection(
+        ticket: Sql16DevFinanceProjectionTicket,
+        request: ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort.Request,
+        currentFinanceTicket: () -> Sql16DevFinanceProjectionTicket?,
+        now: () -> Long,
+    ): ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Result? {
+        if (request.selection != ticket.selection || request.asOfMillis < ticket.issuedAtMs ||
+            (ticket.productWindow != null && request.asOfMillis != ticket.issuedAtMs)
         ) return null
         fun admitted(): Boolean {
             val observed = now()

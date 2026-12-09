@@ -12,11 +12,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.ProductFinanceAccount
+import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.ProductFinanceWindow
 import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W
 import java.math.BigDecimal
 import java.security.MessageDigest
 import java.text.NumberFormat
 import java.time.Instant
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -49,7 +51,8 @@ internal class FaroV5ProductFinanceReadView(
     private var freshness: Job? = null
 
     private data class Attempt(
-        val account: ProductFinanceAccount, val epoch: String, val asOf: Long, val started: Long, val zone: ZoneId,
+        val account: ProductFinanceAccount, val window: ProductFinanceWindow,
+        val epoch: String, val asOf: Long, val started: Long, val zone: ZoneId,
     )
 
     init {
@@ -59,7 +62,7 @@ internal class FaroV5ProductFinanceReadView(
         contents.addView(label("Finanzas de solo lectura", heading = true))
         contents.addView(label("Datos sintéticos de desarrollo. No representan tu dinero."))
         for (account in ProductFinanceAccount.entries) {
-            contents.addView(button("Consultar cuenta demo ${account.currency}") { consult(account) })
+            contents.addView(button("Consultar cuenta demo ${account.currency}") { consult(account, ProductFinanceWindow.CURRENT) })
         }
         contents.addView(statusLine)
         contents.addView(rows)
@@ -96,12 +99,12 @@ internal class FaroV5ProductFinanceReadView(
             abs((System.currentTimeMillis() - attempt.asOf) - elapsed) < 2_000L
     }
 
-    private fun consult(account: ProductFinanceAccount) {
+    private fun consult(account: ProductFinanceAccount, window: ProductFinanceWindow) {
         if (Looper.myLooper() != Looper.getMainLooper()) return
         revoke()
         val active = scope ?: return
         if (!visibleNow() || !verifyForegroundOnGesture() || !hostLive()) return
-        val attempt = Attempt(account, UUID.randomUUID().toString(), System.currentTimeMillis(),
+        val attempt = Attempt(account, window, UUID.randomUUID().toString(), System.currentTimeMillis(),
             SystemClock.elapsedRealtime(), ZoneId.systemDefault())
         current.set(attempt)
         statusLine.text = "Consultando cuenta demo ${account.currency}…"
@@ -110,7 +113,7 @@ internal class FaroV5ProductFinanceReadView(
                 val principal = MessageDigest.getInstance("SHA-256")
                     .digest("${app.packageName}:${app.applicationInfo.uid}:${attempt.epoch}".toByteArray(Charsets.UTF_8))
                     .joinToString("") { "%02x".format(it) }
-                FaroV5ProductFinanceSyntheticRead.read(app, account, principal, attempt.epoch,
+                FaroV5ProductFinanceSyntheticRead.read(app, account, attempt.window, principal, attempt.epoch,
                     attempt.zone, attempt.asOf) { live(attempt) }
             }
             if (current.get() !== attempt) return@launch
@@ -118,8 +121,10 @@ internal class FaroV5ProductFinanceReadView(
                 revoke()
                 return@launch
             }
+            val month = YearMonth.from(Instant.ofEpochMilli(attempt.asOf).atZone(attempt.zone))
             if (model == null || model.stamp?.asOfMillis != attempt.asOf || model.selection != account.selection() ||
-                model.chart.size != 12 || model.details.size != 6
+                model.chart.map { it.period } != (-6L..5L).map(month::plusMonths) ||
+                model.details.map { it.point.period } != (0L..5L).map { month.plusMonths(window.offset + it) }
             ) {
                 statusLine.text = "Proyección no disponible. No se muestran importes."
                 return@launch
@@ -149,6 +154,23 @@ internal class FaroV5ProductFinanceReadView(
         statusLine.text = "Cuenta demo $currency · corte ${cutoff.format(Instant.ofEpochMilli(attempt.asOf))}"
         rows.addView(label("Saldo al corte: ${amount(currency, answer.chart[6])}").apply { tag = "p003a-current" })
         rows.addView(label("Cierre estimado del mes: ${amount(currency, answer.presentClose)}"))
+        rows.addView(label("Ventana de cierres estimados", heading = true))
+        for (window in ProductFinanceWindow.entries) {
+            val title = if (window.offset == 0) "Mes actual" else "Desde +${window.offset} meses"
+            rows.addView(button(title) {
+                if (current.get() === attempt && live(attempt) && visibleNow()) consult(attempt.account, window)
+                else if (current.get() === attempt) revoke()
+            }.apply { isEnabled = window != attempt.window })
+        }
+        val month = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+        val points = answer.details.map { it.point }
+        rows.addView(label("Meses M+${attempt.window.offset} a M+${attempt.window.offset + 5} · " +
+            "${month.format(points.first().period)} a ${month.format(points.last().period)}", heading = true)
+            .apply { tag = "p003b-window" })
+        points.forEach { point ->
+            rows.addView(label("${month.format(point.period)}: ${amount(currency, point)} · ${certainty(point)}")
+                .apply { tag = "p003b-detail" })
+        }
         rows.addView(label("Gráfico anual de saldos", heading = true))
         rows.addView(label("Eje cero. En rojo sólo los saldos bajo cero. Línea discontinua: estimado."))
         val chart = FinanceChart(context, answer.chart).apply { tag = "p003a-chart" }
@@ -165,15 +187,10 @@ internal class FaroV5ProductFinanceReadView(
         }
         rows.addView(enlarge)
         rows.addView(chart, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(172)))
-        val month = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
         rows.addView(label("Tabla anual de saldos · 12 meses", heading = true))
         answer.chart.forEach { point ->
             rows.addView(label("${month.format(point.period)}: ${amount(currency, point)} · ${certainty(point)}")
                 .apply { tag = "p003a-month" })
-        }
-        rows.addView(label("Próximos cinco cierres estimados", heading = true))
-        answer.details.drop(1).forEach { detail ->
-            rows.addView(label("${month.format(detail.point.period)}: ${amount(currency, detail.point)} · ${certainty(detail.point)}"))
         }
     }
 

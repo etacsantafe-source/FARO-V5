@@ -734,20 +734,58 @@ class RealityStore(
         sequence: Long,
         request: RealityW08ProjectionReadPort.Request,
         currentFinanceRead: () -> Boolean,
+    ): ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Result? {
+        require(request.offsetMonths == 0)
+        return snapshotPinnedSql16BoundFinance(generation, sequence, request, false, currentFinanceRead)
+    }
+
+    // The previously admitted ProductFirst ticket may only open its exact window.
+    fun snapshotPinnedSql16ProductFinanceWindowDevOnly(
+        generation: String,
+        sequence: Long,
+        request: RealityW08ProjectionReadPort.Request,
+        admittedOffset: Int,
+        currentFinanceRead: () -> Boolean,
+    ): ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Result? {
+        require(generation == "p003a-product-finance-sql16" && sequence == 32L &&
+            request.offsetMonths == admittedOffset && admittedOffset in setOf(0, 7, 12, 36))
+        val account = request.selection.account?.value
+        val currency = request.selection.currency.value
+        require((account == "p003a-caja-ars" && currency == "ARS") ||
+            (account == "p003a-caja-usd" && currency == "USD"))
+        return snapshotPinnedSql16BoundFinance(generation, sequence, request, true, currentFinanceRead)
+    }
+
+    private fun snapshotPinnedSql16BoundFinance(
+        generation: String,
+        sequence: Long,
+        request: RealityW08ProjectionReadPort.Request,
+        productWindow: Boolean,
+        currentFinanceRead: () -> Boolean,
     ): ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Result? =
         withMaterialAdmission { synchronized(lock) {
             checkOpen()
             val fence = checkNotNull(householdActive16DevReadOnly) { "Pinned SQL16 read profile required" }
             check(w06AtomicDev == null && householdRecipeSaveWriteDev == null &&
                 activeApplyScope == null && activeTransactionId == null && readSchemaVersion() == 16)
-            require(generation.isNotBlank() && sequence > 0 && request.selection.account != null &&
-                request.offsetMonths == 0)
+            require(generation.isNotBlank() && sequence > 0 && request.selection.account != null)
             if (!fence() || !currentFinanceRead()) return@synchronized null
             connection.execSQL("BEGIN DEFERRED TRANSACTION")
             val answer = try {
                 val sources = RealityW08ProjectionSources(connection)
                 sources.requireBoundedLedger()
-                sources.observe(generation, sequence, readFinance(), request)
+                val ledger = readFinance()
+                val selected = sources.observe(generation, sequence, ledger, request)
+                if (!productWindow) selected else {
+                    // An extended horizon must not alter the current annual picture or disclose
+                    // cross-account obligations. Keep partial estimates computed by W08.
+                    val base = if (request.offsetMonths == 0) selected else
+                        sources.observe(generation, sequence, ledger, request.copy(offsetMonths = 0))
+                    selected.copy(chart = base.chart, presentClose = base.presentClose,
+                        details = selected.details.map { detail ->
+                            detail.copy(obligations = detail.obligations.filter { it.account == request.selection.account })
+                        })
+                }
             } finally {
                 connection.execSQL("ROLLBACK TRANSACTION")
             }

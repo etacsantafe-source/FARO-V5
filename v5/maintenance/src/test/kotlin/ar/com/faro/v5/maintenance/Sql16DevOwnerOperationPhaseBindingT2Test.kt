@@ -3940,6 +3940,64 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(0L, recipeCount(rig, "execution_receipt"))
     }
 
+    @Test fun productFinanceCalendarBindsWindowAndSuppressesUnassignedAmounts() {
+        val now = System.currentTimeMillis()
+        val zone = java.time.ZoneOffset.UTC
+        val month = java.time.YearMonth.from(java.time.Instant.ofEpochMilli(now).atZone(zone))
+        val due = month.plusMonths(7).atDay(1)
+        val (f, pristine) = recipeImage("p003b-calendar-owner", { path ->
+            seedProductFinanceSnapshot(path)
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+                db.execSQL("INSERT INTO finance_plan_item VALUES " +
+                    "('unassigned-p003b',NULL,NULL,NULL,'${due.toString().take(7)}',1,'$due','ARS',9600,'PLANNED',0)")
+            }
+        }, productFinanceEnrollment = true)
+        val root = Files.move(pristine.root, pristine.root.resolveSibling(Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_ROOT))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, pointer, image.expectedSealSha256)
+        val pin = p2CutoverOwner(image).use { Sql16DevSyntheticEnrollment.enrollFresh(root, it, expected) }
+        val selection = Sql16DevSyntheticEnrollment.ProductFinanceAccount.PESOS.selection()
+        fun ticket(window: Sql16DevSyntheticEnrollment.ProductFinanceWindow?, selected: ActiveGenerationPointer = pointer) =
+            Sql16DevFinanceProjectionTicket(expected.operation, selected, expected.seal, pin,
+                "7".repeat(64), "product-calendar-test", selection, now, now + 30_000L, window)
+        val current = ticket(Sql16DevSyntheticEnrollment.ProductFinanceWindow.CURRENT)
+        val seven = ticket(Sql16DevSyntheticEnrollment.ProductFinanceWindow.MONTH_7)
+        val q = W09ProjectionPort.Request(selection, zone, now)
+        val before = hardenP1OriginalSha256(f.root)
+        p2CutoverOwner(image).use { owner ->
+            val base = checkNotNull(owner.observePinnedProductFinanceDevOnly(current, q, { current }) { now })
+            val sevenQuery = q.copy(offsetMonths = 7)
+            assertNull(owner.observePinnedFinanceRadarDevOnly(seven, sevenQuery, { seven }) { now })
+            assertNull(owner.observePinnedFinanceRadarDevOnly(current, q, { current }) { now })
+            assertNull(owner.observePinnedProductFinanceDevOnly(current, sevenQuery, { current }) { now })
+            assertNull(owner.observePinnedProductFinanceDevOnly(seven, q.copy(offsetMonths = 36), { seven }) { now })
+            assertNull(owner.observePinnedProductFinanceDevOnly(seven, sevenQuery.copy(selection =
+                Sql16DevSyntheticEnrollment.ProductFinanceAccount.DOLLARS.selection()), { seven }) { now })
+            val legacy = ticket(null)
+            assertNull(owner.observePinnedProductFinanceDevOnly(legacy, q, { legacy }) { now })
+            val drift = ticket(Sql16DevSyntheticEnrollment.ProductFinanceWindow.MONTH_7, pointer.copy(sequence = pointer.sequence + 1))
+            assertNull(owner.observePinnedProductFinanceDevOnly(drift, sevenQuery, { drift }) { now })
+            val result = checkNotNull(owner.observePinnedProductFinanceDevOnly(seven, sevenQuery, { seven }) { now })
+            assertEquals(base.chart, result.chart)
+            assertEquals(base.presentClose, result.presentClose)
+            assertEquals(month.plusMonths(7), result.details.first().point.period)
+            assertNull(result.details.first().point.valueMinor)
+            assertEquals(W09Projection.Coverage.PARTIAL, result.details.first().point.coverage)
+            assertTrue(result.details.all { it.obligations.isEmpty() })
+            val replaced = ticket(Sql16DevSyntheticEnrollment.ProductFinanceWindow.MONTH_7)
+            assertNull(owner.observePinnedProductFinanceDevOnly(replaced, sevenQuery, { seven }) { now })
+            assertNull(owner.observePinnedProductFinanceDevOnly(replaced, sevenQuery, { replaced }) { now })
+        }
+        // An identically named ticket is not authority in a different private root.
+        val foreign = Files.move(root, root.resolveSibling("faro-p2-sql16-p003b-other"))
+        val other = Sql16DevBootstrapImage.Result(foreign, image.expectedSealSha256)
+        p2CutoverOwner(other).use { owner ->
+            assertNull(owner.observePinnedProductFinanceDevOnly(seven, q.copy(offsetMonths = 7), { seven }) { now })
+        }
+        assertEquals(before, hardenP1OriginalSha256(f.root))
+    }
+
     private val w09CommerceSku get() = CommercialProductKey("w09-selected-yerba")
     private val w09CommerceNeed get() = HouseholdNeedId("w09-selected-need")
 
