@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "READY",
-  "reviewed_head": "ee6271f228d4b33cfc98c5bff20119f0d927a52f",
+  "reviewed_head": "6318a74ad5fc54ab48cdeaa77198ce93c332eb70",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,13 +57,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "fe2c6f1dda54d8cb7ca143d3ae2fa90e163f7cbf",
-    "unit_id": "S4_PRODUCT_FIRST_F2_G0_ISOLATED_CHAT_HOST_DEV",
-    "result": "PASS",
+    "sha": "6318a74ad5fc54ab48cdeaa77198ce93c332eb70",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P001A_CHAT_FIRST_USE_ENTRY_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_G0_B7_PASS_API35_14_14_20261208.md",
-        "blob_sha": "47a14942a2fca0116fcbf397d3c1d5f8de3d5191",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_B7_RED_FIX1_20261208.md",
+        "blob_sha": "c2a259a794f954f91846c64db98887644131bb85",
         "marker": "## B7"
       }
     ]
@@ -76,8 +76,8 @@
   ],
   "pre_audit_head": "ee6271f228d4b33cfc98c5bff20119f0d927a52f",
   "pre_audit_guard_run_id": 48185215101,
-  "last_ci_run_id": 48117897806,
-  "last_guard_run_id": 48117897378,
+  "last_ci_run_id": 48204595130,
+  "last_guard_run_id": 48204594942,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -91,5 +91,5 @@
     "FINANCE_APPLY_NOT_AUTHORIZED",
     "G0_14_CASES_NO_RERUN"
   ],
-  "next": "P0-01A exact3 B6 Android API35 6 new cases, B7 independently; then consume permit, checkpoint. No G15/W11."
+  "next": "RED_FIX1 exact A03 mount race: test+workflow only; B7 final only after 6 original XML PASS; no G0 reruns."
 }
