@@ -48,7 +48,8 @@ object Sql16DevSyntheticEnrollment {
         check(FileActiveGenerationPointer(root).read() == expected.pointer)
     }
 
-    const val PRODUCT_OBJECTIVE_ROOT = "faro-p0-product-objective-read-v1"
+    // Use the protected SQL16 DEV namespace without sharing W09 or W10 identity.
+    const val PRODUCT_OBJECTIVE_ROOT = "faro-p2-sql16-productfirst-objective-read-v1"
     const val PRODUCT_OBJECTIVE = "p002b-demo-objective"
     const val PRODUCT_OPERATION = "p002b-product-objective-original"
     const val PRODUCT_GENERATION = "p002b-product-objective-sql16"

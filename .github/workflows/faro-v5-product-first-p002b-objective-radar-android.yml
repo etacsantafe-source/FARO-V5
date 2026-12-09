@@ -5,6 +5,7 @@ on:
     branches: [work/s3-night-20261102]
     paths:
       - .github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt
 
 
 permissions:
