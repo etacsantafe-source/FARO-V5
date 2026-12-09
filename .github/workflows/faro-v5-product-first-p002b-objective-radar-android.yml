@@ -145,15 +145,30 @@ jobs:
               adb shell dumpsys window displays | grep -E 'mCurrentFocus=|mFocusedApp=' || true
               adb shell dumpsys input | grep -E -A 2 'FocusedWindows:|FocusedApplications:' || true
               adb shell dumpsys activity activities | grep -E 'topResumedActivity=|mTopResumedActivity=' || true
-              sleep 5
+              sleep 10
             done
           ) > "$workspace/p002b-evidence/focus-system.txt" &
           sampler=$!
-          trap 'status=$?; kill "$sampler" 2>/dev/null || true; if (( status != 0 )); then adb logcat -d -b crash > "$workspace/p002b-evidence/emulator-crash.txt" || true; fi; adb logcat -d -s FaroP002BDev:V > "$workspace/p002b-evidence/objective-diagnostics.txt" || true; exit "$status"' EXIT
+          finish() {
+            status=$?
+            kill "$sampler" 2>/dev/null || true
+            if (( status != 0 )); then adb logcat -d -b crash > "$workspace/p002b-evidence/emulator-crash.txt" || true; fi
+            adb logcat -d -s FaroP002BDev:V > "$workspace/p002b-evidence/objective-diagnostics.txt" || status=1
+            events="$workspace/p002b-evidence/system-anr-crash-events.txt"
+            adb logcat -d -b events -s am_anr:I am_crash:I > "$events" || status=1
+            if grep -F 'ar.com.faro.alpha.productfirstdev' "$events"; then status=1; fi
+            exit "$status"
+          }
+          trap finish EXIT
           # No credentials or physical devices. Wake and dismiss the disposable emulator only.
           adb shell svc power stayon true
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
+          # The Google launcher ANR stole window focus from an otherwise top-resumed app.
+          # Close only that process on this AVD. Preserve system error events as evidence.
+          adb shell settings put global hide_error_dialogs 1
+          test "$(adb shell settings get global hide_error_dialogs | tr -d '\r')" = 1
+          adb shell am force-stop --user 0 com.google.android.apps.nexuslauncher
           adb shell settings put system font_scale 2.0
           test "$(adb shell settings get system font_scale | tr -d '\r')" = "2.0"
           cd v5
