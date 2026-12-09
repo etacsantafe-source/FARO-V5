@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P002B.CHAT_ROUTE_B6",
   "token_hash": "2af1bdd62087d63207af96f05d0a290232291c2a1833f5c82f76b2a156ca65ee",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "7c2036cfab18ada496e7cbe2dc9444df871240f7",
-  "epoch": 3750,
-  "timestamp": 1796837038
+  "target_head": "3d0fdbcef88792f2fea412f9e5996a53f9ce5c8b",
+  "epoch": 3751,
+  "timestamp": 1796837060
 }
