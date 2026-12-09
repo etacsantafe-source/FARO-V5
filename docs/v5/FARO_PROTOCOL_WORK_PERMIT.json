@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "READY",
-  "reviewed_head": "cf74928492d407b03304d28478e593d7d018d334",
+  "reviewed_head": "73bce1c2db20d065b09128a06f0c49923085ac9b",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -67,13 +67,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "cf74928492d407b03304d28478e593d7d018d334",
+    "sha": "73bce1c2db20d065b09128a06f0c49923085ac9b",
     "unit_id": "S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B7_RED_FIX_METASPACE_20261209.md",
-        "blob_sha": "2d67e82cb79965b602b5e2d006fa65d48c3399e1",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B7_RED_FIX_EMULATOR_SCRIPT_20261209.md",
+        "blob_sha": "74e00e2e0180b67af583a5beaa0d069992f3a872",
         "marker": "## B7"
       }
     ]
@@ -84,8 +84,8 @@
   ],
   "pre_audit_head": "f816dd15fc5fcb8d84870b240ba449c64eb8e207",
   "pre_audit_guard_run_id": 48214012970,
-  "last_ci_run_id": 48215164074,
-  "last_guard_run_id": 48215163773,
+  "last_ci_run_id": 48215915694,
+  "last_guard_run_id": 48215915781,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -98,5 +98,5 @@
     "NO_PRODUCTION_AUTO_NIGHT",
     "NO_D08_FUNCTIONAL_PASS_BEFORE_ORIGINAL_EVIDENCE"
   ],
-  "next": "RED_FIX 1 only workflow JVM memory and exact one-path preflight; run the unchanged checks after documentary guard."
+  "next": "RED_FIX 2 workflow exact1: pass the API35 script as one Bash command; no product edits."
 }
