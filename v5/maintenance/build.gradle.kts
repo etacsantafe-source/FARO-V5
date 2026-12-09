@@ -67,3 +67,11 @@ tasks.register<JavaExec>("exportW10ReviewSyntheticEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroSql16ReviewSyntheticEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_W10_SYNTHETIC_REVIEW_ASSETS").get()) }
 }
+
+// Offline build producer for the independently identified ProductFirst DEV APK.
+tasks.register<JavaExec>("exportProductObjectiveSyntheticEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductObjectiveSyntheticEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_OBJECTIVE_DEV_ASSETS").get()) }
+}

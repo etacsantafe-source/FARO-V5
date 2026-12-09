@@ -48,6 +48,24 @@ object Sql16DevSyntheticEnrollment {
         check(FileActiveGenerationPointer(root).read() == expected.pointer)
     }
 
+    const val PRODUCT_OBJECTIVE_ROOT = "faro-p0-product-objective-read-v1"
+    const val PRODUCT_OBJECTIVE = "p002b-demo-objective"
+    const val PRODUCT_OPERATION = "p002b-product-objective-original"
+    const val PRODUCT_GENERATION = "p002b-product-objective-sql16"
+
+    /** Only one build-authored Objective in ProductFirst's independently authenticated DEV image. */
+    fun readProductObjective(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        current: () -> Boolean,
+    ): Deadline? {
+        check(root.fileName.toString() == PRODUCT_OBJECTIVE_ROOT &&
+            expected.operation.value == PRODUCT_OPERATION && expected.pointer.generationId.value == PRODUCT_GENERATION)
+        if (!current()) return null
+        verify(root, owner, expected, pin)
+        return owner.observePinnedSyntheticDeadline(expected, pin,
+            Sql16DevSyntheticPlanningRows.Source.OBJECTIVE, PRODUCT_OBJECTIVE, current)
+    }
+
     const val LAUNCHER_ROOT = "faro-p2-sql16-w09-synthetic-launcher-v3"
     const val DEMO_ACCOUNT = "w06-cash"
     const val DEMO_CURRENCY = "ARS"

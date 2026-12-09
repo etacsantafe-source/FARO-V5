@@ -1,0 +1,168 @@
+package ar.com.faro.v5.app
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import ar.com.faro.v5.maintenance.GenerationStoreFiles
+import ar.com.faro.v5.surface.FaroV5RadarContext
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class S4P002BObjectiveRadarAndroidTest {
+    @get:Rule val rule = createAndroidComposeRule<FaroV5ProductFirstDevActivity>()
+    private val menu = hasContentDescription("Abrir menú") and isEnabled()
+    private val start = hasContentDescription("Empezar una conversación") and isEnabled()
+    private val query = "Consultar Objetivos en Inicio"
+    private val finding = "Objetivo vencido: Practicar dibujo técnico"
+    private val coverage = "Cobertura parcial · 1 de 6 fuentes vigentes"
+    private val passive = "Sin fuentes habilitadas"
+
+    @Test fun onlyHomeGestureReadsAuthenticSyntheticOwnerAndRevokesAfterFocusOrNavigation() {
+        var root: Path? = null
+        var record: Path? = null
+        rule.activityRule.scenario.onActivity {
+            val parent = it.noBackupFilesDir.toPath()
+            root = parent.resolve(FaroV5ProductObjectiveSyntheticEnrollment.ROOT)
+            record = parent.resolve(FaroV5ProductObjectiveSyntheticEnrollment.RECORD)
+            assertTrue(it.assets.list("")!!.contains("faro-product-objective-enrollment.zip"))
+            assertFalse(it.assets.list("")!!.any { entry ->
+                entry.startsWith("faro-w09-synthetic-dev-enrollment") ||
+                    entry.startsWith("faro-w10-synthetic-review-enrollment")
+            })
+        }
+        val imageRoot = checkNotNull(root)
+        val receipt = checkNotNull(record)
+        assertFalse(Files.exists(imageRoot))
+        assertFalse(Files.exists(receipt))
+        chat()
+        rule.onNodeWithText(passive).assertExists()
+        rule.onNodeWithText(query).assertDoesNotExist()
+
+        home()
+        rule.onNodeWithText(finding).assertDoesNotExist()
+        assertFalse(Files.exists(imageRoot))
+        speak()
+        awaitText(finding)
+        rule.onNodeWithText(coverage).assertExists()
+        rule.onNodeWithText("objective:p002b-demo-objective:snapshot:", substring = true).assertExists()
+        assertTrue(Files.isRegularFile(receipt))
+        val originalDatabases = databaseDigests(imageRoot)
+        assertTrue(originalDatabases.size >= 2)
+
+        // Exercise Activity's top-resumed callback independently of onPause.
+        // This is callback coverage, not a physical or split-screen acceptance.
+        rule.activityRule.scenario.onActivity { it.onTopResumedActivityChanged(false) }
+        awaitGone(finding)
+        rule.onNodeWithText(query).performScrollTo().performClick()
+        awaitText("Radar no disponible")
+        rule.activityRule.scenario.onActivity { it.onTopResumedActivityChanged(true) }
+        speak()
+        awaitText(finding)
+        assertEquals(originalDatabases, databaseDigests(imageRoot))
+
+        chat()
+        rule.onNodeWithText(passive).assertExists()
+        rule.onNodeWithText(finding).assertDoesNotExist()
+        rule.onNodeWithText(query).assertDoesNotExist()
+        home()
+        rule.onNodeWithText(finding).assertDoesNotExist()
+        speak()
+        awaitText(finding)
+
+        // A damaged installation witness invalidates an already rendered finding.
+        // Only the disposable ProductFirst test installation is modified.
+        val originalRecord = Files.readAllBytes(receipt)
+        try {
+            Files.writeString(receipt, "not an installation witness")
+            awaitGone(finding)
+            speak()
+            awaitText("Cobertura no disponible · 0 de 6 fuentes vigentes")
+            assertEquals("not an installation witness", Files.readString(receipt))
+            rule.onNodeWithText(finding).assertDoesNotExist()
+        } finally {
+            Files.write(receipt, originalRecord)
+        }
+        assertEquals(originalDatabases, databaseDigests(imageRoot))
+
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        chat()
+        rule.onNodeWithText(finding).assertDoesNotExist()
+        home()
+        rule.onNodeWithText(finding).assertDoesNotExist()
+        speak()
+        awaitText(finding)
+        rule.activityRule.scenario.recreate()
+        chat()
+        rule.onNodeWithText(finding).assertDoesNotExist()
+    }
+
+    @Test fun objectivePortRejectsChatMatterAndNonForegroundWithoutIssuingQuery() {
+        rule.activityRule.scenario.onActivity {
+            val port = FaroV5ProductObjectiveRadarPort(it.applicationContext) { false }
+            assertTrue(port.supports(FaroV5RadarContext.Home))
+            assertFalse(port.supports(FaroV5RadarContext.Chat()))
+            assertFalse(port.supports(FaroV5RadarContext.Matter("synthetic-unrelated-matter")))
+            assertNull(port.begin(FaroV5RadarContext.Home))
+            val foreground = FaroV5ProductObjectiveRadarPort(it.applicationContext) { true }
+            assertNull(foreground.begin(FaroV5RadarContext.Chat()))
+            assertNull(foreground.begin(FaroV5RadarContext.Matter("synthetic-unrelated-matter")))
+        }
+    }
+
+    private fun speak() = rule.onNodeWithText(query).performScrollTo().performClick()
+
+    private fun mounted() = rule.waitUntil(60_000) {
+        try { rule.onAllNodes(menu).fetchSemanticsNodes().size == 1 }
+        catch (e: IllegalStateException) {
+            if (e.message?.startsWith("No compose hierarchies found in the app") != true) throw e
+            false
+        }
+    }
+
+    private fun home() {
+        mounted()
+        rule.onNode(menu).performClick()
+        rule.onNode(hasText("Inicio") and hasClickAction()).performClick()
+        awaitText(query)
+    }
+
+    private fun chat() {
+        mounted()
+        if (rule.onAllNodesWithText(query).fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNode(menu).performClick()
+            val recent = hasText("Nuevo chat") and hasClickAction() and
+                !hasContentDescription("Crear una conversación nueva")
+            rule.waitUntil(45_000) { rule.onAllNodes(recent).fetchSemanticsNodes().size == 1 }
+            rule.onNode(recent).performScrollTo().performClick()
+        }
+        rule.waitUntil(45_000) {
+            rule.onAllNodes(start).fetchSemanticsNodes().size == 1 ||
+                rule.onAllNodesWithText(passive).fetchSemanticsNodes().size == 1
+        }
+        if (rule.onAllNodes(start).fetchSemanticsNodes().size == 1) rule.onNode(start).performClick()
+        awaitText(passive)
+    }
+
+    private fun awaitText(text: String) = rule.waitUntil(45_000) {
+        rule.onAllNodesWithText(text).fetchSemanticsNodes().size == 1
+    }
+    private fun awaitGone(text: String) = rule.waitUntil(15_000) {
+        rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
+    }
+
+    private fun databaseDigests(root: Path): Map<String, List<Byte>> = Files.walk(root).use { tree ->
+        tree.filter { file -> file.fileName.toString() == GenerationStoreFiles.REALITY }
+            .toList().associate { file ->
+                root.relativize(file).toString() to
+                    MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)).toList()
+            }
+    }
+}

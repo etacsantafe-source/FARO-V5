@@ -1,0 +1,186 @@
+name: FARO V5 Product First P0-02B independent synthetic Objective Radar
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml
+
+
+permissions:
+  contents: read
+
+jobs:
+  radar-coverage:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact READY scope and preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV
+          test "$(git show "HEAD^:$permit" | jq -r '.status')" = READY
+          test "$(git show "HEAD^:$permit" | jq -r '.unit_id')" = "$unit"
+          if [ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" = RED_FIX ]; then
+            test "$(git show "HEAD^:$permit" | jq -r '.last_code_review.unit_id')" = "$unit"
+            git show "HEAD^:$permit" | jq -e '.paths | length > 0 and length <= 10'
+          else
+            git show "HEAD^:$permit" | jq -e '.paths | length==10'
+          fi
+          diff -u <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          mapfile -t files < <(git show "HEAD^:$permit" | jq -r '.paths[]')
+          args=()
+          for path in "${files[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Author ProductFirst-only sealed Objective image and native transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/productFirstDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+          export FARO_PRODUCT_OBJECTIVE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+          cd v5
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            :maintenance:exportProductObjectiveSyntheticEnrollment
+          test -s "$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS/faro-product-objective-enrollment.zip"
+          test -s "$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS/faro-product-objective-enrollment.properties"
+      - name: Build isolated Product First app and test
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache             -Pkotlin.compiler.execution.strategy=in-process             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"             -PfaroProductFirstG0AndroidTest=true             :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+      - name: Certify isolated launcher, manifest and source hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p p002b-evidence
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          test -s "$app"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$app" > p002b-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" p002b-evidence/package.txt
+          test "$(grep -c '^launchable-activity:' p002b-evidence/package.txt)" = 1
+          grep -F "launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'" p002b-evidence/package.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions "$app" > p002b-evidence/permissions.txt
+          if grep -F 'android.permission.INTERNET' p002b-evidence/permissions.txt; then exit 1; fi
+          unzip -Z1 "$app" > p002b-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-objective-enrollment.zip' p002b-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-objective-enrollment.properties' p002b-evidence/apk-paths.txt
+          grep -Fx 'lib/x86_64/libfaro_sql16_android_noreplace.so' p002b-evidence/apk-paths.txt
+          if grep -E 'assets/faro-w09-synthetic|assets/faro-w10-synthetic' p002b-evidence/apk-paths.txt; then exit 1; fi
+          python3 - "$app" <<'PYSEED'
+          import hashlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              prefix = "assets/faro-product-objective-enrollment"
+              raw = apk.read(prefix + ".properties").decode("ascii")
+              fields = dict(line.split("=", 1) for line in raw.splitlines() if line and not line.startswith("#"))
+              assert fields["purpose"] == "FARO_PRODUCT_OBJECTIVE_ENROLLMENT_V1"
+              assert fields["operation"] == "p002b-product-objective-original"
+              assert fields["target"] == "p002b-product-objective-sql16"
+              assert int(fields["sequence"]) > 0
+              assert fields["bundle"] == hashlib.sha256(apk.read(prefix + ".zip")).hexdigest()
+              with open("p002b-evidence/enrollment.properties", "w", encoding="ascii") as out:
+                  out.write(raw)
+          PYSEED
+          git rev-parse HEAD > p002b-evidence/source-sha.txt
+          test "$(cat p002b-evidence/source-sha.txt)" = "$GITHUB_SHA"
+          sha256sum "$app" > p002b-evidence/app-sha256.txt
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Prepare one fail-closed emulator script
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/p002b-emulator.sh" <<'FARO_P002B_EMULATOR'
+          set -euo pipefail
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          [[ "$(adb get-serialno)" == emulator-* ]]
+          cd v5
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroProductFirstG0AndroidTest=true \
+            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4P002BObjectiveRadarAndroidTest" \
+            :app:connectedProductFirstDevAndroidTest
+          cd ..
+          sha256sum --check p002b-evidence/app-sha256.txt
+          FARO_P002B_EMULATOR
+          bash -n "$RUNNER_TEMP/p002b-emulator.sh"
+      - name: Run P0-02B only on disposable API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash "$RUNNER_TEMP/p002b-emulator.sh"
+      - name: Verify two exact original Android cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY2'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          suites = [
+              (Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"),
+               "ar.com.faro.v5.app.S4P002BObjectiveRadarAndroidTest", 2),
+          ]
+          for items, classname, total in suites:
+              files = list(items)
+              assert files, classname
+              cases = [c for file in files for c in E.parse(file).getroot().iter("testcase")]
+              assert len(cases) == total, (classname, len(cases))
+              assert {c.get("name") for c in cases} == {
+                  "onlyHomeGestureReadsAuthenticSyntheticOwnerAndRevokesAfterFocusOrNavigation",
+                  "objectivePortRejectsChatMatterAndNonForegroundWithoutIssuingQuery",
+              }
+              assert all(c.get("classname") == classname for c in cases)
+              assert all(c.find(tag) is None for c in cases for tag in ("failure", "error", "skipped"))
+          print("P0-02B original XML 2 Android PASS")
+          PY2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-p002b-radar-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            p002b-evidence/

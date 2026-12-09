@@ -10,10 +10,16 @@ import java.io.IOException
 
 /** Android transport only; the protected SQL16 bootstrap owner retains pointer authority. */
 internal object FaroV5Sql16AndroidNoReplace {
-    fun forIsolatedDevApp(context: Context): Sql16DevNoReplacePublisher {
+    fun forIsolatedDevApp(context: Context): Sql16DevNoReplacePublisher =
+        isolatedPublisher(context) { FaroV5V2CoreDevPackagePolicy.acceptsSyntheticEnrollment(it) }
+
+    fun forProductObjectiveDev(context: Context): Sql16DevNoReplacePublisher =
+        isolatedPublisher(context) { it == "ar.com.faro.alpha.productfirstdev" }
+
+    private fun isolatedPublisher(context: Context, acceptsPackage: (String) -> Boolean): Sql16DevNoReplacePublisher {
         val app = context.applicationContext
         fun requireIsolated() {
-            check(FaroV5V2CoreDevPackagePolicy.acceptsSyntheticEnrollment(app.packageName) &&
+            check(acceptsPackage(app.packageName) &&
                 (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
                 app.applicationInfo.uid == Process.myUid() &&
                 !FaroV5HostCertification.V2_ACTIVE_ENABLED) { "Android SQL16 publisher is isolated DEV only" }

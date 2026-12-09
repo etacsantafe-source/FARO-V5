@@ -36,6 +36,9 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private data class ColdStart(val id: String, val time: Long)
     private val pendingStartup = AtomicReference<ColdStart?>()
     private var session: FaroV5V2CoreDevAuthority.Session? = null
+    private var objectiveRadar: FaroV5ProductObjectiveRadarPort? = null
+    @Volatile private var topResumed = false
+    @Volatile private var focused = false
     @Volatile private var destroyed = false
     @Volatile private var quarantined = false
 
@@ -91,7 +94,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             launch.time, IdempotencyKey("p0:d08:${launch.id}"))
                         check(result is ConversationSelectionResult.Saved)
                     }
-                    opened
+                    opened to FaroV5ProductObjectiveSyntheticEnrollment.isOffered(applicationContext)
                 } catch (e: Throwable) {
                     closeVerified(opened)
                     throw e
@@ -104,19 +107,23 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                     generation.get() == ticket
                 if (!current) {
                     // Close a stale result before any new launch. A failed close quarantines G0.
-                    candidate.getOrNull()?.let { closeVerified(it) }
+                    candidate.getOrNull()?.let { closeVerified(it.first) }
                     if (!quarantined && !destroyed && !isFinishing &&
                         lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         openWorkspaceOnly()
                     }
                 } else {
-                    val opened = candidate.getOrNull()
-                    if (opened == null) {
+                    val loaded = candidate.getOrNull()
+                    if (loaded == null) {
                         quarantined = true
                         showStatus("Chat no disponible", "No se pudo verificar el almacenamiento local. No se cambiaron los datos.")
                     } else {
+                        val (opened, objectiveImageOffered) = loaded
                         session = opened
-                        // Only Workspace-backed Chat and Search; missing module ports are unavailable.
+                        objectiveRadar = if (objectiveImageOffered) FaroV5ProductObjectiveRadarPort(applicationContext) {
+                            topResumed && focused && !destroyed && !quarantined && generation.get() == ticket
+                        } else null
+                        // Missing module ports stay unavailable; no owner access comes from Workspace.
                         FaroV5SurfaceHost.install(
                             activity = this,
                             workspaceReadPort = opened.workspaceReadPort,
@@ -128,6 +135,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             reviewDisclosureMode = FaroV5ReviewDisclosureMode.EXPLICIT_OPEN,
                             s4NavigationMode = true,
                             showRadarWithoutSources = true,
+                            radarUiPort = objectiveRadar,
                         )
                     }
                 }
@@ -145,7 +153,25 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         }
     }
 
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        topResumed = isTopResumedActivity
+        if (!isTopResumedActivity) objectiveRadar?.revoke()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        focused = hasFocus
+        if (!hasFocus) objectiveRadar?.revoke()
+    }
+
+    private fun revokeObjectiveRadar() {
+        objectiveRadar?.revoke()
+        objectiveRadar = null
+    }
+
     override fun onPause() {
+        revokeObjectiveRadar()
         synchronized(commitMonitor) { generation.incrementAndGet() }
         session?.let { active ->
             session = null
@@ -157,6 +183,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
 
     override fun onDestroy() {
         destroyed = true
+        revokeObjectiveRadar()
         synchronized(commitMonitor) { generation.incrementAndGet() }
         session?.let { active ->
             session = null
