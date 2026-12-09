@@ -1,5 +1,7 @@
 package ar.com.faro.v5.app
 
+import android.view.ViewGroup
+import android.widget.TextView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
@@ -28,6 +30,7 @@ class S4P002BObjectiveRadarAndroidTest {
         var root: Path? = null
         var record: Path? = null
         rule.activityRule.scenario.onActivity {
+            assertEquals(2f, it.resources.configuration.fontScale, 0.001f)
             val parent = it.noBackupFilesDir.toPath()
             root = parent.resolve(FaroV5ProductObjectiveSyntheticEnrollment.ROOT)
             record = parent.resolve(FaroV5ProductObjectiveSyntheticEnrollment.RECORD)
@@ -105,6 +108,9 @@ class S4P002BObjectiveRadarAndroidTest {
     }
 
     @Test fun objectivePortRejectsChatMatterAndNonForegroundWithoutIssuingQuery() {
+        // Wait for this rule's real host before teardown; do not strand its async
+        // Workspace opener while the following test creates a second Activity.
+        mounted()
         rule.activityRule.scenario.onActivity {
             val port = FaroV5ProductObjectiveRadarPort(it.applicationContext) { false }
             assertTrue(port.supports(FaroV5RadarContext.Home))
@@ -119,18 +125,33 @@ class S4P002BObjectiveRadarAndroidTest {
 
     private fun speak() = rule.onNodeWithText(query).performScrollTo().performClick()
 
-    private fun mounted() = rule.waitUntil(60_000) {
-        try { rule.onAllNodes(menu).fetchSemanticsNodes().size == 1 }
-        catch (e: IllegalStateException) {
-            if (e.message?.startsWith("No compose hierarchies found in the app") != true) throw e
-            false
+    private fun mounted() {
+        try {
+            rule.waitUntil(60_000) {
+                try {
+                    rule.onAllNodes(menu).fetchSemanticsNodes().size == 1 ||
+                        rule.onAllNodes(start).fetchSemanticsNodes().size == 1
+                } catch (e: IllegalStateException) {
+                    if (e.message?.startsWith("No compose hierarchies found in the app") != true) throw e
+                    false
+                }
+            }
+        } catch (failure: AssertionError) {
+            var nativeStatus: CharSequence? = null
+            rule.activityRule.scenario.onActivity {
+                val root = it.findViewById<ViewGroup>(android.R.id.content)
+                nativeStatus = (root?.getChildAt(0) as? TextView)?.text
+            }
+            throw AssertionError("ProductFirst did not mount; native status=$nativeStatus", failure)
         }
     }
 
     private fun home() {
         mounted()
         rule.onNode(menu).performClick()
-        rule.onNode(hasText("Inicio") and hasClickAction()).performClick()
+        val entry = hasText("Inicio") and hasClickAction()
+        rule.waitUntil(45_000) { rule.onAllNodes(entry).fetchSemanticsNodes().size == 1 }
+        rule.onNode(entry).performClick()
         awaitText(query)
     }
 
