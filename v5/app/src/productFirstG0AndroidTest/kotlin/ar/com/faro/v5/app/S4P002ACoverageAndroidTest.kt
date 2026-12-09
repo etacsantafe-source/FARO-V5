@@ -48,7 +48,12 @@ class S4P002ACoverageAndroidTest {
         openHome()
         rule.onNodeWithText(emptyCoverage).assertIsDisplayed()
         assertNoUnsupportedControls()
-        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        // Inicio is a root, not a subpage pushed above Chat. Reopen the existing row.
+        rule.onNode(menu).performClick()
+        val savedChat = hasText("Nuevo chat") and hasClickAction() and
+            !hasContentDescription("Crear una conversación nueva")
+        rule.waitUntil(45_000) { rule.onAllNodes(savedChat).fetchSemanticsNodes().size == 1 }
+        rule.onNode(savedChat).performScrollTo().performClick()
         awaitChatCoverage()
         rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
@@ -115,7 +120,15 @@ class S4P002ACoverageAndroidTest {
             rule.onAllNodesWithText(emptyCoverage).fetchSemanticsNodes().size == 1
     }
 
-    private fun mounted() = rule.waitUntil(60_000) { rule.onAllNodes(menu).fetchSemanticsNodes().size == 1 }
+    private fun mounted() = rule.waitUntil(60_000) {
+        try {
+            rule.onAllNodes(menu).fetchSemanticsNodes().size == 1
+        } catch (error: IllegalStateException) {
+            // Native opening/closing status can briefly precede installation of Compose.
+            if (error.message?.startsWith("No compose hierarchies found in the app") != true) throw error
+            false
+        }
+    }
 
     private fun session(): FaroV5V2CoreDevAuthority.Session {
         var active: FaroV5V2CoreDevAuthority.Session? = null
