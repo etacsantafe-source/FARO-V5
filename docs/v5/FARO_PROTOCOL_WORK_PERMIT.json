@@ -2,10 +2,11 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "4771b198f0fbf316af50fb9f1ce46ad73dca1a6b",
+  "reviewed_head": "7a767e19d9aa760611a127a6063cbdea24b5f25b",
   "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
   "pre_audit_guard_run_id": 48327292608,
   "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
     ".github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml"
   ],
   "stages": {
@@ -63,13 +64,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "4771b198f0fbf316af50fb9f1ce46ad73dca1a6b",
+    "sha": "7a767e19d9aa760611a127a6063cbdea24b5f25b",
     "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_AVD_LAUNCHER_ANR_RED_FIX_20261209.md",
-        "blob_sha": "750553857e1f3486d59c7a6984de129c8d3ecfbe",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_SQL16_NAMESPACE_RED_FIX_20261209.md",
+        "blob_sha": "4190f5ae8a1b0df369d8d8f00b8892b837b279f8",
         "marker": "## B7"
       }
     ]
@@ -81,7 +82,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
-  "last_guard_run_id": 48348900104,
-  "next": "Isolate launcher ANR in disposable API35 only; retain real focus and audit application ANR events.",
-  "last_ci_run_id": 48348900108
+  "last_guard_run_id": 48351973206,
+  "next": "Use reserved SQL16 DEV prefix without changing guard; exact API35 regression.",
+  "last_ci_run_id": 48351973291
 }
