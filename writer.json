@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P002B.TELEMETRY_READY",
   "token_hash": "e252dde4477fc9d15a03f9ccad55dd2ef4985d1ac2f46a72eb24542914629111",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "13a91c8f68f65f04bdb7ccc6d7e16ced9d726ffb",
-  "epoch": 3722,
-  "timestamp": 1796831652
+  "target_head": "356ddb99da8ca42f8fc9f40eddc78939b609bed1",
+  "epoch": 3723,
+  "timestamp": 1796831675
 }
