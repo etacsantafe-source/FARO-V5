@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P002B.NIO_B6",
   "token_hash": "58ce9708003249a2a1f1d4002009962b1fe5f59d21ec1d4df5b1eb35d6db8463",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "f071f5f8e2c80ce98dccf84e7aed4874eaa0dbc8",
-  "epoch": 3754,
-  "timestamp": 1796837888
+  "target_head": "cafbbbe1aa8cd38cd58a54c563c50d013374d73e",
+  "epoch": 3755,
+  "timestamp": 1796837910
 }
