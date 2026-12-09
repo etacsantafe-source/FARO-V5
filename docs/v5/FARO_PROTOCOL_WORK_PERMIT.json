@@ -1,11 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "b8554335c4d82ffb2d88a7e989435674f2baaaee",
+  "reviewed_head": "13a91c8f68f65f04bdb7ccc6d7e16ced9d726ffb",
   "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
   "pre_audit_guard_run_id": 48327292608,
-  "paths": [],
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002BObjectiveRadarAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,8 +60,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_NOT_ACCEPTED",
-    "B7": "RED_FIX_BLOCKED_ON_ANDROID_FOREGROUND"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "b8554335c4d82ffb2d88a7e989435674f2baaaee",
@@ -80,6 +83,6 @@
   ],
   "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
   "last_guard_run_id": 48338868517,
-  "next": "Separate Android top-resumed, window focus, keyguard and callback evidence; no policy relaxation.",
+  "next": "Test-only focus telemetry; run extended acceptance only if Android grants focus.",
   "last_ci_run_id": 48338868347
 }
