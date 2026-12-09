@@ -2,18 +2,10 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
+  "reviewed_head": "45bfdaff657ec967cd8519eb098468f577ab3984",
   "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
   "pre_audit_guard_run_id": 48327292608,
   "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveRadarPort.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
     "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002BObjectiveRadarAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml"
   ],
@@ -72,13 +64,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "e5644fc19f0b0f69a85d176b4261d26a14b24967",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P002A_RADAR_COVERAGE_DEV",
-    "result": "PASS",
+    "sha": "45bfdaff657ec967cd8519eb098468f577ab3984",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_B7_20261209.md",
-        "blob_sha": "b8d7b36d9645d48e1fa0a0ec2269bd3110102163",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_RED_FIX_20261209.md",
+        "blob_sha": "c0cb49ed22817b0dc8f9e8e80428a225baefbfb6",
         "marker": "## B7"
       }
     ]
@@ -90,6 +82,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
-  "last_guard_run_id": 48327292608,
-  "next": "Run ten exact preflights after READY guard SUCCESS; B6 and Android API35 original evidence, then B7."
+  "last_guard_run_id": 48329668411,
+  "next": "RED_FIX dirigido a test/CI; preflight exacto tras guardia.",
+  "last_ci_run_id": 48329669137
 }
