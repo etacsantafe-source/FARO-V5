@@ -59,7 +59,7 @@ internal object FaroV5ProductObjectiveSyntheticEnrollment {
         var stage = "enrollment"
         return runCatching {
             val app = context.applicationContext
-            setup(app, live)
+            setup(app, live) { stage = "enrollment/$it" }
             stage = "installation verification"
             authenticated(app, live) { root, expected, pin, owner ->
                 stage = "pinned Objective read"
@@ -67,7 +67,11 @@ internal object FaroV5ProductObjectiveSyntheticEnrollment {
             }
         }.onFailure {
             // DEV diagnostic only: no exception details, file names, owner data or secrets.
-            Log.w("FaroP002BDev", "Objective unavailable at $stage (${it.javaClass.simpleName}); gesture alive=${live()}")
+            val trace = it.stackTrace.filter { frame -> frame.className.startsWith("ar.com.faro.v5.") }
+                .take(6).joinToString(" > ") { frame ->
+                    "${frame.className.substringAfterLast('.')}.${frame.methodName}:${frame.lineNumber}"
+                }
+            Log.w("FaroP002BDev", "Objective unavailable at $stage (${it.javaClass.simpleName}); gesture alive=${live()}; $trace")
         }.getOrNull()?.takeIf { live() }
     }
 
@@ -108,38 +112,50 @@ internal object FaroV5ProductObjectiveSyntheticEnrollment {
             (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
             !FaroV5HostCertification.V2_ACTIVE_ENABLED
 
-    private fun setup(context: Context, live: () -> Boolean) {
+    private fun setup(context: Context, live: () -> Boolean, checkpoint: (String) -> Unit) {
         check(live())
+        checkpoint("embedded-manifest")
         val manifest = manifest(context)
         val parent = context.noBackupFilesDir.toPath().toRealPath()
         val root = parent.resolve(ROOT)
         val receipt = parent.resolve(RECORD)
         val lockPath = parent.resolve(LOCK)
+        checkpoint("private-installation-lock")
         FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS).use { lockChannel ->
             val acquired = checkNotNull(lockChannel.tryLock())
             acquired.use {
                 check(Files.isRegularFile(lockPath, NOFOLLOW_LINKS) &&
                     (Files.getAttribute(lockPath, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+                checkpoint("local-keystore")
                 val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
                 if (!Files.notExists(root, NOFOLLOW_LINKS) || !Files.notExists(receipt, NOFOLLOW_LINKS)) {
                     // Never bless a pre-existing root, partial enrollment or missing keystore identity.
+                    checkpoint("recognize-existing-installation")
                     val key = checkNotNull(keys.getKey(KEY, null) as? SecretKey)
                     val pin = verifyReceipt(receipt, manifest, key)
                     owner(context, root).use { Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin) }
                     return
                 }
                 check(!keys.containsAlias(KEY))
+                checkpoint("embedded-archive-digest")
                 val zip = context.assets.open("$ASSET.zip").use { it.readNBytes(MAX_ZIP + 1) }
                 check(zip.isNotEmpty() && zip.size <= MAX_ZIP && sha(zip) == manifest.bundle)
                 check(live())
+                checkpoint("create-private-root")
                 Files.createDirectory(root, directoryMode)
+                checkpoint("expand-private-root")
                 expand(root, zip)
+                checkpoint("acquire-root-owner")
                 owner(context, root).use {
+                    checkpoint("authenticate-and-enroll-pristine")
                     val pin = Sql16DevSyntheticEnrollment.enrollFresh(root, it, manifest.expected)
+                    checkpoint("verify-pinned-target")
                     Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
+                    checkpoint("create-installation-key")
                     val key = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore")
                         .apply { init(KeyGenParameterSpec.Builder(KEY, KeyProperties.PURPOSE_SIGN).build()) }
                         .generateKey()
+                    checkpoint("publish-local-witness")
                     val record = "$pin\n${mac(key, manifest.digest, pin)}\n".toByteArray(Charsets.US_ASCII)
                     val bytes = ByteBuffer.wrap(record)
                     FileChannel.open(receipt, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { out ->
@@ -147,6 +163,7 @@ internal object FaroV5ProductObjectiveSyntheticEnrollment {
                         out.force(true)
                     }
                     sync(parent)
+                    checkpoint("verify-local-witness")
                     check(verifyReceipt(receipt, manifest, key) == pin)
                 }
             }

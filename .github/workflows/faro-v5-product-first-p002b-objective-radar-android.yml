@@ -105,7 +105,7 @@ jobs:
           grep -Fx 'lib/x86_64/libfaro_sql16_android_noreplace.so' p002b-evidence/apk-paths.txt
           if grep -E 'assets/faro-w09-synthetic|assets/faro-w10-synthetic' p002b-evidence/apk-paths.txt; then exit 1; fi
           python3 - "$app" <<'PYSEED'
-          import hashlib, sys, zipfile
+          import hashlib, io, sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as apk:
               prefix = "assets/faro-product-objective-enrollment"
               raw = apk.read(prefix + ".properties").decode("ascii")
@@ -114,7 +114,13 @@ jobs:
               assert fields["operation"] == "p002b-product-objective-original"
               assert fields["target"] == "p002b-product-objective-sql16"
               assert int(fields["sequence"]) > 0
-              assert fields["bundle"] == hashlib.sha256(apk.read(prefix + ".zip")).hexdigest()
+              payload = apk.read(prefix + ".zip")
+              assert fields["bundle"] == hashlib.sha256(payload).hexdigest()
+              with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+                  entries = bundle.infolist()
+                  with open("p002b-evidence/archive-profile.txt", "w", encoding="ascii") as out:
+                      print("entries=", len(entries), "compressed_bytes=", len(payload),
+                            "expanded_bytes=", sum(item.file_size for item in entries), file=out)
               with open("p002b-evidence/enrollment.properties", "w", encoding="ascii") as out:
                   out.write(raw)
           PYSEED
