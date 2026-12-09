@@ -132,7 +132,17 @@ jobs:
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
           [[ "$(adb get-serialno)" == emulator-* ]]
           workspace="$PWD"
-          trap 'status=$?; if (( status != 0 )); then adb logcat -d -b crash > "$workspace/p002b-evidence/emulator-crash.txt" || true; fi; adb logcat -d -s FaroP002BDev:V > "$workspace/p002b-evidence/objective-diagnostics.txt" || true; exit "$status"' EXIT
+          (
+            # Collect only focused component and top-resumed component, not other system state.
+            for i in {1..65}; do
+              date -u +%FT%TZ
+              adb shell dumpsys window windows | grep -E 'mCurrentFocus=|mFocusedApp=' || true
+              adb shell dumpsys activity activities | grep -E 'topResumedActivity=|mTopResumedActivity=' || true
+              sleep 5
+            done
+          ) > "$workspace/p002b-evidence/focus-system.txt" &
+          sampler=$!
+          trap 'status=$?; kill "$sampler" 2>/dev/null || true; if (( status != 0 )); then adb logcat -d -b crash > "$workspace/p002b-evidence/emulator-crash.txt" || true; fi; adb logcat -d -s FaroP002BDev:V > "$workspace/p002b-evidence/objective-diagnostics.txt" || true; exit "$status"' EXIT
           # No credentials or physical devices. Wake and dismiss the disposable emulator only.
           adb shell svc power stayon true
           adb shell input keyevent KEYCODE_WAKEUP

@@ -2,6 +2,8 @@ package ar.com.faro.v5.app
 
 import android.app.KeyguardManager
 import android.os.PowerManager
+import android.os.SystemClock
+import android.util.Log
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.compose.ui.test.*
@@ -145,23 +147,31 @@ class S4P002BObjectiveRadarAndroidTest {
         val focusPublished = FaroV5ProductFirstDevActivity::class.java.getDeclaredField("focused").apply {
             isAccessible = true
         }
-        var status = "Activity not observed"
-        try {
-            rule.waitUntil(15_000) {
-                var valid = false
-                rule.activityRule.scenario.onActivity { app ->
-                    val top = topResumed.getBoolean(app)
-                    val published = focusPublished.getBoolean(app)
-                    val focus = app.hasWindowFocus()
-                    val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked
-                    val interactive = app.getSystemService(PowerManager::class.java)?.isInteractive
-                    status = "top=$top, publishedFocus=$published, windowFocus=$focus, locked=$locked, interactive=$interactive"
-                    valid = top && published && focus && locked == false && interactive == true
-                }
-                valid
+        var last = ""
+        val deadline = SystemClock.elapsedRealtime() + 12_000L
+        rule.waitUntil(18_000) {
+            var valid = false
+            var status = "Activity not observed"
+            rule.activityRule.scenario.onActivity { app ->
+                val top = topResumed.getBoolean(app)
+                val published = focusPublished.getBoolean(app)
+                val focus = app.hasWindowFocus()
+                val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked
+                val interactive = app.getSystemService(PowerManager::class.java)?.isInteractive
+                val lifecycle = app.lifecycle.currentState
+                status = "top=$top, publishedFocus=$published, windowFocus=$focus, " +
+                    "locked=$locked, interactive=$interactive, lifecycle=$lifecycle"
+                valid = top && published && focus && locked == false && interactive == true
             }
-        } catch (failure: Exception) {
-            throw AssertionError("El emulador no concedió foco real a ProductFirst: $status", failure)
+            if (last != status) {
+                Log.i("FaroP002BDev", "Focus probe: $status")
+                last = status
+            }
+            // Fail before Compose's own timeout, which does not preserve the predicate state.
+            if (!valid && SystemClock.elapsedRealtime() >= deadline) {
+                throw AssertionError("El emulador no concedió foco real a ProductFirst: $status")
+            }
+            valid
         }
         rule.onNodeWithText(query).performScrollTo().performTouchInput { click() }
     }
