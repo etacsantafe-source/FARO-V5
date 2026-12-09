@@ -105,6 +105,7 @@ object FaroV5SurfaceHost {
         syntheticMatterReviewViewFactory: ((() -> Boolean) -> View)? = null,
         syntheticReceiptPeekChatId: ConversationId? = null,
         syntheticReceiptPeekFactory: ((() -> Boolean) -> View)? = null,
+        showRadarWithoutSources: Boolean = false,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -112,6 +113,7 @@ object FaroV5SurfaceHost {
                 LocalFaroV5RadarUiPort provides radarUiPort,
                 LocalFaroV5RadarPortFactory provides radarPortFactory,
                 LocalFaroV5OwnerRadarNavigation provides onOpenOwnerRadar,
+                LocalFaroV5ShowRadarWithoutSources provides showRadarWithoutSources,
             ) {
             FaroV5Theme {
                 val backStack = rememberFaroV5ShellBackStack(

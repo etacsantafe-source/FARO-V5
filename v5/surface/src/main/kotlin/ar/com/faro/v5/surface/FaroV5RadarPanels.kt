@@ -61,6 +61,7 @@ internal val LocalFaroV5RadarPortFactory =
     staticCompositionLocalOf<(() -> FaroV5RadarNativeControls)?> { null }
 internal val LocalFaroV5RadarUiPort = staticCompositionLocalOf<FaroV5RadarUiPort?> { null }
 internal val LocalFaroV5OwnerRadarNavigation = staticCompositionLocalOf<(() -> Boolean)?> { null }
+internal val LocalFaroV5ShowRadarWithoutSources = staticCompositionLocalOf { false }
 
 fun faroV5RadarCoverageText(result: FaroV5RadarResult): String {
     val label = when (result.coverage) {
@@ -112,7 +113,15 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
     }
     if (port == null) {
         if (exactMatter != null) return
-        val open = LocalFaroV5OwnerRadarNavigation.current ?: return
+        val open = LocalFaroV5OwnerRadarNavigation.current
+        if (open == null) {
+            // Presentation only: no placeholder query or synthetic result may grant a source.
+            if (LocalFaroV5ShowRadarWithoutSources.current) {
+                Text("Radar", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                Text("Sin fuentes habilitadas")
+            }
+            return
+        }
         var unavailable by remember(open, inChat) { mutableStateOf(false) }
         TextButton(
             onClick = {

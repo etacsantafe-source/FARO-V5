@@ -127,6 +127,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             assistantRequestMode = FaroV5AssistantRequestMode.EXPLICIT_CONSULT,
                             reviewDisclosureMode = FaroV5ReviewDisclosureMode.EXPLICIT_OPEN,
                             s4NavigationMode = true,
+                            showRadarWithoutSources = true,
                         )
                     }
                 }
