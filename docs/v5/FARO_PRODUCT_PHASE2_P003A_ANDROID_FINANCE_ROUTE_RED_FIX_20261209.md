@@ -1,0 +1,6 @@
+# P0-03A · RED_FIX del arnés al entrar en Finanzas
+
+## B7
+RED_FIX / NOT PASS. SHA `4bd3971354d164635da592cd82e62ce9954bf7c2`, guardia 48373359687 SUCCESS. CI API35 48373359475 job 148551331696, 1/2. Original 16321340404: ZIP `d7a523f8a92e5ca917f8da5e1cc38afcdcdbabee6fec932b4c994eda3cf08b61`, XML `34def96346dc2e9c00d6a79a367e7954ad9e8edeb5851cc27ac3e6dd2575c2bb`. Fabricación de imagen, compilación y controles APK/aislamiento pasan. El recorrido falla al esperar mount de Finanzas justo tras tocar el drawer (líneas 47/136), sin registro de aprovisionamiento ni consulta y con estado de vista nativa null. No atribuir al ledger ni declarar PASS.
+
+El shell llama al slot real de Finanzas cuando `destinationContent(FINANZAS)` está vigente. El arnés ejecutó toque físico inmediatamente tras detectar en semántica la fila, no verificó que ésta fuera activa o que el destino cambiara. Ajustar a acción semántica del drawer (navegación no es permiso), esperar título/destino explícitos y conservar foco real y gesto nativo para consultas. En error registrar sólo estados booleanos de destino, placeholder, slot y foco. CI distingue compilación del caso material. Dos rutas exactas ya autorizadas, sin cambiar producto ni datos. B7 queda pendiente.
