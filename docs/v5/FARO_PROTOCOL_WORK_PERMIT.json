@@ -1,18 +1,28 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P003A_FINANCE_ACCOUNT_ANNUAL_READ_DEV",
-  "reviewed_head": "f9e844c4b1291dbf7073e7c9d5cecd21af719f2d",
-  "pre_audit_head": "5dd9ffdd196a3e6195b8515c0931b726b150ba21",
-  "pre_audit_guard_run_id": 48370330675,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P003B_FINANCE_CALENDAR_WINDOWS_DEV",
+  "reviewed_head": "43744cd49542c3d4bec2d443634bc2d8ba96108d",
+  "pre_audit_head": "43744cd49542c3d4bec2d443634bc2d8ba96108d",
+  "pre_audit_guard_run_id": 48381722602,
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P003BFinanceCalendarAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p003b-finance-calendar-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
-          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
+          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
           "marker": "## B1"
         }
       ]
@@ -21,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
-          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
+          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
           "marker": "## B2"
         }
       ]
@@ -31,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
-          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
+          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
           "marker": "## B3"
         }
       ]
@@ -41,8 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
-          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
+          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
           "marker": "## B4"
         }
       ]
@@ -51,14 +61,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
-          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_NO_READY_20261209.md",
+          "blob_sha": "d5eda8249c598b92b1a06d97b8ce7cf6cf6a9aba",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_FINANCE_ACCOUNT_ANNUAL_READ",
-    "B7": "PASS_SCOPED_P003A_2_ORIGINAL_ANDROID_API35"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "f9e844c4b1291dbf7073e7c9d5cecd21af719f2d",
@@ -74,12 +84,11 @@
   },
   "unit_scoped_restrictions": [
     "SYNTHETIC_PRODUCTFIRST_DEV_ONLY",
-    "FINANCE_ONLY_EXACT_ACCOUNT_CURRENCY_OFFSET0",
-    "READ_ONLY_NO_APPLY_REVIEW_OR_REAL_MONEY",
+    "FINANCE_READ_ONLY_EXACT_ACCOUNT_CURRENCY_WINDOW",
+    "NO_REVIEW_APPLY_REAL_MONEY",
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
-  "authorization": "Diego exact nine P0-03A routes approved on 2026-12-09.",
-  "last_guard_run_id": 48379654295,
-  "next": "P0-03B calendar windows designed; requires its own exact authorization and READY before code. No Review/Apply.",
-  "last_ci_run_id": 48379654103
+  "authorization": "Diego approved P0-03B's nine literal paths on 2026-12-09.",
+  "last_guard_run_id": 48381722602,
+  "next": "Verify READY guard and exact preflight, then B6. B7 pending CI and originals."
 }
