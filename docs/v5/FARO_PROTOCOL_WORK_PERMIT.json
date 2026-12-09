@@ -2,10 +2,11 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "4c5e1e5e5bdcc2b32ea403e514491d4dbe5c07eb",
+  "reviewed_head": "6900682a510700c684196ab4b48dcd7a56b771f9",
   "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
   "pre_audit_guard_run_id": 48327292608,
   "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt",
     "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002BObjectiveRadarAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p002b-objective-radar-android.yml"
   ],
@@ -64,13 +65,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "4c5e1e5e5bdcc2b32ea403e514491d4dbe5c07eb",
+    "sha": "6900682a510700c684196ab4b48dcd7a56b771f9",
     "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_WINDOW_TOUCH_RED_FIX_20261209.md",
-        "blob_sha": "bb70c455a8321251c7ede9cfed31e8c08e2241e7",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_ENROLLMENT_TELEMETRY_RED_FIX_20261209.md",
+        "blob_sha": "e1ac83cceebe55a30247d36545eecd2782d2b670",
         "marker": "## B7"
       }
     ]
@@ -82,7 +83,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
-  "last_guard_run_id": 48342717298,
-  "next": "Verify real touch focus and text-only input window telemetry.",
-  "last_ci_run_id": 48342717313
+  "last_guard_run_id": 48345558108,
+  "next": "Narrow authenticated enrollment error, fail closed, run only dedicated CI.",
+  "last_ci_run_id": 48345558897
 }
