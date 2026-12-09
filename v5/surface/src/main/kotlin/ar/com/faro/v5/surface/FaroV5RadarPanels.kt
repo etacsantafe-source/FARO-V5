@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -169,7 +170,10 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
         }
     }
     val q = query
-    val live by (q?.live ?: NoRadarQueryLive).collectAsState()
+    // A fresh query must not inherit NoRadarQueryLive's cached false value.
+    val live = if (port.homeOnlyDisclosure()) key(q) {
+        (q?.live ?: NoRadarQueryLive).collectAsState().value
+    } else (q?.live ?: NoRadarQueryLive).collectAsState().value
     LaunchedEffect(q) {
         if (q == null) return@LaunchedEffect
         try {
@@ -199,7 +203,9 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
         }
     }
     LaunchedEffect(q, live) {
-        if (q != null && !live && query === q) clear()
+        if (q != null && !live && query === q &&
+            (!port.homeOnlyDisclosure() || !q.live.value)
+        ) clear()
     }
 
     if (!inChat) Text("Radar", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)

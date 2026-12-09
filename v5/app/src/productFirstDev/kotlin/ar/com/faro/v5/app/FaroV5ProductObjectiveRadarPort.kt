@@ -2,6 +2,7 @@ package ar.com.faro.v5.app
 
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 import ar.com.faro.v5.surface.FaroV5RadarBinding
 import ar.com.faro.v5.surface.FaroV5RadarCertainty
 import ar.com.faro.v5.surface.FaroV5RadarContext
@@ -34,7 +35,11 @@ internal class FaroV5ProductObjectiveRadarPort(
     override fun homeOnlyDisclosure(): Boolean = true
 
     override fun begin(context: FaroV5RadarContext): FaroV5RadarUiQuery? {
-        if (!supports(context) || !foreground()) return null
+        if (!supports(context)) return null
+        if (!foreground()) {
+            Log.d("FaroP002BDev", "Objective gesture denied: not foreground")
+            return null
+        }
         val query = Query()
         current.getAndSet(query)?.close()
         return query
@@ -61,6 +66,7 @@ internal class FaroV5ProductObjectiveRadarPort(
             }) {
                 val row = FaroV5ProductObjectiveSyntheticEnrollment.read(app, ::admitted)
                     ?: return@FaroV5RadarBinding null
+                Log.d("FaroP002BDev", "Pinned Objective read completed")
                 val now = clock.instant()
                 val day = now.atZone(clock.zone).toLocalDate()
                 if (day != openedDay) return@FaroV5RadarBinding null

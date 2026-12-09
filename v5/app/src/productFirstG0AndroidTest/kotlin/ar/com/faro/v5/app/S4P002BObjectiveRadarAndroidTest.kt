@@ -52,7 +52,16 @@ class S4P002BObjectiveRadarAndroidTest {
         rule.onNodeWithText(finding).assertDoesNotExist()
         assertFalse(Files.exists(imageRoot))
         speak()
-        awaitText(finding)
+        try {
+            awaitText(finding)
+        } catch (failure: AssertionError) {
+            val pending = rule.onAllNodesWithText("Consultando fuentes locales…").fetchSemanticsNodes().isNotEmpty()
+            val denied = rule.onAllNodesWithText("Radar no disponible").fetchSemanticsNodes().isNotEmpty()
+            val unknown = rule.onAllNodesWithText("Cobertura no disponible", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+            throw AssertionError("Objective result missing; root=${Files.exists(imageRoot)}, " +
+                "enrolled=${Files.isRegularFile(receipt)}, pending=$pending, denied=$denied, unknown=$unknown", failure)
+        }
         rule.onNodeWithText(coverage).assertExists()
         rule.onNodeWithText("objective:p002b-demo-objective:snapshot:", substring = true).assertExists()
         assertTrue(Files.isRegularFile(receipt))

@@ -132,7 +132,7 @@ jobs:
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
           [[ "$(adb get-serialno)" == emulator-* ]]
           workspace="$PWD"
-          trap 'status=$?; if (( status != 0 )); then adb logcat -d -b crash > "$workspace/p002b-evidence/emulator-crash.txt" || true; fi; exit "$status"' EXIT
+          trap 'status=$?; if (( status != 0 )); then adb logcat -d -b crash > "$workspace/p002b-evidence/emulator-crash.txt" || true; fi; adb logcat -d -s FaroP002BDev:V > "$workspace/p002b-evidence/objective-diagnostics.txt" || true; exit "$status"' EXIT
           adb shell settings put system font_scale 2.0
           test "$(adb shell settings get system font_scale | tr -d '\r')" = "2.0"
           cd v5

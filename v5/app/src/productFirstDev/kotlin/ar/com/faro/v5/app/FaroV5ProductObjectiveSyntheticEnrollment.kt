@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Looper
 import android.os.Process
+import android.util.Log
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
@@ -55,12 +56,18 @@ internal object FaroV5ProductObjectiveSyntheticEnrollment {
     fun read(context: Context, live: () -> Boolean): Sql16DevSyntheticEnrollment.Deadline? {
         check(Looper.myLooper() != Looper.getMainLooper())
         if (!isolated(context) || !live()) return null
+        var stage = "enrollment"
         return runCatching {
             val app = context.applicationContext
             setup(app, live)
+            stage = "installation verification"
             authenticated(app, live) { root, expected, pin, owner ->
+                stage = "pinned Objective read"
                 Sql16DevSyntheticEnrollment.readProductObjective(root, owner, expected, pin, live)
             }
+        }.onFailure {
+            // DEV diagnostic only: no exception details, file names, owner data or secrets.
+            Log.w("FaroP002BDev", "Objective unavailable at $stage (${it.javaClass.simpleName}); gesture alive=${live()}")
         }.getOrNull()?.takeIf { live() }
     }
 
