@@ -90,6 +90,54 @@ jobs:
           sha256sum "$app" > p001b-evidence/app-sha256.txt
       - name: Enable emulator KVM
         run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Prepare one fail-closed emulator script
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/p001b-emulator.sh" <<'FARO_P001B_EMULATOR'
+          set -euo pipefail
+          cd v5
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroProductFirstG0AndroidTest=true \
+            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4P001BColdStartAndroidTest" \
+            :app:connectedProductFirstDevAndroidTest
+          cd ..
+          # Disposable emulator only. Preserve evidence from the independent Gradle XML run.
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          [[ "$(adb get-serialno)" == emulator-* ]]
+          app_id=ar.com.faro.alpha.productfirstdev
+          test_id="$app_id.test"
+          activity="$app_id/ar.com.faro.v5.app.FaroV5ProductFirstDevActivity"
+          suite=ar.com.faro.v5.app.S4P001BColdStartAndroidTest
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          runner=v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk
+          sha256sum -c p001b-evidence/app-sha256.txt
+          adb install -r "$app"
+          adb install -r -t "$runner"
+          adb shell pm clear "$app_id" | tr -d "\r" | grep -x Success
+          directed() {
+            adb shell am instrument -w -r -e class "$suite#$1" \
+              "$test_id/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r' | tee "p001b-evidence/$2.txt"
+            grep -Fx 'OK (1 test)' "p001b-evidence/$2.txt"
+            if grep -E 'FAILURES|INSTRUMENTATION_FAILED|Process crashed' "p001b-evidence/$2.txt"; then return 1; fi
+          }
+          directed p0bA01VirginRequiresGestureAndSavesRealDraft process-seed
+          directed p0bA02ColdActivityDoesNotReuseDraftAndResumeKeepsSelection process-before
+          adb shell am start -W -n "$activity"
+          old_pid="$(adb shell pidof -s "$app_id" | tr -d '\r')"
+          test -n "$old_pid"
+          adb shell am force-stop "$app_id"
+          if adb shell pidof "$app_id"; then exit 1; fi
+          adb shell am start -W -n "$activity"
+          new_pid="$(adb shell pidof -s "$app_id" | tr -d '\r')"
+          test -n "$new_pid"
+          test "$old_pid" != "$new_pid"
+          printf '%s\n' "old_pid=$old_pid" "new_pid=$new_pid" > p001b-evidence/process-restart.txt
+          directed p0bA03NewActivityReusesNewestEmptyWithoutDuplicate process-after
+          FARO_P001B_EMULATOR
+          bash -n "$RUNNER_TEMP/p001b-emulator.sh"
       - name: Run three new P0-01B tests on disposable API35
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -99,48 +147,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-boot-timeout: 600
-          script: |
-            set -euo pipefail
-            cd v5
-            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
-              -Pkotlin.compiler.execution.strategy=in-process \
-              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
-              -PfaroProductFirstG0AndroidTest=true \
-              "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4P001BColdStartAndroidTest" \
-              :app:connectedProductFirstDevAndroidTest
-            cd ..
-            # Disposable emulator only. Preserve evidence from the independent Gradle XML run.
-            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
-            [[ "$(adb get-serialno)" == emulator-* ]]
-            app_id=ar.com.faro.alpha.productfirstdev
-            test_id="$app_id.test"
-            activity="$app_id/ar.com.faro.v5.app.FaroV5ProductFirstDevActivity"
-            suite=ar.com.faro.v5.app.S4P001BColdStartAndroidTest
-            app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
-            runner=v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk
-            sha256sum -c p001b-evidence/app-sha256.txt
-            adb install -r "$app"
-            adb install -r -t "$runner"
-            adb shell pm clear "$app_id" | tr -d "\r" | grep -x Success
-            directed() {
-              adb shell am instrument -w -r -e class "$suite#$1" \
-                "$test_id/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r' | tee "p001b-evidence/$2.txt"
-              grep -Fx 'OK (1 test)' "p001b-evidence/$2.txt"
-              ! grep -E 'FAILURES|INSTRUMENTATION_FAILED|Process crashed' "p001b-evidence/$2.txt"
-            }
-            directed p0bA01VirginRequiresGestureAndSavesRealDraft process-seed
-            directed p0bA02ColdActivityDoesNotReuseDraftAndResumeKeepsSelection process-before
-            adb shell am start -W -n "$activity"
-            old_pid="$(adb shell pidof -s "$app_id" | tr -d '\r')"
-            test -n "$old_pid"
-            adb shell am force-stop "$app_id"
-            ! adb shell pidof "$app_id"
-            adb shell am start -W -n "$activity"
-            new_pid="$(adb shell pidof -s "$app_id" | tr -d '\r')"
-            test -n "$new_pid"
-            test "$old_pid" != "$new_pid"
-            printf '%s\n' "old_pid=$old_pid" "new_pid=$new_pid" > p001b-evidence/process-restart.txt
-            directed p0bA03NewActivityReusesNewestEmptyWithoutDuplicate process-after
+          script: bash "$RUNNER_TEMP/p001b-emulator.sh"
       - name: Verify exact original Android and owner XML
         shell: bash
         run: |
