@@ -89,6 +89,9 @@ class S4P001AChatFirstUseAndroidTest {
             override suspend fun select(id: ConversationId, key: IdempotencyKey):
                 ConversationSelectionResult = ConversationSelectionResult.Rejected
         }
+        // Wait until the Activity has finished its asynchronous real host admission.
+        // Otherwise onResume may replace the synthetic test composition.
+        expect(hasContentDescription("Abrir menú") and hasClickAction())
         showSyntheticEmpty(port)
         press(start and isEnabled())
         rule.waitUntil(60_000) { calls.get() == 1 }
@@ -102,6 +105,7 @@ class S4P001AChatFirstUseAndroidTest {
     }
 
     @Test fun p0cA04UnavailableOrNoPortFailsClosed() {
+        expect(hasContentDescription("Abrir menú") and hasClickAction())
         rule.activityRule.scenario.onActivity { activity ->
             FaroV5SurfaceHost.install(
                 activity = activity,

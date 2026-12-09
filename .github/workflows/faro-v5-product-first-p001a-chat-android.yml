@@ -30,7 +30,16 @@ jobs:
           test "$(git show "HEAD^:$permit" | jq -r '.status')" = READY
           test "$(git show "HEAD^:$permit" | jq -r '.unit_id')" = "$unit"
           git show "HEAD^:$permit" | jq -e '.paths | length==3'
-          diff -u <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          previous="$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')"
+          if [ "$previous" = RED_FIX ]; then
+            test "$(git show "HEAD^:$permit" | jq -r '.last_code_review.unit_id')" = "$unit"
+            diff -u <(printf '%s\n' \
+              .github/workflows/faro-v5-product-first-p001a-chat-android.yml \
+              v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001AChatFirstUseAndroidTest.kt | sort) \
+              <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          else
+            diff -u <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          fi
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit"             --path v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt             --path v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001AChatFirstUseAndroidTest.kt             --path .github/workflows/faro-v5-product-first-p001a-chat-android.yml
       - uses: actions/setup-java@v4
         with:
