@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P002A.RED_FIX_B6",
   "token_hash": "1941e516d397b491e9eaf310434e24b8001ec04541ca1a9df7b5bb53142556a8",
-  "target_head": "0a547aefbbfb42c4fa66cedd1b006bd99b3f0f03",
+  "target_head": "ee0f27e413b1db1c5559b3b691ac72fcf8025a69",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 3694,
-  "timestamp": 1796814923
+  "epoch": 3695,
+  "timestamp": 1796814937
 }
