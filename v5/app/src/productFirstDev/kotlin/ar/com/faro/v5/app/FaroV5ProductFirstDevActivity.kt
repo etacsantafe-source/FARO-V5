@@ -5,7 +5,13 @@ import android.os.Bundle
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
+import ar.com.faro.v5.kernel.contracts.ConversationId
+import ar.com.faro.v5.kernel.contracts.ConversationSelectionResult
+import ar.com.faro.v5.kernel.contracts.IdempotencyKey
+import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
 import ar.com.faro.v5.surface.FaroV5AssistantRequestMode
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import ar.com.faro.v5.surface.FaroV5ReviewDisclosureMode
 import ar.com.faro.v5.surface.FaroV5SurfaceHost
 import java.util.concurrent.Executors
@@ -25,6 +31,10 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val opening = AtomicBoolean(false)
     private val generation = AtomicLong(0L)
+    // Only lock final admission + COMMIT, not host opening, reads or lifecycle close.
+    private val commitMonitor = Any()
+    private data class ColdStart(val id: String, val time: Long)
+    private val pendingStartup = AtomicReference<ColdStart?>()
     private var session: FaroV5V2CoreDevAuthority.Session? = null
     @Volatile private var destroyed = false
     @Volatile private var quarantined = false
@@ -37,6 +47,9 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             quarantined = true
             showStatus("FARO Producto DEV no autorizado", "Identidad o configuración inválida. No se abrieron datos.")
             return
+        }
+        if (savedInstanceState == null) {
+            pendingStartup.set(ColdStart(UUID.randomUUID().toString(), System.currentTimeMillis()))
         }
         showStatus("FARO", "Abriendo Chat local…")
     }
@@ -54,10 +67,35 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             // This is intentionally a new private root; never copy/adopt any W11, W01 or V4 store.
             val candidate = runCatching {
                 val privateParent = noBackupFilesDir.toPath().toRealPath()
-                FaroV5V2CoreDevAuthority(
+                val fence = ProductChatCommitFence { commit ->
+                    synchronized(commitMonitor) {
+                        check(!destroyed && !quarantined && generation.get() == ticket) {
+                            "Product Chat lost its resumed session before commit"
+                        }
+                        commit()
+                    }
+                }
+                val opened = FaroV5V2CoreDevAuthority(
                     privateParent.resolve(PRIVATE_ROOT),
                     searchMode = FaroV5V2CoreDevAuthority.SearchMode.WORKSPACE_ONLY,
+                    productChatCommit = fence,
                 ).open()
+                try {
+                    val launch = synchronized(commitMonitor) {
+                        if (generation.get() == ticket && !destroyed && !quarantined) pendingStartup.getAndSet(null)
+                        else null
+                    }
+                    if (launch != null) {
+                        // Not issued twice on resume or recreation; read canonical state after reopening.
+                        val result = opened.resolveProductColdStart(ConversationId("p0-chat-${launch.id}"),
+                            launch.time, IdempotencyKey("p0:d08:${launch.id}"))
+                        check(result is ConversationSelectionResult.Saved)
+                    }
+                    opened
+                } catch (e: Throwable) {
+                    closeVerified(opened)
+                    throw e
+                }
             }
             runOnUiThread {
                 opening.set(false)
@@ -107,7 +145,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        generation.incrementAndGet()
+        synchronized(commitMonitor) { generation.incrementAndGet() }
         session?.let { active ->
             session = null
             closeVerified(active)
@@ -118,7 +156,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
 
     override fun onDestroy() {
         destroyed = true
-        generation.incrementAndGet()
+        synchronized(commitMonitor) { generation.incrementAndGet() }
         session?.let { active ->
             session = null
             closeVerified(active)

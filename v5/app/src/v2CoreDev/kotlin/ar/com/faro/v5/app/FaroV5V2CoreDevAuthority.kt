@@ -43,6 +43,7 @@ internal class FaroV5V2CoreDevAuthority(
     private val admission: FaroV5DevOpenAdmission? = null,
     private val w01Finance9: Boolean = false,
     private val searchMode: SearchMode = SearchMode.LEGACY_FEDERATED,
+    private val productChatCommit: ProductChatCommitFence? = null,
 ) {
     /** Product First G0 must not even mint Reality search epochs. Existing DEV defaults unchanged. */
     internal enum class SearchMode { LEGACY_FEDERATED, WORKSPACE_ONLY }
@@ -64,6 +65,10 @@ internal class FaroV5V2CoreDevAuthority(
         auxiliaryUpgrade: (() -> Boolean)? = null,
     ): Session {
         val normalized = root.toAbsolutePath().normalize()
+        if (productChatCommit != null) {
+            check(searchMode == SearchMode.WORKSPACE_ONLY && !w01Finance9 && admission == null &&
+                normalized.fileName.toString() == "faro-product-first-dev-root")
+        }
         check(!Files.isSymbolicLink(normalized)) { "DEV root must not be a symlink" }
         if (planningUpgrade == null && auxiliaryUpgrade == null) Files.createDirectories(normalized)
         check(Files.isDirectory(normalized, LinkOption.NOFOLLOW_LINKS))
@@ -379,11 +384,29 @@ internal class FaroV5V2CoreDevAuthority(
             val reads = FaroV5ActiveChatReadSession(
                 activeId.value, workspace, workspace, current, ready,
             )
+            val productFence = productChatCommit?.let { foreground ->
+                ProductChatCommitFence { commit ->
+                    foreground.commitWhileCurrent {
+                        check(ready.getAsBoolean() && current.get() == activeId.value)
+                        commit()
+                    }
+                }
+            }
+            val selectionBinding: ConversationWorkspaceSelectionPort = if (productFence == null) workspace
+            else object : ConversationWorkspaceSelectionPort by workspace {
+                override suspend fun createAndSelect(id: ConversationId, atMillis: Long, key: IdempotencyKey) =
+                    workspace.createProductChat(id, atMillis, key, productFence)
+            }
+            val composerBinding: ConversationComposerPort = if (productFence == null) workspace
+            else object : ConversationComposerPort by workspace {
+                override suspend fun sendDraft(request: ConversationDraftSendRequest) =
+                    workspace.sendProductDraft(request, productFence)
+            }
             val selection = FaroV5ActiveChatSelectionSession(
-                activeId.value, workspace, gate, current, ready,
+                activeId.value, selectionBinding, gate, current, ready,
             )
             val composer = FaroV5ActiveChatComposerSession(
-                activeId.value, workspace, gate, current, ready,
+                activeId.value, composerBinding, gate, current, ready,
             )
             // DEV search authority is scoped to THIS verified host session.
             // Never persist a grant or reuse a Workspace write authority token.
@@ -452,6 +475,7 @@ internal class FaroV5V2CoreDevAuthority(
                 graph, alive, reads.workspaceReadPort, reads.timelineReadPort,
                 selection.port, composer.port, search, readAccesses.toList(), pointer, observer, openingPointer,
                 gate, current, ready, admission, runtime, coreRootLease, financeOwnsGraph, auxiliary4Selected,
+                productFence,
             )
         } catch (failure: Throwable) {
             alive.set(false)
@@ -526,8 +550,20 @@ internal class FaroV5V2CoreDevAuthority(
         private val coreRootLease: AutoCloseable?,
         private val financeOwnsGraph: Boolean,
         internal val auxiliary4Selected: Boolean,
+        private val productChatCommit: ProductChatCommitFence? = null,
     ) : AutoCloseable {
         private fun available() = alive.get() && ready.getAsBoolean()
+
+        internal fun resolveProductColdStart(proposed: ConversationId, time: Long, key: IdempotencyKey):
+            ConversationSelectionResult {
+            val fence = productChatCommit ?: return ConversationSelectionResult.Rejected
+            return gate.withMaterialWrite {
+                check(available() && pointer.read() == openingPointer)
+                val owner = checkNotNull(graph.workspace)
+                owner.openProductChat(proposed, time, key,
+                    "${openingPointer.generationId.value}:${openingPointer.sequence}", fence)
+            }
+        }
         internal var assistantPorts: FaroV5DevAssistantSessionPorts? = null
             private set
 

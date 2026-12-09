@@ -73,10 +73,14 @@ data class ConversationWorkspaceDrawerProjection(
 object ConversationWorkspaceProjector {
     const val RECENT_LIMIT: Int = 7
 
+    private val activityOrder =
+        compareByDescending<ConversationWorkspaceEntry> { it.lastActivityEpochMillis }.thenBy { it.id.value }
+
+    /** D08 considers pins as normal candidates; presentation quota is unrelated. */
+    fun newestUnarchived(snapshot: ConversationWorkspaceSnapshot): ConversationWorkspaceEntry? =
+        snapshot.conversations.asSequence().filterNot { it.archived }.minWithOrNull(activityOrder)
+
     fun project(snapshot: ConversationWorkspaceSnapshot): ConversationWorkspaceDrawerProjection {
-        val activityOrder =
-            compareByDescending<ConversationWorkspaceEntry> { it.lastActivityEpochMillis }
-                .thenBy { it.id.value }
         val unarchived = snapshot.conversations.filterNot { it.archived }
         val pinned = unarchived.filter { it.pinned }.sortedWith(activityOrder)
         val ordinary = unarchived.filterNot { it.pinned }.sortedWith(activityOrder)
@@ -104,4 +108,9 @@ sealed interface ConversationSelectionResult {
 interface ConversationWorkspaceSelectionPort {
     suspend fun createAndSelect(id: ConversationId, atMillis: Long, key: IdempotencyKey): ConversationSelectionResult
     suspend fun select(id: ConversationId, key: IdempotencyKey): ConversationSelectionResult
+}
+
+/** Internal composition-root witness, never sourced from a bundle, token cache or UI input. */
+fun interface ProductChatCommitFence {
+    fun commitWhileCurrent(writeCommit: () -> Unit)
 }

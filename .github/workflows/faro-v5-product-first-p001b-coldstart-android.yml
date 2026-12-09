@@ -1,0 +1,168 @@
+name: FARO V5 Product First P0-01B atomic Chat cold start and recents
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/ConversationWorkspace.kt
+      - v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt
+      - v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt
+      - v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/ConversationColdStartPolicyTest.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001BColdStartAndroidTest.kt
+      - .github/workflows/faro-v5-product-first-p001b-coldstart-android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  cold-chat:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact seven READY routes and scoped protocol preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV
+          test "$(git show "HEAD^:$permit" | jq -r '.status')" = READY
+          test "$(git show "HEAD^:$permit" | jq -r '.unit_id')" = "$unit"
+          git show "HEAD^:$permit" | jq -e '.paths | length==7'
+          diff -u <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          mapfile -t files < <(git show "HEAD^:$permit" | jq -r '.paths[]')
+          args=()
+          for path in "${files[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Run eight directed Workspace owner cases
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            :workspace:test --tests 'ar.com.faro.v5.workspace.ConversationColdStartPolicyTest'
+      - name: Build isolated Product First app and test
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache             -Pkotlin.compiler.execution.strategy=in-process             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"             -PfaroProductFirstG0AndroidTest=true             :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+      - name: Certify isolated package and source hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p p001b-evidence
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          test -s "$app"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$app" > p001b-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" p001b-evidence/package.txt
+          git rev-parse HEAD > p001b-evidence/source-sha.txt
+          test "$(cat p001b-evidence/source-sha.txt)" = "$GITHUB_SHA"
+          sha256sum "$app" > p001b-evidence/app-sha256.txt
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Run three new P0-01B tests on disposable API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: |
+            set -euo pipefail
+            cd v5
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              -PfaroProductFirstG0AndroidTest=true \
+              "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4P001BColdStartAndroidTest" \
+              :app:connectedProductFirstDevAndroidTest
+            cd ..
+            # Disposable emulator only. Preserve evidence from the independent Gradle XML run.
+            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+            [[ "$(adb get-serialno)" == emulator-* ]]
+            app_id=ar.com.faro.alpha.productfirstdev
+            test_id="$app_id.test"
+            activity="$app_id/ar.com.faro.v5.app.FaroV5ProductFirstDevActivity"
+            suite=ar.com.faro.v5.app.S4P001BColdStartAndroidTest
+            app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+            runner=v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk
+            sha256sum -c p001b-evidence/app-sha256.txt
+            adb install -r "$app"
+            adb install -r -t "$runner"
+            adb shell pm clear "$app_id" | tr -d "\r" | grep -x Success
+            directed() {
+              adb shell am instrument -w -r -e class "$suite#$1" \
+                "$test_id/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r' | tee "p001b-evidence/$2.txt"
+              grep -Fx 'OK (1 test)' "p001b-evidence/$2.txt"
+              ! grep -E 'FAILURES|INSTRUMENTATION_FAILED|Process crashed' "p001b-evidence/$2.txt"
+            }
+            directed p0bA01VirginRequiresGestureAndSavesRealDraft process-seed
+            directed p0bA02ColdActivityDoesNotReuseDraftAndResumeKeepsSelection process-before
+            adb shell am start -W -n "$activity"
+            old_pid="$(adb shell pidof -s "$app_id" | tr -d '\r')"
+            test -n "$old_pid"
+            adb shell am force-stop "$app_id"
+            ! adb shell pidof "$app_id"
+            adb shell am start -W -n "$activity"
+            new_pid="$(adb shell pidof -s "$app_id" | tr -d '\r')"
+            test -n "$new_pid"
+            test "$old_pid" != "$new_pid"
+            printf '%s\n' "old_pid=$old_pid" "new_pid=$new_pid" > p001b-evidence/process-restart.txt
+            directed p0bA03NewActivityReusesNewestEmptyWithoutDuplicate process-after
+      - name: Verify exact original Android and owner XML
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY2'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          suites = [
+              (Path("v5/workspace/build/test-results/test").rglob("TEST-*ConversationColdStartPolicyTest.xml"),
+               "ar.com.faro.v5.workspace.ConversationColdStartPolicyTest", 8),
+              (Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"),
+               "ar.com.faro.v5.app.S4P001BColdStartAndroidTest", 3),
+          ]
+          for items, classname, total in suites:
+              files = list(items)
+              assert files, classname
+              cases = [c for file in files for c in E.parse(file).getroot().iter("testcase")]
+              assert len(cases) == len({c.get("name") for c in cases}) == total, (classname, len(cases))
+              assert all(c.get("classname") == classname for c in cases)
+              assert all(c.find(tag) is None for c in cases for tag in ("failure", "error", "skipped"))
+          print("P001B original XML 8 JVM + 3 Android PASS")
+          PY2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-p001b-owner-android-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/workspace/build/test-results/test/TEST-*ConversationColdStartPolicyTest.xml
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            p001b-evidence/

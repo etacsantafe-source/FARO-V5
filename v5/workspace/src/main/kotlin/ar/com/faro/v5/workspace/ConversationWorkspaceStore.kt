@@ -49,6 +49,8 @@ import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceEntry
 import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceIntent
 import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceReadPort
 import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceSelectionPort
+import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceProjector
+import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
 import ar.com.faro.v5.kernel.contracts.ConversationSelectionResult
 import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceRejection
 import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceSnapshot
@@ -717,9 +719,14 @@ class ConversationWorkspaceStore private constructor(
     override suspend fun sendDraft(request: ConversationDraftSendRequest): ConversationTimelineWriteResult =
         sendCommittedDraft(request)
 
+    /** ProductFirst only: update canonical recency in the same commit as the accepted turn. */
+    fun sendProductDraft(request: ConversationDraftSendRequest, fence: ProductChatCommitFence): ConversationTimelineWriteResult =
+        sendCommittedDraft(request, fence)
+
     internal fun sendCommittedDraft(
         request: ConversationDraftSendRequest,
-    ): ConversationTimelineWriteResult = transaction {
+        productFence: ProductChatCommitFence? = null,
+    ): ConversationTimelineWriteResult = transaction(productFence) {
         val candidate = request.candidate
         validateIdentity(candidate.conversationId)
         validateIdempotencyKey(request.idempotencyKey)
@@ -729,7 +736,8 @@ class ConversationWorkspaceStore private constructor(
         if (before.authorityToken != candidate.authorityToken)
             return@transaction ConversationTimelineWriteResult.Unavailable
         val fingerprint = requestFingerprint(
-            "composer.send.v1", candidate.conversationId.value, candidate.draftRevision,
+            if (productFence == null) "composer.send.v1" else "product.composer.send.v1",
+            candidate.conversationId.value, candidate.draftRevision,
             listOf(candidate.authorityToken, candidate.text, request.messageId.value,
                 request.turnId.value, request.createdAtEpochMillis.toString()),
         )
@@ -804,7 +812,17 @@ class ConversationWorkspaceStore private constructor(
             stmt.bindLong(7, message.createdAtEpochMillis)
             stmt.step()
         }
-        val nextRevision = readCurrent().revision + 1
+        val beforeSendMeta = readCurrent()
+        val nextRevision = beforeSendMeta.revision + 1
+        if (productFence != null) {
+            val acted = beforeSendMeta.workspace.conversations.single { it.id == candidate.conversationId }
+            val promoted = productActivity(beforeSendMeta.workspace, System.currentTimeMillis(), acted.lastActivityEpochMillis)
+            connection.prepare("UPDATE workspace_conversation SET activity_ms = ? WHERE id = ?").use {
+                it.bindLong(1, promoted)
+                it.bindText(2, candidate.conversationId.value)
+                it.step()
+            }
+        }
         connection.prepare(
             "UPDATE workspace_draft SET text = '', revision = ? WHERE conversation_id = ?"
         ).use { stmt ->
@@ -1470,6 +1488,73 @@ class ConversationWorkspaceStore private constructor(
             ConversationWorkspaceEntry(id, "Nuevo chat", atMillis), snapshot().revision, key, true,
         )))
     }
+    fun createProductChat(id: ConversationId, atMillis: Long, key: IdempotencyKey, fence: ProductChatCommitFence):
+        ConversationSelectionResult = selectionOutcome(create(WorkspaceCreateRequest(
+            ConversationWorkspaceEntry(id, "Nuevo chat", atMillis), snapshot().revision, key, true,
+        ), fence))
+
+    /**
+     * D08: decide, select or insert, and record the intention in one owner transaction.
+     * An empty canonical Workspace remains untouched until the first explicit gesture.
+     * Replay returns today's snapshot; it never re-selects the outcome of an old launch.
+     */
+    fun openProductChat(
+        proposed: ConversationId,
+        timeMillis: Long,
+        key: IdempotencyKey,
+        generationStamp: String,
+        fence: ProductChatCommitFence,
+    ): ConversationSelectionResult = transaction(fence) {
+        validateIdentity(proposed)
+        validateIdempotencyKey(key)
+        require(timeMillis >= 0 && generationStamp.isNotBlank())
+        val fingerprint = requestFingerprint("product.d08.v1", proposed.value, 0L,
+            listOf(timeMillis.toString(), generationStamp))
+        lookupReplay(key, fingerprint)?.let { return@transaction selectionOutcome(it) }
+        val before = readCurrent()
+        if (before.workspace.conversations.isEmpty()) {
+            check(before.workspace.activeConversationId == null)
+            return@transaction ConversationSelectionResult.Saved(before.workspace, false)
+        }
+        val newest = ConversationWorkspaceProjector.newestUnarchived(before.workspace)
+        val reusable = newest?.takeIf {
+            !it.hasPendingReview && checkNotNull(readDraftInternal(it.id)).text.isEmpty() &&
+                checkNotNull(readTimelineInternal(it.id)).messages.isEmpty()
+        }
+        val selected = if (reusable != null) reusable.id else {
+            if (before.workspace.conversations.any { it.id == proposed })
+                return@transaction ConversationSelectionResult.Rejected
+            val activity = productActivity(before.workspace, timeMillis)
+            insertConversation(proposed, "Nuevo chat", activity)
+            proposed
+        }
+        val changed = reusable == null || selected != before.workspace.activeConversationId
+        val revision = if (changed) Math.addExact(before.revision, 1L) else before.revision
+        if (changed) updateMeta(revision, selected)
+        faultInjector(WorkspaceFaultPoint.AFTER_AUTHORITY_UPDATE)
+        saveReceipt(key, fingerprint, revision, changed)
+        ConversationSelectionResult.Saved(readCurrent().workspace, false)
+    }
+
+    private fun productActivity(snapshot: ConversationWorkspaceSnapshot, now: Long, affected: Long = -1): Long {
+        val greatest = maxOf(affected, ConversationWorkspaceProjector.newestUnarchived(snapshot)
+            ?.lastActivityEpochMillis ?: -1)
+        return maxOf(now, Math.addExact(greatest, 1L))
+    }
+
+    private fun insertConversation(id: ConversationId, title: String, timeMillis: Long) {
+        connection.prepare(
+            """INSERT INTO workspace_conversation
+               (id, title, activity_ms, pinned, archived, pending_review)
+               VALUES (?, ?, ?, 0, 0, 0)"""
+        ).use {
+            it.bindText(1, id.value)
+            it.bindText(2, title)
+            it.bindLong(3, timeMillis)
+            it.step()
+        }
+    }
+
     override suspend fun select(id: ConversationId, key: IdempotencyKey): ConversationSelectionResult =
         selectionOutcome(transition(WorkspaceTransitionRequest(
             ConversationWorkspaceIntent.Activate(id), snapshot().revision, key,
@@ -1481,8 +1566,10 @@ class ConversationWorkspaceStore private constructor(
         WorkspaceWriteResult.IdentityConflict -> ConversationSelectionResult.IdentityConflict
     }
 
-    internal fun create(request: WorkspaceCreateRequest): WorkspaceWriteResult =
-        transaction {
+    internal fun create(
+        request: WorkspaceCreateRequest,
+        productFence: ProductChatCommitFence? = null,
+    ): WorkspaceWriteResult = transaction(productFence) {
             require(request.expectedRevision >= 0) { "negative Workspace expected revision" }
             validateIdentity(request.entry.id)
             validateIdempotencyKey(request.idempotencyKey)
@@ -1492,7 +1579,8 @@ class ConversationWorkspaceStore private constructor(
             val title = request.entry.title.trim()
             require(validTitle(title)) { "new conversation title invalid" }
             val fingerprint = requestFingerprint(
-                if (request.selectOnCreate) "create.select.v1" else "create",
+                if (productFence != null) "product.create.select.v1"
+                else if (request.selectOnCreate) "create.select.v1" else "create",
                 request.entry.id.value, request.expectedRevision,
                 listOf(title, request.entry.lastActivityEpochMillis.toString()),
             )
@@ -1520,16 +1608,9 @@ class ConversationWorkspaceStore private constructor(
                 )
             }
 
-            connection.prepare(
-                """INSERT INTO workspace_conversation
-                   (id, title, activity_ms, pinned, archived, pending_review)
-                   VALUES (?, ?, ?, 0, 0, 0)"""
-            ).use { statement ->
-                statement.bindText(1, request.entry.id.value)
-                statement.bindText(2, title)
-                statement.bindLong(3, request.entry.lastActivityEpochMillis)
-                statement.step()
-            }
+            val activity = if (productFence == null) request.entry.lastActivityEpochMillis
+                else productActivity(before.workspace, request.entry.lastActivityEpochMillis)
+            insertConversation(request.entry.id, title, activity)
             updateMeta(before.revision + 1,
                 if (request.selectOnCreate) request.entry.id else before.workspace.activeConversationId)
             faultInjector(WorkspaceFaultPoint.AFTER_AUTHORITY_UPDATE)
@@ -1701,13 +1782,22 @@ class ConversationWorkspaceStore private constructor(
     }
 
     /** Admission precedes Workspace mutex/SQLite and is reentrant under maintenance's exclusive lease. */
-    private fun <T> transaction(action: () -> T): T = withMaterialAdmission {
+    private fun <T> transaction(fence: ProductChatCommitFence? = null, action: () -> T): T = withMaterialAdmission {
         synchronized(mutex) {
             checkOpen()
             connection.execSQL("BEGIN IMMEDIATE TRANSACTION")
             try {
                 val result = action()
-                connection.execSQL("COMMIT TRANSACTION")
+                if (fence == null) connection.execSQL("COMMIT TRANSACTION")
+                else {
+                    var committed = false
+                    fence.commitWhileCurrent {
+                        check(!committed)
+                        connection.execSQL("COMMIT TRANSACTION")
+                        committed = true
+                    }
+                    check(committed) { "Product commit witness did not execute" }
+                }
                 result
             } catch (error: Throwable) {
                 runCatching { connection.execSQL("ROLLBACK TRANSACTION") }
