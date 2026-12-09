@@ -877,6 +877,16 @@ class ConversationWorkspaceStore private constructor(
      */
     fun createPlanReview(
         request: WorkspacePlanReviewCreateRequest,
+    ): WorkspacePlanReviewWriteResult = createPlanReview(request, requireSelection = false)
+
+    /** Stages only a plan for the exact selected Workspace snapshot, never Apply. */
+    fun createPlanReviewForSelected(
+        request: WorkspacePlanReviewCreateRequest,
+    ): WorkspacePlanReviewWriteResult = createPlanReview(request, requireSelection = true)
+
+    private fun createPlanReview(
+        request: WorkspacePlanReviewCreateRequest,
+        requireSelection: Boolean,
     ): WorkspacePlanReviewWriteResult = transaction {
         validateIdentity(request.conversationId)
         validateIdempotencyKey(request.idempotencyKey)
@@ -885,6 +895,10 @@ class ConversationWorkspaceStore private constructor(
             request.reviewId.none { it.code < 32 || it.code == 127 })
         val token = readAuthorityToken()
         if (request.authorityToken != token) return@transaction WorkspacePlanReviewWriteResult.Unavailable
+        val selected = if (requireSelection) readCurrent() else null
+        if (selected != null &&
+            !matchesSelectedReview(selected, request.conversationId, request.expectedWorkspaceRevision))
+            return@transaction WorkspacePlanReviewWriteResult.Stale
         val bytes = request.planEnvelope.copyOf()
         val digest = sha256(bytes)
         if (bytes.isEmpty() || bytes.size > MAX_PLAN_BYTES ||
@@ -898,7 +912,8 @@ class ConversationWorkspaceStore private constructor(
             planFingerprint = request.planFingerprint, reviewText = request.reviewText,
         )
         val fingerprint = requestFingerprint(
-            "plan.create.v4", request.conversationId.value,
+            if (requireSelection) "plan.create.selected.v1" else "plan.create.v4",
+            request.conversationId.value,
             request.expectedWorkspaceRevision,
             listOf(token, request.reviewId, request.planFingerprint.value,
                 request.reviewText, digest),
@@ -910,7 +925,7 @@ class ConversationWorkspaceStore private constructor(
                 ?: return@transaction WorkspacePlanReviewWriteResult.IdentityConflict
             return@transaction WorkspacePlanReviewWriteResult.Saved(replayed, true)
         }
-        val before = readCurrent()
+        val before = selected ?: readCurrent()
         if (before.revision != request.expectedWorkspaceRevision)
             return@transaction WorkspacePlanReviewWriteResult.Stale
         val chat = before.workspace.conversations.find { it.id == request.conversationId }
@@ -968,6 +983,20 @@ class ConversationWorkspaceStore private constructor(
      */
     internal fun transitionPlanReview(
         request: WorkspacePlanReviewTransitionRequest,
+    ): WorkspacePlanReviewWriteResult = transitionPlanReview(request, null)
+
+    /** Accepts human Approve/Discard only; the selected Workspace epoch is a separate fence. */
+    fun transitionPlanReviewForSelected(
+        request: WorkspacePlanReviewTransitionRequest,
+        expectedWorkspaceRevision: Long,
+    ): WorkspacePlanReviewWriteResult {
+        require(expectedWorkspaceRevision >= 0)
+        return transitionPlanReview(request, expectedWorkspaceRevision)
+    }
+
+    private fun transitionPlanReview(
+        request: WorkspacePlanReviewTransitionRequest,
+        expectedWorkspaceRevision: Long?,
     ): WorkspacePlanReviewWriteResult = transaction {
         validateIdempotencyKey(request.idempotencyKey)
         val intent = request.intent
@@ -976,6 +1005,14 @@ class ConversationWorkspaceStore private constructor(
             return@transaction WorkspacePlanReviewWriteResult.Rejected(
                 WorkspacePlanReviewRejection.INVALID_TRANSITION
             )
+        val selected = if (expectedWorkspaceRevision == null) null else {
+            if (intent.context.authorityToken != readAuthorityToken())
+                return@transaction WorkspacePlanReviewWriteResult.Unavailable
+            readCurrent().also {
+                if (!matchesSelectedReview(it, intent.context.conversationId, expectedWorkspaceRevision))
+                    return@transaction WorkspacePlanReviewWriteResult.Stale
+            }
+        }
         val current = readPlanReviewInternal(intent.context.reviewId)
             ?: return@transaction WorkspacePlanReviewWriteResult.Rejected(
                 WorkspacePlanReviewRejection.NOT_FOUND
@@ -986,8 +1023,10 @@ class ConversationWorkspaceStore private constructor(
         val code = if (intent is ar.com.faro.v5.kernel.contracts.ConversationPlanReviewIntent.Approve)
             "plan.approve.v4" else "plan.discard.v4"
         val fingerprint = requestFingerprint(
-            code, intent.context.conversationId.value, intent.context.expectedRevision,
-            listOf(token, intent.context.reviewId, intent.context.planFingerprint.value),
+            if (expectedWorkspaceRevision == null) code else "$code.selected.v1",
+            intent.context.conversationId.value, intent.context.expectedRevision,
+            listOf(token, intent.context.reviewId, intent.context.planFingerprint.value) +
+                listOfNotNull(expectedWorkspaceRevision?.toString()),
         )
         val existing = lookupPlanReceipt(request.idempotencyKey, fingerprint)
         if (existing != null) {
@@ -1003,7 +1042,7 @@ class ConversationWorkspaceStore private constructor(
             )
         }
         val newState = evaluated.snapshot
-        val before = readCurrent()
+        val before = selected ?: readCurrent()
         connection.prepare(
             """UPDATE workspace_plan_review SET state = ?, review_revision = ?
                WHERE review_id = ? AND review_revision = ?"""
@@ -1020,6 +1059,11 @@ class ConversationWorkspaceStore private constructor(
         saveReceipt(request.idempotencyKey, fingerprint, before.revision + 1, true)
         WorkspacePlanReviewWriteResult.Saved(readPlanReviewInternal(newState.reviewId)!!, false)
     }
+
+    private fun matchesSelectedReview(
+        snapshot: WorkspaceRevisionSnapshot, conversationId: ConversationId, revision: Long,
+    ): Boolean = snapshot.revision == revision && snapshot.workspace.activeConversationId == conversationId &&
+        snapshot.workspace.conversations.any { it.id == conversationId && !it.archived }
 
     override suspend fun reviews(
         conversationId: ConversationId,

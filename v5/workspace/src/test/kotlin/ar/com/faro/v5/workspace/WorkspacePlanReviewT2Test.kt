@@ -375,6 +375,92 @@ class WorkspacePlanReviewT2Test {
         return requireNotNull(completed).getOrThrow()
     }
 
+    private fun activate(store: ConversationWorkspaceStore, chat: String, key: String) {
+        assertTrue(store.transition(WorkspaceTransitionRequest(ConversationWorkspaceIntent.Activate(ConversationId(chat)),
+            store.snapshot().revision, IdempotencyKey(key))) is WorkspaceWriteResult.Committed)
+    }
+
+    @Test fun selectedReviewStagesOnlyOnCurrentChatAndNeverDuplicates() {
+        open().use { store ->
+            createChat(store)
+            createChat(store, "chat-b", 1L)
+            activate(store, "chat-a", "select-a")
+            val before = store.snapshot().revision
+            val input = proposal(store, expected = before)
+            val other = proposal(store, chat = "chat-b", expected = before)
+            assertEquals(WorkspacePlanReviewWriteResult.Stale, store.createPlanReviewForSelected(other))
+            assertEquals(WorkspacePlanReviewWriteResult.Unavailable,
+                store.createPlanReviewForSelected(input.copy(authorityToken = "foreign-workspace")))
+            assertEquals(before, store.snapshot().revision)
+            assertTrue(store.backup.snapshot().planReviews.isEmpty())
+            assertEquals(ConversationPlanReviewState.PENDING, saved(store.createPlanReviewForSelected(input)).state)
+            assertEquals(WorkspacePlanReviewWriteResult.Stale, store.createPlanReviewForSelected(input))
+            assertEquals(before + 1, store.snapshot().revision)
+            assertEquals(1, store.backup.snapshot().planReviews.size)
+            val confirm = WorkspacePlanReviewTransitionRequest(
+                ConversationPlanReviewIntent.Approve(store.planReviewSnapshot("review-a")!!.context()), IdempotencyKey("commit-review"))
+            val ok = saved(store.transitionPlanReviewForSelected(confirm, before + 1))
+            assertEquals(ConversationPlanReviewState.APPROVED, ok.state)
+            assertNull(ok.receipt)
+            assertNull(ok.transactionId)
+            assertEquals(WorkspacePlanReviewWriteResult.Stale, store.transitionPlanReviewForSelected(confirm, before + 1))
+            assertEquals(WorkspacePlanReviewWriteResult.IdentityConflict,
+                store.transitionPlanReviewForSelected(confirm, before + 2))
+        }
+    }
+
+    @Test fun selectedReviewRejectsOldContextAfterSwitchAndReturnAndReopens() {
+        val id = "aba-review.db"
+        open(id).use { store ->
+            createChat(store)
+            createChat(store, "chat-b", 1L)
+            activate(store, "chat-a", "start-a")
+            val old = proposal(store, expected = store.snapshot().revision)
+            activate(store, "chat-b", "first-b")
+            activate(store, "chat-a", "first-a")
+            assertEquals(WorkspacePlanReviewWriteResult.Stale, store.createPlanReviewForSelected(old))
+            val pending = saved(store.createPlanReviewForSelected(old.copy(expectedWorkspaceRevision = store.snapshot().revision)))
+            val req = WorkspacePlanReviewTransitionRequest(
+                ConversationPlanReviewIntent.Discard(pending.context()), IdempotencyKey("discard-after-switch"))
+            val prior = store.snapshot().revision
+            activate(store, "chat-b", "second-b")
+            assertEquals(WorkspacePlanReviewWriteResult.Stale,
+                store.transitionPlanReviewForSelected(req, store.snapshot().revision))
+            activate(store, "chat-a", "second-a")
+            assertEquals(WorkspacePlanReviewWriteResult.Stale, store.transitionPlanReviewForSelected(req, prior))
+            val invalid = req.copy(intent = ConversationPlanReviewIntent.Discard(
+                pending.context().copy(planFingerprint = plan("amount=200").planFingerprint)))
+            val live = store.snapshot().revision
+            assertEquals(WorkspacePlanReviewWriteResult.Rejected(WorkspacePlanReviewRejection.INVALID_TRANSITION),
+                store.transitionPlanReviewForSelected(invalid, live))
+            assertEquals(live, store.snapshot().revision)
+            assertEquals(ConversationPlanReviewState.DISCARDED, saved(store.transitionPlanReviewForSelected(req, live)).state)
+        }
+        open(id).use { store ->
+            val review = immediate { store.reviews(ConversationId("chat-a")) }.single()
+            assertEquals(ConversationPlanReviewState.DISCARDED, review.state)
+            assertNull(review.receipt)
+            assertTrue(immediate { store.reviews(ConversationId("chat-b")) }.isEmpty())
+        }
+    }
+
+    @Test fun selectedReviewDeniesArchivedConversationWithoutPersistingProposal() {
+        open().use { store ->
+            createChat(store)
+            activate(store, "chat-a", "archive-select")
+            val old = proposal(store, expected = store.snapshot().revision)
+            assertTrue(store.transition(WorkspaceTransitionRequest(
+                ConversationWorkspaceIntent.SetArchived(ConversationId("chat-a"), true),
+                store.snapshot().revision, IdempotencyKey("archive-selected-chat"),
+            )) is WorkspaceWriteResult.Committed)
+            val revision = store.snapshot().revision
+            assertEquals(WorkspacePlanReviewWriteResult.Stale,
+                store.createPlanReviewForSelected(old.copy(expectedWorkspaceRevision = revision)))
+            assertTrue(store.backup.snapshot().planReviews.isEmpty())
+            assertEquals(revision, store.snapshot().revision)
+        }
+    }
+
     @Test fun activeReviewPortReadsVerifiedPlanAndOnlyAcceptsHumanDecision() {
         val path = file("human-review.db")
         open("human-review.db").use { store ->
