@@ -1,19 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004C1_FINANCE_WRITE_ENROLLMENT_DEV",
-  "reviewed_head": "50f690fd21f57cc998104c870805f1fa76cb2db6",
+  "reviewed_head": "0c16ca6c32990a40252b5b3c831b8c07014a5aaf",
   "pre_audit_head": "50f690fd21f57cc998104c870805f1fa76cb2db6",
   "pre_audit_guard_run_id": 48417870856,
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceWriteEnrollment.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004C1FinanceWriteEnrollmentAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p004c1-finance-write-enrollment-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -65,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SEPARATE_FINANCE_DEV_PRISTINE_ENROLLMENT",
+    "B7": "PASS_SCOPED_2_JVM_AND_1_ANDROID_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "b0b02161fbbc4a9662a96381a57eeddf080bc10d",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P004B_PRODUCT_BUDGET_PREVIEW_REVIEW_DEV",
+    "sha": "0c16ca6c32990a40252b5b3c831b8c07014a5aaf",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P004C1_FINANCE_WRITE_ENROLLMENT_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004B_BUDGET_PREVIEW_REVIEW_B7_20261209.md",
-        "blob_sha": "281a441adcf3718140f71adfc7f154ce542060a2",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_B7_20261209.md",
+        "blob_sha": "3741f5debfbc4288fa13e607275fbbd1c6ec132d",
         "marker": "## B7"
       }
     ]
@@ -86,6 +78,7 @@
     "NO_G15_W11_MAIN_PRODUCTION"
   ],
   "authorization": "Diego explicitly authorized seven exact P0-04C1 paths on 2026-12-09.",
-  "last_guard_run_id": 48410050527,
-  "next": "Verify exact READY guard and preflight before B6."
+  "last_guard_run_id": 48420519754,
+  "next": "P0-04C2 synthetic Finance authorization, Apply and exact receipt READ_ONLY pending own scope and permission.",
+  "last_ci_run_id": 48420520678
 }
