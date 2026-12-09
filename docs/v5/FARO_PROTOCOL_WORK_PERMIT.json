@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "3d0fdbcef88792f2fea412f9e5996a53f9ce5c8b",
+  "reviewed_head": "cafbbbe1aa8cd38cd58a54c563c50d013374d73e",
   "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
   "pre_audit_guard_run_id": 48327292608,
   "paths": [
@@ -64,13 +64,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "3d0fdbcef88792f2fea412f9e5996a53f9ce5c8b",
+    "sha": "cafbbbe1aa8cd38cd58a54c563c50d013374d73e",
     "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_ANDROID_NIO_WITNESS_RED_FIX_20261209.md",
-        "blob_sha": "0089feff7b102c1413f5367ac9cd20368bfaf81b",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBSERVER_WAIT_RED_FIX_20261209.md",
+        "blob_sha": "6da67fadc6ae53344609e543c0c17b958d5ecf0a",
         "marker": "## B7"
       }
     ]
@@ -82,7 +82,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
-  "last_guard_run_id": 48361208862,
-  "next": "Replace unsupported test-only NIO String convenience methods with bytes.",
-  "last_ci_run_id": 48361208782
+  "last_guard_run_id": 48364102903,
+  "next": "Observe live query invalidation before checking settled Compose tree.",
+  "last_ci_run_id": 48364102853
 }

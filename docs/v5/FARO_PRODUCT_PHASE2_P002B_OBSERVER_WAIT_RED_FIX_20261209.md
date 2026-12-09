@@ -1,0 +1,6 @@
+# P0-02B · RED_FIX de observación del testigo
+
+## B7
+RED_FIX / NO PASS. SHA `cafbbbe1aa8cd38cd58a54c563c50d013374d73e` guardia 48364102903 SUCCESS. Android API35 48364102853, job 148518271719: 1/2. ZIP original 16313433458 SHA-256 `05d173cd9405ba5ff1800ad2bca436b1dbc4ccdd665a50f18df89a8ea121adf0`, XML `3014fe248c477c30c8373dd6849a103775c4c195e2acfe077212fb2b260faaf4`. Tres lecturas reales: primera, Activity recreada y vuelta desde Chat. El recorrido llega a la alteración de testigo con NIO compatible, pero Compose arroja SnapshotStateObserver multihilo durante invalidación/render bajo Espresso. El stack no contiene código de producto fuera del runtime y no hay ANR de FARO. No se afirma todavía si hay defecto de producto o del arnés.
+
+RED_FIX de dos rutas exactas ya autorizadas: durante la alteración deliberada, observar sólo el StateFlow de liveness del mismo query desde el thread del test, sin interrogar semántica mientras cambia el snapshot; confirmar revocación y luego hacer la aserción Compose tras idle. No inyectar autoridad, manipular el flujo, imitar un PASS o suprimir una excepción. Mantener bytes/sello, aserciones de rechazo/recuperación y exigir registros de las cuatro lecturas esperadas. No se cambia producto. Si persistiera, capturar hilo/stack y tratar como bloqueo de runtime pendiente, sin declarar B7.
