@@ -1,0 +1,7 @@
+# P0-02B · RED_FIX dirigido a admisión y evidencia
+
+## B7
+
+**RED_FIX / NOT PASS**. Código `02d70ce5b01e129f84b41a1f06f2740238dadebc`, guardia 48332483231 SUCCESS. CI 48332483672 job 148404457353: 1/2. ZIP original 16300413934 SHA-256 `58c64a1d99b284da21efa889e2241c7ded91278756794500ec5d572c7564f9bf`; XML SHA-256 `8673b4e7a563102f6dd7cbd1aa4c4d82885b48472b316598e8648efaa933f8f6`. Launcher, build y fuente al 200 % verificados; ya se supera el arranque y se llega a la consulta real de Inicio. La denegación directa Chat/Asuntos/no foreground pasó. El resultado auténtico no apareció tras el gesto (línea 55); el XML no distingue entre autorización rechazada, lectura fallida o cierre prematuro. No hay crash.
+
+Corrección diferencial: el estado Compose recolectado puede conservar el false inicial de NoRadarQueryLive al cambiar de query antes de que el nuevo colector lo actualice. No se debe cerrar una consulta nueva si `q.live.value` todavía acredita que esa misma consulta está viva. En el opt-in Home-only reiniciar el colector por identidad y mantener la revocación inmediata por el fence vivo. Agregar diagnóstico sólo DEV con clase de fallo y etapa (sin valores, paths, hash de instalación ni excepciones completas), y evidencia de pantalla en el XML como estados booleanos, no contenido. No ampliar admisión, no mostrar dato sin autenticidad y no forzar el fixture. Reusar las rutas exactas ya aprobadas: panel, puerto, enroll, test y workflow. B7 pendiente de regresión dirigida y XML originales.
