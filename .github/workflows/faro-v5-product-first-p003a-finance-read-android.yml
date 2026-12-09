@@ -217,6 +217,7 @@ jobs:
           print("P0-03A original XML 2 Android PASS")
           PY2
           # The original log must also attest multiple authorized reads for separate account selections.
+          grep -F 'Finance destination reached by drawer action' p003a-evidence/finance-diagnostics.txt
           test "$(grep -c 'Pinned Finance projection read completed' p003a-evidence/finance-diagnostics.txt)" -ge 3
           grep -F 'Objective unavailable at enrollment/recognize-existing-installation' p003a-evidence/finance-diagnostics.txt
       - uses: actions/upload-artifact@v4

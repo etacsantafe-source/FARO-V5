@@ -129,11 +129,30 @@ class S4P003AFinanceReadAndroidTest {
     }
 
     private fun finance() {
-        rule.onNode(menu).performTouchInput { click() }
+        // Drawer selection is navigation, not permission to access Finance.
+        // Use its canonical accessibility action, then verify destination before a real owner gesture.
+        rule.onNode(menu).performClick()
         val entry = hasText("Finanzas") and hasClickAction()
         rule.waitUntil(45_000) { rule.onAllNodes(entry).fetchSemanticsNodes().size == 1 }
-        rule.onNode(entry).performScrollTo().performTouchInput { click() }
-        awaitNative { findViewWithTag<View>("p003a-finance") != null }
+        rule.onNode(entry).performScrollTo().performClick()
+        val destination = hasText("Finanzas") and !hasClickAction()
+        rule.waitUntil(45_000) { rule.onAllNodes(destination).fetchSemanticsNodes().isNotEmpty() }
+        android.util.Log.i("FaroP003ADev", "Finance destination reached by drawer action")
+        try {
+            awaitNative { findViewWithTag<View>("p003a-finance") != null }
+        } catch (failure: AssertionError) {
+            val fallback = rule.onAllNodesWithText("No disponible", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+            var focused = false
+            var composedHost = false
+            rule.activityRule.scenario.onActivity {
+                focused = it.hasWindowFocus()
+                val field = FaroV5ProductFirstDevActivity::class.java.getDeclaredField("financeView")
+                field.isAccessible = true
+                composedHost = field.get(it) != null
+            }
+            throw AssertionError("Finance route reached: nativeMount=$composedHost, fallback=$fallback, focus=$focused", failure)
+        }
     }
 
     private fun press(label: String) = withFocusedView { assertTrue(button(label).performClick()) }
