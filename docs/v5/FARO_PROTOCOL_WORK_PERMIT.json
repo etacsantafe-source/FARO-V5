@@ -2,12 +2,11 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P002A_RADAR_COVERAGE_DEV",
-  "reviewed_head": "4366f625163a63df732cec8440112a74ac73dfd1",
+  "reviewed_head": "ee0f27e413b1db1c5559b3b691ac72fcf8025a69",
   "pre_audit_head": "c9952299e22c0ea290586b350296df2c696193b5",
   "pre_audit_guard_run_id": 48287775684,
   "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002ACoverageAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p002a-radar-coverage-android.yml"
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P002ACoverageAndroidTest.kt"
   ],
   "stages": {
     "B1": {
@@ -64,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "4366f625163a63df732cec8440112a74ac73dfd1",
+    "sha": "ee0f27e413b1db1c5559b3b691ac72fcf8025a69",
     "unit_id": "S4_PRODUCT_FIRST_F2_P002A_RADAR_COVERAGE_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_COVERAGE_RED_FIX_20261209.md",
-        "blob_sha": "f5d3fbd258a8caec3e46268024884f1a91df84b2",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P002A_RADAR_NAV_RED_FIX_20261209.md",
+        "blob_sha": "7c63c1d804f6c41210e50e44d43b31b312a1462d",
         "marker": "## B7"
       }
     ]
@@ -83,6 +82,6 @@
     "NO_AUTO_NIGHT"
   ],
   "authorization": "Human exact-five-path approval, P0-02A only.",
-  "last_ci_run_id": 48288845968,
-  "last_guard_run_id": 48288845937
+  "last_ci_run_id": 48289560648,
+  "last_guard_run_id": 48289560650
 }
