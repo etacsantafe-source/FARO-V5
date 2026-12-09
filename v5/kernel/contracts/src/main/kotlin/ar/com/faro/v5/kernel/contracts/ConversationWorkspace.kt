@@ -110,6 +110,11 @@ interface ConversationWorkspaceSelectionPort {
     suspend fun select(id: ConversationId, key: IdempotencyKey): ConversationSelectionResult
 }
 
+/** Optional narrow ProductFirst capability; ordinary selection never restores archived chats. */
+interface ProductConversationRestorePort : ConversationWorkspaceSelectionPort {
+    suspend fun restoreArchived(id: ConversationId, key: IdempotencyKey): ConversationSelectionResult
+}
+
 /** Internal composition-root witness, never sourced from a bundle, token cache or UI input. */
 fun interface ProductChatCommitFence {
     fun commitWhileCurrent(writeCommit: () -> Unit)

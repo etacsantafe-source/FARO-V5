@@ -179,6 +179,7 @@ enum class WorkspaceWriteRejection {
     ID_ALREADY_EXISTS,
     UNKNOWN_CONVERSATION,
     ARCHIVED_CONVERSATION,
+    NOT_ARCHIVED,
     INVALID_TITLE,
     PENDING_REVIEW,
 }
@@ -1618,8 +1619,28 @@ class ConversationWorkspaceStore private constructor(
             WorkspaceWriteResult.Committed(readCurrent(), before.revision + 1, true, false)
         }
 
+    fun restoreProductArchivedChat(
+        id: ConversationId,
+        key: IdempotencyKey,
+        generationStamp: String,
+        fence: ProductChatCommitFence,
+    ): ConversationSelectionResult {
+        require(generationStamp.isNotBlank())
+        return selectionOutcome(mutateTransition(
+            WorkspaceTransitionRequest(ConversationWorkspaceIntent.SetArchived(id, false), 0L, key),
+            generationStamp, fence,
+        ))
+    }
+
     internal fun transition(request: WorkspaceTransitionRequest): WorkspaceWriteResult =
-        transaction {
+        mutateTransition(request, null, null)
+
+    private fun mutateTransition(
+        request: WorkspaceTransitionRequest,
+        restoreGenerationStamp: String?,
+        fence: ProductChatCommitFence?,
+    ): WorkspaceWriteResult =
+        transaction(fence) {
             require(request.expectedRevision >= 0) { "negative Workspace expected revision" }
             validateIdentity(request.intent.conversationId)
             validateIdempotencyKey(request.idempotencyKey)
@@ -1636,18 +1657,22 @@ class ConversationWorkspaceStore private constructor(
                         "conversation.archive.set.v1" to listOf(intent.archived.toString())
                 }
             val fingerprint = requestFingerprint(
-                operationCode, request.intent.conversationId.value,
-                request.expectedRevision, parameters,
+                if (restoreGenerationStamp == null) operationCode else "product.archive.restore.v1",
+                request.intent.conversationId.value, request.expectedRevision,
+                if (restoreGenerationStamp == null) parameters else listOf(restoreGenerationStamp),
             )
             val replay = lookupReplay(request.idempotencyKey, fingerprint)
             if (replay != null) return@transaction replay
             val before = readCurrent()
-            if (before.revision != request.expectedRevision) {
+            if (restoreGenerationStamp == null && before.revision != request.expectedRevision) {
                 return@transaction WorkspaceWriteResult.Stale(before)
             }
-            val evaluation = ConversationWorkspaceTransitions.evaluate(
-                before.workspace, request.intent
-            )
+            val evaluation = ConversationWorkspaceTransitions.evaluate(before.workspace, request.intent)
+            // The product intent checks canonical admission and writes in the same transaction.
+            // A matching receipt was handled first, even after the chat moved out of Archive.
+            if (restoreGenerationStamp != null &&
+                evaluation is ConversationWorkspaceTransition.Accepted && !evaluation.changed
+            ) return@transaction WorkspaceWriteResult.Rejected(WorkspaceWriteRejection.NOT_ARCHIVED)
             when (evaluation) {
                 is ConversationWorkspaceTransition.Rejected ->
                     WorkspaceWriteResult.Rejected(

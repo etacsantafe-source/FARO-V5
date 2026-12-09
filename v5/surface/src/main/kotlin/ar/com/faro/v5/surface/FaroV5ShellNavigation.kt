@@ -64,6 +64,7 @@ import ar.com.faro.v5.kernel.contracts.ConversationComposerPort
 import ar.com.faro.v5.kernel.contracts.ConversationReviewPort
 import ar.com.faro.v5.kernel.contracts.ConversationApplyRequestPort
 import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceSelectionPort
+import ar.com.faro.v5.kernel.contracts.ProductConversationRestorePort
 import ar.com.faro.v5.kernel.contracts.ConversationSelectionResult
 import ar.com.faro.v5.kernel.contracts.IdempotencyKey
 import java.util.UUID
@@ -405,6 +406,38 @@ fun FaroV5ShellScaffold(
         }
     }
 
+    val archiveRestorer = selectionPort as? ProductConversationRestorePort
+    fun restoreArchived(id: ConversationId) {
+        val port = archiveRestorer ?: return
+        if (selectionBusy || selectionUncertain ||
+            workspaceProjection?.archived?.none { it.id == id } != false) return
+        selectionBusy = true
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    port.restoreArchived(id, IdempotencyKey(UUID.randomUUID().toString()))
+                }
+                if (result is ConversationSelectionResult.Saved) {
+                    workspaceReadState = FaroV5WorkspaceReadState.Ready(
+                        ConversationWorkspaceProjector.project(result.snapshot)
+                    )
+                    scope.launch { transientMessageHostState.showSnackbar("Conversación recuperada.") }
+                } else {
+                    workspaceRefresh++
+                    transientMessageHostState.showSnackbar("No se pudo recuperar la conversación.")
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                selectionUncertain = true
+                workspaceRefresh++
+                transientMessageHostState.showSnackbar("No se pudo verificar. Reabrí FARO.")
+            } finally {
+                selectionBusy = false
+            }
+        }
+    }
+
     // Navigation3 may retain the first entry lambda. Always invoke the latest canonical selector.
     val firstUseCreateForEntry = rememberUpdatedState<() -> Unit>({ selectChat(true) })
 
@@ -562,6 +595,7 @@ fun FaroV5ShellScaffold(
             selectionAvailable = selectionPort != null && !selectionBusy && !selectionUncertain,
             onNewChat = { selectChat(true) },
             onSelectConversation = { selectChat(false, it) },
+            onRestoreArchived = if (archiveRestorer != null) ::restoreArchived else null,
             onNavigate = ::navigate,
         )
     }
@@ -605,6 +639,7 @@ private fun FaroV5ShellDrawerContent(
     selectionAvailable: Boolean,
     onNewChat: () -> Unit,
     onSelectConversation: (ConversationId) -> Unit,
+    onRestoreArchived: ((ConversationId) -> Unit)?,
     onNavigate: (FaroV5ShellDestination) -> Unit,
 ) {
     var showAllConversations by rememberSaveable { mutableStateOf(false) }
@@ -699,6 +734,8 @@ private fun FaroV5ShellDrawerContent(
                         ),
                         activeId = workspaceProjection.activeConversationId,
                         onSelect = if (selectionAvailable) onSelectConversation else null,
+                        onRestore = onRestoreArchived,
+                        restoreEnabled = selectionAvailable,
                     )
                 }
             }
@@ -777,6 +814,8 @@ private fun FaroV5WorkspaceGroup(
     entries: List<ConversationWorkspaceEntry>,
     activeId: ConversationId?,
     onSelect: ((ConversationId) -> Unit)? = null,
+    onRestore: ((ConversationId) -> Unit)? = null,
+    restoreEnabled: Boolean = false,
 ) {
     if (entries.isEmpty()) return
     Text(
@@ -802,6 +841,16 @@ private fun FaroV5WorkspaceGroup(
                     vertical = FaroV5Spacing.small,
                 ),
         )
+        if (entry.archived && onRestore != null) {
+            TextButton(
+                onClick = { onRestore(entry.id) },
+                enabled = restoreEnabled,
+                modifier = Modifier
+                    .padding(horizontal = FaroV5Spacing.large)
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "Desarchivar ${entry.title}" },
+            ) { Text("Desarchivar") }
+        }
     }
 }
 

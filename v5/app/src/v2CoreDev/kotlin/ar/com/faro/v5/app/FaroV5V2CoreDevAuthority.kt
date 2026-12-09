@@ -405,6 +405,20 @@ internal class FaroV5V2CoreDevAuthority(
             val selection = FaroV5ActiveChatSelectionSession(
                 activeId.value, selectionBinding, gate, current, ready,
             )
+            val productSelection: ConversationWorkspaceSelectionPort = if (productFence == null) selection.port
+            else object : ProductConversationRestorePort {
+                override suspend fun createAndSelect(id: ConversationId, atMillis: Long, key: IdempotencyKey) =
+                    selection.port.createAndSelect(id, atMillis, key)
+
+                override suspend fun select(id: ConversationId, key: IdempotencyKey) = selection.port.select(id, key)
+
+                override suspend fun restoreArchived(id: ConversationId, key: IdempotencyKey) =
+                    gate.withMaterialWrite {
+                        check(ready.getAsBoolean() && pointer.read() == openingPointer)
+                        workspace.restoreProductArchivedChat(id, key,
+                            "${openingPointer.generationId.value}:${openingPointer.sequence}", productFence)
+                    }
+            }
             val composer = FaroV5ActiveChatComposerSession(
                 activeId.value, composerBinding, gate, current, ready,
             )
@@ -473,7 +487,7 @@ internal class FaroV5V2CoreDevAuthority(
             }
             Session(
                 graph, alive, reads.workspaceReadPort, reads.timelineReadPort,
-                selection.port, composer.port, search, readAccesses.toList(), pointer, observer, openingPointer,
+                productSelection, composer.port, search, readAccesses.toList(), pointer, observer, openingPointer,
                 gate, current, ready, admission, runtime, coreRootLease, financeOwnsGraph, auxiliary4Selected,
                 productFence,
             )
