@@ -1,15 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004A_SELECTED_WORKSPACE_REVIEW_DEV",
-  "reviewed_head": "4d85ab3606cfa90406af9ba5d7c2800c6eb521eb",
+  "reviewed_head": "342b55f011af4b837dfe02066b03f343a1635016",
   "pre_audit_head": "4d85ab3606cfa90406af9ba5d7c2800c6eb521eb",
   "pre_audit_guard_run_id": 48393732647,
-  "paths": [
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/WorkspacePlanReviewT2Test.kt",
-    ".github/workflows/faro-v5-product-first-p004a-selected-review-jvm.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SELECTED_WORKSPACE_REVIEW",
+    "B7": "PASS_SCOPED_4_ORIGINAL_JVM_XML"
   },
   "last_code_review": {
-    "sha": "fc431547277bd88cc1357be46bba1d9125aa5cf1",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P003B_FINANCE_CALENDAR_WINDOWS_DEV",
+    "sha": "342b55f011af4b837dfe02066b03f343a1635016",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P004A_SELECTED_WORKSPACE_REVIEW_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P003B_FINANCE_CALENDAR_B7_20261209.md",
-        "blob_sha": "75785cd45e51fda5d0a4f0e1219bf5e95026338b",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004A_SELECTED_WORKSPACE_REVIEW_B7_20261209.md",
+        "blob_sha": "27be86ea5774a930021a301e9dd8c5029393cfc1",
         "marker": "## B7"
       }
     ]
@@ -82,6 +78,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Exact three P0-04A paths authorized by Diego on 2026-12-09.",
-  "last_guard_run_id": 48389318521,
-  "next": "Verify READY guard and preflight, then implement the selected-chat staged checks."
+  "last_guard_run_id": 48399973255,
+  "next": "P0-04B ProductFirst Review host integration READ_ONLY. Finance grant, synthetic write root, Apply and receipts require separate permits.",
+  "last_ci_run_id": 48399973659
 }
