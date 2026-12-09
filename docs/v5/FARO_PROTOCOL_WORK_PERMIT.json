@@ -1,18 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P004B_PRODUCT_BUDGET_PREVIEW_REVIEW_DEV",
-  "reviewed_head": "b0b02161fbbc4a9662a96381a57eeddf080bc10d",
-  "pre_audit_head": "fe70f43857ac6158dc1529a065f780fb03bb053b",
-  "pre_audit_guard_run_id": 48406784079,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P004C1_FINANCE_WRITE_ENROLLMENT_DEV",
+  "reviewed_head": "50f690fd21f57cc998104c870805f1fa76cb2db6",
+  "pre_audit_head": "50f690fd21f57cc998104c870805f1fa76cb2db6",
+  "pre_audit_guard_run_id": 48417870856,
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceWriteEnrollment.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004C1FinanceWriteEnrollmentAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p004c1-finance-write-enrollment-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004B_BUDGET_PREVIEW_REVIEW_NO_READY_20261209.md",
-          "blob_sha": "41b3976d883fb4910c221688bb5386be746dc924",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
+          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
           "marker": "## B1"
         }
       ]
@@ -21,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004B_BUDGET_PREVIEW_REVIEW_NO_READY_20261209.md",
-          "blob_sha": "41b3976d883fb4910c221688bb5386be746dc924",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
+          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
           "marker": "## B2"
         }
       ]
@@ -31,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004B_BUDGET_PREVIEW_REVIEW_NO_READY_20261209.md",
-          "blob_sha": "41b3976d883fb4910c221688bb5386be746dc924",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
+          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
           "marker": "## B3"
         }
       ]
@@ -41,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004B_BUDGET_PREVIEW_REVIEW_NO_READY_20261209.md",
-          "blob_sha": "41b3976d883fb4910c221688bb5386be746dc924",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
+          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
           "marker": "## B4"
         }
       ]
@@ -51,14 +59,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004B_BUDGET_PREVIEW_REVIEW_NO_READY_20261209.md",
-          "blob_sha": "41b3976d883fb4910c221688bb5386be746dc924",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
+          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_PRODUCTFIRST_NONEXECUTABLE_BUDGET_REVIEW",
-    "B7": "PASS_SCOPED_TWO_JVM_AND_ONE_ANDROID_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "b0b02161fbbc4a9662a96381a57eeddf080bc10d",
@@ -73,12 +81,11 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "SYNTHETIC_NONEXECUTABLE_WORKSPACE_REVIEW_ONLY",
+    "SYNTHETIC_TECHNICAL_PROVISION_ONLY",
     "NO_APPLY_RECEIPTS_OR_FINANCE_WRITES",
     "NO_G15_W11_MAIN_PRODUCTION"
   ],
-  "authorization": "Diego explicitly approved eight exact P0-04B paths on 2026-12-09.",
+  "authorization": "Diego explicitly authorized seven exact P0-04C1 paths on 2026-12-09.",
   "last_guard_run_id": 48410050527,
-  "next": "P0-04C genuine synthetic budget Apply and exact receipt READ_ONLY; new Finance authority, isolated write root, and exact permission required.",
-  "last_ci_run_id": 48410050115
+  "next": "Verify exact READY guard and preflight before B6."
 }
