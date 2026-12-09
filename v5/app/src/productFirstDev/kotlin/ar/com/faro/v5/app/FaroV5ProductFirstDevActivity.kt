@@ -149,6 +149,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                                 financeView?.revoke()
                                 FaroV5ProductFinanceReadView(
                                     this,
+                                    reviewSession = opened,
+                                    reviewCommitMonitor = commitMonitor,
                                     visibleDestination = {
                                         destination() && session === opened &&
                                             lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)

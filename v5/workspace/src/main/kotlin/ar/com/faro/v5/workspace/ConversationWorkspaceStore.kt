@@ -20,6 +20,7 @@ import ar.com.faro.v5.kernel.contracts.TrustedCommittedConversationPlanReadPort
 import ar.com.faro.v5.kernel.contracts.ApplyAttemptLookupPort
 import ar.com.faro.v5.kernel.contracts.ExecutionReceiptLookupPort
 import ar.com.faro.v5.kernel.contracts.ApplyAttemptJournalState
+import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewSnapshot
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewContext
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewTransition
@@ -882,12 +883,14 @@ class ConversationWorkspaceStore private constructor(
     /** Stages only a plan for the exact selected Workspace snapshot, never Apply. */
     fun createPlanReviewForSelected(
         request: WorkspacePlanReviewCreateRequest,
-    ): WorkspacePlanReviewWriteResult = createPlanReview(request, requireSelection = true)
+        commitFence: ProductChatCommitFence? = null,
+    ): WorkspacePlanReviewWriteResult = createPlanReview(request, requireSelection = true, commitFence = commitFence)
 
     private fun createPlanReview(
         request: WorkspacePlanReviewCreateRequest,
         requireSelection: Boolean,
-    ): WorkspacePlanReviewWriteResult = transaction {
+        commitFence: ProductChatCommitFence? = null,
+    ): WorkspacePlanReviewWriteResult = transaction(commitFence) {
         validateIdentity(request.conversationId)
         validateIdempotencyKey(request.idempotencyKey)
         require(request.expectedWorkspaceRevision >= 0)
@@ -989,15 +992,17 @@ class ConversationWorkspaceStore private constructor(
     fun transitionPlanReviewForSelected(
         request: WorkspacePlanReviewTransitionRequest,
         expectedWorkspaceRevision: Long,
+        commitFence: ProductChatCommitFence? = null,
     ): WorkspacePlanReviewWriteResult {
         require(expectedWorkspaceRevision >= 0)
-        return transitionPlanReview(request, expectedWorkspaceRevision)
+        return transitionPlanReview(request, expectedWorkspaceRevision, commitFence)
     }
 
     private fun transitionPlanReview(
         request: WorkspacePlanReviewTransitionRequest,
         expectedWorkspaceRevision: Long?,
-    ): WorkspacePlanReviewWriteResult = transaction {
+        commitFence: ProductChatCommitFence? = null,
+    ): WorkspacePlanReviewWriteResult = transaction(commitFence) {
         validateIdempotencyKey(request.idempotencyKey)
         val intent = request.intent
         if (intent !is ar.com.faro.v5.kernel.contracts.ConversationPlanReviewIntent.Approve &&
@@ -1058,6 +1063,18 @@ class ConversationWorkspaceStore private constructor(
         faultInjector(WorkspaceFaultPoint.AFTER_AUTHORITY_UPDATE)
         saveReceipt(request.idempotencyKey, fingerprint, before.revision + 1, true)
         WorkspacePlanReviewWriteResult.Saved(readPlanReviewInternal(newState.reviewId)!!, false)
+    }
+
+    /** Same selected snapshot; only the requested review identity can be returned. */
+    fun snapshotSelectedPlanReview(
+        chat: ConversationId, reviewId: String, expectedRevision: Long,
+    ): Pair<String, ConversationPlanReviewSnapshot?>? = synchronized(mutex) {
+        checkOpen()
+        if (!matchesSelectedReview(readCurrent(), chat, expectedRevision)) return@synchronized null
+        val token = readAuthorityToken()
+        val row = readPlanReviewInternal(reviewId)
+        if (row != null && (row.conversationId != chat || row.authorityToken != token)) return@synchronized null
+        token to row
     }
 
     private fun matchesSelectedReview(

@@ -461,6 +461,30 @@ class WorkspacePlanReviewT2Test {
         }
     }
 
+    @Test fun selectedReviewFenceRollsBackCreateAndDecisionBeforeCommit() {
+        open().use { store ->
+            createChat(store)
+            activate(store, "chat-a", "selected-fence")
+            val rev = store.snapshot().revision
+            val input = proposal(store, expected = rev)
+            val revoke = ProductChatCommitFence { error("lost foreground") }
+            assertThrows(IllegalStateException::class.java) { store.createPlanReviewForSelected(input, revoke) }
+            assertEquals(rev, store.snapshot().revision)
+            assertNull(store.planReviewSnapshot("review-a"))
+            val allow = ProductChatCommitFence { it() }
+            val row = saved(store.createPlanReviewForSelected(input, allow))
+            val confirm = WorkspacePlanReviewTransitionRequest(ConversationPlanReviewIntent.Approve(row.context()),
+                IdempotencyKey("fenced-decision"))
+            assertThrows(IllegalStateException::class.java) { store.transitionPlanReviewForSelected(confirm, rev + 1, revoke) }
+            assertEquals(rev + 1, store.snapshot().revision)
+            assertEquals(ConversationPlanReviewState.PENDING, store.planReviewSnapshot("review-a")!!.state)
+            val done = saved(store.transitionPlanReviewForSelected(confirm, rev + 1, allow))
+            assertEquals(ConversationPlanReviewState.APPROVED, done.state)
+            assertNull(done.receipt)
+            assertNull(done.transactionId)
+        }
+    }
+
     @Test fun activeReviewPortReadsVerifiedPlanAndOnlyAcceptsHumanDecision() {
         val path = file("human-review.db")
         open("human-review.db").use { store ->

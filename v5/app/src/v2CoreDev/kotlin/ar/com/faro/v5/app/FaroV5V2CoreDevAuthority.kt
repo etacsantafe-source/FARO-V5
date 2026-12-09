@@ -9,6 +9,12 @@ import ar.com.faro.v5.generation.FaroV5Finance9DevCutoverRuntime
 import ar.com.faro.v5.generation.FaroV5GenerationStoreGraph
 import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
+import ar.com.faro.v5.kernel.runtime.PreparedPlan
+import ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec
+import ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest
+import ar.com.faro.v5.workspace.WorkspacePlanReviewTransitionRequest
+import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
+import java.security.MessageDigest
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore
 import ar.com.faro.v5.store.auxiliary.S4W03NoticeAttentionReceiptV4Result
@@ -578,6 +584,98 @@ internal class FaroV5V2CoreDevAuthority(
                     "${openingPointer.generationId.value}:${openingPointer.sequence}", fence)
             }
         }
+        internal class BudgetPreview private constructor(
+            val chatTitle: String, val state: ConversationPlanReviewState,
+            internal val context: ConversationPlanReviewContext, internal val workspaceRevision: Long,
+        ) {
+            companion object {
+                internal fun of(title: String, row: ConversationPlanReviewSnapshot, revision: Long) =
+                    BudgetPreview(title, row.state, row.context(), revision)
+            }
+        }
+
+        private fun previewPlan(): PreparedPlan = PreparedPlan.of(ApplyPlanNode(
+            nodeId = PlanNodeId("p004b-budget-preview"),
+            preparedOperation = PreparedOperation(
+                OperationContractDescriptor(OperationId("finance.dev_budget_preview_only"),
+                    CapabilityId("product-dev-preview"), ExecutorId("unbound-dev-preview"),
+                    ExecutionProfile.READ_ONLY, ContractVersion("1"),
+                    ContractFingerprint("product-dev-preview-v1"), ContractExposure.INTERNAL_ONLY),
+                CanonicalPayload.fromEncoded("p004b-preview-v1", "sandbox-only:ARS:12345".toByteArray(Charsets.UTF_8)),
+                DependencyStampSet.empty(), IdempotencyKey("p004b-preview-node"),
+            ),
+            dependsOn = emptySet(),
+        ))
+
+        private fun previewId(chat: ConversationId) = "p004b-preview:" +
+            MessageDigest.getInstance("SHA-256").digest(chat.value.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+
+        private fun previewOwnerCurrent() = productChatCommit != null && coreRootLease != null &&
+            !financeOwnsGraph && available() && pointer.read() == openingPointer
+
+        private fun previewCommit(gesture: ProductChatCommitFence): ProductChatCommitFence =
+            ProductChatCommitFence { commit ->
+                checkNotNull(productChatCommit).commitWhileCurrent {
+                    gesture.commitWhileCurrent {
+                        check(previewOwnerCurrent()) { "Product preview Workspace lease changed" }
+                        commit()
+                    }
+                }
+            }
+
+        internal fun openBudgetPreview(gesture: ProductChatCommitFence, live: () -> Boolean): BudgetPreview? =
+            gate.withMaterialWrite {
+                if (!previewOwnerCurrent() || !live()) return@withMaterialWrite null
+                val owner = graph.workspace ?: return@withMaterialWrite null
+                val snapshot = owner.snapshot()
+                val chat = snapshot.workspace.activeConversationId ?: return@withMaterialWrite null
+                val title = snapshot.workspace.conversations.singleOrNull { it.id == chat && !it.archived }?.title
+                    ?: return@withMaterialWrite null
+                val id = previewId(chat)
+                val (token, old) = owner.snapshotSelectedPlanReview(chat, id, snapshot.revision)
+                    ?: return@withMaterialWrite null
+                val plan = previewPlan()
+                val (row, revision) = if (old != null) old to snapshot.revision else {
+                    if (!live()) return@withMaterialWrite null
+                    val result = owner.createPlanReviewForSelected(WorkspacePlanReviewCreateRequest(
+                        chat, id, token, snapshot.revision, plan.planFingerprint,
+                        "Presupuesto ficticio ARS 123,45. No aplica cambios.",
+                        PreparedPlanEnvelopeCodec.encode(plan), IdempotencyKey("$id:create"),
+                    ), previewCommit(gesture)) as? WorkspacePlanReviewWriteResult.Saved ?: return@withMaterialWrite null
+                    if (result.replayed) return@withMaterialWrite null
+                    result.review to Math.addExact(snapshot.revision, 1)
+                }
+                if (row.planFingerprint != plan.planFingerprint || !previewOwnerCurrent() || !live() ||
+                    row.state !in setOf(ConversationPlanReviewState.PENDING, ConversationPlanReviewState.APPROVED,
+                        ConversationPlanReviewState.DISCARDED) || row.transactionId != null || row.receipt != null ||
+                    owner.snapshotSelectedPlanReview(chat, id, revision)?.second != row) return@withMaterialWrite null
+                BudgetPreview.of(title, row, revision)
+            }
+
+        internal fun decideBudgetPreview(
+            preview: BudgetPreview, confirm: Boolean, gesture: ProductChatCommitFence, live: () -> Boolean,
+        ): BudgetPreview? = gate.withMaterialWrite {
+            if (!previewOwnerCurrent() || !live() || preview.state != ConversationPlanReviewState.PENDING)
+                return@withMaterialWrite null
+            val c = preview.context
+            val owner = graph.workspace ?: return@withMaterialWrite null
+            val id = previewId(c.conversationId)
+            if (c.reviewId != id || c.planFingerprint != previewPlan().planFingerprint ||
+                owner.snapshotSelectedPlanReview(c.conversationId, id, preview.workspaceRevision)?.second?.context() != c)
+                return@withMaterialWrite null
+            val intent = if (confirm) ConversationPlanReviewIntent.Approve(c) else ConversationPlanReviewIntent.Discard(c)
+            val result = owner.transitionPlanReviewForSelected(WorkspacePlanReviewTransitionRequest(
+                intent, IdempotencyKey("$id:decision:${preview.workspaceRevision}:$confirm"),
+            ), preview.workspaceRevision, previewCommit(gesture)) as? WorkspacePlanReviewWriteResult.Saved
+                ?: return@withMaterialWrite null
+            val revision = Math.addExact(preview.workspaceRevision, 1)
+            if (!previewOwnerCurrent() || !live() || result.replayed || result.review.receipt != null ||
+                result.review.transactionId != null ||
+                owner.snapshotSelectedPlanReview(c.conversationId, id, revision)?.second != result.review) return@withMaterialWrite null
+            BudgetPreview.of(preview.chatTitle, result.review, revision)
+        }
+
         internal var assistantPorts: FaroV5DevAssistantSessionPorts? = null
             private set
 

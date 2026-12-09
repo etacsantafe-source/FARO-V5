@@ -37,6 +37,8 @@ import kotlinx.coroutines.withContext
 /** No reviews, owner writer, receipt lookup, search or export is reachable from this view. */
 internal class FaroV5ProductFinanceReadView(
     activity: FaroV5ProductFirstDevActivity,
+    reviewSession: FaroV5V2CoreDevAuthority.Session,
+    reviewCommitMonitor: Any,
     private val visibleDestination: () -> Boolean,  // Main only
     private val verifyForegroundOnGesture: () -> Boolean, // Main only
     private val hostLive: () -> Boolean, // Published by the Activity for workers
@@ -49,6 +51,8 @@ internal class FaroV5ProductFinanceReadView(
     private var scope: CoroutineScope? = null
     private var pending: Job? = null
     private var freshness: Job? = null
+    private val budget = FaroV5ProductBudgetReviewControls(activity, reviewSession, reviewCommitMonitor,
+        visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
 
     private data class Attempt(
         val account: ProductFinanceAccount, val window: ProductFinanceWindow,
@@ -66,6 +70,7 @@ internal class FaroV5ProductFinanceReadView(
         }
         contents.addView(statusLine)
         contents.addView(rows)
+        contents.addView(budget)
     }
 
     override fun onAttachedToWindow() {
@@ -83,6 +88,7 @@ internal class FaroV5ProductFinanceReadView(
     fun revoke() {
         check(Looper.myLooper() == Looper.getMainLooper())
         current.set(null)
+        budget.revoke()
         pending?.cancel()
         freshness?.cancel()
         pending = null
