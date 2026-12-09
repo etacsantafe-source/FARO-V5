@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P002B.BLOCKED_CHECKPOINT",
   "token_hash": "81849cfc8e792051ed8b6d7ae52396caea39ce710e3903492c5a9823081616db",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "b8554335c4d82ffb2d88a7e989435674f2baaaee",
-  "epoch": 3720,
-  "timestamp": 1796831406
+  "target_head": "13a91c8f68f65f04bdb7ccc6d7e16ced9d726ffb",
+  "epoch": 3721,
+  "timestamp": 1796831430
 }
