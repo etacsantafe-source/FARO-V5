@@ -100,12 +100,13 @@ class S4P002BObjectiveRadarAndroidTest {
         // A damaged installation witness invalidates an already rendered finding.
         // Only the disposable ProductFirst test installation is modified.
         val originalRecord = Files.readAllBytes(receipt)
+        val damagedRecord = "not an installation witness".toByteArray(Charsets.US_ASCII)
         try {
-            Files.writeString(receipt, "not an installation witness")
+            Files.write(receipt, damagedRecord)
             awaitGone(finding)
             speak()
             awaitText("Cobertura no disponible · 0 de 6 fuentes vigentes")
-            assertEquals("not an installation witness", Files.readString(receipt))
+            assertArrayEquals(damagedRecord, Files.readAllBytes(receipt))
             rule.onNodeWithText(finding).assertDoesNotExist()
         } finally {
             Files.write(receipt, originalRecord)

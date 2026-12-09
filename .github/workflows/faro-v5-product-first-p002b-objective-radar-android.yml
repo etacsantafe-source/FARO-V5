@@ -222,6 +222,7 @@ jobs:
           PY2
           # The original log must also attest material reads across recreation.
           test "$(grep -c 'Pinned Objective read completed' p002b-evidence/objective-diagnostics.txt)" -ge 2
+          grep -F 'Objective unavailable at enrollment/recognize-existing-installation' p002b-evidence/objective-diagnostics.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
