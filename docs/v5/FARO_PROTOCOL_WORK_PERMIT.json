@@ -1,18 +1,28 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P002B_OBJECTIVE_RADAR_PRODUCT_DEV",
-  "reviewed_head": "6ff4c7f6a1e2cb86337e2b8f2512a0eb094bd6e8",
-  "pre_audit_head": "40911ec63a2b3e6a63cd621429f83ffa42ee6cd0",
-  "pre_audit_guard_run_id": 48327292608,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P003A_FINANCE_ACCOUNT_ANNUAL_READ_DEV",
+  "reviewed_head": "5dd9ffdd196a3e6195b8515c0931b726b150ba21",
+  "pre_audit_head": "5dd9ffdd196a3e6195b8515c0931b726b150ba21",
+  "pre_audit_guard_run_id": 48370330675,
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P003AFinanceReadAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p003a-finance-read-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
-          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
+          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
           "marker": "## B1"
         }
       ]
@@ -21,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
-          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
+          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
           "marker": "## B2"
         }
       ]
@@ -31,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
-          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
+          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
           "marker": "## B3"
         }
       ]
@@ -41,8 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
-          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
+          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
           "marker": "## B4"
         }
       ]
@@ -51,14 +61,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P002B_OBJECTIVE_RADAR_NO_READY_20261209.md",
-          "blob_sha": "2ba82392048f35c5206724793b906c2129a5daf0",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_FINANCE_ANNUAL_READ_NO_READY_20261209.md",
+          "blob_sha": "8daadc4b479cfb3d47d16743885c509c1bfaea7a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_SYNTHETIC_OBJECTIVE_HOME_ONLY",
-    "B7": "PASS_SCOPED_P002B_2_ORIGINAL_ANDROID_API35"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "6ff4c7f6a1e2cb86337e2b8f2512a0eb094bd6e8",
@@ -73,13 +83,12 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_ONLY",
-    "SYNTHETIC_OBJECTIVE_HOME_ONLY",
-    "NO_OTHER_OWNER_GRANTS",
+    "SYNTHETIC_PRODUCTFIRST_DEV_ONLY",
+    "FINANCE_ONLY_EXACT_ACCOUNT_CURRENCY_OFFSET0",
+    "READ_ONLY_NO_APPLY_REVIEW_OR_REAL_MONEY",
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
-  "authorization": "Diego: exact ten paths approved for P0-02B in reply 2026-12-09.",
-  "last_guard_run_id": 48367024375,
-  "next": "P0-03 Finance read-only design and exact own permit; contextual Radar Chat requires revocable reference and own scope.",
-  "last_ci_run_id": 48367024306
+  "authorization": "Diego exact nine P0-03A routes approved on 2026-12-09.",
+  "last_guard_run_id": 48370330675,
+  "next": "Exact nine preflights after READY guard; B6, directed CI and original B7."
 }
