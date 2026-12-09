@@ -118,7 +118,6 @@ jobs:
           from pathlib import Path
           from xml.etree import ElementTree as E
           suites = [
-               "ar.com.faro.v5.workspace.ConversationRestoreProductTest", 6),
               (Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"),
                "ar.com.faro.v5.app.S4P002ACoverageAndroidTest", 2),
           ]

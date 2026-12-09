@@ -27,7 +27,11 @@ class S4P002ACoverageAndroidTest {
 
     @Test fun productShowsUnavailableInHomeAndChatWithoutProvisionOrDataLoss() {
         mounted()
-        if (rule.onAllNodes(start).fetchSemanticsNodes().isNotEmpty()) rule.onNode(start).performClick()
+        rule.waitUntil(45_000) {
+            rule.onAllNodes(start).fetchSemanticsNodes().size == 1 ||
+                rule.onAllNodesWithText(emptyCoverage).fetchSemanticsNodes().size == 1
+        }
+        if (rule.onAllNodes(start).fetchSemanticsNodes().size == 1) rule.onNode(start).performClick()
         awaitChatCoverage()
         val initial = session()
         val chat = runBlocking(Dispatchers.IO) {
