@@ -25,7 +25,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact seven READY routes and scoped protocol preflight
+      - name: Verify exact READY scope and preflight
         shell: bash
         run: |
           set -euo pipefail
@@ -33,7 +33,12 @@ jobs:
           unit=S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV
           test "$(git show "HEAD^:$permit" | jq -r '.status')" = READY
           test "$(git show "HEAD^:$permit" | jq -r '.unit_id')" = "$unit"
-          git show "HEAD^:$permit" | jq -e '.paths | length==7'
+          if [ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" = RED_FIX ]; then
+            test "$(git show "HEAD^:$permit" | jq -r '.last_code_review.unit_id')" = "$unit"
+            git show "HEAD^:$permit" | jq -e '.paths == [".github/workflows/faro-v5-product-first-p001b-coldstart-android.yml"]'
+          else
+            git show "HEAD^:$permit" | jq -e '.paths | length==7'
+          fi
           diff -u <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
           mapfile -t files < <(git show "HEAD^:$permit" | jq -r '.paths[]')
           args=()
@@ -63,6 +68,7 @@ jobs:
           set -euo pipefail
           ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
             -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
             :workspace:test --tests 'ar.com.faro.v5.workspace.ConversationColdStartPolicyTest'
       - name: Build isolated Product First app and test
         working-directory: v5
