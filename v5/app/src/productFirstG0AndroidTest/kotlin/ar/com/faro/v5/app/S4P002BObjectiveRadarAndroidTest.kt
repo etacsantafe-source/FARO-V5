@@ -1,5 +1,7 @@
 package ar.com.faro.v5.app
 
+import android.app.KeyguardManager
+import android.os.PowerManager
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.compose.ui.test.*
@@ -54,7 +56,7 @@ class S4P002BObjectiveRadarAndroidTest {
         speak()
         try {
             awaitText(finding)
-        } catch (failure: AssertionError) {
+        } catch (failure: Exception) {
             val pending = rule.onAllNodesWithText("Consultando fuentes locales…").fetchSemanticsNodes().isNotEmpty()
             val denied = rule.onAllNodesWithText("Radar no disponible").fetchSemanticsNodes().isNotEmpty()
             val unknown = rule.onAllNodesWithText("Cobertura no disponible", substring = true)
@@ -74,7 +76,11 @@ class S4P002BObjectiveRadarAndroidTest {
         awaitGone(finding)
         rule.onNodeWithText(query).performScrollTo().performClick()
         awaitText("Radar no disponible")
-        rule.activityRule.scenario.onActivity { it.onTopResumedActivityChanged(true) }
+        // The positive gesture never forces foreground=true: let Android
+        // reacquire top-resumed and focus on a new real Activity.
+        rule.activityRule.scenario.recreate()
+        chat()
+        home()
         speak()
         awaitText(finding)
         assertEquals(originalDatabases, databaseDigests(imageRoot))
@@ -132,7 +138,33 @@ class S4P002BObjectiveRadarAndroidTest {
         }
     }
 
-    private fun speak() = rule.onNodeWithText(query).performScrollTo().performClick()
+    private fun speak() {
+        val topResumed = FaroV5ProductFirstDevActivity::class.java.getDeclaredField("topResumed").apply {
+            isAccessible = true
+        }
+        val focusPublished = FaroV5ProductFirstDevActivity::class.java.getDeclaredField("focused").apply {
+            isAccessible = true
+        }
+        var status = "Activity not observed"
+        try {
+            rule.waitUntil(15_000) {
+                var valid = false
+                rule.activityRule.scenario.onActivity { app ->
+                    val top = topResumed.getBoolean(app)
+                    val published = focusPublished.getBoolean(app)
+                    val focus = app.hasWindowFocus()
+                    val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked
+                    val interactive = app.getSystemService(PowerManager::class.java)?.isInteractive
+                    status = "top=$top, publishedFocus=$published, windowFocus=$focus, locked=$locked, interactive=$interactive"
+                    valid = top && published && focus && locked == false && interactive == true
+                }
+                valid
+            }
+        } catch (failure: Exception) {
+            throw AssertionError("El emulador no concedió foco real a ProductFirst: $status", failure)
+        }
+        rule.onNodeWithText(query).performScrollTo().performTouchInput { click() }
+    }
 
     private fun mounted() {
         try {
