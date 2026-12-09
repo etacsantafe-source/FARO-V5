@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P004A.B6",
   "token_hash": "11d0fc1522963d3f8e07681488d5b2c93798f86334cb3382170d05f3de14e5da",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "f70b04573565e3e1d804ef417ead423a94ecabff",
-  "epoch": 3788,
-  "timestamp": 1796848690
+  "target_head": "342b55f011af4b837dfe02066b03f343a1635016",
+  "epoch": 3789,
+  "timestamp": 1796848701
 }
