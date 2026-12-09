@@ -1,0 +1,6 @@
+# P0-03A · RED_FIX del verificador textual CI
+
+## B7
+RED_FIX / NO PASS GLOBAL. SHA `544b14a69ba59cbeef2cbda68689c91c36edc251`, guardia 48376567928 SUCCESS. CI API35 200 % 48376568024 job 148562796135. Las dos pruebas Android originales PASAN sin skips, fallos o errores. Artefacto 16322259031 descargado y verificado: ZIP `b79c8c0394669183784f30202bef8ac95820578cbbc0eb60b7beff9a772a438c`, XML `0396eb3d6ccb3c38f4c014c2ae60d275afe216299b2b37dab7d97c7273e22ebb`. Evidencia original: tres lecturas de Finance, dos monedas separadas, intento ante testigo alterado denegado, recuperado tras restituir el fixture. Saldo y tabla auténticos, cambio de cuenta no hereda valores, historial con huecos, gráfico ampliable, revocación y bytes de Reality conservados.
+
+El único fallo del job es el último grep del workflow que busca `Objective unavailable at enrollment/recognize-existing-installation`. La línea real del APK y del log dice `Synthetic finance unavailable at enrollment/recognize-existing-installation`. Cambiar sólo ese prefijo en una ruta previamente aprobada. No rebajar la prueba ni debilitar el criterio de evidencia. Efectuar control local del verificador con los originales y repetir la CI dirigida por SHA exacto para artefactos originales y B7.

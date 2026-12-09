@@ -2,11 +2,10 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P003A_FINANCE_ACCOUNT_ANNUAL_READ_DEV",
-  "reviewed_head": "4bd3971354d164635da592cd82e62ce9954bf7c2",
+  "reviewed_head": "544b14a69ba59cbeef2cbda68689c91c36edc251",
   "pre_audit_head": "5dd9ffdd196a3e6195b8515c0931b726b150ba21",
   "pre_audit_guard_run_id": 48370330675,
   "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P003AFinanceReadAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p003a-finance-read-android.yml"
   ],
   "stages": {
@@ -64,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "4bd3971354d164635da592cd82e62ce9954bf7c2",
+    "sha": "544b14a69ba59cbeef2cbda68689c91c36edc251",
     "unit_id": "S4_PRODUCT_FIRST_F2_P003A_FINANCE_ACCOUNT_ANNUAL_READ_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_ANDROID_FINANCE_ROUTE_RED_FIX_20261209.md",
-        "blob_sha": "cb39f273bc24e45500952e7a6315e3ffafbcfb93",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P003A_VERIFIER_LABEL_RED_FIX_20261209.md",
+        "blob_sha": "d692eb45bd0093c5ef469a999d4a4775693da1fd",
         "marker": "## B7"
       }
     ]
@@ -82,7 +81,7 @@
     "NO_W11_G15_MAIN_PRODUCTION_AUTO"
   ],
   "authorization": "Diego exact nine P0-03A routes approved on 2026-12-09.",
-  "last_guard_run_id": 48373359687,
-  "next": "Prove actual Finance navigation, then real Android query with focus unchanged.",
-  "last_ci_run_id": 48373359475
+  "last_guard_run_id": 48376567928,
+  "next": "Fix only Finance evidence prefix and rerun the directed API35 CI.",
+  "last_ci_run_id": 48376568024
 }
