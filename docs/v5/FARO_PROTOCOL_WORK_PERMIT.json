@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "reviewed_head": "6318a74ad5fc54ab48cdeaa77198ce93c332eb70",
+  "status": "READY",
+  "reviewed_head": "f816dd15fc5fcb8d84870b240ba449c64eb8e207",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
-          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
+          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
           "marker": "## B1"
         }
       ]
@@ -17,8 +17,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
-          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
+          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
           "marker": "## B2"
         }
       ]
@@ -27,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
-          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
+          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
           "marker": "## B3"
         }
       ]
@@ -37,8 +37,13 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
-          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
+          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
+          "marker": "## B4"
+        },
+        {
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_OWNER_COLDSTART_DELTA_20261209.md",
+          "blob_sha": "00a34430b11133b751fe4c63aac69ae068d07937",
           "marker": "## B4"
         }
       ]
@@ -47,14 +52,19 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B1_B5_20261208.md",
-          "blob_sha": "a176ee270cb8457e90c4f54e2b7688b09cd6f9d8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_COLDSTART_RECENTS_DRAFTS_B1_B5_20261208.md",
+          "blob_sha": "9fe16d2f488b692b58094ca6c88ae55d3c5fdb3e",
+          "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_OWNER_COLDSTART_DELTA_20261209.md",
+          "blob_sha": "00a34430b11133b751fe4c63aac69ae068d07937",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_P001A_FIRST_USE_CHAT_DEV",
-    "B7": "PASS_ANDROID_API35_6_OF_6_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "a59f665f94454c9a9c65ca075922d6084be570ef",
@@ -68,25 +78,31 @@
       }
     ]
   },
-  "unit_id": "S4_PRODUCT_FIRST_F2_P001A_CHAT_FIRST_USE_ENTRY_DEV",
-  "paths": [],
-  "pre_audit_head": "ee6271f228d4b33cfc98c5bff20119f0d927a52f",
-  "pre_audit_guard_run_id": 48185215101,
+  "unit_id": "S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV",
+  "paths": [
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/ConversationWorkspace.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/ConversationColdStartPolicyTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001BColdStartAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p001b-coldstart-android.yml"
+  ],
+  "pre_audit_head": "f816dd15fc5fcb8d84870b240ba449c64eb8e207",
+  "pre_audit_guard_run_id": 48214012970,
   "last_ci_run_id": 48206196989,
   "last_guard_run_id": 48206197020,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
-    "P001A_B7_PASS_DEV_SCOPED",
-    "NO_NEW_FUNCTIONAL_WRITES",
-    "P001B_REQUIRES_OWN_B1_B5_READY",
-    "G0_14_NO_RERUN",
+    "ONLY_EXACT_SEVEN_P001B_B1_PATHS",
     "NO_G15",
-    "W11_UNTOUCHED",
-    "NO_PRODUCTION",
-    "NO_PAID_API",
-    "AUTO_NIGHT_OFF",
-    "NO_FINANCE_APPLY"
+    "NO_W11_BEHAVIOR_CHANGE",
+    "PRODUCTFIRST_DEV_ONLY",
+    "NO_NEW_OWNER_NO_PAID_APIS",
+    "VIRGIN_WORKSPACE_EXPLICIT_FIRST_CHAT_CTA",
+    "NO_PRODUCTION_AUTO_NIGHT",
+    "NO_D08_FUNCTIONAL_PASS_BEFORE_ORIGINAL_EVIDENCE"
   ],
-  "next": "P0-01A B7 PASS DEV 6/6. Next P0-01B coldstart D08, seven recents/pinned and drafts only after differential B1-B5/new READY; G15 untouched."
+  "next": "After exact READY guard execute B6 only in listed routes, preserve virgin CTA, isolate W11 default; CI and B7 must use originals."
 }
