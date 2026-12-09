@@ -1,16 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004B_PRODUCT_BUDGET_PREVIEW_REVIEW_DEV",
-  "reviewed_head": "90de2a5c44b2a23fa0ec9ee3a258dadbce19075a",
+  "reviewed_head": "b0b02161fbbc4a9662a96381a57eeddf080bc10d",
   "pre_audit_head": "fe70f43857ac6158dc1529a065f780fb03bb053b",
   "pre_audit_guard_run_id": 48406784079,
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBudgetReviewControls.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004BBudgetPreviewReviewAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p004b-budget-preview-review-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_PRODUCTFIRST_NONEXECUTABLE_BUDGET_REVIEW",
+    "B7": "PASS_SCOPED_TWO_JVM_AND_ONE_ANDROID_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "90de2a5c44b2a23fa0ec9ee3a258dadbce19075a",
+    "sha": "b0b02161fbbc4a9662a96381a57eeddf080bc10d",
     "unit_id": "S4_PRODUCT_FIRST_F2_P004B_PRODUCT_BUDGET_PREVIEW_REVIEW_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004B_BUDGET_PREVIEW_REVIEW_RED_FIX_20261209.md",
-        "blob_sha": "574671cb779800be08e8bed2b4f5e260a3972931",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004B_BUDGET_PREVIEW_REVIEW_B7_20261209.md",
+        "blob_sha": "281a441adcf3718140f71adfc7f154ce542060a2",
         "marker": "## B7"
       }
     ]
@@ -83,7 +78,7 @@
     "NO_G15_W11_MAIN_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved eight exact P0-04B paths on 2026-12-09.",
-  "last_guard_run_id": 48407834790,
-  "next": "Narrow RED_FIX 1 only; verify guard and preflight.",
-  "last_ci_run_id": 48407835291
+  "last_guard_run_id": 48410050527,
+  "next": "P0-04C genuine synthetic budget Apply and exact receipt READ_ONLY; new Finance authority, isolated write root, and exact permission required.",
+  "last_ci_run_id": 48410050115
 }
