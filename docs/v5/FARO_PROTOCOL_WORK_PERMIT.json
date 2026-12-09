@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "READY",
-  "reviewed_head": "f816dd15fc5fcb8d84870b240ba449c64eb8e207",
+  "reviewed_head": "cf74928492d407b03304d28478e593d7d018d334",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -67,31 +67,25 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "a59f665f94454c9a9c65ca075922d6084be570ef",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P001A_CHAT_FIRST_USE_ENTRY_DEV",
-    "result": "PASS",
+    "sha": "cf74928492d407b03304d28478e593d7d018d334",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001A_CHAT_FIRST_USE_B7_PASS_API35_6_6_20261208.md",
-        "blob_sha": "0b851a1971ded2a1740382d8af0e8ae19bfad868",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B7_RED_FIX_METASPACE_20261209.md",
+        "blob_sha": "2d67e82cb79965b602b5e2d006fa65d48c3399e1",
         "marker": "## B7"
       }
     ]
   },
   "unit_id": "S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV",
   "paths": [
-    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/ConversationWorkspace.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/ConversationColdStartPolicyTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001BColdStartAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p001b-coldstart-android.yml"
   ],
   "pre_audit_head": "f816dd15fc5fcb8d84870b240ba449c64eb8e207",
   "pre_audit_guard_run_id": 48214012970,
-  "last_ci_run_id": 48206196989,
-  "last_guard_run_id": 48206197020,
+  "last_ci_run_id": 48215164074,
+  "last_guard_run_id": 48215163773,
   "productive_v2_enabled": false,
   "no_auto_night": true,
   "unit_scoped_restrictions": [
@@ -104,5 +98,5 @@
     "NO_PRODUCTION_AUTO_NIGHT",
     "NO_D08_FUNCTIONAL_PASS_BEFORE_ORIGINAL_EVIDENCE"
   ],
-  "next": "After exact READY guard execute B6 only in listed routes, preserve virgin CTA, isolate W11 default; CI and B7 must use originals."
+  "next": "RED_FIX 1 only workflow JVM memory and exact one-path preflight; run the unchanged checks after documentary guard."
 }
