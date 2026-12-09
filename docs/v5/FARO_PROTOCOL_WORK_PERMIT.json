@@ -1,19 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P001B_DRAWER_RESTORE_DEV",
-  "reviewed_head": "7471b5b420a56032ebb4f04a2603a55e2d33a3b5",
+  "reviewed_head": "86a2143819d7127a8857c07193ea4ab6ec8af0a5",
   "pre_audit_head": "7471b5b420a56032ebb4f04a2603a55e2d33a3b5",
   "pre_audit_guard_run_id": 48269688118,
-  "paths": [
-    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/kernel/contracts/ConversationWorkspace.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/ConversationRestoreProductTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P001BRecentsArchiveAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p001b-recents-archive-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -65,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_PRODUCT_RECENTS_ARCHIVE_DEV",
+    "B7": "PASS_SCOPED_P001B_B2_7_ORIGINAL_DEV"
   },
   "last_code_review": {
-    "sha": "fbb35ca05b62c9373035cdeaa53e0d853fe6e321",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P001B_COLDSTART_D08_RECENTS_DRAFTS_DEV",
+    "sha": "86a2143819d7127a8857c07193ea4ab6ec8af0a5",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P001B_DRAWER_RESTORE_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_OWNER_COLDSTART_B7_20261209.md",
-        "blob_sha": "766e22271e29f27a2f79436bd127673ba31c0fda",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P001B_B2_RECENTS_ARCHIVE_B7_20261209.md",
+        "blob_sha": "d9e27ed94735d9e8dcc8d3815bcfcda37abe86bf",
         "marker": "## B7"
       }
     ]
@@ -89,5 +81,8 @@
     "NO_PRODUCTION",
     "NO_NEW_OWNER"
   ],
-  "authorization": "Human chat approval 2026-12-09, exact seven routes from B2 B1-B5 document."
+  "authorization": "Human chat approval 2026-12-09, exact seven routes from B2 B1-B5 document.",
+  "last_ci_run_id": 48280432687,
+  "last_guard_run_id": 48280432446,
+  "next": "P0-02 Inicio/Radar readiness READ_ONLY; own exact reviewed scope + guard + human authorization + READY before B6."
 }
