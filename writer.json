@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P002B.ADMISSION_B6",
   "token_hash": "74326aaeedc47ef2b1ede3acbefce472b4202fba41bc308e8056927b1f42d1cf",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "4ee0971a7f2399f03a6730aebaa30a8947b2e2e9",
-  "epoch": 3714,
-  "timestamp": 1796829721
+  "target_head": "05e28687fa4d0d8824699452293d87c25b2dd3e4",
+  "epoch": 3715,
+  "timestamp": 1796829743
 }
