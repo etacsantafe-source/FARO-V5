@@ -30,12 +30,19 @@ class Device(Emulator):
         matches = self.matching(nodes, wanted)
         clickable = [n for n in matches if n.get("clickable") == "true" and n.get("enabled") == "true"]
         bounds = {n.get("bounds", "") for n in (clickable or matches)}
-        assert len(bounds) == 1, (label, wanted, bounds)
-        b = BOUNDS.fullmatch(next(iter(bounds)))
-        assert b, wanted
-        l, t, r, bottom = map(int, b.groups())
-        assert r > l and bottom > t
-        self.tap((l + r) // 2, (t + bottom) // 2)
+        boxes = []
+        for box in bounds:
+            m = BOUNDS.fullmatch(box)
+            assert m, (label, wanted, box)
+            l, t, r, bottom = map(int, m.groups())
+            if r > l and bottom > t:
+                boxes.append((l, t, r, bottom))
+        centers = {((l + r) // 2, (t + b) // 2) for l,t,r,b in boxes}
+        assert len(centers) == 1, (label, wanted, bounds)
+        outer = max(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+        assert all(outer[0] <= l < r <= outer[2] and outer[1] <= t < b <= outer[3]
+                   for l,t,r,b in boxes), (label, wanted, bounds)
+        self.tap(*next(iter(centers)))
 
 def file_exists(d, path):
     return d.shell("run-as", APP, "sh", "-c", "'test -f " + path + " && echo yes || echo no'") == "yes"
