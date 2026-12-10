@@ -68,7 +68,14 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
         click(hasText("Enviar") and hasClickAction() and isEnabled())
         expect(hasText(marker))
         rule.activityRule.scenario.onActivity { it.window.insetsController?.hide(WindowInsets.Type.ime()) }
-        val chat = observeMarkerChat().first
+        val chat = selectedBeforeRotation.value
+        assertEquals(selectedBeforeRotation, selectedChat())
+        val owner = observeSession()
+        rule.waitUntil(35_000) {
+            runBlocking(Dispatchers.IO) {
+                owner.timelineReadPort.readTimeline(selectedBeforeRotation)?.messages?.count { it.text == marker } == 1
+            }
+        }
         assertTrue(reviews(chat).isEmpty())
         assertFalse(Files.exists(expense))
         nativePress(tag = "p004d4-chat-start")
@@ -212,7 +219,7 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
         assertFalse(Files.exists(account))
         assertEquals(companion, companionDigests(expense))
         assertFalse(Files.exists(budget))
-        Log.i("FaroD4", "D4 phase=2 pid=${Process.myPid()} receipt=$receipt chat=${observeMarkerChat().first}")
+        Log.i("FaroD4", "D4 phase=2 pid=${Process.myPid()} receipt=$receipt chat=${observeMarkerChat().id}")
     }
 
     private fun selectedDirectory(root: Path): Path {
@@ -268,17 +275,18 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
         return checkNotNull(root)
     }
 
+    private data class DrawerIdentity(val id: String, val title: String, val index: Int, val count: Int)
+
     private fun returnToChat() {
-        // The cold-launch contract may create a new empty chat with the same
-        // title. Identify the original through read-only owner ports, then
-        // exercise the matching drawer row through the ordinary UI.
-        val (_, rows) = observeMarkerChat()
-        val existing = hasText("Nuevo chat") and hasClickAction() and !drawerCreate
+        // Resolve identity by the exact durable message, not an assumed drawer title.
+        val row = observeMarkerChat()
+        val existing = hasText(row.title) and hasClickAction() and !drawerCreate
         expect(menu)
         rule.onNode(menu).performClick()
-        rule.waitUntil(45_000) { count(existing) == rows.second }
-        rule.onAllNodes(existing)[rows.first].performScrollTo().performClick()
-        expect(hasText(marker))
+        rule.waitUntil(45_000) { count(existing) == row.count }
+        rule.onAllNodes(existing)[row.index].performScrollTo().performClick()
+        rule.waitUntil(45_000) { count(hasText(marker)) > 0 }
+        assertEquals(row.id, selectedChat().value)
     }
 
     private fun observeSession(): FaroV5V2CoreDevAuthority.Session {
@@ -289,15 +297,16 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
         return checkNotNull(session)
     }
 
-    private fun observeMarkerChat(): Pair<String, Pair<Int, Int>> {
+    private fun observeMarkerChat(): DrawerIdentity {
         val owner = observeSession()
         return runBlocking(Dispatchers.IO) {
             val projected = ConversationWorkspaceProjector.project(owner.workspaceReadPort.readSnapshot())
-            val rows = projected.recent.filter { it.title == "Nuevo chat" && !it.hasPendingReview }
-            val matched = rows.withIndex().filter { (_, row) ->
-                owner.timelineReadPort.readTimeline(row.id)?.messages?.any { it.text == marker } == true
-            }.single()
-            matched.value.id.value to (matched.index to rows.size)
+            val rows = projected.recent.filterNot { it.hasPendingReview }
+            val selected = rows.single { row ->
+                owner.timelineReadPort.readTimeline(row.id)?.messages?.count { it.text == marker } == 1
+            }
+            val sameTitle = rows.filter { it.title == selected.title }
+            DrawerIdentity(selected.id.value, selected.title, sameTitle.indexOf(selected), sameTitle.size)
         }
     }
 

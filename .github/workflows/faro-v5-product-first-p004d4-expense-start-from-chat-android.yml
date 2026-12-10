@@ -209,7 +209,7 @@ jobs:
           sha256sum --check "$evidence/app-sha256.txt"
           FAROG5
           bash -n "$RUNNER_TEMP/p004d4-emulator.sh"
-      - name: Execute Chat expense across both adaptive layouts and process recovery
+      - name: Execute Chat expense on both layouts with canonical Chat recovery
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -238,6 +238,8 @@ jobs:
               assert all(case.find(k) is None for k in ("error", "failure", "skipped"))
           log = (root / "instrumentation-log.txt").read_text()
           assert (root / "emulator-crash.txt").is_file()
+          assert log.count("Orientation, focus, editor, and original selection confirmed") == 2
+          assert log.count("Stale gesture stopped before enrollment") == 1
           assert "ar.com.faro.alpha.productfirstdev" not in (root / "emulator-crash.txt").read_text()
           [(phase_a, pid_a, receipt_a, chat_a), (phase_b, pid_b, receipt_b, chat_b)] = re.findall(
               r"D4 phase=([12]) pid=(\d+) receipt=([A-Za-z0-9:_-]+) chat=([A-Za-z0-9:_-]+)", log)
