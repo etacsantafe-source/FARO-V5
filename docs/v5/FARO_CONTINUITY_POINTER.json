@@ -10724,11 +10724,12 @@
   },
   "product_first_p0_close_a_e": {
     "base": "06b32583b4cde1607336f58cca4f04f95347166d",
-    "status": "P0_OPEN_A_B_C_D_PASS_E_PENDING",
+    "status": "P0_READY_FOR_INDEPENDENT_AUDIT_DEV",
     "report": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
     "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3996,
-    "next": "P0-E NO READY: exact two test/CI routes require human approval. P0 remains OPEN; no G15."
+    "writer_release_epoch_expected": 4006,
+    "next": "P0_READY_FOR_INDEPENDENT_AUDIT_DEV; human decision only. Not global closure or physical authorization.",
+    "final_report": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_B7_AND_P0_AUDIT_HANDOFF_20261210.md"
   },
   "product_first_p0d": {
     "status": "PASS_SCOPED_2_API35_ORIGINAL_XML",
@@ -10775,11 +10776,15 @@
     "artifact": 16465587768
   },
   "product_first_p0e": {
-    "status": "PREAUDITED_NO_READY",
+    "status": "PASS_SCOPED_1_INTEGRATED_ANDROID_API35_ORIGINAL_XML",
     "base": "0fff797b960ad47b0ce6d0728d4a29c1abfe0a7f",
-    "report": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
+    "report": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_B7_AND_P0_AUDIT_HANDOFF_20261210.md",
     "candidate_exact_paths": 2,
     "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3996
+    "writer_release_epoch_expected": 4006,
+    "code": "eb9eff76673d3ad9b994f30c76024c8dfbe60d16",
+    "ci": 48671276673,
+    "code_guard": 48671276551,
+    "artifact": 16465939798
   }
 }

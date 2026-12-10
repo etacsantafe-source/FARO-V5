@@ -1,13 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P0E_INTEGRATED_ACCEPTANCE_DEV",
-  "reviewed_head": "e32e9ceef8025b9dd959e69357e8e4650db913a3",
+  "reviewed_head": "eb9eff76673d3ad9b994f30c76024c8dfbe60d16",
   "pre_audit_head": "082ebb4d74083b11e95e498416ec0e535f3a2f01",
   "pre_audit_guard_run_id": 48667549829,
-  "paths": [
-    "scripts/v5/test_product_first_p0e_integrated_android.py"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_TEST_ONLY_P0E_JOURNEY_DEV",
+    "B7": "PASS_SCOPED_1_INTEGRATED_ANDROID_API35_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "e32e9ceef8025b9dd959e69357e8e4650db913a3",
+    "sha": "eb9eff76673d3ad9b994f30c76024c8dfbe60d16",
     "unit_id": "S4_PRODUCT_FIRST_F2_P0E_INTEGRATED_ACCEPTANCE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_P0E_SAVED_DRAFT_SELECTOR_RED_FIX_20261210.md",
-        "blob_sha": "04a2ebc0dce45b7b884848f20e8cd22169368936",
+        "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_B7_AND_P0_AUDIT_HANDOFF_20261210.md",
+        "blob_sha": "4ce1397dfcb96c3ae653646fd3228f391098e46b",
         "marker": "## B7"
       }
     ]
@@ -80,5 +78,7 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the two literal P0-E test/CI paths on 2026-12-10.",
-  "next": "After guard, exact test-only fix: assert the real saved draft, not a placeholder."
+  "next": "P0_READY_FOR_INDEPENDENT_AUDIT_DEV; human decision only. Not global closure or physical authorization.",
+  "last_ci_run_id": 48671276673,
+  "last_guard_run_id": 48671276551
 }
