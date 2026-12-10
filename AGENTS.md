@@ -2,6 +2,10 @@
 
 **LEER ANTES DE PROGRAMAR.** La IA piensa; FARO ejecuta. La autoridad vigente es el HEAD real de `etacsantafe-source/FARO-V5`, rama `work/s3-night-20261102`, más el puntero `docs/v5/FARO_CONTINUITY_POINTER.json`. No usar como estado actual C138 o snapshot de 2026-10-30. El repositorio V5 es PÚBLICO desde 2026-10-31; **no cambiar visibilidad** ni tocar `main` o V4.4.
 
+## 2026-12-10 — Protocolo Adaptativo V1 · V5 es referencia vigente
+
+**Norma actual para unidades futuras de UX e integración:** leer `docs/v5/FARO_V5_PROTOCOL_ADAPTATIVO_V1_20261210.md` antes de B1–B5. B2 es el **análisis diferencial contra V5 vigente y el diseño V5 aprobado**, no la comparación rutinaria con V4.4. V4.4 es legado histórico opcional solo ante compatibilidad/migración o criterio expresamente fundado. Mantener los siete bloques con evidencia, en ficha integral breve por paquete; B3 proporcional, no investigación repetitiva. Clasificar D0 documental, R1 UX, R2 integración, R3 sensible: las operaciones financieras, permisos, receipts, Apply/recuperación y SQL16 siguen bajo pruebas completas y STOP. **No cambia el gate, sus 14 pruebas, las rutas READY, el writer CAS, ni la autorización humana por alcance.** `Continuamos` no habilita rutas nuevas. Las notas antiguas inferiores son históricas cuando contradicen esta decisión.
+
 ## 2026-12-04 — Continuidad Dot V1 (documental, sin permisos nuevos)
 Mandato humano: reducir pausas y trabajo repetitivo **sin bajar calidad**. Aplicar `docs/v5/FARO_S4_W06_POST_W07_DIFFERENTIAL_HARDENING_DOT_CONTINUITY_V1_20261204.md` al reanudar FARO. HEAD remoto + puntero + permiso + writer prevalecen sobre los handoffs históricos de este AGENTS.md. Encadenar paquetes certificados y autorizados; W08 sigue READ_ONLY/BLOCKED hasta B1–B5, guardia y READY. No programar Auto/Noche, saltar B1–B7 ni prometer ejecución permanente. Separar CI en ejecución de actividad real de Dot. H2 workflows antiguos y H4 required-status permanecen pendientes de cierre técnico/administrativo.
 
@@ -10,7 +14,7 @@ Mandato humano aprobado: aplicar `docs/v5/FARO_PACKAGE_PRODUCTION_PILOT_V1_20261
 
 ## Regla que no se puede omitir en ningún chat: siete bloques + guardia
 1. Leer puntero, `docs/v5/FARO_V2_PROTOCOL_RESTITUTION_AND_RETRO_AUDIT_20261104.md`, `docs/v5/FARO_V2_PROTOCOL_RETRO_AUDIT_20261104.json`, `docs/v5/FARO_PROTOCOL_WORK_PERMIT.json`.
-2. Ejecutar por unidad B1 evidencia → B2 comparación V4.4 y reutilización → B3 investigación de alternativas → B4 unificación → B5 auditoría adversarial **ANTES** de escribir → B6 implementar+CI → B7 auditoría final. Omitir únicamente bloques con evidencia vigente de la misma unidad y SHA, no inventar PASS.
+2. Ejecutar por unidad B1 evidencia → B2 diferencial contra V5 vigente (V4.4 sólo excepcional y justificada) → B3 investigación de alternativas → B4 unificación → B5 auditoría adversarial **ANTES** de escribir → B6 implementar+CI → B7 auditoría final. Omitir únicamente bloques con evidencia vigente de la misma unidad y SHA, no inventar PASS.
 3. **NO ESCRIBIR CÓDIGO funcional si el permiso está BLOCKED**, aunque el usuario diga «continuar». Antes de adquirir writer para código, comprobar el preflight con la ruta exacta, por ejemplo:
    `python3 scripts/quality/faro-protocol-gate.py --mode preflight --unit M2A --path v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt`
    Si STOP, completar B1–B5 en docs, luego emitir permiso limitado en un commit **solo de documentación**. Nunca autoaprobar preauditoría sin evidencia verificada.
