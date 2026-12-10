@@ -94,28 +94,40 @@ class Device:
     def strings(nodes):
         return {n.get(k, "") for n in nodes for k in ("text", "content-desc")}
 
+    @staticmethod
+    def matching(nodes, wanted):
+        folded = " ".join(wanted.split()).casefold()
+        return [n for n in nodes if any(" ".join(n.get(k, "").split()).casefold() == folded
+                                       for k in ("text", "content-desc"))]
+
     def find(self, label, wanted, *, scroll=None):
         deadline = time.monotonic() + 44
+        scans = 0
         while time.monotonic() < deadline:
             nodes = self.ui(label)
-            if wanted in self.strings(nodes):
+            if self.matching(nodes, wanted):
                 return nodes
             if scroll is not None and nodes:
                 x = self.width * 3 // 5
-                upper, lower = (self.height * 21 // 100, self.height * 44 // 100) if scroll else (
-                    self.height * 35 // 100, self.height * 79 // 100)
-                self.shell("input", "swipe", str(x), str(lower), str(x), str(upper), "450")
+                top, bottom = (self.height * 17 // 100, self.height * 44 // 100) if scroll else (
+                    self.height * 30 // 100, self.height * 83 // 100)
+                # Start by searching down, then scan back around a clipped anchor.
+                start, end = (bottom, top) if scans % 8 < 4 else (top, bottom)
+                self.shell("input", "swipe", str(x), str(start), str(x), str(end), "430")
+                scans += 1
         raise AssertionError(f"{label}: missing {wanted!r}")
 
     def click(self, label, wanted, *, scroll=None):
         nodes = self.find(label, wanted, scroll=scroll)
-        matches = {n.get("bounds") for n in nodes if wanted in (n.get("text"), n.get("content-desc"))}
+        matches = {n.get("bounds") for n in self.matching(nodes, wanted)}
         assert len(matches) == 1, (wanted, matches)
         bounds = BOUNDS.fullmatch(next(iter(matches)) or "")
         assert bounds, wanted
         l, t, r, b = map(int, bounds.groups())
         assert r > l and b > t, wanted
+        action_time = time.monotonic()
         self.tap((l + r) // 2, (t + b) // 2)
+        return action_time
 
     def open_section(self, name):
         self.click("open-menu", "Abrir menú")
@@ -166,11 +178,11 @@ def exercise(key, section, query, disclosure, passive, extra):
     initial = d.find("split-idle", passive, scroll=True)
     assert disclosure not in d.strings(initial)
     assert "faro-p2-sql16-productfirst-" + key + "-read-v1" not in d.roots("before-gesture")
-    d.click("split-explicit-gesture", query, scroll=True)
+    acted_at = d.click("split-explicit-gesture", query, scroll=True)
+    if extra:
+        d.find("split-positive-extra", extra, scroll=True)
     positive = d.find("split-positive", disclosure, scroll=True)
     texts = d.strings(positive)
-    if extra and extra not in texts:
-        d.find("split-positive-extra", extra, scroll=True)
     if key == "finance":
         assert not any(text.startswith("Saldo al corte: USD") for text in texts)
     before = d.roots("after-read", key)
@@ -179,6 +191,10 @@ def exercise(key, section, query, disclosure, passive, extra):
     d.stage(True)
     assert d.focus(SETTINGS, "split-faro-visible-settings-focused", pair) == settings
     assert d.pid() == pid
+    elapsed = time.monotonic() - acted_at
+    ttl = 60 if key == "objective" else 30
+    d.save("focus-loss-timing.txt", f"elapsed={elapsed:.3f} ttl={ttl}")
+    assert elapsed < ttl - 3, "read could already expire by time alone"
     (d.out / "split-away.png").write_bytes(d.adb("exec-out", "screencap", "-p"))
     away = d.ui("split-away")
     assert disclosure not in d.strings(away), "visible FARO disclosed read data while unfocused"
@@ -187,8 +203,12 @@ def exercise(key, section, query, disclosure, passive, extra):
     d.stage(False)
     assert d.focus(APP, "split-faro-refocused", pair) == faro
     assert d.pid() == pid
+    first_return = d.ui("split-immediate-return")
+    assert disclosure not in d.strings(first_return)
     redacted = d.find("split-refocus-redacted", passive, scroll=True)
     assert disclosure not in d.strings(redacted)
+    if extra:
+        assert extra not in d.strings(first_return) | d.strings(redacted)
     d.save("exit-split-command.txt", d.split("exitSplitScreen", faro))
     assert d.focus(APP, "returned-fullscreen",
                    lambda dump, task: task == faro and visible(dump, faro, "fullscreen")) == faro
@@ -204,7 +224,7 @@ def exercise(key, section, query, disclosure, passive, extra):
 
 @pytest.mark.parametrize(("key", "section", "query", "disclosure", "passive", "extra"), [
     pytest.param("objective", "Inicio", "Consultar Objetivos en Inicio",
-                 "Objetivo vencido: Practicar dibujo técnico", "Sin fuentes habilitadas",
+                 "Objetivo vencido: Practicar dibujo técnico", "Consultar Objetivos en Inicio",
                  "Cobertura parcial · 1 de 6 fuentes vigentes", id="P0H-T03"),
     pytest.param("finance", "Finanzas", "Consultar cuenta demo ARS",
                  "Saldo al corte: ARS 50,00", "Elegí una cuenta para consultar.", None, id="P0F-R04"),

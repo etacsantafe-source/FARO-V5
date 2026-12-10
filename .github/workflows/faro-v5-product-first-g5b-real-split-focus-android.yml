@@ -5,6 +5,7 @@ on:
     branches: [work/s3-night-20261102]
     paths:
       - .github/workflows/faro-v5-product-first-g5b-real-split-focus-android.yml
+      - scripts/v5/test_product_first_g5b_real_split_focus.py
 
 permissions:
   contents: read
@@ -154,7 +155,7 @@ jobs:
               root = d / owner
               assert (root / "result.txt").read_text().startswith("PASS ")
               for name in ("split-faro-visible-settings-focused-tasks.txt", "split-faro-visible-settings-focused-windows.txt",
-                           "split-away.png", "returned-fullscreen-tasks.txt", "returned-fullscreen-windows.txt",
+                           "split-away.png", "focus-loss-timing.txt", "split-immediate-return.xml", "returned-fullscreen-tasks.txt", "returned-fullscreen-windows.txt",
                            "split-refocus-redacted.xml", "fullscreen-before-new-touch.xml", "fullscreen-fresh-positive.xml"):
                   assert (root / name).stat().st_size > 0, (owner, name)
           PY
