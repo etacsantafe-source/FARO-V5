@@ -10694,9 +10694,14 @@
     "base": "0b4f3efaf3c77ced5009d410d3dc8520c6511edb",
     "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_NO_READY_20261210.md",
     "paths_proposed": 6,
-    "status": "READY_DOCUMENTARY",
+    "status": "RED_FIX_READY",
     "permit": "READY",
-    "writer_release_epoch_expected": 3901,
-    "next": "Guardia READY SUCCESS, exact preflight, B6 and directed CI Android API35."
+    "writer_release_epoch_expected": 3905,
+    "next": "Guardia READY, preflight, test/emulator harness only, original XML.",
+    "implementation": "f2cee834b5c53b2eeea434ef1518502462525efa",
+    "ci": 48560360014,
+    "guard": 48560359736,
+    "red_fix": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_AVD_FOREGROUND_RED_FIX_20261210.md",
+    "paths_current_ready": 2
   }
 }
