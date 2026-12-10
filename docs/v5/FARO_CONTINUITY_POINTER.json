@@ -10669,5 +10669,15 @@
     "evidence": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_EXACT_EXPENSE_B7_20261210.md",
     "jvm_pass": 7,
     "android_api35_pass": 2
+  },
+  "product_first_p004d3": {
+    "unit": "S4_PRODUCT_FIRST_F2_P004D3_EXACT_TRANSFER_DEV",
+    "base": "2ae1c4f3156ff43400cc8628e3318d60f8723b83",
+    "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D3_EXACT_TRANSFER_NO_READY_20261210.md",
+    "paths_proposed": 14,
+    "status": "PREAUDITED_NO_READY",
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3885,
+    "next": "After documentary guard and human authorization of the 14 literal routes, separate exact READY, B6, CI and B7. No bank transfer, real money, income general, G15 or production."
   }
 }
