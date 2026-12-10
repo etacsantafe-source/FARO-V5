@@ -1,18 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_G5A_OFFLINE_JOURNEY_DEV",
-  "reviewed_head": "ac0b307b7d76e615b16a063b32cdd484de8c9fb6",
-  "pre_audit_head": "1caad81efc1a9fb1740c8849b163aa14243f4f98",
-  "pre_audit_guard_run_id": 48448842648,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P004D1A_EXACT_ACCOUNT_FOUNDATION_DEV",
+  "reviewed_head": "81e78f480070b850e6e536c9b90cf12fcd15db9e",
+  "pre_audit_head": "81e78f480070b850e6e536c9b90cf12fcd15db9e",
+  "pre_audit_guard_run_id": 48464350626,
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceAccountCreateAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceAccountHost.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-product-first-p004d1a-synthetic-account-jvm.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
-          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_NO_READY_20261210.md",
+          "blob_sha": "0dc908febb45f16ca713efd6b07e1cef549fbc9a",
           "marker": "## B1"
         }
       ]
@@ -21,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
-          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_NO_READY_20261210.md",
+          "blob_sha": "0dc908febb45f16ca713efd6b07e1cef549fbc9a",
           "marker": "## B2"
         }
       ]
@@ -31,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
-          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_NO_READY_20261210.md",
+          "blob_sha": "0dc908febb45f16ca713efd6b07e1cef549fbc9a",
           "marker": "## B3"
         }
       ]
@@ -41,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
-          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_NO_READY_20261210.md",
+          "blob_sha": "0dc908febb45f16ca713efd6b07e1cef549fbc9a",
           "marker": "## B4"
         }
       ]
@@ -51,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
-          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_NO_READY_20261210.md",
+          "blob_sha": "0dc908febb45f16ca713efd6b07e1cef549fbc9a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY_OFFLINE_JOURNEY",
-    "B7": "PASS_SCOPED_2_ANDROID_API35_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ac0b307b7d76e615b16a063b32cdd484de8c9fb6",
@@ -73,13 +80,13 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "TEST_ONLY",
-    "ANDROID_API35_DISPOSABLE_EMULATOR_ONLY",
-    "NO_G15_W11_MAIN_PRODUCTION",
-    "NO_APPLICATION_RUNTIME_CHANGES"
+    "ISOLATED_SYNTHETIC_SQL16_DEV_JVM_ONLY",
+    "ONE_EXACT_ACCOUNT_CREATE_ZERO_OPENING",
+    "NO_APP_ANDROID_W11_G15_MAIN_PRODUCTION",
+    "NO_OTHER_FINANCE_MUTATION_OR_PAYMENTS"
   ],
-  "authorization": "Diego approved the two exact G5A paths on 2026-12-10.",
+  "authorization": "Diego authorized P0-04D1A in the six literal paths of the pinned B4 on 2026-12-10.",
   "last_ci_run_id": 48452790893,
-  "last_guard_run_id": 48452790907,
-  "next": "READ_ONLY: P0-04D1 synthetic zero-opening account design and exact routes; expense/income, transfer and G5 final remain open. G6/G15 human-only."
+  "last_guard_run_id": 48464350626,
+  "next": "Wait for READY guard, then exact-path preflight, B6, CI and original XML B7."
 }
