@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "DOT.PRODUCT.P004D4.RED_FIX3.B6",
-  "token_hash": "1b11d5900f8d1ee33c9d9a798f495db9badc93fdefc5e01eca95484b82c24af6",
+  "status": "HELD",
+  "owner": "DOT.PRODUCT.P004D4.RED_FIX4.READY",
+  "token_hash": "4e9153257e71878f3728c137c0a052e6826944c9e1468239ef5aeecb7d1bd525",
   "target_branch": "work/s3-night-20261102",
   "target_head": "a03e5dd117f16fbc1b3d5a95e2ee3ec23c2893db",
-  "epoch": 3915,
-  "timestamp": 1796913098
+  "epoch": 3916,
+  "timestamp": 1796913782
 }
