@@ -10724,10 +10724,20 @@
   },
   "product_first_p0_close_a_e": {
     "base": "06b32583b4cde1607336f58cca4f04f95347166d",
-    "status": "PREAUDITED_NO_READY_P0_OPEN",
+    "status": "P0_OPEN_D_PASS_A_B_C_E_PENDING",
     "report": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
     "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3941,
-    "next": "D test-only Android API35 interruption after PREPARED or COMMIT before ACK, pending Diego approval of two literal routes; A/B/C require separate perimeter/route review; E blocked on A-D."
+    "writer_release_epoch_expected": 3955,
+    "next": "READ_ONLY: A obligations funding-account provenance; B exact scope approval; C authentic independent grants; E pending A–C. P0 OPEN, no G15."
+  },
+  "product_first_p0d": {
+    "status": "PASS_SCOPED_2_API35_ORIGINAL_XML",
+    "code": "0d8945e78c12890b938413c17b28e57d3cb00bff",
+    "ci": 48620440376,
+    "code_guard": 48620440420,
+    "artifact": 16444745278,
+    "report": "docs/v5/FARO_PRODUCT_P0D_UNCERTAIN_APPLY_B7_20261210.md",
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3955
   }
 }

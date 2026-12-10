@@ -1,13 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P0D_UNCERTAIN_APPLY_ANDROID_DEV",
-  "reviewed_head": "89af45971daa149fbb126f63295a56af59baec83",
+  "reviewed_head": "0d8945e78c12890b938413c17b28e57d3cb00bff",
   "pre_audit_head": "177c75b012c225d83b7fd68b66f2d7d2c40e1b89",
   "pre_audit_guard_run_id": 48614669761,
-  "paths": [
-    "scripts/v5/test_product_first_p0d_uncertain_apply_android.py"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_TEST_ONLY_P0D_UNCERTAIN_APPLY",
+    "B7": "PASS_SCOPED_2_API35_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "89af45971daa149fbb126f63295a56af59baec83",
+    "sha": "0d8945e78c12890b938413c17b28e57d3cb00bff",
     "unit_id": "S4_PRODUCT_FIRST_F2_P0D_UNCERTAIN_APPLY_ANDROID_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_P0D_UNCERTAIN_APPLY_CHAT_ID_RED_FIX_20261210.md",
-        "blob_sha": "3168092767afa0c40be27f7d768cdb6b02eef367",
+        "path": "docs/v5/FARO_PRODUCT_P0D_UNCERTAIN_APPLY_B7_20261210.md",
+        "blob_sha": "cce910a71c2a9644ab9bc4b57550e33b18ae86ad",
         "marker": "## B7"
       }
     ]
@@ -81,5 +79,7 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved both literal P0-D routes on 2026-12-10.",
-  "next": "Identify exact pending Chat without auxiliary IME; rerun original API35 cases."
+  "next": "READ_ONLY: A obligations funding-account provenance; B exact scope approval; C authentic independent grants; E pending A–C. P0 OPEN, no G15.",
+  "last_ci_run_id": 48620440376,
+  "last_guard_run_id": 48620440420
 }
