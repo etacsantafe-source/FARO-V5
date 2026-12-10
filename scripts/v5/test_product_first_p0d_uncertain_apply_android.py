@@ -77,11 +77,18 @@ def snapshot(d, label, expecting_review=True):
     })
     work_paths = d.shell("run-as", APP, "find", WORK, "-type", "f", "-name", "workspace.db").splitlines()
     assert work_paths and all(path.startswith(WORK + "/") and re.fullmatch(r"[\w./-]+", path) for path in work_paths)
-    reviews = []
+    reviews, selected = [], []
     for p in work_paths:
-        reviews.extend(sql(d, p, {"review": "SELECT conversation_id,review_id,fingerprint,state,transaction_id,receipt_id FROM workspace_plan_review"})["review"])
+        view = sql(d, p, {
+            "review": "SELECT conversation_id,review_id,fingerprint,state,transaction_id,receipt_id FROM workspace_plan_review",
+            "selected": "SELECT active_id FROM workspace_meta WHERE singleton=1",
+        })
+        if view["review"]:
+            reviews.extend(view["review"])
+            selected.extend(view["selected"])
     assert len(reviews) == int(expecting_review), reviews
     rv["review"] = reviews
+    rv["selected"] = selected
     rv["witness_digest"] = sha256(read(d, WITNESS)).hexdigest() if file_exists(d, WITNESS) else None
     rv["companions"] = {f: sha256(read(d, ROOT + "/" + f)).hexdigest() for f in COMPANIONS}
     d.save(label + "-sqlite.json", json.dumps(rv, indent=2))
@@ -103,25 +110,9 @@ def wait_text(d, label, value):
     raise AssertionError(f"{label}: missing real UI state {value!r}")
 
 
-def start_chat(d, marker):
+def start_chat(d):
     d.click("first-use", "Empezar una conversación")
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
-        nodes = d.ui("editor")
-        boxes = [n.get("bounds", "") for n in nodes if n.get("class") == "android.widget.EditText"]
-        if boxes:
-            box = BOUNDS.fullmatch(boxes[-1])
-            assert box
-            l, t, r, b = map(int, box.groups())
-            d.tap((l + r) // 2, (t + b) // 2)
-            d.shell("input", "text", marker)
-            d.click("send", "Enviar")
-            # Hide IME by the actual system back key only if currently shown.
-            if "mInputShown=true" in d.shell("dumpsys", "input_method"):
-                d.shell("input", "keyevent", "KEYCODE_BACK")
-            d.find("sent", marker)
-            return
-    raise AssertionError("Chat editor never mounted")
+    d.find("active-chat-composer", "Preguntale a FARO", scroll=False)
 
 
 def install(d):
@@ -178,8 +169,7 @@ def run_case(key, line, method, committed):
     install(d)
     d.start()
     d.focus(APP, "first-focus", lambda dump, task: visible(dump, task, "fullscreen"))
-    marker = "P0DExpense" + key
-    start_chat(d, marker)
+    start_chat(d)
     d.open_section("Finanzas")
     d.click("open-review", OPEN, scroll=False)
     d.click("approve-review", "Confirmar gasto ficticio", scroll=False)
@@ -187,6 +177,7 @@ def run_case(key, line, method, committed):
     initial = snapshot(d, "before-cut")
     chat, review, fingerprint, state, transaction, receipt = initial["review"][0]
     assert state == "APPROVED" and transaction is None and receipt is None
+    assert initial["selected"] == [(chat,)]
     assert initial["attempts"] == initial["entries"] == initial["receipts"] == []
     assert initial["revision"] == [(1,)] and initial["witness_digest"] is None
     old_pid = d.pid()
@@ -225,7 +216,10 @@ def run_case(key, line, method, committed):
             break
     else:
         raise AssertionError("No unique pending Chat was exposed after restart")
-    d.find("original-chat-marker", marker)
+    d.find("original-chat-composer", "Preguntale a FARO", scroll=False)
+    selected = snapshot(d, "selected-after-restart")
+    assert selected["selected"] == [(chat,)]
+    assert selected["review"] == cold["review"]
     d.open_section("Finanzas")
     d.click("reopen-review", OPEN, scroll=False)
     if committed:
@@ -240,7 +234,8 @@ def run_case(key, line, method, committed):
         assert APPLY not in t and RECOVER not in t
         assert not any("Recibo confirmado:" in s for s in t)
     end = snapshot(d, "after-ui")
-    assert all(end[k] == cold[k] for k in cold if k != "review")
+    assert all(end[k] == cold[k] for k in cold if k not in ("review", "selected"))
+    assert end["selected"] == [(chat,)]
     if committed:
         assert end["review"] == [(chat, review, fingerprint, "COMMITTED", tx, receipt)]
     else:
