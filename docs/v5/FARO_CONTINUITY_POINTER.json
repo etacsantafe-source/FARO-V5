@@ -10694,9 +10694,9 @@
     "base": "0b4f3efaf3c77ced5009d410d3dc8520c6511edb",
     "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_NO_READY_20261210.md",
     "paths_proposed": 6,
-    "status": "PREAUDITED_NO_READY",
-    "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3899,
-    "next": "After documentary guard and exact human approval: READY for six routes, preflight, B6, Android API35, original XML and B7. Workspace PENDING only from Chat; no additional authority."
+    "status": "READY_DOCUMENTARY",
+    "permit": "READY",
+    "writer_release_epoch_expected": 3901,
+    "next": "Guardia READY SUCCESS, exact preflight, B6 and directed CI Android API35."
   }
 }
