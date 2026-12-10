@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.MANUAL.PROTO.V1",
   "token_hash": "3cde1fbf8c9c822c26a0e52158e5551eb8547a425d7e442c10c67702e0ae47f5",
   "target_branch": "work/s3-night-20261102",
   "target_head": "e1cda8732aea4903c1b14d8040a81dc491b72ac5",
   "epoch": 3970,
-  "timestamp": 1796938876
+  "timestamp": 1796938877
 }
