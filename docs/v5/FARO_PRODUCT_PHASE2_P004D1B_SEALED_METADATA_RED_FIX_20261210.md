@@ -1,0 +1,6 @@
+# P0-04D1B · distinguir datos y metadatos firmados
+
+## B7
+RED_FIX, no PASS. CI 48531042294 FAIL por comprobación dirigida de inventario (Android NOT_RUN); guardia 48531042501 SUCCESS; fuente `c0a929e70bc7a37bafddd7127f59b122fed03a7b`. [Inventario original 16398721134](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48531042294/artifacts/16398721134) ZIP `fb613c8d9f764211878c0d71612a4bbde92285be7ab4c12c3349c2f347d17dc6` verificado junto con source-sha. El sello de la generación elegida contiene las cinco bases y dos registros estructurales exactos: `descriptor-00000000000000000001.bin` y `generation-format-00000000000000000001.bin`. D1B exigía cinco entradas totales antes de comprobar claves, rechazando una imagen válida. Es una incompatibilidad demostrada; no se declara todavía que sea el único hallazgo Android.
+
+Cambio acotado: inventario literal exacto de siete objetos autenticados; entregar al montador únicamente los cinco digests SQLite. Mantener el sello/pin completo, validación de registros estructurales y ausencia de bases/sidecars adicionales; no aceptar patrones abiertos ni archivos de otra raíz. Repetir la CI dirigida con originales de JVM y ambas fases Android API35.
