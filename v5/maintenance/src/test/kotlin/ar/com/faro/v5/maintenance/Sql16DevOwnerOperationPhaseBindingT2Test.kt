@@ -4835,14 +4835,22 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             hex(digest(Files.readAllBytes(dir.resolve(it))))
         }
         val source = hardenP1OriginalSha256(f.root)
-        fun counts(sql: String): Long = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
-            .open(file.toString(), androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY).use { db ->
+        fun counts(sql: String, pristineProbe: Boolean = false): Long {
+            val path = if (pristineProbe) {
+                for (suffix in listOf("-wal", "-shm", "-journal"))
+                    check(Files.notExists(file.resolveSibling(file.fileName.toString() + suffix), NOFOLLOW_LINKS))
+                file.toUri().toString() + "?mode=ro&immutable=1"
+            } else file.toString()
+            val mode = androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or
+                (if (pristineProbe) androidx.sqlite.driver.bundled.SQLITE_OPEN_URI else 0)
+            return androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path, mode).use { db ->
                 db.prepare(sql).use { st -> check(st.step()); st.getLong(0) }
             }
-        val revision = counts("SELECT revision FROM finance_state WHERE singleton_id=1")
-        val accounts = counts("SELECT count(*) FROM finance_account")
-        val openings = counts("SELECT count(*) FROM finance_account_opening")
-        val confirmations = counts("SELECT count(*) FROM finance_opening_confirmation")
+        }
+        val revision = counts("SELECT revision FROM finance_state WHERE singleton_id=1", pristineProbe = true)
+        val accounts = counts("SELECT count(*) FROM finance_account", pristineProbe = true)
+        val openings = counts("SELECT count(*) FROM finance_account_opening", pristineProbe = true)
+        val confirmations = counts("SELECT count(*) FROM finance_opening_confirmation", pristineProbe = true)
         val command = ar.com.faro.v5.owner.finance.api.FinanceAccountCreate(
             ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("p004d1a-cuenta-ars"),
             ar.com.faro.v5.owner.finance.api.FinanceAccountDisplayName.of("Cuenta sintética DEV"),
@@ -4853,20 +4861,20 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         var witness: Pair<String, Sql16DevProductFinanceAccountHost.Proof>? = null
         val grant = Sql16DevProductFinanceAccountHost.Grant("p004d1a-dev-principal", 12L, command, revision) { live }
         assertThrows(IllegalArgumentException::class.java) { grant.copy(command = command.copy(openingBalanceMinor = 1L)) }
-        val gate = SingleProcessMaterialWriteGate()
-        val verifier = ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
-        ar.com.faro.v5.workspace.ConversationWorkspaceStore.withPlanVerifier(
-            sandbox.resolve("p004d1a-canonical-workspace.db").toString(), verifier, materialWriteGate = gate,
+        Sql16DevProductFinanceAccountHost.CanonicalWorkspace.openFresh(
+            sandbox.resolve("p004d1a-canonical-workspace.db"),
         ).use { workspace ->
             val chat = ConversationId("p004d1a-canonical-chat")
-            check(recipeSynchronous { workspace.createAndSelect(chat, 1L, IdempotencyKey("p004d1a-chat")) }
-                is ConversationSelectionResult.Saved)
+            workspace.exclusively { store ->
+                check(recipeSynchronous { store.createAndSelect(chat, 1L, IdempotencyKey("p004d1a-chat")) }
+                    is ConversationSelectionResult.Saved)
+            }
             fun act(action: Sql16DevProductFinanceAccountHost.Gesture,
                 previous: Sql16DevProductFinanceAccountHost.Display? = null,
                 caller: Sql16DevProductFinanceAccountHost.Grant = grant,
                 active: ActiveGenerationPointer = pointer,
                 interrupt: Boolean = false,
-            ) = gate.withQuiescedMaterialWrites {
+            ) = workspace.exclusively {
                 p2CutoverOwner(image).use { owner ->
                     owner.productExactFinanceAccountFoundation(image, f.ticket.operation, active, pin, baseline, workspace,
                         "p004d1a-workspace", caller, action, previous,
@@ -4888,7 +4896,16 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             assertEquals(ConversationPlanReviewState.PENDING, pending.state)
             assertNull(act(apply, pending))
             if (mode == "discard") {
-                val discarded = checkNotNull(act(Sql16DevProductFinanceAccountHost.Gesture.DISCARD, pending))
+                workspace.exclusively { store ->
+                    val second = ConversationId("p004d1a-other-chat")
+                    check(recipeSynchronous { store.createAndSelect(second, 2L, IdempotencyKey("p004d1a-select-b")) }
+                        is ConversationSelectionResult.Saved)
+                    check(recipeSynchronous { store.select(chat, IdempotencyKey("p004d1a-return-a")) }
+                        is ConversationSelectionResult.Saved)
+                }
+                assertNull(act(Sql16DevProductFinanceAccountHost.Gesture.APPROVE, pending))
+                val fresh = checkNotNull(act(open))
+                val discarded = checkNotNull(act(Sql16DevProductFinanceAccountHost.Gesture.DISCARD, fresh))
                 assertEquals(ConversationPlanReviewState.DISCARDED, discarded.state)
                 assertNull(act(apply, discarded))
                 assertNull(witness)

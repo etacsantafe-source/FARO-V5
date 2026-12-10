@@ -14,6 +14,27 @@ import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
 
 /** Private Product DEV composition only; this is not a general Finance port. */
 internal object Sql16DevProductFinanceAccountHost {
+    /** One local JVM workspace with a gate we own. Not a wrapper around a caller's store. */
+    class CanonicalWorkspace private constructor(
+        private val gate: SingleProcessMaterialWriteGate,
+        private val store: ConversationWorkspaceStore,
+    ) : AutoCloseable {
+        fun <T> exclusively(block: (ConversationWorkspaceStore) -> T): T =
+            gate.withQuiescedMaterialWrites { block(store) }
+
+        override fun close() = gate.withQuiescedMaterialWrites { store.close() }
+
+        companion object {
+            fun openFresh(path: java.nio.file.Path): CanonicalWorkspace {
+                check(java.nio.file.Files.notExists(path, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+                val gate = SingleProcessMaterialWriteGate()
+                val store = ConversationWorkspaceStore.withPlanVerifier(path.toString(),
+                    ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier, materialWriteGate = gate)
+                return CanonicalWorkspace(gate, store)
+            }
+        }
+    }
+
     enum class Gesture { OPEN, APPROVE, DISCARD, APPLY, RECOVER }
 
     data class Grant(
@@ -67,6 +88,23 @@ internal object Sql16DevProductFinanceAccountHost {
         val scope = CanonicalHashBuilder.domain("faro.product.account.workspace.v1")
             .string("workspace", workspaceIdentity).string("token", token).sha256Hex()
         setProofScope(reviewId, scope)
+        // The owner holds the gate created with this Workspace across selection
+        // and transition; the ordinary host-only trusted port checks the journal.
+        // Do not reuse the p004c2-only entry point or namespace.
+        fun advanceSelected(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+            attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort, revision: Long,
+        ): ConversationReviewDecision {
+            var result: ConversationReviewDecision? = null
+            fence.commitWhileCurrent {
+                check(result == null)
+                freshness()
+                val selected = workspace.snapshotSelectedPlanReview(chat, reviewId, revision)
+                result = if (selected?.second?.context() == intent.context)
+                    workspace.advance(intent, key, attempts, receipts)
+                else ConversationReviewDecision.StaleOrUnavailable
+            }
+            return checkNotNull(result)
+        }
         fun display(row: ConversationPlanReviewSnapshot, revision: Long, receipt: ExecutionReceipt? = null): Display =
             Display(title, row.context(), revision, row.state, receipt?.receiptId?.value)
         if (proof != null) {
@@ -86,10 +124,10 @@ internal object Sql16DevProductFinanceAccountHost {
             if (row.state !in setOf(ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN)) return null
             if (action != Gesture.RECOVER) return display(row, before.revision)
             freshness()
-            val ack = workspace.advanceProductFinance(
+            val ack = advanceSelected(
                 ConversationPlanReviewIntent.ObserveCommitted(row.context(), receipt),
                 IdempotencyKey("$reviewId:ack"), reality.applyAttemptLookup, reality.executionReceiptLookup,
-                before.revision, fence,
+                before.revision,
             ) as? ConversationReviewDecision.Saved ?: return null
             return display(ack.review, workspace.snapshot().revision, receipt).takeIf {
                 ack.review.state == ConversationPlanReviewState.COMMITTED && ack.review.receipt == receipt
@@ -160,7 +198,7 @@ internal object Sql16DevProductFinanceAccountHost {
                 attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort): ConversationReviewDecision {
                 freshness()
                 if (intent is ConversationPlanReviewIntent.ObserveCommitted) afterCommit()
-                val result = workspace.advanceProductFinance(intent, key, attempts, receipts, revision, fence)
+                val result = advanceSelected(intent, key, attempts, receipts, revision)
                 if (result is ConversationReviewDecision.Saved) revision = workspace.snapshot().revision
                 return result
             }

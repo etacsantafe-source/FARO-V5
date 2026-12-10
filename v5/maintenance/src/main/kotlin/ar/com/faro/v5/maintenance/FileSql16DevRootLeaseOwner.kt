@@ -1552,7 +1552,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         expected: ActiveGenerationPointer,
         pin: String,
         seedDigests: Map<String, String>,
-        workspace: ar.com.faro.v5.workspace.ConversationWorkspaceStore,
+        workspace: Sql16DevProductFinanceAccountHost.CanonicalWorkspace,
         workspaceIdentity: String,
         grant: Sql16DevProductFinanceAccountHost.Grant,
         action: Sql16DevProductFinanceAccountHost.Gesture,
@@ -1561,12 +1561,12 @@ class FileSql16DevRootLeaseOwner private constructor(
         recordWitness: (String, Sql16DevProductFinanceAccountHost.Proof) -> Unit,
         fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
         afterCommit: () -> Unit = {},
-    ): Sql16DevProductFinanceAccountHost.Display? {
+    ): Sql16DevProductFinanceAccountHost.Display? = workspace.exclusively { canonical ->
         check(canonicalRoot.fileName.toString().startsWith("faro-p2-sql16-p004d1a-"))
         val seeds = seedDigests.toMap()
         check(seeds.keys == GenerationStoreFiles.WORKSPACE_V2.toSet() &&
             seeds.values.all { it.matches(Regex("[a-f0-9]{64}")) })
-        return withPinnedHouseholdCustody(image, operation, expected, pin, grant.isCurrent) {
+        withPinnedHouseholdCustody(image, operation, expected, pin, grant.isCurrent) {
                 target, requireFresh, requireAdmission, quarantine ->
             val physical = rootLease.issueW06RealityWitness(
                 gate, expected.generationId.value, expected.sequence, pin, requireFresh,
@@ -1608,9 +1608,11 @@ class FileSql16DevRootLeaseOwner private constructor(
             if (proof == null) pristine(GenerationStoreFiles.REALITY)
             current()
             val apply = proof == null && action == Sql16DevProductFinanceAccountHost.Gesture.APPLY
+            if (apply && previous?.state != ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.APPROVED)
+                return@withPinnedHouseholdCustody null
             var scope: Pair<String, String>? = null
             fun run(reality: ar.com.faro.v5.store.reality.RealityStore?) =
-                Sql16DevProductFinanceAccountHost.execute(workspace, workspaceIdentity, reality,
+                Sql16DevProductFinanceAccountHost.execute(canonical, workspaceIdentity, reality,
                     custody, grant, action, previous, proof, ::current, fence,
                     { review, site -> scope = review to site }, afterCommit)
             if (!apply && proof == null) run(null)
