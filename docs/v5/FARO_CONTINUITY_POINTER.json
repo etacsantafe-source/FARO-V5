@@ -10675,9 +10675,9 @@
     "base": "2ae1c4f3156ff43400cc8628e3318d60f8723b83",
     "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D3_EXACT_TRANSFER_NO_READY_20261210.md",
     "paths_proposed": 14,
-    "status": "PREAUDITED_NO_READY",
-    "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3885,
-    "next": "After documentary guard and human authorization of the 14 literal routes, separate exact READY, B6, CI and B7. No bank transfer, real money, income general, G15 or production."
+    "status": "READY_DOCUMENTARY",
+    "permit": "READY",
+    "writer_release_epoch_expected": 3887,
+    "next": "READY guard SUCCESS, preflight 14 exact routes, B6, CI, B7. No other writes."
   }
 }
