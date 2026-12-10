@@ -10727,8 +10727,8 @@
     "status": "P0_OPEN_B_C_D_PASS_A_E_PENDING",
     "report": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
     "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3984,
-    "next": "READ_ONLY: P0-A verified obligation-to-account association; then E integration. P0 OPEN. No G15."
+    "writer_release_epoch_expected": 3986,
+    "next": "A preaudited: await exact human approval, guard and READY before implementation. E waits A. P0 OPEN."
   },
   "product_first_p0d": {
     "status": "PASS_SCOPED_2_API35_ORIGINAL_XML",
@@ -10761,5 +10761,13 @@
     "ci": 48659068207,
     "code_guard": 48659068123,
     "artifact": 16462388560
+  },
+  "product_first_p0a": {
+    "status": "PREAUDITED_R3_NO_READY",
+    "base": "0d122790b16062d4853d8bf9d3c0a086dcf23878",
+    "report": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
+    "candidate_exact_paths": 10,
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3986
   }
 }
