@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
-  "reviewed_head": "eca3e3d573cfc28f2697520cfe264eb530228b8d",
+  "reviewed_head": "5a6719f83db85c0049db89ba6c80c29f9c85d17a",
   "pre_audit_head": "eca3e3d573cfc28f2697520cfe264eb530228b8d",
   "pre_audit_guard_run_id": 48574455396,
   "paths": [
@@ -64,13 +64,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "52dc5880b26e111d008ce243f55c5bce6ee8d470",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P004D4_EXPENSE_START_FROM_CHAT_DEV",
-    "result": "PASS",
+    "sha": "5a6719f83db85c0049db89ba6c80c29f9c85d17a",
+    "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_B7_20261210.md",
-        "blob_sha": "a47e1fb4c79a4c0b432473d11fe7a78ce5f8de10",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_RED_FIX_20261210.md",
+        "blob_sha": "6a770080aae36bd56328d3f91a7330b43084be64",
         "marker": "## B7"
       }
     ]
@@ -82,5 +82,5 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the two literal G5B paths on 2026-12-10.",
-  "next": "Preflight both paths after READY guard SUCCESS; real API35 split, publish original evidence."
+  "next": "Run G5B RED_FIX after own guard and preflight; no app changes, new original API35 evidence."
 }
