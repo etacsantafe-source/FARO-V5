@@ -108,6 +108,7 @@ internal object FaroV5ProductFinanceSyntheticRead {
     }.getOrDefault(false)
 
     /** Separate gesture-bound owner read. Revalidation cannot provision an installation. */
+    @Synchronized
     internal fun readObligation(
         context: Context, account: Sql16DevSyntheticEnrollment.ProductFinanceAccount,
         window: Sql16DevSyntheticEnrollment.ProductFinanceWindow, zone: ZoneId, asOf: Long, exact: String?,
@@ -123,6 +124,8 @@ internal object FaroV5ProductFinanceSyntheticRead {
                 Sql16DevSyntheticEnrollment.readProductObligation(root, owner, expected, pin, assignment,
                     account, window, zone, asOf, exact, live)
             }
+        }.onFailure {
+            android.util.Log.w("FaroP003ADev", "Exact obligation read unavailable: ${it.javaClass.simpleName}")
         }.getOrNull()?.takeIf { live() }
     }
 

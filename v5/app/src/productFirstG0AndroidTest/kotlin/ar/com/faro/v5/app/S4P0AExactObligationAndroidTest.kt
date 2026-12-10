@@ -59,10 +59,13 @@ class S4P0AExactObligationAndroidTest {
             assertFalse(nodes().filterIsInstance<TextView>().any { "p0a-unassigned" in it.text.toString() })
         }
         press("Abrir obligación p0a-ars-current")
-        awaitNative { text("p0a-obligation-detail")?.let { detail ->
-            detail.contains("p0a-ars-current") && detail.contains("p003a-caja-ars · ARS") &&
-                detail.contains("Importe ARS 12,34") && (detail.contains("Vencida") || detail.contains("Vence hoy"))
-        } == true }
+        awaitNative { text("p0a-obligation-detail") != null }
+        withFocusedView {
+            val detail = checkNotNull(text("p0a-obligation-detail"))
+            assertTrue("Detalle observado: $detail",
+                detail.contains("p0a-ars-current") && detail.contains("p003a-caja-ars · ARS") &&
+                    detail.contains("Importe ARS 12,34") && (detail.contains("Vencida") || detail.contains("Vence hoy")))
+        }
         press("Desde +36 meses")
         awaitNative { text("p003b-window")?.startsWith("Meses M+36") == true &&
             text("p0a-obligation-detail") == null && monthly() == baseline }
@@ -176,7 +179,13 @@ class S4P0AExactObligationAndroidTest {
             SystemClock.sleep(100)
         }
         var status: String? = null
-        rule.activityRule.scenario.onActivity { status = rootView(it).text("p003a-status") }
+        rule.activityRule.scenario.onActivity { activity ->
+            val root = rootView(activity)
+            status = listOf(root.text("p003a-status"), root.text("p0a-obligation-row"),
+                root.text("p0a-obligation-detail"), root.nodes().filterIsInstance<TextView>()
+                    .map { it.text.toString() }.filter { it.startsWith("Detalle no disponible") ||
+                        it.startsWith("Obligaciones no disponibles") }.toList()).toString()
+        }
         throw AssertionError("No se alcanzó estado de Finanzas; estado=$status")
     }
 
