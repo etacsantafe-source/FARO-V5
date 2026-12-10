@@ -1,14 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004D4_EXPENSE_START_FROM_CHAT_DEV",
-  "reviewed_head": "a03e5dd117f16fbc1b3d5a95e2ee3ec23c2893db",
+  "reviewed_head": "52dc5880b26e111d008ce243f55c5bce6ee8d470",
   "pre_audit_head": "431a6cdb2f3e6875c8aa2a4be0c66bd80a4da8b4",
   "pre_audit_guard_run_id": 48559303591,
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004D4ExpenseStartFromChatAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p004d4-expense-start-from-chat-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_DEV_EXPENSE_START_FROM_CHAT",
+    "B7": "PASS_SCOPED_2_ANDROID_API35_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "a03e5dd117f16fbc1b3d5a95e2ee3ec23c2893db",
+    "sha": "52dc5880b26e111d008ce243f55c5bce6ee8d470",
     "unit_id": "S4_PRODUCT_FIRST_F2_P004D4_EXPENSE_START_FROM_CHAT_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_CANONICAL_CHAT_TITLE_ORACLE_RED_FIX_20261210.md",
-        "blob_sha": "e2f6517b0b30c53691f2a1a5f12ca4c205fbb622",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_B7_20261210.md",
+        "blob_sha": "a47e1fb4c79a4c0b432473d11fe7a78ce5f8de10",
         "marker": "## B7"
       }
     ]
@@ -81,7 +78,7 @@
     "NO_G15_PRODUCTION_W11_OR_NEW_AUTHORITIES"
   ],
   "authorization": "Diego approved the six literal paths for P0-04D4 on 2026-12-10.",
-  "last_ci_run_id": 48568840396,
-  "last_guard_run_id": 48568840272,
-  "next": "Guardia READY, preflight, oráculo de identidad Chat, CI API35."
+  "last_ci_run_id": 48571842480,
+  "last_guard_run_id": 48571842445,
+  "next": "READ_ONLY: G5 remaining cross-surface acceptance; distinguish actual focus on API35 and remaining unverified product scope."
 }

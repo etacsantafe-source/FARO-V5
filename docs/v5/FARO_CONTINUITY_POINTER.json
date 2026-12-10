@@ -10694,14 +10694,27 @@
     "base": "0b4f3efaf3c77ced5009d410d3dc8520c6511edb",
     "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_NO_READY_20261210.md",
     "paths_proposed": 6,
-    "status": "RED_FIX_READY",
-    "permit": "READY",
-    "writer_release_epoch_expected": 3917,
-    "next": "Guardia READY, preflight, oráculo de identidad Chat, CI API35.",
+    "status": "B7_PASS_SCOPED_ANDROID_API35_DEV",
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3921,
+    "next": "READ_ONLY: G5 remaining cross-surface acceptance; distinguish actual focus on API35 and remaining unverified product scope.",
     "implementation": "f2cee834b5c53b2eeea434ef1518502462525efa",
-    "ci": 48568840396,
-    "guard": 48568840272,
+    "ci": 48571842480,
+    "guard": 48571842445,
     "red_fix": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_CANONICAL_CHAT_TITLE_ORACLE_RED_FIX_20261210.md",
-    "paths_current_ready": 2
+    "source": "52dc5880b26e111d008ce243f55c5bce6ee8d470",
+    "artifact": 16418187174,
+    "evidence": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_B7_20261210.md",
+    "android_api35_pass": 2
+  },
+  "product_first_g5b": {
+    "unit": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
+    "base_source": "52dc5880b26e111d008ce243f55c5bce6ee8d470",
+    "report": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
+    "paths_proposed": 2,
+    "status": "PREAUDITED_NO_READY",
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3921,
+    "next": "After documentary guard and exact human approval, READY test-only, preflight, CI API35 with real split focus. No global PASS."
   }
 }
