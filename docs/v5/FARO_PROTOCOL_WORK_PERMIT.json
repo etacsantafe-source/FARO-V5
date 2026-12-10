@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
-  "reviewed_head": "9b3ded343ac22c2d2a47bd7b51552280b007663b",
+  "reviewed_head": "81687d8dbd88136c471bbdb5b5f3efed1499eb02",
   "pre_audit_head": "eca3e3d573cfc28f2697520cfe264eb530228b8d",
   "pre_audit_guard_run_id": 48574455396,
   "paths": [
@@ -63,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "9b3ded343ac22c2d2a47bd7b51552280b007663b",
+    "sha": "81687d8dbd88136c471bbdb5b5f3efed1499eb02",
     "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_LAUNCHER_RED_FIX_20261210.md",
-        "blob_sha": "4dc12031682e5a0fd75635be89a2e787273f0bf8",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FULLSCREEN_RED_FIX_20261210.md",
+        "blob_sha": "1031875a6503fc7a12929b6ce46723a5e0cee8cc",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the two literal G5B paths on 2026-12-10.",
-  "next": "Single-route Android AVD launcher recovery, then new exact CI and original evidence."
+  "next": "Single-route finite G5B RED_FIX of fullscreen return via Chat; recheck original CI."
 }
