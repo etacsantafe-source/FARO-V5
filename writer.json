@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.P004D2.PREAUDIT",
   "token_hash": "ff2e75139009c090febda882ed3a2724c13fdb56ddae45c0d796178a3548de2a",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "a89caa0eadc6d6f402581a5e35c8850c9d4f4369",
-  "epoch": 3868,
-  "timestamp": 1796903160
+  "target_head": "10b02907489b794f1ac55d66bc8d8bdb4c54b176",
+  "epoch": 3869,
+  "timestamp": 1796903200
 }
