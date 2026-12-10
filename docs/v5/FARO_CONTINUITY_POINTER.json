@@ -10675,9 +10675,14 @@
     "base": "2ae1c4f3156ff43400cc8628e3318d60f8723b83",
     "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D3_EXACT_TRANSFER_NO_READY_20261210.md",
     "paths_proposed": 14,
-    "status": "READY_DOCUMENTARY",
+    "status": "RED_FIX_READY",
     "permit": "READY",
-    "writer_release_epoch_expected": 3889,
-    "next": "READY guard SUCCESS, exact preflight, B6, CI and B7."
+    "writer_release_epoch_expected": 3893,
+    "next": "Re-run JVM oracle and original API35 acceptance after prior RED_FIX guard.",
+    "implementation": "0b2a7bc3eb5d7e470accb19499077dd4d7fa22bb",
+    "ci": 48552408444,
+    "guard": 48552408750,
+    "red_fix": "docs/v5/FARO_PRODUCT_PHASE2_P004D3_CREDIT_ROLLBACK_ORACLE_RED_FIX_20261210.md",
+    "paths_current_ready": 2
   }
 }
