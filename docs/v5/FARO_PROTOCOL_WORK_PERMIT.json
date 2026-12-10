@@ -2,23 +2,10 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004D2_EXACT_EXPENSE_DEV",
-  "reviewed_head": "10b02907489b794f1ac55d66bc8d8bdb4c54b176",
+  "reviewed_head": "ec2ae8d0f95763693c840f71cbdad4cf025ff1d1",
   "pre_audit_head": "10b02907489b794f1ac55d66bc8d8bdb4c54b176",
   "pre_audit_guard_run_id": 48538774207,
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceExpenseAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceExpenseHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseReviewControls.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004D2ExactExpenseAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p004d2-exact-expense-android.yml"
   ],
   "stages": {
@@ -76,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "943e0ce09e16f450526a4c8a69ec1093985e4c83",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P004D1B_ANDROID_EXACT_ACCOUNT_DEV",
-    "result": "PASS",
+    "sha": "ec2ae8d0f95763693c840f71cbdad4cf025ff1d1",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P004D2_EXACT_EXPENSE_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_ANDROID_EXACT_ACCOUNT_B7_20261210.md",
-        "blob_sha": "3f4ee7af27b253db294b97792164f318643e3c68",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_SEED_ENV_RED_FIX_20261210.md",
+        "blob_sha": "f4a6291d7fe20f77b93ef0533f7716f440e18711",
         "marker": "## B7"
       }
     ]
@@ -93,7 +80,7 @@
     "NO_PRODUCTION_G15_W11_OR_OTHER_FINANCE_WRITES"
   ],
   "authorization": "Diego explicitly approved the 14 literal paths pinned in B4 on 2026-12-10.",
-  "last_ci_run_id": 48532023532,
-  "last_guard_run_id": 48538774207,
-  "next": "Verify READY guard and literal preflight before B6."
+  "last_ci_run_id": 48543270377,
+  "last_guard_run_id": 48543270095,
+  "next": "Await RED_FIX READY guard, then verify literal workflow-only preflight; run exact CI and original XML."
 }

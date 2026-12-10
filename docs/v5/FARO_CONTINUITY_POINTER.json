@@ -10650,12 +10650,17 @@
   },
   "product_first_p004d2": {
     "unit": "S4_PRODUCT_FIRST_F2_P004D2_EXACT_EXPENSE_DEV",
-    "status": "READY_PENDING_OWN_GUARD",
+    "status": "RED_FIX_WORKFLOW_ONLY_READY",
     "base": "a89caa0eadc6d6f402581a5e35c8850c9d4f4369",
     "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_EXACT_EXPENSE_NO_READY_20261210.md",
     "paths_proposed": 14,
     "permit": "READY",
-    "writer_release_epoch_expected": 3871,
-    "next": "Exact permit granted; verify READY guard then run preflight and B6. No functional result yet."
+    "writer_release_epoch_expected": 3875,
+    "next": "After RED_FIX READY guard SUCCESS, correct export env in the exact workflow and run directed CI. No B7 yet.",
+    "source": "ec2ae8d0f95763693c840f71cbdad4cf025ff1d1",
+    "last_ci": 48543270377,
+    "code_guard": 48543270095,
+    "red_fix": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_SEED_ENV_RED_FIX_20261210.md",
+    "paths_current_ready": 1
   }
 }
