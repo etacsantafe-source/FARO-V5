@@ -1,14 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P0A_EXACT_OBLIGATION_DETAIL_DEV",
-  "reviewed_head": "394500f57da0297af24b31669c2bdbdc35811e44",
+  "reviewed_head": "0fff797b960ad47b0ce6d0728d4a29c1abfe0a7f",
   "pre_audit_head": "a572d737723d420c1457fac81f9c56b52957a156",
   "pre_audit_guard_run_id": 48662029230,
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P0AExactObligationAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SCOPED_EXACT_OBLIGATION_DEV",
+    "B7": "PASS_SCOPED_2_JVM_2_API35_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "394500f57da0297af24b31669c2bdbdc35811e44",
+    "sha": "0fff797b960ad47b0ce6d0728d4a29c1abfe0a7f",
     "unit_id": "S4_PRODUCT_FIRST_F2_P0A_EXACT_OBLIGATION_DETAIL_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_P0A_ANDROID_READ_SERIALIZATION_RED_FIX_20261210.md",
-        "blob_sha": "268a3c8aeb106b376527ae4515b2511d6c8f4afe",
+        "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_B7_20261210.md",
+        "blob_sha": "4869d1868a7c46bab964850af40678d85c09edf7",
         "marker": "## B7"
       }
     ]
@@ -82,5 +79,7 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the ten literal P0-A paths on 2026-12-10.",
-  "next": "Exact two-route RED_FIX after guard: serialize obligation read and make assertion evidence actionable."
+  "next": "P0-E NO READY: exact two test/CI routes require human approval. P0 remains OPEN; no G15.",
+  "last_ci_run_id": 48665554826,
+  "last_guard_run_id": 48665554876
 }
