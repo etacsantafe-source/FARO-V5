@@ -1,18 +1,30 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P0B_EXACT_INCOME_DEV",
-  "reviewed_head": "71761f426a2252ad17aff88e895b84ca60125781",
-  "pre_audit_head": "76f9403a448818cae48979347dcd0bf5670d0f0a",
-  "pre_audit_guard_run_id": 48631971311,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P0C_RADAR_EXACT_MATTER_DEV",
+  "reviewed_head": "d27678f401fd9e0bb37b0b5ff477606b3b5d357c",
+  "pre_audit_head": "d27678f401fd9e0bb37b0b5ff477606b3b5d357c",
+  "pre_audit_guard_run_id": 48655814891,
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveRadarPort.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterRadarControls.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P0CRadarMatterAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p0c-radar-matter-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
-          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
+          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
           "marker": "## B1"
         }
       ]
@@ -21,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
-          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
+          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
           "marker": "## B2"
         }
       ]
@@ -31,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
-          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
+          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
           "marker": "## B3"
         }
       ]
@@ -41,8 +53,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
-          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
+          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
           "marker": "## B4"
         }
       ]
@@ -51,14 +63,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
-          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
+          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_SCOPED_EXACT_SYNTHETIC_INCOME_DEV",
-    "B7": "PASS_SCOPED_8_JVM_2_API35_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "71761f426a2252ad17aff88e895b84ca60125781",
@@ -73,13 +85,11 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_ONLY_SYNTHETIC_ARC",
-    "EXACT_ONE_ARS_INCOME",
-    "NO_NEW_GENERIC_GRANT_OR_SECURITY_CONTRACT",
+    "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
+    "EXACT_MATTER_READ_WITH_OWN_CONSENT",
+    "NO_CHAT_INHERITANCE_OR_WRITES",
     "NO_G15_W11_PRODUCTION"
   ],
-  "authorization": "Diego explicitly approved the fourteen literal B4 P0-B paths on 2026-12-10.",
-  "next": "READ_ONLY A authenticated obligation/account detail; C multi-signal Radar and exact independently authorized Matter; E waits A/C.",
-  "last_ci_run_id": 48635474985,
-  "last_guard_run_id": 48635474784
+  "authorization": "Diego explicitly approved the eleven literal P0-C paths of the B4 list on 2026-12-10.",
+  "next": "Verify independent READY guard, exact preflight, then B6."
 }
