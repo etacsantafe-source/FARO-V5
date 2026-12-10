@@ -108,3 +108,11 @@ tasks.register<JavaExec>("exportProductExpenseEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductExpenseEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_EXPENSE_DEV_ASSETS").get()) }
 }
+
+// Independent synthetic DEV-only transfer fixture.
+tasks.register<JavaExec>("exportProductTransferEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductTransferEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_TRANSFER_DEV_ASSETS").get()) }
+}

@@ -35,6 +35,7 @@ import javax.crypto.Mac
 import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
 import ar.com.faro.v5.maintenance.Sql16DevProductFinanceAccountHost
 import ar.com.faro.v5.maintenance.Sql16DevProductFinanceExpenseHost
+import ar.com.faro.v5.maintenance.Sql16DevProductFinanceTransferHost
 import ar.com.faro.v5.maintenance.Sql16DevProductFinanceBudgetHost
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import javax.crypto.SecretKey
@@ -69,7 +70,12 @@ internal object FaroV5ProductFinanceSyntheticRead {
             "faro-p004d2-expense-install-v1.lock", "faro.product.p004d2.expense.enrollment.v1",
             "faro-product-expense-enrollment", "FARO_PRODUCT_EXPENSE_ENROLLMENT_V1",
             Sql16DevSyntheticEnrollment.PRODUCT_EXPENSE_OPERATION, Sql16DevSyntheticEnrollment.PRODUCT_EXPENSE_GENERATION,
-            Sql16DevSyntheticEnrollment.PRODUCT_EXPENSE_SEQUENCE);
+            Sql16DevSyntheticEnrollment.PRODUCT_EXPENSE_SEQUENCE),
+        TRANSFER_SEED(Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_ROOT, "faro-p004d3-transfer-install-v1.witness",
+            "faro-p004d3-transfer-install-v1.lock", "faro.product.p004d3.transfer.enrollment.v1",
+            "faro-product-transfer-enrollment", "FARO_PRODUCT_TRANSFER_ENROLLMENT_V1",
+            Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_OPERATION, Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_GENERATION,
+            Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_SEQUENCE);
 
         val gate = SingleProcessMaterialWriteGate()
     }
@@ -287,6 +293,61 @@ internal object FaroV5ProductFinanceSyntheticRead {
         }
     }
 
+    internal fun transferIsOffered(context: Context): Boolean = isolated(context) && runCatching {
+        context.assets.open("${Profile.TRANSFER_SEED.asset}.properties").use { it.read() } >= 0 &&
+            context.assets.open("${Profile.TRANSFER_SEED.asset}.zip").use { it.read() } >= 0
+    }.getOrDefault(false)
+
+    internal fun exactTransfer(
+        context: Context, ownerWorkspace: ConversationWorkspaceStore, workspaceIdentity: String,
+        gesture: Sql16DevProductFinanceTransferHost.Gesture, prior: Sql16DevProductFinanceTransferHost.Display?,
+        fence: ProductChatCommitFence, live: () -> Boolean,
+    ): Sql16DevProductFinanceTransferHost.Display? {
+        if (Looper.myLooper() == Looper.getMainLooper() || !isolated(context) || !live()) return null
+        val app = context.applicationContext
+        val profile = Profile.TRANSFER_SEED
+        if (gesture == Sql16DevProductFinanceTransferHost.Gesture.OPEN) setup(app, live, profile) { stage ->
+            android.util.Log.d("FaroP004D3", "Transfer enrollment: $stage")
+        }
+        android.util.Log.d("FaroP004D3", "Opening pinned transfer custody")
+        return authenticated(app, live, profile) { _, expected, pin, owner ->
+            android.util.Log.d("FaroP004D3", "Authenticated transfer enrollment")
+            val parent = app.noBackupFilesDir.toPath().toRealPath()
+            val manifest = manifest(app, profile)
+            val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            val key = checkNotNull(keys.getKey(profile.key, null) as? SecretKey)
+            val record = parent.resolve("faro-p004d3-exact-transfer-intent-v1.witness")
+            fun signature(file: String, body: String): String = hex(Mac.getInstance("HmacSHA256").apply { init(key) }
+                .doFinal("FARO_P004D3_TRANSFER_INTENT_V1\n${manifest.digest}\n$pin\n$file\n$body".toByteArray(Charsets.US_ASCII)))
+            owner.productExactFinanceTransferAndroid(expected, pin, ownerWorkspace, workspaceIdentity, gesture, prior, { file ->
+                if (Files.notExists(record, NOFOLLOW_LINKS)) null else {
+                    check(Files.isRegularFile(record, NOFOLLOW_LINKS) &&
+                        (Files.getAttribute(record, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+                    val bytes = Files.newInputStream(record, READ, NOFOLLOW_LINKS).use { it.readNBytes(2049) }
+                    val parts = bytes.toString(Charsets.US_ASCII).split('\n')
+                    check(bytes.size <= 2048 && parts.size == 8 && parts.last().isEmpty())
+                    val body = parts.take(6).joinToString("\n")
+                    check(MessageDigest.isEqual(parts[6].toByteArray(Charsets.US_ASCII),
+                        signature(file, body).toByteArray(Charsets.US_ASCII)))
+                    Sql16DevProductFinanceTransferHost.Proof(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5])
+                }
+            }, { file, proof ->
+                check(live())
+                val values = listOf(proof.reviewId, proof.workspaceIdentity, proof.transaction,
+                    proof.fingerprint, proof.receipt, proof.realityDigest)
+                check(values.all { value -> value.length in 1..160 && value.all { it.code in 33..126 } })
+                val body = values.joinToString("\n")
+                val data = ByteBuffer.wrap("$body\n${signature(file, body)}\n".toByteArray(Charsets.US_ASCII))
+                FileChannel.open(record, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { out ->
+                    while (data.hasRemaining()) check(out.write(data) > 0)
+                    out.force(true)
+                }
+                sync(parent)
+                check(live())
+            }, live, fence)
+        }
+    }
+
     private fun <T> authenticated(context: Context, live: () -> Boolean, profile: Profile,
         body: (Path, Sql16DevSyntheticEnrollment.Expected, String, FileSql16DevRootLeaseOwner) -> T,
     ): T {
@@ -358,6 +419,7 @@ internal object FaroV5ProductFinanceSyntheticRead {
                         Profile.WRITE_SEED -> Sql16DevSyntheticEnrollment.verifyProductFinanceWriteSeed(root, it, manifest.expected, pin, live)
                         Profile.ACCOUNT_SEED -> Sql16DevSyntheticEnrollment.verifyProductAccountEnrollment(root, it, manifest.expected, pin)
                         Profile.EXPENSE_SEED -> Sql16DevSyntheticEnrollment.verifyProductExpenseEnrollment(root, it, manifest.expected, pin)
+                        Profile.TRANSFER_SEED -> Sql16DevSyntheticEnrollment.verifyProductTransferEnrollment(root, it, manifest.expected, pin)
                         Profile.READ -> Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
                     }
                     if (profile != Profile.READ) check(live())

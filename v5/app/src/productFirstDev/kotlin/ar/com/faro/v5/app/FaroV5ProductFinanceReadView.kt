@@ -64,6 +64,11 @@ internal class FaroV5ProductFinanceReadView(
             visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
         else null
 
+    private val transfer = if (FaroV5ProductFinanceSyntheticRead.transferIsOffered(app))
+        FaroV5ProductTransferReviewControls(activity, reviewSession, reviewCommitMonitor,
+            visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
+        else null
+
     private data class Attempt(
         val account: ProductFinanceAccount, val window: ProductFinanceWindow,
         val epoch: String, val asOf: Long, val started: Long, val zone: ZoneId,
@@ -83,6 +88,7 @@ internal class FaroV5ProductFinanceReadView(
         contents.addView(budget)
         account?.let { contents.addView(it) }
         expense?.let { contents.addView(it) }
+        transfer?.let { contents.addView(it) }
     }
 
     override fun onAttachedToWindow() {
@@ -103,6 +109,7 @@ internal class FaroV5ProductFinanceReadView(
         budget.revoke()
         account?.revoke()
         expense?.revoke()
+        transfer?.revoke()
         pending?.cancel()
         freshness?.cancel()
         pending = null

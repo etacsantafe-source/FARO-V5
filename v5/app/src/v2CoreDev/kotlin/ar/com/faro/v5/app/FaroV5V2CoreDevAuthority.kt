@@ -717,6 +717,19 @@ internal class FaroV5V2CoreDevAuthority(
             block(owner, identity, previewCommit(gesture), ::current).takeIf { current() }
         }
 
+        internal fun <T> withExactProductTransferWorkspace(
+            gesture: ProductChatCommitFence, live: () -> Boolean,
+            block: (ConversationWorkspaceStore, String, ProductChatCommitFence, () -> Boolean) -> T?,
+        ): T? = gate.withQuiescedMaterialWrites {
+            fun current() = live() && previewOwnerCurrent()
+            if (!current()) return@withQuiescedMaterialWrites null
+            val owner = graph.workspace ?: return@withQuiescedMaterialWrites null
+            val identity = CanonicalHashBuilder.domain("product-transfer-workspace-root.v1")
+                .string("generation", openingPointer.generationId.value)
+                .string("sequence", openingPointer.sequence.toString()).sha256Hex()
+            block(owner, identity, previewCommit(gesture), ::current).takeIf { current() }
+        }
+
         internal var assistantPorts: FaroV5DevAssistantSessionPorts? = null
             private set
 
