@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 3835
+    "epoch": 3837
   },
   "automation": {
     "activation_authorized": false,
@@ -545,7 +545,7 @@
     "status": "completed",
     "conclusion": "success"
   },
-  "last_writer_epoch_observed": 3835,
+  "last_writer_epoch_observed": 3837,
   "protocol_guard": {
     "status": "A1C3_CODE_GUARD_SUCCESS_B7_CHECKPOINT_GUARD_BY_SHA",
     "guard_workflow": ".github/workflows/faro-v5-protocol-guard.yml",
@@ -2252,7 +2252,7 @@
   "block_status": "B7_PASS_REVIEW_CANONICAL_ONLY_5_OF_5",
   "expected_head": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
   "blocker": "Aún no existe host de dos owners bajo custodia SQL16 ni READY W06-2.",
-  "writer_release_epoch": 3835,
+  "writer_release_epoch": 3837,
   "last_observed_at": "2026-12-04T10:24:03.178Z",
   "work_m03": {
     "status": "DONE_VERIFIED",
@@ -10611,5 +10611,15 @@
     "android_api35_pass": 2,
     "evidence": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_B7_20261210.md",
     "apk_sha256": "0092ff2b1336e6f60a2567a67030ba1b73df991efdb80d1d80c547d8e3f0d62e"
+  },
+  "product_first_p004d1a": {
+    "unit": "S4_PRODUCT_FIRST_F2_P004D1A_EXACT_ACCOUNT_FOUNDATION_DEV",
+    "status": "B1_B5_DOCUMENTED_NO_READY",
+    "base": "c0030bc29b7da163739081663f017237c170584d",
+    "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_NO_READY_20261210.md",
+    "paths_proposed": 6,
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3837,
+    "next": "Await exact-path approval and documentary guard, then READY/preflight for JVM foundation only. No Android mounting, postings or transfers."
   }
 }
