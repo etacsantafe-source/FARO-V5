@@ -119,7 +119,17 @@ jobs:
           pkg=ar.com.faro.alpha.productfirstdev
           evidence="$PWD/g5a-evidence"
           out="$PWD/v5/app/build/outputs/androidTest-results/connected/productFirstDev"
-          trap 'adb logcat -d -s FaroG5A:I FaroP002BDev:V FaroP003ADev:V FaroP004C2Dev:V > "$evidence/instrumentation-log.txt" || true; adb logcat -d -b crash > "$evidence/emulator-crash.txt" || true' EXIT
+          finish() {
+            local status="$?"
+            adb logcat -d -s FaroG5A:I FaroP002BDev:V FaroP003ADev:V FaroP004C2Dev:V > "$evidence/instrumentation-log.txt" || true
+            adb logcat -d -b crash > "$evidence/emulator-crash.txt" || true
+            if [ "$status" -ne 0 ]; then
+              adb shell dumpsys window displays | grep -E 'mCurrentFocus=|mFocusedApp=' > "$evidence/failure-window-focus.txt" || true
+              adb shell dumpsys activity activities | grep -E 'topResumedActivity=|mTopResumedActivity=' > "$evidence/failure-top-resumed.txt" || true
+            fi
+            exit "$status"
+          }
+          trap finish EXIT
           adb shell svc power stayon true
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
@@ -136,10 +146,12 @@ jobs:
           adb logcat -c
           run_case() {
             local n="$1" method="$2" status=0
+            if [ -d "$out" ]; then find "$out" -type f -name 'TEST-*.xml' -delete; fi
             (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
               -Pkotlin.compiler.execution.strategy=in-process \
               "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
               -PfaroProductFirstG0AndroidTest=true \
+              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
               "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4G5AProductOfflineJourneyAndroidTest#$method" \
               :app:connectedProductFirstDevAndroidTest) || status=$?
             mkdir -p "$evidence/phase$n"
@@ -147,6 +159,7 @@ jobs:
             return "$status"
           }
           run_case 1 offlineChatRadarFinanceAppliesOneSyntheticBudget
+          adb shell pm path "$pkg" | grep -F 'package:'
           adb shell dumpsys package "$pkg" | grep -E 'firstInstallTime=|lastUpdateTime=' > "$evidence/phase1-install.txt"
           adb shell am force-stop --user 0 "$pkg"
           if adb shell pidof "$pkg" | grep -E '[0-9]'; then exit 1; fi

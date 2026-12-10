@@ -135,8 +135,22 @@ class S4G5AProductOfflineJourneyAndroidTest {
     }
 
     private fun navigate(name: String) {
-        click(menu)
-        click(hasText(name) and hasClickAction(), scroll = true)
+        if (name != "Finanzas") {
+            click(menu)
+            click(hasText(name) and hasClickAction(), scroll = true)
+            return
+        }
+        // Finance uses its certified drawer accessibility action, not a touch
+        // at a coordinate that may still be moving under the drawer animation.
+        expect(menu)
+        rule.onNode(menu).performClick()
+        val entry = hasText(name) and hasClickAction()
+        expect(entry)
+        rule.onNode(entry).performScrollTo().performClick()
+        val destination = hasText(name) and !hasClickAction()
+        rule.waitUntil(45_000) { count(destination) > 0 }
+        Log.i("FaroG5A", "Finance destination observed before native controls")
+        awaitView { findViewWithTag<View>("p003a-finance") != null }
     }
 
     private fun readReceipt(): String {
