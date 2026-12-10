@@ -11,6 +11,7 @@ import pytest
 APP = "ar.com.faro.alpha.productfirstdev"
 ACTIVITY = APP + "/ar.com.faro.v5.app.FaroV5ProductFirstDevActivity"
 SETTINGS = "com.android.settings"
+AVD_LAUNCHER = "com.google.android.apps.nexuslauncher"
 TOP = re.compile(r"(?:topResumedActivity|mTopResumedActivity)\s*[:=].*?\s([\w.]+)/[^\s}]+.*?\bt(\d+)\b")
 TASK = re.compile(r"\bTask\{[^}]*?#(\d+)\b")
 BOUNDS = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
@@ -53,11 +54,22 @@ class Device:
 
     def focus(self, package, label, require=None):
         deadline = time.monotonic() + 35
+        restarted_launcher = False
         while time.monotonic() < deadline:
             tasks = self.shell("dumpsys", "activity", "activities")
             windows = self.shell("dumpsys", "window", "displays")
             self.save(label + "-tasks.txt", tasks)
             self.save(label + "-windows.txt", windows)
+            if label == "initial-fullscreen" and not restarted_launcher and any(
+                    "mCurrentFocus=" in line and f"Application Not Responding: {AVD_LAUNCHER}" in line
+                    for line in windows.splitlines()):
+                # Only on our verified API35 AVD; do not disable the split organizer
+                # or accept top-resumed as a substitute for effective window focus.
+                self.save("avd-launcher-anr.txt", windows)
+                self.shell("am", "force-stop", "--user", "0", AVD_LAUNCHER)
+                self.start()
+                restarted_launcher = True
+                continue
             tops = TOP.findall(tasks)
             focused = any(package + "/" in line for line in windows.splitlines()
                           if "mCurrentFocus=" in line)
