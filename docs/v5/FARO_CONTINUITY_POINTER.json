@@ -10576,5 +10576,15 @@
     "evidence": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_B7_20261209.md",
     "jvm_pass": 2,
     "android_api35_pass": 1
+  },
+  "product_first_p004c2": {
+    "unit": "S4_PRODUCT_FIRST_F2_P004C2_EXACT_FINANCE_BUDGET_DEV",
+    "base": "c618f4d08ea0418b21978375b673741b4f3ce2e6",
+    "status": "B1_B5_DOCUMENTED_NO_READY",
+    "report": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
+    "paths_proposed": 14,
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3813,
+    "next": "Exact human scope approval and successful preaudit guard before separate READY; B6/B7 NOT_RUN."
   }
 }
