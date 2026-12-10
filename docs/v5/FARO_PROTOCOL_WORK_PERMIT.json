@@ -1,14 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004D1A_EXACT_ACCOUNT_FOUNDATION_DEV",
-  "reviewed_head": "b44d588843a440da0e65bd7bbe1a91f3ef138104",
+  "reviewed_head": "4bbd2cc18e2e3c15cce7375badafdf42cdaf04ec",
   "pre_audit_head": "81e78f480070b850e6e536c9b90cf12fcd15db9e",
   "pre_audit_guard_run_id": 48464350626,
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-product-first-p004d1a-synthetic-account-jvm.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SCOPED_SQL16_ZERO_OPENING_ACCOUNT_DEV",
+    "B7": "PASS_SCOPED_4_NEW_JVM_AND_2_AFFECTED_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "b44d588843a440da0e65bd7bbe1a91f3ef138104",
+    "sha": "4bbd2cc18e2e3c15cce7375badafdf42cdaf04ec",
     "unit_id": "S4_PRODUCT_FIRST_F2_P004D1A_EXACT_ACCOUNT_FOUNDATION_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_NEGATIVE_TEST_RED_FIX_20261210.md",
-        "blob_sha": "5a30173512c0c901b0e8485cd7341a7d0d58bfef",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_B7_20261210.md",
+        "blob_sha": "282f164d979cf05ba6d934ff9518420360540971",
         "marker": "## B7"
       }
     ]
@@ -82,7 +79,7 @@
     "NO_OTHER_FINANCE_MUTATION_OR_PAYMENTS"
   ],
   "authorization": "Diego authorized P0-04D1A in the six literal paths of the pinned B4 on 2026-12-10.",
-  "last_ci_run_id": 48525440209,
-  "last_guard_run_id": 48525439686,
-  "next": "Wait for READY guard, then exact-path preflight, B6, CI and original XML B7."
+  "last_ci_run_id": 48526224992,
+  "last_guard_run_id": 48526225109,
+  "next": "P0-04D1B READ_ONLY: separate Android DEV enrollment and selected Chat integration; requires own differential audit and exact approval. Posting, transfer, G5 global and P0 global remain open; G15 human-only."
 }

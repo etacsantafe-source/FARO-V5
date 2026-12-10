@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 3837
+    "epoch": 3851
   },
   "automation": {
     "activation_authorized": false,
@@ -545,7 +545,7 @@
     "status": "completed",
     "conclusion": "success"
   },
-  "last_writer_epoch_observed": 3837,
+  "last_writer_epoch_observed": 3851,
   "protocol_guard": {
     "status": "A1C3_CODE_GUARD_SUCCESS_B7_CHECKPOINT_GUARD_BY_SHA",
     "guard_workflow": ".github/workflows/faro-v5-protocol-guard.yml",
@@ -2252,7 +2252,7 @@
   "block_status": "B7_PASS_REVIEW_CANONICAL_ONLY_5_OF_5",
   "expected_head": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
   "blocker": "Aún no existe host de dos owners bajo custodia SQL16 ni READY W06-2.",
-  "writer_release_epoch": 3837,
+  "writer_release_epoch": 3851,
   "last_observed_at": "2026-12-04T10:24:03.178Z",
   "work_m03": {
     "status": "DONE_VERIFIED",
@@ -10614,12 +10614,20 @@
   },
   "product_first_p004d1a": {
     "unit": "S4_PRODUCT_FIRST_F2_P004D1A_EXACT_ACCOUNT_FOUNDATION_DEV",
-    "status": "B1_B5_DOCUMENTED_NO_READY",
+    "status": "B7_PASS_SCOPED_JVM_SQL16_DEV",
     "base": "c0030bc29b7da163739081663f017237c170584d",
     "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_NO_READY_20261210.md",
     "paths_proposed": 6,
     "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3837,
-    "next": "Await exact-path approval and documentary guard, then READY/preflight for JVM foundation only. No Android mounting, postings or transfers."
+    "writer_release_epoch_expected": 3851,
+    "next": "P0-04D1B READ_ONLY: separate Android DEV enrollment and selected Chat integration; requires own differential audit and exact approval. Posting, transfer, G5 global and P0 global remain open; G15 human-only.",
+    "source": "4bbd2cc18e2e3c15cce7375badafdf42cdaf04ec",
+    "implementation": "c9ca803c303e0163934277e1ad5f00d9c4537bb2",
+    "ci": 48526224992,
+    "guard": 48526225109,
+    "artifact": 16395861317,
+    "xml_sha256": "e4844c1fc57918aadfa5b7d782124f3f380a7095c84949531e08e82451eddb8a",
+    "jvm_pass": 6,
+    "evidence": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_B7_20261210.md"
   }
 }
