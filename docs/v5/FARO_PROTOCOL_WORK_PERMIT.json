@@ -1,13 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P0C_RADAR_EXACT_MATTER_DEV",
-  "reviewed_head": "4e933d82aca6cdc330f8172218eed9b79386e8b2",
+  "reviewed_head": "3d9dfc18c1eadb99a104d97c5b6cef0036827a5e",
   "pre_audit_head": "d27678f401fd9e0bb37b0b5ff477606b3b5d357c",
   "pre_audit_guard_run_id": 48655814891,
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P0CRadarMatterAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SCOPED_RADAR_MATTER_PRODUCTFIRST_DEV",
+    "B7": "PASS_SCOPED_4_ANDROID_API35_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "4e933d82aca6cdc330f8172218eed9b79386e8b2",
+    "sha": "3d9dfc18c1eadb99a104d97c5b6cef0036827a5e",
     "unit_id": "S4_PRODUCT_FIRST_F2_P0C_RADAR_EXACT_MATTER_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_P0C_CHAT_DRAWER_ANDROID_RED_FIX_20261210.md",
-        "blob_sha": "817242e2720a9f7fcc4a016de1bb75ea416962a2",
+        "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_EXACT_MATTER_B7_20261210.md",
+        "blob_sha": "eee71955e296965ee9ff651fed8808d6327ff11c",
         "marker": "## B7"
       }
     ]
@@ -81,5 +79,7 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the eleven literal P0-C paths of the B4 list on 2026-12-10.",
-  "next": "One test-only RED_FIX: fixed Drawer Chat control has no scroll semantics."
+  "next": "READ_ONLY: P0-A verified obligation-to-account association; then E integration. P0 OPEN. No G15.",
+  "last_ci_run_id": 48659068207,
+  "last_guard_run_id": 48659068123
 }

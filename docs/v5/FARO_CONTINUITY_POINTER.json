@@ -10724,11 +10724,11 @@
   },
   "product_first_p0_close_a_e": {
     "base": "06b32583b4cde1607336f58cca4f04f95347166d",
-    "status": "P0_OPEN_B_D_PASS_A_C_E_PENDING",
+    "status": "P0_OPEN_B_C_D_PASS_A_E_PENDING",
     "report": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
     "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3969,
-    "next": "C awaits exact human authorization, guard and READY. A still READ_ONLY for obligation/account linkage. E depends on A/C; no G15."
+    "writer_release_epoch_expected": 3984,
+    "next": "READ_ONLY: P0-A verified obligation-to-account association; then E integration. P0 OPEN. No G15."
   },
   "product_first_p0d": {
     "status": "PASS_SCOPED_2_API35_ORIGINAL_XML",
@@ -10751,11 +10751,15 @@
     "writer_release_epoch_expected": 3969
   },
   "product_first_p0c": {
-    "status": "PREAUDITED_NO_READY",
+    "status": "PASS_SCOPED_4_ANDROID_API35_ORIGINAL_XML",
     "base": "9615cc2d6ca877bed03b591c152ea79475885faa",
-    "report": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
+    "report": "docs/v5/FARO_PRODUCT_P0C_RADAR_EXACT_MATTER_B7_20261210.md",
     "permit": "BLOCKED",
     "candidate_exact_paths": 11,
-    "writer_release_epoch_expected": 3972
+    "writer_release_epoch_expected": 3984,
+    "code": "3d9dfc18c1eadb99a104d97c5b6cef0036827a5e",
+    "ci": 48659068207,
+    "code_guard": 48659068123,
+    "artifact": 16462388560
   }
 }
