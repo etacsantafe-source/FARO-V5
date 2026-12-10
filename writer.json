@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.G5B.RED_READY_2",
   "token_hash": "6365a5ba91f5af33e47de085f2b34cc2640f2d26e53984ac06336ed494ec2d94",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "9b3ded343ac22c2d2a47bd7b51552280b007663b",
-  "epoch": 3930,
-  "timestamp": 1796919623
+  "target_head": "2f0d20a6730d33a4a80d1a83d0ff069b981050f6",
+  "epoch": 3931,
+  "timestamp": 1796919649
 }
