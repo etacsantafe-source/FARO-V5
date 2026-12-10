@@ -1,18 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P0A_EXACT_OBLIGATION_DETAIL_DEV",
-  "reviewed_head": "0fff797b960ad47b0ce6d0728d4a29c1abfe0a7f",
-  "pre_audit_head": "a572d737723d420c1457fac81f9c56b52957a156",
-  "pre_audit_guard_run_id": 48662029230,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P0E_INTEGRATED_ACCEPTANCE_DEV",
+  "reviewed_head": "082ebb4d74083b11e95e498416ec0e535f3a2f01",
+  "pre_audit_head": "082ebb4d74083b11e95e498416ec0e535f3a2f01",
+  "pre_audit_guard_run_id": 48667549829,
+  "paths": [
+    "scripts/v5/test_product_first_p0e_integrated_android.py",
+    ".github/workflows/faro-v5-product-first-p0e-integrated-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
+          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
           "marker": "## B1"
         }
       ]
@@ -21,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
+          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
           "marker": "## B2"
         }
       ]
@@ -31,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
+          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
           "marker": "## B3"
         }
       ]
@@ -41,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
+          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
           "marker": "## B4"
         }
       ]
@@ -51,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
+          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_SCOPED_EXACT_OBLIGATION_DEV",
-    "B7": "PASS_SCOPED_2_JVM_2_API35_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "0fff797b960ad47b0ce6d0728d4a29c1abfe0a7f",
@@ -73,13 +76,10 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "AUTHENTIC_EXACT_OBLIGATION_ACCOUNT_BINDING",
-    "NO_PAYMENTS_WRITES_OR_CHAT_DISCLOSURE",
+    "TEST_ONLY_PRODUCTFIRST_DEV_SYNTHETIC_API35",
+    "EVIDENCE_ONLY_NO_APP_OR_AUTHORITY_CHANGES",
     "NO_G15_W11_PRODUCTION"
   ],
-  "authorization": "Diego explicitly approved the ten literal P0-A paths on 2026-12-10.",
-  "next": "P0-E NO READY: exact two test/CI routes require human approval. P0 remains OPEN; no G15.",
-  "last_ci_run_id": 48665554826,
-  "last_guard_run_id": 48665554876
+  "authorization": "Diego explicitly approved the two literal P0-E test/CI paths on 2026-12-10.",
+  "next": "Guard READY, exact preflight, integrated user journey and verify original evidence."
 }
