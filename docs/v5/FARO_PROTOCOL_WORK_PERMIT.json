@@ -1,18 +1,33 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P004C1_FINANCE_WRITE_ENROLLMENT_DEV",
-  "reviewed_head": "0c16ca6c32990a40252b5b3c831b8c07014a5aaf",
-  "pre_audit_head": "50f690fd21f57cc998104c870805f1fa76cb2db6",
-  "pre_audit_guard_run_id": 48417870856,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P004C2_EXACT_FINANCE_BUDGET_DEV",
+  "reviewed_head": "b6819224706155c6a94cc731b0026dbe5b9afa6e",
+  "pre_audit_head": "b6819224706155c6a94cc731b0026dbe5b9afa6e",
+  "pre_audit_guard_run_id": 48441568770,
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceWriteEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBudgetReviewControls.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceBudgetHost.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceBudgetAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004C2ExactBudgetAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p004c2-exact-budget-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
-          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
+          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
           "marker": "## B1"
         }
       ]
@@ -21,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
-          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
+          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
           "marker": "## B2"
         }
       ]
@@ -31,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
-          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
+          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
           "marker": "## B3"
         }
       ]
@@ -41,8 +56,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
-          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
+          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
           "marker": "## B4"
         }
       ]
@@ -51,14 +66,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_NO_READY_20261209.md",
-          "blob_sha": "a32c9dbf380031e7e85578e9adda7db649ee4c1a",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
+          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_SEPARATE_FINANCE_DEV_PRISTINE_ENROLLMENT",
-    "B7": "PASS_SCOPED_2_JVM_AND_1_ANDROID_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "0c16ca6c32990a40252b5b3c831b8c07014a5aaf",
@@ -73,12 +88,10 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "SYNTHETIC_TECHNICAL_PROVISION_ONLY",
-    "NO_APPLY_RECEIPTS_OR_FINANCE_WRITES",
-    "NO_G15_W11_MAIN_PRODUCTION"
+    "ONE_EXACT_NONMONETARY_SYNTHETIC_BUDGET_ONLY",
+    "NO_READER_WRITES",
+    "NO_G15_W11_MAIN_PRODUCTION",
+    "STOP_IF_DURABLE_AUTHENTICITY_OR_COMMIT_FENCE_NOT_PROVEN"
   ],
-  "authorization": "Diego explicitly authorized seven exact P0-04C1 paths on 2026-12-09.",
-  "last_guard_run_id": 48420519754,
-  "next": "P0-04C2 synthetic Finance authorization, Apply and exact receipt READ_ONLY pending own scope and permission.",
-  "last_ci_run_id": 48420520678
+  "authorization": "Diego explicitly authorized the 14 literal P0-04C2 paths on 2026-12-10 after reviewing the pinned scope."
 }
