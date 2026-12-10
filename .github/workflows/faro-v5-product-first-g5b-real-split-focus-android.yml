@@ -1,0 +1,166 @@
+name: FARO V5 G5B real split focus Android DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-product-first-g5b-real-split-focus-android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  real-split:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact test-only permit of parent
+        run: |
+          set -euo pipefail
+          p=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          test "$(git show HEAD^:$p | jq -r '.unit_id')" = "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV"
+          diff -u <(git show HEAD^:$p | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          mapfile -t paths < <(git show HEAD^:$p | jq -r '.paths[]')
+          flags=()
+          for p in "${paths[@]}"; do flags+=(--path "$p"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV "${flags[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Build the exact ProductFirst APK with only two synthetic read fixtures
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          clang="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p v5/app/src/productFirstDev/jniLibs/x86_64
+          "$clang/x86_64-linux-android35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+            v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o v5/app/src/productFirstDev/jniLibs/x86_64/libfaro_sql16_android_noreplace.so
+          export FARO_PRODUCT_OBJECTIVE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+          export FARO_PRODUCT_FINANCE_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+          (
+            cd v5
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              :maintenance:exportProductObjectiveSyntheticEnrollment \
+              :maintenance:exportProductFinanceSyntheticEnrollment :app:assembleProductFirstDev
+          )
+          mkdir -p g5b-evidence
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          git rev-parse HEAD > g5b-evidence/source-sha.txt
+          test "$(cat g5b-evidence/source-sha.txt)" = "$GITHUB_SHA"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging "$app" > g5b-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" g5b-evidence/package.txt
+          test "$(grep -c '^launchable-activity:' g5b-evidence/package.txt)" = 1
+          grep -F "launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'" g5b-evidence/package.txt
+          "$aapt" dump permissions "$app" > g5b-evidence/permissions.txt
+          if grep -F android.permission.INTERNET g5b-evidence/permissions.txt; then exit 1; fi
+          python3 - "$app" > g5b-evidence/seed-identity.txt <<'PY'
+          from hashlib import sha256
+          from io import BytesIO
+          from sys import argv
+          from zipfile import ZipFile
+          with ZipFile(argv[1]) as apk:
+              assert not any(n.startswith(("assets/faro-w09-synthetic", "assets/faro-w10-synthetic")) for n in apk.namelist())
+              assert {n for n in apk.namelist() if n.startswith("assets/faro-product-") and "-enrollment." in n} == {
+                  f"assets/faro-product-{owner}-enrollment.{ext}"
+                  for owner in ("objective", "finance") for ext in ("properties", "zip")
+              }
+              for owner, scope in (("objective", "p002b"), ("finance", "p003a")):
+                  stem = f"assets/faro-product-{owner}-enrollment"
+                  raw = apk.read(stem + ".properties").decode("ascii")
+                  fields = dict(line.split("=", 1) for line in raw.splitlines() if line and not line.startswith("#"))
+                  assert fields["purpose"] == f"FARO_PRODUCT_{owner.upper()}_ENROLLMENT_V1"
+                  assert fields["operation"] == f"{scope}-product-{owner}-original"
+                  assert fields["target"] == f"{scope}-product-{owner}-sql16"
+                  assert int(fields["sequence"]) > 0
+                  payload = apk.read(stem + ".zip")
+                  assert sha256(payload).hexdigest() == fields["bundle"]
+                  with ZipFile(BytesIO(payload)) as seed:
+                      assert sha256(seed.read(".sql16-bootstrap-image")).hexdigest() == fields["seal"]
+                  print(owner, fields)
+          PY
+          sha256sum "$app" > g5b-evidence/app-sha256.txt
+          python3 -m venv "$RUNNER_TEMP/g5b-venv"
+          "$RUNNER_TEMP/g5b-venv/bin/pip" install pytest==8.3.5
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Assert real Android API35 split and independently switched focus
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c '
+            pkg=ar.com.faro.alpha.productfirstdev;
+            [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+            test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
+            export G5B_EVIDENCE="$PWD/g5b-evidence";
+            trap "adb logcat -d -b crash > g5b-evidence/emulator-crash.txt" EXIT;
+            adb shell svc power stayon true;
+            adb shell input keyevent KEYCODE_WAKEUP;
+            adb shell wm dismiss-keyguard;
+            adb shell settings put system accelerometer_rotation 0;
+            adb shell settings put system user_rotation 0;
+            adb shell settings put system font_scale 2.0;
+            adb shell settings put global hide_error_dialogs 1;
+            adb shell cmd connectivity airplane-mode enable;
+            adb shell svc wifi disable;
+            adb shell svc data disable;
+            adb shell getprop ro.build.version.sdk > g5b-evidence/api.txt;
+            adb shell settings get system font_scale > g5b-evidence/font-scale.txt;
+            adb shell settings get global airplane_mode_on > g5b-evidence/airplane.txt;
+            adb shell settings get global wifi_on > g5b-evidence/wifi.txt;
+            sha256sum --check g5b-evidence/app-sha256.txt;
+            app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk;
+            adb install "$app";
+            remote=$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p");
+            installed=$(adb shell sha256sum "$remote" | cut -d " " -f1);
+            test "$installed" = "$(cut -d " " -f1 g5b-evidence/app-sha256.txt)";
+            echo "$installed" > g5b-evidence/installed-sha256.txt;
+            "$RUNNER_TEMP/g5b-venv/bin/pytest" -v scripts/v5/test_product_first_g5b_real_split_focus.py
+            --junitxml=g5b-evidence/original-g5b-junit.xml;
+            test "$(adb shell sha256sum "$remote" | cut -d " " -f1)" = "$installed"
+            '
+      - name: Verify two original case outcomes and required snapshots
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          d = Path("g5b-evidence")
+          cases = list(E.parse(d / "original-g5b-junit.xml").iter("testcase"))
+          assert sorted(t.get("name") for t in cases) == [
+              "test_real_split_revokes_read[P0F-R04]", "test_real_split_revokes_read[P0H-T03]"
+          ]
+          assert not any(t.find(k) is not None for t in cases for k in ("failure", "error", "skipped"))
+          for owner in ("objective", "finance"):
+              root = d / owner
+              assert (root / "result.txt").read_text().startswith("PASS ")
+              for name in ("split-faro-visible-settings-focused-tasks.txt", "split-faro-visible-settings-focused-windows.txt",
+                           "split-away.png", "returned-fullscreen-tasks.txt", "returned-fullscreen-windows.txt",
+                           "split-refocus-redacted.xml", "fullscreen-before-new-touch.xml", "fullscreen-fresh-positive.xml"):
+                  assert (root / name).stat().st_size > 0, (owner, name)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g5b-exact-api35-original-evidence
+          path: g5b-evidence/
+          if-no-files-found: error
