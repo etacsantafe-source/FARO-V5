@@ -4814,6 +4814,145 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(original, hardenP1OriginalSha256(f.root))
     }
 
+    @Test fun productExactAccountDiscardsWithoutWriting() = productExactAccountScenario("discard")
+    @Test fun productExactAccountRecoversOriginalZeroOpeningCommit() = productExactAccountScenario("recover")
+    @Test fun productExactAccountRevocationRollsBackBeforeCommit() = productExactAccountScenario("revoke")
+    @Test fun productExactAccountRejectsForeignProfileAndReplacedFile() = productExactAccountScenario("replace")
+
+    private fun productExactAccountScenario(mode: String) {
+        val (f, pristine) = recipeImage("p004d1a-$mode", {})
+        val root = Files.move(pristine.root, pristine.root.resolveSibling("faro-p2-sql16-p004d1a-$mode"))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val pin = p2CutoverOwner(image).use { o ->
+            assertEquals(pointer, o.executeBootstrapCutoverDevOnly(image, f.ticket.operation).selected)
+            o.reserveBootstrapMaterialFenceDevOnly(image, f.ticket.operation, pointer)
+            o.materialTargetPinDevOnly(image, f.ticket.operation, pointer)
+        }
+        val dir = root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val file = dir.resolve(GenerationStoreFiles.REALITY)
+        val baseline = GenerationStoreFiles.WORKSPACE_V2.associateWith {
+            hex(digest(Files.readAllBytes(dir.resolve(it))))
+        }
+        val source = hardenP1OriginalSha256(f.root)
+        fun counts(sql: String): Long = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
+            .open(file.toString(), androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY).use { db ->
+                db.prepare(sql).use { st -> check(st.step()); st.getLong(0) }
+            }
+        val revision = counts("SELECT revision FROM finance_state WHERE singleton_id=1")
+        val accounts = counts("SELECT count(*) FROM finance_account")
+        val openings = counts("SELECT count(*) FROM finance_account_opening")
+        val confirmations = counts("SELECT count(*) FROM finance_opening_confirmation")
+        val command = ar.com.faro.v5.owner.finance.api.FinanceAccountCreate(
+            ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("p004d1a-cuenta-ars"),
+            ar.com.faro.v5.owner.finance.api.FinanceAccountDisplayName.of("Cuenta sintética DEV"),
+            ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS"),
+            ar.com.faro.v5.owner.finance.api.FinanceAccountNature.CASH,
+        )
+        var live = true
+        var witness: Pair<String, Sql16DevProductFinanceAccountHost.Proof>? = null
+        val grant = Sql16DevProductFinanceAccountHost.Grant("p004d1a-dev-principal", 12L, command, revision) { live }
+        assertThrows(IllegalArgumentException::class.java) { grant.copy(command = command.copy(openingBalanceMinor = 1L)) }
+        val gate = SingleProcessMaterialWriteGate()
+        val verifier = ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
+        ar.com.faro.v5.workspace.ConversationWorkspaceStore.withPlanVerifier(
+            sandbox.resolve("p004d1a-canonical-workspace.db").toString(), verifier, materialWriteGate = gate,
+        ).use { workspace ->
+            val chat = ConversationId("p004d1a-canonical-chat")
+            check(recipeSynchronous { workspace.createAndSelect(chat, 1L, IdempotencyKey("p004d1a-chat")) }
+                is ConversationSelectionResult.Saved)
+            fun act(action: Sql16DevProductFinanceAccountHost.Gesture,
+                previous: Sql16DevProductFinanceAccountHost.Display? = null,
+                caller: Sql16DevProductFinanceAccountHost.Grant = grant,
+                active: ActiveGenerationPointer = pointer,
+                interrupt: Boolean = false,
+            ) = gate.withQuiescedMaterialWrites {
+                p2CutoverOwner(image).use { owner ->
+                    owner.productExactFinanceAccountFoundation(image, f.ticket.operation, active, pin, baseline, workspace,
+                        "p004d1a-workspace", caller, action, previous,
+                        { site -> witness?.let { (expected, proof) -> check(site == expected); proof } },
+                        { site, proof -> check(witness == null); witness = site to proof },
+                        ProductChatCommitFence { commit ->
+                            if (mode == "revoke" && action == Sql16DevProductFinanceAccountHost.Gesture.APPLY &&
+                                witness != null) live = false
+                            check(live)
+                            commit()
+                        },
+                    ) { if (interrupt) error("p004d1a interrupted after SQLite COMMIT") }
+                }
+            }
+            val open = Sql16DevProductFinanceAccountHost.Gesture.OPEN
+            val apply = Sql16DevProductFinanceAccountHost.Gesture.APPLY
+            val recover = Sql16DevProductFinanceAccountHost.Gesture.RECOVER
+            val pending = checkNotNull(act(open))
+            assertEquals(ConversationPlanReviewState.PENDING, pending.state)
+            assertNull(act(apply, pending))
+            if (mode == "discard") {
+                val discarded = checkNotNull(act(Sql16DevProductFinanceAccountHost.Gesture.DISCARD, pending))
+                assertEquals(ConversationPlanReviewState.DISCARDED, discarded.state)
+                assertNull(act(apply, discarded))
+                assertNull(witness)
+            } else {
+                val approved = checkNotNull(act(Sql16DevProductFinanceAccountHost.Gesture.APPROVE, pending))
+                assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
+                assertNull(act(apply, approved, caller = grant.copy(principal = "foreign")))
+                if (mode == "replace") {
+                    assertThrows(IllegalStateException::class.java) {
+                        act(apply, approved, active = ActiveGenerationPointer(pointer.sequence + 1L, pointer.generationId))
+                    }
+                    val original = Files.move(file, file.resolveSibling("original-hold.db"))
+                    Files.copy(original, file)
+                    try {
+                        assertThrows(IllegalStateException::class.java) { act(apply, approved) }
+                    } finally {
+                        Files.delete(file)
+                        Files.move(original, file)
+                    }
+                    assertNull(witness)
+                } else if (mode == "revoke") {
+                    assertThrows(IllegalStateException::class.java) { act(apply, approved) }
+                    live = true
+                    checkNotNull(witness)
+                    assertNull(act(recover))
+                    assertNull(act(apply, approved))
+                } else {
+                    val failure = assertThrows(IllegalStateException::class.java) { act(apply, approved, interrupt = true) }
+                    assertEquals("p004d1a interrupted after SQLite COMMIT", failure.message)
+                    assertNull(act(apply, approved))
+                    assertNull(act(recover, caller = grant.copy(epoch = grant.epoch + 1L)))
+                    val original = checkNotNull(witness)
+                    witness = original.first to original.second.copy(receipt = "p004c2-foreign-receipt")
+                    assertNull(act(recover))
+                    witness = original
+                    val result = checkNotNull(act(recover))
+                    assertEquals(ConversationPlanReviewState.COMMITTED, result.state)
+                    assertEquals(original.second.receipt, result.receiptId)
+                    assertEquals(result, act(recover))
+                }
+            }
+        }
+        val changes = if (mode == "recover") 1L else 0L
+        assertEquals(accounts + changes, counts("SELECT count(*) FROM finance_account"))
+        assertEquals(openings, counts("SELECT count(*) FROM finance_account_opening"))
+        assertEquals(revision + changes, counts("SELECT revision FROM finance_state WHERE singleton_id=1"))
+        assertEquals(confirmations + changes, counts("SELECT count(*) FROM finance_opening_confirmation"))
+        assertEquals(changes, counts("SELECT count(*) FROM finance_account WHERE account_id='p004d1a-cuenta-ars' AND currency_code='ARS'"))
+        if (changes != 0L) {
+            val receipt = checkNotNull(witness).second.receipt
+            check(receipt.matches(Regex("[a-zA-Z0-9_-]+")))
+            assertEquals(1L, counts("SELECT count(*) FROM finance_opening_confirmation " +
+                "WHERE account_id='p004d1a-cuenta-ars' AND amount_minor=0 AND confirmation_state='CONFIRMED' " +
+                "AND provenance='p004d1a-review-receipt:$receipt'"))
+        }
+        assertEquals(changes, counts("SELECT count(*) FROM execution_receipt"))
+        assertEquals(changes, counts("SELECT count(*) FROM apply_attempt WHERE state='COMMITTED'"))
+        for (table in listOf("finance_entry", "finance_transfer", "finance_budget_limit", "reality_outbox"))
+            assertEquals(0L, counts("SELECT count(*) FROM $table"), table)
+        for ((name, expected) in baseline) if (name != GenerationStoreFiles.REALITY)
+            assertEquals(expected, hex(digest(Files.readAllBytes(dir.resolve(name)))))
+        assertEquals(source, hardenP1OriginalSha256(f.root))
+    }
+
     /** The offline author is test-only; these are illustrative ledger rows, never Android receipts. */
     private fun seedProductFinanceSnapshot(file: Path) {
         val current = java.time.YearMonth.now(java.time.ZoneOffset.UTC)

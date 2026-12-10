@@ -1,0 +1,75 @@
+package ar.com.faro.v5.store.reality
+
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.maintenance.FileDevRootLease
+import ar.com.faro.v5.owner.finance.api.*
+import java.nio.file.Path
+
+/** Not mounted by any application. A physical borrow is evidence, not Finance approval. */
+class Sql16DevFinanceAccountCreateAdmission(
+    private val physical: FileDevRootLease.W06RealityWitness,
+    private val gate: SingleProcessMaterialWriteGate,
+    private val generation: String,
+    private val sequence: Long,
+    private val contract: OperationContractDescriptor,
+    internal val command: FinanceAccountCreate,
+    internal val expectedRevision: Long,
+    private val current: () -> Unit,
+    private val onQuarantine: (Throwable) -> Unit,
+    private val write: Write? = null,
+) {
+    class Write internal constructor(
+        internal val commitFence: ProductChatCommitFence,
+        internal val witness: (ExecutionReceipt, String) -> Unit,
+    )
+
+    internal val writable get() = write != null
+    init {
+        require(command.openingBalanceMinor == 0L && command.currency == FinanceCurrencyCode.of("ARS") &&
+            command.nature == FinanceAccountNature.CASH && command.accountId.value.startsWith("p004d1a-") &&
+            expectedRevision in 0L until Long.MAX_VALUE)
+    }
+
+    internal fun requireFile(file: Path, actualGate: Any?) {
+        check(gate === actualGate && physical.requireRealityFile(gate, generation, sequence) == file)
+    }
+
+    internal fun checkLive() {
+        current()
+        physical.requireRealityFile(gate, generation, sequence)
+    }
+
+    internal fun checkPlan(plan: PreparedPlanView) {
+        checkLive()
+        check(writable)
+        val node = plan.applyPlan.nodesInTopologicalOrder().single()
+        val op = node.preparedOperation
+        val c = op.contract
+        check(node.dependsOn.isEmpty() && op.dependencyStamps == DependencyStampSet.empty() &&
+            c.operationId == FinanceOperations.ACCOUNT_CREATE && c.capabilityId == FinanceOperations.CAPABILITY_ID &&
+            c.canonicalExecutor == FinanceOperations.EXECUTOR_ID && c.executionProfile == ExecutionProfile.REALITY_MUTATION &&
+            c == contract &&
+            c.exposure == ContractExposure.BINDABLE && FinanceAccountCreatePayload.decode(op.payload) == command)
+    }
+
+    internal fun commit(receipt: ExecutionReceipt, digest: String, action: () -> Unit) {
+        val w = checkNotNull(write)
+        checkLive()
+        w.witness(receipt, digest)
+        var committed = false
+        w.commitFence.commitWhileCurrent {
+            check(!committed)
+            checkLive()
+            action()
+            committed = true
+        }
+        check(committed)
+    }
+
+    internal fun quarantine(cause: Throwable) = onQuarantine(cause)
+
+    companion object {
+        fun oneCommit(fence: ProductChatCommitFence, witness: (ExecutionReceipt, String) -> Unit): Write =
+            Write(fence, witness)
+    }
+}
