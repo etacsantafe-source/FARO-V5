@@ -1,18 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P0C_RADAR_EXACT_MATTER_DEV",
-  "reviewed_head": "3d9dfc18c1eadb99a104d97c5b6cef0036827a5e",
-  "pre_audit_head": "d27678f401fd9e0bb37b0b5ff477606b3b5d357c",
-  "pre_audit_guard_run_id": 48655814891,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P0A_EXACT_OBLIGATION_DETAIL_DEV",
+  "reviewed_head": "a572d737723d420c1457fac81f9c56b52957a156",
+  "pre_audit_head": "a572d737723d420c1457fac81f9c56b52957a156",
+  "pre_audit_guard_run_id": 48662029230,
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9CommitmentWriter.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P0AExactObligationAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p0a-exact-obligation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
+          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
           "marker": "## B1"
         }
       ]
@@ -21,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
+          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
           "marker": "## B2"
         }
       ]
@@ -31,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
+          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
           "marker": "## B3"
         }
       ]
@@ -41,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
+          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
           "marker": "## B4"
         }
       ]
@@ -51,14 +62,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0C_RADAR_MATTER_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "f85e86033c328923c7b81e1595b25540b9a16605",
+          "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_ADAPTIVE_NO_READY_20261210.md",
+          "blob_sha": "82020ba7e6487caf11e8f3a04c09f6541f89f2c8",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_SCOPED_RADAR_MATTER_PRODUCTFIRST_DEV",
-    "B7": "PASS_SCOPED_4_ANDROID_API35_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "3d9dfc18c1eadb99a104d97c5b6cef0036827a5e",
@@ -74,12 +85,10 @@
   },
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "EXACT_MATTER_READ_WITH_OWN_CONSENT",
-    "NO_CHAT_INHERITANCE_OR_WRITES",
+    "AUTHENTIC_EXACT_OBLIGATION_ACCOUNT_BINDING",
+    "NO_PAYMENTS_WRITES_OR_CHAT_DISCLOSURE",
     "NO_G15_W11_PRODUCTION"
   ],
-  "authorization": "Diego explicitly approved the eleven literal P0-C paths of the B4 list on 2026-12-10.",
-  "next": "READ_ONLY: P0-A verified obligation-to-account association; then E integration. P0 OPEN. No G15.",
-  "last_ci_run_id": 48659068207,
-  "last_guard_run_id": 48659068123
+  "authorization": "Diego explicitly approved the ten literal P0-A paths on 2026-12-10.",
+  "next": "Guard, exact preflight, implement and verify read-only obligation and negative evidence."
 }
