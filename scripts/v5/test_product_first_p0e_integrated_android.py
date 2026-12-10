@@ -143,7 +143,7 @@ def select_chat(d, name, chat):
     assert len(options) == len(rows), (options, rows)
     l, t, r, b = options[index]
     d.tap((l+r)//2, (t+b)//2)
-    d.find(name + "-composer", "Preguntale a FARO", scroll=False)
+    d.find(name + "-composer", DRAFT, scroll=False)
     state = workspace(d)
     assert state["active"] == [(chat,)] and (chat, DRAFT) in state["drafts"], state
 
