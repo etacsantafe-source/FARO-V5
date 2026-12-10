@@ -2,21 +2,11 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P0C_RADAR_EXACT_MATTER_DEV",
-  "reviewed_head": "d27678f401fd9e0bb37b0b5ff477606b3b5d357c",
+  "reviewed_head": "4e933d82aca6cdc330f8172218eed9b79386e8b2",
   "pre_audit_head": "d27678f401fd9e0bb37b0b5ff477606b3b5d357c",
   "pre_audit_guard_run_id": 48655814891,
   "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveRadarPort.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterRadarControls.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P0CRadarMatterAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p0c-radar-matter-android.yml"
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P0CRadarMatterAndroidTest.kt"
   ],
   "stages": {
     "B1": {
@@ -73,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "71761f426a2252ad17aff88e895b84ca60125781",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P0B_EXACT_INCOME_DEV",
-    "result": "PASS",
+    "sha": "4e933d82aca6cdc330f8172218eed9b79386e8b2",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P0C_RADAR_EXACT_MATTER_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_B7_20261210.md",
-        "blob_sha": "046bd036fd78a126668f7694479b03ef2fae2042",
+        "path": "docs/v5/FARO_PRODUCT_P0C_CHAT_DRAWER_ANDROID_RED_FIX_20261210.md",
+        "blob_sha": "817242e2720a9f7fcc4a016de1bb75ea416962a2",
         "marker": "## B7"
       }
     ]
@@ -91,5 +81,5 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the eleven literal P0-C paths of the B4 list on 2026-12-10.",
-  "next": "Verify independent READY guard, exact preflight, then B6."
+  "next": "One test-only RED_FIX: fixed Drawer Chat control has no scroll semantics."
 }
