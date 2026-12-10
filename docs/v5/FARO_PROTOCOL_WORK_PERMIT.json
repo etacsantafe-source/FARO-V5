@@ -1,18 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P004C2_EXACT_FINANCE_BUDGET_DEV",
-  "reviewed_head": "ce2e57db62e76c36d2051dd7024d2642e0fade78",
-  "pre_audit_head": "b6819224706155c6a94cc731b0026dbe5b9afa6e",
-  "pre_audit_guard_run_id": 48441568770,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_G5A_OFFLINE_JOURNEY_DEV",
+  "reviewed_head": "1caad81efc1a9fb1740c8849b163aa14243f4f98",
+  "pre_audit_head": "1caad81efc1a9fb1740c8849b163aa14243f4f98",
+  "pre_audit_guard_run_id": 48448842648,
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4G5AProductOfflineJourneyAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-g5a-offline-journey-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
-          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
+          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
           "marker": "## B1"
         }
       ]
@@ -21,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
-          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
+          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
           "marker": "## B2"
         }
       ]
@@ -31,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
-          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
+          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
           "marker": "## B3"
         }
       ]
@@ -41,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
-          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
+          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
           "marker": "## B4"
         }
       ]
@@ -51,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_NO_READY_20261210.md",
-          "blob_sha": "2411cbdfc4f0b9550e138148562dfafa43f4b4f8",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
+          "blob_sha": "fb4ce54fc135bf84925ad3c9d51d6f24c942933b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_EXACT_SYNTHETIC_BUDGET_DEV",
-    "B7": "PASS_SCOPED_4_JVM_AND_1_ANDROID_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ce2e57db62e76c36d2051dd7024d2642e0fade78",
@@ -73,13 +76,10 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "ONE_EXACT_NONMONETARY_SYNTHETIC_BUDGET_ONLY",
-    "NO_READER_WRITES",
+    "TEST_ONLY",
+    "ANDROID_API35_DISPOSABLE_EMULATOR_ONLY",
     "NO_G15_W11_MAIN_PRODUCTION",
-    "STOP_IF_DURABLE_AUTHENTICITY_OR_COMMIT_FENCE_NOT_PROVEN"
+    "NO_APPLICATION_RUNTIME_CHANGES"
   ],
-  "authorization": "Diego explicitly authorized the 14 literal P0-04C2 paths on 2026-12-10 after reviewing the pinned scope.",
-  "last_guard_run_id": 48444699912,
-  "last_ci_run_id": 48444697661,
-  "next": "READ_ONLY: assess remaining ProductFirst Finance operations and G5 integrated acceptance dependencies; no physical campaign or new functional code without exact READY."
+  "authorization": "Diego approved the two exact G5A paths on 2026-12-10."
 }
