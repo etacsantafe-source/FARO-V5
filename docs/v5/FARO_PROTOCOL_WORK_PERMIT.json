@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P0D_UNCERTAIN_APPLY_ANDROID_DEV",
-  "reviewed_head": "01e0b177e7c0b34e386ecf0544f6d797bc090368",
+  "reviewed_head": "89af45971daa149fbb126f63295a56af59baec83",
   "pre_audit_head": "177c75b012c225d83b7fd68b66f2d7d2c40e1b89",
   "pre_audit_guard_run_id": 48614669761,
   "paths": [
@@ -63,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "01e0b177e7c0b34e386ecf0544f6d797bc090368",
+    "sha": "89af45971daa149fbb126f63295a56af59baec83",
     "unit_id": "S4_PRODUCT_FIRST_F2_P0D_UNCERTAIN_APPLY_ANDROID_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_P0D_UNCERTAIN_APPLY_FIRST_USE_RED_FIX_20261210.md",
-        "blob_sha": "0267c9643d27ad41516bc955ab885fd8db389140",
+        "path": "docs/v5/FARO_PRODUCT_P0D_UNCERTAIN_APPLY_CHAT_ID_RED_FIX_20261210.md",
+        "blob_sha": "3168092767afa0c40be27f7d768cdb6b02eef367",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved both literal P0-D routes on 2026-12-10.",
-  "next": "Exact script RED_FIX after guard; rerun API35 and inspect original evidence."
+  "next": "Identify exact pending Chat without auxiliary IME; rerun original API35 cases."
 }
