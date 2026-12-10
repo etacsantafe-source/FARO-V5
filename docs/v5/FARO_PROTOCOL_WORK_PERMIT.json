@@ -1,26 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004C2_EXACT_FINANCE_BUDGET_DEV",
-  "reviewed_head": "b6819224706155c6a94cc731b0026dbe5b9afa6e",
+  "reviewed_head": "ce2e57db62e76c36d2051dd7024d2642e0fade78",
   "pre_audit_head": "b6819224706155c6a94cc731b0026dbe5b9afa6e",
   "pre_audit_guard_run_id": 48441568770,
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceWriteEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBudgetReviewControls.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceBudgetHost.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceBudgetAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004C2ExactBudgetAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p004c2-exact-budget-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -72,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_EXACT_SYNTHETIC_BUDGET_DEV",
+    "B7": "PASS_SCOPED_4_JVM_AND_1_ANDROID_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "0c16ca6c32990a40252b5b3c831b8c07014a5aaf",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P004C1_FINANCE_WRITE_ENROLLMENT_DEV",
+    "sha": "ce2e57db62e76c36d2051dd7024d2642e0fade78",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P004C2_EXACT_FINANCE_BUDGET_DEV",
     "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C1_FINANCE_WRITE_ENROLLMENT_B7_20261209.md",
-        "blob_sha": "3741f5debfbc4288fa13e607275fbbd1c6ec132d",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_B7_20261210.md",
+        "blob_sha": "c6b1d29df30d4324722a7f89dce91531f3699d69",
         "marker": "## B7"
       }
     ]
@@ -93,5 +78,8 @@
     "NO_G15_W11_MAIN_PRODUCTION",
     "STOP_IF_DURABLE_AUTHENTICITY_OR_COMMIT_FENCE_NOT_PROVEN"
   ],
-  "authorization": "Diego explicitly authorized the 14 literal P0-04C2 paths on 2026-12-10 after reviewing the pinned scope."
+  "authorization": "Diego explicitly authorized the 14 literal P0-04C2 paths on 2026-12-10 after reviewing the pinned scope.",
+  "last_guard_run_id": 48444699912,
+  "last_ci_run_id": 48444697661,
+  "next": "READ_ONLY: assess remaining ProductFirst Finance operations and G5 integrated acceptance dependencies; no physical campaign or new functional code without exact READY."
 }
