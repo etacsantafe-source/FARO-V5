@@ -13,9 +13,9 @@ import ar.com.faro.v5.workspace.WorkspacePlanReviewTransitionRequest
 import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
 
 /** Private Product DEV composition only; this is not a general Finance port. */
-internal object Sql16DevProductFinanceAccountHost {
+object Sql16DevProductFinanceAccountHost {
     /** One local JVM workspace with a gate we own. Not a wrapper around a caller's store. */
-    class CanonicalWorkspace private constructor(
+    internal class CanonicalWorkspace private constructor(
         private val gate: SingleProcessMaterialWriteGate,
         private val store: ConversationWorkspaceStore,
     ) : AutoCloseable {
@@ -37,7 +37,7 @@ internal object Sql16DevProductFinanceAccountHost {
 
     enum class Gesture { OPEN, APPROVE, DISCARD, APPLY, RECOVER }
 
-    data class Grant(
+    internal data class Grant(
         val principal: String,
         val epoch: Long,
         val command: FinanceAccountCreate,
@@ -75,12 +75,14 @@ internal object Sql16DevProductFinanceAccountHost {
         custody: String, grant: Grant, action: Gesture, previous: Display?, proof: Proof?,
         freshness: () -> Unit, fence: ProductChatCommitFence, setProofScope: (String, String) -> Unit,
         afterCommit: () -> Unit,
+        android: Boolean = false,
     ): Display? {
         freshness()
         val before = workspace.snapshot()
         val chat = before.workspace.activeConversationId ?: return null
         val title = before.workspace.conversations.singleOrNull { it.id == chat && !it.archived }?.title ?: return null
-        val reviewId = "p004d1a:" + CanonicalHashBuilder.domain("faro.product.account.review.v1")
+        val reviewId = (if (android) "p004d1b:" else "p004d1a:") +
+            CanonicalHashBuilder.domain("faro.product.account.review.v1")
             .string("workspace", workspaceIdentity).string("finance", custody).string("principal", grant.principal)
             .string("epoch", grant.epoch.toString()).string("account", grant.command.accountId.value)
             .string("revision", grant.expectedRevision.toString()).string("chat", chat.value).sha256Hex()
@@ -94,6 +96,10 @@ internal object Sql16DevProductFinanceAccountHost {
         fun advanceSelected(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
             attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort, revision: Long,
         ): ConversationReviewDecision {
+            if (android) {
+                freshness()
+                return workspace.advanceProductAccount(intent, key, attempts, receipts, revision, fence)
+            }
             var result: ConversationReviewDecision? = null
             fence.commitWhileCurrent {
                 check(result == null)

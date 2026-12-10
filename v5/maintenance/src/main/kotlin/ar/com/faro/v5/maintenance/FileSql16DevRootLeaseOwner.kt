@@ -1563,10 +1563,59 @@ class FileSql16DevRootLeaseOwner private constructor(
         afterCommit: () -> Unit = {},
     ): Sql16DevProductFinanceAccountHost.Display? = workspace.exclusively { canonical ->
         check(canonicalRoot.fileName.toString().startsWith("faro-p2-sql16-p004d1a-"))
+        runExactProductAccount(image, operation, expected, pin, seedDigests, canonical,
+            workspaceIdentity, grant, action, previous, readWitness, recordWitness, fence, afterCommit, false)
+    }
+
+    /** ProductFirst's trusted session supplies its exact canonical Workspace under its live gate. */
+    fun productExactFinanceAccountAndroid(
+        expected: Sql16DevSyntheticEnrollment.Expected,
+        pin: String,
+        canonical: ar.com.faro.v5.workspace.ConversationWorkspaceStore,
+        workspaceIdentity: String,
+        action: Sql16DevProductFinanceAccountHost.Gesture,
+        previous: Sql16DevProductFinanceAccountHost.Display?,
+        readWitness: (String) -> Sql16DevProductFinanceAccountHost.Proof?,
+        recordWitness: (String, Sql16DevProductFinanceAccountHost.Proof) -> Unit,
+        live: () -> Boolean,
+        fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
+    ): Sql16DevProductFinanceAccountHost.Display? {
+        check(live())
+        val seeds = Sql16DevSyntheticEnrollment.productAccountSeedDigests(canonicalRoot, expected)
+        val command = ar.com.faro.v5.owner.finance.api.FinanceAccountCreate(
+            ar.com.faro.v5.owner.finance.api.FinanceAccountId.of("p004d1a-android-account-ars"),
+            ar.com.faro.v5.owner.finance.api.FinanceAccountDisplayName.of("Cuenta ficticia DEV"),
+            ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS"),
+            ar.com.faro.v5.owner.finance.api.FinanceAccountNature.CASH,
+        )
+        // Installation/profile identity is durable; the live gesture is reissued by UI, never restored.
+        val grant = Sql16DevProductFinanceAccountHost.Grant("p004d1b-android-installation", 1L, command, 0L, live)
+        return runExactProductAccount(Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal),
+            expected.operation, expected.pointer, pin, seeds, canonical, workspaceIdentity, grant,
+            action, previous, readWitness, recordWitness, fence, {}, true)
+    }
+
+    private fun runExactProductAccount(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        pin: String,
+        seedDigests: Map<String, String>,
+        canonical: ar.com.faro.v5.workspace.ConversationWorkspaceStore,
+        workspaceIdentity: String,
+        grant: Sql16DevProductFinanceAccountHost.Grant,
+        action: Sql16DevProductFinanceAccountHost.Gesture,
+        previous: Sql16DevProductFinanceAccountHost.Display?,
+        readWitness: (String) -> Sql16DevProductFinanceAccountHost.Proof?,
+        recordWitness: (String, Sql16DevProductFinanceAccountHost.Proof) -> Unit,
+        fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
+        afterCommit: () -> Unit,
+        android: Boolean,
+    ): Sql16DevProductFinanceAccountHost.Display? {
         val seeds = seedDigests.toMap()
         check(seeds.keys == GenerationStoreFiles.WORKSPACE_V2.toSet() &&
             seeds.values.all { it.matches(Regex("[a-f0-9]{64}")) })
-        withPinnedHouseholdCustody(image, operation, expected, pin, grant.isCurrent) {
+        return withPinnedHouseholdCustody(image, operation, expected, pin, grant.isCurrent) {
                 target, requireFresh, requireAdmission, quarantine ->
             val physical = rootLease.issueW06RealityWitness(
                 gate, expected.generationId.value, expected.sequence, pin, requireFresh,
@@ -1614,7 +1663,7 @@ class FileSql16DevRootLeaseOwner private constructor(
             fun run(reality: ar.com.faro.v5.store.reality.RealityStore?) =
                 Sql16DevProductFinanceAccountHost.execute(canonical, workspaceIdentity, reality,
                     custody, grant, action, previous, proof, ::current, fence,
-                    { review, site -> scope = review to site }, afterCommit)
+                    { review, site -> scope = review to site }, afterCommit, android)
             if (!apply && proof == null) run(null)
             else {
                 val policy = ar.com.faro.v5.store.reality.Sql16DevFinanceAccountCreateAdmission(
@@ -1623,7 +1672,10 @@ class FileSql16DevRootLeaseOwner private constructor(
                     ::current, quarantine, if (!apply) null else
                         ar.com.faro.v5.store.reality.Sql16DevFinanceAccountCreateAdmission.oneCommit(
                             ar.com.faro.v5.kernel.contracts.ProductChatCommitFence { commit ->
-                                fence.commitWhileCurrent { current(); companions(); commit() }
+                                if (android) {
+                                    current(); companions()
+                                    fence.commitWhileCurrent(commit)
+                                } else fence.commitWhileCurrent { current(); companions(); commit() }
                             },
                         ) { receipt, digest ->
                             current()

@@ -186,6 +186,41 @@ object Sql16DevSyntheticEnrollment {
         check(live())
     }
 
+    const val PRODUCT_ACCOUNT_ROOT = "faro-p2-sql16-productfirst-account-write-v1"
+    const val PRODUCT_ACCOUNT_OPERATION = "p004d1b-product-account-original"
+    const val PRODUCT_ACCOUNT_GENERATION = "p004d1b-product-account-sql16"
+    const val PRODUCT_ACCOUNT_SEQUENCE = 32L
+
+    /** Expected pristine bytes come only from the authenticated build seal, never the installed DB. */
+    internal fun productAccountSeedDigests(root: Path, expected: Expected): Map<String, String> {
+        check(root.fileName.toString() == PRODUCT_ACCOUNT_ROOT &&
+            expected.operation.value == PRODUCT_ACCOUNT_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_ACCOUNT_GENERATION &&
+            expected.pointer.sequence == PRODUCT_ACCOUNT_SEQUENCE)
+        val bytes = Files.newInputStream(root.resolve(Sql16DevBootstrapImage.SEAL), READ, NOFOLLOW_LINKS)
+            .use { it.readNBytes(32 * 1024 + 1) }
+        check(bytes.size in 1..32 * 1024 && hex(MessageDigest.getInstance("SHA-256").digest(bytes)) == expected.seal)
+        val prefix = "generations/" + Sql16DevBootstrapImage.generationName(expected.pointer.generationId) + "/"
+        val entries = bytes.toString(Charsets.US_ASCII).lineSequence().map { it.split('\t') }
+            .filter { it.firstOrNull() == "F" && it.getOrNull(1)?.startsWith(prefix) == true }.toList()
+        val names = GenerationStoreFiles.WORKSPACE_V2.toSet()
+        check(entries.size == names.size)
+        val digests = entries.associate { row ->
+            check(row.size == 4 && row[2].toLong() in 1L..(32L * 1024 * 1024) &&
+                row[3].matches(Regex("[a-f0-9]{64}")))
+            row[1].removePrefix(prefix) to row[3]
+        }
+        check(digests.keys == names)
+        return digests
+    }
+
+    fun verifyProductAccountEnrollment(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+    ) {
+        verify(root, owner, expected, pin)
+        productAccountSeedDigests(root, expected)
+    }
+
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
     const val LAUNCHER_ROOT = "faro-p2-sql16-w09-synthetic-launcher-v3"

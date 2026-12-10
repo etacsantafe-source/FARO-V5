@@ -1,0 +1,238 @@
+name: FARO V5 P0-04D1B exact account Android DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-product-first-p004d1b-exact-account-android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  offline-journey:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_F2_P004D1B_ANDROID_EXACT_ACCOUNT_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact account READY
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_F2_P004D1B_ANDROID_EXACT_ACCOUNT_DEV
+          test "$(git show "HEAD^:$permit" | jq -r '.status')" = READY
+          test "$(git show "HEAD^:$permit" | jq -r '.unit_id')" = "$unit"
+          if [ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" = RED_FIX ]; then
+            test "$(git show "HEAD^:$permit" | jq -r '.last_code_review.unit_id')" = "$unit"
+            git show "HEAD^:$permit" | jq -e '.paths | length > 0 and length <= 12'
+          else
+            git show "HEAD^:$permit" | jq -e '.paths | length == 12'
+          fi
+          diff -u <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          mapfile -t paths < <(git show "HEAD^:$permit" | jq -r '.paths[]')
+          flags=()
+          for p in "${paths[@]}"; do flags+=(--path "$p"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${flags[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare SDK, native transport and three separated synthetic fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          toolchain="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/productFirstDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$toolchain/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+          done
+          export FARO_PRODUCT_FINANCE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+          export FARO_PRODUCT_FINANCE_WRITE_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          export FARO_PRODUCT_ACCOUNT_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          cd v5
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            :maintenance:exportProductAccountEnrollment \
+            :maintenance:exportProductFinanceSyntheticEnrollment :maintenance:exportProductFinanceWriteEnrollment
+      - name: Verify affected SQL16 account and budget rollback contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p p004d1b-evidence/jvm
+          result=0
+          (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            :maintenance:test \
+            --tests '*productExactAccountRecoversOriginalZeroOpeningCommit' \
+            --tests '*productExactAccountRevocationRollsBackBeforeCommit' \
+            --tests '*productExactBudgetRevocationAtCommitRollsBackMaterialEffect') || result=$?
+          find v5/maintenance/build/test-results/test -maxdepth 1 -name 'TEST-*.xml' \
+            -exec cp -t p004d1b-evidence/jvm {} + || true
+          exit "$result"
+      - name: Build and verify ordinary ProductFirst DEV launcher
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroProductFirstG0AndroidTest=true \
+            :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+          cd ..
+          mkdir -p p004d1b-evidence
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          test -s "$app"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging "$app" > p004d1b-evidence/package.txt
+          "$aapt" dump permissions "$app" > p004d1b-evidence/permissions.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" p004d1b-evidence/package.txt
+          grep -F "launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'" p004d1b-evidence/package.txt
+          test "$(grep -c '^launchable-activity:' p004d1b-evidence/package.txt)" = 1
+          if grep -F 'android.permission.INTERNET' p004d1b-evidence/permissions.txt; then exit 1; fi
+          unzip -Z1 "$app" > p004d1b-evidence/apk-paths.txt
+          for stem in faro-product-account-enrollment faro-product-finance-enrollment faro-product-finance-write-enrollment; do
+            grep -Fx "assets/$stem.zip" p004d1b-evidence/apk-paths.txt
+            grep -Fx "assets/$stem.properties" p004d1b-evidence/apk-paths.txt
+          done
+          if grep -E 'assets/faro-w09-synthetic|assets/faro-w10-synthetic' p004d1b-evidence/apk-paths.txt; then exit 1; fi
+          git rev-parse HEAD > p004d1b-evidence/source-sha.txt
+          test "$(cat p004d1b-evidence/source-sha.txt)" = "$GITHUB_SHA"
+          sha256sum "$app" > p004d1b-evidence/app-sha256.txt
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Prepare two distinct instrumentation runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/p004d1b-emulator.sh" <<'FAROG5'
+          set -euo pipefail
+          timeout 40s adb wait-for-device
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          [[ "$(adb get-serialno)" == emulator-* ]]
+          pkg=ar.com.faro.alpha.productfirstdev
+          evidence="$PWD/p004d1b-evidence"
+          out="$PWD/v5/app/build/outputs/androidTest-results/connected/productFirstDev"
+          finish() {
+            local status="$?"
+            adb logcat -d -s FaroD1B:I FaroP004D1B:V FaroP003ADev:V FaroP004C2Dev:V > "$evidence/instrumentation-log.txt" || true
+            adb logcat -d -b crash > "$evidence/emulator-crash.txt" || true
+            if [ "$status" -ne 0 ]; then
+              adb shell dumpsys window displays | grep -E 'mCurrentFocus=|mFocusedApp=' > "$evidence/failure-window-focus.txt" || true
+              adb shell dumpsys activity activities | grep -E 'topResumedActivity=|mTopResumedActivity=' > "$evidence/failure-top-resumed.txt" || true
+            fi
+            exit "$status"
+          }
+          trap finish EXIT
+          adb shell svc power stayon true
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell settings put global hide_error_dialogs 1
+          adb shell am force-stop --user 0 com.google.android.apps.nexuslauncher
+          adb shell settings put system font_scale 2.0
+          test "$(adb shell settings get system font_scale | tr -d '\r')" = '2.0'
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          test "$(adb shell settings get global wifi_on | tr -d '\r')" = 0
+          printf 'api=35\nairplane_mode=1\nwifi=0\nfont_scale=2.0\n' > "$evidence/avd.txt"
+          adb logcat -c
+          run_case() {
+            local n="$1" method="$2" status=0
+            if [ -d "$out" ]; then find "$out" -type f -name 'TEST-*.xml' -delete; fi
+            (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              -PfaroProductFirstG0AndroidTest=true \
+              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
+              "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4P004D1BExactAccountAndroidTest#$method" \
+              :app:connectedProductFirstDevAndroidTest) || status=$?
+            mkdir -p "$evidence/phase$n"
+            if [ -d "$out" ]; then find "$out" -type f -name 'TEST-*.xml' -exec cp -t "$evidence/phase$n" {} +; fi
+            return "$status"
+          }
+          run_case 1 createsOneZeroOpeningAccountThroughSelectedChat
+          adb shell pm path "$pkg" | grep -F 'package:'
+          adb shell dumpsys package "$pkg" | grep -E 'firstInstallTime=|lastUpdateTime=' > "$evidence/phase1-install.txt"
+          adb shell am force-stop --user 0 "$pkg"
+          if adb shell pidof "$pkg" | grep -E '[0-9]'; then exit 1; fi
+          printf 'ProductFirst process absent after force-stop; no data clear\n' > "$evidence/force-stop.txt"
+          run_case 2 newProcessReadsSameAccountReceiptWithoutWritingAgain
+          adb shell dumpsys package "$pkg" | grep -F 'firstInstallTime=' > "$evidence/phase2-install.txt"
+          diff -u <(grep -F 'firstInstallTime=' "$evidence/phase1-install.txt") "$evidence/phase2-install.txt"
+          sha256sum --check "$evidence/app-sha256.txt"
+          FAROG5
+          bash -n "$RUNNER_TEMP/p004d1b-emulator.sh"
+      - name: Execute offline account Review and recover after process stop
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash "$RUNNER_TEMP/p004d1b-emulator.sh"
+      - name: Verify both original Android XML files and the original receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          from xml.etree import ElementTree as E
+          root = Path("p004d1b-evidence")
+          expected = ["createsOneZeroOpeningAccountThroughSelectedChat",
+                      "newProcessReadsSameAccountReceiptWithoutWritingAgain"]
+          for number, name in enumerate(expected, 1):
+              [xml] = (root / f"phase{number}").glob("TEST-*.xml")
+              [case] = list(E.parse(xml).getroot().iter("testcase"))
+              assert case.get("classname") == "ar.com.faro.v5.app.S4P004D1BExactAccountAndroidTest"
+              assert case.get("name").removesuffix("()") == name
+              assert all(case.find(k) is None for k in ("error", "failure", "skipped"))
+          [jvm_xml] = (root / "jvm").glob("TEST-*.xml")
+          jvm_root = E.parse(jvm_xml).getroot()
+          assert [jvm_root.get(k) for k in ("tests","failures","errors","skipped")] == ["3","0","0","0"]
+          assert {c.get("name").removesuffix("()") for c in jvm_root.iter("testcase")} == {
+              "productExactAccountRecoversOriginalZeroOpeningCommit",
+              "productExactAccountRevocationRollsBackBeforeCommit",
+              "productExactBudgetRevocationAtCommitRollsBackMaterialEffect",
+          }
+          log = (root / "instrumentation-log.txt").read_text()
+          assert (root / "emulator-crash.txt").is_file()
+          assert "ar.com.faro.alpha.productfirstdev" not in (root / "emulator-crash.txt").read_text()
+          [(phase_a, pid_a, receipt_a, chat_a), (phase_b, pid_b, receipt_b, chat_b)] = re.findall(
+              r"D1B phase=([12]) pid=(\d+) receipt=([A-Za-z0-9:_-]+) chat=([A-Za-z0-9:_-]+)", log)
+          assert (phase_a, phase_b) == ("1", "2") and pid_a != pid_b and receipt_a == receipt_b and chat_a == chat_b
+          (root / "receipt-evidence.txt").write_text(
+              f"phase1_pid={pid_a}\nphase2_pid={pid_b}\nreceipt={receipt_a}\nchat={chat_a}\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-p004d1b-account-original-xml
+          if-no-files-found: warn
+          path: p004d1b-evidence/

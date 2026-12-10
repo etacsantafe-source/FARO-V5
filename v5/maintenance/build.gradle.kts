@@ -92,3 +92,11 @@ tasks.register<JavaExec>("exportProductFinanceWriteEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductFinanceWriteEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_FINANCE_WRITE_DEV_ASSETS").get()) }
 }
+
+// ProductFirst Android DEV only; an independent pristine account image.
+tasks.register<JavaExec>("exportProductAccountEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductAccountEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_ACCOUNT_DEV_ASSETS").get()) }
+}
