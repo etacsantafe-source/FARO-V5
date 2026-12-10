@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.PRODUCT.G5A.REDFIX",
   "token_hash": "f402b20105298c982735b66e4e9ede521ee33c230ab0c04e7439d8db3119b299",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "5d5d2a522cd4876f46462e71c96375c15c1ae283",
-  "epoch": 3826,
-  "timestamp": 1796867077
+  "target_head": "dc2a94171845f465993830fdcbb0d9a7f80f6f21",
+  "epoch": 3827,
+  "timestamp": 1796867087
 }
