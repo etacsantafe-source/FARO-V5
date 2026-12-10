@@ -1530,7 +1530,8 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productIncomeEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
     ): Fixture = fixture(reviewEnrollment = reviewEnrollment, productObjectiveEnrollment = productObjectiveEnrollment,
-        productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment, productIncomeEnrollment, productTransferEnrollment = productTransferEnrollment).also {
+        productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
+        productIncomeEnrollment = productIncomeEnrollment, productTransferEnrollment = productTransferEnrollment).also {
         writeSelected(it, it.ticket.origin)
         b3c3c1bOriginalSql14Ticket(it)
     }
@@ -5714,7 +5715,8 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             if (syntheticEnrollment) seedBuildOnlyKitchenForecast(file)
         }, planningDemo = syntheticEnrollment, reviewEnrollment = reviewEnrollment,
             productObjectiveEnrollment = productObjectiveEnrollment,
-            productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment, productIncomeEnrollment, productTransferEnrollment = productTransferEnrollment)
+            productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
+            productIncomeEnrollment = productIncomeEnrollment, productTransferEnrollment = productTransferEnrollment)
         Files.createDirectories(assets)
         val zip = assets.resolve("$name.zip")
         java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
