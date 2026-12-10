@@ -2,12 +2,10 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004D1A_EXACT_ACCOUNT_FOUNDATION_DEV",
-  "reviewed_head": "81e78f480070b850e6e536c9b90cf12fcd15db9e",
+  "reviewed_head": "c9ca803c303e0163934277e1ad5f00d9c4537bb2",
   "pre_audit_head": "81e78f480070b850e6e536c9b90cf12fcd15db9e",
   "pre_audit_guard_run_id": 48464350626,
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceAccountCreateAdmission.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
     "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceAccountHost.kt",
     "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
@@ -68,13 +66,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "ac0b307b7d76e615b16a063b32cdd484de8c9fb6",
-    "unit_id": "S4_PRODUCT_FIRST_F2_G5A_OFFLINE_JOURNEY_DEV",
-    "result": "PASS",
+    "sha": "c9ca803c303e0163934277e1ad5f00d9c4537bb2",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P004D1A_EXACT_ACCOUNT_FOUNDATION_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_B7_20261210.md",
-        "blob_sha": "0073bb808585dd12bf1dcb876967856dada2b4bc",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_WORKSPACE_REVIEW_RED_FIX_20261210.md",
+        "blob_sha": "d86d1ecf11ccf8708af7bda1a52c86e455a273a9",
         "marker": "## B7"
       }
     ]
@@ -86,7 +84,7 @@
     "NO_OTHER_FINANCE_MUTATION_OR_PAYMENTS"
   ],
   "authorization": "Diego authorized P0-04D1A in the six literal paths of the pinned B4 on 2026-12-10.",
-  "last_ci_run_id": 48452790893,
-  "last_guard_run_id": 48464350626,
+  "last_ci_run_id": 48524419467,
+  "last_guard_run_id": 48524415576,
   "next": "Wait for READY guard, then exact-path preflight, B6, CI and original XML B7."
 }
