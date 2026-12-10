@@ -1,14 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004D2_EXACT_EXPENSE_DEV",
-  "reviewed_head": "9be18a7de6c7731d391b324f3d90eb8fa1938651",
+  "reviewed_head": "7326aef4b68bcdc92bc2fed349e4e0ca27c1a8b6",
   "pre_audit_head": "10b02907489b794f1ac55d66bc8d8bdb4c54b176",
   "pre_audit_guard_run_id": 48538774207,
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    ".github/workflows/faro-v5-product-first-p004d2-exact-expense-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_EXACT_DEV_EXPENSE",
+    "B7": "PASS_SCOPED_2_ANDROID_API35_7_JVM_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "9be18a7de6c7731d391b324f3d90eb8fa1938651",
+    "sha": "7326aef4b68bcdc92bc2fed349e4e0ca27c1a8b6",
     "unit_id": "S4_PRODUCT_FIRST_F2_P004D2_EXACT_EXPENSE_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_RECEIPT_SCOPE_RED_FIX_20261210.md",
-        "blob_sha": "971ae1ca210d1c7a08bd26c25685de2979eb5174",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_EXACT_EXPENSE_B7_20261210.md",
+        "blob_sha": "19dfe69dda215422b998f41b0471ed97a20b62b7",
         "marker": "## B7"
       }
     ]
@@ -81,7 +78,7 @@
     "NO_PRODUCTION_G15_W11_OR_OTHER_FINANCE_WRITES"
   ],
   "authorization": "Diego explicitly approved the 14 literal paths pinned in B4 on 2026-12-10.",
-  "last_ci_run_id": 48544423638,
-  "last_guard_run_id": 48544423611,
-  "next": "Await RED_FIX guard, verify literal preflight and correct the Reality receipt scope. The CI workflow re-triggers for this exact correction."
+  "last_ci_run_id": 48546063743,
+  "last_guard_run_id": 48546063908,
+  "next": "READ_ONLY: review remaining posting and atomic transfer followed by exact G5 integrated acceptance. No G15 or production."
 }
