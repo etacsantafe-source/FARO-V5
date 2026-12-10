@@ -2,12 +2,11 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
-  "reviewed_head": "5a6719f83db85c0049db89ba6c80c29f9c85d17a",
+  "reviewed_head": "9b3ded343ac22c2d2a47bd7b51552280b007663b",
   "pre_audit_head": "eca3e3d573cfc28f2697520cfe264eb530228b8d",
   "pre_audit_guard_run_id": 48574455396,
   "paths": [
-    "scripts/v5/test_product_first_g5b_real_split_focus.py",
-    ".github/workflows/faro-v5-product-first-g5b-real-split-focus-android.yml"
+    "scripts/v5/test_product_first_g5b_real_split_focus.py"
   ],
   "stages": {
     "B1": {
@@ -64,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "5a6719f83db85c0049db89ba6c80c29f9c85d17a",
+    "sha": "9b3ded343ac22c2d2a47bd7b51552280b007663b",
     "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_RED_FIX_20261210.md",
-        "blob_sha": "6a770080aae36bd56328d3f91a7330b43084be64",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_LAUNCHER_RED_FIX_20261210.md",
+        "blob_sha": "4dc12031682e5a0fd75635be89a2e787273f0bf8",
         "marker": "## B7"
       }
     ]
@@ -82,5 +81,5 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the two literal G5B paths on 2026-12-10.",
-  "next": "Run G5B RED_FIX after own guard and preflight; no app changes, new original API35 evidence."
+  "next": "Single-route Android AVD launcher recovery, then new exact CI and original evidence."
 }
