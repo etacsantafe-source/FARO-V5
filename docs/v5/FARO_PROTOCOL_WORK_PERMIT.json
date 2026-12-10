@@ -1,18 +1,33 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P004D1B_ANDROID_EXACT_ACCOUNT_DEV",
-  "reviewed_head": "943e0ce09e16f450526a4c8a69ec1093985e4c83",
-  "pre_audit_head": "29aa0f765c4f1e14d79b2421b2965736bf8aad8c",
-  "pre_audit_guard_run_id": 48527525029,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P004D2_EXACT_EXPENSE_DEV",
+  "reviewed_head": "10b02907489b794f1ac55d66bc8d8bdb4c54b176",
+  "pre_audit_head": "10b02907489b794f1ac55d66bc8d8bdb4c54b176",
+  "pre_audit_guard_run_id": 48538774207,
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceExpenseAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceExpenseHost.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseReviewControls.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004D2ExactExpenseAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p004d2-exact-expense-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_ANDROID_EXACT_ACCOUNT_NO_READY_20261210.md",
-          "blob_sha": "8e7d28e1123449663f35dca1b328fcf28d10de89",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_EXACT_EXPENSE_NO_READY_20261210.md",
+          "blob_sha": "78f8331719aeb6b7681a5a0128ab1ad1b81f76bf",
           "marker": "## B1"
         }
       ]
@@ -21,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_ANDROID_EXACT_ACCOUNT_NO_READY_20261210.md",
-          "blob_sha": "8e7d28e1123449663f35dca1b328fcf28d10de89",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_EXACT_EXPENSE_NO_READY_20261210.md",
+          "blob_sha": "78f8331719aeb6b7681a5a0128ab1ad1b81f76bf",
           "marker": "## B2"
         }
       ]
@@ -31,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_ANDROID_EXACT_ACCOUNT_NO_READY_20261210.md",
-          "blob_sha": "8e7d28e1123449663f35dca1b328fcf28d10de89",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_EXACT_EXPENSE_NO_READY_20261210.md",
+          "blob_sha": "78f8331719aeb6b7681a5a0128ab1ad1b81f76bf",
           "marker": "## B3"
         }
       ]
@@ -41,8 +56,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_ANDROID_EXACT_ACCOUNT_NO_READY_20261210.md",
-          "blob_sha": "8e7d28e1123449663f35dca1b328fcf28d10de89",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_EXACT_EXPENSE_NO_READY_20261210.md",
+          "blob_sha": "78f8331719aeb6b7681a5a0128ab1ad1b81f76bf",
           "marker": "## B4"
         }
       ]
@@ -51,14 +66,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_ANDROID_EXACT_ACCOUNT_NO_READY_20261210.md",
-          "blob_sha": "8e7d28e1123449663f35dca1b328fcf28d10de89",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_EXACT_EXPENSE_NO_READY_20261210.md",
+          "blob_sha": "78f8331719aeb6b7681a5a0128ab1ad1b81f76bf",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_EXACT_ANDROID_DEV_ACCOUNT_REVIEW",
-    "B7": "PASS_SCOPED_2_ANDROID_API35_3_JVM_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "943e0ce09e16f450526a4c8a69ec1093985e4c83",
@@ -74,11 +89,11 @@
   },
   "unit_scoped_restrictions": [
     "ANDROID_PRODUCTFIRST_DEV_ONLY",
-    "ONE_EXACT_SYNTHETIC_ARS_ACCOUNT_ZERO_OPENING",
+    "ONE_EXACT_SYNTHETIC_ARS_1234_EXPENSE",
     "NO_PRODUCTION_G15_W11_OR_OTHER_FINANCE_WRITES"
   ],
-  "authorization": "Diego explicitly approved the 12 literal D1B paths in the pinned B4 on 2026-12-10.",
+  "authorization": "Diego explicitly approved the 14 literal paths pinned in B4 on 2026-12-10.",
   "last_ci_run_id": 48532023532,
-  "last_guard_run_id": 48532023291,
-  "next": "READ_ONLY: P0-04D2 synthetic entry (separate profile, no real money or reuse of D1B receipt authority). Transfer, G5 global and P0 global remain open. G15 human-only."
+  "last_guard_run_id": 48538774207,
+  "next": "Verify READY guard and literal preflight before B6."
 }
