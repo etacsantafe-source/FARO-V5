@@ -13,6 +13,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
+import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceProjector
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -89,7 +92,7 @@ class S4G5AProductOfflineJourneyAndroidTest {
         assertFalse(nativeVisible("p004c2-apply"))
         assertTrue(Files.isDirectory(write))
         assertEquals(readBaseline, realDigests(read))
-        Log.i("FaroG5A", "G5A phase=1 pid=${Process.myPid()} receipt=$receipt")
+        Log.i("FaroG5A", "G5A phase=1 pid=${Process.myPid()} receipt=$receipt chat=${observeMarkerChat().first}")
     }
 
     @Test fun freshProcessReopensSameChatAndOriginalReceiptWithoutApply() {
@@ -111,7 +114,7 @@ class S4G5AProductOfflineJourneyAndroidTest {
         val receipt = readReceipt()
         assertFalse(nativeVisible("p004c2-apply"))
         assertEquals(readBaseline, realDigests(read))
-        Log.i("FaroG5A", "G5A phase=2 pid=${Process.myPid()} receipt=$receipt")
+        Log.i("FaroG5A", "G5A phase=2 pid=${Process.myPid()} receipt=$receipt chat=${observeMarkerChat().first}")
     }
 
     private fun verifyLauncher(): Path {
@@ -128,10 +131,32 @@ class S4G5AProductOfflineJourneyAndroidTest {
     }
 
     private fun returnToChat() {
-        click(menu)
+        // The cold-launch contract may create a new empty chat with the same
+        // title. Identify the original through read-only owner ports, then
+        // exercise the matching drawer row through the ordinary UI.
+        val (_, rows) = observeMarkerChat()
         val existing = hasText("Nuevo chat") and hasClickAction() and !drawerCreate
-        click(existing, scroll = true)
+        expect(menu)
+        rule.onNode(menu).performClick()
+        rule.waitUntil(45_000) { count(existing) == rows.second }
+        rule.onAllNodes(existing)[rows.first].performScrollTo().performClick()
         expect(hasText(marker))
+    }
+
+    private fun observeMarkerChat(): Pair<String, Pair<Int, Int>> {
+        val field = FaroV5ProductFirstDevActivity::class.java.getDeclaredField("session")
+            .apply { isAccessible = true }
+        var session: FaroV5V2CoreDevAuthority.Session? = null
+        rule.activityRule.scenario.onActivity { session = field.get(it) as? FaroV5V2CoreDevAuthority.Session }
+        val owner = checkNotNull(session)
+        return runBlocking(Dispatchers.IO) {
+            val projected = ConversationWorkspaceProjector.project(owner.workspaceReadPort.readSnapshot())
+            val rows = projected.recent.filter { it.title == "Nuevo chat" && !it.hasPendingReview }
+            val matched = rows.withIndex().filter { (_, row) ->
+                owner.timelineReadPort.readTimeline(row.id)?.messages?.any { it.text == marker } == true
+            }.single()
+            matched.value.id.value to (matched.index to rows.size)
+        }
     }
 
     private fun navigate(name: String) {

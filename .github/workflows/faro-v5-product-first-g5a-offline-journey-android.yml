@@ -200,11 +200,11 @@ jobs:
           log = (root / "instrumentation-log.txt").read_text()
           assert (root / "emulator-crash.txt").is_file()
           assert "ar.com.faro.alpha.productfirstdev" not in (root / "emulator-crash.txt").read_text()
-          [(phase_a, pid_a, receipt_a), (phase_b, pid_b, receipt_b)] = re.findall(
-              r"G5A phase=([12]) pid=(\d+) receipt=([A-Za-z0-9:_-]+)", log)
-          assert (phase_a, phase_b) == ("1", "2") and pid_a != pid_b and receipt_a == receipt_b
+          [(phase_a, pid_a, receipt_a, chat_a), (phase_b, pid_b, receipt_b, chat_b)] = re.findall(
+              r"G5A phase=([12]) pid=(\d+) receipt=([A-Za-z0-9:_-]+) chat=([A-Za-z0-9:_-]+)", log)
+          assert (phase_a, phase_b) == ("1", "2") and pid_a != pid_b and receipt_a == receipt_b and chat_a == chat_b
           (root / "receipt-evidence.txt").write_text(
-              f"phase1_pid={pid_a}\nphase2_pid={pid_b}\nreceipt={receipt_a}\n")
+              f"phase1_pid={pid_a}\nphase2_pid={pid_b}\nreceipt={receipt_a}\nchat={chat_a}\n")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
