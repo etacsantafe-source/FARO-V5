@@ -2,19 +2,11 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004D1B_ANDROID_EXACT_ACCOUNT_DEV",
-  "reviewed_head": "29aa0f765c4f1e14d79b2421b2965736bf8aad8c",
+  "reviewed_head": "275ae44fd12292358e15f6158871ee85b564e687",
   "pre_audit_head": "29aa0f765c4f1e14d79b2421b2965736bf8aad8c",
   "pre_audit_guard_run_id": 48527525029,
   "paths": [
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceAccountHost.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
     "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
     "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAccountReviewControls.kt",
     "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P004D1BExactAccountAndroidTest.kt",
     ".github/workflows/faro-v5-product-first-p004d1b-exact-account-android.yml"
@@ -74,13 +66,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "4bbd2cc18e2e3c15cce7375badafdf42cdaf04ec",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P004D1A_EXACT_ACCOUNT_FOUNDATION_DEV",
-    "result": "PASS",
+    "sha": "275ae44fd12292358e15f6158871ee85b564e687",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P004D1B_ANDROID_EXACT_ACCOUNT_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1A_EXACT_ACCOUNT_FOUNDATION_B7_20261210.md",
-        "blob_sha": "282f164d979cf05ba6d934ff9518420360540971",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_FIRST_ANDROID_RED_FIX_20261210.md",
+        "blob_sha": "263d4fd16700d2a2df402f83466527f3d993e8d7",
         "marker": "## B7"
       }
     ]
@@ -91,7 +83,7 @@
     "NO_PRODUCTION_G15_W11_OR_OTHER_FINANCE_WRITES"
   ],
   "authorization": "Diego explicitly approved the 12 literal D1B paths in the pinned B4 on 2026-12-10.",
-  "last_ci_run_id": 48526224992,
-  "last_guard_run_id": 48527525029,
+  "last_ci_run_id": 48528646797,
+  "last_guard_run_id": 48528647527,
   "next": "Verify READY guard and literal preflight before B6."
 }

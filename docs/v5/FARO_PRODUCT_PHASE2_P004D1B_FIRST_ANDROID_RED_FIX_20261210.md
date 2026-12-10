@@ -1,0 +1,6 @@
+# P0-04D1B · primer recorrido Android detenido antes de Review
+
+## B7
+RED_FIX, no PASS. Fuente `275ae44fd12292358e15f6158871ee85b564e687`, guardia 48528647527 SUCCESS, CI 48528646797 FAIL. ZIP original 16398575305 SHA-256 `2bb53cad56b3cb9940951c79d37221dead6199c6b0ff52b9eb05a6b9b9168931`, original fase 1 XML `e72ac412293e6e98952b3c19685a867822998188f7b0b343531af484ff777ba1  -`. Builder y tres regresiones JVM finalizaron; el lector Finance se demostró en API35. Primer toque de alta terminó `Account unavailable (IllegalStateException)`, sin botones Review (línea 62), antes de Apply; fase 2 NOT_RUN. El log resumido no prueba la causa exacta ni demuestra un efecto material.
+
+Corregir la transición de prueba para salir de la consulta de lectura y volver al panel antes de abrir el alta, como el recorrido Budget certificado. Diagnosticar de manera acotada el punto de fallo del enrolamiento/montaje con etapas cerradas y sólo nombre de clase/método/línea (no datos, claves, rutas privadas ni contenido de excepciones), y conservar esa evidencia original; no debilitar checks. Actualizar sólo las cuatro rutas ya aprobadas. El éxito requiere el mismo recorrido 2-PID y los XML originales; no contar un diagnóstico como PASS.
