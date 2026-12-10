@@ -1,0 +1,6 @@
+# P0-04D2 · RED_FIX de recibo transaccional
+
+## B7
+**RED_FIX, no PASS.** Fuente `9be18a7de6c7731d391b324f3d90eb8fa1938651`. [CI 48544423638](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48544423638) produjo [el ZIP original 16404353459](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48544423638/artifacts/16404353459), SHA-256 `33afab2fa65f65d1f6058af608fb616d1519825031422f6b3c4012f1076d47fb`. XML JVM SHA-256 `0e8c8bae37095a7b70448f398b78f2ca01475983c75bf0b4fa33dcc8ce7022c8`; resultado 5/7. Fallaron `productExactExpenseRecoversOriginalCommit` y `productExactExpenseRevocationRollsBackBeforeCommit`: no se alcanzó la interrupción prevista en el borde de COMMIT ni su ACK. Android NOT_RUN.
+
+Causa verificada en `RealityStore.commit`: el mismo guard exige marker dedicado al scope de gasto, pero la escritura del recibo no pasaba `exactExpenseRecord`; el ejecutor revierte y devuelve recuperación antes del testigo. Corrección de una línea en esa llamada, sin marcar otros mutadores ni abrir una autoridad adicional. Sigue obligatorio: identidad/asiento exactos, lease, revocación, efecto del mismo scope, ningún Outbox y recibo en la misma transacción. No cambiar aserciones ni conservar un resultado aparente. Repetir el mismo paquete JVM/Android con CI por SHA y originales.

@@ -2,10 +2,11 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004D2_EXACT_EXPENSE_DEV",
-  "reviewed_head": "ec2ae8d0f95763693c840f71cbdad4cf025ff1d1",
+  "reviewed_head": "9be18a7de6c7731d391b324f3d90eb8fa1938651",
   "pre_audit_head": "10b02907489b794f1ac55d66bc8d8bdb4c54b176",
   "pre_audit_guard_run_id": 48538774207,
   "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
     ".github/workflows/faro-v5-product-first-p004d2-exact-expense-android.yml"
   ],
   "stages": {
@@ -63,13 +64,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "ec2ae8d0f95763693c840f71cbdad4cf025ff1d1",
+    "sha": "9be18a7de6c7731d391b324f3d90eb8fa1938651",
     "unit_id": "S4_PRODUCT_FIRST_F2_P004D2_EXACT_EXPENSE_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_SEED_ENV_RED_FIX_20261210.md",
-        "blob_sha": "f4a6291d7fe20f77b93ef0533f7716f440e18711",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_RECEIPT_SCOPE_RED_FIX_20261210.md",
+        "blob_sha": "971ae1ca210d1c7a08bd26c25685de2979eb5174",
         "marker": "## B7"
       }
     ]
@@ -80,7 +81,7 @@
     "NO_PRODUCTION_G15_W11_OR_OTHER_FINANCE_WRITES"
   ],
   "authorization": "Diego explicitly approved the 14 literal paths pinned in B4 on 2026-12-10.",
-  "last_ci_run_id": 48543270377,
-  "last_guard_run_id": 48543270095,
-  "next": "Await RED_FIX READY guard, then verify literal workflow-only preflight; run exact CI and original XML."
+  "last_ci_run_id": 48544423638,
+  "last_guard_run_id": 48544423611,
+  "next": "Await RED_FIX guard, verify literal preflight and correct the Reality receipt scope. The CI workflow re-triggers for this exact correction."
 }
