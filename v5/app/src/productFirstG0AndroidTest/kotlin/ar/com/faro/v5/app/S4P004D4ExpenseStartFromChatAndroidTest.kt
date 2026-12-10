@@ -47,7 +47,11 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
         assertFalse("No active Chat means no expense starter", nativeVisible("p004d4-chat-start"))
         assertFalse(Files.exists(expense))
 
-        click(freshChat)
+        // A Compose tree can exist while the emulator home activity still owns the window.
+        awaitView { hasWindowFocus() }
+        expect(freshChat)
+        rule.onNode(freshChat).performClick()
+        rule.waitUntil(45_000) { count(hasSetTextAction()) > 0 }
         awaitStartEnabled()
         rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
         rotate(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, Configuration.ORIENTATION_PORTRAIT)
@@ -351,6 +355,13 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
             if (ok) return
             SystemClock.sleep(100)
         }
-        throw AssertionError("D1B UI not ready; finance=${nativeText("p003a-status")} , account=${nativeText("p004d2-status")}")
+        var summary = ""
+        rule.activityRule.scenario.onActivity { activity ->
+            val decor = activity.window.decorView
+            val start = decor.findViewWithTag<Button>("p004d4-chat-start")
+            summary = "focus=${activity.hasWindowFocus()}, start=${start != null}, enabled=${start?.isEnabled}, " +
+                "chat=${decor.text("p004d4-chat-status")}, finance=${decor.text("p004d2-status")}"
+        }
+        throw AssertionError("P0-04D4 UI did not reach the expected state: $summary")
     }
 }

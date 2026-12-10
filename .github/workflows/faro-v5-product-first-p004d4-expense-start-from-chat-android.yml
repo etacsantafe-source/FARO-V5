@@ -160,6 +160,7 @@ jobs:
               adb shell dumpsys window displays | grep -E 'mCurrentFocus=|mFocusedApp=' > "$evidence/failure-window-focus.txt" || true
               adb shell dumpsys activity activities | grep -E 'topResumedActivity=|mTopResumedActivity=' > "$evidence/failure-top-resumed.txt" || true
             fi
+            if [ -n "${launcher:-}" ]; then adb shell pm enable --user 0 "$launcher" >/dev/null || true; fi
             exit "$status"
           }
           trap finish EXIT
@@ -167,7 +168,12 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb shell settings put global hide_error_dialogs 1
-          adb shell am force-stop --user 0 com.google.android.apps.nexuslauncher
+          # System Home respawned after force-stop in this disposable AVD. Keep
+          # the tested FARO foreground checks unchanged; isolate only emulator Home.
+          launcher=com.google.android.apps.nexuslauncher
+          adb shell am force-stop --user 0 "$launcher"
+          adb shell pm disable-user --user 0 "$launcher" > "$evidence/avd-launcher-state.txt"
+          adb shell pm list packages -d --user 0 | tr -d '\r' | grep -Fx "package:$launcher"
           adb shell settings put system font_scale 2.0
           test "$(adb shell settings get system font_scale | tr -d '\r')" = '2.0'
           adb shell cmd connectivity airplane-mode enable
