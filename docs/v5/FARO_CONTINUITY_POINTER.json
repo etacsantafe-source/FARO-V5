@@ -10677,7 +10677,7 @@
     "paths_proposed": 14,
     "status": "READY_DOCUMENTARY",
     "permit": "READY",
-    "writer_release_epoch_expected": 3887,
-    "next": "READY guard SUCCESS, preflight 14 exact routes, B6, CI, B7. No other writes."
+    "writer_release_epoch_expected": 3889,
+    "next": "READY guard SUCCESS, exact preflight, B6, CI and B7."
   }
 }

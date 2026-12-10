@@ -71,7 +71,9 @@
           "marker": "## B5"
         }
       ]
-    }
+    },
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "7326aef4b68bcdc92bc2fed349e4e0ca27c1a8b6",
@@ -92,6 +94,6 @@
   ],
   "authorization": "Diego explicitly approved P0-04D3 in the 14 literal B4 paths, 2026-12-10.",
   "last_ci_run_id": 48546063743,
-  "last_guard_run_id": 48546063908,
+  "last_guard_run_id": 48548688844,
   "next": "B6 exact paths only after READY guard and preflight; B7 only with original XML."
 }
