@@ -225,8 +225,19 @@ def exercise(key, section, query, disclosure, passive, extra):
     assert d.focus(APP, "returned-fullscreen",
                    lambda dump, task: task == faro and visible(dump, faro, "fullscreen")) == faro
     assert d.pid() == pid
+    fullscreen = d.ui("fullscreen-return-initial-ui")
+    assert disclosure not in d.strings(fullscreen)
+    if d.matching(fullscreen, "Chat") and d.matching(fullscreen, "Tu espacio para conversar con FARO"):
+        # Exiting system split can recreate the destination shell on Chat without
+        # replacing the task or the process. Navigation is not a read gesture.
+        d.open_section(section)
     restored = d.find("fullscreen-before-new-touch", passive, scroll=False)
     assert disclosure not in d.strings(restored)
+    if extra:
+        assert extra not in d.strings(fullscreen) | d.strings(restored)
+    assert d.focus(APP, "fullscreen-after-navigation",
+                   lambda dump, task: task == faro and visible(dump, faro, "fullscreen")) == faro
+    assert d.pid() == pid
     assert d.roots("after-fullscreen", key) == before
     d.click("fresh-explicit-gesture", query, scroll=False)
     d.find("fullscreen-fresh-positive", disclosure, scroll=False)
