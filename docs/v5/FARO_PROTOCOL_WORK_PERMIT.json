@@ -1,14 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004D1B_ANDROID_EXACT_ACCOUNT_DEV",
-  "reviewed_head": "c0a929e70bc7a37bafddd7127f59b122fed03a7b",
+  "reviewed_head": "943e0ce09e16f450526a4c8a69ec1093985e4c83",
   "pre_audit_head": "29aa0f765c4f1e14d79b2421b2965736bf8aad8c",
   "pre_audit_guard_run_id": 48527525029,
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    ".github/workflows/faro-v5-product-first-p004d1b-exact-account-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_EXACT_ANDROID_DEV_ACCOUNT_REVIEW",
+    "B7": "PASS_SCOPED_2_ANDROID_API35_3_JVM_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "c0a929e70bc7a37bafddd7127f59b122fed03a7b",
+    "sha": "943e0ce09e16f450526a4c8a69ec1093985e4c83",
     "unit_id": "S4_PRODUCT_FIRST_F2_P004D1B_ANDROID_EXACT_ACCOUNT_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_SEALED_METADATA_RED_FIX_20261210.md",
-        "blob_sha": "098acfae3fe48f712c01b9a21278ce6b21bc6ee7",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_ANDROID_EXACT_ACCOUNT_B7_20261210.md",
+        "blob_sha": "3f4ee7af27b253db294b97792164f318643e3c68",
         "marker": "## B7"
       }
     ]
@@ -81,7 +78,7 @@
     "NO_PRODUCTION_G15_W11_OR_OTHER_FINANCE_WRITES"
   ],
   "authorization": "Diego explicitly approved the 12 literal D1B paths in the pinned B4 on 2026-12-10.",
-  "last_ci_run_id": 48531042294,
-  "last_guard_run_id": 48531042501,
-  "next": "Verify READY guard and literal preflight before B6."
+  "last_ci_run_id": 48532023532,
+  "last_guard_run_id": 48532023291,
+  "next": "READ_ONLY: P0-04D2 synthetic entry (separate profile, no real money or reuse of D1B receipt authority). Transfer, G5 global and P0 global remain open. G15 human-only."
 }
