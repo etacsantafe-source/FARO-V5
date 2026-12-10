@@ -14,4 +14,15 @@ internal object FaroV5ProductFinanceWriteEnrollment {
     /** Read-only: cannot create a missing root, install a key or reseal a partial installation. */
     fun verifyExisting(context: Context, live: () -> Boolean): Boolean =
         FaroV5ProductFinanceSyntheticRead.checkWriteSeed(context, live, prepare = false)
+
+    internal fun exactAction(
+        context: Context, session: FaroV5V2CoreDevAuthority.Session,
+        action: ar.com.faro.v5.maintenance.Sql16DevProductFinanceBudgetHost.Gesture,
+        previous: ar.com.faro.v5.maintenance.Sql16DevProductFinanceBudgetHost.Display?,
+        fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence, live: () -> Boolean,
+    ) = session.withExactProductBudgetWorkspace(fence, live) { workspace, identity, commitFence, current ->
+        FaroV5ProductFinanceSyntheticRead.exactBudget(
+            context, workspace, identity, action, previous, commitFence, current,
+        )
+    }
 }

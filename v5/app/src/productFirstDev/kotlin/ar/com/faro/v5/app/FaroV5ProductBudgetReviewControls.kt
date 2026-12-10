@@ -6,6 +6,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState
 import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
+import ar.com.faro.v5.maintenance.Sql16DevProductFinanceBudgetHost.Display
+import ar.com.faro.v5.maintenance.Sql16DevProductFinanceBudgetHost.Gesture as BudgetGesture
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +16,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** ProductFirst only; there is intentionally no path from these controls to Apply. */
+/** ProductFirst preview and separately authorized, isolated synthetic budget. */
 internal class FaroV5ProductBudgetReviewControls(
     context: Context,
     private val session: FaroV5V2CoreDevAuthority.Session,
@@ -36,12 +38,24 @@ internal class FaroV5ProductBudgetReviewControls(
         tag = "p004b-open"
     }
 
+    private val exactOpen = button("Abrir presupuesto sintético DEV") { exact(BudgetGesture.OPEN, null, null) }
+        .apply { tag = "p004c2-open" }
+    private val exactActions = LinearLayout(context).apply { orientation = VERTICAL }
+    private val exactStatus = TextView(context).apply {
+        tag = "p004c2-status"
+        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+        text = "Copia sintética separada. No mueve dinero."
+    }
+
     init {
         tag = "p004b-controls"
         orientation = VERTICAL
         addView(open)
         addView(status)
         addView(actions)
+        addView(exactOpen)
+        addView(exactStatus)
+        addView(exactActions)
     }
 
     override fun onAttachedToWindow() {
@@ -60,7 +74,10 @@ internal class FaroV5ProductBudgetReviewControls(
         synchronized(commitMonitor) { current.set(null) }
         status.text = IDLE
         actions.removeAllViews()
+        exactActions.removeAllViews()
+        exactStatus.text = "Copia sintética separada. No mueve dinero."
         open.isEnabled = true
+        exactOpen.isEnabled = true
     }
 
     private fun visibleNow() = isAttachedToWindow && isShown && visible()
@@ -124,6 +141,64 @@ internal class FaroV5ProductBudgetReviewControls(
             if (result.state == ConversationPlanReviewState.PENDING || result.state == ConversationPlanReviewState.APPROVED) {
                 actions.addView(button("Descartar revisión") { start(result, gesture, false) }.apply { tag = "p004b-discard" })
             }
+        }
+    }
+
+    private fun exact(action: BudgetGesture, previous: Display?, prior: Gesture?) {
+        if (prior != null && !live(prior) || !visibleNow() || !foregroundGesture() || !hostLive()) return
+        if (prior == null && !exactOpen.isEnabled) return
+        val work = scope ?: return
+        val g = Gesture()
+        synchronized(commitMonitor) {
+            if (prior != null && current.get() !== prior) return
+            current.set(g)
+        }
+        exactOpen.isEnabled = false
+        open.isEnabled = false
+        exactActions.removeAllViews()
+        actions.removeAllViews()
+        exactStatus.text = "Verificando presupuesto sintético…"
+        val fence = ProductChatCommitFence { commit ->
+            synchronized(commitMonitor) { check(live(g)); commit() }
+        }
+        val app = context.applicationContext
+        work.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { FaroV5ProductFinanceWriteEnrollment.exactAction(app, session, action, previous, fence) {
+                    live(g)
+                } }.onFailure { android.util.Log.w("FaroP004C2Dev", "Budget unavailable (${it.javaClass.simpleName})") }
+                    .getOrNull()
+            }
+            if (current.get() !== g) return@launch
+            if (!live(g) || !visibleNow()) { revoke(); return@launch }
+            exactOpen.isEnabled = true
+            open.isEnabled = true
+            if (result == null) {
+                exactStatus.text = "No se confirmó ningún resultado. No vuelvas a aplicar sin verificar el recibo."
+                return@launch
+            }
+            val label = when (result.state) {
+                ConversationPlanReviewState.PENDING -> "Revisión pendiente."
+                ConversationPlanReviewState.APPROVED -> "Revisión confirmada. Todavía no se aplicó."
+                ConversationPlanReviewState.COMMITTED -> "Recibo confirmado: ${result.receiptId}"
+                ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN ->
+                    "Resultado pendiente de verificar. No se volverá a aplicar."
+                ConversationPlanReviewState.DISCARDED -> "Revisión descartada."
+                ConversationPlanReviewState.REJECTED -> "Revisión rechazada."
+            }
+            exactStatus.text = "Chat: ${result.title}\nLímite ficticio ARS 123,45 (enero 2100).\n$label"
+            fun control(text: String, tag: String, next: BudgetGesture) {
+                exactActions.addView(button(text) { exact(next, result, g) }.apply { this.tag = tag })
+            }
+            when (result.state) {
+                ConversationPlanReviewState.PENDING -> control("Confirmar revisión sintética", "p004c2-approve", BudgetGesture.APPROVE)
+                ConversationPlanReviewState.APPROVED -> control("Aplicar límite sintético", "p004c2-apply", BudgetGesture.APPLY)
+                ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN ->
+                    control("Verificar recibo sin reaplicar", "p004c2-recover", BudgetGesture.RECOVER)
+                else -> Unit
+            }
+            if (result.state in setOf(ConversationPlanReviewState.PENDING, ConversationPlanReviewState.APPROVED))
+                control("Descartar revisión sintética", "p004c2-discard", BudgetGesture.DISCARD)
         }
     }
 

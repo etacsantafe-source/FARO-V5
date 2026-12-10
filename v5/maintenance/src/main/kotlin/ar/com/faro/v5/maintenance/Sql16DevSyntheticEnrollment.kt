@@ -127,6 +127,11 @@ object Sql16DevSyntheticEnrollment {
     fun verifyProductFinanceWriteSeed(
         root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
         live: () -> Boolean,
+    ) = verifyProductFinanceWriteTree(root, owner, expected, pin, live, pristineReality = true)
+
+    internal fun verifyProductFinanceWriteTree(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        live: () -> Boolean, pristineReality: Boolean,
     ) {
         check(root.fileName.toString() == PRODUCT_FINANCE_WRITE_ROOT &&
             expected.operation.value == PRODUCT_FINANCE_WRITE_OPERATION &&
@@ -143,6 +148,7 @@ object Sql16DevSyntheticEnrollment {
             .map { it.split('	') }.filter { it.size == 4 && it[0] == "F" && it[1].startsWith("$selected/") }
             .associate { fields -> fields[1] to (fields[2].toLong() to fields[3]) }
         for (main in GenerationStoreFiles.WORKSPACE_V2) {
+            if (!pristineReality && main == GenerationStoreFiles.REALITY) continue
             check(entries.containsKey("$selected/$main"))
             for (name in listOf(main, "$main-wal", "$main-shm")) {
                 check(live())

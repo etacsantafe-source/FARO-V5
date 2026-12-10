@@ -9,6 +9,8 @@ class Sql16DevFinanceBudgetAdmission(
     internal val writable: Boolean,
     private val current: () -> Boolean,
     private val onQuarantine: (Throwable) -> Unit,
+    private val productFence: ProductChatCommitFence? = null,
+    private val productWitness: ((ExecutionReceipt, String) -> Unit)? = null,
 ) {
     data class Status(val financeRevision: Long, val limitMinor: Long?, val limitRevision: Long?, val recordedAt: Long?) {
         fun canSet(command: FinanceBudgetChange): Boolean =
@@ -33,6 +35,30 @@ class Sql16DevFinanceBudgetAdmission(
             contract.canonicalExecutor == FinanceOperations.EXECUTOR_ID && contract.executionProfile == ExecutionProfile.REALITY_MUTATION)
         return checkNotNull(FinanceBudgetChangePayload.decode(contract.operationId, prepared.payload))
             .also { check(matches(it)) }
+    }
+
+    internal val witnessesProductCommit: Boolean get() = productWitness != null
+
+    init { require((productFence != null) == (productWitness != null) && (!witnessesProductCommit || writable)) }
+
+    internal fun witnessProductCommit(receipt: ExecutionReceipt, digest: String) {
+        checkLive()
+        checkNotNull(productWitness)(receipt, digest)
+    }
+
+    internal fun finishWhileCurrent(commit: () -> Unit) {
+        val fence = productFence
+        if (fence == null) commit()
+        else {
+            var done = false
+            fence.commitWhileCurrent {
+                check(!done)
+                checkLive()
+                commit()
+                done = true
+            }
+            check(done)
+        }
     }
 
     internal fun quarantine(failure: Throwable) = onQuarantine(failure)

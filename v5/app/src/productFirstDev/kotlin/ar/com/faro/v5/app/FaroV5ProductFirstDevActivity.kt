@@ -183,7 +183,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
 
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
-        topResumed = isTopResumedActivity
+        synchronized(commitMonitor) { topResumed = isTopResumedActivity }
         if (!isTopResumedActivity) {
             objectiveRadar?.revoke()
             financeView?.revoke()
@@ -192,7 +192,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        focused = hasFocus
+        synchronized(commitMonitor) { focused = hasFocus }
         if (!hasFocus) {
             objectiveRadar?.revoke()
             financeView?.revoke()
@@ -218,7 +218,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        destroyed = true
+        synchronized(commitMonitor) { destroyed = true }
         revokeObjectiveRadar()
         synchronized(commitMonitor) { generation.incrementAndGet() }
         session?.let { active ->

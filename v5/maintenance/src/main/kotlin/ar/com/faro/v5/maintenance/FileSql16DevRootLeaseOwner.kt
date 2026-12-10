@@ -1452,6 +1452,99 @@ class FileSql16DevRootLeaseOwner private constructor(
         }
     }
 
+    /**
+     * ProductFirst's distinct synthetic root. Workspace is supplied by the held
+     * launcher session, never opened from the Finance bundle.
+     */
+    fun productExactFinanceBudget(
+        expected: Sql16DevSyntheticEnrollment.Expected, pin: String,
+        workspace: ar.com.faro.v5.workspace.ConversationWorkspaceStore, workspaceIdentity: String,
+        action: Sql16DevProductFinanceBudgetHost.Gesture, previous: Sql16DevProductFinanceBudgetHost.Display?,
+        readWitness: (String) -> Sql16DevProductFinanceBudgetHost.Proof?,
+        recordWitness: (String, Sql16DevProductFinanceBudgetHost.Proof) -> Unit,
+        live: () -> Boolean, fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
+    ): Sql16DevProductFinanceBudgetHost.Display? =
+        productExactFinanceBudgetFixture(expected, pin, workspace, workspaceIdentity, action, previous,
+            readWitness, recordWitness, live, fence) {}
+
+    internal fun productExactFinanceBudgetFixture(
+        expected: Sql16DevSyntheticEnrollment.Expected, pin: String,
+        workspace: ar.com.faro.v5.workspace.ConversationWorkspaceStore, workspaceIdentity: String,
+        action: Sql16DevProductFinanceBudgetHost.Gesture, previous: Sql16DevProductFinanceBudgetHost.Display?,
+        readWitness: (String) -> Sql16DevProductFinanceBudgetHost.Proof?,
+        recordWitness: (String, Sql16DevProductFinanceBudgetHost.Proof) -> Unit,
+        live: () -> Boolean, fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
+        afterCommit: () -> Unit,
+    ): Sql16DevProductFinanceBudgetHost.Display? = gate.withQuiescedMaterialWrites {
+        val image = Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal)
+        val file = canonicalRoot.resolve("generations")
+            .resolve(Sql16DevBootstrapImage.generationName(expected.pointer.generationId))
+            .resolve(GenerationStoreFiles.REALITY)
+        fun fileIdentity(): String {
+            val info = java.nio.file.Files.readAttributes(file, "unix:dev,ino,nlink", java.nio.file.LinkOption.NOFOLLOW_LINKS)
+            check(java.nio.file.Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS) &&
+                (info["nlink"] as Number).toLong() == 1L)
+            return "${info["dev"]}:${info["ino"]}"
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        val identity = fileIdentity()
+        val proof = readWitness(identity)
+        Sql16DevSyntheticEnrollment.verifyProductFinanceWriteTree(
+            canonicalRoot, this, expected, pin, live, pristineReality = proof == null)
+        withPinnedHouseholdCustody(image, expected.operation, expected.pointer, pin, live) {
+                _, requireFresh, requireAdmission, quarantine ->
+            fun current() {
+                requireAdmission()
+                check(fileIdentity() == identity)
+            }
+            current()
+            val apply = action == Sql16DevProductFinanceBudgetHost.Gesture.APPLY && proof == null
+            var scope: Pair<String, String>? = null
+            fun operation(reality: ar.com.faro.v5.store.reality.RealityStore?) =
+                Sql16DevProductFinanceBudgetHost.execute(workspace, workspaceIdentity, reality,
+                    pin, action, previous, proof, ::current, fence,
+                    { review, owner -> scope = review to owner }, afterCommit)
+            if (!apply && proof == null) operation(null)
+            else {
+                val policy = if (!apply) ar.com.faro.v5.store.reality.Sql16DevFinanceBudgetAdmission(
+                    false, { current(); true }, quarantine)
+                else ar.com.faro.v5.store.reality.Sql16DevFinanceBudgetAdmission(
+                    true, { current(); true }, quarantine,
+                    productFence = ar.com.faro.v5.kernel.contracts.ProductChatCommitFence { commit ->
+                        requireFresh()
+                        fence.commitWhileCurrent(commit)
+                    },
+                    productWitness = { receipt, digest ->
+                        requireFresh()
+                        val (review, owner) = checkNotNull(scope)
+                        recordWitness(identity, Sql16DevProductFinanceBudgetHost.Proof(
+                            review, owner, receipt.transactionId.value, receipt.planFingerprint.value,
+                            receipt.receiptId.value, digest))
+                    },
+                )
+                val reality = try {
+                    ar.com.faro.v5.store.reality.RealityStore(file.toString(),
+                        planningStage8 = true, materialWriteGate = gate,
+                        householdActive16DevReadOnly = { current(); true }, financeBudgetSql16Dev = policy)
+                } catch (failure: Throwable) {
+                    if (failure.suppressed.isNotEmpty()) quarantine(failure)
+                    throw failure
+                }
+                var failure: Throwable? = null
+                try {
+                    val health = reality.maintenance.inspect()
+                    check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
+                    operation(reality).also { current() }
+                } catch (error: Throwable) {
+                    failure = error
+                    throw error
+                } finally {
+                    closePinnedHouseholdStoresDevOnly(listOf(reality), failure, quarantine)
+                }
+            }
+        }
+    }
+
     /** Read-only proof transport for the future W06 scoped mount; does not open SQLite. */
     internal fun <T> withPinnedW06RealityWitnessDevOnly(
         image: Sql16DevBootstrapImage.Result,

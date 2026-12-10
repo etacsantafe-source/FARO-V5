@@ -32,6 +32,9 @@ import java.util.Properties
 import java.util.zip.ZipInputStream
 import javax.crypto.KeyGenerator
 import javax.crypto.Mac
+import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
+import ar.com.faro.v5.maintenance.Sql16DevProductFinanceBudgetHost
+import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import javax.crypto.SecretKey
 
 /** This setup is independent of owner confirmation and never grants access to business data. */
@@ -114,6 +117,52 @@ internal object FaroV5ProductFinanceSyntheticRead {
                 Sql16DevSyntheticEnrollment.verifyProductFinanceWriteSeed(root, owner, expected, pin, live)
             }
         }.isSuccess && live()
+    }
+
+    internal fun exactBudget(
+        context: Context, ownerWorkspace: ConversationWorkspaceStore, workspaceIdentity: String,
+        gesture: Sql16DevProductFinanceBudgetHost.Gesture, prior: Sql16DevProductFinanceBudgetHost.Display?,
+        fence: ProductChatCommitFence, live: () -> Boolean,
+    ): Sql16DevProductFinanceBudgetHost.Display? {
+        if (Looper.myLooper() == Looper.getMainLooper() || !isolated(context) || !live()) return null
+        val app = context.applicationContext
+        val profile = Profile.WRITE_SEED
+        if (gesture == Sql16DevProductFinanceBudgetHost.Gesture.OPEN) setup(app, live, profile) {}
+        return authenticated(app, live, profile) { _, expected, pin, owner ->
+            val parent = app.noBackupFilesDir.toPath().toRealPath()
+            val manifest = manifest(app, profile)
+            val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            val key = checkNotNull(keys.getKey(profile.key, null) as? SecretKey)
+            val record = parent.resolve("faro-p004c2-exact-budget-intent-v1.witness")
+            fun signature(file: String, body: String): String = hex(Mac.getInstance("HmacSHA256").apply { init(key) }
+                .doFinal("FARO_P004C2_INTENT_V1\n${manifest.digest}\n$pin\n$file\n$body".toByteArray(Charsets.US_ASCII)))
+            owner.productExactFinanceBudget(expected, pin, ownerWorkspace, workspaceIdentity, gesture, prior, { file ->
+                if (Files.notExists(record, NOFOLLOW_LINKS)) null else {
+                    check(Files.isRegularFile(record, NOFOLLOW_LINKS) &&
+                        (Files.getAttribute(record, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+                    val bytes = Files.newInputStream(record, READ, NOFOLLOW_LINKS).use { it.readNBytes(2049) }
+                    val parts = bytes.toString(Charsets.US_ASCII).split('\n')
+                    check(bytes.size <= 2048 && parts.size == 8 && parts.last().isEmpty())
+                    val body = parts.take(6).joinToString("\n")
+                    check(MessageDigest.isEqual(parts[6].toByteArray(Charsets.US_ASCII),
+                        signature(file, body).toByteArray(Charsets.US_ASCII)))
+                    Sql16DevProductFinanceBudgetHost.Proof(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5])
+                }
+            }, { file, proof ->
+                check(live())
+                val values = listOf(proof.reviewId, proof.workspaceIdentity, proof.transaction,
+                    proof.fingerprint, proof.receipt, proof.realityDigest)
+                check(values.all { value -> value.length in 1..160 && value.all { it.code in 33..126 } })
+                val body = values.joinToString("\n")
+                val data = ByteBuffer.wrap("$body\n${signature(file, body)}\n".toByteArray(Charsets.US_ASCII))
+                FileChannel.open(record, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { out ->
+                    while (data.hasRemaining()) check(out.write(data) > 0)
+                    out.force(true)
+                }
+                sync(parent)
+                check(live())
+            }, live, fence)
+        }
     }
 
     private fun <T> authenticated(context: Context, live: () -> Boolean, profile: Profile,

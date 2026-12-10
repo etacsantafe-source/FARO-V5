@@ -1179,7 +1179,24 @@ class ConversationWorkspaceStore private constructor(
         key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort,
         receipts: ExecutionReceiptLookupPort,
-    ): ConversationReviewDecision = transaction {
+    ): ConversationReviewDecision = advanceExact(intent, key, attempts, receipts, null, null)
+
+    fun advanceProductFinance(
+        intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence,
+    ): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("p004c2:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
+    private fun advanceExact(
+        intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        selectedRevision: Long?, fence: ProductChatCommitFence?,
+    ): ConversationReviewDecision = transaction(fence) {
+        if (selectedRevision != null && !matchesSelectedReview(readCurrent(), intent.context.conversationId,
+                selectedRevision)) return@transaction ConversationReviewDecision.StaleOrUnavailable
         if (intent !is ConversationPlanReviewIntent.BeginApply &&
             intent !is ConversationPlanReviewIntent.MarkRecovering &&
             intent !is ConversationPlanReviewIntent.ObserveCommitted)

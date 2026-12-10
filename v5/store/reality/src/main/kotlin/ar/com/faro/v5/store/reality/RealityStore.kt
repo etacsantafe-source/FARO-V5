@@ -593,6 +593,64 @@ class RealityStore(
         RealityFinance9Budget(connection).exactW10Status().also { profile.checkLive() }
     }
 
+    /** Read the same deterministic logical image that the Product DEV writer attests before COMMIT. */
+    fun productFinanceLogicalDigestDevOnly(): String = synchronized(lock) {
+        checkOpen()
+        val admission = checkNotNull(financeBudgetSql16Dev)
+        admission.checkLive()
+        check(readSchemaVersion() == 16 && activeTransactionId == null)
+        exactProductDigest().also { admission.checkLive() }
+    }
+
+    private fun exactProductDigest(): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        fun add(bytes: ByteArray) {
+            digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array())
+            digest.update(bytes)
+        }
+        fun addText(text: String) = add(text.toByteArray(Charsets.UTF_8))
+        fun ident(text: String): String {
+            check(text.matches(Regex("[A-Za-z_][A-Za-z_0-9]{0,127}")))
+            return "\"$text\""
+        }
+        val tables = mutableListOf<String>()
+        connection.prepare("SELECT type,name,tbl_name,coalesce(sql,'') FROM sqlite_schema ORDER BY type,name").use { st ->
+            while (st.step()) {
+                check(tables.size <= 512)
+                addText("schema")
+                for (i in 0..3) addText(st.getText(i))
+                if (st.getText(0) == "table") tables += st.getText(1)
+            }
+        }
+        var total = 0L
+        for (table in tables) {
+            val name = ident(table)
+            val columns = mutableListOf<String>()
+            connection.prepare("SELECT name FROM pragma_table_xinfo(?) ORDER BY cid").use { st ->
+                st.bindText(1, table)
+                while (st.step()) columns += ident(st.getText(0))
+            }
+            check(columns.size in 1..128)
+            val expressions = columns.flatMap { listOf("typeof($it)", "hex(CAST($it AS BLOB))") }
+            val order = expressions.indices.joinToString(",") { (it + 1).toString() }
+            addText("table")
+            addText(table)
+            val sql = "SELECT ${expressions.joinToString(",")} FROM $name ORDER BY $order"
+            connection.prepare(sql).use { st ->
+                while (st.step()) {
+                    addText("row")
+                    for (i in expressions.indices) {
+                        val value = st.getText(i)
+                        total += value.length
+                        check(total <= 32L * 1024 * 1024)
+                        addText(value)
+                    }
+                }
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+
     fun exactSql16BudgetSetWriterDevOnly(): FinanceBudgetWritePort = synchronized(lock) {
         checkOpen()
         val profile = checkNotNull(financeBudgetSql16Dev)
@@ -3067,7 +3125,13 @@ class RealityStore(
                             "W06 owner authorization no longer current before commit"
                         }
                     }
-                    connection.execSQL("COMMIT TRANSACTION")
+                    val finance = financeBudgetSql16Dev
+                    if (finance?.witnessesProductCommit == true) {
+                        // This image is measured on the same uncommitted SQLite connection.
+                        // A witness without the matching durable attempt is not a receipt.
+                        finance.witnessProductCommit(checkNotNull(findReceipt(transactionId)), exactProductDigest())
+                        finance.finishWhileCurrent { connection.execSQL("COMMIT TRANSACTION") }
+                    } else connection.execSQL("COMMIT TRANSACTION")
                     decision.value
                 }
 

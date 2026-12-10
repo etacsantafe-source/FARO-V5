@@ -4714,6 +4714,106 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(predecessor, hardenP1OriginalSha256(f.root))
     }
 
+    @Test fun productExactBudgetAcknowledgesOriginalAfterCommitInterruption() {
+        productBudgetScenario(revoke = false)
+    }
+
+    @Test fun productExactBudgetRevocationAtCommitRollsBackMaterialEffect() {
+        productBudgetScenario(revoke = true)
+    }
+
+    private fun productBudgetScenario(revoke: Boolean) {
+        val (f, pristine) = recipeImage("p004c2-budget", {}, productFinanceWriteEnrollment = true)
+        val profile = Sql16DevSyntheticEnrollment
+        val root = Files.move(pristine.root, pristine.root.resolveSibling(profile.PRODUCT_FINANCE_WRITE_ROOT))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, pointer, image.expectedSealSha256)
+        val pin = p2CutoverOwner(image).use { profile.enrollFresh(root, it, expected) }
+        val dir = root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val reality = dir.resolve(GenerationStoreFiles.REALITY)
+        val otherStores = GenerationStoreFiles.WORKSPACE_V2.filter { it != GenerationStoreFiles.REALITY }
+            .associateWith { Files.readAllBytes(dir.resolve(it)).toList() }
+        val gate = SingleProcessMaterialWriteGate()
+        val canonical = sandbox.resolve("product-workspace-canonical.db")
+        val verifier = ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
+        var sealed: Pair<String, Sql16DevProductFinanceBudgetHost.Proof>? = null
+        var live = true
+        val original = hardenP1OriginalSha256(f.root)
+        ar.com.faro.v5.workspace.ConversationWorkspaceStore.withPlanVerifier(
+            canonical.toString(), verifier, materialWriteGate = gate,
+        ).use { workspace ->
+            val chat = ConversationId("p004c2-canonical-chat")
+            check(recipeSynchronous { workspace.createAndSelect(chat, 1L, IdempotencyKey("p004c2-chat")) }
+                is ConversationSelectionResult.Saved)
+            fun act(
+                action: Sql16DevProductFinanceBudgetHost.Gesture,
+                previous: Sql16DevProductFinanceBudgetHost.Display? = null,
+                failFollowingCommit: Boolean = false,
+            ) = gate.withQuiescedMaterialWrites {
+                p2CutoverOwner(image).use { owner ->
+                    owner.productExactFinanceBudgetFixture(expected, pin, workspace, "canonical-workspace-1",
+                        action, previous,
+                        { file -> sealed?.let { (expectedFile, proof) -> check(file == expectedFile); proof } },
+                        { file, proof -> check(sealed == null); sealed = file to proof },
+                        { live }, ar.com.faro.v5.kernel.contracts.ProductChatCommitFence { commit ->
+                            if (revoke && action == Sql16DevProductFinanceBudgetHost.Gesture.APPLY && sealed != null)
+                                live = false
+                            check(live)
+                            commit()
+                        },
+                    ) {
+                        if (failFollowingCommit) error("p004c2 interrupted after Reality COMMIT")
+                    }
+                }
+            }
+            val first = checkNotNull(act(Sql16DevProductFinanceBudgetHost.Gesture.OPEN))
+            assertEquals(ConversationPlanReviewState.PENDING, first.state)
+            assertNull(act(Sql16DevProductFinanceBudgetHost.Gesture.APPLY, first))
+            val approved = checkNotNull(act(Sql16DevProductFinanceBudgetHost.Gesture.APPROVE, first))
+            assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
+            if (revoke) {
+                assertThrows(IllegalStateException::class.java) {
+                    act(Sql16DevProductFinanceBudgetHost.Gesture.APPLY, approved)
+                }
+                live = true
+                assertNull(act(Sql16DevProductFinanceBudgetHost.Gesture.RECOVER))
+                assertNull(act(Sql16DevProductFinanceBudgetHost.Gesture.APPLY, approved))
+            } else {
+                val error = assertThrows(IllegalStateException::class.java) {
+                    act(Sql16DevProductFinanceBudgetHost.Gesture.APPLY, approved, failFollowingCommit = true)
+                }
+                assertEquals("p004c2 interrupted after Reality COMMIT", error.message)
+                val notAcknowledged = checkNotNull(act(Sql16DevProductFinanceBudgetHost.Gesture.OPEN))
+                assertEquals(ConversationPlanReviewState.APPLYING, notAcknowledged.state)
+                assertNull(notAcknowledged.receiptId)
+                assertNull(act(Sql16DevProductFinanceBudgetHost.Gesture.APPLY, approved))
+                val recovered = checkNotNull(act(Sql16DevProductFinanceBudgetHost.Gesture.RECOVER))
+                assertEquals(ConversationPlanReviewState.COMMITTED, recovered.state)
+                assertEquals(checkNotNull(sealed).second.receipt, recovered.receiptId)
+                assertEquals(recovered, act(Sql16DevProductFinanceBudgetHost.Gesture.RECOVER))
+                val originalProof = checkNotNull(sealed)
+                sealed = originalProof.first to originalProof.second.copy(receipt = "foreign-receipt")
+                assertNull(act(Sql16DevProductFinanceBudgetHost.Gesture.RECOVER))
+                sealed = originalProof
+            }
+        }
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            reality.toString(), androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY,
+        ).use { db ->
+            for (table in listOf("finance_budget_limit", "execution_receipt"))
+                db.prepare("SELECT count(*) FROM $table").use { stmt ->
+                    assertTrue(stmt.step()); assertEquals(if (revoke) 0L else 1L, stmt.getLong(0), table)
+                }
+            for (table in listOf("finance_account", "finance_entry", "finance_transfer", "reality_outbox"))
+                db.prepare("SELECT count(*) FROM $table").use { stmt ->
+                    assertTrue(stmt.step()); assertEquals(0L, stmt.getLong(0), table)
+                }
+        }
+        for ((name, bytes) in otherStores) assertEquals(bytes, Files.readAllBytes(dir.resolve(name)).toList())
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
     /** The offline author is test-only; these are illustrative ledger rows, never Android receipts. */
     private fun seedProductFinanceSnapshot(file: Path) {
         val current = java.time.YearMonth.now(java.time.ZoneOffset.UTC)
