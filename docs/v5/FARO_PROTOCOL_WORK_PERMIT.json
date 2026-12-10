@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_G5A_OFFLINE_JOURNEY_DEV",
-  "reviewed_head": "1caad81efc1a9fb1740c8849b163aa14243f4f98",
+  "reviewed_head": "5d5d2a522cd4876f46462e71c96375c15c1ae283",
   "pre_audit_head": "1caad81efc1a9fb1740c8849b163aa14243f4f98",
   "pre_audit_guard_run_id": 48448842648,
   "paths": [
@@ -64,13 +64,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "ce2e57db62e76c36d2051dd7024d2642e0fade78",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P004C2_EXACT_FINANCE_BUDGET_DEV",
-    "result": "PASS",
+    "sha": "5d5d2a522cd4876f46462e71c96375c15c1ae283",
+    "unit_id": "S4_PRODUCT_FIRST_F2_G5A_OFFLINE_JOURNEY_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_B7_20261210.md",
-        "blob_sha": "c6b1d29df30d4324722a7f89dce91531f3699d69",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_G5A_FINANCE_DRAWER_RED_FIX_20261210.md",
+        "blob_sha": "28099e3914f5aa085aabd9d6a88f7b7057da14da",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,7 @@
     "NO_G15_W11_MAIN_PRODUCTION",
     "NO_APPLICATION_RUNTIME_CHANGES"
   ],
-  "authorization": "Diego approved the two exact G5A paths on 2026-12-10."
+  "authorization": "Diego approved the two exact G5A paths on 2026-12-10.",
+  "last_ci_run_id": 48449494111,
+  "last_guard_run_id": 48449493955
 }

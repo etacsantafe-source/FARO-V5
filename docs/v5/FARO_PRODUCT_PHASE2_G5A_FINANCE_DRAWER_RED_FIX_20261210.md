@@ -1,0 +1,6 @@
+# Producto Primero · G5A · RED_FIX del arnés de navegación
+
+## B7
+**RED_FIX**, no PASS. Código `5d5d2a522cd4876f46462e71c96375c15c1ae283`, guardia 48449493955 SUCCESS, [CI 48449494111](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48449494111) FALLA. [Original 16355629054](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48449494111/artifacts/16355629054), ZIP SHA-256 `6e433e38641a8ee5294b0bfd46b1ab951a03b6a73600aba63845385c30f32720`; XML fase 1 `0e626dfd91b1f9cab5e8a59af36966d51477699a504ac8fa4bb2130e7ed512cf`. Compilación, manifest y lectura de Objetivos confirmados; fallo al esperar el panel nativo de Finanzas en la fase 1 (línea 68; estados Finance/budget nulos). Phase 2 NOT_RUN. No se aplicó presupuesto ni se observó recibo en esta corrida.
+
+B1–B5 retienen preauditoría exacta y guardia vigentes. Delta: reproducir la navegación accesible del caso P0-03B/C2 certificado (drawer y destino Compose antes de esperar el panel nativo), mantener la prueba estricta de permiso/recibo y añadir diagnóstico del foco del emulador para distinguir destino no seleccionado de vista no montada. No cambiar app, permisos, timeout de negocio, datos ni resultado esperado. Rutas las mismas 2 ya aprobadas. Writer libre antes de la nueva CI.
