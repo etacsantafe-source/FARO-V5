@@ -68,6 +68,9 @@ internal val LocalFaroV5RadarUiPort = staticCompositionLocalOf<FaroV5RadarUiPort
 internal val LocalFaroV5OwnerRadarNavigation = staticCompositionLocalOf<(() -> Boolean)?> { null }
 internal val LocalFaroV5ShowRadarWithoutSources = staticCompositionLocalOf { false }
 
+internal val LocalProductMatterHomeQuery = staticCompositionLocalOf<(() -> FaroV5RadarUiQuery?)?> { null }
+internal val LocalProductMatterNavigation = staticCompositionLocalOf<((String) -> Boolean)?> { null }
+
 fun faroV5RadarCoverageText(result: FaroV5RadarResult): String {
     val label = when (result.coverage) {
         FaroV5RadarCoverage.UNAVAILABLE -> "Cobertura no disponible"
@@ -187,7 +190,8 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
                 finished = true
             }
             // A visible temporal observation is never a session-long cache.
-            if (port.homeOnlyDisclosure() && value?.coverage == FaroV5RadarCoverage.PARTIAL) {
+            if (port.homeOnlyDisclosure() && value != null &&
+                (value.coverage == FaroV5RadarCoverage.PARTIAL || exactMatter != null)) {
                 repeat(60) {
                     delay(1_000)
                     val verified = withContext(Dispatchers.IO) { q.revalidateDisplayed() }
@@ -228,6 +232,18 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
             else -> "Consultar Radar en Inicio"
         })
     }
+    val matterQuery = if (!inChat && exactMatter == null) LocalProductMatterHomeQuery.current else null
+    if (matterQuery != null) TextButton(
+        onClick = {
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                clear()
+                query = matterQuery()
+                attempted = true
+                finished = query == null
+            }
+        },
+        modifier = Modifier.heightIn(min = 48.dp),
+    ) { Text("Consultar Asuntos en Inicio") }
     if (!attempted) return
     val visible = if (q != null && live && q.live.value &&
         lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
@@ -240,12 +256,19 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
         }
         TextButton(onClick = { clear() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cerrar consulta") }
     } else {
-        FaroV5RadarResults(visible, finished, showTrace = exactMatter != null || port.homeOnlyDisclosure())
+        val navigate = if (matterQuery != null) LocalProductMatterNavigation.current else null
+        FaroV5RadarResults(visible, finished, showTrace = exactMatter != null || port.homeOnlyDisclosure(),
+            openMatter = if (navigate == null) null else { id ->
+                if (q != null && query === q && q.live.value &&
+                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && navigate(id)) clear()
+            })
     }
 }
 
 @Composable
-private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, showTrace: Boolean) {
+private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, showTrace: Boolean,
+    openMatter: ((String) -> Unit)? = null,
+) {
     if (value == null) {
         Text(if (finished) "Radar no disponible" else "Consultando fuentes locales…")
         return
@@ -260,6 +283,12 @@ private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, sho
         Column(Modifier.fillMaxWidth()) {
             Text(it.fact.explanation, style = MaterialTheme.typography.bodyLarge)
             if (showTrace) Text(faroV5RadarTraceText(it))
+            val id = it.fact.matterId
+            if (openMatter != null && it.source == FaroV5RadarSource.W03_MATTERS && id != null) {
+                TextButton(onClick = { openMatter(id) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Abrir ${it.fact.explanation.removePrefix("Asunto vencido: ")}")
+                }
+            }
         }
     }
 }

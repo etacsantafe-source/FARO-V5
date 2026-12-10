@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.StateFlow
 internal class FaroV5ProductObjectiveRadarPort(
     private val app: Context,
     private val refreshFocusOnGesture: (() -> Boolean)? = null,
+    private val matter: FaroV5ProductMatterRadarControls? = null,
+    private val objectiveAvailable: Boolean = true,
     private val foreground: () -> Boolean,
 ) : FaroV5RadarUiPort {
     private val current = AtomicReference<Query?>(null)
@@ -37,7 +39,8 @@ internal class FaroV5ProductObjectiveRadarPort(
     override fun homeOnlyDisclosure(): Boolean = true
 
     override fun begin(context: FaroV5RadarContext): FaroV5RadarUiQuery? {
-        if (!supports(context)) return null
+        if (!supports(context) || !objectiveAvailable) return null
+        matter?.revoke()
         check(Looper.myLooper() == Looper.getMainLooper())
         if (refreshFocusOnGesture?.invoke() == false || !foreground()) {
             revoke()
@@ -49,8 +52,14 @@ internal class FaroV5ProductObjectiveRadarPort(
         return query
     }
 
+    fun beginMatters(): FaroV5RadarUiQuery? {
+        current.getAndSet(null)?.close()
+        return matter?.begin(FaroV5RadarContext.Home)
+    }
+
     fun revoke() {
         current.getAndSet(null)?.close()
+        matter?.revoke()
     }
 
     private inner class Query : FaroV5RadarUiQuery {

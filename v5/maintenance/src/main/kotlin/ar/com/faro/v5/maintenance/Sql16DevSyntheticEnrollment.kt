@@ -71,6 +71,31 @@ object Sql16DevSyntheticEnrollment {
             Sql16DevSyntheticPlanningRows.Source.OBJECTIVE, PRODUCT_OBJECTIVE, current)
     }
 
+    const val PRODUCT_MATTER_ROOT = "faro-p2-sql16-productfirst-matter-read-v1"
+    const val PRODUCT_MATTER_OPERATION = "p0c-product-matter-original"
+    const val PRODUCT_MATTER_GENERATION = "p0c-product-matter-sql16"
+    const val PRODUCT_MATTER_SEQUENCE = 32L
+    val productMatterIds: List<String> get() = (1..6).map { "p0c-matter-$it" }
+
+    /** Bounded selectors over the separate authenticated ProductFirst DEV image; never a list API. */
+    fun readProductMatters(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        selectors: List<String>, current: () -> Boolean,
+    ): List<Deadline>? {
+        if (!current() || selectors.isEmpty() || selectors.distinct().size != selectors.size ||
+            selectors.any { it !in productMatterIds }) return null
+        check(root.fileName.toString() == PRODUCT_MATTER_ROOT &&
+            expected.operation.value == PRODUCT_MATTER_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_MATTER_GENERATION &&
+            expected.pointer.sequence == PRODUCT_MATTER_SEQUENCE)
+        verify(root, owner, expected, pin)
+        val rows = selectors.map { id ->
+            owner.observePinnedSyntheticDeadline(expected, pin,
+                Sql16DevSyntheticPlanningRows.Source.MATTER, id, current) ?: return null
+        }
+        return rows.takeIf { current() && it.map(Deadline::revision).distinct().size == 1 }
+    }
+
     const val PRODUCT_FINANCE_ROOT = "faro-p2-sql16-productfirst-finance-read-v1"
     const val PRODUCT_FINANCE_OPERATION = "p003a-product-finance-original"
     const val PRODUCT_FINANCE_GENERATION = "p003a-product-finance-sql16"

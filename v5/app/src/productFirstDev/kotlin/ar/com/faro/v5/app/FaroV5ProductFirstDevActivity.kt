@@ -37,6 +37,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private val pendingStartup = AtomicReference<ColdStart?>()
     private var session: FaroV5V2CoreDevAuthority.Session? = null
     private var objectiveRadar: FaroV5ProductObjectiveRadarPort? = null
+    private var exactProductMatter: FaroV5ProductMatterRadarControls? = null
     private var financeView: FaroV5ProductFinanceReadView? = null
     private var expenseChatStart: FaroV5ProductExpenseChatStartControls? = null
     @Volatile private var topResumed = false
@@ -123,8 +124,16 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                     } else {
                         val (opened, objectiveImageOffered, financeImageOffered) = loaded
                         session = opened
-                        objectiveRadar = if (objectiveImageOffered) FaroV5ProductObjectiveRadarPort(
+                        val matterOffered = FaroV5ProductMatterSyntheticEnrollment.isOffered(applicationContext)
+                        fun radarLive() = topResumed && focused && !destroyed && !quarantined &&
+                            generation.get() == ticket && session === opened
+                        val matterHome = if (matterOffered) FaroV5ProductMatterRadarControls(applicationContext, null,
+                            gesture = { hasWindowFocus().also { focused = it } && topResumed }, foreground = ::radarLive)
+                        else null
+                        objectiveRadar = if (objectiveImageOffered || matterHome != null) FaroV5ProductObjectiveRadarPort(
                             applicationContext,
+                            matter = matterHome,
+                            objectiveAvailable = objectiveImageOffered,
                             refreshFocusOnGesture = {
                                 // A recreated window can regain native focus before publication
                                 // by the callback. An explicit new gesture samples Android again.
@@ -146,6 +155,17 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             s4NavigationMode = true,
                             showRadarWithoutSources = true,
                             radarUiPort = objectiveRadar,
+                            productMatterHomeQuery = if (matterOffered) objectiveRadar?.let { it::beginMatters } else null,
+                            productMatterMount = if (matterOffered) { id, current ->
+                                if (id !in ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.productMatterIds) null
+                                else ar.com.faro.v5.surface.FaroV5ExactMatterRadarMount(id) {
+                                    exactProductMatter?.revoke()
+                                    FaroV5ProductMatterRadarControls(applicationContext, id,
+                                        gesture = { hasWindowFocus().also { focused = it } && topResumed },
+                                        foreground = { radarLive() && current() },
+                                    ).also { exactProductMatter = it }
+                                }
+                            } else null,
                             productExpenseChatStartFactory =
                                 if (financeImageOffered && FaroV5ProductFinanceSyntheticRead.expenseIsOffered(applicationContext)) {
                                     { chat, current ->
@@ -203,6 +223,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         synchronized(commitMonitor) { topResumed = isTopResumedActivity }
         if (!isTopResumedActivity) {
             objectiveRadar?.revoke()
+            exactProductMatter?.revoke()
             financeView?.revoke()
             expenseChatStart?.revoke()
         } else expenseChatStart?.refresh()
@@ -213,12 +234,15 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         synchronized(commitMonitor) { focused = hasFocus }
         if (!hasFocus) {
             objectiveRadar?.revoke()
+            exactProductMatter?.revoke()
             financeView?.revoke()
             expenseChatStart?.revoke()
         } else expenseChatStart?.refresh()
     }
 
     private fun revokeObjectiveRadar() {
+        exactProductMatter?.revoke()
+        exactProductMatter = null
         objectiveRadar?.revoke()
         objectiveRadar = null
         financeView?.revoke()

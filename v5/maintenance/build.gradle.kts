@@ -124,3 +124,11 @@ tasks.register<JavaExec>("exportProductTransferEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductTransferEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_TRANSFER_DEV_ASSETS").get()) }
 }
+
+// Separate build-only ProductFirst Matter image; no runtime grant.
+tasks.register<JavaExec>("exportProductMatterEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductMatterEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_MATTER_DEV_ASSETS").get()) }
+}

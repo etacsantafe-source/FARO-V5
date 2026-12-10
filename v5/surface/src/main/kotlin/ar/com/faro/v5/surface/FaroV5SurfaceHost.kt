@@ -13,6 +13,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -129,6 +130,8 @@ object FaroV5SurfaceHost {
         syntheticReceiptPeekFactory: ((() -> Boolean) -> View)? = null,
         showRadarWithoutSources: Boolean = false,
         productExpenseChatStartFactory: ((ConversationId, () -> Boolean) -> View)? = null,
+        productMatterHomeQuery: (() -> FaroV5RadarUiQuery?)? = null,
+        productMatterMount: ((String, () -> Boolean) -> FaroV5ExactMatterRadarMount?)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -142,6 +145,29 @@ object FaroV5SurfaceHost {
                 val backStack = rememberFaroV5ShellBackStack(
                     if (stockReadState == null) FaroV5ShellDestination.CHAT else FaroV5ShellDestination.SMART_COMPRA,
                 )
+                val selectedMatter = remember { mutableStateOf<FaroV5ExactMatterRadarMount?>(null) }
+                val currentDestination = backStack.toList().lastOrNull()
+                LaunchedEffect(currentDestination) {
+                    if (currentDestination != FaroV5ShellDestination.ASUNTOS) selectedMatter.value = null
+                }
+                val openSelectedMatter: ((String) -> Boolean)? = productMatterMount?.let { mount ->
+                    { id ->
+                        if (backStack.toList().lastOrNull() != FaroV5ShellDestination.INICIO ||
+                            !activity.hasWindowFocus()) false
+                        else {
+                            val candidate = mount(id) {
+                                selectedMatter.value?.id == id &&
+                                    backStack.toList().lastOrNull() == FaroV5ShellDestination.ASUNTOS
+                            }
+                            if (candidate == null || candidate.id != id) false
+                            else {
+                                selectedMatter.value = candidate
+                                backStack.add(FaroV5ShellDestination.ASUNTOS)
+                                true
+                            }
+                        }
+                    }
+                }
                 val objectivesReviewRefresh = remember { mutableIntStateOf(0) }
                 val currentReviewPort = remember(reviewPort, objectivesReviewRefresh.intValue) {
                     if (objectivesReviewRefresh.intValue == 0) reviewPort
@@ -162,6 +188,8 @@ object FaroV5SurfaceHost {
                 CompositionLocalProvider(
                     LocalFaroV5SyntheticReceiptMount provides receiptMount,
                     LocalProductExpenseChatStart provides expenseChatStartMount,
+                    LocalProductMatterHomeQuery provides productMatterHomeQuery,
+                    LocalProductMatterNavigation provides openSelectedMatter,
                 ) {
                 FaroV5AdaptiveShell(
                     backStack = backStack,
@@ -222,6 +250,14 @@ object FaroV5SurfaceHost {
                                         backStack.toList().lastOrNull() == FaroV5ShellDestination.OBJETIVOS
                                     }
                                 }, modifier = Modifier.fillMaxSize())
+                            }
+                        } else if (destination == FaroV5ShellDestination.ASUNTOS && selectedMatter.value != null) {
+                            val mount = selectedMatter.value
+                            if (mount != null && backStack.toList().lastOrNull() == FaroV5ShellDestination.ASUNTOS) {
+                                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FaroV5Spacing.large)) {
+                                    Text("Asunto demo seleccionado · sólo lectura")
+                                    FaroV5RadarPanel(inChat = false, exactMatter = mount)
+                                }
                             }
                         } else if (destination == FaroV5ShellDestination.ASUNTOS && exactMatterRadar != null) {
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FaroV5Spacing.large)) {
