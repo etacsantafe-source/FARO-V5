@@ -10721,5 +10721,13 @@
     "code_guard": 48594592561,
     "original_xml_artifact": 16428058642,
     "tests": "2/2 original JUnit PASS"
+  },
+  "product_first_p0_close_a_e": {
+    "base": "06b32583b4cde1607336f58cca4f04f95347166d",
+    "status": "PREAUDITED_NO_READY_P0_OPEN",
+    "report": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3941,
+    "next": "D test-only Android API35 interruption after PREPARED or COMMIT before ACK, pending Diego approval of two literal routes; A/B/C require separate perimeter/route review; E blocked on A-D."
   }
 }
