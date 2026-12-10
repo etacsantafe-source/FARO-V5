@@ -57,7 +57,10 @@ class S4P004D1BExactAccountAndroidTest {
         val readSeal = realDigests(read)
         assertTrue(readSeal.size >= 2)
         assertFalse("Read cannot install account", Files.exists(account))
-
+        // Unmount the read gesture before starting the separate write Review.
+        returnToChat()
+        navigate("Finanzas")
+        awaitView { text("p003a-current") == null && text("p004d1b-status") != null }
         nativePress(tag = "p004d1b-open")
         awaitView { findViewWithTag<Button>("p004d1b-approve") != null }
         val companion = companionDigests(account)

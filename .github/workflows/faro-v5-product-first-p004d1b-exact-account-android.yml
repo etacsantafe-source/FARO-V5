@@ -75,6 +75,36 @@ jobs:
             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
             :maintenance:exportProductAccountEnrollment \
             :maintenance:exportProductFinanceSyntheticEnrollment :maintenance:exportProductFinanceWriteEnrollment
+      - name: Verify packaged seed identity and selected-file inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p p004d1b-evidence
+          git rev-parse HEAD > p004d1b-evidence/source-sha.txt
+          python3 - <<'PYSEED'
+          from pathlib import Path
+          from hashlib import sha256
+          from zipfile import ZipFile
+          assets = Path("v5/app/src/productFirstDev/assets")
+          def props(name):
+              return dict(line.split("=",1) for line in (assets / (name+".properties")).read_text().splitlines()
+                          if line.strip() and not line.startswith("#"))
+          stem="faro-product-account-enrollment"
+          account=props(stem)
+          profiles=[account,props("faro-product-finance-enrollment"),props("faro-product-finance-write-enrollment")]
+          for field in ("purpose","operation","target","seal","bundle"):
+              assert len({p[field] for p in profiles}) == 3, field
+          archive=assets / (stem+".zip")
+          assert sha256(archive.read_bytes()).hexdigest()==account["bundle"]
+          with ZipFile(archive) as z:
+              seal=z.read(".sql16-bootstrap-image")
+              assert sha256(seal).hexdigest()==account["seal"]
+              prefix="generations/generation-"+sha256(account["target"].encode()).hexdigest()+"/"
+              entries=[line.split("\t") for line in seal.decode("ascii").splitlines()]
+              files={row[1].removeprefix(prefix) for row in entries if row[0]=="F" and row[1].startswith(prefix)}
+              Path("p004d1b-evidence/seed-selected-inventory.txt").write_text("\n".join(sorted(files))+"\n")
+              assert files=={"workspace.db","auxiliary.db","reality.db","commercial-evidence.db","web-evidence.db"}, sorted(files)
+          PYSEED
       - name: Verify affected SQL16 account and budget rollback contracts
         shell: bash
         run: |

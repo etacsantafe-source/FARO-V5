@@ -184,8 +184,12 @@ internal object FaroV5ProductFinanceSyntheticRead {
         if (Looper.myLooper() == Looper.getMainLooper() || !isolated(context) || !live()) return null
         val app = context.applicationContext
         val profile = Profile.ACCOUNT_SEED
-        if (gesture == Sql16DevProductFinanceAccountHost.Gesture.OPEN) setup(app, live, profile) {}
+        if (gesture == Sql16DevProductFinanceAccountHost.Gesture.OPEN) setup(app, live, profile) { stage ->
+            android.util.Log.d("FaroP004D1B", "Account enrollment: $stage")
+        }
+        android.util.Log.d("FaroP004D1B", "Opening pinned account custody")
         return authenticated(app, live, profile) { _, expected, pin, owner ->
+            android.util.Log.d("FaroP004D1B", "Authenticated account enrollment")
             val parent = app.noBackupFilesDir.toPath().toRealPath()
             val manifest = manifest(app, profile)
             val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

@@ -88,7 +88,11 @@ internal class FaroV5ProductAccountReviewControls(
                         FaroV5ProductFinanceSyntheticRead.exactAccount(app, owner, identity, action, previous, commit, current)
                     }
                 }.onFailure {
-                    android.util.Log.w("FaroP004D1B", "Account unavailable (${it.javaClass.simpleName})")
+                    val frames = it.stackTrace.filter { frame -> frame.className.startsWith("ar.com.faro.") }
+                        .take(8).joinToString(" ← ") { frame ->
+                            frame.className.substringAfterLast('.') + "." + frame.methodName + ":" + frame.lineNumber
+                        }
+                    android.util.Log.w("FaroP004D1B", "Account unavailable (${it.javaClass.simpleName}): $frames")
                 }.getOrNull()
             }
             if (current.get() !== token) return@launch
