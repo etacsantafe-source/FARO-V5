@@ -209,7 +209,7 @@ jobs:
           sha256sum --check "$evidence/app-sha256.txt"
           FAROG5
           bash -n "$RUNNER_TEMP/p004d4-emulator.sh"
-      - name: Execute Chat expense with serialized orientation and process recovery
+      - name: Execute Chat expense across both adaptive layouts and process recovery
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35

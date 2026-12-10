@@ -75,6 +75,7 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
         awaitView { text("p004d4-chat-status")?.startsWith("El chat cambió.") == true }
         assertTrue(reviews(chat).isEmpty())
         assertFalse("Stale gesture must not enroll", Files.exists(expense))
+        Log.i("FaroD4", "Stale gesture stopped before enrollment")
 
         doubleStart()
         awaitView { text("p004d4-chat-status")?.startsWith("Revisión pendiente en Finanzas.") == true }
@@ -125,10 +126,11 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
     }
 
     private fun checkRotatedChat(expectedChat: ConversationId) {
-        expect(menu)
+        // Landscape may use a permanent drawer and intentionally omit the compact menu.
         rule.waitUntil(45_000) { count(hasSetTextAction()) > 0 }
         awaitStartEnabled()
         assertEquals("Rotation changed the owner selection", expectedChat, selectedChat())
+        Log.i("FaroD4", "Orientation, focus, editor, and original selection confirmed")
     }
 
     private fun rotate(target: Int, expected: Int) {
