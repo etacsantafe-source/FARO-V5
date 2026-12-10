@@ -10647,5 +10647,15 @@
     "android_api35_pass": 2,
     "jvm_pass": 3,
     "evidence": "docs/v5/FARO_PRODUCT_PHASE2_P004D1B_ANDROID_EXACT_ACCOUNT_B7_20261210.md"
+  },
+  "product_first_p004d2": {
+    "unit": "S4_PRODUCT_FIRST_F2_P004D2_EXACT_EXPENSE_DEV",
+    "status": "PREAUDITED_NO_READY",
+    "base": "a89caa0eadc6d6f402581a5e35c8850c9d4f4369",
+    "report": "docs/v5/FARO_PRODUCT_PHASE2_P004D2_EXACT_EXPENSE_NO_READY_20261210.md",
+    "paths_proposed": 14,
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3869,
+    "next": "After documentary guard SUCCESS and exact human approval: separate READY, preflight, B6, Android/JVM CI and B7. Income, transfer, G5 and P0 global remain open. G15 human-only."
   }
 }
