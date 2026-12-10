@@ -10696,12 +10696,12 @@
     "paths_proposed": 6,
     "status": "RED_FIX_READY",
     "permit": "READY",
-    "writer_release_epoch_expected": 3909,
-    "next": "Guardia READY, preflight, test rotation only, original XML.",
+    "writer_release_epoch_expected": 3913,
+    "next": "Guardia READY, preflight, oráculo del drawer adaptativo, CI API35.",
     "implementation": "f2cee834b5c53b2eeea434ef1518502462525efa",
-    "ci": 48563371673,
-    "guard": 48563371687,
-    "red_fix": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_SERIAL_ROTATION_RED_FIX_20261210.md",
+    "ci": 48565996814,
+    "guard": 48565996807,
+    "red_fix": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_ADAPTIVE_DRAWER_ORACLE_RED_FIX_20261210.md",
     "paths_current_ready": 2
   }
 }

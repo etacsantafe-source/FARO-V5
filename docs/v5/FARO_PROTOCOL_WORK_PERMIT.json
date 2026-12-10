@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P004D4_EXPENSE_START_FROM_CHAT_DEV",
-  "reviewed_head": "0e4fa6b6c76b5adbab792b8db0c46ddd9ce6b2ed",
+  "reviewed_head": "3f00ae8f260817f0e024b452f231a2acdd233dd9",
   "pre_audit_head": "431a6cdb2f3e6875c8aa2a4be0c66bd80a4da8b4",
   "pre_audit_guard_run_id": 48559303591,
   "paths": [
@@ -64,13 +64,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "0e4fa6b6c76b5adbab792b8db0c46ddd9ce6b2ed",
+    "sha": "3f00ae8f260817f0e024b452f231a2acdd233dd9",
     "unit_id": "S4_PRODUCT_FIRST_F2_P004D4_EXPENSE_START_FROM_CHAT_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_SERIAL_ROTATION_RED_FIX_20261210.md",
-        "blob_sha": "5ce28e4d695eaf610f088e9db6a3f9f5cafe6291",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_ADAPTIVE_DRAWER_ORACLE_RED_FIX_20261210.md",
+        "blob_sha": "54dce7e3b01d4dba592a6b727cf20d624eb811cd",
         "marker": "## B7"
       }
     ]
@@ -81,7 +81,7 @@
     "NO_G15_PRODUCTION_W11_OR_NEW_AUTHORITIES"
   ],
   "authorization": "Diego approved the six literal paths for P0-04D4 on 2026-12-10.",
-  "last_ci_run_id": 48563371673,
-  "last_guard_run_id": 48563371687,
-  "next": "Guardia READY, preflight, test rotation only, original XML."
+  "last_ci_run_id": 48565996814,
+  "last_guard_run_id": 48565996807,
+  "next": "Guardia READY, preflight, oráculo del drawer adaptativo, CI API35."
 }
