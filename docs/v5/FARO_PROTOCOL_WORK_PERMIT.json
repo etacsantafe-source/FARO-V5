@@ -1,18 +1,33 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P0D_UNCERTAIN_APPLY_ANDROID_DEV",
-  "reviewed_head": "0d8945e78c12890b938413c17b28e57d3cb00bff",
-  "pre_audit_head": "177c75b012c225d83b7fd68b66f2d7d2c40e1b89",
-  "pre_audit_guard_run_id": 48614669761,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P0B_EXACT_INCOME_DEV",
+  "reviewed_head": "76f9403a448818cae48979347dcd0bf5670d0f0a",
+  "pre_audit_head": "76f9403a448818cae48979347dcd0bf5670d0f0a",
+  "pre_audit_guard_run_id": 48631971311,
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceIncomeAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceIncomeHost.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductIncomeReviewControls.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P0BExactIncomeAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-p0b-exact-income-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
-          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
+          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
+          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
           "marker": "## B1"
         }
       ]
@@ -21,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
-          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
+          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
+          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
           "marker": "## B2"
         }
       ]
@@ -31,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
-          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
+          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
+          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
           "marker": "## B3"
         }
       ]
@@ -41,8 +56,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
-          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
+          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
+          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
           "marker": "## B4"
         }
       ]
@@ -51,14 +66,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
-          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
+          "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_DIFF_B1_B5_20261210.md",
+          "blob_sha": "6b96df9ae038e6e98cc3e964a3f8a2ac84ce420e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY_P0D_UNCERTAIN_APPLY",
-    "B7": "PASS_SCOPED_2_API35_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "0d8945e78c12890b938413c17b28e57d3cb00bff",
@@ -73,13 +88,11 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "TEST_ONLY_PRODUCTFIRST_DEV_API35",
-    "ONLY_EXISTING_D2_SIGNED_SYNTHETIC_EXPENSE",
-    "NO_APK_SOURCE_OR_NEW_AUTHORITIES",
+    "PRODUCTFIRST_DEV_ONLY_SYNTHETIC_ARC",
+    "EXACT_ONE_ARS_INCOME",
+    "NO_NEW_GENERIC_GRANT_OR_SECURITY_CONTRACT",
     "NO_G15_W11_PRODUCTION"
   ],
-  "authorization": "Diego explicitly approved both literal P0-D routes on 2026-12-10.",
-  "next": "READ_ONLY: A obligations funding-account provenance; B exact scope approval; C authentic independent grants; E pending A–C. P0 OPEN, no G15.",
-  "last_ci_run_id": 48620440376,
-  "last_guard_run_id": 48620440420
+  "authorization": "Diego explicitly approved the fourteen literal B4 P0-B paths on 2026-12-10.",
+  "next": "Verify READY guard and preflight; implement only exact income and its proof."
 }
