@@ -1,18 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
-  "reviewed_head": "ef78d6db3e675808a820ca23308c260676d933eb",
-  "pre_audit_head": "eca3e3d573cfc28f2697520cfe264eb530228b8d",
-  "pre_audit_guard_run_id": 48574455396,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_P0D_UNCERTAIN_APPLY_ANDROID_DEV",
+  "reviewed_head": "177c75b012c225d83b7fd68b66f2d7d2c40e1b89",
+  "pre_audit_head": "177c75b012c225d83b7fd68b66f2d7d2c40e1b89",
+  "pre_audit_guard_run_id": 48614669761,
+  "paths": [
+    "scripts/v5/test_product_first_p0d_uncertain_apply_android.py",
+    ".github/workflows/faro-v5-product-first-p0d-uncertain-apply-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
-          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
+          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
+          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
           "marker": "## B1"
         }
       ]
@@ -21,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
-          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
+          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
+          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
           "marker": "## B2"
         }
       ]
@@ -31,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
-          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
+          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
+          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
           "marker": "## B3"
         }
       ]
@@ -41,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
-          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
+          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
+          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
           "marker": "## B4"
         }
       ]
@@ -51,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
-          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
+          "path": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
+          "blob_sha": "dabd01928e5d7786093b470950f77f1f77ea2246",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY_G5B_REAL_SPLIT",
-    "B7": "PASS_SCOPED_2_API35_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ef78d6db3e675808a820ca23308c260676d933eb",
@@ -73,13 +76,11 @@
     ]
   },
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_ONLY",
-    "TEST_ONLY_REAL_ANDROID_API35_SPLIT",
-    "NO_PRODUCT_CODE_OR_NEW_AUTHORITIES",
+    "TEST_ONLY_PRODUCTFIRST_DEV_API35",
+    "ONLY_EXISTING_D2_SIGNED_SYNTHETIC_EXPENSE",
+    "NO_APK_SOURCE_OR_NEW_AUTHORITIES",
     "NO_G15_W11_PRODUCTION"
   ],
-  "authorization": "Diego explicitly approved the two literal G5B paths on 2026-12-10.",
-  "next": "READ_ONLY: reconcile P0 acceptance matrix and scope of remaining gaps (Radar cap/dedup and exact Asuntos handoff; Finance income/obligations and unproven integration). G5/P0 global remain OPEN; G6/G15 reserved to human.",
-  "last_ci_run_id": 48594592504,
-  "last_guard_run_id": 48594592561
+  "authorization": "Diego explicitly approved both literal P0-D routes on 2026-12-10.",
+  "next": "Verify guard, preflight, run isolated API35 interrupted Apply with original artifacts."
 }
