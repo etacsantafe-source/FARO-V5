@@ -10710,11 +10710,16 @@
   "product_first_g5b": {
     "unit": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
     "base_source": "52dc5880b26e111d008ce243f55c5bce6ee8d470",
-    "report": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
+    "report": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_B7_20261210.md",
     "paths_proposed": 2,
-    "status": "PREAUDITED_NO_READY",
+    "status": "B7_PASS_SCOPED_TEST_ONLY_DEV_ANDROID_API35",
     "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3921,
-    "next": "After documentary guard and exact human approval, READY test-only, preflight, CI API35 with real split focus. No global PASS."
+    "writer_release_epoch_expected": 3939,
+    "next": "READ_ONLY: reconcile P0 acceptance matrix and scope of remaining gaps (Radar cap/dedup and exact Asuntos handoff; Finance income/obligations and unproven integration). G5/P0 global remain OPEN; G6/G15 reserved to human.",
+    "source": "ef78d6db3e675808a820ca23308c260676d933eb",
+    "ci": 48594592504,
+    "code_guard": 48594592561,
+    "original_xml_artifact": 16428058642,
+    "tests": "2/2 original JUnit PASS"
   }
 }

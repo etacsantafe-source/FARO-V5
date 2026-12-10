@@ -1,0 +1,15 @@
+# Producto Primero · G5B · B7 PASS acotado DEV
+
+## B7
+Unidad `S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV`, exclusivamente test/CI. APK ProductFirst DEV normal, sin código nuevo de aplicación. SHA probado `ef78d6db3e675808a820ca23308c260676d933eb`. [CI Android API35 48594592504](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48594592504) SUCCESS y [guardia 48594592561](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48594592561) SUCCESS. [Artefacto original 16428058642](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48594592504/artifacts/16428058642) descargado e igual al digest GitHub `sha256:f8f5d797254e333207419e699a4698e4120289c17e1220ec1a8df39d1ae2ba9f`; JUnit original SHA-256 `a5d356116bac0165277b62b6156b6ed8ef652f072d594157a784f5d9da10e544`, 2/2 sin errores, fallos ni omitidos. API35 x86_64, fuente 200%, modo avión, Wi-Fi apagado, paquete `ar.com.faro.alpha.productfirstdev`, sin permiso INTERNET. Certificado sólo para emulador aislado. APK compilada e instalada coincide en SHA-256 `c934ec29be96b6b8c1ce201b94b654eb6219f06abaa61ad3f603283129c32088`; el ZIP es evidencia, no una APK de entrega.
+
+| Caso | Task FARO / Ajustes | PID constante | Foco ajeno antes de caducidad | Resultado |
+| --- | --- | --- | --- | --- |
+| P0H-T03 Objetivos/Radar | 8 / 9 | 3012 | 4.348 s / 60 s | PASS |
+| P0F-R04 Finanzas/ARS | 10 / 11 | 4301 | 5.802 s / 30 s | PASS |
+
+Los dumps originales muestran ambas tareas visibles en multi-window, foco efectivo en Ajustes, y luego el mismo task FARO explícitamente visible en fullscreen con foco efectivo y el mismo PID. La UIAutomator sólo expuso la ventana enfocada mientras Ajustes tenía el foco: las capturas originales revisadas visualmente muestran los paneles visibles sin exposición del objetivo ni del saldo. Los XML de interfaz verifican redacción al recuperar foco todavía en split, vuelta a Chat al salir de split, navegación de nuevo a la sección sin presentación automática, y divulgación sólo tras un segundo gesto explícito. Radar volvió a mostrar la meta y la cobertura parcial en la lectura válida; Finanzas mostró el saldo de la cuenta sintética ARS sin sumar USD. Diez archivos SQLite por raíz de lectura conservaron su digest antes/después, sin raíces de escritura DEV activadas. No hay crash registrado en la CI final.
+
+Historial preservado: 48586600752 (selectores de UI incorrectos), 48589406259 (diálogo ANR de Launcher del AVD), 48591965052 (la prueba esperaba la sección anterior, pero al salir Android volvió a Chat). Las tres correcciones quedaron sólo en las rutas test/CI ya aprobadas, sin relajar el criterio de foco efectivo. Control de foco y revocación aprobado en G5B, no implica G5, P0 ni S4 global; no Moto G15, W11, producción, datos reales, pagos, stock ni Auto/Noche.
+
+Permiso consumido/BLOCKED, cero rutas; writer RELEASED esperado época 3939, confirmar remoto y guardia de checkpoint. Próximo: READ_ONLY: reconcile P0 acceptance matrix and scope of remaining gaps (Radar cap/dedup and exact Asuntos handoff; Finance income/obligations and unproven integration). G5/P0 global remain OPEN; G6/G15 reserved to human.

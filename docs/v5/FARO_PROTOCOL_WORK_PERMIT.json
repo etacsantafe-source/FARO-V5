@@ -1,13 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
-  "reviewed_head": "81687d8dbd88136c471bbdb5b5f3efed1499eb02",
+  "reviewed_head": "ef78d6db3e675808a820ca23308c260676d933eb",
   "pre_audit_head": "eca3e3d573cfc28f2697520cfe264eb530228b8d",
   "pre_audit_guard_run_id": 48574455396,
-  "paths": [
-    "scripts/v5/test_product_first_g5b_real_split_focus.py"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_TEST_ONLY_G5B_REAL_SPLIT",
+    "B7": "PASS_SCOPED_2_API35_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "81687d8dbd88136c471bbdb5b5f3efed1499eb02",
+    "sha": "ef78d6db3e675808a820ca23308c260676d933eb",
     "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FULLSCREEN_RED_FIX_20261210.md",
-        "blob_sha": "1031875a6503fc7a12929b6ce46723a5e0cee8cc",
+        "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_B7_20261210.md",
+        "blob_sha": "7421338fc4befa2251f62c08f629f2bc1ca95cfd",
         "marker": "## B7"
       }
     ]
@@ -81,5 +79,7 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the two literal G5B paths on 2026-12-10.",
-  "next": "Single-route finite G5B RED_FIX of fullscreen return via Chat; recheck original CI."
+  "next": "READ_ONLY: reconcile P0 acceptance matrix and scope of remaining gaps (Radar cap/dedup and exact Asuntos handoff; Finance income/obligations and unproven integration). G5/P0 global remain OPEN; G6/G15 reserved to human.",
+  "last_ci_run_id": 48594592504,
+  "last_guard_run_id": 48594592561
 }
