@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.MANUAL.PROTO.V1",
-  "token_hash": "3cde1fbf8c9c822c26a0e52158e5551eb8547a425d7e442c10c67702e0ae47f5",
+  "status": "HELD",
+  "owner": "DOT.PRODUCT.P0C.B1B5",
+  "token_hash": "92d4bc3acdcc05dfee937cf4f8e220a3f34b74fcb0dfff92df03a21e77ae50b1",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "e1cda8732aea4903c1b14d8040a81dc491b72ac5",
-  "epoch": 3970,
-  "timestamp": 1796938877
+  "target_head": "9615cc2d6ca877bed03b591c152ea79475885faa",
+  "epoch": 3971,
+  "timestamp": 1796939408
 }
