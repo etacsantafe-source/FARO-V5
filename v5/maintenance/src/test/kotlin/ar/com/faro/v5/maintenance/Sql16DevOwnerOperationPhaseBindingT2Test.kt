@@ -77,9 +77,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productExpenseEnrollment: Boolean = false,
         productIncomeEnrollment: Boolean = false,
         productMatterEnrollment: Boolean = false,
+        productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
     ): Fixture {
-        check(listOf(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productTransferEnrollment).count { it } <= 1)
+        check(listOf(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment).count { it } <= 1)
         val root = Files.createTempDirectory(sandbox, "existing-")
         val bootstrap = Files.createDirectory(root.resolve("bootstrap"))
         Files.createDirectory(bootstrap.resolve("active"))
@@ -97,6 +98,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productFinanceEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_OPERATION
             productObjectiveEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_OPERATION
             productMatterEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_MATTER_OPERATION
+            productObligationEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_OBLIGATION_OPERATION
             reviewEnrollment -> "w10-review-original"
             else -> "b3b2-original"
         })
@@ -109,6 +111,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productFinanceEnrollment -> "p003a-product-finance-sql15"
             productObjectiveEnrollment -> "p002b-product-objective-sql15"
             productMatterEnrollment -> "p0c-product-matter-sql15"
+            productObligationEnrollment -> "p0a-product-obligation-sql15"
             reviewEnrollment -> "w10-review-sql15"
             else -> "sql15-origin"
         })
@@ -121,6 +124,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productFinanceEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_GENERATION
             productObjectiveEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_GENERATION
             productMatterEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_MATTER_GENERATION
+            productObligationEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_OBLIGATION_GENERATION
             reviewEnrollment -> "w10-review-sql16"
             else -> "sql16-target"
         })
@@ -1533,10 +1537,11 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productExpenseEnrollment: Boolean = false,
         productIncomeEnrollment: Boolean = false,
         productMatterEnrollment: Boolean = false,
+        productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
     ): Fixture = fixture(reviewEnrollment = reviewEnrollment, productObjectiveEnrollment = productObjectiveEnrollment,
         productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
-        productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productTransferEnrollment = productTransferEnrollment).also {
+        productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment).also {
         writeSelected(it, it.ticket.origin)
         b3c3c1bOriginalSql14Ticket(it)
     }
@@ -1736,6 +1741,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productExpenseEnrollment: Boolean = false,
         productIncomeEnrollment: Boolean = false,
         productMatterEnrollment: Boolean = false,
+        productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
     ) {
         RealityStore(file.toString(), planningStage8 = true).use { db ->
@@ -1764,7 +1770,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 AtomicApplyTransactionDecision.Commit(Unit)
             }
         }
-        if (!productObjectiveEnrollment && !productFinanceEnrollment && !productFinanceWriteEnrollment && !productAccountEnrollment && !productExpenseEnrollment && !productIncomeEnrollment && !productTransferEnrollment) androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { sql ->
+        if (!productObjectiveEnrollment && !productFinanceEnrollment && !productObligationEnrollment && !productFinanceWriteEnrollment && !productAccountEnrollment && !productExpenseEnrollment && !productIncomeEnrollment && !productTransferEnrollment) androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { sql ->
             sql.execSQL("PRAGMA foreign_keys=ON")
             sql.execSQL("INSERT INTO finance_account VALUES ('g3-fixture','Efectivo','ARS','CASH')")
             sql.execSQL("INSERT INTO finance_account_opening VALUES ('g3-fixture','opening',100)")
@@ -1826,15 +1832,16 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productExpenseEnrollment: Boolean = false,
         productIncomeEnrollment: Boolean = false,
         productMatterEnrollment: Boolean = false,
+        productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
-    ): Fixture = validG2EpochFixture(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productTransferEnrollment).also { f ->
+    ): Fixture = validG2EpochFixture(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment).also { f ->
         val source = g3Generation(f, f.ticket.source)
         val target = g3Generation(f, f.ticket.target)
         for (dir in listOf(source, target))
             GenerationStoreFiles.WORKSPACE_V2.forEach { Files.delete(dir.resolve(it)) }
         val sourceReality = source.resolve(GenerationStoreFiles.REALITY)
         val targetReality = target.resolve(GenerationStoreFiles.REALITY)
-        g3NativeFifteen(sourceReality, planningDemo, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productTransferEnrollment)
+        g3NativeFifteen(sourceReality, planningDemo, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment)
         Files.copy(sourceReality, targetReality)
         ar.com.faro.v5.store.reality.RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(targetReality) {}
         for (dir in listOf(source, target)) for (name in GenerationStoreFiles.WORKSPACE_V2) {
@@ -4428,9 +4435,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productExpenseEnrollment: Boolean = false,
         productIncomeEnrollment: Boolean = false,
         productMatterEnrollment: Boolean = false,
+        productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
     ): Pair<Fixture, Sql16DevBootstrapImage.Result> {
-        val f = g3NativeFixture(planningDemo, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productTransferEnrollment)
+        val f = g3NativeFixture(planningDemo, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment)
         val target = g3Generation(f, f.ticket.target)
         val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
         Files.delete(workspace) // fixture probe only, before authentication
@@ -4708,6 +4716,88 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     internal fun exportProductMatterEnrollment(assets: Path) = exportKitchenAndroidImage(
         assets, "faro-product-matter-enrollment", principal = null, productMatterEnrollment = true,
     ) {}
+
+    internal fun exportProductObligationEnrollment(assets: Path) {
+        val allocation = obligationAllocation(java.time.YearMonth.now(java.time.ZoneOffset.UTC))
+        val stem = "faro-product-obligation-enrollment"
+        exportKitchenAndroidImage(assets, stem, principal = null, productObligationEnrollment = true) {
+            seedProductObligations(it, allocation)
+        }
+        Files.writeString(assets.resolve("$stem.properties"),
+            "anchor=${allocation.anchor}\nassigned_account=${allocation.accountId}\n" +
+                "assigned_currency=${allocation.currency}\ncurrent_item=${allocation.currentItem}\nfuture_item=${allocation.futureItem}\n",
+            java.nio.file.StandardOpenOption.APPEND)
+    }
+
+    private fun obligationAllocation(anchor: java.time.YearMonth): Sql16DevSyntheticEnrollment.ProductObligationAllocation {
+        val constants = Sql16DevSyntheticEnrollment
+        return Sql16DevSyntheticEnrollment.ProductObligationAllocation(anchor, Sql16DevSyntheticEnrollment.ProductFinanceAccount.PESOS.id,
+            Sql16DevSyntheticEnrollment.ProductFinanceAccount.PESOS.currency, constants.PRODUCT_OBLIGATION_CURRENT,
+            constants.PRODUCT_OBLIGATION_FUTURE)
+    }
+
+    private fun seedProductObligations(file: Path, allocation: Sql16DevSyntheticEnrollment.ProductObligationAllocation) {
+        seedProductFinanceSnapshot(file)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+            fun seed(id: String, period: java.time.YearMonth, minor: Long) {
+                db.execSQL("INSERT INTO finance_plan_item VALUES " +
+                    "('$id',NULL,NULL,NULL,'$period',1,'${period.atDay(1)}','ARS',$minor,'PLANNED',0)")
+            }
+            seed(allocation.currentItem, allocation.anchor, 1234L)
+            seed(allocation.futureItem, allocation.anchor.plusMonths(36L), 2345L)
+            seed("p0a-unassigned-ars", allocation.anchor, 9999L)
+        }
+    }
+
+    @Test fun productObligationExactAccountPeriodAndFixtureIntegrity() {
+        val allocation = obligationAllocation(java.time.YearMonth.of(2028, 2))
+        val (f, pristine) = recipeImage("p0a-obligation-owner", { seedProductObligations(it, allocation) },
+            productObligationEnrollment = true)
+        val spec = Sql16DevSyntheticEnrollment
+        val root = Files.move(pristine.root, pristine.root.resolveSibling(spec.PRODUCT_OBLIGATION_ROOT))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, pointer, image.expectedSealSha256)
+        val pin = p2CutoverOwner(image).use { spec.enrollFresh(root, it, expected) }
+        val file = root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+            .resolve(GenerationStoreFiles.REALITY)
+        val bytes = Files.readAllBytes(file)
+        val now = allocation.anchor.atDay(2).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        val original = hardenP1OriginalSha256(f.root)
+        p2CutoverOwner(image).use { owner ->
+            fun read(
+                account: Sql16DevSyntheticEnrollment.ProductFinanceAccount = Sql16DevSyntheticEnrollment.ProductFinanceAccount.PESOS,
+                window: Sql16DevSyntheticEnrollment.ProductFinanceWindow = Sql16DevSyntheticEnrollment.ProductFinanceWindow.CURRENT,
+                exact: String? = null, actual: Sql16DevSyntheticEnrollment.Expected = expected,
+                approved: Boolean = true,
+            ) = spec.readProductObligation(root, owner, actual, pin, allocation, account, window,
+                java.time.ZoneOffset.UTC, now, exact) { approved }
+            val due = checkNotNull(read(exact = allocation.currentItem)?.item)
+            assertEquals(1234L, due.expectedMinor)
+            assertEquals(1234L, due.outstandingMinor)
+            assertEquals(ar.com.faro.v5.owner.finance.api.FinanceCommitmentState.DUE, due.state)
+            val future = checkNotNull(read(window = Sql16DevSyntheticEnrollment.ProductFinanceWindow.MONTH_36,
+                exact = allocation.futureItem)?.item)
+            assertEquals(2345L, future.expectedMinor)
+            assertEquals(allocation.anchor.plusMonths(36L), java.time.YearMonth.from(future.dueDate))
+            assertEquals(ar.com.faro.v5.owner.finance.api.FinanceCommitmentState.PLANNED, future.state)
+            assertNull(read(exact = "p0a-unassigned-ars"))
+            assertNull(read(exact = allocation.futureItem))
+            val usd = Sql16DevSyntheticEnrollment.ProductFinanceAccount.DOLLARS
+            assertNull(checkNotNull(read(account = usd)).item)
+            assertNull(read(account = usd, exact = allocation.currentItem))
+            assertNull(read(approved = false))
+            val other = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation,
+                ActiveGenerationPointer(pointer.sequence + 1L, pointer.generationId), expected.seal)
+            assertThrows(IllegalStateException::class.java) { read(actual = other) }
+            assertTrue(bytes.contentEquals(Files.readAllBytes(file)))
+            try {
+                Files.write(file, bytes.copyOf().also { modified -> modified[modified.lastIndex] = (modified.last().toInt() xor 1).toByte() })
+                assertThrows(IllegalStateException::class.java) { read() }
+            } finally { Files.write(file, bytes) }
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
 
     internal fun exportProductFinanceSyntheticEnrollment(assets: Path) = exportKitchenAndroidImage(
         assets, "faro-product-finance-enrollment", principal = null, productFinanceEnrollment = true,
@@ -5732,9 +5822,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productExpenseEnrollment: Boolean = false,
         productIncomeEnrollment: Boolean = false,
         productMatterEnrollment: Boolean = false,
+        productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false, seed: (Path) -> Unit,
     ) {
-        check(listOf(syntheticEnrollment, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productTransferEnrollment)
+        check(listOf(syntheticEnrollment, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment)
             .count { it } <= 1)
         val (f, image) = recipeImage(name, { file ->
             seed(file)
@@ -5742,7 +5833,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }, planningDemo = syntheticEnrollment, reviewEnrollment = reviewEnrollment,
             productObjectiveEnrollment = productObjectiveEnrollment,
             productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
-            productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productTransferEnrollment = productTransferEnrollment)
+            productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment)
         Files.createDirectories(assets)
         val zip = assets.resolve("$name.zip")
         java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
@@ -5761,7 +5852,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             setProperty("operation", f.ticket.operation.value)
             setProperty("seal", image.expectedSealSha256)
             if (principal != null) setProperty("principal", principal)
-            if (syntheticEnrollment || reviewEnrollment || productObjectiveEnrollment || productFinanceEnrollment || productFinanceWriteEnrollment || productAccountEnrollment || productExpenseEnrollment || productIncomeEnrollment || productMatterEnrollment || productTransferEnrollment) {
+            if (syntheticEnrollment || reviewEnrollment || productObjectiveEnrollment || productFinanceEnrollment || productFinanceWriteEnrollment || productAccountEnrollment || productExpenseEnrollment || productIncomeEnrollment || productMatterEnrollment || productObligationEnrollment || productTransferEnrollment) {
                 check(principal == null)
                 setProperty("purpose", when {
                     productExpenseEnrollment -> "FARO_PRODUCT_EXPENSE_ENROLLMENT_V1"
@@ -5772,6 +5863,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                     productFinanceEnrollment -> "FARO_PRODUCT_FINANCE_ENROLLMENT_V1"
                     productObjectiveEnrollment -> "FARO_PRODUCT_OBJECTIVE_ENROLLMENT_V1"
                     productMatterEnrollment -> "FARO_PRODUCT_MATTER_ENROLLMENT_V1"
+                    productObligationEnrollment -> "FARO_PRODUCT_OBLIGATION_ENROLLMENT_V1"
                     reviewEnrollment -> "FARO_W10_SYNTHETIC_REVIEW_ENROLLMENT_V1"
                     else -> "FARO_W09_SYNTHETIC_DEV_ENROLLMENT_V3"
                 })
@@ -7019,6 +7111,23 @@ internal object FaroProductMatterEnrollmentExport {
             Sql16DevOwnerOperationPhaseBindingT2Test().apply {
                 this.sandbox = sandbox
                 exportProductMatterEnrollment(Path.of(args[0]))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree ->
+                tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
+            }
+        }
+    }
+}
+
+internal object FaroProductObligationEnrollmentExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-product-obligation-build-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportProductObligationEnrollment(Path.of(args[0]))
             }
         } finally {
             Files.walk(sandbox).use { tree ->

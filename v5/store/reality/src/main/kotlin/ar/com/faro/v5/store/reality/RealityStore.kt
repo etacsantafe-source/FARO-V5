@@ -82,6 +82,9 @@ import ar.com.faro.v5.owner.finance.api.FinanceAccountDisplayName
 import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
 import ar.com.faro.v5.owner.finance.api.FinanceSnapshot
 import ar.com.faro.v5.owner.finance.api.FinanceEntryRecord
+import ar.com.faro.v5.owner.finance.api.FinanceCalendarItem
+import ar.com.faro.v5.owner.finance.api.FinanceCommitmentCalendarQuery
+import ar.com.faro.v5.owner.finance.api.FinanceCommitmentId
 import ar.com.faro.v5.owner.finance.api.FinanceEntrySnapshot
 import ar.com.faro.v5.owner.finance.api.FinanceEntryId
 import ar.com.faro.v5.owner.finance.api.FinanceEntryKind
@@ -1044,6 +1047,38 @@ class RealityStore(
         require((account == "p003a-caja-ars" && currency == "ARS") ||
             (account == "p003a-caja-usd" && currency == "USD"))
         return snapshotPinnedSql16BoundFinance(generation, sequence, request, true, currentFinanceRead)
+    }
+
+    /** Called only under the separately authenticated synthetic owner's immutable custody. */
+    fun readExactProductObligationDevOnly(
+        accountId: FinanceAccountId, currency: FinanceCurrencyCode, id: FinanceCommitmentId,
+        period: YearMonth, day: LocalDate, current: () -> Unit,
+    ): FinanceCalendarItem? = synchronized(lock) {
+        checkOpen()
+        check(householdStage16ReadOnly && activeTransactionId == null && activeApplyScope == null &&
+            readSchemaVersion() == 16)
+        require(accountId.value == "p003a-caja-ars" && currency.value == "ARS" &&
+            (id.value == "p0a-ars-current" || id.value == "p0a-ars-m36"))
+        current()
+        connection.execSQL("BEGIN DEFERRED TRANSACTION")
+        try {
+            val accountPresent = connection.prepare(
+                "SELECT account_id FROM finance_account WHERE account_id=? AND currency_code=?"
+            ).use { st ->
+                st.bindText(1, accountId.value)
+                st.bindText(2, currency.value)
+                st.step() && st.getText(0) == accountId.value && !st.step()
+            }
+            if (!accountPresent) return@synchronized null
+            val item = RealityFinance9CommitmentWriter(connection).readExactItem(
+                FinanceCommitmentCalendarQuery(period, period, day, currency), id,
+            ) ?: return@synchronized null
+            check(item.id == id && YearMonth.from(item.dueDate) == period && item.schedule == null && item.debtId == null)
+            current()
+            item
+        } finally {
+            connection.execSQL("ROLLBACK TRANSACTION")
+        }
     }
 
     private fun snapshotPinnedSql16BoundFinance(

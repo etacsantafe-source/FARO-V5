@@ -139,6 +139,93 @@ object Sql16DevSyntheticEnrollment {
             }
     }
 
+    const val PRODUCT_OBLIGATION_ROOT = "faro-p2-sql16-productfirst-obligation-read-v1"
+    const val PRODUCT_OBLIGATION_OPERATION = "p0a-product-obligation-original"
+    const val PRODUCT_OBLIGATION_GENERATION = "p0a-product-obligation-sql16"
+    const val PRODUCT_OBLIGATION_SEQUENCE = 32L
+    const val PRODUCT_OBLIGATION_CURRENT = "p0a-ars-current"
+    const val PRODUCT_OBLIGATION_FUTURE = "p0a-ars-m36"
+
+    /** Build manifest facts for one synthetic account. Never consent or a Finance grant. */
+    data class ProductObligationAllocation(
+        val anchor: java.time.YearMonth, val accountId: String, val currency: String,
+        val currentItem: String, val futureItem: String,
+    ) {
+        init {
+            require(anchor.year in 2000..2096 && accountId == ProductFinanceAccount.PESOS.id &&
+                currency == ProductFinanceAccount.PESOS.currency &&
+                currentItem == PRODUCT_OBLIGATION_CURRENT && futureItem == PRODUCT_OBLIGATION_FUTURE)
+        }
+    }
+
+    data class ProductObligationObservation(
+        val period: java.time.YearMonth,
+        val item: ar.com.faro.v5.owner.finance.api.FinanceCalendarItem?,
+    )
+
+    /** Full source proof for the exact immutable DEV profile, checked under owner custody. */
+    internal fun verifyObligationReality(
+        root: Path, expected: Expected, file: Path, current: () -> Unit,
+    ) {
+        current()
+        check(root.fileName.toString() == PRODUCT_OBLIGATION_ROOT &&
+            expected.operation.value == PRODUCT_OBLIGATION_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_OBLIGATION_GENERATION &&
+            expected.pointer.sequence == PRODUCT_OBLIGATION_SEQUENCE)
+        val prefix = "generations/" + Sql16DevBootstrapImage.generationName(expected.pointer.generationId) + "/"
+        val name = GenerationStoreFiles.REALITY
+        check(file == root.resolve(prefix + name) && file.toRealPath() == file)
+        val bytes = Files.newInputStream(root.resolve(Sql16DevBootstrapImage.SEAL), READ, NOFOLLOW_LINKS)
+            .use { it.readNBytes(32 * 1024 + 1) }
+        check(bytes.size in 1..32 * 1024 && hex(MessageDigest.getInstance("SHA-256").digest(bytes)) == expected.seal)
+        val entries = bytes.toString(Charsets.US_ASCII).lineSequence().map { it.split('\t') }
+            .filter { it.firstOrNull() == "F" }.toList()
+        for (suffix in listOf("-wal", "-shm", "-journal")) {
+            check(entries.none { it.getOrNull(1) == prefix + name + suffix })
+            check(Files.notExists(file.resolveSibling(name + suffix), NOFOLLOW_LINKS))
+        }
+        val row = entries.single { it.getOrNull(1) == prefix + name }
+        check(row.size == 4 && row[3].matches(Regex("[a-f0-9]{64}")))
+        val size = row[2].toLong()
+        check(size in 1..(32L * 1024 * 1024))
+        fun stamp() = Files.readAttributes(file, "unix:dev,ino,nlink,size,lastModifiedTime", NOFOLLOW_LINKS)
+        val initial = stamp()
+        check(Files.isRegularFile(file, NOFOLLOW_LINKS) &&
+            (initial["nlink"] as Number).toLong() == 1L && (initial["size"] as Number).toLong() == size)
+        val hash = MessageDigest.getInstance("SHA-256")
+        Files.newInputStream(file, READ, NOFOLLOW_LINKS).use { input ->
+            val buffer = ByteArray(8192)
+            var count = 0L
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                count += n
+                check(count <= size)
+                hash.update(buffer, 0, n)
+            }
+            check(count == size)
+        }
+        check(initial == stamp() && hex(hash.digest()) == row[3])
+        for (suffix in listOf("-wal", "-shm", "-journal"))
+            check(Files.notExists(file.resolveSibling(name + suffix), NOFOLLOW_LINKS))
+        current()
+    }
+
+    fun readProductObligation(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        allocation: ProductObligationAllocation, account: ProductFinanceAccount, window: ProductFinanceWindow,
+        zone: ZoneId, asOf: Long, exactId: String?, live: () -> Boolean,
+    ): ProductObligationObservation? {
+        if (!live()) return null
+        check(root.fileName.toString() == PRODUCT_OBLIGATION_ROOT &&
+            expected.operation.value == PRODUCT_OBLIGATION_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_OBLIGATION_GENERATION &&
+            expected.pointer.sequence == PRODUCT_OBLIGATION_SEQUENCE)
+        verify(root, owner, expected, pin)
+        return owner.observePinnedProductObligationDevOnly(expected, pin, allocation, account, window, zone, asOf, exactId, live)
+            ?.takeIf { live() }
+    }
+
     const val PRODUCT_FINANCE_WRITE_ROOT = "faro-p2-sql16-productfirst-finance-write-v1"
     const val PRODUCT_FINANCE_WRITE_OPERATION = "p004c1-product-finance-write-original"
     const val PRODUCT_FINANCE_WRITE_GENERATION = "p004c1-product-finance-write-sql16"

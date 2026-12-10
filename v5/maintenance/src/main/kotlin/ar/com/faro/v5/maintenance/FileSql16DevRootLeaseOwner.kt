@@ -1206,6 +1206,53 @@ class FileSql16DevRootLeaseOwner private constructor(
         return observePinnedFinanceProjection(ticket, request, currentFinanceTicket, now)
     }
 
+    /** ProductFirst's separate synthetic obligation source, not the existing Finance/Radar root. */
+    internal fun observePinnedProductObligationDevOnly(
+        expected: Sql16DevSyntheticEnrollment.Expected, pin: String,
+        allocation: Sql16DevSyntheticEnrollment.ProductObligationAllocation,
+        account: Sql16DevSyntheticEnrollment.ProductFinanceAccount,
+        window: Sql16DevSyntheticEnrollment.ProductFinanceWindow,
+        zone: java.time.ZoneId, asOf: Long, exactId: String?, live: () -> Boolean,
+    ): Sql16DevSyntheticEnrollment.ProductObligationObservation? =
+        if (!live()) null else withPinnedHouseholdCustody(
+            Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal), expected.operation, expected.pointer, pin, live,
+        ) { dir, fresh, current, quarantine ->
+            val file = dir.resolve(GenerationStoreFiles.REALITY)
+            Sql16DevSyntheticEnrollment.verifyObligationReality(canonicalRoot, expected, file, fresh)
+            val day = java.time.Instant.ofEpochMilli(asOf).atZone(zone).toLocalDate()
+            val period = java.time.YearMonth.from(day).plusMonths(window.offset.toLong())
+            val id = if (account.id != allocation.accountId || account.currency != allocation.currency) null else when (period) {
+                allocation.anchor -> allocation.currentItem
+                allocation.anchor.plusMonths(36L) -> allocation.futureItem
+                else -> null
+            }
+            if (exactId != null && exactId != id) return@withPinnedHouseholdCustody null
+            val row = id?.let {
+                val reality = try {
+                    ar.com.faro.v5.store.reality.RealityStore(file.toString(), planningStage8 = true,
+                        householdStage16ReadOnly = true)
+                } catch (error: Throwable) {
+                    if (error.suppressed.isNotEmpty()) quarantine(error)
+                    throw error
+                }
+                var failure: Throwable? = null
+                try {
+                    checkNotNull(reality.readExactProductObligationDevOnly(
+                        ar.com.faro.v5.owner.finance.api.FinanceAccountId.of(account.id),
+                        ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of(account.currency),
+                        ar.com.faro.v5.owner.finance.api.FinanceCommitmentId(it), period, day, current,
+                    ))
+                } catch (error: Throwable) {
+                    failure = error
+                    throw error
+                } finally {
+                    closePinnedHouseholdStoresDevOnly(listOf(reality), failure, quarantine)
+                }
+            }
+            Sql16DevSyntheticEnrollment.verifyObligationReality(canonicalRoot, expected, file, fresh)
+            Sql16DevSyntheticEnrollment.ProductObligationObservation(period, row)
+        }.takeIf { live() }
+
     internal fun observePinnedProductFinanceDevOnly(
         ticket: Sql16DevFinanceProjectionTicket,
         request: ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort.Request,

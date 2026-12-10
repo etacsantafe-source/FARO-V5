@@ -45,6 +45,7 @@ import javax.crypto.SecretKey
 internal object FaroV5ProductFinanceSyntheticRead {
     const val ROOT = Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_ROOT
     const val RECORD = "faro-p003a-finance-enrollment-v1.receipt"
+    internal const val OBLIGATION_RECORD = "faro-p0a-obligation-install-v1.witness"
     private const val MAX_ZIP = 16 * 1024 * 1024
     private val HEX = Regex("[a-f0-9]{64}")
     private val PART = Regex("[a-zA-Z0-9._-]{1,140}")
@@ -57,6 +58,11 @@ internal object FaroV5ProductFinanceSyntheticRead {
             "faro-product-finance-enrollment", "FARO_PRODUCT_FINANCE_ENROLLMENT_V1",
             Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_OPERATION, Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_GENERATION,
             Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_SEQUENCE),
+        OBLIGATION_READ(Sql16DevSyntheticEnrollment.PRODUCT_OBLIGATION_ROOT, OBLIGATION_RECORD,
+            "faro-p0a-obligation-install-v1.lock", "faro.product.p0a.obligation.enrollment.v1",
+            "faro-product-obligation-enrollment", "FARO_PRODUCT_OBLIGATION_ENROLLMENT_V1",
+            Sql16DevSyntheticEnrollment.PRODUCT_OBLIGATION_OPERATION,
+            Sql16DevSyntheticEnrollment.PRODUCT_OBLIGATION_GENERATION, Sql16DevSyntheticEnrollment.PRODUCT_OBLIGATION_SEQUENCE),
         WRITE_SEED(Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_ROOT, FaroV5ProductFinanceWriteEnrollment.RECORD,
             "faro-p004c1-finance-write-enrollment-v1.lock", "faro.product.p004c1.finance.write.enrollment.v1",
             "faro-product-finance-write-enrollment", "FARO_PRODUCT_FINANCE_WRITE_ENROLLMENT_V1",
@@ -87,12 +93,38 @@ internal object FaroV5ProductFinanceSyntheticRead {
     }
     private val directoryMode = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
 
-    private class Manifest(val profile: Profile, val expected: Sql16DevSyntheticEnrollment.Expected, val bundle: String, val digest: String)
+    private class Manifest(val profile: Profile, val expected: Sql16DevSyntheticEnrollment.Expected,
+        val bundle: String, val digest: String, val allocation: Sql16DevSyntheticEnrollment.ProductObligationAllocation?)
 
     fun isOffered(context: Context): Boolean = isolated(context) && runCatching {
         context.assets.open("${Profile.READ.asset}.properties").use { it.read() } >= 0 &&
             context.assets.open("${Profile.READ.asset}.zip").use { it.read() } >= 0
     }.getOrDefault(false)
+
+    internal fun obligationIsOffered(context: Context): Boolean = isolated(context) && runCatching {
+        val profile = Profile.OBLIGATION_READ
+        context.assets.open("${profile.asset}.properties").use { it.read() } >= 0 &&
+            context.assets.open("${profile.asset}.zip").use { it.read() } >= 0
+    }.getOrDefault(false)
+
+    /** Separate gesture-bound owner read. Revalidation cannot provision an installation. */
+    internal fun readObligation(
+        context: Context, account: Sql16DevSyntheticEnrollment.ProductFinanceAccount,
+        window: Sql16DevSyntheticEnrollment.ProductFinanceWindow, zone: ZoneId, asOf: Long, exact: String?,
+        provision: Boolean, live: () -> Boolean,
+    ): Sql16DevSyntheticEnrollment.ProductObligationObservation? {
+        if (Looper.myLooper() == Looper.getMainLooper() || !isolated(context) || !live()) return null
+        val app = context.applicationContext
+        val profile = Profile.OBLIGATION_READ
+        return runCatching {
+            if (provision && exact == null) setup(app, live, profile) {}
+            authenticated(app, live, profile) { root, expected, pin, owner ->
+                val assignment = checkNotNull(manifest(app, profile).allocation)
+                Sql16DevSyntheticEnrollment.readProductObligation(root, owner, expected, pin, assignment,
+                    account, window, zone, asOf, exact, live)
+            }
+        }.getOrNull()?.takeIf { live() }
+    }
 
     /** Explicit Finance gesture only; technical installation witness is not a read grant. */
     @Synchronized
@@ -483,6 +515,7 @@ internal object FaroV5ProductFinanceSyntheticRead {
                         Profile.INCOME_SEED -> Sql16DevSyntheticEnrollment.verifyProductIncomeEnrollment(root, it, manifest.expected, pin)
                         Profile.TRANSFER_SEED -> Sql16DevSyntheticEnrollment.verifyProductTransferEnrollment(root, it, manifest.expected, pin)
                         Profile.READ -> Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
+                        Profile.OBLIGATION_READ -> Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
                     }
                     if (profile != Profile.READ) check(live())
                     checkpoint("create-installation-key")
@@ -514,7 +547,10 @@ internal object FaroV5ProductFinanceSyntheticRead {
         val raw = context.assets.open("${profile.asset}.properties").use { it.readNBytes(8193) }
         check(raw.size in 1..8192)
         val m = Properties().apply { raw.inputStream().use { load(it) } }
-        check(m.stringPropertyNames() == setOf("purpose", "operation", "target", "sequence", "seal", "bundle"))
+        val fields = setOf("purpose", "operation", "target", "sequence", "seal", "bundle")
+        val extra = if (profile == Profile.OBLIGATION_READ)
+            setOf("anchor", "assigned_account", "assigned_currency", "current_item", "future_item") else emptySet()
+        check(m.stringPropertyNames() == fields + extra)
         check(m.getProperty("purpose") == profile.purpose)
         val expected = Sql16DevSyntheticEnrollment.Expected(
             MaintenanceOperationId(checkNotNull(m.getProperty("operation"))),
@@ -526,7 +562,12 @@ internal object FaroV5ProductFinanceSyntheticRead {
             expected.pointer.sequence == profile.sequence)
         val bundle = checkNotNull(m.getProperty("bundle"))
         check(HEX.matches(bundle))
-        return Manifest(profile, expected, bundle, sha(raw))
+        val allocation = if (profile == Profile.OBLIGATION_READ) {
+            Sql16DevSyntheticEnrollment.ProductObligationAllocation(java.time.YearMonth.parse(m.getProperty("anchor")),
+                m.getProperty("assigned_account"), m.getProperty("assigned_currency"),
+                m.getProperty("current_item"), m.getProperty("future_item"))
+        } else null
+        return Manifest(profile, expected, bundle, sha(raw), allocation)
     }
 
     private fun verifyReceipt(path: Path, manifest: Manifest, key: SecretKey): String {

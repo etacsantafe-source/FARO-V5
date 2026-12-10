@@ -220,7 +220,10 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
             }
         }
 
-    private fun readItems(query: FinanceCommitmentCalendarQuery): List<FinanceCalendarItem> =
+    internal fun readExactItem(query: FinanceCommitmentCalendarQuery, id: FinanceCommitmentId): FinanceCalendarItem? =
+        readItems(query, id).singleOrNull()
+
+    private fun readItems(query: FinanceCommitmentCalendarQuery, id: FinanceCommitmentId? = null): List<FinanceCalendarItem> =
         connection.prepare(
             """
             SELECT p.plan_item_id, p.schedule_id, p.schedule_version, p.debt_id, p.due_local_date,
@@ -230,12 +233,14 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
             LEFT JOIN finance_entry e ON e.entry_id = a.entry_id AND e.kind = 'EXPENSE'
                 AND e.currency_code = p.currency_code AND e.amount_minor = a.amount_minor
             WHERE p.currency_code = ? AND p.period BETWEEN ? AND ?
+                ${if (id != null) "AND p.plan_item_id = ?" else ""}
             GROUP BY p.plan_item_id ORDER BY p.due_local_date, p.plan_item_id LIMIT 2001
             """.trimIndent(),
         ).use { st ->
             st.bindText(1, query.currency.value)
             st.bindText(2, query.from.toString())
             st.bindText(3, query.through.toString())
+            if (id != null) st.bindText(4, id.value)
             buildList {
                 while (st.step()) {
                     check(size < MAX_CALENDAR_ROWS)

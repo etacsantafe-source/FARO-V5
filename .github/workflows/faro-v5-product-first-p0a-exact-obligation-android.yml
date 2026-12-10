@@ -1,0 +1,285 @@
+name: FARO V5 ProductFirst P0-A exact synthetic obligation
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9CommitmentWriter.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt
+      - v5/maintenance/build.gradle.kts
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P0AExactObligationAndroidTest.kt
+      - .github/workflows/faro-v5-product-first-p0a-exact-obligation-android.yml
+
+
+permissions:
+  contents: read
+
+jobs:
+  finance-calendar:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_F2_P0A_EXACT_OBLIGATION_DETAIL_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact READY scope and preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_F2_P0A_EXACT_OBLIGATION_DETAIL_DEV
+          test "$(git show "HEAD^:$permit" | jq -r '.status')" = READY
+          test "$(git show "HEAD^:$permit" | jq -r '.unit_id')" = "$unit"
+          if [ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" = RED_FIX ]; then
+            test "$(git show "HEAD^:$permit" | jq -r '.last_code_review.unit_id')" = "$unit"
+            git show "HEAD^:$permit" | jq -e '.paths | length > 0 and length <= 10'
+          else
+            git show "HEAD^:$permit" | jq -e '.paths | length==10'
+          fi
+          diff -u <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          mapfile -t files < <(git show "HEAD^:$permit" | jq -r '.paths[]')
+          args=()
+          for path in "${files[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Author ProductFirst-only sealed Finance image and native transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/productFirstDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+          export FARO_PRODUCT_FINANCE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+          export FARO_PRODUCT_OBLIGATION_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          cd v5
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            :maintenance:exportProductFinanceSyntheticEnrollment :maintenance:exportProductObligationEnrollment
+          test -s "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.zip"
+          test -s "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.properties"
+      - name: Validate exact Finance owner regressions
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            :maintenance:test \
+            --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.productFinanceCalendarBindsWindowAndSuppressesUnassignedAmounts' \
+            --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.productObligationExactAccountPeriodAndFixtureIntegrity'
+      - name: Build isolated Product First app and test
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache             -Pkotlin.compiler.execution.strategy=in-process             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"             -PfaroProductFirstG0AndroidTest=true             :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+      - name: Certify isolated launcher, manifest and source hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p p0a-evidence
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          test -s "$app"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$app" > p0a-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" p0a-evidence/package.txt
+          test "$(grep -c '^launchable-activity:' p0a-evidence/package.txt)" = 1
+          grep -F "launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'" p0a-evidence/package.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions "$app" > p0a-evidence/permissions.txt
+          if grep -F 'android.permission.INTERNET' p0a-evidence/permissions.txt; then exit 1; fi
+          unzip -Z1 "$app" > p0a-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-finance-enrollment.zip' p0a-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-finance-enrollment.properties' p0a-evidence/apk-paths.txt
+          grep -Fx 'lib/x86_64/libfaro_sql16_android_noreplace.so' p0a-evidence/apk-paths.txt
+          if grep -E 'assets/faro-w09-synthetic|assets/faro-w10-synthetic|assets/faro-product-objective-enrollment' p0a-evidence/apk-paths.txt; then exit 1; fi
+          python3 - "$app" <<'PYSEED'
+          import hashlib, io, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              o = "assets/faro-product-obligation-enrollment"
+              fields_o = dict(line.split("=", 1) for line in apk.read(o + ".properties").decode("ascii").splitlines() if line and not line.startswith("#"))
+              assert fields_o["purpose"] == "FARO_PRODUCT_OBLIGATION_ENROLLMENT_V1"
+              assert fields_o["operation"] == "p0a-product-obligation-original" and fields_o["target"] == "p0a-product-obligation-sql16"
+              assert fields_o["assigned_account"] == "p003a-caja-ars" and fields_o["assigned_currency"] == "ARS"
+              assert fields_o["current_item"] == "p0a-ars-current" and fields_o["future_item"] == "p0a-ars-m36"
+              with open("p0a-evidence/obligation-allocation.txt", "w", encoding="ascii") as out:
+                  for k in ("target", "sequence", "anchor", "assigned_account", "assigned_currency", "current_item", "future_item"):
+                      print(k + "=" + fields_o[k], file=out)
+              obligation = apk.read(o + ".zip")
+              assert hashlib.sha256(obligation).hexdigest() == fields_o["bundle"]
+              with zipfile.ZipFile(io.BytesIO(obligation)) as archive:
+                  assert hashlib.sha256(archive.read(".sql16-bootstrap-image")).hexdigest() == fields_o["seal"]
+              prefix = "assets/faro-product-finance-enrollment"
+              raw = apk.read(prefix + ".properties").decode("ascii")
+              fields = dict(line.split("=", 1) for line in raw.splitlines() if line and not line.startswith("#"))
+              assert fields["purpose"] == "FARO_PRODUCT_FINANCE_ENROLLMENT_V1"
+              assert fields["operation"] == "p003a-product-finance-original"
+              assert fields["target"] == "p003a-product-finance-sql16"
+              assert int(fields["sequence"]) > 0
+              payload = apk.read(prefix + ".zip")
+              assert fields["bundle"] == hashlib.sha256(payload).hexdigest()
+              with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+                  entries = bundle.infolist()
+                  with open("p0a-evidence/archive-profile.txt", "w", encoding="ascii") as out:
+                      print("entries=", len(entries), "compressed_bytes=", len(payload),
+                            "expanded_bytes=", sum(item.file_size for item in entries), file=out)
+              with open("p0a-evidence/enrollment.properties", "w", encoding="ascii") as out:
+                  out.write(raw)
+          PYSEED
+          git rev-parse HEAD > p0a-evidence/source-sha.txt
+          test "$(cat p0a-evidence/source-sha.txt)" = "$GITHUB_SHA"
+          sha256sum "$app" > p0a-evidence/app-sha256.txt
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Prepare one fail-closed emulator script
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/p0a-emulator.sh" <<'FARO_P003B_EMULATOR'
+          set -euo pipefail
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          [[ "$(adb get-serialno)" == emulator-* ]]
+          workspace="$PWD"
+          (
+            # Collect only focused component and top-resumed component, not other system state.
+            for i in {1..65}; do
+              date -u +%FT%TZ
+              adb shell dumpsys window displays | grep -E 'mCurrentFocus=|mFocusedApp=' || true
+              adb shell dumpsys input | grep -E -A 2 'FocusedWindows:|FocusedApplications:' || true
+              adb shell dumpsys activity activities | grep -E 'topResumedActivity=|mTopResumedActivity=' || true
+              sleep 10
+            done
+          ) > "$workspace/p0a-evidence/focus-system.txt" &
+          sampler=$!
+          finish() {
+            status=$?
+            kill "$sampler" 2>/dev/null || true
+            if (( status != 0 )); then adb logcat -d -b crash > "$workspace/p0a-evidence/emulator-crash.txt" || true; fi
+            adb logcat -d -s FaroP003ADev:V > "$workspace/p0a-evidence/finance-diagnostics.txt" || status=1
+            events="$workspace/p0a-evidence/system-anr-crash-events.txt"
+            adb logcat -d -b events -s am_anr:I am_crash:I > "$events" || status=1
+            if grep -F 'ar.com.faro.alpha.productfirstdev' "$events"; then status=1; fi
+            exit "$status"
+          }
+          trap finish EXIT
+          # No credentials or physical devices. Wake and dismiss the disposable emulator only.
+          adb shell svc power stayon true
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          # The Google launcher ANR stole window focus from an otherwise top-resumed app.
+          # Close only that process on this AVD. Preserve system error events as evidence.
+          adb shell settings put global hide_error_dialogs 1
+          test "$(adb shell settings get global hide_error_dialogs | tr -d '\r')" = 1
+          adb shell am force-stop --user 0 com.google.android.apps.nexuslauncher
+          adb shell settings put system font_scale 2.0
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+          test "$(adb shell settings get global wifi_on | tr -d '\r')" = 0
+          printf 'api=35\nfont_scale=2.0\nairplane_mode=1\nwifi=0\n' > p0a-evidence/avd.txt
+          test "$(adb shell settings get system font_scale | tr -d '\r')" = "2.0"
+          cd v5
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroProductFirstG0AndroidTest=true \
+            -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
+            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4P0AExactObligationAndroidTest" \
+            :app:connectedProductFirstDevAndroidTest
+          cd ..
+          sha256sum --check p0a-evidence/app-sha256.txt
+          apk="$(adb shell pm path ar.com.faro.alpha.productfirstdev | tr -d '\r' | sed -n 's/^package://p')"
+          [[ "$apk" == /*/base.apk && "$apk" != *$'\n'* ]]
+          adb exec-out cat "$apk" | sha256sum | cut -d' ' -f1 > p0a-evidence/installed-sha256.txt
+          test "$(cat p0a-evidence/installed-sha256.txt)" = "$(cut -d' ' -f1 p0a-evidence/app-sha256.txt)"
+          FARO_P003B_EMULATOR
+          bash -n "$RUNNER_TEMP/p0a-emulator.sh"
+      - name: Run P0-A only on disposable API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash "$RUNNER_TEMP/p0a-emulator.sh"
+      - name: Verify original Android and JVM cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY2'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          suites = [
+              (Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"),
+               "ar.com.faro.v5.app.S4P0AExactObligationAndroidTest", 2),
+          ]
+          for items, classname, total in suites:
+              files = list(items)
+              assert files, classname
+              cases = [c for file in files for c in E.parse(file).getroot().iter("testcase")]
+              assert len(cases) == total, (classname, len(cases))
+              assert {c.get("name") for c in cases} == {
+                  "onlyTheAccountAndWindowCanOpenTheVerifiedExactObligation", "invalidWitnessAndLostFocusRedactTheExactDetail",
+              }
+              assert all(c.get("classname") == classname for c in cases)
+              assert all(c.find(tag) is None for c in cases for tag in ("failure", "error", "skipped"))
+          print("P0-A original XML 2 Android PASS")
+          owner_name = "ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test"
+          owner_files = list(Path("v5/maintenance/build/test-results/test").glob("TEST-" + owner_name + ".xml"))
+          assert len(owner_files) == 1
+          owner_cases = list(E.parse(owner_files[0]).getroot().iter("testcase"))
+          assert len(owner_cases) == 2
+          assert {c.get("name").removesuffix("()") for c in owner_cases} == {
+              "productFinanceCalendarBindsWindowAndSuppressesUnassignedAmounts",
+              "productObligationExactAccountPeriodAndFixtureIntegrity",
+          }
+          assert all(c.get("classname") == owner_name for c in owner_cases)
+          assert all(c.find(tag) is None for c in owner_cases for tag in ("failure", "error", "skipped"))
+          PY2
+          # The original log must also attest multiple authorized reads for separate account selections.
+          grep -F 'Finance destination reached by drawer action' p0a-evidence/finance-diagnostics.txt
+          test "$(grep -c 'Pinned Finance projection read completed' p0a-evidence/finance-diagnostics.txt)" -ge 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-p0a-obligation-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            v5/maintenance/build/test-results/test/TEST-*.xml
+            p0a-evidence/

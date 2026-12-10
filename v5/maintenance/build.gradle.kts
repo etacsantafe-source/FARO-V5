@@ -132,3 +132,11 @@ tasks.register<JavaExec>("exportProductMatterEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductMatterEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_MATTER_DEV_ASSETS").get()) }
 }
+
+// Isolated read-only fixture for exact obligation/account provenance.
+tasks.register<JavaExec>("exportProductObligationEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductObligationEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_OBLIGATION_DEV_ASSETS").get()) }
+}

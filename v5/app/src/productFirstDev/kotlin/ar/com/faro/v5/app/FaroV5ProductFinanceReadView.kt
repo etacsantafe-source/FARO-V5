@@ -1,5 +1,7 @@
 package ar.com.faro.v5.app
 
+import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment
+
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
@@ -51,6 +53,8 @@ internal class FaroV5ProductFinanceReadView(
     private var scope: CoroutineScope? = null
     private var pending: Job? = null
     private var freshness: Job? = null
+    private var obligationJob: Job? = null
+    private var obligationResult: Sql16DevSyntheticEnrollment.ProductObligationObservation? = null
     private val budget = FaroV5ProductBudgetReviewControls(activity, reviewSession, reviewCommitMonitor,
         visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
 
@@ -119,6 +123,9 @@ internal class FaroV5ProductFinanceReadView(
         transfer?.revoke()
         pending?.cancel()
         freshness?.cancel()
+        obligationJob?.cancel()
+        obligationJob = null
+        obligationResult = null
         pending = null
         freshness = null
         rows.removeAllViews()
@@ -167,9 +174,12 @@ internal class FaroV5ProductFinanceReadView(
             freshness = active.launch {
                 while (current.get() === attempt) {
                     delay(1_000)
+                    val shown = obligationResult
+                    val obligationBusy = obligationJob?.isActive == true
                     val verified = live(attempt) && visibleNow() &&
                         withContext(Dispatchers.IO) {
-                            FaroV5ProductFinanceSyntheticRead.isStillVerified(app) { live(attempt) }
+                            FaroV5ProductFinanceSyntheticRead.isStillVerified(app) { live(attempt) } &&
+                                (shown == null || obligationBusy || verifiedObligation(attempt, shown))
                         }
                     if (current.get() !== attempt) break
                     if (!verified || !live(attempt) || !visibleNow()) {
@@ -205,6 +215,59 @@ internal class FaroV5ProductFinanceReadView(
             rows.addView(label("${month.format(point.period)}: ${amount(currency, point)} · ${certainty(point)}")
                 .apply { tag = "p003b-detail" })
         }
+        if (FaroV5ProductFinanceSyntheticRead.obligationIsOffered(app)) {
+            val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            rows.addView(button("Consultar obligaciones de este período") queryClick@{
+                if (!obligationForeground(attempt)) return@queryClick
+                val work = scope ?: return@queryClick
+                obligationJob?.cancel()
+                obligationResult = null
+                panel.removeAllViews()
+                obligationJob = work.launch {
+                    val result = withContext(Dispatchers.IO) { readObligation(attempt, null, provision = true) }
+                    if (!obligationStillVisible(attempt)) return@launch
+                    obligationResult = result
+                    when {
+                        result == null -> panel.addView(label("Obligaciones no disponibles; no se muestran datos."))
+                        result.item == null -> panel.addView(label("Sin obligaciones asignadas en esta copia y período."))
+                        else -> {
+                            val item = checkNotNull(result.item)
+                            panel.addView(button("Abrir obligación ${item.id.value}") detailClick@{
+                                if (!obligationForeground(attempt) || obligationResult !== result) return@detailClick
+                                obligationJob?.cancel()
+                                panel.removeAllViews()
+                                obligationJob = work.launch {
+                                    val confirmed = withContext(Dispatchers.IO) {
+                                        readObligation(attempt, item.id.value, provision = false)
+                                    }
+                                    if (!obligationStillVisible(attempt)) return@launch
+                                    if (confirmed != result) {
+                                        obligationResult = null
+                                        panel.addView(label("Detalle no disponible; no se muestran datos."))
+                                    } else {
+                                        val currency = attempt.account.currency
+                                        val state = when (item.state) {
+                                            ar.com.faro.v5.owner.finance.api.FinanceCommitmentState.DUE ->
+                                                if (item.dueDate.isBefore(Instant.ofEpochMilli(attempt.asOf)
+                                                        .atZone(attempt.zone).toLocalDate())) "Vencida" else "Vence hoy"
+                                            ar.com.faro.v5.owner.finance.api.FinanceCommitmentState.PLANNED -> "Planificada"
+                                            ar.com.faro.v5.owner.finance.api.FinanceCommitmentState.PARTIAL -> "Parcial"
+                                            ar.com.faro.v5.owner.finance.api.FinanceCommitmentState.PAID_CONFIRMED -> "Pagada"
+                                            ar.com.faro.v5.owner.finance.api.FinanceCommitmentState.CANCELLED -> "Cancelada"
+                                        }
+                                        panel.addView(label("Obligación ${item.id.value} · ${result.period} · ${item.dueDate}\n" +
+                                            "Cuenta ${attempt.account.id} · $currency · $state\n" +
+                                            "Importe ${formatMinor(currency, item.expectedMinor)} · Pendiente ${formatMinor(currency, item.outstandingMinor)}",
+                                            heading = true).apply { tag = "p0a-obligation-detail" })
+                                    }
+                                }
+                            }.apply { tag = "p0a-obligation-row" })
+                        }
+                    }
+                }
+            }.apply { tag = "p0a-obligation-query" })
+            rows.addView(panel)
+        }
         rows.addView(label("Gráfico anual de saldos", heading = true))
         rows.addView(label("Eje cero. En rojo sólo los saldos bajo cero. Línea discontinua: estimado."))
         val chart = FinanceChart(context, answer.chart).apply { tag = "p003a-chart" }
@@ -226,6 +289,27 @@ internal class FaroV5ProductFinanceReadView(
             rows.addView(label("${month.format(point.period)}: ${amount(currency, point)} · ${certainty(point)}")
                 .apply { tag = "p003a-month" })
         }
+    }
+
+    private fun obligationStillVisible(attempt: Attempt): Boolean =
+        current.get() === attempt && live(attempt) && visibleNow()
+
+    private fun obligationForeground(attempt: Attempt): Boolean =
+        obligationStillVisible(attempt) && verifyForegroundOnGesture() && live(attempt)
+
+    private fun readObligation(attempt: Attempt, id: String?, provision: Boolean) =
+        FaroV5ProductFinanceSyntheticRead.readObligation(app, attempt.account, attempt.window,
+            attempt.zone, attempt.asOf, id, provision) { live(attempt) }
+
+    private fun verifiedObligation(attempt: Attempt, prior: Sql16DevSyntheticEnrollment.ProductObligationObservation): Boolean =
+        readObligation(attempt, prior.item?.id?.value, provision = false) == prior
+
+    private fun formatMinor(currency: String, amount: Long): String {
+        val formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("es-AR")).apply {
+            minimumFractionDigits = 2
+            maximumFractionDigits = 2
+        }
+        return "$currency ${formatter.format(BigDecimal.valueOf(amount, 2))}"
     }
 
     private fun amount(currency: String, point: W.Point) =
