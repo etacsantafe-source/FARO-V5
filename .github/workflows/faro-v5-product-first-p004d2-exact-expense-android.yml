@@ -69,6 +69,7 @@ jobs:
           export FARO_PRODUCT_FINANCE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
           export FARO_PRODUCT_FINANCE_WRITE_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
           export FARO_PRODUCT_EXPENSE_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          export FARO_PRODUCT_ACCOUNT_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
           cd v5
           ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
             -Pkotlin.compiler.execution.strategy=in-process \
