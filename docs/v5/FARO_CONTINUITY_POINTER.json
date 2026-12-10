@@ -10594,5 +10594,15 @@
     "android_api35_pass": 1,
     "evidence": "docs/v5/FARO_PRODUCT_PHASE2_P004C2_EXACT_FINANCE_BUDGET_B7_20261210.md",
     "apk_sha256": "1aa62d51a41f83943e02477f2f5de02ce83ec43384271ec3bfabee850d5aecaf"
+  },
+  "product_first_g5a": {
+    "unit": "S4_PRODUCT_FIRST_F2_G5A_OFFLINE_JOURNEY_DEV",
+    "base": "8ceb66de1622bde8f252540c6bec3c4c5898de2a",
+    "status": "B1_B5_DOCUMENTED_NO_READY",
+    "report": "docs/v5/FARO_PRODUCT_PHASE2_G5A_OFFLINE_JOURNEY_NO_READY_20261210.md",
+    "paths_proposed": 2,
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3821,
+    "next": "G5A TEST_ONLY: exact scope approval and documentary guard before READY. G5 final and remaining P0-04 in READ_ONLY; G6 human-only."
   }
 }
