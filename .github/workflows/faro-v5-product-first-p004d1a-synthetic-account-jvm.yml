@@ -51,7 +51,7 @@ jobs:
           "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
           if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
-      - name: Test exact account Review and recovery with serialized Workspace selection
+      - name: Test exact account Review, rollback, recovery and physical pin denial
         working-directory: v5
         run: |
           ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :maintenance:test \

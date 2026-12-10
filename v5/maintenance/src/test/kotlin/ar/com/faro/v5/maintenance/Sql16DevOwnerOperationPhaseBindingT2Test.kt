@@ -4914,13 +4914,17 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
                 assertNull(act(apply, approved, caller = grant.copy(principal = "foreign")))
                 if (mode == "replace") {
-                    assertThrows(IllegalStateException::class.java) {
-                        act(apply, approved, active = ActiveGenerationPointer(pointer.sequence + 1L, pointer.generationId))
+                    val unselectedSequence = pointer.sequence + 1L
+                    val missing = assertThrows(java.nio.file.NoSuchFileException::class.java) {
+                        act(apply, approved, active = ActiveGenerationPointer(unselectedSequence, pointer.generationId))
                     }
-                    val original = Files.move(file, file.resolveSibling("original-hold.db"))
+                    val expectedMissing = "active-" + unselectedSequence.toString().padStart(20, '0') + ".bin"
+                    assertEquals(expectedMissing, Path.of(missing.file).fileName.toString())
+                    val original = Files.move(file, sandbox.resolve("p004d1a-held-original-reality.db"))
                     Files.copy(original, file)
                     try {
-                        assertThrows(IllegalStateException::class.java) { act(apply, approved) }
+                        val denied = assertThrows(IllegalStateException::class.java) { act(apply, approved) }
+                        assertEquals("DEV SQL16 material pin identity differs", denied.message)
                     } finally {
                         Files.delete(file)
                         Files.move(original, file)
