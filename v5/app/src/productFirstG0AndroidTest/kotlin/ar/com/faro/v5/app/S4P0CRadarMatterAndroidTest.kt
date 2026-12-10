@@ -66,7 +66,7 @@ class S4P0CRadarMatterAndroidTest {
         navigate("Inicio")
         touch(menu, scroll = false)
         val create = hasContentDescription("Crear una conversación nueva") and hasClickAction()
-        touch(create)
+        touch(create, scroll = false)
         expect(hasText("Sin fuentes habilitadas"))
         rule.onNodeWithText(homeQuery).assertDoesNotExist()
         rule.onNodeWithText(detail).assertDoesNotExist()
