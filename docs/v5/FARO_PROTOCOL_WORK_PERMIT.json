@@ -2,24 +2,11 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P0B_EXACT_INCOME_DEV",
-  "reviewed_head": "76f9403a448818cae48979347dcd0bf5670d0f0a",
+  "reviewed_head": "f4876b245bb521b1ef798d2af3710b02f77c277c",
   "pre_audit_head": "76f9403a448818cae48979347dcd0bf5670d0f0a",
   "pre_audit_guard_run_id": 48631971311,
   "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceIncomeAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceIncomeHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductIncomeReviewControls.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4P0BExactIncomeAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-p0b-exact-income-android.yml"
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
   ],
   "stages": {
     "B1": {
@@ -76,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "0d8945e78c12890b938413c17b28e57d3cb00bff",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P0D_UNCERTAIN_APPLY_ANDROID_DEV",
-    "result": "PASS",
+    "sha": "f4876b245bb521b1ef798d2af3710b02f77c277c",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P0B_EXACT_INCOME_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_P0D_UNCERTAIN_APPLY_B7_20261210.md",
-        "blob_sha": "cce910a71c2a9644ab9bc4b57550e33b18ae86ad",
+        "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_NAMED_FIX_20261210.md",
+        "blob_sha": "fa8ac7d7f9a3b76943eba80377db31a7163ca601",
         "marker": "## B7"
       }
     ]
@@ -94,5 +81,5 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the fourteen literal B4 P0-B paths on 2026-12-10.",
-  "next": "Verify READY guard and preflight; implement only exact income and its proof."
+  "next": "After RED_FIX guard success, preflight the one approved fixture path and correct two named args."
 }
