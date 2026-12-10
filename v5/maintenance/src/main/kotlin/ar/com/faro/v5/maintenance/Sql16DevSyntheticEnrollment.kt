@@ -204,14 +204,22 @@ object Sql16DevSyntheticEnrollment {
         val entries = bytes.toString(Charsets.US_ASCII).lineSequence().map { it.split('\t') }
             .filter { it.firstOrNull() == "F" && it.getOrNull(1)?.startsWith(prefix) == true }.toList()
         val names = GenerationStoreFiles.WORKSPACE_V2.toSet()
-        check(entries.size == names.size)
+        // The build seal covers the generation's two immutable structural
+        // records too. They remain checked by the custody/pin gate and are not
+        // SQLite stores or permission to admit an additional file.
+        val structural = setOf(
+            "descriptor-00000000000000000001.bin",
+            "generation-format-00000000000000000001.bin",
+        )
+        val inventory = names + structural
+        check(entries.size == inventory.size)
         val digests = entries.associate { row ->
             check(row.size == 4 && row[2].toLong() in 1L..(32L * 1024 * 1024) &&
                 row[3].matches(Regex("[a-f0-9]{64}")))
             row[1].removePrefix(prefix) to row[3]
         }
-        check(digests.keys == names)
-        return digests
+        check(digests.keys == inventory)
+        return digests.filterKeys { it in names }
     }
 
     fun verifyProductAccountEnrollment(
