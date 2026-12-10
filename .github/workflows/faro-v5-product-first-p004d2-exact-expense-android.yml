@@ -108,7 +108,7 @@ jobs:
               metadata={"descriptor-00000000000000000001.bin","generation-format-00000000000000000001.bin"}
               assert files==dbs|metadata, sorted(files)
           PYSEED
-      - name: Verify affected SQL16 account and budget rollback contracts
+      - name: Verify expense receipt and affected SQL16 account and budget contracts
         shell: bash
         run: |
           set -euo pipefail
@@ -125,8 +125,13 @@ jobs:
             --tests '*productExactAccountRecoversOriginalZeroOpeningCommit' \
             --tests '*productExactAccountRevocationRollsBackBeforeCommit' \
             --tests '*productExactBudgetRevocationAtCommitRollsBackMaterialEffect') || result=$?
-          find v5/maintenance/build/test-results/test -maxdepth 1 -name 'TEST-*.xml' \
-            -exec cp -t p004d2-evidence/jvm {} + || true
+          originals=v5/maintenance/build/test-results/test
+          if [ -d "$originals" ]; then
+            find "$originals" -maxdepth 1 -name 'TEST-*.xml' -exec cp -t p004d2-evidence/jvm {} +
+          fi
+          if [ "$result" = 0 ]; then
+            test "$(find p004d2-evidence/jvm -type f -name 'TEST-*.xml' -size +0c | wc -l)" -eq 1
+          fi
           exit "$result"
       - name: Build and verify ordinary ProductFirst DEV launcher
         working-directory: v5

@@ -3366,7 +3366,7 @@ class RealityStore(
     ): ExecutionReceipt = synchronized(lock) {
         checkOpen()
         requireActiveScope(transactionScope, exactObjectiveWrite = true, exactMatterWrite = true,
-            exactBudgetSet = true, exactAccountCreate = true)
+            exactBudgetSet = true, exactAccountCreate = true, exactExpenseRecord = true)
         if (exactWriteSql16) {
             checkExactWriteSql16Live()
             check(planningCreateAttempt == identity && planningCreatePromoted &&
