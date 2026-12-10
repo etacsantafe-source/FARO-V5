@@ -1208,6 +1208,15 @@ class ConversationWorkspaceStore private constructor(
         return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
     }
 
+    fun advanceProductIncome(
+        intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence,
+    ): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("p0b:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
     fun advanceProductTransfer(
         intent: ConversationPlanReviewIntent, key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,

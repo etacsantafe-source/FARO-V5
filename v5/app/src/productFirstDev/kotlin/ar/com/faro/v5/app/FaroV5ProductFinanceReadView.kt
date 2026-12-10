@@ -64,6 +64,11 @@ internal class FaroV5ProductFinanceReadView(
             visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
         else null
 
+    private val income = if (FaroV5ProductFinanceSyntheticRead.incomeIsOffered(app))
+        FaroV5ProductIncomeReviewControls(activity, reviewSession, reviewCommitMonitor,
+            visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
+        else null
+
     private val transfer = if (FaroV5ProductFinanceSyntheticRead.transferIsOffered(app))
         FaroV5ProductTransferReviewControls(activity, reviewSession, reviewCommitMonitor,
             visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
@@ -88,6 +93,7 @@ internal class FaroV5ProductFinanceReadView(
         contents.addView(budget)
         account?.let { contents.addView(it) }
         expense?.let { contents.addView(it) }
+        income?.let { contents.addView(it) }
         transfer?.let { contents.addView(it) }
     }
 
@@ -109,6 +115,7 @@ internal class FaroV5ProductFinanceReadView(
         budget.revoke()
         account?.revoke()
         expense?.revoke()
+        income?.revoke()
         transfer?.revoke()
         pending?.cancel()
         freshness?.cancel()
