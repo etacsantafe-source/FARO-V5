@@ -5350,7 +5350,11 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                     val observed = act(apply, approved)
                     assertEquals(ConversationPlanReviewState.RECOVERING_UNKNOWN, observed?.state)
                     assertNull(witness)
-                    assertNull(act(recover))
+                    // PREPARED is durable outside the rolled-back material transaction.
+                    // Absent a commit witness, the pinned seed no longer authorizes a mount.
+                    assertThrows(IllegalStateException::class.java) { act(recover) }
+                    assertThrows(IllegalStateException::class.java) { act(apply, approved) }
+                    assertEquals(1L, counts("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'"))
                 } else if (mode == "revoke") {
                     assertThrows(IllegalStateException::class.java) { act(apply, approved) }
                     live = true

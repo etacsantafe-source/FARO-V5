@@ -109,7 +109,7 @@ jobs:
               metadata={"descriptor-00000000000000000001.bin","generation-format-00000000000000000001.bin"}
               assert files==dbs|metadata, sorted(files)
           PYSEED
-      - name: Verify transfer receipt and affected SQL16 account and budget contracts
+      - name: Verify transfer rollback, original receipt and expense and budget regressions
         shell: bash
         run: |
           set -euo pipefail
