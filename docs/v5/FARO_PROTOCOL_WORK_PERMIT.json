@@ -2,12 +2,11 @@
   "schema": 1,
   "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_F2_P0E_INTEGRATED_ACCEPTANCE_DEV",
-  "reviewed_head": "082ebb4d74083b11e95e498416ec0e535f3a2f01",
+  "reviewed_head": "e32e9ceef8025b9dd959e69357e8e4650db913a3",
   "pre_audit_head": "082ebb4d74083b11e95e498416ec0e535f3a2f01",
   "pre_audit_guard_run_id": 48667549829,
   "paths": [
-    "scripts/v5/test_product_first_p0e_integrated_android.py",
-    ".github/workflows/faro-v5-product-first-p0e-integrated-android.yml"
+    "scripts/v5/test_product_first_p0e_integrated_android.py"
   ],
   "stages": {
     "B1": {
@@ -64,13 +63,13 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "0fff797b960ad47b0ce6d0728d4a29c1abfe0a7f",
-    "unit_id": "S4_PRODUCT_FIRST_F2_P0A_EXACT_OBLIGATION_DETAIL_DEV",
-    "result": "PASS",
+    "sha": "e32e9ceef8025b9dd959e69357e8e4650db913a3",
+    "unit_id": "S4_PRODUCT_FIRST_F2_P0E_INTEGRATED_ACCEPTANCE_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_P0A_EXACT_OBLIGATION_B7_20261210.md",
-        "blob_sha": "4869d1868a7c46bab964850af40678d85c09edf7",
+        "path": "docs/v5/FARO_PRODUCT_P0E_SAVED_DRAFT_SELECTOR_RED_FIX_20261210.md",
+        "blob_sha": "04a2ebc0dce45b7b884848f20e8cd22169368936",
         "marker": "## B7"
       }
     ]
@@ -81,5 +80,5 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the two literal P0-E test/CI paths on 2026-12-10.",
-  "next": "Guard READY, exact preflight, integrated user journey and verify original evidence."
+  "next": "After guard, exact test-only fix: assert the real saved draft, not a placeholder."
 }

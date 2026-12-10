@@ -1,0 +1,5 @@
+# P0-E · RED_FIX del selector después de reabrir el Chat
+## B7
+**RED_FIX, no PASS.** SHA `e32e9ceef8025b9dd959e69357e8e4650db913a3`, guardia 48669275801 SUCCESS. CI 48669275857 falló al reabrir el Chat original tras reinicio. [ZIP original 16466173889](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48669275857/artifacts/16466173889), SHA-256 verificado `9cd48fa9deeb6d2c710188d83883dc3216269940e18bb2cb652f404a004d98f3`: el XML de salida contiene el borrador persistido; «Preguntale a FARO» es un placeholder que no se muestra en un editor con texto. Un COMMITTED/recibo, el rechazo del otro Chat y el nuevo foco tras reinicio ya quedaron registrados. No certificar E sin completar las comprobaciones posteriores.
+
+Corrección de una línea en `scripts/v5/test_product_first_p0e_integrated_android.py`: verificar el texto de borrador restaurado en vez del placeholder, conservando validación SQL de la identidad canónica, mismo recibo, bytes, PID y ausencia de segundo Apply. Sólo test; sin cambios a app, workflow, contratos o autoridades. Reusar B1–B5 y repetir la integración al SHA corregido.
