@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "DOT.PRODUCT.G5A.B6.REDFIX",
-  "token_hash": "53038dfb54b3e7d6c11757b52be2197b693e30e149ad6d12d87304c215742284",
+  "status": "HELD",
+  "owner": "DOT.PRODUCT.G5A.REDFIX2",
+  "token_hash": "4e3502efd93750e21a3127344662c8ade16beb30a2b8ebe9f2c5c92ffeac136d",
   "target_branch": "work/s3-night-20261102",
   "target_head": "765f00aaa0dd876da83faa3a61f5bce3c0020fb3",
-  "epoch": 3829,
-  "timestamp": 1796867177
+  "epoch": 3830,
+  "timestamp": 1796867848
 }
