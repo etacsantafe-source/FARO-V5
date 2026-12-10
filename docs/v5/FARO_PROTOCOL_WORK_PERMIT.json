@@ -1,18 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P004D4_EXPENSE_START_FROM_CHAT_DEV",
-  "reviewed_head": "52dc5880b26e111d008ce243f55c5bce6ee8d470",
-  "pre_audit_head": "431a6cdb2f3e6875c8aa2a4be0c66bd80a4da8b4",
-  "pre_audit_guard_run_id": 48559303591,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_F2_G5B_REAL_SPLIT_FOCUS_DEV",
+  "reviewed_head": "eca3e3d573cfc28f2697520cfe264eb530228b8d",
+  "pre_audit_head": "eca3e3d573cfc28f2697520cfe264eb530228b8d",
+  "pre_audit_guard_run_id": 48574455396,
+  "paths": [
+    "scripts/v5/test_product_first_g5b_real_split_focus.py",
+    ".github/workflows/faro-v5-product-first-g5b-real-split-focus-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_NO_READY_20261210.md",
-          "blob_sha": "ba16c89efb36420bacdaa694b79b72d8ec3304cc",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
+          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
           "marker": "## B1"
         }
       ]
@@ -21,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_NO_READY_20261210.md",
-          "blob_sha": "ba16c89efb36420bacdaa694b79b72d8ec3304cc",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
+          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
           "marker": "## B2"
         }
       ]
@@ -31,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_NO_READY_20261210.md",
-          "blob_sha": "ba16c89efb36420bacdaa694b79b72d8ec3304cc",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
+          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
           "marker": "## B3"
         }
       ]
@@ -41,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_NO_READY_20261210.md",
-          "blob_sha": "ba16c89efb36420bacdaa694b79b72d8ec3304cc",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
+          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
           "marker": "## B4"
         }
       ]
@@ -51,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_PHASE2_P004D4_EXPENSE_START_FROM_CHAT_NO_READY_20261210.md",
-          "blob_sha": "ba16c89efb36420bacdaa694b79b72d8ec3304cc",
+          "path": "docs/v5/FARO_PRODUCT_PHASE2_G5B_REAL_SPLIT_FOCUS_NO_READY_20261210.md",
+          "blob_sha": "a48c3ffa93dae59de743953d0a65f3812bd17a07",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_DEV_EXPENSE_START_FROM_CHAT",
-    "B7": "PASS_SCOPED_2_ANDROID_API35_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "52dc5880b26e111d008ce243f55c5bce6ee8d470",
@@ -74,11 +77,10 @@
   },
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
-    "EXACT_D2_SYNTHETIC_EXPENSE_OPEN_ONLY_FROM_CHAT",
-    "NO_G15_PRODUCTION_W11_OR_NEW_AUTHORITIES"
+    "TEST_ONLY_REAL_ANDROID_API35_SPLIT",
+    "NO_PRODUCT_CODE_OR_NEW_AUTHORITIES",
+    "NO_G15_W11_PRODUCTION"
   ],
-  "authorization": "Diego approved the six literal paths for P0-04D4 on 2026-12-10.",
-  "last_ci_run_id": 48571842480,
-  "last_guard_run_id": 48571842445,
-  "next": "READ_ONLY: G5 remaining cross-surface acceptance; distinguish actual focus on API35 and remaining unverified product scope."
+  "authorization": "Diego explicitly approved the two literal G5B paths on 2026-12-10.",
+  "next": "Preflight both paths after READY guard SUCCESS; real API35 split, publish original evidence."
 }
