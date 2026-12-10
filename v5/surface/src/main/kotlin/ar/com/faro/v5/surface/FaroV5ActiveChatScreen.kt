@@ -262,6 +262,7 @@ private fun FaroV5ActiveChatScreenSession(
         if (activeConversationId != null) androidx.compose.runtime.key(activeConversationId) {
             FaroV5RadarPanel(inChat = true)
             FaroV5DevRecipeReceiptPeek(FaroV5ShellDestination.CHAT, activeConversationId)
+            FaroV5ProductExpenseChatStart(activeConversationId)
         }
         if (activeConversationId != null && reviewPort != null) {
             canonicalReviews.forEach { review ->

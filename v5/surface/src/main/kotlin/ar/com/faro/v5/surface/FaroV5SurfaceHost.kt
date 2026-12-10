@@ -63,6 +63,28 @@ internal fun FaroV5DevRecipeReceiptPeek(destination: FaroV5ShellDestination, cha
     }
 }
 
+private class ProductExpenseChatStartMount(
+    val current: () -> Boolean,
+    val create: (ConversationId, () -> Boolean) -> View,
+)
+
+private val LocalProductExpenseChatStart = staticCompositionLocalOf<ProductExpenseChatStartMount?> { null }
+
+@Composable
+internal fun FaroV5ProductExpenseChatStart(chat: ConversationId) {
+    val mount = LocalProductExpenseChatStart.current ?: return
+    if (!mount.current()) return
+    val live = remember(mount, chat) { AtomicBoolean(true) }
+    DisposableEffect(live) {
+        live.set(true)
+        onDispose { live.set(false) }
+    }
+    AndroidView(
+        factory = { mount.create(chat) { live.get() && mount.current() } },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 object FaroV5SurfaceHost {
     @JvmStatic
     @JvmOverloads
@@ -106,6 +128,7 @@ object FaroV5SurfaceHost {
         syntheticReceiptPeekChatId: ConversationId? = null,
         syntheticReceiptPeekFactory: ((() -> Boolean) -> View)? = null,
         showRadarWithoutSources: Boolean = false,
+        productExpenseChatStartFactory: ((ConversationId, () -> Boolean) -> View)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -129,7 +152,17 @@ object FaroV5SurfaceHost {
                     else FaroV5SyntheticReceiptMount(syntheticReceiptPeekChatId,
                         { destination -> backStack.toList().lastOrNull() == destination }, syntheticReceiptPeekFactory)
                 }
-                CompositionLocalProvider(LocalFaroV5SyntheticReceiptMount provides receiptMount) {
+                val expenseChatStartMount = remember(backStack, productExpenseChatStartFactory) {
+                    productExpenseChatStartFactory?.let { factory ->
+                        ProductExpenseChatStartMount(
+                            { backStack.toList().lastOrNull() == FaroV5ShellDestination.CHAT }, factory,
+                        )
+                    }
+                }
+                CompositionLocalProvider(
+                    LocalFaroV5SyntheticReceiptMount provides receiptMount,
+                    LocalProductExpenseChatStart provides expenseChatStartMount,
+                ) {
                 FaroV5AdaptiveShell(
                     backStack = backStack,
                     s4NavigationMode = s4NavigationMode,

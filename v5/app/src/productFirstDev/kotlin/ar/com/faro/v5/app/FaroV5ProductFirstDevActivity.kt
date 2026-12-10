@@ -38,6 +38,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private var session: FaroV5V2CoreDevAuthority.Session? = null
     private var objectiveRadar: FaroV5ProductObjectiveRadarPort? = null
     private var financeView: FaroV5ProductFinanceReadView? = null
+    private var expenseChatStart: FaroV5ProductExpenseChatStartControls? = null
     @Volatile private var topResumed = false
     @Volatile private var focused = false
     @Volatile private var destroyed = false
@@ -145,6 +146,22 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             s4NavigationMode = true,
                             showRadarWithoutSources = true,
                             radarUiPort = objectiveRadar,
+                            productExpenseChatStartFactory =
+                                if (financeImageOffered && FaroV5ProductFinanceSyntheticRead.expenseIsOffered(applicationContext)) {
+                                    { chat, current ->
+                                        expenseChatStart?.revoke()
+                                        FaroV5ProductExpenseChatStartControls(
+                                            this, chat, opened, commitMonitor, current,
+                                            foregroundGesture = {
+                                                focused = hasWindowFocus()
+                                                focused && topResumed
+                                            },
+                                            hostLive = {
+                                                topResumed && focused && !destroyed && !quarantined && generation.get() == ticket
+                                            },
+                                        ).also { expenseChatStart = it }
+                                    }
+                                } else null,
                             syntheticFinanceViewFactory = if (financeImageOffered) { destination ->
                                 financeView?.revoke()
                                 FaroV5ProductFinanceReadView(
@@ -187,7 +204,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         if (!isTopResumedActivity) {
             objectiveRadar?.revoke()
             financeView?.revoke()
-        }
+            expenseChatStart?.revoke()
+        } else expenseChatStart?.refresh()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -196,7 +214,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         if (!hasFocus) {
             objectiveRadar?.revoke()
             financeView?.revoke()
-        }
+            expenseChatStart?.revoke()
+        } else expenseChatStart?.refresh()
     }
 
     private fun revokeObjectiveRadar() {
@@ -204,6 +223,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         objectiveRadar = null
         financeView?.revoke()
         financeView = null
+        expenseChatStart?.revoke()
+        expenseChatStart = null
     }
 
     override fun onPause() {
