@@ -53,9 +53,12 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
         rule.onNode(freshChat).performClick()
         rule.waitUntil(45_000) { count(hasSetTextAction()) > 0 }
         awaitStartEnabled()
+        val selectedBeforeRotation = selectedChat()
         rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
+        checkRotatedChat(selectedBeforeRotation)
+        assertFalse("Landscape without a gesture cannot initialize expense", Files.exists(expense))
         rotate(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, Configuration.ORIENTATION_PORTRAIT)
-        awaitStartEnabled()
+        checkRotatedChat(selectedBeforeRotation)
         assertFalse("Rotation without a gesture cannot initialize expense", Files.exists(expense))
 
         // Change the canonical revision while this start control is already armed.
@@ -116,12 +119,31 @@ class S4P004D4ExpenseStartFromChatAndroidTest {
     private fun awaitStartEnabled() =
         awaitView { hasWindowFocus() && findViewWithTag<Button>("p004d4-chat-start")?.isEnabled == true }
 
+    private fun selectedChat(): ConversationId {
+        val session = observeSession()
+        return checkNotNull(runBlocking(Dispatchers.IO) { session.workspaceReadPort.readSnapshot().activeConversationId })
+    }
+
+    private fun checkRotatedChat(expectedChat: ConversationId) {
+        expect(menu)
+        rule.waitUntil(45_000) { count(hasSetTextAction()) > 0 }
+        awaitStartEnabled()
+        assertEquals("Rotation changed the owner selection", expectedChat, selectedChat())
+    }
+
     private fun rotate(target: Int, expected: Int) {
-        rule.activityRule.scenario.onActivity { it.requestedOrientation = target }
+        var original: FaroV5ProductFirstDevActivity? = null
+        rule.activityRule.scenario.onActivity {
+            original = it
+            it.requestedOrientation = target
+        }
         rule.waitUntil(45_000) {
-            var orientation = Configuration.ORIENTATION_UNDEFINED
-            rule.activityRule.scenario.onActivity { orientation = it.resources.configuration.orientation }
-            orientation == expected
+            var recreatedAndFocused = false
+            rule.activityRule.scenario.onActivity {
+                recreatedAndFocused = it !== original && it.hasWindowFocus() &&
+                    it.resources.configuration.orientation == expected
+            }
+            recreatedAndFocused
         }
     }
 
