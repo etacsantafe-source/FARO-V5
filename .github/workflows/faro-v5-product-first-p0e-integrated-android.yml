@@ -1,0 +1,166 @@
+name: FARO V5 ProductFirst P0-E integrated acceptance Android DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - scripts/v5/test_product_first_p0e_integrated_android.py
+      - .github/workflows/faro-v5-product-first-p0e-integrated-android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  recovery:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_F2_P0E_INTEGRATED_ACCEPTANCE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact test-only READY and no product changes
+        run: |
+          set -euo pipefail
+          p=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_F2_P0E_INTEGRATED_ACCEPTANCE_DEV
+          diff -u <(git show HEAD^:$p | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+          mapfile -t paths < <(git show HEAD^:$p | jq -er '.paths[]')
+          flags=()
+          for p in "${paths[@]}"; do flags+=(--path "$p"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${flags[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Build exact ProductFirst DEV APK with four independently authenticated fixtures
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          clang="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p v5/app/src/productFirstDev/jniLibs/x86_64
+          "$clang/x86_64-linux-android35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+            v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o v5/app/src/productFirstDev/jniLibs/x86_64/libfaro_sql16_android_noreplace.so
+          export FARO_PRODUCT_FINANCE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+          export FARO_PRODUCT_OBLIGATION_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          export FARO_PRODUCT_MATTER_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          export FARO_PRODUCT_INCOME_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          (
+            cd v5
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              :maintenance:exportProductFinanceSyntheticEnrollment :maintenance:exportProductObligationEnrollment \
+              :maintenance:exportProductMatterEnrollment :maintenance:exportProductIncomeEnrollment :app:assembleProductFirstDev
+          )
+          mkdir -p p0e-evidence
+          git rev-parse HEAD > p0e-evidence/source-sha.txt
+          test "$(cat p0e-evidence/source-sha.txt)" = "$GITHUB_SHA"
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging "$app" > p0e-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" p0e-evidence/package.txt
+          grep -F "launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'" p0e-evidence/package.txt
+          grep -Fx "application-debuggable" p0e-evidence/package.txt
+          "$aapt" dump permissions "$app" > p0e-evidence/permissions.txt
+          if grep -F android.permission.INTERNET p0e-evidence/permissions.txt; then exit 1; fi
+          python3 - "$app" > p0e-evidence/seed-identity.txt <<'PY'
+          from hashlib import sha256
+          from io import BytesIO
+          from sys import argv
+          from zipfile import ZipFile
+          with ZipFile(argv[1]) as z:
+              names = set(z.namelist())
+              assert not any(n.startswith(("assets/faro-w09-synthetic", "assets/faro-w10-synthetic")) for n in names)
+              assert {n for n in names if n.startswith("assets/faro-product-") and "-enrollment." in n} == {
+                  f"assets/faro-product-{owner}-enrollment.{ext}"
+                  for owner in ("finance", "obligation", "matter", "income") for ext in ("properties", "zip")
+              }
+              for owner, target in (("finance", "p003a-product-finance-sql16"),
+                                    ("obligation", "p0a-product-obligation-sql16"),
+                                    ("matter", "p0c-product-matter-sql16"),
+                                    ("income", "p0b-product-income-sql16")):
+                  stem = f"assets/faro-product-{owner}-enrollment"
+                  p = dict(row.split("=", 1) for row in z.read(stem+".properties").decode("ascii").splitlines()
+                           if row and not row.startswith("#"))
+                  assert p["target"] == target
+                  bundle = z.read(stem+".zip")
+                  assert sha256(bundle).hexdigest() == p["bundle"]
+                  with ZipFile(BytesIO(bundle)) as seed:
+                      assert sha256(seed.read(".sql16-bootstrap-image")).hexdigest() == p["seal"]
+                  print(owner, p["target"], p["operation"], p["seal"])
+          PY
+          sha256sum "$app" > p0e-evidence/app-sha256.txt
+          python3 -m venv "$RUNNER_TEMP/p0e-venv"
+          "$RUNNER_TEMP/p0e-venv/bin/pip" install pytest==8.3.5
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Run the integrated offline journey and real process restart
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c '
+            [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+            test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
+            export P0E_APK="$PWD/v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk";
+            export P0E_EVIDENCE="$PWD/p0e-evidence";
+            trap "adb logcat -d -b crash > p0e-evidence/emulator-crash.txt; adb logcat -d -s FaroP0B:V FaroP0CMatter:V FaroP003ADev:V > p0e-evidence/fixture-log.txt" EXIT;
+            adb shell svc power stayon true;
+            adb shell input keyevent KEYCODE_WAKEUP;
+            adb shell wm dismiss-keyguard;
+            adb shell settings put global hide_error_dialogs 1;
+            adb shell am force-stop --user 0 com.google.android.apps.nexuslauncher;
+            adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher;
+            adb shell settings put system font_scale 2.0;
+            adb shell settings put system accelerometer_rotation 0;
+            adb shell settings put system user_rotation 0;
+            adb shell cmd connectivity airplane-mode enable;
+            adb shell svc wifi disable;
+            adb shell svc data disable;
+            adb shell getprop ro.build.version.sdk > p0e-evidence/api.txt;
+            adb shell settings get system font_scale > p0e-evidence/font-scale.txt;
+            adb shell settings get global airplane_mode_on > p0e-evidence/airplane.txt;
+            adb shell settings get global wifi_on > p0e-evidence/wifi.txt;
+            sha256sum --check p0e-evidence/app-sha256.txt;
+            "$RUNNER_TEMP/p0e-venv/bin/python" -m pytest -v scripts/v5/test_product_first_p0e_integrated_android.py
+            --junitxml=p0e-evidence/original-p0e-junit.xml;
+            '
+      - name: Verify original test cases and artifacts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          p = Path("p0e-evidence")
+          cases = list(E.parse(p/"original-p0e-junit.xml").iter("testcase"))
+          assert {c.get("name") for c in cases} == {"test_productfirst_integrated_journey_one_receipt_after_restart"}
+          assert len(cases) == 1 and not any(c.find(k) is not None for c in cases for k in ("failure", "error", "skipped"))
+          import json
+          verification = json.loads((p/"integrated-result.json").read_text())
+          assert verification["chat"] != verification["other_chat"]
+          assert verification["before_pid"] != verification["after_pid"]
+          assert verification["verified_material_entries"] == 1 and not verification["repeated_apply"]
+          assert (p/"installed-sha256.txt").read_text().strip() == (p/"app-sha256.txt").read_text().split()[0]
+          assert (p/"committed-sqlite.json").read_bytes() == (p/"after-cold-restart-sqlite.json").read_bytes()
+          for name in ("original-chat.json", "matter-exact.xml", "exact-obligation.xml", "settings-focus-windows.txt",
+                       "wrong-chat-rejected.xml", "receipt-after-cold-restart.xml", "after-cold-restart-read-roots.json"):
+              assert (p/name).stat().st_size > 0, name
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-p0e-api35-integrated-original-evidence
+          path: p0e-evidence/
+          if-no-files-found: error
