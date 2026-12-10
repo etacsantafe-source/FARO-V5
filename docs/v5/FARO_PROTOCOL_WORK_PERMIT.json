@@ -1,13 +1,11 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_F2_P0B_EXACT_INCOME_DEV",
-  "reviewed_head": "f4876b245bb521b1ef798d2af3710b02f77c277c",
+  "reviewed_head": "71761f426a2252ad17aff88e895b84ca60125781",
   "pre_audit_head": "76f9403a448818cae48979347dcd0bf5670d0f0a",
   "pre_audit_guard_run_id": 48631971311,
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,17 +57,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SCOPED_EXACT_SYNTHETIC_INCOME_DEV",
+    "B7": "PASS_SCOPED_8_JVM_2_API35_ORIGINAL_XML"
   },
   "last_code_review": {
-    "sha": "f4876b245bb521b1ef798d2af3710b02f77c277c",
+    "sha": "71761f426a2252ad17aff88e895b84ca60125781",
     "unit_id": "S4_PRODUCT_FIRST_F2_P0B_EXACT_INCOME_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_NAMED_FIX_20261210.md",
-        "blob_sha": "fa8ac7d7f9a3b76943eba80377db31a7163ca601",
+        "path": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_B7_20261210.md",
+        "blob_sha": "046bd036fd78a126668f7694479b03ef2fae2042",
         "marker": "## B7"
       }
     ]
@@ -81,5 +79,7 @@
     "NO_G15_W11_PRODUCTION"
   ],
   "authorization": "Diego explicitly approved the fourteen literal B4 P0-B paths on 2026-12-10.",
-  "next": "After RED_FIX guard success, preflight the one approved fixture path and correct two named args."
+  "next": "READ_ONLY A authenticated obligation/account detail; C multi-signal Radar and exact independently authorized Matter; E waits A/C.",
+  "last_ci_run_id": 48635474985,
+  "last_guard_run_id": 48635474784
 }

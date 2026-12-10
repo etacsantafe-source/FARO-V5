@@ -10724,11 +10724,11 @@
   },
   "product_first_p0_close_a_e": {
     "base": "06b32583b4cde1607336f58cca4f04f95347166d",
-    "status": "P0_OPEN_D_PASS_A_B_C_E_PENDING",
+    "status": "P0_OPEN_B_D_PASS_A_C_E_PENDING",
     "report": "docs/v5/FARO_PRODUCT_P0_CLOSE_A_E_DIFFERENTIAL_NO_READY_20261210.md",
     "permit": "BLOCKED",
-    "writer_release_epoch_expected": 3955,
-    "next": "READ_ONLY: A obligations funding-account provenance; B exact scope approval; C authentic independent grants; E pending A–C. P0 OPEN, no G15."
+    "writer_release_epoch_expected": 3969,
+    "next": "READ_ONLY A authenticated obligation/account detail; C multi-signal Radar and exact independently authorized Matter; E waits A/C."
   },
   "product_first_p0d": {
     "status": "PASS_SCOPED_2_API35_ORIGINAL_XML",
@@ -10739,5 +10739,15 @@
     "report": "docs/v5/FARO_PRODUCT_P0D_UNCERTAIN_APPLY_B7_20261210.md",
     "permit": "BLOCKED",
     "writer_release_epoch_expected": 3955
+  },
+  "product_first_p0b": {
+    "status": "PASS_SCOPED_8_JVM_2_API35_ORIGINAL_XML",
+    "code": "71761f426a2252ad17aff88e895b84ca60125781",
+    "ci": 48635474985,
+    "code_guard": 48635474784,
+    "artifact": 16449939549,
+    "report": "docs/v5/FARO_PRODUCT_P0B_EXACT_INCOME_B7_20261210.md",
+    "permit": "BLOCKED",
+    "writer_release_epoch_expected": 3969
   }
 }

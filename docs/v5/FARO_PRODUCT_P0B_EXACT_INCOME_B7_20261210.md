@@ -1,0 +1,11 @@
+# P0-B · Ingreso sintético exacto ProductFirst DEV
+
+## B7
+**PASS acotado: 8/8 JVM + 2/2 Android API35, con XML originales.** Código `f4876b245bb521b1ef798d2af3710b02f77c277c` en las 14 rutas autorizadas; RED_FIX de dos argumentos nombrados en una única ruta de prueba, `71761f426a2252ad17aff88e895b84ca60125781`. CI 48632782573 falló al compilar el fixture, sin pruebas ejecutadas ni XML. [CI 48635474985](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48635474985) y guardia 48635474784 SUCCESS para el SHA corregido.
+
+- [ZIP original 16449939549](https://github.com/etacsantafe-source/FARO-V5/actions/runs/48635474985/artifacts/16449939549), SHA-256 verificado `30c692734003146fa6467332d9167fa7b57fc01c0596cf39e1831aa0e8976885`. XML originales: JVM `88b355e273a3a1963299dd9b187a7432749b2a175d20be7c80940bb69baa69ec`; Android fase 1 `acf7d7899844fde4919c27dc058b212c678e265e84d4114fd1ec33b2eb27e7cb`; fase 2 `50606d0856f7eee9c7f00763cd68b4839a703dc6c46678b0e20897c74059e118`. Sin fallos, errores ni omitidos.
+- JVM: cinco casos nuevos (moneda ajena, descarte y cambio de Chat, perfil ajeno y archivo reemplazado, recuperación original, revocación previa a COMMIT) y tres regresiones afectadas (egreso, transferencia y presupuesto).
+- Android: ProductFirst DEV, API35, modo avión, Wi-Fi OFF, fuente 200 %, sin INTERNET; APK compilado e instalado en ambas fases `63a3d2dc669fc8dc4cab22c2b09039a70d7ef42b2c23c763bf118dbe52efb5a1`. En el Chat seleccionado se confirmó un único INCOME sintético de ARS 12,34, saldo sintético ARS 50,00 → 62,34, un COMMITTED y un recibo. Force-stop: PID 3585 → 3978, mismos Chat y recibo sin duplicación. Otro Chat no heredó el recibo. Raíces vecinas y archivos acompañantes sin cambios en lo comprobado. Sin G15, W11, datos reales, pagos o producción.
+
+## Continuidad
+B y D PASS acotados; P0 OPEN. A: el calendario exige una asociación obligación–cuenta verificable bajo la autoridad de Finanzas. El grant histórico W07 prueba autorización de una operación, no atribución general de obligaciones; no inferirla. C: ProductFirst sólo monta Objetivos. Reusar coordinador y montaje de Asunto exacto, no copiar permisos de W09. Separar la consulta Radar del permiso por ID para abrir el Asunto; no heredar a Chat. A/C requieren rutas propias y READY, E espera ambos. Sin auditoría final física ni producción.
