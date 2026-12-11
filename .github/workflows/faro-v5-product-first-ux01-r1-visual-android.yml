@@ -116,12 +116,24 @@ jobs:
             adb shell settings get system font_scale > "$e/font-scale.txt";
             adb shell settings get global airplane_mode_on > "$e/airplane.txt";
             adb shell settings get global wifi_on > "$e/wifi.txt";
+            test_class=ar.com.faro.v5.app.S4UX01R1VisualAndroidTest;
+            run_cases() {
             ( cd v5; ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
             -Pkotlin.compiler.execution.strategy=in-process
             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
             -PfaroProductFirstG0AndroidTest=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
-            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4UX01R1VisualAndroidTest"
+            "-Pandroid.testInstrumentationRunnerArguments.class=$1"
             :app:connectedProductFirstDevAndroidTest );
+            };
+            first_methods="v01RealChatAndDrawerInBothSystemThemes v02OpeningReflectsReadyLoadingFailedAndUnbound v03DrawerAtDoubleFontAndAfterRotation v04LocalSearchDoesNotChangeChatOrDuplicateGlobalSearch v05MessageTimelineAndSendStayVisibleWithIme v06ManualDraftPersistsButUnsavedEditorDoesNotWrite v07ReturnByRecentKeepsCanonicalSelectionAndCount v08PendingReviewAndAbsentPortsDoNotDispatchAnyEffect";
+            first_filter="$(for m in $first_methods; do printf "%s#%s," "$test_class" "$m"; done | sed "s/,$//")";
+            run_cases "$first_filter";
+            out=v5/app/build/outputs/androidTest-results/connected/productFirstDev;
+            mkdir -p "$e/original-v01-v08";
+            find "$out" -type f -name "TEST-*.xml" -exec cp -t "$e/original-v01-v08" {} +;
+            test "$(find "$e/original-v01-v08" -type f | wc -l)" -ge 1;
+            find "$out" -type f -name "TEST-*.xml" -delete;
+            adb shell dumpsys package "$pkg" | grep -F "firstInstallTime=" > "$e/first-install-before.txt";
             installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1)";
             test -n "$installed";
             adb exec-out cat "$installed" | sha256sum | cut -d" " -f1 > "$e/installed-sha256.txt";
@@ -136,13 +148,12 @@ jobs:
             test -n "$newpid";
             test "$pid" != "$newpid";
             printf "%s\n%s\n" "$pid" "$newpid" > "$e/pid-before-after.txt";
-            for _ in $(seq 1 10); do
-            if adb shell uiautomator dump /sdcard/ux01-relaunch.xml >/dev/null &&
-            adb exec-out cat /sdcard/ux01-relaunch.xml > "$e/draft-after-relaunch.xml" &&
-            grep -Fq "UX01 borrador verificado" "$e/draft-after-relaunch.xml"; then break; fi;
-            sleep 2;
-            done;
-            grep -Fq "UX01 borrador verificado" "$e/draft-after-relaunch.xml";
+            run_cases "$test_class#coldReopensSameDraftByCanonicalConversation";
+            adb exec-out run-as "$pkg" cat files/ux01/draft-identity.txt > "$e/draft-identity.txt";
+            adb exec-out run-as "$pkg" cat files/ux01/cold-draft-result.txt > "$e/cold-draft-result.txt";
+            grep -Fxq "draft_verified=true" "$e/cold-draft-result.txt";
+            adb shell dumpsys package "$pkg" | grep -F "firstInstallTime=" > "$e/first-install-after.txt";
+            diff -u "$e/first-install-before.txt" "$e/first-install-after.txt";
             '
       - name: Validate exact eight cases and four original screenshots
         run: |
@@ -153,11 +164,23 @@ jobs:
           from pathlib import Path
           from xml.etree import ElementTree as ET
           evidence = Path("ux01-evidence")
-          xml = list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          xml = list((evidence/"original-v01-v08").glob("TEST-*.xml"))
           cases = [c for orig in xml for c in ET.parse(orig).iter("testcase")]
           assert len(cases) == 8 and {c.get("name", "")[:3] for c in cases} == {f"v0{i}" for i in range(1, 9)}
           assert all(c.get("classname") == "ar.com.faro.v5.app.S4UX01R1VisualAndroidTest" for c in cases)
           assert all(c.find(k) is None for c in cases for k in ("failure", "error", "skipped"))
+          cold_xml = list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          cold = [c for orig in cold_xml for c in ET.parse(orig).iter("testcase")]
+          assert len(cold) == 1 and cold[0].get("name") == "coldReopensSameDraftByCanonicalConversation"
+          assert cold[0].get("classname") == "ar.com.faro.v5.app.S4UX01R1VisualAndroidTest"
+          assert all(cold[0].find(k) is None for k in ("failure", "error", "skipped"))
+          id, status, pid = (evidence/"cold-draft-result.txt").read_text().splitlines()
+          assert id == (evidence/"draft-identity.txt").read_text().strip() and status == "draft_verified=true"
+          assert pid.startswith("pid=") and pid[4:].isdigit()
+          before, after = (evidence/"pid-before-after.txt").read_text().splitlines()
+          assert before.isdigit() and after.isdigit() and before != after and pid[4:] != before
+          assert (evidence/"first-install-before.txt").read_bytes() == (evidence/"first-install-after.txt").read_bytes()
+
           assert (evidence/"api.txt").read_text().strip() == "35"
           assert (evidence/"font-scale.txt").read_text().strip() == "2.0"
           assert (evidence/"airplane.txt").read_text().strip() == "1"

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click as tap
@@ -208,21 +209,23 @@ class S4UX01R1VisualAndroidTest {
         prepareChat()
         val id = requireNotNull(snapshot().activeConversationId)
         val original = draft(id)
+        val testDraft = "UX01 borrador V06"
         val save = hasText("Guardar borrador") and hasClickAction()
         expect(save, 0)
-        rule.onNode(editor).performTextInput(savedDraft)
+        rule.onNode(editor).performTextClearance()
+        rule.onNode(editor).performTextInput(testDraft)
         expect(hasText("Cambios sin guardar"))
         assertEquals(original, draft(id))
         hideIme()
         click(save and isEnabled())
         expect(hasText("Borrador guardado en este dispositivo."))
         val persisted = requireNotNull(draft(id))
-        assertEquals(savedDraft, persisted.text)
+        assertEquals(testDraft, persisted.text)
         assertTrue(persisted.revision > requireNotNull(original).revision)
         expect(save, 0)
         rule.activityRule.scenario.recreate()
         prepareChat()
-        expect(editor and hasText(savedDraft))
+        expect(editor and hasText(testDraft))
         assertEquals(persisted, draft(id))
     }
 
@@ -251,6 +254,7 @@ class S4UX01R1VisualAndroidTest {
         val observed = snapshot()
         assertEquals(id, observed.activeConversationId)
         assertEquals(before.conversations.map { it.id }.toSet(), observed.conversations.map { it.id }.toSet())
+        File(screenFolder(), "draft-identity.txt").writeText(id.value + "\n")
     }
 
     @Test fun v08PendingReviewAndAbsentPortsDoNotDispatchAnyEffect() {
@@ -290,6 +294,35 @@ class S4UX01R1VisualAndroidTest {
         expect(hasText("Consultar FARO"), 0)
         expect(hasText("Recibo", substring = true), 0)
         assertEquals(listOf(0, 0, 0), listOf(decide.get(), apply.get(), radar.get()))
+    }
+
+    /** Separate workflow phase started after a verified force-stop, never a ninth V case. */
+    @Test fun coldReopensSameDraftByCanonicalConversation() {
+        expect(menu)
+        val id = ConversationId(File(screenFolder(), "draft-identity.txt").readText().trim())
+        val before = snapshot()
+        assertEquals(savedDraft, requireNotNull(draft(id)).text)
+        val projection = ConversationWorkspaceProjector.project(before)
+        val visibleRows = projection.pinned + projection.recent
+        val target = visibleRows.single { it.id == id }
+        val equivalentRows = visibleRows.filter {
+            it.title == target.title && it.hasPendingReview == target.hasPendingReview
+        }
+        val rowIndex = equivalentRows.indexOfFirst { it.id == id }
+        assertTrue(rowIndex >= 0)
+        val label = target.title + if (target.hasPendingReview) " · Cambios pendientes" else ""
+        click(menu)
+        val match = hasText(label) and hasClickAction() and
+            !hasContentDescription("Crear una conversación nueva")
+        expect(match, equivalentRows.size)
+        rule.onAllNodes(match)[rowIndex].performScrollTo().assertIsDisplayed().performClick()
+        expect(editor and hasText(savedDraft))
+        val after = snapshot()
+        assertEquals(id, after.activeConversationId)
+        assertEquals(before.conversations.map { it.id }.toSet(), after.conversations.map { it.id }.toSet())
+        File(screenFolder(), "cold-draft-result.txt").writeText(
+            id.value + "\n" + "draft_verified=true\n" + "pid=" + android.os.Process.myPid() + "\n"
+        )
     }
 
     private fun assertRoots() {
