@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.UX02.R1.REDFIX1.B6.V1",
   "token_hash": "d64acced49a73530ced003dbc287e8ece13bc7845647a1a1bf39bdef02d0f17e",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "8ac58afe4ad892ca8d2f034db4299b0056db94eb",
+  "target_head": "a3e827d446c67be7d5c846580ac4035c4000222e",
   "epoch": 4051,
-  "timestamp": 1796997166
+  "timestamp": 1796997198
 }
