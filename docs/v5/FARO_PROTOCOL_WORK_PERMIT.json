@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "85fb938658a50a17e1fc5a75869764d529db0c79",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX02FinanceReadVisualAndroidTest.kt",
-    ".github/workflows/faro-v5-ux02-finance-read-visual-android.yml"
-  ],
+  "reviewed_head": "a3e827d446c67be7d5c846580ac4035c4000222e",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,18 +55,18 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_CI_RED_FIX",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "4dcdebe6253a3c06b5eb0701c8a98ea93e19d3d3",
+    "sha": "a3e827d446c67be7d5c846580ac4035c4000222e",
     "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
     "result": "RED_FIX",
     "scope": "DEV_SCOPED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX1_ANDROID_NAV_CAPTURE_20261211.md",
-        "blob_sha": "28bf87aba7f2e464d85eb1db4ed1d4324ac5c042",
+        "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
+        "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
         "marker": "## B7"
       }
     ]
@@ -81,11 +78,11 @@
     "NO_OWNER_APPLY_AUTH_REDACTION_CHANGE",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "After separate READY guard SUCCESS, test-only fix 2 paths (PNG filenames, mount diagnostics and failure XML/logcat collection); run Android F01-F08 and P003A; B7 independent. STOP any fourth path.",
+  "next": "UX02-R1 RED_FIX2: CI 48796504300 failed at jq .paths length==3, READY allowed exact 2. Read docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md; after doc guard SUCCESS, READY one workflow path and fix predicate; Android NOT_RUN this SHA.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
   "pre_audit_head": "85fb938658a50a17e1fc5a75869764d529db0c79",
   "pre_audit_guard_run_id": 48795816703,
-  "last_ci_run_id": 48792721226,
-  "last_guard_run_id": 48792721332
+  "last_ci_run_id": 48796504300,
+  "last_guard_run_id": 48796504233
 }
