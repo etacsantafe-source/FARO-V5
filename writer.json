@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.UX01.R2.PREAUDIT.V1",
-  "token_hash": "a81e679e3baf655c5a2dc1f72aa684825d055f696878c48a9872d3f45228bead",
+  "status": "HELD",
+  "owner": "ASSISTANT.UX01.R2.CHAT_HANDOFF.V1",
+  "token_hash": "8c44599d6d79a1cebf2f2b57f6a5c9e1621e178c40ea580cecb83a0edc29b375e",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "df9aa94193aa97003aa9f3104a41c892acaf78c0",
-  "epoch": 4032,
-  "timestamp": 1796963701
+  "target_head": "db5e86b7e85eef1d4ce29a477c9c3f104ceeb26b",
+  "epoch": 4033,
+  "timestamp": 1796964240
 }
