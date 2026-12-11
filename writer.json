@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.UX01.R2.B7.CHECKPOINT.V1",
   "token_hash": "c700e4df72a56d53c7533dcdbb004cebea8481d5856473d395c969e58fa8e80d",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "18a04ff1f0af49aaa3e684f73eb37c83274d5ce4",
+  "target_head": "a101e99fd4e732b892a03c5d22ea22ebaa174cf3",
   "epoch": 4045,
-  "timestamp": 1796994899
+  "timestamp": 1796994931
 }
