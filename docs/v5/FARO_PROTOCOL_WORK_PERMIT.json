@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX01_R2_CHAT_CONTEXTUAL_TOOLS_DEV",
-  "reviewed_head": "f22fe582bed106c68c588aefe466d8127060bbd1",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX01R2ContextualToolsAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux01-r2-contextual-tools-android.yml"
-  ],
+  "reviewed_head": "142ccd86570ae155f880691a71b7de534ff50520",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,17 +55,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_REDFIX1_EXACT_TWO_PATHS",
+    "B7": "RED_FIX2_ANDROID_API35_SEVEN_OF_EIGHT_C05_REPEAT"
   },
   "last_code_review": {
-    "sha": "b1eb205fb633f816c745165d3e4d0db61629a803",
+    "sha": "142ccd86570ae155f880691a71b7de534ff50520",
     "unit_id": "S4_PRODUCT_FIRST_UX01_R2_CHAT_CONTEXTUAL_TOOLS_DEV",
     "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_CI_ORIGINAL_20261211.md",
-        "blob_sha": "025cce999912c9f9ad12d797799923b5134d3286",
+        "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX2_ANDROID_C05_STOP_20261211.md",
+        "blob_sha": "aadaa5e5e009988c9dfdf5a00f63c3e5c49cd9e5",
         "marker": "## B7"
       }
     ]
@@ -79,11 +76,11 @@
     "REDFIX1_TWO_TEST_AND_WORKFLOW_PATHS_ONLY",
     "NO_OWNERS_APPLY_REAL_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "B6 RED_FIX1 test+workflow exact2; original CI 48774484559 failure; run API35 C01-C08 and B7.",
+  "next": "STOP C05 canonical new-chat selection timeout reproduced on API35 attempts 2 and 3; require directed READ_ONLY diagnosis and potentially separate approval before any new code. 7/8 Android PASS, 4 authentic screenshots; no B7 global PASS.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
   "pre_audit_head": "f22fe582bed106c68c588aefe466d8127060bbd1",
   "pre_audit_guard_run_id": 48775410489,
-  "last_ci_run_id": 48698654786,
-  "last_guard_run_id": 48698654512
+  "last_ci_run_id": 48775908630,
+  "last_guard_run_id": 48775908611
 }
