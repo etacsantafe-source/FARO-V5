@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.UX02.R1.REDFIX1.B6.V1",
-  "token_hash": "d64acced49a73530ced003dbc287e8ece13bc7845647a1a1bf39bdef02d0f17e",
+  "status": "HELD",
+  "owner": "ASSISTANT.UX02.R1.REDFIX2.DOC.V1",
+  "token_hash": "ad5e0c479bb0ee08f6450d7f0df324a8c66bfb1b870538f514285d8bc034eafd",
   "target_branch": "work/s3-night-20261102",
   "target_head": "a3e827d446c67be7d5c846580ac4035c4000222e",
-  "epoch": 4051,
-  "timestamp": 1796997198
+  "epoch": 4052,
+  "timestamp": 1796997252
 }
