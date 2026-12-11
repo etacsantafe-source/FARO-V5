@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX01_R2_CHAT_CONTEXTUAL_TOOLS_DEV",
-  "reviewed_head": "20f4fd05537dc37f2ad419ed94ac5b429af02ca6",
-  "paths": [],
+  "reviewed_head": "f22fe582bed106c68c588aefe466d8127060bbd1",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX01R2ContextualToolsAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux01-r2-contextual-tools-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "RED_FIX1_PENDING_NEW_READY",
-    "B7": "RED_FIX_COMPILE_CONFIRMED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "b1eb205fb633f816c745165d3e4d0db61629a803",
@@ -70,17 +73,17 @@
       }
     ]
   },
-  "authorization": "Explicit human authorization in current FARO V5 conversation on 2026-12-11: S4_PRODUCT_FIRST_UX01_R2_CHAT_CONTEXTUAL_TOOLS_DEV for only the three exact B4 functional paths, after scoped UX01-R2 B1–B5 and confirmed document guard.",
+  "authorization": "Human approved UX01-R2 exact three literal routes 2026-12-11; RED_FIX1 within same unit touches only two previously approved literal routes. Prior B7 RED_FIX original CI recorded and guard BLOCKED 48775410489 SUCCESS.",
   "unit_scoped_restrictions": [
     "SAME_USER_APPROVED_SCOPE_EXACT3_UNIVERSE",
     "REDFIX1_TWO_TEST_AND_WORKFLOW_PATHS_ONLY",
     "NO_OWNERS_APPLY_REAL_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "UX01-R2 RED_FIX1 B7 recorded and CLOSED permit; await guard SUCCESS then issue separate READY exact2 for Kotlin interface+CI path subset and run API35.",
+  "next": "B6 RED_FIX1 test+workflow exact2; original CI 48774484559 failure; run API35 C01-C08 and B7.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
-  "pre_audit_head": "fcafb2afb9c6aa21894369d5c7e2c1d339de624f",
-  "pre_audit_guard_run_id": 48717636205,
+  "pre_audit_head": "f22fe582bed106c68c588aefe466d8127060bbd1",
+  "pre_audit_guard_run_id": 48775410489,
   "last_ci_run_id": 48698654786,
   "last_guard_run_id": 48698654512
 }
