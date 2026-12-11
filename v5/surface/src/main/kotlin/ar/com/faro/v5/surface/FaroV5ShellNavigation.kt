@@ -60,6 +60,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -917,6 +918,7 @@ private fun FaroV5WorkspaceGroup(
     restoreEnabled: Boolean = false,
 ) {
     if (entries.isEmpty()) return
+    val productVisual = LocalFaroV5ProductVisual.current
     Text(
         text = heading,
         style = MaterialTheme.typography.labelLarge,
@@ -935,6 +937,7 @@ private fun FaroV5WorkspaceGroup(
             fontWeight = if (entry.id == activeId) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier
                 .clickable(enabled = onSelect != null && !entry.archived) { onSelect?.invoke(entry.id) }
+                .then(if (productVisual) Modifier.semantics { selected = entry.id == activeId } else Modifier)
                 .padding(
                     horizontal = FaroV5Spacing.large,
                     vertical = FaroV5Spacing.small,

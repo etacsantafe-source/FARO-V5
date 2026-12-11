@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,7 +92,15 @@ fun FaroV5ActiveChatTimeline(
             ) {
                 if (productVisual && !searchOpen) {
                     if (state.value.messages.isNotEmpty()) {
-                        TextButton(onClick = { searchOpen = true }) { Text("Buscar en esta conversación") }
+                        TextButton(
+                            onClick = { searchOpen = true },
+                            modifier = Modifier.align(Alignment.End).semantics {
+                                contentDescription = "Buscar en esta conversación"
+                            },
+                        ) {
+                            Text("Buscar en el chat", style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 } else {
                     if (productVisual) {
@@ -119,8 +131,7 @@ fun FaroV5ActiveChatTimeline(
                                 modifier = Modifier.padding(FaroV5Spacing.small),
                             )
                         }
-                        val resultNavigation: @Composable () -> Unit = {
-                            FlowRow {
+                        val resultButtons: @Composable () -> Unit = {
                                 TextButton(
                                     enabled = matches.size > 1,
                                     onClick = { position = (position + matches.size - 1) % matches.size },
@@ -129,14 +140,16 @@ fun FaroV5ActiveChatTimeline(
                                     enabled = matches.size > 1,
                                     onClick = { position = (position + 1) % matches.size },
                                 ) { Text("Siguiente") }
-                            }
                         }
                         if (productVisual) {
-                            Column { resultCount(); if (matches.size > 1) resultNavigation() }
+                            Column {
+                                resultCount()
+                                if (matches.size > 1) FlowRow { resultButtons() }
+                            }
                         } else {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 resultCount()
-                                resultNavigation()
+                                Row { resultButtons() }
                             }
                         }
                     }

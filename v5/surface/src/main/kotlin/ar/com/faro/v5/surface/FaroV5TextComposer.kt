@@ -44,7 +44,8 @@ fun FaroV5TextComposer(
     val candidate = ConversationDraftPolicy.sendCandidate(editor)
     val visual = LocalFaroV5ProductVisual.current
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth()
+            .then(if (visual) Modifier.padding(horizontal = 12.dp) else Modifier),
         verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
     ) {
         OutlinedTextField(

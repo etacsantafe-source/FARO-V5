@@ -8,14 +8,19 @@ import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click as tap
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -49,7 +54,8 @@ class S4UX01R1VisualAndroidTest {
     private val start = hasContentDescription("Empezar una conversación") and hasClickAction()
     private val editor = hasSetTextAction()
     private val drawer = hasTestTag("ux01-drawer")
-    private val localSearch = hasText("Buscar en esta conversación") and hasClickAction()
+    private val localSearch = hasContentDescription("Buscar en esta conversación") and hasClickAction()
+    private val newChat = hasContentDescription("Crear una conversación nueva") and hasClickAction()
     private val baseline = "Mensaje visual local FARO 01"
     private val savedDraft = "UX01 borrador verificado"
     private val roots = linkedMapOf(
@@ -124,7 +130,7 @@ class S4UX01R1VisualAndroidTest {
         click(menu)
         assertRoots()
         expect(hasText("Chat") and hasClickAction(), 0)
-        rule.onNode(hasText("Nuevo chat") and hasClickAction()).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        rule.onNode(newChat).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         rule.onNode(hasText("Ajustes") and hasClickAction()).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         click(hasText("Herramientas") and hasClickAction())
         for (label in listOf("Guardados", "Actividad", "Avisos")) expect(hasText(label) and hasClickAction())
@@ -138,7 +144,7 @@ class S4UX01R1VisualAndroidTest {
             // Adaptive layout may keep the drawer permanently visible.
             if (count(menu) == 1) click(menu)
             assertRoots()
-            rule.onNode(hasText("Nuevo chat") and hasClickAction()).assertIsDisplayed()
+            rule.onNode(newChat).assertIsDisplayed()
             rule.onNode(hasText("Ajustes") and hasClickAction()).assertIsDisplayed()
         } finally {
             shell("settings put system user_rotation 0")
@@ -148,6 +154,7 @@ class S4UX01R1VisualAndroidTest {
 
     @Test fun v04LocalSearchDoesNotChangeChatOrDuplicateGlobalSearch() {
         prepareChat()
+        ensureBaseline()
         val id = snapshot().activeConversationId
         expect(global)
         expect(editor)
@@ -160,7 +167,8 @@ class S4UX01R1VisualAndroidTest {
         click(localSearch)
         val localField = editor and hasTestTag("ux01-local-search")
         expect(localField)
-        rule.onNode(localField).assertIsDisplayed().performTextInput("visual")
+        rule.onNode(localField).assertIsDisplayed().assertIsNotFocused()
+        rule.onNode(localField).performTextInput("visual")
         expect(hasText("Coincidencia 1 de 1", substring = true))
         expect(editor and hasText("visual"))
         hideIme()
@@ -174,10 +182,11 @@ class S4UX01R1VisualAndroidTest {
 
     @Test fun v05MessageTimelineAndSendStayVisibleWithIme() {
         prepareChat()
+        ensureBaseline()
         assertViewport()
         expect(hasText(baseline))
         rule.onNode(hasText(baseline)).assertIsDisplayed()
-        click(editor)
+        rule.onNode(editor).performTouchInput { tap() }
         val visible = AtomicBoolean()
         rule.waitUntil(20_000) {
             rule.activityRule.scenario.onActivity {
@@ -219,6 +228,15 @@ class S4UX01R1VisualAndroidTest {
 
     @Test fun v07ReturnByRecentKeepsCanonicalSelectionAndCount() {
         prepareChat()
+        val readyId = requireNotNull(snapshot().activeConversationId)
+        if (draft(readyId)?.text != savedDraft) {
+            rule.onNode(editor).performTextClearance()
+            rule.onNode(editor).performTextInput(savedDraft)
+            hideIme()
+            click(hasText("Guardar borrador") and hasClickAction() and isEnabled())
+            expect(hasText("Borrador guardado en este dispositivo."))
+        }
+        assertEquals(savedDraft, draft(readyId)?.text)
         val before = snapshot()
         val id = requireNotNull(before.activeConversationId)
         val title = before.conversations.single { it.id == id }.title
@@ -226,7 +244,7 @@ class S4UX01R1VisualAndroidTest {
         click(hasText("Inicio") and hasClickAction())
         expect(hasText("Inicio") and hasTestTag("ux01-title"))
         click(menu)
-        val recent = hasText(title) and hasClickAction()
+        val recent = hasText(title) and hasClickAction() and isSelected()
         scrollDrawerTo(recent)
         click(recent)
         expect(editor and hasText(savedDraft))
@@ -297,6 +315,15 @@ class S4UX01R1VisualAndroidTest {
         }
         if (count(start and isEnabled()) == 1) click(start and isEnabled())
         expect(editor)
+    }
+
+    private fun ensureBaseline() {
+        if (realTimeline().messages.none { it.text == baseline }) {
+            val id = requireNotNull(snapshot().activeConversationId)
+            assertTrue("Test conversation must not contain a saved draft", draft(id)?.text.isNullOrEmpty())
+            send(baseline)
+        }
+        expect(hasText(baseline))
     }
 
     private fun send(message: String) {
@@ -432,7 +459,8 @@ class S4UX01R1VisualAndroidTest {
         rule.onAllNodes(matcher, useUnmergedTree = unmerged).fetchSemanticsNodes().size
 
     private fun expect(matcher: SemanticsMatcher, wanted: Int = 1, unmerged: Boolean = false) {
-        rule.waitUntil(45_000) { runCatching { count(matcher, unmerged) == wanted }.getOrDefault(false) }
+        rule.waitUntil(conditionDescription = "nodes=" + wanted + " for " + matcher.description,
+            timeoutMillis = 45_000) { runCatching { count(matcher, unmerged) == wanted }.getOrDefault(false) }
     }
 
     private fun click(matcher: SemanticsMatcher) {
