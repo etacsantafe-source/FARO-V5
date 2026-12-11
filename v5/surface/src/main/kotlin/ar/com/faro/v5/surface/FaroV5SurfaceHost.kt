@@ -141,7 +141,9 @@ object FaroV5SurfaceHost {
                 LocalFaroV5OwnerRadarNavigation provides onOpenOwnerRadar,
                 LocalFaroV5ShowRadarWithoutSources provides showRadarWithoutSources,
             ) {
-            FaroV5Theme {
+            FaroV5PresentationTheme(
+                productVisual = s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev",
+            ) {
                 val backStack = rememberFaroV5ShellBackStack(
                     if (stockReadState == null) FaroV5ShellDestination.CHAT else FaroV5ShellDestination.SMART_COMPRA,
                 )

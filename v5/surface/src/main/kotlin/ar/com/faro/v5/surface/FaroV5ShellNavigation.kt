@@ -1,5 +1,18 @@
 package ar.com.faro.v5.surface
 
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.platform.testTag
+
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -254,6 +267,7 @@ fun FaroV5ShellScaffold(
         backStack.firstOrNull()
             ?.takeIf { it.kind == FaroV5ShellDestinationKind.ROOT }
             ?: FaroV5ShellDestination.CHAT
+    val productVisual = LocalFaroV5ProductVisual.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var selectionBusy by remember(selectionPort) { mutableStateOf(false) }
@@ -475,7 +489,9 @@ fun FaroV5ShellScaffold(
                 TopAppBar(
                     title = {
                         Text(
-                            currentDestination.label,
+                            if (productVisual && currentDestination == FaroV5ShellDestination.CHAT)
+                                "FARO" else currentDestination.label,
+                            modifier = if (productVisual) Modifier.testTag("ux01-title") else Modifier,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -518,67 +534,72 @@ fun FaroV5ShellScaffold(
                         .padding(innerPadding),
                 entryProvider = { key ->
                     NavEntry(key) {
-                        if (key == FaroV5ShellDestination.BUSCAR) {
-                            FaroV5SearchScreen(
-                                readPort = searchReadPort,
-                                onOpenConversation = { target ->
-                                    // Selection is committed by the Workspace owner in
-                                    // SearchAdapter, but the shell still has the old
-                                    // active ID. Invalidate that UI cache BEFORE read.
-                                    sourceTarget = null; sourceVerified = false; sourceUncertain = false
-                                    if (!searchSelectionAwaitingRead) {
-                                        searchConfirmedTarget = target
-                                        workspaceReadState = FaroV5WorkspaceReadState.Loading
-                                        searchSelectionAwaitingRead = true
-                                        workspaceRefresh++
-                                    }
-                                },
-                            )
-                        } else if (key == FaroV5ShellDestination.AVISOS) {
-                            FaroV5AvisosScreen(readPort = avisosReadPort)
-                        } else if (key == FaroV5ShellDestination.ACTIVIDAD) {
-                            FaroV5ActivityScreen(readPort = activityReadPort)
-                        } else if (key == FaroV5ShellDestination.INICIO) {
-                            FaroV5HomeScreen(
-                                readPort = homeReadPort,
-                                onNavigate = { destination -> navigate(destination) },
-                            )
-                        } else if (key == FaroV5ShellDestination.CHAT && timelineReadPort != null) {
-                            if (sourceUncertainForEntry.value) {
-                                Text("No disponible. Volvé a consultar Guardados.")
-                            } else if (s4NavigationMode && activeConversationForEntry.value == null) {
-                                FaroV5FirstConversationState(
-                                    state = workspaceStateForEntry.value,
-                                    selectionAvailable = firstUseEnabledForEntry.value,
-                                    onCreate = { firstUseCreateForEntry.value() },
+                        val entryContent: @Composable () -> Unit = {
+                            if (key == FaroV5ShellDestination.BUSCAR) {
+                                FaroV5SearchScreen(
+                                    readPort = searchReadPort,
+                                    onOpenConversation = { target ->
+                                        // Selection is committed by the Workspace owner in
+                                        // SearchAdapter, but the shell still has the old
+                                        // active ID. Invalidate that UI cache BEFORE read.
+                                        sourceTarget = null; sourceVerified = false; sourceUncertain = false
+                                        if (!searchSelectionAwaitingRead) {
+                                            searchConfirmedTarget = target
+                                            workspaceReadState = FaroV5WorkspaceReadState.Loading
+                                            searchSelectionAwaitingRead = true
+                                            workspaceRefresh++
+                                        }
+                                    },
                                 )
-                            } else FaroV5ActiveChatScreen(
-                                activeConversationId = activeConversationForEntry.value,
-                                timelineReadPort = requireNotNull(timelinePortForEntry.value),
-                                composerPort = composerPort,
-                                reviewPort = reviewPort,
-                                applyRequestPort = applyRequestPort,
-                                assistantTurnPort = assistantTurnPort,
-                                assistantRequestMode = assistantRequestMode,
-                                explicitLocalDraftSave = s4NavigationMode,
-                    reviewDisclosureMode = reviewDisclosureMode,
-                                attachmentIngress = attachmentIngress,
-                                focusMessageId = if (sourceVerifiedForEntry.value && sourceTargetForEntry.value?.conversationId == activeConversationForEntry.value)
-                                    sourceTargetForEntry.value?.messageId else searchConfirmedTarget,
-                                bookmarkChatActions = LocalFaroV5BookmarkChatActions.current,
-                            )
-                        } else if (key == FaroV5ShellDestination.AJUSTES &&
-                            onOpenAiSettings != null) {
-                            Column(modifier = Modifier.fillMaxSize().padding(FaroV5Spacing.large)) {
-                                Text("Ajustes", style = MaterialTheme.typography.headlineSmall)
-                                Text("IA remota: consentimiento y clave local protegida.")
-                                TextButton(onClick = onOpenAiSettings) {
-                                    Text("Configurar IA")
+                            } else if (key == FaroV5ShellDestination.AVISOS) {
+                                FaroV5AvisosScreen(readPort = avisosReadPort)
+                            } else if (key == FaroV5ShellDestination.ACTIVIDAD) {
+                                FaroV5ActivityScreen(readPort = activityReadPort)
+                            } else if (key == FaroV5ShellDestination.INICIO) {
+                                FaroV5HomeScreen(
+                                    readPort = homeReadPort,
+                                    onNavigate = { destination -> navigate(destination) },
+                                )
+                            } else if (key == FaroV5ShellDestination.CHAT && timelineReadPort != null) {
+                                if (sourceUncertainForEntry.value) {
+                                    Text("No disponible. Volvé a consultar Guardados.")
+                                } else if (s4NavigationMode && activeConversationForEntry.value == null) {
+                                    FaroV5FirstConversationState(
+                                        state = workspaceStateForEntry.value,
+                                        selectionAvailable = firstUseEnabledForEntry.value,
+                                        onCreate = { firstUseCreateForEntry.value() },
+                                    )
+                                } else FaroV5ActiveChatScreen(
+                                    activeConversationId = activeConversationForEntry.value,
+                                    timelineReadPort = requireNotNull(timelinePortForEntry.value),
+                                    composerPort = composerPort,
+                                    reviewPort = reviewPort,
+                                    applyRequestPort = applyRequestPort,
+                                    assistantTurnPort = assistantTurnPort,
+                                    assistantRequestMode = assistantRequestMode,
+                                    explicitLocalDraftSave = s4NavigationMode,
+                        reviewDisclosureMode = reviewDisclosureMode,
+                                    attachmentIngress = attachmentIngress,
+                                    focusMessageId = if (sourceVerifiedForEntry.value && sourceTargetForEntry.value?.conversationId == activeConversationForEntry.value)
+                                        sourceTargetForEntry.value?.messageId else searchConfirmedTarget,
+                                    bookmarkChatActions = LocalFaroV5BookmarkChatActions.current,
+                                )
+                            } else if (key == FaroV5ShellDestination.AJUSTES &&
+                                onOpenAiSettings != null) {
+                                Column(modifier = Modifier.fillMaxSize().padding(FaroV5Spacing.large)) {
+                                    Text("Ajustes", style = MaterialTheme.typography.headlineSmall)
+                                    Text("IA remota: consentimiento y clave local protegida.")
+                                    TextButton(onClick = onOpenAiSettings) {
+                                        Text("Configurar IA")
+                                    }
                                 }
+                            } else {
+                                destinationContent(key)
                             }
-                        } else {
-                            destinationContent(key)
                         }
+                        if (productVisual && key != FaroV5ShellDestination.CHAT) {
+                            FaroV5Theme(content = entryContent)
+                        } else entryContent()
                     }
                 },
             )
@@ -605,7 +626,13 @@ fun FaroV5ShellScaffold(
             ModalNavigationDrawer(
                 drawerState = drawerState,
                 drawerContent = {
-                    ModalDrawerSheet(
+                    if (productVisual) {
+                        ModalDrawerSheet(
+                            drawerState = drawerState,
+                            modifier = Modifier.fillMaxHeight(),
+                            drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ) { drawerContent() }
+                    } else ModalDrawerSheet(
                         drawerState = drawerState,
                         modifier = Modifier.fillMaxHeight(),
                     ) {
@@ -618,7 +645,12 @@ fun FaroV5ShellScaffold(
         FaroV5DrawerMode.PERMANENT ->
             PermanentNavigationDrawer(
                 drawerContent = {
-                    PermanentDrawerSheet(
+                    if (productVisual) {
+                        PermanentDrawerSheet(
+                            modifier = Modifier.fillMaxHeight(),
+                            drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ) { drawerContent() }
+                    } else PermanentDrawerSheet(
                         modifier = Modifier.fillMaxHeight(),
                     ) {
                         drawerContent()
@@ -642,12 +674,14 @@ private fun FaroV5ShellDrawerContent(
     onRestoreArchived: ((ConversationId) -> Unit)?,
     onNavigate: (FaroV5ShellDestination) -> Unit,
 ) {
+    val productVisual = LocalFaroV5ProductVisual.current
     var showAllConversations by rememberSaveable { mutableStateOf(false) }
     var toolsExpanded by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier =
             Modifier
                 .fillMaxHeight()
+                .then(if (productVisual) Modifier.testTag("ux01-drawer") else Modifier)
                 .padding(vertical = FaroV5Spacing.small),
     ) {
         Text(
@@ -662,6 +696,7 @@ private fun FaroV5ShellDrawerContent(
                     .semantics { heading() },
         )
 
+        if (productVisual) FaroV5ProductDrawerDivider()
         Column(
             modifier =
                 Modifier
@@ -671,6 +706,13 @@ private fun FaroV5ShellDrawerContent(
             faroV5PrimaryDrawerRoots.forEach { target ->
                 NavigationDrawerItem(
                     label = { Text(target.label) },
+                    icon = if (productVisual) ({
+                        Icon(
+                            imageVector = requireNotNull(faroV5ProductRootIcon(target)),
+                            contentDescription = null,
+                            modifier = Modifier.testTag("ux01-icon-" + target.name),
+                        )
+                    }) else null,
                     selected = faroV5DrawerRootIsSelected(
                         currentRoot, target, workspaceProjection?.activeConversationId
                     ),
@@ -679,12 +721,20 @@ private fun FaroV5ShellDrawerContent(
                 )
             }
             if (s4NavigationMode) {
+                if (productVisual) FaroV5ProductDrawerDivider()
                 TextButton(
                     onClick = { toolsExpanded = !toolsExpanded },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
                         stateDescription = if (toolsExpanded) "Expandido" else "Contraído"
                     },
-                ) { Text("Herramientas") }
+                ) {
+                    if (productVisual) Icon(
+                        if (toolsExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = FaroV5Spacing.small),
+                    )
+                    Text("Herramientas")
+                }
             }
             val secondary = when {
                 !s4NavigationMode -> faroV5DrawerSecondaryDestinations
@@ -696,7 +746,9 @@ private fun FaroV5ShellDrawerContent(
                     label = { Text(target.label) },
                     selected = currentDestination == target,
                     onClick = { onNavigate(target) },
-                    modifier = Modifier.padding(horizontal = FaroV5Spacing.small),
+                    modifier = if (productVisual) Modifier.padding(
+                        start = FaroV5Spacing.large, end = FaroV5Spacing.small
+                    ) else Modifier.padding(horizontal = FaroV5Spacing.small),
                 )
             }
             if (workspaceReadFailed) {
@@ -708,6 +760,7 @@ private fun FaroV5ShellDrawerContent(
             // Read-only presentation: rows are deliberately not clickable while
             // the canonical Workspace mutation/activation owner is unavailable.
             if (workspaceProjection != null) {
+                if (productVisual) FaroV5ProductDrawerDivider()
                 FaroV5WorkspaceGroup(
                     heading = "Fijados",
                     entries = workspaceProjection.pinned,
@@ -770,12 +823,58 @@ private fun FaroV5ShellDrawerContent(
         }
         NavigationDrawerItem(
             label = { Text(FaroV5ShellDestination.AJUSTES.label) },
+            icon = if (productVisual) ({ Icon(Icons.Default.Settings, contentDescription = null) }) else null,
             selected = currentRoot == FaroV5ShellDestination.AJUSTES,
             onClick = { onNavigate(FaroV5ShellDestination.AJUSTES) },
             modifier = Modifier.padding(horizontal = FaroV5Spacing.small),
         )
     }
 }
+
+@Composable
+private fun FaroV5ProductDrawerDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = FaroV5Spacing.large, vertical = FaroV5Spacing.small),
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
+}
+
+private fun faroV5ProductRootIcon(target: FaroV5ShellDestination): ImageVector? = when (target) {
+    FaroV5ShellDestination.INICIO -> Icons.Default.Home
+    FaroV5ShellDestination.FINANZAS -> ProductWalletIcon
+    FaroV5ShellDestination.OBJETIVOS -> ProductGoalIcon
+    FaroV5ShellDestination.ASUNTOS -> Icons.Default.List
+    FaroV5ShellDestination.SMART_COMPRA -> Icons.Default.ShoppingCart
+    else -> null
+}
+
+private val ProductWalletIcon = ImageVector.Builder("Billetera", 24.dp, 24.dp, 24f, 24f).apply {
+    path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+        moveTo(4f, 5f); lineTo(19f, 5f); lineTo(19f, 9f); lineTo(22f, 9f)
+        lineTo(22f, 17f); lineTo(19f, 17f); lineTo(19f, 20f); lineTo(4f, 20f)
+        lineTo(2f, 18f); lineTo(2f, 7f); lineTo(4f, 5f); close()
+        moveTo(4f, 7f); lineTo(17f, 7f); lineTo(17f, 9f); lineTo(12f, 9f)
+        lineTo(12f, 17f); lineTo(17f, 17f); lineTo(17f, 18f); lineTo(4f, 18f); close()
+        moveTo(14f, 11f); lineTo(20f, 11f); lineTo(20f, 15f); lineTo(14f, 15f); close()
+    }
+}.build()
+
+private val ProductGoalIcon = ImageVector.Builder("Meta", 24.dp, 24.dp, 24f, 24f).apply {
+    path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+        moveTo(12f, 2f); curveTo(17.5f, 2f, 22f, 6.5f, 22f, 12f)
+        curveTo(22f, 17.5f, 17.5f, 22f, 12f, 22f); curveTo(6.5f, 22f, 2f, 17.5f, 2f, 12f)
+        curveTo(2f, 6.5f, 6.5f, 2f, 12f, 2f); close()
+        moveTo(12f, 4f); curveTo(16.4f, 4f, 20f, 7.6f, 20f, 12f)
+        curveTo(20f, 16.4f, 16.4f, 20f, 12f, 20f); curveTo(7.6f, 20f, 4f, 16.4f, 4f, 12f)
+        curveTo(4f, 7.6f, 7.6f, 4f, 12f, 4f); close()
+        moveTo(12f, 7f); curveTo(14.8f, 7f, 17f, 9.2f, 17f, 12f)
+        curveTo(17f, 14.8f, 14.8f, 17f, 12f, 17f); curveTo(9.2f, 17f, 7f, 14.8f, 7f, 12f)
+        curveTo(7f, 9.2f, 9.2f, 7f, 12f, 7f); close()
+        moveTo(12f, 9f); curveTo(13.7f, 9f, 15f, 10.3f, 15f, 12f)
+        curveTo(15f, 13.7f, 13.7f, 15f, 12f, 15f); curveTo(10.3f, 15f, 9f, 13.7f, 9f, 12f)
+        curveTo(9f, 10.3f, 10.3f, 9f, 12f, 9f); close()
+    }
+}.build()
 
 internal sealed interface FaroV5WorkspaceReadState {
     data object Unbound : FaroV5WorkspaceReadState
@@ -861,9 +960,10 @@ private fun FaroV5FirstConversationState(
     selectionAvailable: Boolean,
     onCreate: () -> Unit,
 ) {
+    val visual = LocalFaroV5ProductVisual.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(FaroV5Spacing.large),
+            .padding(if (visual) 28.dp else FaroV5Spacing.large),
     ) {
         when (state) {
             is FaroV5WorkspaceReadState.Ready -> {

@@ -1,5 +1,10 @@
 package ar.com.faro.v5.surface
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +29,7 @@ import ar.com.faro.v5.kernel.contracts.ConversationDraftSendCandidate
  * The parent must key editor state by ConversationId and recover it from the
  * canonical Workspace after recreation. A saved Compose Bundle is not storage.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FaroV5TextComposer(
     editor: ConversationDraftEditorState,
@@ -36,6 +42,7 @@ fun FaroV5TextComposer(
     onSaveDraft: ((ConversationDraftEditorState) -> Unit)? = null,
 ) {
     val candidate = ConversationDraftPolicy.sendCandidate(editor)
+    val visual = LocalFaroV5ProductVisual.current
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
@@ -49,7 +56,8 @@ fun FaroV5TextComposer(
             },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Preguntale a FARO") },
-            maxLines = 5,
+            maxLines = if (visual) 3 else 5,
+            shape = if (visual) MaterialTheme.shapes.large else androidx.compose.material3.OutlinedTextFieldDefaults.shape,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
             enabled = !editor.conflict && !saving,
             isError = editor.conflict,
@@ -57,7 +65,7 @@ fun FaroV5TextComposer(
                 { Text("Este borrador cambió. Revisalo antes de continuar.") }
             } else null,
         )
-        if (onSaveDraft != null) {
+        if (onSaveDraft != null && !visual) {
             val canSave = !saving && !editor.conflict && editor.hasUnsavedChanges && editor.text.isNotBlank()
             FaroV5TextAction(
                 label = "Guardar borrador",
@@ -65,17 +73,25 @@ fun FaroV5TextComposer(
                 onClick = { if (canSave) onSaveDraft(editor) },
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
+        val actions: @Composable () -> Unit = {
+            if (visual && (saving || editor.hasUnsavedChanges)) {
+                Text(
+                    text = if (saving) "Guardando…" else "Cambios sin guardar",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (visual && onSaveDraft != null && editor.hasUnsavedChanges && !editor.conflict &&
+                editor.text.isNotBlank() && !saving) {
+                FaroV5TextAction(label = "Guardar borrador", onClick = { onSaveDraft(editor) })
+            }
             if (editor.conflict && onReviewConflict != null) {
                 FaroV5TextAction(
                     label = "Revisar borrador",
                     onClick = onReviewConflict,
                 )
             }
-            if (saving || editor.hasUnsavedChanges) {
+            if (!visual && (saving || editor.hasUnsavedChanges)) {
                 Text(
                     text = if (saving) "Guardando…" else "Cambios sin guardar",
                     style = MaterialTheme.typography.labelSmall,
@@ -105,6 +121,13 @@ fun FaroV5TextComposer(
                     },
                 )
             }
+        }
+        if (visual) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                actions()
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions() }
         }
     }
 }

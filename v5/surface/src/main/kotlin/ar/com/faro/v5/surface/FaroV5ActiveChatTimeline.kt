@@ -1,5 +1,9 @@
 package ar.com.faro.v5.surface
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +38,7 @@ private sealed interface ChatTimelineProjection {
 }
 
 /** Renders only the canonical active-conversation timeline; never fabricates an AI reply. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FaroV5ActiveChatTimeline(
     activeConversationId: ConversationId?,
@@ -42,6 +47,8 @@ fun FaroV5ActiveChatTimeline(
     focusMessageId: ConversationMessageId? = null,
     bookmarkChatActions: FaroV5BookmarkChatActions? = null,
 ) {
+    val productVisual = LocalFaroV5ProductVisual.current
+    var searchOpen by remember(activeConversationId, timelineReadPort) { mutableStateOf(false) }
     var query by remember(activeConversationId, timelineReadPort) { mutableStateOf("") }
     var projection by remember(activeConversationId, timelineReadPort, refreshRevision) {
         mutableStateOf<ChatTimelineProjection>(
@@ -79,36 +86,58 @@ fun FaroV5ActiveChatTimeline(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
             ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it.take(FaroV5InChatSearchPolicy.MAX_QUERY_CHARS) },
-                    label = { Text("Buscar en esta conversación") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (query.isNotBlank()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            if (matches.isEmpty() && !search.complete)
-                                "Cobertura parcial: puede haber más coincidencias."
-                            else if (matches.isEmpty()) "Sin coincidencias en los mensajes cargados."
-                            else if (!search.complete)
-                                "Coincidencia ${position + 1} de ${matches.size} · cobertura parcial"
-                            else "Coincidencia ${position + 1} de ${matches.size}",
-                            modifier = Modifier.padding(FaroV5Spacing.small),
-                        )
-                        Row {
-                            TextButton(
-                                enabled = matches.size > 1,
-                                onClick = { position = (position + matches.size - 1) % matches.size },
-                            ) { Text("Anterior") }
-                            TextButton(
-                                enabled = matches.size > 1,
-                                onClick = { position = (position + 1) % matches.size },
-                            ) { Text("Siguiente") }
+                if (productVisual && !searchOpen) {
+                    if (state.value.messages.isNotEmpty()) {
+                        TextButton(onClick = { searchOpen = true }) { Text("Buscar en esta conversación") }
+                    }
+                } else {
+                    if (productVisual) {
+                        FlowRow {
+                            TextButton(onClick = { searchOpen = false; query = "" }) { Text("Cerrar búsqueda") }
+                            if (query.isNotEmpty()) {
+                                TextButton(onClick = { query = "" }) { Text("Limpiar") }
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it.take(FaroV5InChatSearchPolicy.MAX_QUERY_CHARS) },
+                        label = { Text("Buscar en esta conversación") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                            .then(if (productVisual) Modifier.testTag("ux01-local-search") else Modifier),
+                    )
+                    if (query.isNotBlank()) {
+                        val resultCount: @Composable () -> Unit = {
+                            Text(
+                                if (matches.isEmpty() && !search.complete)
+                                    "Cobertura parcial: puede haber más coincidencias."
+                                else if (matches.isEmpty()) "Sin coincidencias en los mensajes cargados."
+                                else if (!search.complete)
+                                    "Coincidencia ${position + 1} de ${matches.size} · cobertura parcial"
+                                else "Coincidencia ${position + 1} de ${matches.size}",
+                                modifier = Modifier.padding(FaroV5Spacing.small),
+                            )
+                        }
+                        val resultNavigation: @Composable () -> Unit = {
+                            FlowRow {
+                                TextButton(
+                                    enabled = matches.size > 1,
+                                    onClick = { position = (position + matches.size - 1) % matches.size },
+                                ) { Text("Anterior") }
+                                TextButton(
+                                    enabled = matches.size > 1,
+                                    onClick = { position = (position + 1) % matches.size },
+                                ) { Text("Siguiente") }
+                            }
+                        }
+                        if (productVisual) {
+                            Column { resultCount(); if (matches.size > 1) resultNavigation() }
+                        } else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                resultCount()
+                                resultNavigation()
+                            }
                         }
                     }
                 }

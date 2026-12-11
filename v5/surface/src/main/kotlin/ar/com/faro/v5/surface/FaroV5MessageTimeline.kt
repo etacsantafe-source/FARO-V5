@@ -1,5 +1,8 @@
 package ar.com.faro.v5.surface
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +43,7 @@ fun FaroV5MessageTimeline(
     focusMessageId: ConversationMessageId? = null,
     bookmarkChatActions: FaroV5BookmarkChatActions? = null,
 ) {
+    val productVisual = LocalFaroV5ProductVisual.current
     val byId = timeline.messages.associateBy { it.id }
     val scrollState = rememberLazyListState()
     // The target is only an ID from the latest canonical timeline snapshot.
@@ -53,6 +57,8 @@ fun FaroV5MessageTimeline(
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         state = scrollState,
+        contentPadding = if (productVisual) PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+            else PaddingValues(0.dp),
         verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
     ) {
         if (timeline.messages.isEmpty()) {
@@ -63,7 +69,8 @@ fun FaroV5MessageTimeline(
                 ) {
                     Text("¿En qué querés trabajar?", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Podés preguntar, planificar o preparar cambios. Tus datos sólo cambian cuando aprobás una aplicación.",
+                        if (productVisual) "Escribí un mensaje para empezar."
+                        else "Podés preguntar, planificar o preparar cambios. Tus datos sólo cambian cuando aprobás una aplicación.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -77,7 +84,7 @@ fun FaroV5MessageTimeline(
                 } else Arrangement.Start,
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(0.88f),
+                    modifier = Modifier.fillMaxWidth(if (productVisual) 0.84f else 0.88f),
                     shape = MaterialTheme.shapes.large,
                     color = if (message.id == focusMessageId) {
                         MaterialTheme.colorScheme.tertiaryContainer
@@ -96,6 +103,9 @@ fun FaroV5MessageTimeline(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                        if (productVisual && message.role == ConversationMessageRole.FARO) {
+                            Text("FARO", style = MaterialTheme.typography.labelMedium)
                         }
                         // Humanize only trusted FARO structured-action display.
                         // Keep user messages and durable payloads unchanged.
