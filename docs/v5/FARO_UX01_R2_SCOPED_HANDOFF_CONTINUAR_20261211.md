@@ -16,6 +16,10 @@
 - **Simulación visual general aprobada** por usuario: FARO oscuro sobrio, moderno, iconos representativos, acentos violetas discretos, pocos controles y superficies coherentes. Chat-first, drawer sin fila Chat duplicada ni barra inferior. La simulación no prueba IA operativa ni datos reales.
 - **R2 original solo preauditoría**: `docs/v5/FARO_UX01_R2_CONTEXTUAL_CHAT_TOOLS_B1_B5_NO_READY_20261211.md`; checkpoint anterior `db5e86b7e85eef1d4ce29a477c9c3f104ceeb26b`, guardia `48715233632` SUCCESS, writer previo RELEASED época 4032, permiso BLOCKED sin rutas. Dot no publicó READY, B6 ni CI nueva.
 
+## Actualización documental posterior al handoff — B1–B5 corregidos
+
+Ficha B1–B5 de R2 acotado: [`docs/v5/FARO_UX01_R2_SCOPED_CHAT_B1_B5_NO_READY_20261211.md`](FARO_UX01_R2_SCOPED_CHAT_B1_B5_NO_READY_20261211.md). Se reemplaza la propuesta original de acordeón por un único ajuste de montaje de Radar en ProductFirst DEV; no ocultar gasto/avisos y no prometer recibo Cocina. **La ficha nueva NO concede READY ni autoriza código**. El orden siguiente es verificar guardia documental, solicitar autorización literal del alcance corregido y después emitir READY por separado.
+
 ## Diagnóstico técnico de Dot y decisión de acotar
 Dot informó: en ProductFirst DEV, la lectura Radar autorizada está en **Inicio**, no en Chat; el launcher **no ofrece recibos sintéticos de Cocina en Chat**; plegar el bloque de gastos tal como se propuso ocultaría sus **avisos nativos** aun con una Review pendiente. Por eso los casos del R2 original sobre Radar con datos en Chat, recibo de Cocina y plegado de gasto no se pueden certificar fielmente en tres rutas.
 
