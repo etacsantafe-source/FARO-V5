@@ -1,20 +1,16 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX01_R2_CHAT_CONTEXTUAL_TOOLS_DEV",
-  "reviewed_head": "fcafb2afb9c6aa21894369d5c7e2c1d339de624f",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX01R2ContextualToolsAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux01-r2-contextual-tools-android.yml"
-  ],
+  "reviewed_head": "20f4fd05537dc37f2ad419ed94ac5b429af02ca6",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_SCOPED_CHAT_B1_B5_NO_READY_20261211.md",
-          "blob_sha": "da3a026773df8f988a54b4c5bc238f4eb7fc1ffa",
+          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
+          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
           "marker": "## B1"
         }
       ]
@@ -23,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_SCOPED_CHAT_B1_B5_NO_READY_20261211.md",
-          "blob_sha": "da3a026773df8f988a54b4c5bc238f4eb7fc1ffa",
+          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
+          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
           "marker": "## B2"
         }
       ]
@@ -33,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_SCOPED_CHAT_B1_B5_NO_READY_20261211.md",
-          "blob_sha": "da3a026773df8f988a54b4c5bc238f4eb7fc1ffa",
+          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
+          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
           "marker": "## B3"
         }
       ]
@@ -43,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_SCOPED_CHAT_B1_B5_NO_READY_20261211.md",
-          "blob_sha": "da3a026773df8f988a54b4c5bc238f4eb7fc1ffa",
+          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
+          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
           "marker": "## B4"
         }
       ]
@@ -53,37 +49,36 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_SCOPED_CHAT_B1_B5_NO_READY_20261211.md",
-          "blob_sha": "da3a026773df8f988a54b4c5bc238f4eb7fc1ffa",
+          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
+          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "RED_FIX1_PENDING_NEW_READY",
+    "B7": "RED_FIX_COMPILE_CONFIRMED"
   },
   "last_code_review": {
-    "sha": "8ff820b603bc9e054865cee2e2e96e07d4c8363f",
-    "unit_id": "S4_PRODUCT_FIRST_UX01_R1_VISUAL_DEV",
-    "result": "PASS",
+    "sha": "b1eb205fb633f816c745165d3e4d0db61629a803",
+    "unit_id": "S4_PRODUCT_FIRST_UX01_R2_CHAT_CONTEXTUAL_TOOLS_DEV",
+    "result": "RED_FIX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX01_R1_VISUAL_B7_PASS_20261210.md",
-        "blob_sha": "32e36180aa8786925e9b0fee646e68b136ba6ee2",
+        "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_CI_ORIGINAL_20261211.md",
+        "blob_sha": "025cce999912c9f9ad12d797799923b5134d3286",
         "marker": "## B7"
       }
     ]
   },
   "authorization": "Explicit human authorization in current FARO V5 conversation on 2026-12-11: S4_PRODUCT_FIRST_UX01_R2_CHAT_CONTEXTUAL_TOOLS_DEV for only the three exact B4 functional paths, after scoped UX01-R2 B1–B5 and confirmed document guard.",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_RADAR_CHAT_ONLY_HIDDEN",
-    "KEEP_EXPENSE_NOTICES_REVIEW_ERRORS_UNKNOWN_VISIBLE",
-    "NO_OTHER_HOST_CHANGES",
-    "NO_G15_W11_PRODUCTION_AUTO_NOCHE_P0_IA_APPLY"
+    "SAME_USER_APPROVED_SCOPE_EXACT3_UNIVERSE",
+    "REDFIX1_TWO_TEST_AND_WORKFLOW_PATHS_ONLY",
+    "NO_OWNERS_APPLY_REAL_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "R2 READY exact3; preflight PASS required before B6, API35 C01–C08 originals then independent B7.",
-  "failed_ci_run_id": 48696359580,
-  "failed_document_guard": 48695616152,
+  "next": "UX01-R2 RED_FIX1 B7 recorded and CLOSED permit; await guard SUCCESS then issue separate READY exact2 for Kotlin interface+CI path subset and run API35.",
+  "failed_ci_run_id": 48774484559,
+  "failed_document_guard": 48775066021,
   "pre_audit_head": "fcafb2afb9c6aa21894369d5c7e2c1d339de624f",
   "pre_audit_guard_run_id": 48717636205,
   "last_ci_run_id": 48698654786,
