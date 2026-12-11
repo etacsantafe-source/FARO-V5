@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX01_R1_VISUAL_DEV",
   "reviewed_head": "927f1cc7265857d0d4d4dfb168139f7cc8f8650d",
-  "paths": [],
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX01R1VisualAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux01-r1-visual-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_8_ORIGINAL_ANDROID_CASES",
-    "B7": "RED_FIX_COLD_DRAFT_IDENTITY_PENDING"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "927f1cc7265857d0d4d4dfb168139f7cc8f8650d",
@@ -76,7 +79,9 @@
     "NO_OWNER_OR_ACL_APPLY_IA_P0_ENGINE_CHANGES",
     "NO_G15_W11_PRODUCTION_AUTONOCHE"
   ],
-  "next": "Emit separate exact2 READY when disposition guard is verified.",
+  "next": "UX01-R1 exact2 TEST/CI cold-draft verification. No product writing.",
   "failed_ci_run_id": 48696359580,
-  "failed_document_guard": 48695616152
+  "failed_document_guard": 48695616152,
+  "pre_audit_head": "2fb115e7589fd58c226ebaa0f9d7393caaff667f",
+  "pre_audit_guard_run_id": 48698216274
 }
