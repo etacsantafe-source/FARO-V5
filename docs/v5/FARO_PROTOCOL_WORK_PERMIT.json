@@ -1,10 +1,15 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX01_R1_VISUAL_DEV",
   "reviewed_head": "70a76b5ded90b86f908f0b66b9feabe5597037b5",
-  "pre_audit_head": "a7dfdf3744593e012f877439b19a843aa0d3f4ff",
-  "paths": [],
+  "pre_audit_head": "755e8530657ed99811b68267b86b1e9834c718ff",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatTimeline.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5TextComposer.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX01R1VisualAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +61,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_FIRST_RUN",
-    "B7": "RED_FIX_4_OF_8_ORIGINAL_API35"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "70a76b5ded90b86f908f0b66b9feabe5597037b5",
@@ -77,7 +82,8 @@
     "NO_OWNER_OR_ACL_APPLY_IA_P0_ENGINE_CHANGES",
     "NO_G15_W11_PRODUCTION_AUTONOCHE"
   ],
-  "next": "Initial READY consumed. New separate RED_FIX READY after this BLOCKED disposition guard succeeds.",
+  "next": "UX01-R1 RED_FIX exact scoped differential. Verify V01–V08 XML and four screenshots.",
   "failed_ci_run_id": 48694210809,
-  "failed_document_guard": 48695616152
+  "failed_document_guard": 48695616152,
+  "pre_audit_guard_run_id": 48695879696
 }
