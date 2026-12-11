@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX01_R2_CHAT_CONTEXTUAL_TOOLS_DEV",
-  "reviewed_head": "142ccd86570ae155f880691a71b7de534ff50520",
-  "paths": [],
+  "reviewed_head": "259916edf7632c834c23f92d240f96a20dc02553",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX01R2ContextualToolsAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
-          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
+          "path": "docs/v5/FARO_UX01_R2_C05_READ_ONLY_DIAGNOSIS_B1_B5_NO_READY_20261211.md",
+          "blob_sha": "b940b00884008bd7ff4b376aa5ffc6a999096bcc",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
-          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
+          "path": "docs/v5/FARO_UX01_R2_C05_READ_ONLY_DIAGNOSIS_B1_B5_NO_READY_20261211.md",
+          "blob_sha": "b940b00884008bd7ff4b376aa5ffc6a999096bcc",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
-          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
+          "path": "docs/v5/FARO_UX01_R2_C05_READ_ONLY_DIAGNOSIS_B1_B5_NO_READY_20261211.md",
+          "blob_sha": "b940b00884008bd7ff4b376aa5ffc6a999096bcc",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
-          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
+          "path": "docs/v5/FARO_UX01_R2_C05_READ_ONLY_DIAGNOSIS_B1_B5_NO_READY_20261211.md",
+          "blob_sha": "b940b00884008bd7ff4b376aa5ffc6a999096bcc",
           "marker": "## B4"
         }
       ]
@@ -49,14 +51,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX01_R2_B7_RED_FIX1_STATIC_KOTLIN_20261211.md",
-          "blob_sha": "71dee06328bf22bb22d1ea53e2348a709f7a53dc",
+          "path": "docs/v5/FARO_UX01_R2_C05_READ_ONLY_DIAGNOSIS_B1_B5_NO_READY_20261211.md",
+          "blob_sha": "b940b00884008bd7ff4b376aa5ffc6a999096bcc",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_REDFIX1_EXACT_TWO_PATHS",
-    "B7": "RED_FIX2_ANDROID_API35_SEVEN_OF_EIGHT_C05_REPEAT"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "142ccd86570ae155f880691a71b7de534ff50520",
@@ -70,17 +72,17 @@
       }
     ]
   },
-  "authorization": "Human approved UX01-R2 exact three literal routes 2026-12-11; RED_FIX1 within same unit touches only two previously approved literal routes. Prior B7 RED_FIX original CI recorded and guard BLOCKED 48775410489 SUCCESS.",
+  "authorization": "Existing explicit human authorization for UX01-R2 unit, 2026-12-11, exact three literal paths; current continuation only resumes unfinished same-unit RED_FIX2 in one of those literal paths. No new functional scope.",
   "unit_scoped_restrictions": [
     "SAME_USER_APPROVED_SCOPE_EXACT3_UNIVERSE",
     "REDFIX1_TWO_TEST_AND_WORKFLOW_PATHS_ONLY",
     "NO_OWNERS_APPLY_REAL_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "STOP C05 canonical new-chat selection timeout reproduced on API35 attempts 2 and 3; require directed READ_ONLY diagnosis and potentially separate approval before any new code. 7/8 Android PASS, 4 authentic screenshots; no B7 global PASS.",
+  "next": "After separate READY guard SUCCESS, B6 test-only C05 canonical reuse when empty and creation after accepted local message; run API35 C01–C08 and independent B7; STOP for any fourth path.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
-  "pre_audit_head": "f22fe582bed106c68c588aefe466d8127060bbd1",
-  "pre_audit_guard_run_id": 48775410489,
+  "pre_audit_head": "259916edf7632c834c23f92d240f96a20dc02553",
+  "pre_audit_guard_run_id": 48781574434,
   "last_ci_run_id": 48775908630,
   "last_guard_run_id": 48775908611
 }
