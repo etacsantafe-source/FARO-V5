@@ -12,6 +12,8 @@ import android.widget.TextView
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -158,13 +160,72 @@ class S4UX01R2ContextualToolsAndroidTest {
 
     @Test fun c05NewConversationDoesNotReintroduceChatRadar() {
         prepareChat()
-        val first = requireNotNull(snapshot().activeConversationId)
-        click(menu)
-        click(hasContentDescription("Crear una conversación nueva") and hasClickAction())
-        rule.waitUntil(45_000) {
-            runCatching { snapshot().activeConversationId?.let { it != first } == true }.getOrDefault(false)
+        val before = snapshot()
+        val first = requireNotNull(before.activeConversationId)
+        // ProductFirst intentionally reuses an empty chat. Verify the canonical
+        // precondition rather than requiring a fabricated new conversation ID.
+        val empty = runBlocking(Dispatchers.IO) {
+            session().timelineReadPort.readTimeline(first)?.messages?.isEmpty() == true &&
+                session().composerPort.read(first)?.text?.isEmpty() == true
         }
-        assertNotEquals(first, snapshot().activeConversationId)
+        assertTrue("C05 requires an actual empty Workspace conversation", empty)
+        val newChat = hasContentDescription("Crear una conversación nueva") and hasClickAction()
+        click(menu)
+        click(newChat)
+        // A successful Saved result closes the modal drawer, even when Workspace
+        // legitimately keeps the same ID. Waiting for the drawer prevents a
+        // false positive from reading Workspace before the callback completes.
+        rule.waitUntil(45_000) {
+            runCatching {
+                if (count(newChat) == 0) true
+                else {
+                    rule.onNode(newChat).assertIsNotDisplayed()
+                    true
+                }
+            }.getOrDefault(false)
+        }
+        val reused = snapshot()
+        assertEquals(first, reused.activeConversationId)
+        assertEquals(before.conversations.size, reused.conversations.size)
+        expect(editor)
+        expect(noSources, 0)
+        expect(radarChat, 0)
+        expect(hasText("No se pudo seleccionar el chat."), 0)
+        expect(hasText("El chat cambió. Revisá la selección."), 0)
+        expect(hasText("No se pudo verificar. Reabrí FARO."), 0)
+
+        // Change the genuine owner state through the real local composer.
+        // ProductFirst uses EXPLICIT_CONSULT: Enviar cannot invoke remote IA.
+        val localMessage = "UX01-R2 C05 local " + java.util.UUID.randomUUID().toString().take(8)
+        rule.onNode(editor).performTextInput(localMessage)
+        click(hasText("Enviar") and hasClickAction() and isEnabled())
+        rule.waitUntil(60_000) {
+            runCatching {
+                runBlocking(Dispatchers.IO) {
+                    session().timelineReadPort.readTimeline(first)?.messages?.any {
+                        it.role == ConversationMessageRole.USER && it.text == localMessage &&
+                            it.state == ConversationMessageState.ACCEPTED
+                    } == true
+                }
+            }.getOrDefault(false)
+        }
+        expect(hasText(localMessage))
+
+        // Now the old chat is nonempty: a genuine new ID and a second canonical
+        // Workspace row are required, without changing Radar or Review mounting.
+        click(menu)
+        click(newChat)
+        rule.waitUntil(45_000) {
+            runCatching {
+                val current = snapshot()
+                current.activeConversationId != null &&
+                    current.activeConversationId != first &&
+                    current.conversations.size == before.conversations.size + 1
+            }.getOrDefault(false)
+        }
+        val created = snapshot()
+        assertNotEquals(first, created.activeConversationId)
+        assertEquals(before.conversations.size + 1, created.conversations.size)
         expect(editor)
         expect(noSources, 0)
         expect(radarChat, 0)
