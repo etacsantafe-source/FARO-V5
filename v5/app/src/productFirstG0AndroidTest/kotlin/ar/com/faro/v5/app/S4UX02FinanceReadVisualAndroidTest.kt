@@ -223,7 +223,7 @@ class S4UX02FinanceReadVisualAndroidTest {
                 androidClass = activity.window.decorView.javaClass.name
             }
             val fallback = runCatching {
-                rule.onAllNodesWithText("No disponible", substring = true)
+                rule.onAllNodes(hasText("No disponible", substring = true))
                     .fetchSemanticsNodes().size
             }.getOrDefault(-1)
             throw AssertionError(
