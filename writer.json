@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.UX01.R2.C05.READONLY.DOC.V1",
   "token_hash": "6d2fd55e4b68a7c861cc3ffb963d3da7b45e660e18bc86557ff9817e1f6325dc",
   "target_branch": "work/s3-night-20261102",
   "target_head": "7da8152fd6a70d68ceed1f2c260eb78c94c043a7",
   "epoch": 4042,
-  "timestamp": 1796991652
+  "timestamp": 1796991692
 }
