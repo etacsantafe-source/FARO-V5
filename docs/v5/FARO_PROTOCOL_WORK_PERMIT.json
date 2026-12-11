@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "80e8df31e3561720b46285d2f74b8d3674f9d756",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX02FinanceReadVisualAndroidTest.kt"
-  ],
+  "reviewed_head": "3b40b0f23edad88d08fccdd29735c9b93e04c8a1",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,18 +55,18 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_CI_RED_FIX",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "911c16417f9c3db97beb37d06dc6c8211f5fbbd3",
+    "sha": "3b40b0f23edad88d08fccdd29735c9b93e04c8a1",
     "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
     "result": "RED_FIX",
     "scope": "DEV_SCOPED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
-        "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
+        "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
+        "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
         "marker": "## B7"
       }
     ]
@@ -79,11 +77,11 @@
     "KOTLIN_COMPILE_ONLY_ONE_EXPRESSION",
     "NO_FINANCE_VIEW_WORKFLOW_OWNER_APPLY_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "RED_FIX3 READY one test path only. After guard SUCCESS, B6 one line compile fix; Android API35 8+2 and real 4 captures, B7 scoped review, writer released.",
+  "next": "UX02-R1 RED_FIX4: API35 F01-F08 0/8 P003A 0/2 due missing DEV Finance fixture in UX02 workflow, see docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md; workflow-only seeding after guard and separate READY.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
   "pre_audit_head": "80e8df31e3561720b46285d2f74b8d3674f9d756",
   "pre_audit_guard_run_id": 48798804421,
-  "last_ci_run_id": 48797361014,
-  "last_guard_run_id": 48797361119
+  "last_ci_run_id": 48887786302,
+  "last_guard_run_id": 48887786291
 }
