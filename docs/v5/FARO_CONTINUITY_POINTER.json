@@ -10786,5 +10786,22 @@
     "ci": 48671276673,
     "code_guard": 48671276551,
     "artifact": 16465939798
+  },
+  "product_first_ux01_r1": {
+    "unit_id": "S4_PRODUCT_FIRST_UX01_R1_VISUAL_DEV",
+    "status": "B7_PASS_SCOPED_PRODUCTFIRST_DEV_VISUAL",
+    "source_sha": "8ff820b603bc9e054865cee2e2e96e07d4c8363f",
+    "functional_sha": "927f1cc7265857d0d4d4dfb168139f7cc8f8650d",
+    "report": "docs/v5/FARO_UX01_R1_VISUAL_B7_PASS_20261210.md",
+    "ci_run_id": 48698654786,
+    "ci_attempt": 3,
+    "code_guard_run_id": 48698654512,
+    "original_artifact_id": 16480744926,
+    "original_zip_sha256": "efbaff688d7668cc3ebe2fbdb73f06f91a652e32ba91f9c9dbdc57f0edfc9295",
+    "android_api35": "8/8 + 1/1 cold; 4 original screenshots at 200%",
+    "permission": "BLOCKED_ZERO_PATHS",
+    "writer_release_epoch_expected": 4031,
+    "physical_g15": "NOT_RUN",
+    "next": "UX01-R1 complete in DEV. Further UX scope not started."
   }
 }

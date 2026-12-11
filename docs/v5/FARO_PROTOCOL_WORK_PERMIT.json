@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX01_R1_VISUAL_DEV",
-  "reviewed_head": "927f1cc7265857d0d4d4dfb168139f7cc8f8650d",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX01R1VisualAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux01-r1-visual-android.yml"
-  ],
+  "reviewed_head": "8ff820b603bc9e054865cee2e2e96e07d4c8363f",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,17 +55,17 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_SCOPED_UX01_R1_DEV",
+    "B7": "PASS_SCOPED_8_PLUS_1_ANDROID_API35_XML_AND_4_SCREENSHOTS"
   },
   "last_code_review": {
-    "sha": "927f1cc7265857d0d4d4dfb168139f7cc8f8650d",
+    "sha": "8ff820b603bc9e054865cee2e2e96e07d4c8363f",
     "unit_id": "S4_PRODUCT_FIRST_UX01_R1_VISUAL_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX01_R1_VISUAL_B7_RED_FIX_COLD_DRAFT_20261210.md",
-        "blob_sha": "b324444f2897688d23a5ce5e0f243b7a7f13ff3b",
+        "path": "docs/v5/FARO_UX01_R1_VISUAL_B7_PASS_20261210.md",
+        "blob_sha": "32e36180aa8786925e9b0fee646e68b136ba6ee2",
         "marker": "## B7"
       }
     ]
@@ -79,9 +76,11 @@
     "NO_OWNER_OR_ACL_APPLY_IA_P0_ENGINE_CHANGES",
     "NO_G15_W11_PRODUCTION_AUTONOCHE"
   ],
-  "next": "UX01-R1 exact2 TEST/CI cold-draft verification. No product writing.",
+  "next": "UX01-R1 complete DEV. UX01-R2, G15 and physical TalkBack NOT_RUN; no new authorization.",
   "failed_ci_run_id": 48696359580,
   "failed_document_guard": 48695616152,
   "pre_audit_head": "2fb115e7589fd58c226ebaa0f9d7393caaff667f",
-  "pre_audit_guard_run_id": 48698216274
+  "pre_audit_guard_run_id": 48698216274,
+  "last_ci_run_id": 48698654786,
+  "last_guard_run_id": 48698654512
 }
