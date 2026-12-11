@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "911c16417f9c3db97beb37d06dc6c8211f5fbbd3",
-  "paths": [],
+  "reviewed_head": "80e8df31e3561720b46285d2f74b8d3674f9d756",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX02FinanceReadVisualAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
-          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
+          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
-          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
+          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
-          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
+          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
-          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
+          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
           "marker": "## B4"
         }
       ]
@@ -49,14 +51,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
-          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
+          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_CI_RED_FIX",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "911c16417f9c3db97beb37d06dc6c8211f5fbbd3",
@@ -71,17 +73,17 @@
       }
     ]
   },
-  "authorization": "Same user explicit approval 2026-12-11, same UX02-R1 unit, only single previously-approved workflow path for RED_FIX2; no extra functional or permission scope.",
+  "authorization": "Existing user explicit UX02-R1 three-path authorization 2026-12-11; continued 2026-12-11 'Continuamos' authorizes same-unit RED_FIX3 one-line test-only within originally granted path. No expanded scope.",
   "unit_scoped_restrictions": [
-    "UX02_R1_EXACT1_WORKFLOW_PATH_ONLY",
-    "NO_APP_TEST_DATA_ENGINE_CHANGE",
-    "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "UX02_R1_RED_FIX3_EXACT_ONE_TEST_PATH",
+    "KOTLIN_COMPILE_ONLY_ONE_EXPRESSION",
+    "NO_FINANCE_VIEW_WORKFLOW_OWNER_APPLY_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "UX02-R1 RED_FIX3: Kotlin test line225 CANNOT_INFER_PARAMETER_TYPE, Android NOT_RUN. Read docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md; after guard doc READY exact single test path, replace onAllNodesWithText with onAllNodes(hasText...).",
+  "next": "RED_FIX3 READY one test path only. After guard SUCCESS, B6 one line compile fix; Android API35 8+2 and real 4 captures, B7 scoped review, writer released.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
-  "pre_audit_head": "977274dd5ea2ff479d3a7a21adba2a06055e6865",
-  "pre_audit_guard_run_id": 48796806523,
+  "pre_audit_head": "80e8df31e3561720b46285d2f74b8d3674f9d756",
+  "pre_audit_guard_run_id": 48798804421,
   "last_ci_run_id": 48797361014,
   "last_guard_run_id": 48797361119
 }
