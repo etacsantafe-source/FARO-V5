@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "32a9d619488dd27c1f7cfd3be3e2f0688425b17b",
-  "paths": [],
+  "reviewed_head": "b880ac6d4f14d94d7e15a62f6910beced6e0eeed",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX02FinanceReadVisualAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
-          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
+          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
-          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
+          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
-          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
+          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
-          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
+          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
           "marker": "## B4"
         }
       ]
@@ -49,14 +51,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
-          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
+          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_CI_RED_FIX",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "32a9d619488dd27c1f7cfd3be3e2f0688425b17b",
@@ -71,17 +73,18 @@
       }
     ]
   },
-  "authorization": "User approved UX02-R1 exact three paths on 2026-12-11; RED_FIX4 reuses one originally approved workflow file, no new feature or permission.",
+  "authorization": "Original 2026-12-11 human exact3 UX02-R1, same unit RED_FIX5 single test path within approved three, no new scope.",
   "unit_scoped_restrictions": [
-    "UX02_R1_RED_FIX4_EXACT_SINGLE_WORKFLOW_PATH",
-    "ONLY_EPHEMERAL_SYNTHETIC_DEV_FINANCE_FIXTURE_AND_PINNED_NATIVE_C_SOURCE",
-    "NO_FINANCE_ENGINE_VIEW_TEST_HOST_OWNER_APPLY_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "UX02_R1_RED_FIX5_ONE_TEST_FILE_ONLY",
+    "ONLY_REMOVE_DUPLICATE_SCENARIO_RECREATE",
+    "KEEP_REAL_UIMODE_COLOR_PNG_8PLUS2_TESTS",
+    "NO_APPLY_OWNER_FINANCE_ACTIVITY_WORKFLOW_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "UX02-R1 RED_FIX5: F01–F08 7/8, P003A 2/2; F04 double scenario.recreate timeout and no PNG; see docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md. New READY one originally-approved test route after doc guard.",
+  "next": "UX02-R1 RED_FIX5 one test path READY, after guard SUCCESS remove only scenario.recreate extra in F04; rerun API35 8+2, four original PNG, B7.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
-  "pre_audit_head": "7debc5bdf6e94f0b980056245470e03d702c0712",
-  "pre_audit_guard_run_id": 48891168076,
+  "pre_audit_head": "b880ac6d4f14d94d7e15a62f6910beced6e0eeed",
+  "pre_audit_guard_run_id": 48894082204,
   "last_ci_run_id": 48891917769,
   "last_guard_run_id": 48891917763
 }
