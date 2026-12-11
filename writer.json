@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.UX02.FINANCE.PREAUDIT.D0.V1",
-  "token_hash": "c7421ac0b20d23d4385fb8c4a177666c31b26a319493dcaf67504e752e835391",
+  "status": "HELD",
+  "owner": "ASSISTANT.UX02.R1.READY.V1",
+  "token_hash": "a9d8af950bd098df80ebfb6bc927c4149871667ecb26ced0d9de9f8128177b01",
   "target_branch": "work/s3-night-20261102",
   "target_head": "ab50d23129334f263eee5f5223549343fc5bcfc5",
-  "epoch": 4046,
-  "timestamp": 1796995321
+  "epoch": 4047,
+  "timestamp": 1796995575
 }
