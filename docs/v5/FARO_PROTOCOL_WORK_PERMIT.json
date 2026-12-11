@@ -1,18 +1,27 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_F2_P0E_INTEGRATED_ACCEPTANCE_DEV",
-  "reviewed_head": "eb9eff76673d3ad9b994f30c76024c8dfbe60d16",
-  "pre_audit_head": "082ebb4d74083b11e95e498416ec0e535f3a2f01",
-  "pre_audit_guard_run_id": 48667549829,
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_UX01_R1_VISUAL_DEV",
+  "reviewed_head": "485493d2d743ee7bd54ac79c1928e3a4dfc5795d",
+  "pre_audit_head": "dca49f64cb514e1119d7b1837fd5fe30459c2329",
+  "pre_audit_guard_run_id": 48693393311,
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatTimeline.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MessageTimeline.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5TextComposer.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX01R1VisualAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux01-r1-visual-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
+          "path": "docs/v5/FARO_UX01_R1_VISUAL_ADAPTIVE_B1_B5_20261210.md",
+          "blob_sha": "ca362e00be84bbb540a5f6b2be50ff4c0acb6855",
           "marker": "## B1"
         }
       ]
@@ -21,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
+          "path": "docs/v5/FARO_UX01_R1_VISUAL_ADAPTIVE_B1_B5_20261210.md",
+          "blob_sha": "ca362e00be84bbb540a5f6b2be50ff4c0acb6855",
           "marker": "## B2"
         }
       ]
@@ -31,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
+          "path": "docs/v5/FARO_UX01_R1_VISUAL_ADAPTIVE_B1_B5_20261210.md",
+          "blob_sha": "ca362e00be84bbb540a5f6b2be50ff4c0acb6855",
           "marker": "## B3"
         }
       ]
@@ -41,8 +50,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
+          "path": "docs/v5/FARO_UX01_R1_VISUAL_ADAPTIVE_B1_B5_20261210.md",
+          "blob_sha": "ca362e00be84bbb540a5f6b2be50ff4c0acb6855",
           "marker": "## B4"
         }
       ]
@@ -51,14 +60,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRODUCT_P0E_INTEGRATED_ADAPTIVE_NO_READY_20261210.md",
-          "blob_sha": "bca1d97770b0be5d6d84089c16006364e0193b2b",
+          "path": "docs/v5/FARO_UX01_R1_VISUAL_ADAPTIVE_B1_B5_20261210.md",
+          "blob_sha": "ca362e00be84bbb540a5f6b2be50ff4c0acb6855",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_TEST_ONLY_P0E_JOURNEY_DEV",
-    "B7": "PASS_SCOPED_1_INTEGRATED_ANDROID_API35_ORIGINAL_XML"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "eb9eff76673d3ad9b994f30c76024c8dfbe60d16",
@@ -72,13 +81,11 @@
       }
     ]
   },
+  "authorization": "Diego explicitly approved the eight exact B4 routes for UX01-R1 in this Dot conversation on 2026-12-10 (Argentina).",
   "unit_scoped_restrictions": [
-    "TEST_ONLY_PRODUCTFIRST_DEV_SYNTHETIC_API35",
-    "EVIDENCE_ONLY_NO_APP_OR_AUTHORITY_CHANGES",
-    "NO_G15_W11_PRODUCTION"
+    "PRODUCTFIRST_DEV_VISUAL_OPT_IN_ONLY",
+    "NO_OWNER_OR_ACL_APPLY_IA_P0_ENGINE_CHANGES",
+    "NO_G15_W11_PRODUCTION_AUTONOCHE"
   ],
-  "authorization": "Diego explicitly approved the two literal P0-E test/CI paths on 2026-12-10.",
-  "next": "P0_READY_FOR_INDEPENDENT_AUDIT_DEV; human decision only. Not global closure or physical authorization.",
-  "last_ci_run_id": 48671276673,
-  "last_guard_run_id": 48671276551
+  "next": "Verify READY guard and exact-path preflight before UX01-R1 B6."
 }
