@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.UX01.R2.B7BLOCK.V1",
   "token_hash": "243e00569a03f6c7d38a936c470eb49747155fed84dc1cb7747ae84999b4f5cb",
   "target_branch": "work/s3-night-20261102",
   "target_head": "20f4fd05537dc37f2ad419ed94ac5b429af02ca6",
   "epoch": 4038,
-  "timestamp": 1796989247
+  "timestamp": 1796989288
 }
