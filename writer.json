@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.UX02.FINANCE.PREAUDIT.D0.V1",
   "token_hash": "c7421ac0b20d23d4385fb8c4a177666c31b26a319493dcaf67504e752e835391",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "a101e99fd4e732b892a03c5d22ea22ebaa174cf3",
+  "target_head": "ab50d23129334f263eee5f5223549343fc5bcfc5",
   "epoch": 4046,
-  "timestamp": 1796995250
+  "timestamp": 1796995321
 }
