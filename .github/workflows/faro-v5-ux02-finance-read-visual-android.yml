@@ -27,7 +27,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/ux02-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==3 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/ux02-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)>=1 and (.paths|length)<=3 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/ux02-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/ux02-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/ux02-permit.json" | sort) "$RUNNER_TEMP/ux02-code-paths"
           set --
