@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "ab50d23129334f263eee5f5223549343fc5bcfc5",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX02FinanceReadVisualAndroidTest.kt",
-    ".github/workflows/faro-v5-ux02-finance-read-visual-android.yml"
-  ],
+  "reviewed_head": "4dcdebe6253a3c06b5eb0701c8a98ea93e19d3d3",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,18 +55,18 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_CI_RED_FIX",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "18a04ff1f0af49aaa3e684f73eb37c83274d5ce4",
-    "unit_id": "S4_PRODUCT_FIRST_UX01_R2_CHAT_CONTEXTUAL_TOOLS_DEV",
-    "result": "PASS",
+    "sha": "4dcdebe6253a3c06b5eb0701c8a98ea93e19d3d3",
+    "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
+    "result": "RED_FIX",
     "scope": "DEV_SCOPED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX01_R2_B7_PASS_SCOPED_API35_8_8_20261211.md",
-        "blob_sha": "08a19689042b607bfec6dd767a43fca10caae9a8",
+        "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX1_ANDROID_NAV_CAPTURE_20261211.md",
+        "blob_sha": "28bf87aba7f2e464d85eb1db4ed1d4324ac5c042",
         "marker": "## B7"
       }
     ]
@@ -82,11 +78,11 @@
     "PRESERVE_FINANCE_OWNERS_REVIEW_APPLY_UNKNOWN",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE_IA"
   ],
-  "next": "READY scoped to exactly 3 UX02-R1 paths; after READY guard SUCCESS and writer CAS, B6 implement then API35 F01-F08 and impacted P003A; B7. No expanded scope.",
+  "next": "UX02-R1 B7 RED_FIX1 F01-F08 0/8 timeouts on Finance mount, no P003A; static image filename bug. Read docs/v5/FARO_UX02_R1_B7_RED_FIX1_ANDROID_NAV_CAPTURE_20261211.md; only two existing test/CI paths candidate for RED_FIX1 after new READY and guard. STOP if native mount requires fourth route.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
   "pre_audit_head": "ab50d23129334f263eee5f5223549343fc5bcfc5",
   "pre_audit_guard_run_id": 48791285232,
-  "last_ci_run_id": 48787793798,
-  "last_guard_run_id": 48787793831
+  "last_ci_run_id": 48792721226,
+  "last_guard_run_id": 48792721332
 }
