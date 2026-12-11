@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.UX01.R2.CHAT_HANDOFF.V1",
   "token_hash": "8c44599d6d79a1cebf2f2b57f6a5c9e1621e178c40ea580cecb83a0edc29b375e",
   "target_branch": "work/s3-night-20261102",
   "target_head": "db5e86b7e85eef1d4ce29a477c9c3f104ceeb26b",
   "epoch": 4033,
-  "timestamp": 1796964240
+  "timestamp": 1796964241
 }
