@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "3b40b0f23edad88d08fccdd29735c9b93e04c8a1",
-  "paths": [],
+  "reviewed_head": "7debc5bdf6e94f0b980056245470e03d702c0712",
+  "paths": [
+    ".github/workflows/faro-v5-ux02-finance-read-visual-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
-          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
+          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
-          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
+          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
-          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
+          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
-          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
+          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
           "marker": "## B4"
         }
       ]
@@ -49,14 +51,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
-          "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md",
+          "blob_sha": "f84dedd0f48cb7ca7b7acda2fe750b99f20d0fbf",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_CI_RED_FIX",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "3b40b0f23edad88d08fccdd29735c9b93e04c8a1",
@@ -71,17 +73,17 @@
       }
     ]
   },
-  "authorization": "Existing user explicit UX02-R1 three-path authorization 2026-12-11; continued 2026-12-11 'Continuamos' authorizes same-unit RED_FIX3 one-line test-only within originally granted path. No expanded scope.",
+  "authorization": "User approved UX02-R1 exact three paths on 2026-12-11; RED_FIX4 reuses one originally approved workflow file, no new feature or permission.",
   "unit_scoped_restrictions": [
-    "UX02_R1_RED_FIX3_EXACT_ONE_TEST_PATH",
-    "KOTLIN_COMPILE_ONLY_ONE_EXPRESSION",
-    "NO_FINANCE_VIEW_WORKFLOW_OWNER_APPLY_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "UX02_R1_RED_FIX4_EXACT_SINGLE_WORKFLOW_PATH",
+    "ONLY_EPHEMERAL_SYNTHETIC_DEV_FINANCE_FIXTURE_AND_PINNED_NATIVE_C_SOURCE",
+    "NO_FINANCE_ENGINE_VIEW_TEST_HOST_OWNER_APPLY_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "UX02-R1 RED_FIX4: API35 F01-F08 0/8 P003A 0/2 due missing DEV Finance fixture in UX02 workflow, see docs/v5/FARO_UX02_R1_B7_RED_FIX4_MISSING_FINANCE_FIXTURE_API35_20261211.md; workflow-only seeding after guard and separate READY.",
+  "next": "UX02-R1 RED_FIX4 workflow-only READY, guard success then CAS B6; copy exact P003A native and synthetic enrollment prep into UX02 CI; verify 8+2 XML, four PNG and no INTERNET before B7.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
-  "pre_audit_head": "80e8df31e3561720b46285d2f74b8d3674f9d756",
-  "pre_audit_guard_run_id": 48798804421,
+  "pre_audit_head": "7debc5bdf6e94f0b980056245470e03d702c0712",
+  "pre_audit_guard_run_id": 48891168076,
   "last_ci_run_id": 48887786302,
   "last_guard_run_id": 48887786291
 }
