@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "977274dd5ea2ff479d3a7a21adba2a06055e6865",
-  "paths": [
-    ".github/workflows/faro-v5-ux02-finance-read-visual-android.yml"
-  ],
+  "reviewed_head": "911c16417f9c3db97beb37d06dc6c8211f5fbbd3",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,18 +55,18 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED_CI_RED_FIX",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "a3e827d446c67be7d5c846580ac4035c4000222e",
+    "sha": "911c16417f9c3db97beb37d06dc6c8211f5fbbd3",
     "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
     "result": "RED_FIX",
     "scope": "DEV_SCOPED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
-        "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
+        "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md",
+        "blob_sha": "a5c6232d83f57243e36321670e153c9392e55301",
         "marker": "## B7"
       }
     ]
@@ -79,11 +77,11 @@
     "NO_APP_TEST_DATA_ENGINE_CHANGE",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "READY for single workflow file preflight predicate (1 to 3 permitted, exact matching stays); guard SUCCESS required before B6 and Android original. STOP outside path.",
+  "next": "UX02-R1 RED_FIX3: Kotlin test line225 CANNOT_INFER_PARAMETER_TYPE, Android NOT_RUN. Read docs/v5/FARO_UX02_R1_B7_RED_FIX3_KOTLIN_TEST_DIAGNOSTIC_20261211.md; after guard doc READY exact single test path, replace onAllNodesWithText with onAllNodes(hasText...).",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
   "pre_audit_head": "977274dd5ea2ff479d3a7a21adba2a06055e6865",
   "pre_audit_guard_run_id": 48796806523,
-  "last_ci_run_id": 48796504300,
-  "last_guard_run_id": 48796504233
+  "last_ci_run_id": 48797361014,
+  "last_guard_run_id": 48797361119
 }
