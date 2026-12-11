@@ -86,8 +86,10 @@ jobs:
             if [ ! -s "$e/$name.png" ]; then
             if ! adb exec-out run-as "$pkg" cat "files/ux02-r1/$name.png" > "$e/$name.png"; then rm -f "$e/$name.png"; fi;
             fi;
+            if [ -f "$e/$name.png" ] && [ "$(wc -c < "$e/$name.png")" -lt 1024 ]; then rm -f "$e/$name.png"; fi;
             done;
             adb logcat -d -b crash > "$e/emulator-crash.txt" || true;
+            adb logcat -d -v threadtime > "$e/emulator-context.txt" || true;
             };
             trap collect EXIT;
             adb shell svc power stayon true;
@@ -109,6 +111,7 @@ jobs:
             adb shell settings get system font_scale > "$e/font-scale.txt";
             adb shell settings get global airplane_mode_on > "$e/airplane.txt";
             adb shell settings get global wifi_on > "$e/wifi.txt";
+            test_rc=0;
             (
             cd v5;
             ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
@@ -118,12 +121,12 @@ jobs:
             -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
             -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4UX02FinanceReadVisualAndroidTest
             :app:connectedProductFirstDevAndroidTest
-            );
+            ) || test_rc=1;
             find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name TEST-\*.xml -exec cp {} "$e/f01-f08-original.xml" \;;
-            test -s "$e/f01-f08-original.xml";
+            test -s "$e/f01-f08-original.xml" || test_rc=1;
             collect;
             rm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev;
-            adb shell pm clear "$pkg";
+            adb shell pm clear "$pkg" || test_rc=1;
             (
             cd v5;
             ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
@@ -133,9 +136,10 @@ jobs:
             -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
             -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4P003AFinanceReadAndroidTest
             :app:connectedProductFirstDevAndroidTest
-            );
+            ) || test_rc=1;
             find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name TEST-\*.xml -exec cp {} "$e/p003a-original.xml" \;;
-            test -s "$e/p003a-original.xml";
+            test -s "$e/p003a-original.xml" || test_rc=1;
+            exit "$test_rc";
             '
       - name: Verify original ten cases, four real PNGs, hashes and offline settings
         run: |

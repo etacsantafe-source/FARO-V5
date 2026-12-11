@@ -192,7 +192,46 @@ class S4UX02FinanceReadVisualAndroidTest {
         mounted()
         if (native("p003a-finance")) return
         navigate("Finanzas")
-        awaitNative { findViewWithTag<View>("p003a-finance") != null }
+        // Same destination-read precondition used by P003A before expecting the
+        // Activity's exact native Finance mount. Do not synthesize a host View.
+        val destination = hasText("Finanzas") and !hasClickAction()
+        var destinationShown = false
+        try {
+            rule.waitUntil(45_000) {
+                destinationShown = runCatching {
+                    rule.onAllNodes(destination).fetchSemanticsNodes().isNotEmpty()
+                }.getOrDefault(false)
+                destinationShown
+            }
+            awaitNative { findViewWithTag<View>("p003a-finance") != null }
+        } catch (original: Throwable) {
+            var offered = false
+            var mountedView = false
+            var appFocused = false
+            var appResumed = false
+            var tagPresent = false
+            var androidClass = ""
+            rule.activityRule.scenario.onActivity { activity ->
+                appFocused = activity.hasWindowFocus()
+                appResumed = activity.lifecycle.currentState.isAtLeast(
+                    androidx.lifecycle.Lifecycle.State.RESUMED)
+                offered = FaroV5ProductFinanceSyntheticRead.isOffered(activity.applicationContext)
+                val field = FaroV5ProductFirstDevActivity::class.java.getDeclaredField("financeView")
+                field.isAccessible = true
+                mountedView = field.get(activity) != null
+                tagPresent = activity.window.decorView.findViewWithTag<View>("p003a-finance") != null
+                androidClass = activity.window.decorView.javaClass.name
+            }
+            val fallback = runCatching {
+                rule.onAllNodesWithText("No disponible", substring = true)
+                    .fetchSemanticsNodes().size
+            }.getOrDefault(-1)
+            throw AssertionError(
+                "UX02 Finance mount unavailable: destination=$destinationShown, " +
+                    "offer=$offered native=$mountedView tag=$tagPresent, " +
+                    "focus=$appFocused resumed=$appResumed fallback=$fallback " +
+                    "decor=$androidClass", original)
+        }
     }
 
     private fun navigate(target: String) {
@@ -272,7 +311,7 @@ class S4UX02FinanceReadVisualAndroidTest {
             "ux02-r1").apply { mkdirs() }
         val image = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
         try {
-            folder.resolve("$"+"name.png").outputStream().use {
+            folder.resolve("$name.png").outputStream().use {
                 assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally { image.recycle() }
