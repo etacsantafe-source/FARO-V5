@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.UX01.R2.B7.CHECKPOINT.V1",
-  "token_hash": "c700e4df72a56d53c7533dcdbb004cebea8481d5856473d395c969e58fa8e80d",
+  "status": "HELD",
+  "owner": "ASSISTANT.UX02.FINANCE.PREAUDIT.D0.V1",
+  "token_hash": "c7421ac0b20d23d4385fb8c4a177666c31b26a319493dcaf67504e752e835391",
   "target_branch": "work/s3-night-20261102",
   "target_head": "a101e99fd4e732b892a03c5d22ea22ebaa174cf3",
-  "epoch": 4045,
-  "timestamp": 1796994931
+  "epoch": 4046,
+  "timestamp": 1796995250
 }
