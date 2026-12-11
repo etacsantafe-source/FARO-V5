@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.UX02.R1.READY.V1",
   "token_hash": "a9d8af950bd098df80ebfb6bc927c4149871667ecb26ced0d9de9f8128177b01",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "ab50d23129334f263eee5f5223549343fc5bcfc5",
+  "target_head": "006c3899313987b335a9ebc34408dcabcb1c7fb9",
   "epoch": 4047,
-  "timestamp": 1796995575
+  "timestamp": 1796995602
 }
