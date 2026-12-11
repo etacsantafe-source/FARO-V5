@@ -83,10 +83,11 @@ class S4UX01R2ContextualToolsAndroidTest {
 
     @Test fun c03SyntheticExpenseMountAndNativeNoticesStayVisible() {
         prepareChat()
-        val id = requireNotNull(snapshot().activeConversationId)
+        val canonical = snapshot()
+        val id = requireNotNull(canonical.activeConversationId)
         val created = AtomicInteger()
         host(
-            workspace = ConversationWorkspaceReadPort { snapshot() },
+            workspace = ConversationWorkspaceReadPort { canonical },
             expense = { chat, _ ->
                 assertEquals(id, chat)
                 created.incrementAndGet()
@@ -139,7 +140,12 @@ class S4UX01R2ContextualToolsAndroidTest {
                     return ConversationReviewDecision.Rejected
                 }
             },
-            apply = ConversationApplyRequestPort { apply.incrementAndGet(); ConversationApplyHostOutcome.RecoveryRequired },
+            apply = object : ConversationApplyRequestPort {
+                override suspend fun request(context: ConversationPlanReviewContext): ConversationApplyHostOutcome {
+                    apply.incrementAndGet()
+                    return ConversationApplyHostOutcome.RecoveryRequired
+                }
+            },
         )
         expect(hasText("Pendiente de revisión"))
         expect(hasText("Verificando si los cambios se aplicaron"))
@@ -230,9 +236,11 @@ class S4UX01R2ContextualToolsAndroidTest {
                 override suspend fun decide(intent: ConversationPlanReviewIntent, idempotencyKey: IdempotencyKey) =
                     ConversationReviewDecision.Rejected
             },
-            apply = ConversationApplyRequestPort {
-                count.incrementAndGet()
-                ConversationApplyHostOutcome.RecoveryRequired
+            apply = object : ConversationApplyRequestPort {
+                override suspend fun request(context: ConversationPlanReviewContext): ConversationApplyHostOutcome {
+                    count.incrementAndGet()
+                    return ConversationApplyHostOutcome.RecoveryRequired
+                }
             },
         )
         click(hasText("Ver propuesta aprobada") and hasClickAction())
