@@ -1,0 +1,181 @@
+name: FARO V5 UX02-R1 Finance reading visual Android DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX02FinanceReadVisualAndroidTest.kt
+      - .github/workflows/faro-v5-ux02-finance-read-visual-android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  finance-visual:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact parent READY and scoped preflight
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV
+          git show "HEAD^:$permit" > "$RUNNER_TEMP/ux02-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==3 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/ux02-permit.json"
+          git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/ux02-code-paths"
+          diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/ux02-permit.json" | sort) "$RUNNER_TEMP/ux02-code-paths"
+          set --
+          while IFS= read -r path; do set -- "$@" --path "$path"; done < "$RUNNER_TEMP/ux02-code-paths"
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "$@"
+          mkdir -p ux02-r1-evidence
+          git rev-parse HEAD > ux02-r1-evidence/source-sha.txt
+          test "$(cat ux02-r1-evidence/source-sha.txt)" = "$GITHUB_SHA"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Build ProductFirst app and Android test APKs
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          (
+            cd v5
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              -PfaroProductFirstG0AndroidTest=true :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+          )
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging "$app" > ux02-r1-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" ux02-r1-evidence/package.txt
+          "$aapt" dump permissions "$app" > ux02-r1-evidence/permissions.txt
+          if grep -F android.permission.INTERNET ux02-r1-evidence/permissions.txt; then exit 1; fi
+          sha256sum "$app" > ux02-r1-evidence/apk-sha256.txt
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Run F01-F08 and impacted P003A tests, Android API35 offline
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c '
+            [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+            pkg=ar.com.faro.alpha.productfirstdev;
+            e="$PWD/ux02-r1-evidence";
+            collect() {
+            for name in finance-empty-dark finance-read-dark finance-empty-light finance-read-light; do
+            if [ ! -s "$e/$name.png" ]; then
+            if ! adb exec-out run-as "$pkg" cat "files/ux02-r1/$name.png" > "$e/$name.png"; then rm -f "$e/$name.png"; fi;
+            fi;
+            done;
+            adb logcat -d -b crash > "$e/emulator-crash.txt" || true;
+            };
+            trap collect EXIT;
+            adb shell svc power stayon true;
+            adb shell input keyevent KEYCODE_WAKEUP;
+            adb shell wm dismiss-keyguard;
+            adb shell settings put global hide_error_dialogs 1;
+            adb shell wm size 1080x2340;
+            adb shell wm density 480;
+            adb shell settings put system font_scale 2.0;
+            adb shell settings put secure show_ime_with_hard_keyboard 1;
+            adb shell settings put system accelerometer_rotation 0;
+            adb shell settings put system user_rotation 0;
+            adb shell cmd uimode night no;
+            adb shell cmd connectivity airplane-mode enable;
+            adb shell svc wifi disable;
+            adb shell svc data disable;
+            test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
+            adb shell getprop ro.build.version.sdk > "$e/api.txt";
+            adb shell settings get system font_scale > "$e/font-scale.txt";
+            adb shell settings get global airplane_mode_on > "$e/airplane.txt";
+            adb shell settings get global wifi_on > "$e/wifi.txt";
+            (
+            cd v5;
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroProductFirstG0AndroidTest=true
+            -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+            -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4UX02FinanceReadVisualAndroidTest
+            :app:connectedProductFirstDevAndroidTest
+            );
+            find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name TEST-\*.xml -exec cp {} "$e/f01-f08-original.xml" \;;
+            test -s "$e/f01-f08-original.xml";
+            collect;
+            rm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev;
+            adb shell pm clear "$pkg";
+            (
+            cd v5;
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroProductFirstG0AndroidTest=true
+            -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+            -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4P003AFinanceReadAndroidTest
+            :app:connectedProductFirstDevAndroidTest
+            );
+            find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name TEST-\*.xml -exec cp {} "$e/p003a-original.xml" \;;
+            test -s "$e/p003a-original.xml";
+            '
+      - name: Verify original ten cases, four real PNGs, hashes and offline settings
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          import hashlib, struct
+          e=Path("ux02-r1-evidence")
+          a=e/"f01-f08-original.xml"
+          b=e/"p003a-original.xml"
+          for f,count,suite in (
+              (a,8,"S4UX02FinanceReadVisualAndroidTest"),
+              (b,2,"S4P003AFinanceReadAndroidTest"),
+          ):
+              assert f.is_file(),f
+              cases=list(ET.parse(f).iter("testcase"))
+              assert len(cases)==count,(f,len(cases))
+              assert all((c.get("classname") or "").endswith(suite) for c in cases)
+              assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
+              if f==a:
+                  assert {c.get("name","")[:3] for c in cases}=={f"f{i:02d}" for i in range(1,9)}
+          for label,expected in [("api.txt","35"),("font-scale.txt","2.0"),("airplane.txt","1"),("wifi.txt","0")]:
+              assert (e/label).read_text().strip()==expected,(label,(e/label).read_text())
+          images=[e/f"finance-{state}-{theme}.png" for theme in ("dark","light") for state in ("empty","read")]
+          for f in images:
+              raw=f.read_bytes()
+              assert raw.startswith(b"\x89PNG\r\n\x1a\n"),f
+              assert struct.unpack(">II",raw[16:24])==(1080,2340),f
+          assert len({hashlib.sha256(f.read_bytes()).hexdigest() for f in images})==4
+          files=[a,b,*images]
+          (e/"original-sha256.txt").write_text("".join(
+              f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f}\n" for f in files))
+          assert (e/"source-sha.txt").read_text().strip() == __import__("os").environ["GITHUB_SHA"]
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-ux02-r1-api35-original-xml-png
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            ux02-r1-evidence/

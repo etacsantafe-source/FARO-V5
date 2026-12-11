@@ -2,6 +2,9 @@ package ar.com.faro.v5.app
 
 import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment
 
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Typeface
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
@@ -46,6 +49,14 @@ internal class FaroV5ProductFinanceReadView(
     private val hostLive: () -> Boolean, // Published by the Activity for workers
 ) : ScrollView(activity) {
     private val app = activity.applicationContext
+    // Presentation-only colors: the owner, Finance9, review and lifecycle stay unchanged.
+    private val darkMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    private val pageInk = if (darkMode) Color.rgb(239, 235, 249) else Color.rgb(34, 34, 48)
+    private val mutedInk = if (darkMode) Color.rgb(183, 175, 201) else Color.rgb(91, 87, 109)
+    private val pageBackground = if (darkMode) Color.rgb(23, 22, 34) else Color.rgb(248, 247, 251)
+    private val primaryAction = if (darkMode) Color.rgb(102, 73, 158) else Color.rgb(96, 68, 151)
+    private val secondaryAction = if (darkMode) Color.rgb(49, 44, 69) else Color.rgb(230, 225, 242)
     private val contents = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val statusLine = label(IDLE).apply { tag = "p003a-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
@@ -86,7 +97,11 @@ internal class FaroV5ProductFinanceReadView(
     init {
         tag = "p003a-finance"
         addView(contents)
+        setBackgroundColor(pageBackground)
+        isFillViewport = true
+        contents.setBackgroundColor(pageBackground)
         contents.setPadding(dp(16), dp(8), dp(16), dp(16))
+        rows.tag = "ux02-read-sections"
         contents.addView(label("Finanzas de solo lectura", heading = true))
         contents.addView(label("Datos sintéticos de desarrollo. No representan tu dinero."))
         for (account in ProductFinanceAccount.entries) {
@@ -196,8 +211,37 @@ internal class FaroV5ProductFinanceReadView(
         val locale = Locale.forLanguageTag("es-AR")
         val cutoff = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", locale).withZone(attempt.zone)
         statusLine.text = "Cuenta demo $currency · corte ${cutoff.format(Instant.ofEpochMilli(attempt.asOf))}"
+        // Approved U03/U04 hierarchy: chart first, account summary, then month details.
+        rows.addView(label("Gráfico anual de saldos", heading = true))
+        rows.addView(label("Eje cero. En rojo sólo los saldos bajo cero. Línea discontinua: estimado."))
+        val chart = FinanceChart(context, answer.chart).apply { tag = "p003a-chart" }
+        var expanded = false
+        val enlarge = button("Ampliar gráfico anual") {}
+        enlarge.setOnClickListener {
+            if (!visibleNow() || !live(attempt)) {
+                revoke()
+                return@setOnClickListener
+            }
+            expanded = !expanded
+            chart.layoutParams = chart.layoutParams.apply { height = dp(if (expanded) 290 else 172) }
+            enlarge.text = if (expanded) "Reducir gráfico anual" else "Ampliar gráfico anual"
+        }
+        rows.addView(enlarge)
+        rows.addView(chart, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(172)))
+        rows.addView(label("Resumen de cuenta", heading = true))
         rows.addView(label("Saldo al corte: ${amount(currency, answer.chart[6])}").apply { tag = "p003a-current" })
         rows.addView(label("Cierre estimado del mes: ${amount(currency, answer.presentClose)}"))
+        val month = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+        val points = answer.details.map { it.point }
+        rows.addView(label("Detalle mensual", heading = true))
+        rows.addView(label("Meses M+${attempt.window.offset} a M+${attempt.window.offset + 5} · " +
+            "${month.format(points.first().period)} a ${month.format(points.last().period)}", heading = true)
+            .apply { tag = "p003b-window" })
+        points.forEachIndexed { index, point ->
+            rows.addView(label("${month.format(point.period)}: ${amount(currency, point)} · ${certainty(point)}",
+                heading = index == 0).apply { tag = "p003b-detail" })
+        }
+        // Keep the exact extended windows, explicit gestures and operations below reading.
         rows.addView(label("Ventana de cierres estimados", heading = true))
         for (window in ProductFinanceWindow.entries) {
             val title = if (window.offset == 0) "Mes actual" else "Desde +${window.offset} meses"
@@ -206,15 +250,7 @@ internal class FaroV5ProductFinanceReadView(
                 else if (current.get() === attempt) revoke()
             }.apply { isEnabled = window != attempt.window })
         }
-        val month = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
-        val points = answer.details.map { it.point }
-        rows.addView(label("Meses M+${attempt.window.offset} a M+${attempt.window.offset + 5} · " +
-            "${month.format(points.first().period)} a ${month.format(points.last().period)}", heading = true)
-            .apply { tag = "p003b-window" })
-        points.forEach { point ->
-            rows.addView(label("${month.format(point.period)}: ${amount(currency, point)} · ${certainty(point)}")
-                .apply { tag = "p003b-detail" })
-        }
+
         if (FaroV5ProductFinanceSyntheticRead.obligationIsOffered(app)) {
             val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             rows.addView(button("Consultar obligaciones de este período") queryClick@{
@@ -268,22 +304,6 @@ internal class FaroV5ProductFinanceReadView(
             }.apply { tag = "p0a-obligation-query" })
             rows.addView(panel)
         }
-        rows.addView(label("Gráfico anual de saldos", heading = true))
-        rows.addView(label("Eje cero. En rojo sólo los saldos bajo cero. Línea discontinua: estimado."))
-        val chart = FinanceChart(context, answer.chart).apply { tag = "p003a-chart" }
-        var expanded = false
-        val enlarge = button("Ampliar gráfico anual") {}
-        enlarge.setOnClickListener {
-            if (!visibleNow() || !live(attempt)) {
-                revoke()
-                return@setOnClickListener
-            }
-            expanded = !expanded
-            chart.layoutParams = chart.layoutParams.apply { height = dp(if (expanded) 290 else 172) }
-            enlarge.text = if (expanded) "Reducir gráfico anual" else "Ampliar gráfico anual"
-        }
-        rows.addView(enlarge)
-        rows.addView(chart, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(172)))
         rows.addView(label("Tabla anual de saldos · 12 meses", heading = true))
         answer.chart.forEach { point ->
             rows.addView(label("${month.format(point.period)}: ${amount(currency, point)} · ${certainty(point)}")
@@ -330,13 +350,22 @@ internal class FaroV5ProductFinanceReadView(
 
     private fun label(value: String, heading: Boolean = false) = TextView(context).apply {
         text = value
-        if (heading) isAccessibilityHeading = true
-        setPadding(0, dp(6), 0, dp(6))
+        setTextColor(if (heading) pageInk else mutedInk)
+        textSize = if (heading) 18f else 14f
+        if (heading) {
+            isAccessibilityHeading = true
+            setTypeface(typeface, Typeface.BOLD)
+        }
+        setPadding(dp(4), dp(if (heading) 12 else 7), dp(4), dp(if (heading) 9 else 7))
     }
 
     private fun button(value: String, action: () -> Unit) = Button(context).apply {
         text = value
+        isAllCaps = false
         minHeight = dp(48)
+        val primary = value.startsWith("Consultar cuenta demo")
+        backgroundTintList = ColorStateList.valueOf(if (primary) primaryAction else secondaryAction)
+        setTextColor(if (primary || darkMode) Color.WHITE else pageInk)
         setOnClickListener { action() }
     }
 
@@ -347,6 +376,8 @@ internal class FaroV5ProductFinanceReadView(
     /** Decorative chart: the same owner points have a complete text alternative immediately below. */
     private class FinanceChart(context: android.content.Context, private val points: List<W.Point>) : View(context) {
         private val graph = W.chart(points)
+        private val darkGraph = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        private val graphBackground = if (darkGraph) Color.rgb(34, 31, 48) else Color.rgb(255, 255, 255)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val density = resources.displayMetrics.density
         private val dash = DashPathEffect(floatArrayOf(6f * density, 4f * density), 0f)
@@ -354,7 +385,7 @@ internal class FaroV5ProductFinanceReadView(
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            canvas.drawColor(Color.WHITE)
+            canvas.drawColor(graphBackground)
             val left = 29f * density
             val pad = 11f * density
             val w = (width - left - pad).coerceAtLeast(1f)
@@ -363,7 +394,7 @@ internal class FaroV5ProductFinanceReadView(
             fun x(value: Double) = left + w * value.toFloat()
             fun y(value: Double) = pad + h * ((graph.upper - value) / range).toFloat()
             paint.style = Paint.Style.FILL
-            paint.color = Color.DKGRAY
+            paint.color = if (darkGraph) Color.rgb(196, 190, 215) else Color.rgb(74, 68, 92)
             paint.strokeWidth = density
             paint.textSize = 13f * density
             canvas.drawLine(left, y(0.0), x(1.0), y(0.0), paint)
@@ -384,6 +415,11 @@ internal class FaroV5ProductFinanceReadView(
             }
         }
 
-        private fun ink(negative: Boolean) = if (negative) Color.rgb(164, 29, 31) else Color.rgb(17, 84, 90)
+        private fun ink(negative: Boolean) = when {
+            negative && darkGraph -> Color.rgb(255, 107, 119)
+            negative -> Color.rgb(164, 29, 31)
+            darkGraph -> Color.rgb(194, 168, 255)
+            else -> Color.rgb(93, 71, 151)
+        }
     }
 }

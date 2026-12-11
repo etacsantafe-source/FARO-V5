@@ -1,0 +1,285 @@
+package ar.com.faro.v5.app
+
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** UX02-R1 tests real ProductFirst screen/real admitted synthetic Finance reader; no Apply. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class S4UX02FinanceReadVisualAndroidTest {
+    @get:Rule val rule = createAndroidComposeRule<FaroV5ProductFirstDevActivity>()
+    private val menu = hasContentDescription("Abrir menú") and hasClickAction()
+    private val pesos = "Consultar cuenta demo ARS"
+    private val dollars = "Consultar cuenta demo USD"
+    private val idle = "Elegí una cuenta para consultar."
+
+    @Test fun f01NoAutoReadBeforeExplicitAccountGesture() {
+        finance()
+        withView {
+            assertEquals(idle, text("p003a-status"))
+            assertNull(findViewWithTag<View>("p003a-current"))
+            assertNull(findViewWithTag<View>("p003a-chart"))
+            assertNotNull(button(pesos))
+            assertNotNull(button(dollars))
+        }
+    }
+
+    @Test fun f02AnnualReaderKeepsTwelvePointsCurrenciesAndUnknown() {
+        finance()
+        press(pesos)
+        awaitNative {
+            text("p003a-current") == "Saldo al corte: ARS 50,00" &&
+                months().size == 12 && months().any { "Importe no disponible" in it } &&
+                months().any { "ARS -30,00" in it && "Observado" in it } &&
+                months().none { "USD" in it } && findViewWithTag<View>("p003a-chart") != null
+        }
+        press(dollars)
+        awaitNative {
+            text("p003a-current") == "Saldo al corte: USD 275,00" &&
+                months().size == 12 && months().none { "ARS" in it }
+        }
+    }
+
+    @Test fun f03VisualOrderAndExtendedWindowsKeepExistingActions() {
+        finance()
+        press(pesos)
+        awaitNative { text("p003a-current") != null && details().size == 6 }
+        withView {
+            val rows = checkNotNull(findViewWithTag<LinearLayout>("ux02-read-sections"))
+            val chart = checkNotNull(findViewWithTag<View>("p003a-chart"))
+            val summary = rows.children().filterIsInstance<TextView>().single { it.text.toString() == "Resumen de cuenta" }
+            val detail = rows.children().filterIsInstance<TextView>().single { it.text.toString() == "Detalle mensual" }
+            val account = checkNotNull(findViewWithTag<View>("p003a-current"))
+            assertTrue(rows.indexOfChild(chart) < rows.indexOfChild(summary))
+            assertTrue(rows.indexOfChild(summary) < rows.indexOfChild(account))
+            assertTrue(rows.indexOfChild(account) < rows.indexOfChild(detail))
+            assertTrue(details().size == 6)
+            assertTrue(button("Desde +7 meses").isEnabled)
+            assertTrue(button("Desde +12 meses").isEnabled)
+            assertTrue(button("Desde +36 meses").isEnabled)
+        }
+        press("Desde +7 meses")
+        awaitNative { text("p003b-window")?.contains("M+7") == true && details().size == 6 }
+    }
+
+    @Test fun f04DarkLightUsesActualChartPaletteAndFourRealScreenshots() {
+        try {
+            for ((mode, dark) in listOf("yes" to true, "no" to false)) {
+                shell("cmd uimode night " + mode)
+                awaitTheme(dark)
+                rule.activityRule.scenario.recreate()
+                awaitTheme(dark)
+                finance()
+                awaitNative { text("p003a-status") == idle }
+                capture("finance-empty-" + if (dark) "dark" else "light")
+                press(pesos)
+                awaitNative { text("p003a-current") == "Saldo al corte: ARS 50,00" }
+                withView {
+                    val chart = checkNotNull(findViewWithTag<View>("p003a-chart"))
+                    assertTrue(chart.width > 20 && chart.height > 20)
+                    val bitmap = Bitmap.createBitmap(chart.width, chart.height, Bitmap.Config.ARGB_8888)
+                    try {
+                        chart.draw(Canvas(bitmap))
+                        assertEquals(if (dark) Color.rgb(34, 31, 48) else Color.WHITE,
+                            bitmap.getPixel(chart.width - 5, chart.height - 5))
+                    } finally { bitmap.recycle() }
+                }
+                withView { findViewWithTag<View>("p003a-chart")?.requestFocus() }
+                capture("finance-read-" + if (dark) "dark" else "light")
+            }
+        } finally { shell("cmd uimode night no") }
+    }
+
+    @Test fun f05Font200CompactWidthAndScrollableActions() {
+        finance()
+        rule.activityRule.scenario.onActivity {
+            assertEquals(35, Build.VERSION.SDK_INT)
+            assertEquals(2f, it.resources.configuration.fontScale, 0.01f)
+            assertTrue(it.resources.configuration.screenWidthDp in 345..365)
+        }
+        withView {
+            assertTrue(button(pesos).minimumHeight >= (48 * resources.displayMetrics.density).toInt())
+            assertTrue(button(dollars).minimumHeight >= (48 * resources.displayMetrics.density).toInt())
+            assertTrue(findViewWithTag<View>("p003a-finance")?.isShown == true)
+        }
+        press(pesos)
+        awaitNative { text("p003a-current") != null }
+        withView { findViewWithTag<View>("p003a-chart")?.requestRectangleOnScreen(
+            android.graphics.Rect(0, 0, 20, 20), true) }
+        withView { assertNotNull(findViewWithTag<View>("p003a-chart")) }
+    }
+
+    @Test fun f06FinancialReviewControlsKeepInstancesThroughReadOnlyPresentation() {
+        finance()
+        var before: List<Any?> = emptyList()
+        withView {
+            val root = checkNotNull(findViewWithTag<View>("p003a-finance"))
+            before = listOf("budget", "account", "expense", "income", "transfer").map {
+                root.javaClass.getDeclaredField(it).apply { isAccessible = true }.get(root)
+            }
+            assertNotNull(before[0])
+        }
+        press(pesos)
+        awaitNative { text("p003a-current") != null }
+        withView {
+            val root = checkNotNull(findViewWithTag<View>("p003a-finance"))
+            val after = listOf("budget", "account", "expense", "income", "transfer").map {
+                root.javaClass.getDeclaredField(it).apply { isAccessible = true }.get(root)
+            }
+            before.indices.forEach { index -> assertSame(before[index], after[index]) }
+        }
+    }
+
+    @Test fun f07RevokeWhenLeavingFinanceAndNoAutomaticRedisclosure() {
+        finance()
+        press(pesos)
+        awaitNative { text("p003a-current") == "Saldo al corte: ARS 50,00" }
+        navigate("Inicio")
+        awaitNative { findViewWithTag<View>("p003a-finance") == null }
+        finance()
+        awaitNative { text("p003a-status") == idle }
+        withView { assertNull(findViewWithTag<View>("p003a-current")) }
+    }
+
+    @Test fun f08PackageKeepsNoInternetAndNoSyntheticReadUntilGesture() {
+        finance()
+        rule.activityRule.scenario.onActivity {
+            assertEquals("ar.com.faro.alpha.productfirstdev", it.packageName)
+            assertEquals(PackageManager.PERMISSION_DENIED,
+                it.checkSelfPermission("android.permission.INTERNET"))
+        }
+        withView {
+            assertEquals(idle, text("p003a-status"))
+            assertFalse(nodes().filterIsInstance<TextView>().any {
+                "Saldo al corte: ARS" in it.text.toString() || "Saldo al corte: USD" in it.text.toString()
+            })
+        }
+    }
+
+    private fun finance() {
+        mounted()
+        if (native("p003a-finance")) return
+        navigate("Finanzas")
+        awaitNative { findViewWithTag<View>("p003a-finance") != null }
+    }
+
+    private fun navigate(target: String) {
+        mounted()
+        rule.onNode(menu).performClick()
+        val item = hasText(target) and hasClickAction()
+        rule.waitUntil(45_000) { runCatching { rule.onAllNodes(item).fetchSemanticsNodes().size == 1 }.getOrDefault(false) }
+        rule.onNode(item).performScrollTo().performClick()
+    }
+
+    private fun mounted() = rule.waitUntil(60_000) {
+        runCatching { rule.onAllNodes(menu).fetchSemanticsNodes().size == 1 }.getOrDefault(false)
+    }
+
+    private fun press(label: String) = withView {
+        assertTrue("missing enabled visible action " + label, button(label).isEnabled)
+        assertTrue(button(label).performClick())
+    }
+
+    private fun withView(block: View.() -> Unit) {
+        awaitNative { hasWindowFocus() && findViewWithTag<View>("p003a-finance") != null }
+        rule.activityRule.scenario.onActivity { it.window.decorView.block() }
+    }
+
+    private fun awaitNative(timeout: Long = 50_000, condition: View.() -> Boolean) {
+        rule.waitUntil(timeout) {
+            runCatching {
+                var ok = false
+                rule.activityRule.scenario.onActivity { ok = it.window.decorView.condition() }
+                ok
+            }.getOrDefault(false)
+        }
+    }
+
+    private fun native(tag: String): Boolean {
+        val yes = AtomicBoolean(false)
+        rule.activityRule.scenario.onActivity {
+            yes.set(it.window.decorView.findViewWithTag<View>(tag) != null)
+        }
+        return yes.get()
+    }
+
+    private fun View.text(tag: String): String? =
+        findViewWithTag<TextView>(tag)?.text?.toString()
+
+    private fun View.months() = nodes().filterIsInstance<TextView>()
+        .filter { it.tag == "p003a-month" }.map { it.text.toString() }.toList()
+    private fun View.details() = nodes().filterIsInstance<TextView>()
+        .filter { it.tag == "p003b-detail" }.map { it.text.toString() }.toList()
+    private fun View.button(label: String) = nodes().filterIsInstance<Button>()
+        .single { it.text.toString() == label }
+    private fun View.nodes(): Sequence<View> = sequence {
+        yield(this@nodes)
+        if (this@nodes is ViewGroup) {
+            val group = this@nodes
+            for (i in 0 until group.childCount) yieldAll(group.getChildAt(i).nodes())
+        }
+    }
+    private fun ViewGroup.children(): Sequence<View> = sequence {
+        for (i in 0 until childCount) yield(getChildAt(i))
+    }
+
+    private fun awaitTheme(dark: Boolean) {
+        rule.waitUntil(45_000) {
+            val matched = AtomicBoolean(false)
+            rule.activityRule.scenario.onActivity {
+                matched.set((it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                    if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
+            }
+            matched.get()
+        }
+    }
+
+    private fun capture(name: String) {
+        rule.waitForIdle()
+        val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir,
+            "ux02-r1").apply { mkdirs() }
+        val image = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+        try {
+            folder.resolve("$"+"name.png").outputStream().use {
+                assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally { image.recycle() }
+    }
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(
+            InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        ).bufferedReader().use { it.readText() }
+}
