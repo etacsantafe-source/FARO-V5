@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "a3e827d446c67be7d5c846580ac4035c4000222e",
-  "paths": [],
+  "reviewed_head": "977274dd5ea2ff479d3a7a21adba2a06055e6865",
+  "paths": [
+    ".github/workflows/faro-v5-ux02-finance-read-visual-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX1_ANDROID_NAV_CAPTURE_20261211.md",
-          "blob_sha": "28bf87aba7f2e464d85eb1db4ed1d4324ac5c042",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
+          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX1_ANDROID_NAV_CAPTURE_20261211.md",
-          "blob_sha": "28bf87aba7f2e464d85eb1db4ed1d4324ac5c042",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
+          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX1_ANDROID_NAV_CAPTURE_20261211.md",
-          "blob_sha": "28bf87aba7f2e464d85eb1db4ed1d4324ac5c042",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
+          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX1_ANDROID_NAV_CAPTURE_20261211.md",
-          "blob_sha": "28bf87aba7f2e464d85eb1db4ed1d4324ac5c042",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
+          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
           "marker": "## B4"
         }
       ]
@@ -49,14 +51,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX1_ANDROID_NAV_CAPTURE_20261211.md",
-          "blob_sha": "28bf87aba7f2e464d85eb1db4ed1d4324ac5c042",
+          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md",
+          "blob_sha": "34c04e960ccb797f874be239fcfeef868156c1b5",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_CI_RED_FIX",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "a3e827d446c67be7d5c846580ac4035c4000222e",
@@ -71,18 +73,17 @@
       }
     ]
   },
-  "authorization": "Existing user explicit authorization 2026-12-11 for exactly 3 UX02-R1 paths, same unit RED_FIX1 test-only on 2 of those 3 paths; no new route or product feature.",
+  "authorization": "Same user explicit approval 2026-12-11, same UX02-R1 unit, only single previously-approved workflow path for RED_FIX2; no extra functional or permission scope.",
   "unit_scoped_restrictions": [
-    "UX02_R1_SAME_USER_APPROVAL_TEST_AND_WORKFLOW_ONLY",
-    "NO_FINANCE_VIEW_CHANGE_THIS_REDFIX",
-    "NO_OWNER_APPLY_AUTH_REDACTION_CHANGE",
+    "UX02_R1_EXACT1_WORKFLOW_PATH_ONLY",
+    "NO_APP_TEST_DATA_ENGINE_CHANGE",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "UX02-R1 RED_FIX2: CI 48796504300 failed at jq .paths length==3, READY allowed exact 2. Read docs/v5/FARO_UX02_R1_B7_RED_FIX2_CI_PREFLIGHT_PATHS_20261211.md; after doc guard SUCCESS, READY one workflow path and fix predicate; Android NOT_RUN this SHA.",
+  "next": "READY for single workflow file preflight predicate (1 to 3 permitted, exact matching stays); guard SUCCESS required before B6 and Android original. STOP outside path.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
-  "pre_audit_head": "85fb938658a50a17e1fc5a75869764d529db0c79",
-  "pre_audit_guard_run_id": 48795816703,
+  "pre_audit_head": "977274dd5ea2ff479d3a7a21adba2a06055e6865",
+  "pre_audit_guard_run_id": 48796806523,
   "last_ci_run_id": 48796504300,
   "last_guard_run_id": 48796504233
 }
