@@ -99,7 +99,6 @@ class S4UX02FinanceReadVisualAndroidTest {
             for ((mode, dark) in listOf("yes" to true, "no" to false)) {
                 shell("cmd uimode night " + mode)
                 awaitTheme(dark)
-                rule.activityRule.scenario.recreate()
                 awaitTheme(dark)
                 finance()
                 awaitNative { text("p003a-status") == idle }
