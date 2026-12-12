@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "b880ac6d4f14d94d7e15a62f6910beced6e0eeed",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UX02FinanceReadVisualAndroidTest.kt"
-  ],
+  "reviewed_head": "5171085928033e35e37098ed4581da5cbc18898c",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,19 +55,24 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "32a9d619488dd27c1f7cfd3be3e2f0688425b17b",
+    "sha": "5171085928033e35e37098ed4581da5cbc18898c",
     "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-    "result": "RED_FIX",
-    "scope": "DEV_SCOPED",
+    "result": "PASS",
+    "scope": "DEV_SCOPED_API35",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
-        "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
-        "marker": "## B7"
+        "path": "docs/v5/FARO_UX02_R1_B7_PASS_SCOPED_API35_8_8_P003A2_2_20261212.md",
+        "blob_sha": "fa525489189bc410dad15481ee5bb0b84de1530e",
+        "marker": "## B2"
+      },
+      {
+        "path": "docs/v5/FARO_UX02_R1_B7_PASS_SCOPED_API35_8_8_P003A2_2_20261212.md",
+        "blob_sha": "fa525489189bc410dad15481ee5bb0b84de1530e",
+        "marker": "## B3"
       }
     ]
   },
@@ -80,11 +83,11 @@
     "KEEP_REAL_UIMODE_COLOR_PNG_8PLUS2_TESTS",
     "NO_APPLY_OWNER_FINANCE_ACTIVITY_WORKFLOW_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "UX02-R1 RED_FIX5 one test path READY, after guard SUCCESS remove only scenario.recreate extra in F04; rerun API35 8+2, four original PNG, B7.",
+  "next": "UX02-R1 B7 PASS DEV SCOPED 8/8 F + 2/2 P003A; no functional READY, writer RELEASED epoch4064. Followup UX status-copy/scroll visual at font200 requires separate B1-B5 and explicit authorization; G15, W11, prod not included.",
   "failed_ci_run_id": 48774484559,
   "failed_document_guard": 48775066021,
   "pre_audit_head": "b880ac6d4f14d94d7e15a62f6910beced6e0eeed",
   "pre_audit_guard_run_id": 48894082204,
-  "last_ci_run_id": 48891917769,
-  "last_guard_run_id": 48891917763
+  "last_ci_run_id": 48921738545,
+  "last_guard_run_id": 48921738474
 }
