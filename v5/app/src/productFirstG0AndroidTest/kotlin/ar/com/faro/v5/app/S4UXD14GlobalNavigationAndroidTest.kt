@@ -1,5 +1,6 @@
 package ar.com.faro.v5.app
 
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -42,7 +43,7 @@ class S4UXD14GlobalNavigationAndroidTest {
         chat(); assertBar()
         rule.onNode(nav("CHAT")).assertIsSelected()
         click(nav("INICIO")); expect(title("Inicio")); rule.onNode(nav("INICIO")).assertIsSelected()
-        click(nav("FINANZAS")); expect(title("Finanzas")); rule.onNode(nav("FINANZAS")).assertIsSelected()
+        assertFinanceFixture(); click(nav("FINANZAS")); expect(title("Finanzas")); rule.onNode(nav("FINANZAS")).assertIsSelected()
         waitNative { findViewWithTag<View>("p003a-finance") != null }
         click(nav("CHAT")); expect(title("FARO")); expect(editor)
         rule.onNode(nav("CHAT")).assertIsSelected()
@@ -81,7 +82,7 @@ class S4UXD14GlobalNavigationAndroidTest {
     }
 
     @Test fun n04FinanceRevokesAndDoesNotRedisclose() {
-        chat(); click(nav("FINANZAS")); expect(title("Finanzas"))
+        chat(); assertFinanceFixture(); click(nav("FINANZAS")); expect(title("Finanzas"))
         waitNative { findViewWithTag<TextView>("p003a-status")?.text?.toString() == "Elegí una cuenta para consultar." }
         rule.activityRule.scenario.onActivity { activity ->
             val root = activity.window.decorView
@@ -111,11 +112,18 @@ class S4UXD14GlobalNavigationAndroidTest {
         val send = hasText("Enviar") and hasClickAction() and isEnabled()
         expect(send); rule.onNode(send).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         hideIme(); assertBar()
+        var originalOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        rule.activityRule.scenario.onActivity { originalOrientation = it.requestedOrientation }
         try {
-            shell("settings put system user_rotation 1"); awaitConfig { it.orientation == Configuration.ORIENTATION_LANDSCAPE }
+            shell("wm user-rotation lock 1")
+            rule.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            awaitConfig { it.orientation == Configuration.ORIENTATION_LANDSCAPE }
             chat(); assertBar(); click(nav("MORE")); expect(drawer); shell("input keyevent KEYCODE_BACK"); assertBar()
         } finally {
-            shell("settings put system user_rotation 0"); awaitConfig { it.orientation == Configuration.ORIENTATION_PORTRAIT }
+            shell("wm user-rotation lock 0")
+            rule.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            awaitConfig { it.orientation == Configuration.ORIENTATION_PORTRAIT }
+            rule.activityRule.scenario.onActivity { it.requestedOrientation = originalOrientation }
         }
     }
 
@@ -203,8 +211,24 @@ class S4UXD14GlobalNavigationAndroidTest {
     private fun awaitConfig(valid: (Configuration) -> Boolean) = rule.waitUntil(45_000) {
         var ok = false; rule.activityRule.scenario.onActivity { ok = valid(it.resources.configuration) }; ok
     }
-    private fun waitNative(condition: View.() -> Boolean) = rule.waitUntil(60_000) {
-        runCatching { var good = false; rule.activityRule.scenario.onActivity { good = it.window.decorView.condition() }; good }.getOrDefault(false)
+    private fun assertFinanceFixture() = rule.activityRule.scenario.onActivity {
+        assertTrue("P003A synthetic fixture not offered in the actual APK",
+            FaroV5ProductFinanceSyntheticRead.isOffered(it.applicationContext))
+    }
+    private fun waitNative(condition: View.() -> Boolean) {
+        try {
+            rule.waitUntil(60_000) {
+                runCatching { var good = false; rule.activityRule.scenario.onActivity { good = it.window.decorView.condition() }; good }.getOrDefault(false)
+            }
+        } catch (failure: Throwable) {
+            var evidence = ""
+            rule.activityRule.scenario.onActivity { a ->
+                val v = a.window.decorView.findViewWithTag<View>("p003a-finance")
+                val offered = FaroV5ProductFinanceSyntheticRead.isOffered(a.applicationContext)
+                evidence = "offered=$offered focused=${a.hasWindowFocus()} lifecycle=${a.lifecycle.currentState} mount=${v != null} status=${a.window.decorView.findViewWithTag<TextView>("p003a-status")?.text}"
+            }
+            throw AssertionError("Native Finance assertion failed: $evidence", failure)
+        }
     }
     private fun View.nodes(): Sequence<View> = sequence {
         yield(this@nodes); if (this@nodes is ViewGroup) for (i in 0 until childCount) yieldAll(getChildAt(i).nodes())
