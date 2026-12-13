@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.testTag
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +38,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.PermanentDrawerSheet
 import androidx.compose.material3.PermanentNavigationDrawer
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +68,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import ar.com.faro.v5.kernel.contracts.ConversationId
@@ -269,6 +274,9 @@ fun FaroV5ShellScaffold(
             ?.takeIf { it.kind == FaroV5ShellDestinationKind.ROOT }
             ?: FaroV5ShellDestination.CHAT
     val productVisual = LocalFaroV5ProductVisual.current
+    // D14 is isolated to the ProductFirst opt-in. Más is a catalog action,
+    // not a second destination, owner or navigation stack.
+    val productDrawerMode = if (productVisual) FaroV5DrawerMode.MODAL else drawerMode
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var selectionBusy by remember(selectionPort) { mutableStateOf(false) }
@@ -337,7 +345,7 @@ fun FaroV5ShellScaffold(
             ) {
                 backStack.clear()
                 backStack.add(FaroV5ShellDestination.CHAT)
-                if (drawerMode == FaroV5DrawerMode.MODAL) drawerState.close()
+                if (productDrawerMode == FaroV5DrawerMode.MODAL) drawerState.close()
             } else {
                 searchConfirmedTarget = null
                 transientMessageHostState.showSnackbar(
@@ -395,7 +403,7 @@ fun FaroV5ShellScaffold(
                         )
                         backStack.clear()
                         backStack.add(FaroV5ShellDestination.CHAT)
-                        if (drawerMode == FaroV5DrawerMode.MODAL) drawerState.close()
+                        if (productDrawerMode == FaroV5DrawerMode.MODAL) drawerState.close()
                     }
                     is ConversationSelectionResult.Stale -> {
                         workspaceReadState = FaroV5WorkspaceReadState.Ready(
@@ -456,9 +464,9 @@ fun FaroV5ShellScaffold(
     // Navigation3 may retain the first entry lambda. Always invoke the latest canonical selector.
     val firstUseCreateForEntry = rememberUpdatedState<() -> Unit>({ selectChat(true) })
 
-    LaunchedEffect(drawerMode) {
+    LaunchedEffect(productDrawerMode) {
         if (
-            drawerMode == FaroV5DrawerMode.PERMANENT &&
+            productDrawerMode == FaroV5DrawerMode.PERMANENT &&
             drawerState.isOpen
         ) {
             drawerState.close()
@@ -473,7 +481,7 @@ fun FaroV5ShellScaffold(
             backStack.clear()
             backStack.addAll(next)
         }
-        if (drawerMode == FaroV5DrawerMode.MODAL) {
+        if (productDrawerMode == FaroV5DrawerMode.MODAL) {
             scope.launch { drawerState.close() }
         }
     }
@@ -485,6 +493,44 @@ fun FaroV5ShellScaffold(
                 FaroV5TransientMessageHost(
                     hostState = transientMessageHostState,
                 )
+            },
+            bottomBar = {
+                // The keyboard has priority over navigation on compact Chat.
+                // The four destinations return as soon as the keyboard closes.
+                val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                if (productVisual && !drawerState.isOpen &&
+                    !(currentDestination == FaroV5ShellDestination.CHAT && imeVisible)) {
+                    val enabled = !selectionBusy && !searchSelectionAwaitingRead
+                    val main = listOf(FaroV5ShellDestination.INICIO,
+                        FaroV5ShellDestination.CHAT, FaroV5ShellDestination.FINANZAS)
+                    NavigationBar(modifier = Modifier.testTag("d14-navigation")) {
+                        main.forEach { target ->
+                            NavigationBarItem(
+                                modifier = Modifier.testTag("d14-nav-" + target.name),
+                                selected = currentDestination == target,
+                                enabled = enabled,
+                                onClick = {
+                                    // A repeated tap on Chat must not reset an uncertain
+                                    // source handoff or reissue canonical selection.
+                                    if (currentDestination != target) navigate(target)
+                                },
+                                icon = { Icon(when (target) {
+                                    FaroV5ShellDestination.CHAT -> ProductChatIcon
+                                    else -> requireNotNull(faroV5ProductRootIcon(target))
+                                }, contentDescription = null) },
+                                label = { Text(target.label, maxLines = 2) },
+                            )
+                        }
+                        NavigationBarItem(
+                            modifier = Modifier.testTag("d14-nav-MORE"),
+                            selected = currentDestination !in main,
+                            enabled = enabled,
+                            onClick = { scope.launch { drawerState.open() } },
+                            icon = { Icon(Icons.Default.Menu, contentDescription = null) },
+                            label = { Text("Más") },
+                        )
+                    }
+                }
             },
             topBar = {
                 TopAppBar(
@@ -505,7 +551,7 @@ fun FaroV5ShellScaffold(
                         }
                     },
                     navigationIcon = {
-                        if (drawerMode == FaroV5DrawerMode.MODAL) {
+                        if (productDrawerMode == FaroV5DrawerMode.MODAL) {
                             IconButton(
                                 onClick = { scope.launch { drawerState.open() } },
                             ) {
@@ -622,7 +668,7 @@ fun FaroV5ShellScaffold(
         )
     }
 
-    when (drawerMode) {
+    when (productDrawerMode) {
         FaroV5DrawerMode.MODAL ->
             ModalNavigationDrawer(
                 drawerState = drawerState,
@@ -848,6 +894,15 @@ private fun faroV5ProductRootIcon(target: FaroV5ShellDestination): ImageVector? 
     FaroV5ShellDestination.SMART_COMPRA -> Icons.Default.ShoppingCart
     else -> null
 }
+
+private val ProductChatIcon = ImageVector.Builder("Chat", 24.dp, 24.dp, 24f, 24f).apply {
+    path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+        moveTo(3f, 3f); lineTo(21f, 3f); lineTo(21f, 17f); lineTo(9f, 17f)
+        lineTo(3f, 22f); close()
+        moveTo(5f, 5f); lineTo(5f, 18f); lineTo(8f, 15f); lineTo(19f, 15f)
+        lineTo(19f, 5f); close()
+    }
+}.build()
 
 private val ProductWalletIcon = ImageVector.Builder("Billetera", 24.dp, 24.dp, 24f, 24f).apply {
     path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
