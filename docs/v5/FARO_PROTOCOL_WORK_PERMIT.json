@@ -1,20 +1,16 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV",
-  "reviewed_head": "9a9f49359b47e4ae271c34c565ed656d15d208ec",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD14GlobalNavigationAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
-  ],
+  "reviewed_head": "dc9f0b983533c47c5ce12b1605b4bc48b42f3a02",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
-          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
+          "path": "docs/v5/FARO_UX_D14_B7_RED_FIX1_FIXTURE_ROTATION_20261213.md",
+          "blob_sha": "5c6263fe0b2df2bde23b3c320d124875cd170408",
           "marker": "## B1"
         }
       ]
@@ -23,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
-          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
+          "path": "docs/v5/FARO_UX_D14_B7_RED_FIX1_FIXTURE_ROTATION_20261213.md",
+          "blob_sha": "5c6263fe0b2df2bde23b3c320d124875cd170408",
           "marker": "## B2"
         }
       ]
@@ -33,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
-          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
+          "path": "docs/v5/FARO_UX_D14_B7_RED_FIX1_FIXTURE_ROTATION_20261213.md",
+          "blob_sha": "5c6263fe0b2df2bde23b3c320d124875cd170408",
           "marker": "## B3"
         }
       ]
@@ -43,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
-          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
+          "path": "docs/v5/FARO_UX_D14_B7_RED_FIX1_FIXTURE_ROTATION_20261213.md",
+          "blob_sha": "5c6263fe0b2df2bde23b3c320d124875cd170408",
           "marker": "## B4"
         }
       ]
@@ -53,30 +49,25 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
-          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
+          "path": "docs/v5/FARO_UX_D14_B7_RED_FIX1_FIXTURE_ROTATION_20261213.md",
+          "blob_sha": "5c6263fe0b2df2bde23b3c320d124875cd170408",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "5171085928033e35e37098ed4581da5cbc18898c",
-    "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-    "result": "PASS",
+    "sha": "dc9f0b983533c47c5ce12b1605b4bc48b42f3a02",
+    "unit_id": "S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV",
+    "result": "RED_FIX",
     "scope": "DEV_SCOPED_API35",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX02_R1_B7_PASS_SCOPED_API35_8_8_P003A2_2_20261212.md",
-        "blob_sha": "fa525489189bc410dad15481ee5bb0b84de1530e",
-        "marker": "## B2"
-      },
-      {
-        "path": "docs/v5/FARO_UX02_R1_B7_PASS_SCOPED_API35_8_8_P003A2_2_20261212.md",
-        "blob_sha": "fa525489189bc410dad15481ee5bb0b84de1530e",
-        "marker": "## B3"
+        "path": "docs/v5/FARO_UX_D14_B7_RED_FIX1_FIXTURE_ROTATION_20261213.md",
+        "blob_sha": "5c6263fe0b2df2bde23b3c320d124875cd170408",
+        "marker": "## B7"
       }
     ]
   },
@@ -89,5 +80,7 @@
   ],
   "pre_audit_head": "9a9f49359b47e4ae271c34c565ed656d15d208ec",
   "pre_audit_guard_run_id": 49168733269,
-  "next": "Preflight exact3 after READY guard SUCCESS, writer CAS, B6, release, Android API35 N01-N07, original XML, B7"
+  "next": "RED_FIX1 exact2 candidate; guard of B7/B1-B5 then READY separate; no shell change.",
+  "failed_ci_run_id": 49170298789,
+  "last_guard_run_id": 49170298712
 }
