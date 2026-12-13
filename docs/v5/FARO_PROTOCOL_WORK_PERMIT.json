@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_UX02_R1_FINANCE_READ_VISUAL_DEV",
-  "reviewed_head": "5171085928033e35e37098ed4581da5cbc18898c",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV",
+  "reviewed_head": "9a9f49359b47e4ae271c34c565ed656d15d208ec",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD14GlobalNavigationAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
-          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
+          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
+          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
-          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
+          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
+          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
-          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
+          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
+          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
-          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
+          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
+          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
           "marker": "## B4"
         }
       ]
@@ -49,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX02_R1_B7_RED_FIX5_F04_DOUBLE_RECREATE_20261211.md",
-          "blob_sha": "8667905f0b16dac0654a88b9b4419c9c6e95729b",
+          "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B1_B5_20261213.md",
+          "blob_sha": "1c8b8640384c5b73492938bf1bc2c043d9759d97",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "5171085928033e35e37098ed4581da5cbc18898c",
@@ -76,18 +80,14 @@
       }
     ]
   },
-  "authorization": "Original 2026-12-11 human exact3 UX02-R1, same unit RED_FIX5 single test path within approved three, no new scope.",
+  "authorization": "Diego explicit D14 exact3 2026-12-13 18:45 ART; B1-B5 guard 49168733269 SUCCESS",
   "unit_scoped_restrictions": [
-    "UX02_R1_RED_FIX5_ONE_TEST_FILE_ONLY",
-    "ONLY_REMOVE_DUPLICATE_SCENARIO_RECREATE",
-    "KEEP_REAL_UIMODE_COLOR_PNG_8PLUS2_TESTS",
-    "NO_APPLY_OWNER_FINANCE_ACTIVITY_WORKFLOW_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "PRODUCTFIRST_DEV_ONLY",
+    "NAVIGATION_D14_ONLY",
+    "NO_NEW_OWNER_OR_APPLY",
+    "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "UX02-R1 B7 PASS DEV SCOPED 8/8 F + 2/2 P003A; no functional READY, writer RELEASED epoch4064. Followup UX status-copy/scroll visual at font200 requires separate B1-B5 and explicit authorization; G15, W11, prod not included.",
-  "failed_ci_run_id": 48774484559,
-  "failed_document_guard": 48775066021,
-  "pre_audit_head": "b880ac6d4f14d94d7e15a62f6910beced6e0eeed",
-  "pre_audit_guard_run_id": 48894082204,
-  "last_ci_run_id": 48921738545,
-  "last_guard_run_id": 48921738474
+  "pre_audit_head": "9a9f49359b47e4ae271c34c565ed656d15d208ec",
+  "pre_audit_guard_run_id": 49168733269,
+  "next": "Preflight exact3 after READY guard SUCCESS, writer CAS, B6, release, Android API35 N01-N07, original XML, B7"
 }
