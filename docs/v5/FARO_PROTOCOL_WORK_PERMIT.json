@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV",
-  "reviewed_head": "dc9f0b983533c47c5ce12b1605b4bc48b42f3a02",
-  "paths": [],
+  "reviewed_head": "cc2d5a5902186484763a18a3b6432f4ae5d161ce",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD14GlobalNavigationAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "dc9f0b983533c47c5ce12b1605b4bc48b42f3a02",
@@ -71,16 +74,16 @@
       }
     ]
   },
-  "authorization": "Diego explicit D14 exact3 2026-12-13 18:45 ART; B1-B5 guard 49168733269 SUCCESS",
+  "authorization": "Diego explicit D14 exact3; RED_FIX1 subset test/workflow exact2; guard 49171750904 SUCCESS",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
     "NAVIGATION_D14_ONLY",
     "NO_NEW_OWNER_OR_APPLY",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "9a9f49359b47e4ae271c34c565ed656d15d208ec",
-  "pre_audit_guard_run_id": 49168733269,
-  "next": "RED_FIX1 exact2 candidate; guard of B7/B1-B5 then READY separate; no shell change.",
+  "pre_audit_head": "cc2d5a5902186484763a18a3b6432f4ae5d161ce",
+  "pre_audit_guard_run_id": 49171750904,
+  "next": "Preflight exact2 after guard; RED_FIX1 fixture and rotation, seven original cases; no shell change",
   "failed_ci_run_id": 49170298789,
   "last_guard_run_id": 49170298712
 }
