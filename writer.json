@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.UX.D14.B7.CHECKPOINT.V1",
   "token_hash": "02dee0255ba45a58e0dc343dc1a16397bd5447e7c8dd9f6677238d1fca1456c9",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "6829c140e05c3c3c70b3df0a9096af5d8f37df40",
+  "target_head": "58d8e9afb71718fb1ac7e6785342b5e40ac913bf",
   "epoch": 4072,
-  "timestamp": 1797202100
+  "timestamp": 1797202293
 }
