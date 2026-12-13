@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV",
-  "reviewed_head": "cc2d5a5902186484763a18a3b6432f4ae5d161ce",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD14GlobalNavigationAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
-  ],
+  "reviewed_head": "6829c140e05c3c3c70b3df0a9096af5d8f37df40",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,24 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "dc9f0b983533c47c5ce12b1605b4bc48b42f3a02",
+    "sha": "6829c140e05c3c3c70b3df0a9096af5d8f37df40",
     "unit_id": "S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "scope": "DEV_SCOPED_API35",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D14_B7_RED_FIX1_FIXTURE_ROTATION_20261213.md",
-        "blob_sha": "5c6263fe0b2df2bde23b3c320d124875cd170408",
+        "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B7_PASS_20261213.md",
+        "blob_sha": "fbb17534b190e35caa373a02c0b973b113e9dd3a",
         "marker": "## B7"
+      },
+      {
+        "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B7_PASS_20261213.md",
+        "blob_sha": "fbb17534b190e35caa373a02c0b973b113e9dd3a",
+        "marker": "## B2"
       }
     ]
   },
@@ -83,7 +85,8 @@
   ],
   "pre_audit_head": "cc2d5a5902186484763a18a3b6432f4ae5d161ce",
   "pre_audit_guard_run_id": 49171750904,
-  "next": "Preflight exact2 after guard; RED_FIX1 fixture and rotation, seven original cases; no shell change",
+  "next": "D14 B7 PASS 7/7. Next Home D01/D10/D12 differential READ_ONLY, exact routes separately; visual wrap at 200% and original parity pending.",
   "failed_ci_run_id": 49170298789,
-  "last_guard_run_id": 49170298712
+  "last_guard_run_id": 49173257573,
+  "last_ci_run_id": 49173257562
 }
