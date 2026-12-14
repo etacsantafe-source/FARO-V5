@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV",
-  "reviewed_head": "165e7d357f334a0ae1bc9ca2d81ac0eee558953f",
-  "paths": [],
+  "reviewed_head": "c8c87fc61f5839fdea17e1cd89b88c65c0646e81",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "165e7d357f334a0ae1bc9ca2d81ac0eee558953f",
@@ -71,16 +74,16 @@
       }
     ]
   },
-  "authorization": "Human 2026-12-14 requested real font100 captures in D01; exact1 of already approved D01 workflow; supplemental no application changes",
+  "authorization": "Human request 100% real Home captures; exact2 subset of original D01 five human-authorized paths, test/CI only",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
     "SUPPLEMENTAL_CAPTURE_FONT100_H06_ONLY",
     "NO_APP_SOURCE_CHANGES",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "894467856d90b608a360a06ae2cffc7b6c3fcbad",
-  "pre_audit_guard_run_id": 49304499167,
-  "next": "RED_FIX1 exact2 after guard; fix capture startup wait only.",
+  "pre_audit_head": "c8c87fc61f5839fdea17e1cd89b88c65c0646e81",
+  "pre_audit_guard_run_id": 49323301397,
+  "next": "Exact2 preflight; startup-aware capture H06 at real 100%, no application change.",
   "failed_ci_run_id": 49307674435,
   "last_guard_run_id": 49307674682,
   "last_ci_run_id": 49293404149
