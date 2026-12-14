@@ -45,6 +45,10 @@ class S4UXD01HomePriorityAndroidTest {
         rule.onNodeWithText(matter(1)).assertDoesNotExist()
         rule.onNodeWithText(objective).assertDoesNotExist()
         expect(hasText("Panorama incompleto"))
+        expect(hasText("Saldo total")); expect(hasText("Dinero libre"))
+        rule.onNodeWithTag("home-quick-cocina").assertIsNotEnabled()
+        rule.onNodeWithTag("home-quick-plan").assertIsNotEnabled()
+        rule.onNodeWithTag("home-quick-finance").assertIsEnabled()
         rule.onNode(activity).assert(hasContentDescription("Actividad reciente: No disponible"))
         touch(activity, scroll = true); expect(title("Actividad"))
         enterHome(); touch(hero, scroll = true); ensureChat()
@@ -61,6 +65,11 @@ class S4UXD01HomePriorityAndroidTest {
         touch(hasText(query) and hasClickAction(), scroll = true)
         expect(hasText(matter(1))); expect(hasText(matter(2))); expect(hasText("Prioridad principal")); expect(hasText("Prioridad secundaria")); expect(hasText(coverage))
         assertVisibleMatters(2)
+        rule.onNodeWithText("Consulta:", substring = true).assertDoesNotExist()
+        touch(hasTestTag("home-priority-evidence-0"), scroll = true)
+        expect(hasText("matter:p0c-matter-1:snapshot:", substring = true))
+        touch(hasTestTag("home-priority-evidence-0"), scroll = true)
+        rule.onNodeWithText("Consulta:", substring = true).assertDoesNotExist()
         val before = dbHashes(root); assertTrue(before.size >= 5)
         touch(hasText("Ver todas (4)") and hasClickAction(), scroll = true); expect(hasText(matter(4))); assertVisibleMatters(4)
         touch(hasText("Ver menos") and hasClickAction(), scroll = true); expect(hasText("Ver todas (4)")); assertVisibleMatters(2)
@@ -77,6 +86,8 @@ class S4UXD01HomePriorityAndroidTest {
     @Test fun h03ExpandedQueryRevocationFailsClosed() {
         enterHome(); touch(hasText(query) and hasClickAction(), scroll = true); expect(hasText(matter(1)))
         touch(hasText("Ver todas (4)") and hasClickAction(), scroll = true); expect(hasText(matter(4)))
+        touch(hasTestTag("home-priority-evidence-0"), scroll = true)
+        expect(hasTestTag("home-priority-trace-0"))
         lateinit var witness: Path
         lateinit var app: Context
         rule.activityRule.scenario.onActivity { app = it.applicationContext; witness = it.noBackupFilesDir.toPath().resolve(FaroV5ProductMatterSyntheticEnrollment.RECORD) }
@@ -86,6 +97,7 @@ class S4UXD01HomePriorityAndroidTest {
             Files.write(witness, "invalid Home test witness".toByteArray())
             rule.waitUntil(20_000) { count(hasText(matter(1))) == 0 && count(hasText(matter(4))) == 0 }
             expect(hasText("Ver menos"), 0); expect(hasText("Ver todas (4)"), 0)
+            expect(hasTestTag("home-priority-trace-0"), 0)
             touch(hasText(query) and hasClickAction(), scroll = true)
             expect(hasText("Cobertura no disponible", substring = true) or hasText("Radar no disponible"))
             rule.onNodeWithText("Abrir Asunto demo 1").assertDoesNotExist()
@@ -97,6 +109,8 @@ class S4UXD01HomePriorityAndroidTest {
         enterHome(); rule.onNodeWithText(objective).assertDoesNotExist()
         val before = dbHashes(matterRoot())
         touch(hasText(objectiveQuery) and hasClickAction(), scroll = true); expect(hasText(objective)); expect(hasText(coverage))
+        rule.onNodeWithText("objective:p002b-demo-objective:snapshot:", substring = true).assertDoesNotExist()
+        touch(hasTestTag("home-priority-evidence-0"), scroll = true)
         expect(hasText("objective:p002b-demo-objective:snapshot:", substring = true)); rule.onNodeWithText(matter(1)).assertDoesNotExist()
         rule.onNodeWithText("Ver todas (4)").assertDoesNotExist()
         assertEquals(before, dbHashes(matterRoot()))

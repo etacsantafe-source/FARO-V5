@@ -1,5 +1,7 @@
 package ar.com.faro.v5.surface
 
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -571,7 +573,18 @@ fun FaroV5ShellScaffold(
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(
+                        if (productVisual && currentDestination == FaroV5ShellDestination.INICIO &&
+                            LocalDensity.current.fontScale <= 1.2f) {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Column {
+                                    Text("FARO", style = MaterialTheme.typography.titleLarge)
+                                    Text("Inicio", modifier = Modifier.testTag("ux01-title"),
+                                        style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        } else Text(
                             if (productVisual && currentDestination == FaroV5ShellDestination.CHAT)
                                 "FARO" else currentDestination.label,
                             modifier = if (productVisual) Modifier.testTag("ux01-title") else Modifier,
@@ -583,6 +596,11 @@ fun FaroV5ShellScaffold(
                         if (s4NavigationMode && currentDestination != FaroV5ShellDestination.BUSCAR) {
                             IconButton(onClick = { navigate(FaroV5ShellDestination.BUSCAR) }) {
                                 Icon(Icons.Default.Search, contentDescription = "Buscar en FARO")
+                            }
+                        }
+                        if (productVisual && s4NavigationMode && currentDestination == FaroV5ShellDestination.INICIO) {
+                            IconButton(onClick = { navigate(FaroV5ShellDestination.AVISOS) }) {
+                                Icon(Icons.Default.Notifications, contentDescription = "Avisos")
                             }
                         }
                     },
@@ -964,7 +982,7 @@ private fun faroV5ProductRootIcon(target: FaroV5ShellDestination): ImageVector? 
     else -> null
 }
 
-private val ProductChatIcon = ImageVector.Builder("Chat", 24.dp, 24.dp, 24f, 24f).apply {
+internal val ProductChatIcon = ImageVector.Builder("Chat", 24.dp, 24.dp, 24f, 24f).apply {
     path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
         moveTo(3f, 3f); lineTo(21f, 3f); lineTo(21f, 17f); lineTo(9f, 17f)
         lineTo(3f, 22f); close()
@@ -973,7 +991,7 @@ private val ProductChatIcon = ImageVector.Builder("Chat", 24.dp, 24.dp, 24f, 24f
     }
 }.build()
 
-private val ProductWalletIcon = ImageVector.Builder("Billetera", 24.dp, 24.dp, 24f, 24f).apply {
+internal val ProductWalletIcon = ImageVector.Builder("Billetera", 24.dp, 24.dp, 24f, 24f).apply {
     path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
         moveTo(4f, 5f); lineTo(19f, 5f); lineTo(19f, 9f); lineTo(22f, 9f)
         lineTo(22f, 17f); lineTo(19f, 17f); lineTo(19f, 20f); lineTo(4f, 20f)
