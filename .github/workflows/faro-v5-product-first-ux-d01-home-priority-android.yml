@@ -29,7 +29,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/d01home-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==5' "$RUNNER_TEMP/d01home-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==3' "$RUNNER_TEMP/d01home-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d01home-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d01home-permit.json" | sort) "$RUNNER_TEMP/d01home-paths"
           set --

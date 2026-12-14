@@ -16,6 +16,9 @@ import androidx.compose.ui.platform.testTag
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
@@ -513,7 +516,7 @@ fun FaroV5ShellScaffold(
                         FaroV5ShellDestination.CHAT, FaroV5ShellDestination.FINANZAS)
                     val largeText = LocalDensity.current.fontScale >= 1.8f &&
                         LocalConfiguration.current.screenWidthDp < 420
-                    NavigationBar(modifier = Modifier.testTag("d14-navigation")) {
+                    val items: @Composable RowScope.() -> Unit = {
                         main.forEach { target ->
                             val icon = when (target) {
                                 FaroV5ShellDestination.CHAT -> ProductChatIcon
@@ -551,6 +554,18 @@ fun FaroV5ShellScaffold(
                             label = { Text("Más", modifier = Modifier.testTag("d14-label-MORE")) },
                         )
                     }
+                    if (largeText) {
+                        // Do not inherit the standard bar's fixed measurement or item spacing
+                        // at amplified font sizes. Measure the complete label and icon naturally.
+                        Surface(color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier.fillMaxWidth().testTag("d14-navigation")) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                content = items,
+                            )
+                        }
+                    } else NavigationBar(modifier = Modifier.testTag("d14-navigation"), content = items)
                 }
             },
             topBar = {

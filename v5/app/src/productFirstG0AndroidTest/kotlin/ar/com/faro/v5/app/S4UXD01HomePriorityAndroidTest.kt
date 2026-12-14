@@ -121,7 +121,10 @@ class S4UXD01HomePriorityAndroidTest {
         rule.onNode(hasTestTag("d14-label-FINANZAS"), useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> assertTrue(action(layouts)) }
         val result = layouts.single(); assertEquals("Finanzas", result.layoutInput.text.text)
-        assertEquals("Full Finance label must fit at font200", 1, result.lineCount); assertFalse(result.hasVisualOverflow)
+        val layoutEvidence = "size=${result.size} constraints=${result.layoutInput.constraints} " +
+            "widthOverflow=${result.didOverflowWidth} heightOverflow=${result.didOverflowHeight}"
+        assertEquals("Full Finance label must fit at font200: $layoutEvidence", 1, result.lineCount)
+        assertFalse("Finance label must not overflow: $layoutEvidence", result.hasVisualOverflow)
     }
 
     @Test fun h06HomeLightDarkOriginalScreenshotsOffline() {
