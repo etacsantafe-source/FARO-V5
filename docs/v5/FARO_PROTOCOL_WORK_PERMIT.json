@@ -55,23 +55,23 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "fa6e8400713f024a096e01b18b11304c7ae7771b",
-    "unit_id": "S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV",
+    "sha": "a31498403dedc8ff4d9eee347cf37d82a806ecd3",
+    "unit_id": "S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV",
     "result": "PASS",
-    "scope": "DEV_FUNCTIONAL_ONLY_VISUAL_OPEN_V2_UNVERIFIED",
+    "scope": "DEV_VISUAL_LAYOUT_CLOSED_FUNCTIONAL_INTEGRATION_OPEN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D01_VISUAL_REFINEMENT_B7_SCOPED_20261214.md",
-        "blob_sha": "46958f33079d4b0a83341321262c17b14a0052d0",
+        "path": "docs/v5/FARO_UX_D01_FINAL_LAYOUT_B7_VISUAL_CLOSE_20261214.md",
+        "blob_sha": "4b0213972c3dcfc9ecdf7978f9be0e04a5c65aee",
         "marker": "## B7"
       },
       {
-        "path": "docs/v5/FARO_UX_D01_VISUAL_REFINEMENT_B7_SCOPED_20261214.md",
-        "blob_sha": "46958f33079d4b0a83341321262c17b14a0052d0",
+        "path": "docs/v5/FARO_UX_D01_FINAL_LAYOUT_B7_VISUAL_CLOSE_20261214.md",
+        "blob_sha": "4b0213972c3dcfc9ecdf7978f9be0e04a5c65aee",
         "marker": "## B2"
       }
     ]
@@ -85,8 +85,7 @@
   ],
   "pre_audit_head": "80cb81397f0008ab2de098a0c028196964277b94",
   "pre_audit_guard_run_id": 49413129137,
-  "next": "WAIT_CI R3: inspect original Android XML and captures both scales, V2 R3 and B7. Source/route integration separate.",
+  "next": "NEW_CHAT READ_ONLY D01 functional integration audit, preserve R3 visual baseline; exact scope and authorization before writes.",
   "last_guard_run_id": 49413836638,
-  "last_ci_run_id": 49413836623,
-  "pending_code_sha": "a31498403dedc8ff4d9eee347cf37d82a806ecd3"
+  "last_ci_run_id": 49413836623
 }
