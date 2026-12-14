@@ -1,5 +1,15 @@
 package ar.com.faro.v5.surface
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
@@ -228,36 +238,47 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
     val compact = !inChat && exactMatter == null && LocalFaroV5ProductVisual.current
     if (!inChat && !compact) Text("Radar", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
     if (native != null) AndroidView(factory = { native.create() }, modifier = Modifier.fillMaxWidth())
-    TextButton(
-        onClick = {
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                clear()
-                query = port.begin(context)
-                attempted = true
-                finished = query == null
-            }
-        },
-        modifier = Modifier.heightIn(min = 48.dp),
-    ) {
-        Text(when {
-            exactMatter != null -> "Consultar Radar de este asunto"
-            inChat -> "Consultar Radar en Chat"
-            port.homeOnlyDisclosure() -> "Consultar Objetivos en Inicio"
-            else -> "Consultar Radar en Inicio"
-        })
-    }
     val matterQuery = if (!inChat && exactMatter == null) LocalProductMatterHomeQuery.current else null
-    if (matterQuery != null) TextButton(
-        onClick = {
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                clear()
-                query = matterQuery()
-                attempted = true
-                finished = query == null
+    val primaryLabel = when {
+        exactMatter != null -> "Consultar Radar de este asunto"
+        inChat -> "Consultar Radar en Chat"
+        port.homeOnlyDisclosure() -> "Consultar Objetivos en Inicio"
+        else -> "Consultar Radar en Inicio"
+    }
+    val beginPrimary: () -> Unit = {
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            clear()
+            query = port.begin(context)
+            attempted = true
+            finished = query == null
+        }
+    }
+    val beginMatter: () -> Unit = {
+        if (matterQuery != null && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            clear()
+            query = matterQuery()
+            attempted = true
+            finished = query == null
+        }
+    }
+    if (compact && matterQuery != null && port.homeOnlyDisclosure() && LocalDensity.current.fontScale <= 1.2f) {
+        // Same two explicit foreground admissions, compact layout only; no query on entry.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TextButton(onClick = beginPrimary, modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                .testTag("home-radar-objetivos").semantics { contentDescription = primaryLabel }) {
+                Text("Objetivos", style = MaterialTheme.typography.labelLarge)
             }
-        },
-        modifier = Modifier.heightIn(min = 48.dp),
-    ) { Text("Consultar Asuntos en Inicio") }
+            TextButton(onClick = beginMatter, modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                .testTag("home-radar-asuntos").semantics { contentDescription = "Consultar Asuntos en Inicio" }) {
+                Text("Asuntos", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    } else {
+        TextButton(onClick = beginPrimary, modifier = Modifier.heightIn(min = 48.dp)) { Text(primaryLabel) }
+        if (matterQuery != null) TextButton(onClick = beginMatter, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Consultar Asuntos en Inicio")
+        }
+    }
     if (!attempted) {
         if (compact) Text("Consultá las fuentes para ver tus prioridades.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -296,14 +317,25 @@ private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, sho
         Text(if (finished) "Radar no disponible" else "Consultando fuentes locales…")
         return
     }
-    Text(faroV5RadarCoverageText(value),
+    var expanded by remember(value) { mutableStateOf(false) }
+    val inlineExpand = compactHome && value.findings.size > 2 && LocalDensity.current.fontScale <= 1.2f
+    if (inlineExpand) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(faroV5RadarCoverageText(value), modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (expanded) "Ver menos" else "Ver todas (${value.findings.size})",
+                    style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    } else Text(faroV5RadarCoverageText(value),
         style = if (compactHome) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge)
     if (value.findings.isEmpty()) Text(
         if (value.coverage == FaroV5RadarCoverage.UNAVAILABLE || value.coverage == FaroV5RadarCoverage.STALE) {
             "No hay una lectura vigente para evaluar."
         } else "Sin hallazgos en las fuentes consultadas.",
     )
-    var expanded by remember(value) { mutableStateOf(false) }
     val visibleFindings = if (compactHome && !expanded) value.findings.take(2) else value.findings
     visibleFindings.forEachIndexed { index, it ->
         if (compactHome) {
@@ -319,7 +351,7 @@ private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, sho
             }
         }
     }
-    if (compactHome && value.findings.size > 2) TextButton(
+    if (compactHome && value.findings.size > 2 && !inlineExpand) TextButton(
         onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp),
     ) { Text(if (expanded) "Ver menos" else "Ver todas (${value.findings.size})") }
 }
@@ -334,12 +366,55 @@ private fun FaroV5HomeFindingCard(
     val overdue = finding.fact.explanation.startsWith("Asunto vencido: ") ||
         finding.fact.explanation.startsWith("Objetivo vencido: ")
     val accent = if (overdue) colors.error else colors.primary
+    val standard = LocalDensity.current.fontScale <= 1.2f
+    val id = finding.fact.matterId
+    val matter = openMatter != null && finding.source == FaroV5RadarSource.W03_MATTERS && id != null
     OutlinedCard(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("home-priority-" + index),
-        colors = CardDefaults.outlinedCardColors(containerColor = colors.surfaceContainerLow),
-        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().testTag("home-priority-" + index),
+        colors = CardDefaults.outlinedCardColors(containerColor = faroV5HomeCardTone()),
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = .23f)),
+        shape = RoundedCornerShape(12.dp),
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        if (standard) {
+            Column {
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    val openLabel = "Abrir " + finding.fact.explanation.removePrefix("Asunto vencido: ")
+                    Row(
+                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                            .then(if (matter && id != null) Modifier.clickable(role = Role.Button) { openMatter?.invoke(id) }
+                                .semantics { contentDescription = openLabel } else Modifier),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Box(Modifier.size(31.dp).background(accent.copy(alpha = .17f), RoundedCornerShape(11.dp)),
+                            contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Info, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                        }
+                        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                            if (index < 2) Text(
+                                if (index == 0) "Prioridad principal" else "Prioridad secundaria",
+                                style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text(finding.fact.explanation, style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold)
+                        }
+                        if (matter) Icon(Icons.Default.KeyboardArrowRight, contentDescription = null,
+                            tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    }
+                    if (showTrace) IconButton(onClick = { traceOpen = !traceOpen },
+                        modifier = Modifier.size(48.dp).testTag("home-priority-evidence-" + index)) {
+                        Icon(Icons.Default.Info, contentDescription = if (traceOpen) "Ocultar evidencia" else "Ver evidencia",
+                            tint = colors.primary, modifier = Modifier.size(19.dp))
+                    }
+                }
+                if (showTrace && traceOpen) Text(faroV5RadarTraceText(finding),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+                        .testTag("home-priority-trace-" + index),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+        } else Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.Info, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
@@ -354,8 +429,6 @@ private fun FaroV5HomeFindingCard(
                     if (overdue) Text("Vencido", color = accent, style = MaterialTheme.typography.labelSmall)
                 }
             }
-            val id = finding.fact.matterId
-            val matter = openMatter != null && finding.source == FaroV5RadarSource.W03_MATTERS && id != null
             val openAction: @Composable () -> Unit = {
                 if (matter && id != null) TextButton(onClick = { openMatter?.invoke(id) },
                     modifier = Modifier.heightIn(min = 48.dp)) {
@@ -368,16 +441,8 @@ private fun FaroV5HomeFindingCard(
                     Text(if (traceOpen) "Ocultar evidencia" else "Ver evidencia")
                 }
             }
-            // Distinct buttons retain the exact matter selection gesture and the trace disclosure.
-            if (matter && showTrace && LocalDensity.current.fontScale <= 1.2f) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { openAction() }
-                    traceAction()
-                }
-            } else {
-                openAction()
-                traceAction()
-            }
+            openAction()
+            traceAction()
             if (showTrace && traceOpen) Text(faroV5RadarTraceText(finding),
                 modifier = Modifier.testTag("home-priority-trace-" + index),
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

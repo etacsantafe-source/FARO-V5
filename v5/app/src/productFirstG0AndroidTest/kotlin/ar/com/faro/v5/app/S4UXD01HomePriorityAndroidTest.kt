@@ -166,8 +166,26 @@ class S4UXD01HomePriorityAndroidTest {
                     touch(nav("CHAT"), scroll = false); enterHome()
                 }
                 rule.onNode(hero).performScrollTo(); expect(hasText("Panorama incompleto")); capture(if(dark) "home-dark" else "home-light")
-                touch(hasText(query) and hasClickAction(), scroll = true); expect(hasText(matter(1))); assertVisibleMatters(2)
-                rule.onNodeWithText("Prioridad principal").performScrollTo(); capture(if(dark) "priorities-dark" else "priorities-light")
+                if (normalFont) {
+                    val objectiveControl = hasTestTag("home-radar-objetivos")
+                    val matterControl = hasTestTag("home-radar-asuntos")
+                    rule.onNode(objectiveControl).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+                        .assert(hasContentDescription(objectiveQuery))
+                    rule.onNode(matterControl).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+                        .assert(hasContentDescription(query))
+                    touch(matterControl and hasClickAction(), scroll = false)
+                    expect(hasText(matter(1))); expect(hasText(matter(2))); assertVisibleMatters(2)
+                    // No scrolling here: the normal-font viewport must contain both priorities and the panorama.
+                    rule.onNodeWithText(matter(1), useUnmergedTree = true).assertIsDisplayed()
+                    rule.onNodeWithText(matter(2), useUnmergedTree = true).assertIsDisplayed()
+                    rule.onNodeWithText("Panorama", useUnmergedTree = true).assertIsDisplayed()
+                    rule.onNodeWithText("Consulta:", substring = true).assertDoesNotExist()
+                } else {
+                    touch(hasText(query) and hasClickAction(), scroll = true)
+                    expect(hasText(matter(1))); assertVisibleMatters(2)
+                    rule.onNodeWithText("Prioridad principal").performScrollTo()
+                }
+                capture(if(dark) "priorities-dark" else "priorities-light")
             }
             rule.activityRule.scenario.onActivity {
                 assertEquals("ar.com.faro.alpha.productfirstdev",it.packageName)
