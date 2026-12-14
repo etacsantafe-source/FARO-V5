@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.UX.D01.B1B5.RESUME.V2",
   "token_hash": "af1f5b27385882090fb218f60c569ca99304dddc214856b67ffe9283d7f7e8a3",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "58d8e9afb71718fb1ac7e6785342b5e40ac913bf",
+  "target_head": "25b1fad64e58a1d13ddedb2fce562ad24ceb704e",
   "epoch": 4073,
-  "timestamp": 1797206270
+  "timestamp": 1797207686
 }
