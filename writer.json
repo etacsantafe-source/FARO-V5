@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "DOT.UX.D01.FONT100.READY.V1",
-  "token_hash": "08971a946e7810f20bf00dd0a62cc62bc2e19d7f54a145bd671cf3d339ace6a5",
+  "status": "HELD",
+  "owner": "DOT.UX.D01.FONT100.B6.V1",
+  "token_hash": "841cf07fd6ddfd4d09301f88c8420c59e6f563e48604ced13bc93960d64406a4",
   "target_branch": "work/s3-night-20261102",
   "target_head": "3e6e367dc9924cf03e75e4f6b3ccde8941e2ab55",
-  "epoch": 4085,
-  "timestamp": 1797257801
+  "epoch": 4086,
+  "timestamp": 1797257925
 }
