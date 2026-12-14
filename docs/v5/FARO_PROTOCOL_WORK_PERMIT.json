@@ -1,9 +1,11 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV",
-  "reviewed_head": "cd55cfd10a3cbed5a65b312cf124b4ae19f5de3f",
-  "paths": [],
+  "reviewed_head": "894467856d90b608a360a06ae2cffc7b6c3fcbad",
+  "paths": [
+    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +57,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "NOT_RUN"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "747b62453b332da0fb704e8bfb67dacecc9fe3c3",
@@ -83,9 +85,9 @@
     "NO_APP_SOURCE_CHANGES",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "19a0e4fe64d5bc38d5204f427ccfcd91abbc5ae8",
-  "pre_audit_guard_run_id": 49292044136,
-  "next": "Guard differential then separate READY exact1 for supplemental H06 font100 capture.",
+  "pre_audit_head": "894467856d90b608a360a06ae2cffc7b6c3fcbad",
+  "pre_audit_guard_run_id": 49304499167,
+  "next": "Preflight exact1 supplemental H06 font100, CI, originals and B7.",
   "failed_ci_run_id": 49288015142,
   "last_guard_run_id": 49293404229,
   "last_ci_run_id": 49293404149
