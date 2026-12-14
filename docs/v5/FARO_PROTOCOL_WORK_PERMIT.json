@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV",
   "reviewed_head": "94657eafa576807ef00b350f7b4d9bfaff045740",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5HomeIndicators.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -90,5 +85,8 @@
   ],
   "pre_audit_head": "94657eafa576807ef00b350f7b4d9bfaff045740",
   "pre_audit_guard_run_id": 49396065521,
-  "next": "Guard READY, exact4 preflight, B6, CI API35 font100/200, visual B7. No full product PASS."
+  "next": "WAIT_CI: exact code guard, font100/200 originals and APK hashes, regression review and visual inspection. No new functional work before B7.",
+  "last_guard_run_id": 49396838470,
+  "last_ci_run_id": 49396838525,
+  "pending_code_sha": "fa6e8400713f024a096e01b18b11304c7ae7771b"
 }
