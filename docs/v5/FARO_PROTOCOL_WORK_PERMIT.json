@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV",
-  "reviewed_head": "fb20bf66a281b72c9b4071b2f1bf7ebcaa281a8d",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV",
+  "reviewed_head": "1395f4e54239769e51f250498cfa51fe8bf0ed9c",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5HomeIndicators.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
-          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
+          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
-          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
+          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
-          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
+          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
-          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
+          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
           "marker": "## B4"
         }
       ]
@@ -49,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
-          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
+          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "fb20bf66a281b72c9b4071b2f1bf7ebcaa281a8d",
@@ -76,17 +82,14 @@
       }
     ]
   },
-  "authorization": "Human request 100% real Home captures; exact2 subset of original D01 five human-authorized paths, test/CI only",
+  "authorization": "Diego explicit visual implementation of approved Inicio mockup 2026-12-14; exact5 paths in scoped proposal",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
-    "SUPPLEMENTAL_CAPTURE_FONT100_H06_ONLY",
-    "NO_APP_SOURCE_CHANGES",
+    "PRESENTATION_ONLY_NO_OWNER_NO_FAKE_DATA",
+    "NO_REVIEW_APPLY_OR_ACL_CHANGE",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "c8c87fc61f5839fdea17e1cd89b88c65c0646e81",
-  "pre_audit_guard_run_id": 49323301397,
-  "next": "Supplemental font100 PASS. X09 legacy audit and D05 READ_ONLY only.",
-  "failed_ci_run_id": 49307674435,
-  "last_guard_run_id": 49324639693,
-  "last_ci_run_id": 49324639721
+  "pre_audit_head": "1395f4e54239769e51f250498cfa51fe8bf0ed9c",
+  "pre_audit_guard_run_id": 49389121076,
+  "next": "Guard READY, exact5 preflight, B6, CI API35 font100/200, visual B7; no global PASS."
 }
