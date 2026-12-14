@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.UX.D01.REFINEMENT.B7.V1",
-  "token_hash": "5e27e008a5a543bb1d85545cc99a55ed125fb7e0ba2e8417ca49c930a2180e6a2",
+  "status": "HELD",
+  "owner": "ASSISTANT.UX.D01.FINAL.B1B5.V1",
+  "token_hash": "8fc109e4af60c25bb8d77eafe430b2e75373f182e61cbebc779ba539c4309a63",
   "target_branch": "work/s3-night-20261102",
   "target_head": "d2f9f8375cede2719826e60600670843e1c44819",
-  "epoch": 4100,
-  "timestamp": 1797288369
+  "epoch": 4101,
+  "timestamp": 1797288659
 }
