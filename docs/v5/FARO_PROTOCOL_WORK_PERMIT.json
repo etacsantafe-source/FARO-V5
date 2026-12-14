@@ -55,23 +55,23 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "cb1eea73f5481f9fd3c9c7291b8b27f23b406f71",
-    "unit_id": "S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV",
+    "sha": "fa6e8400713f024a096e01b18b11304c7ae7771b",
+    "unit_id": "S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV",
     "result": "PASS",
-    "scope": "DEV_FUNCTIONAL_ONLY_VISUAL_PARITY_OPEN",
+    "scope": "DEV_FUNCTIONAL_ONLY_VISUAL_OPEN_V2_UNVERIFIED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B7_SCOPED_20261214.md",
-        "blob_sha": "a3e8f278cc35aa815c43e5c752af7c4fcfac071d",
+        "path": "docs/v5/FARO_UX_D01_VISUAL_REFINEMENT_B7_SCOPED_20261214.md",
+        "blob_sha": "46958f33079d4b0a83341321262c17b14a0052d0",
         "marker": "## B7"
       },
       {
-        "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B7_SCOPED_20261214.md",
-        "blob_sha": "a3e8f278cc35aa815c43e5c752af7c4fcfac071d",
+        "path": "docs/v5/FARO_UX_D01_VISUAL_REFINEMENT_B7_SCOPED_20261214.md",
+        "blob_sha": "46958f33079d4b0a83341321262c17b14a0052d0",
         "marker": "## B2"
       }
     ]
@@ -85,8 +85,7 @@
   ],
   "pre_audit_head": "94657eafa576807ef00b350f7b4d9bfaff045740",
   "pre_audit_guard_run_id": 49396065521,
-  "next": "WAIT_CI: exact code guard, font100/200 originals and APK hashes, regression review and visual inspection. No new functional work before B7.",
+  "next": "READ_ONLY visual comparison and V2 M1/M2 dependency failure revalidation; no next functional unit until scoped review. No source/owner expansion.",
   "last_guard_run_id": 49396838470,
-  "last_ci_run_id": 49396838525,
-  "pending_code_sha": "fa6e8400713f024a096e01b18b11304c7ae7771b"
+  "last_ci_run_id": 49396838525
 }
