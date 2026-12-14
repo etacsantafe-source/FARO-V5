@@ -1,0 +1,8 @@
+# D01 Inicio — última pasada visual B6 publicada, WAIT_CI
+Unidad S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV. Usuario aprobó la dirección R2 («Muy bien!!») y solicitó terminar Inicio. No equivale a aprobación de capturas R3 aún no generadas.
+- B1–B5 80cb81397f0008ab2de098a0c028196964277b94, guardia 49413129137 SUCCESS.
+- READY exact4 e4cf5c2d937015c10b547597f5b48d5f8a1c6a33, guardia 49413395507 SUCCESS.
+- B6 a31498403dedc8ff4d9eee347cf37d82a806ecd3, exact4 verificado antes de CAS, writer RELEASED 4103 tras B6. Cabecera compacta, controles explícitos de fuentes plegables tras consulta, cobertura visible, expansión independiente, resumen y actividad compactos, reflujo conservado. Sin lectura automática ni nuevos owners, shell o motores.
+- CI API35 49413836623 al 100%/200% jobs 152096016432 y 152096015492: preflight SUCCESS, build en curso a última lectura. Guardia código 49413836638. V2 anterior 49396838456 retry SUCCESS, compilación y suite recuperadas sin modificar dependencias. Nuevo V2 49413836808 aún no certificado para R3.
+- H06 normal exige dos prioridades, panorama financiero y actividad visibles sin desplazamiento posterior al gesto, controles de fuente >=48dp, acción explícita, reapertura/cierre sin cambiar hallazgos, estado desconocido, trace oculto. 200% conserva suite de nueve casos. Inspeccionar XML, hashes APK y PNG originales de ambos temas.
+- Si falla, RED_FIX puntual; si pasa, comparación visual y aceptación. Finanzas sólo tiene lectura autorizada dentro de su pantalla; no puerto Home/Activity montado; Cocina/Planificar/Agenda no tienen destino en enum. Integración auténtica requiere contrato separado. No se inventaron datos ni se declara producto íntegro o prueba G15. No avanzar a otra pantalla antes de cierre.

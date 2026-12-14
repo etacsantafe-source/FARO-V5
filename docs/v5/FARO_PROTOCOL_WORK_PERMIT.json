@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV",
   "reviewed_head": "80cb81397f0008ab2de098a0c028196964277b94",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5HomeIndicators.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -90,5 +85,8 @@
   ],
   "pre_audit_head": "80cb81397f0008ab2de098a0c028196964277b94",
   "pre_audit_guard_run_id": 49413129137,
-  "next": "Guard READY, exact4 B6 and CI API35 font100/200, B7. V2 retry separate. No source expansion."
+  "next": "WAIT_CI R3: inspect original Android XML and captures both scales, V2 R3 and B7. Source/route integration separate.",
+  "last_guard_run_id": 49413836638,
+  "last_ci_run_id": 49413836623,
+  "pending_code_sha": "a31498403dedc8ff4d9eee347cf37d82a806ecd3"
 }
