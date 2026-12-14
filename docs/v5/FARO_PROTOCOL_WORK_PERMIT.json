@@ -1,20 +1,16 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV",
-  "reviewed_head": "033c4cddc9727fa4d4557ac8f11066329a4c20c6",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
-  ],
+  "reviewed_head": "b06ea3ba60c1e76523000fac3e7b62d1b43f6b01",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
-          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX2_FULL_LABEL_MEASUREMENT_20261214.md",
+          "blob_sha": "4261ef2d9514cf0f5fe825a779aaaf2a9363ff42",
           "marker": "## B1"
         }
       ]
@@ -23,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
-          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX2_FULL_LABEL_MEASUREMENT_20261214.md",
+          "blob_sha": "4261ef2d9514cf0f5fe825a779aaaf2a9363ff42",
           "marker": "## B2"
         }
       ]
@@ -33,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
-          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX2_FULL_LABEL_MEASUREMENT_20261214.md",
+          "blob_sha": "4261ef2d9514cf0f5fe825a779aaaf2a9363ff42",
           "marker": "## B3"
         }
       ]
@@ -43,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
-          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX2_FULL_LABEL_MEASUREMENT_20261214.md",
+          "blob_sha": "4261ef2d9514cf0f5fe825a779aaaf2a9363ff42",
           "marker": "## B4"
         }
       ]
@@ -53,24 +49,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
-          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX2_FULL_LABEL_MEASUREMENT_20261214.md",
+          "blob_sha": "4261ef2d9514cf0f5fe825a779aaaf2a9363ff42",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "9cbc7038b90f73c119605a46219fa92371ccf017",
+    "sha": "b06ea3ba60c1e76523000fac3e7b62d1b43f6b01",
     "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV",
     "result": "RED_FIX",
     "scope": "DEV_SCOPED_API35",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
-        "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
+        "path": "docs/v5/FARO_UX_D01_B7_RED_FIX2_FULL_LABEL_MEASUREMENT_20261214.md",
+        "blob_sha": "4261ef2d9514cf0f5fe825a779aaaf2a9363ff42",
         "marker": "## B7"
       }
     ]
@@ -84,7 +80,7 @@
   ],
   "pre_audit_head": "033c4cddc9727fa4d4557ac8f11066329a4c20c6",
   "pre_audit_guard_run_id": 49285542812,
-  "next": "Preflight exact3 then B6 large-text reflow and H05 diagnostic; nine cases and originals.",
-  "failed_ci_run_id": 49282658667,
-  "last_guard_run_id": 49282658552
+  "next": "D01 RED_FIX2 full label measurement exact3 after document guard; preserve all nine cases.",
+  "failed_ci_run_id": 49288015142,
+  "last_guard_run_id": 49288015179
 }
