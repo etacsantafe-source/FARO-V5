@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.UX.D01.FONT100.RED_FIX1.READY.V1",
   "token_hash": "17e8d718f028c40f81db32e074006f8593adfcad172f3004b79a2363580ab8f0",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "c8c87fc61f5839fdea17e1cd89b88c65c0646e81",
+  "target_head": "8ce46722ec11c6f779b07138ad1abdebcc8e1c39",
   "epoch": 4088,
-  "timestamp": 1797262537
+  "timestamp": 1797262619
 }
