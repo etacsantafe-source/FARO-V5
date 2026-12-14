@@ -55,23 +55,23 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "fb20bf66a281b72c9b4071b2f1bf7ebcaa281a8d",
-    "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV",
+    "sha": "cb1eea73f5481f9fd3c9c7291b8b27f23b406f71",
+    "unit_id": "S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV",
     "result": "PASS",
-    "scope": "DEV_TEST_ONLY_API35_FONT100",
+    "scope": "DEV_FUNCTIONAL_ONLY_VISUAL_PARITY_OPEN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_B7_PASS_20261214.md",
-        "blob_sha": "f327d319d0631eab66e3859aa09d0e255673f743",
+        "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B7_SCOPED_20261214.md",
+        "blob_sha": "a3e8f278cc35aa815c43e5c752af7c4fcfac071d",
         "marker": "## B7"
       },
       {
-        "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_B7_PASS_20261214.md",
-        "blob_sha": "f327d319d0631eab66e3859aa09d0e255673f743",
+        "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B7_SCOPED_20261214.md",
+        "blob_sha": "a3e8f278cc35aa815c43e5c752af7c4fcfac071d",
         "marker": "## B2"
       }
     ]
@@ -85,8 +85,7 @@
   ],
   "pre_audit_head": "1395f4e54239769e51f250498cfa51fe8bf0ed9c",
   "pre_audit_guard_run_id": 49389121076,
-  "next": "WAIT_CI: verify exact code guard, original XML+PNG+APK at both font scales, regressions, visual acceptance. No new functional work before B7.",
+  "next": "READ_ONLY next visual differential for Inicio (not accepted), explicit exact paths and READY after guard; do not advance to Chat. Sources separate.",
   "last_guard_run_id": 49390038786,
-  "last_ci_run_id": 49390038976,
-  "pending_code_sha": "cb1eea73f5481f9fd3c9c7291b8b27f23b406f71"
+  "last_ci_run_id": 49390038976
 }
