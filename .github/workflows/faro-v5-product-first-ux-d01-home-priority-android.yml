@@ -33,7 +33,7 @@ jobs:
           test_classes='ar.com.faro.v5.app.S4UXD01HomePriorityAndroidTest,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n02MoreCatalogAndReturnWithoutCreatingRoot,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n03SavedDraftAndNoDuplicateConversation,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n05Font200KeyboardRotationAndAccessibility'
           if git log -1 --format=%B | grep -Fxq 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV'; then
             unit=S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV
-            paths_count=1
+            paths_count=2
             font_scale=1.0
             test_classes='ar.com.faro.v5.app.S4UXD01HomePriorityAndroidTest#h06HomeLightDarkOriginalScreenshotsOffline'
           fi
@@ -155,8 +155,9 @@ jobs:
             pkg=ar.com.faro.alpha.productfirstdev;
             e="$PWD/d01home-evidence";
             collect() {
-            for name in home-dark home-light priorities-dark priorities-light; do
-            if ! adb exec-out run-as "$pkg" cat "files/d01home/$name.png" > "$e/$name.png"; then rm -f "$e/$name.png"; fi;
+            for name in home-dark home-light priorities-dark priorities-light failure-font100; do
+            if ! adb exec-out run-as "$pkg" cat "files/d01home/$name.png" > "$e/$name.png" ||
+            ! test "$(head -c 8 "$e/$name.png" | od -An -tx1 | tr -d " \n")" = 89504e470d0a1a0a; then rm -f "$e/$name.png"; fi;
             done;
             installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1 || true)";
             if [ -n "$installed" ]; then adb exec-out cat "$installed" | sha256sum | cut -d" " -f1 > "$e/installed-sha256.txt" || rm -f "$e/installed-sha256.txt"; fi;

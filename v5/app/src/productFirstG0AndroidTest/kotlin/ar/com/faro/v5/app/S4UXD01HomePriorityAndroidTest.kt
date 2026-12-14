@@ -132,12 +132,25 @@ class S4UXD01HomePriorityAndroidTest {
     }
 
     @Test fun h06HomeLightDarkOriginalScreenshotsOffline() {
+        var normalFont = false
+        rule.activityRule.scenario.onActivity { normalFont = it.resources.configuration.fontScale == 1f }
         try {
+            // Wait for the actual first Workspace session before disrupting it with a theme recreation.
+            if (normalFont) {
+                captureNavigate100("INICIO", "Inicio")
+                expect(home); expect(hero)
+            }
             for ((mode, dark) in listOf("yes" to true, "no" to false)) {
                 shell("cmd uimode night $mode")
                 rule.waitUntil(45_000) { var ok = false; rule.activityRule.scenario.onActivity { ok = (it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == if(dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO }; ok }
                 // Leaving Home clears an earlier query even if configuration was retained.
-                touch(nav("CHAT"), scroll = false); enterHome()
+                if (normalFont) {
+                    captureNavigate100("CHAT", "Chat")
+                    captureNavigate100("INICIO", "Inicio")
+                    expect(home); expect(hero)
+                } else {
+                    touch(nav("CHAT"), scroll = false); enterHome()
+                }
                 rule.onNode(hero).performScrollTo(); expect(hasText("Panorama incompleto")); capture(if(dark) "home-dark" else "home-light")
                 touch(hasText(query) and hasClickAction(), scroll = true); expect(hasText(matter(1))); assertVisibleMatters(2)
                 rule.onNodeWithText("Prioridad principal").performScrollTo(); capture(if(dark) "priorities-dark" else "priorities-light")
@@ -146,7 +159,41 @@ class S4UXD01HomePriorityAndroidTest {
                 assertEquals("ar.com.faro.alpha.productfirstdev",it.packageName)
                 assertEquals(PackageManager.PERMISSION_DENIED,it.checkSelfPermission("android.permission.INTERNET"))
             }
+        } catch (failure: Throwable) {
+            if (normalFont) {
+                runCatching { capture("failure-font100") }
+                runCatching { android.util.Log.e("D01Font100", rule.onRoot(useUnmergedTree = true).printToString()) }
+            }
+            throw failure
         } finally { shell("cmd uimode night no") }
+    }
+
+    private fun captureNavigate100(key: String, label: String) {
+        // Standard Material navigation has distinct semantics from the 200% custom row.
+        // Close the real IME, which intentionally hides navigation on Chat.
+        rule.activityRule.scenario.onActivity { a ->
+            a.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(a.window.decorView.windowToken, 0)
+        }
+        val tagged = nav(key) and hasClickAction()
+        val named = hasText(label) and hasClickAction()
+        rule.waitUntil(60_000) {
+            runCatching {
+                rule.onAllNodes(tagged).fetchSemanticsNodes().size == 1 ||
+                    rule.onAllNodes(tagged, useUnmergedTree = true).fetchSemanticsNodes().size == 1 ||
+                    rule.onAllNodes(named).fetchSemanticsNodes().size == 1
+            }.getOrDefault(false)
+        }
+        val node = when {
+            rule.onAllNodes(tagged).fetchSemanticsNodes().size == 1 -> rule.onNode(tagged)
+            rule.onAllNodes(tagged, useUnmergedTree = true).fetchSemanticsNodes().size == 1 ->
+                rule.onNode(tagged, useUnmergedTree = true)
+            else -> rule.onNode(named)
+        }
+        node.assertIsDisplayed().assertHasClickAction()
+        rule.activityRule.scenario.onActivity { assertTrue("Real foreground gesture", it.hasWindowFocus()) }
+        node.performTouchInput { click() }
+        rule.waitForIdle()
     }
 
     private fun enterHome() { expect(nav("INICIO")); touch(nav("INICIO"), scroll = false); expect(home); expect(hero) }
