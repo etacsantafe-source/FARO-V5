@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV",
-  "reviewed_head": "1395f4e54239769e51f250498cfa51fe8bf0ed9c",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV",
+  "reviewed_head": "94657eafa576807ef00b350f7b4d9bfaff045740",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5HomeIndicators.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
-          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_REFINEMENT_B1_B5_20261214.md",
+          "blob_sha": "fee40fe9e5a67767426b4b6716e150c9c00b5eb9",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
-          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_REFINEMENT_B1_B5_20261214.md",
+          "blob_sha": "fee40fe9e5a67767426b4b6716e150c9c00b5eb9",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
-          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_REFINEMENT_B1_B5_20261214.md",
+          "blob_sha": "fee40fe9e5a67767426b4b6716e150c9c00b5eb9",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
-          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_REFINEMENT_B1_B5_20261214.md",
+          "blob_sha": "fee40fe9e5a67767426b4b6716e150c9c00b5eb9",
           "marker": "## B4"
         }
       ]
@@ -49,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_VISUAL_PARITY_B1_B5_20261214.md",
-          "blob_sha": "94d7daf705e253ea4076fbd2cee7094c59f344c3",
+          "path": "docs/v5/FARO_UX_D01_VISUAL_REFINEMENT_B1_B5_20261214.md",
+          "blob_sha": "fee40fe9e5a67767426b4b6716e150c9c00b5eb9",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "cb1eea73f5481f9fd3c9c7291b8b27f23b406f71",
@@ -76,16 +81,14 @@
       }
     ]
   },
-  "authorization": "Diego explicit visual implementation of approved Inicio mockup 2026-12-14; exact5 paths in scoped proposal",
+  "authorization": "Continuation of explicit user mandate to materialize approved Inicio image in this chat; exact4 subset of previous five paths, no authority expansion",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
     "PRESENTATION_ONLY_NO_OWNER_NO_FAKE_DATA",
-    "NO_REVIEW_APPLY_OR_ACL_CHANGE",
+    "NO_SHELL_REVIEW_APPLY_OR_ACL_CHANGE",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "1395f4e54239769e51f250498cfa51fe8bf0ed9c",
-  "pre_audit_guard_run_id": 49389121076,
-  "next": "READ_ONLY next visual differential for Inicio (not accepted), explicit exact paths and READY after guard; do not advance to Chat. Sources separate.",
-  "last_guard_run_id": 49390038786,
-  "last_ci_run_id": 49390038976
+  "pre_audit_head": "94657eafa576807ef00b350f7b4d9bfaff045740",
+  "pre_audit_guard_run_id": 49396065521,
+  "next": "Guard READY, exact4 preflight, B6, CI API35 font100/200, visual B7. No full product PASS."
 }
