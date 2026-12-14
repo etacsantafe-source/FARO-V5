@@ -15,11 +15,11 @@ permissions:
 
 jobs:
   ux-d01-home:
-    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV')
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV')
     strategy:
       fail-fast: false
       matrix:
-        scale: ${{ fromJSON((contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV')) && '["1.0","2.0"]' || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV') && '["1.0"]' || '["2.0"]') }}
+        scale: ${{ fromJSON((contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV')) && '["1.0","2.0"]' || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV') && '["1.0"]' || '["2.0"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -35,7 +35,14 @@ jobs:
           paths_count=3
           font_scale=2.0
           test_classes='ar.com.faro.v5.app.S4UXD01HomePriorityAndroidTest,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n02MoreCatalogAndReturnWithoutCreatingRoot,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n03SavedDraftAndNoDuplicateConversation,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n05Font200KeyboardRotationAndAccessibility'
-          if git log -1 --format=%B | grep -Fxq 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV'; then
+          if git log -1 --format=%B | grep -Fxq 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV'; then
+            unit=S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV
+            paths_count=4
+            font_scale='${{ matrix.scale }}'
+            if [ "$font_scale" = 1.0 ]; then
+              test_classes='ar.com.faro.v5.app.S4UXD01HomePriorityAndroidTest#h06HomeLightDarkOriginalScreenshotsOffline'
+            fi
+          elif git log -1 --format=%B | grep -Fxq 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV'; then
             unit=S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV
             paths_count=4
             font_scale='${{ matrix.scale }}'

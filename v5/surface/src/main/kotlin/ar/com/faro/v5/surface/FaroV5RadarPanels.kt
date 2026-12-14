@@ -1,5 +1,7 @@
 package ar.com.faro.v5.surface
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -125,7 +127,11 @@ fun faroV5RadarTraceText(finding: FaroV5RadarFinding): String {
 }
 
 @Composable
-internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRadarMount? = null) {
+internal fun FaroV5RadarPanel(
+    inChat: Boolean,
+    exactMatter: FaroV5ExactMatterRadarMount? = null,
+    homeHeading: (@Composable () -> Unit)? = null,
+) {
     val factory = if (exactMatter != null) exactMatter.factory else LocalFaroV5RadarPortFactory.current
     val native = remember(factory, exactMatter?.id) { factory?.invoke() }
     val context = when {
@@ -150,11 +156,13 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
     }
     if (port == null) {
         if (exactMatter != null) return
+        homeHeading?.invoke()
         val open = LocalFaroV5OwnerRadarNavigation.current
         if (open == null) {
             // Presentation only: no placeholder query or synthetic result may grant a source.
             if (LocalFaroV5ShowRadarWithoutSources.current) {
-                Text("Radar", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                if (homeHeading == null)
+                    Text("Radar", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 Text("Sin fuentes habilitadas")
             }
             return
@@ -173,7 +181,9 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
     var attempted by remember(port, inChat) { mutableStateOf(false) }
     var result by remember(port, inChat) { mutableStateOf<FaroV5RadarResult?>(null) }
     var finished by remember(port, inChat) { mutableStateOf(false) }
+    var sourcesOpen by remember(port, inChat) { mutableStateOf(false) }
     fun clear() {
+        sourcesOpen = false
         query?.close()
         query = null
         attempted = false
@@ -261,19 +271,35 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
             finished = query == null
         }
     }
-    if (compact && matterQuery != null && port.homeOnlyDisclosure() && LocalDensity.current.fontScale <= 1.2f) {
-        // Same two explicit foreground admissions, compact layout only; no query on entry.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextButton(onClick = beginPrimary, modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                .testTag("home-radar-objetivos").semantics { contentDescription = primaryLabel }) {
-                Text("Objetivos", style = MaterialTheme.typography.labelLarge)
+    val visible = if (q != null && live && q.live.value &&
+        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+    ) result else null
+    val inlineSources = compact && homeHeading != null && matterQuery != null &&
+        port.homeOnlyDisclosure() && LocalDensity.current.fontScale <= 1.2f &&
+        LocalConfiguration.current.screenWidthDp >= 345
+    // Source selection is disclosure only. Only the existing explicit source buttons invoke a read.
+    val sourceButtons: @Composable (Boolean) -> Unit = { withHeading ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (withHeading) Box(Modifier.weight(1f)) { homeHeading?.invoke() }
+            TextButton(onClick = beginPrimary, modifier = Modifier.heightIn(min = 48.dp)
+                .then(if (withHeading) Modifier else Modifier.weight(1f))
+                .testTag("home-radar-objetivos").semantics { contentDescription = primaryLabel },
+                contentPadding = PaddingValues(horizontal = 7.dp)) {
+                Text("Objetivos", style = MaterialTheme.typography.labelMedium)
             }
-            TextButton(onClick = beginMatter, modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                .testTag("home-radar-asuntos").semantics { contentDescription = "Consultar Asuntos en Inicio" }) {
-                Text("Asuntos", style = MaterialTheme.typography.labelLarge)
+            TextButton(onClick = beginMatter, modifier = Modifier.heightIn(min = 48.dp)
+                .then(if (withHeading) Modifier else Modifier.weight(1f))
+                .testTag("home-radar-asuntos").semantics { contentDescription = "Consultar Asuntos en Inicio" },
+                contentPadding = PaddingValues(horizontal = 7.dp)) {
+                Text("Asuntos", style = MaterialTheme.typography.labelMedium)
             }
         }
+    }
+    if (inlineSources) {
+        if (visible == null) sourceButtons(true)
     } else {
+        homeHeading?.invoke()
         TextButton(onClick = beginPrimary, modifier = Modifier.heightIn(min = 48.dp)) { Text(primaryLabel) }
         if (matterQuery != null) TextButton(onClick = beginMatter, modifier = Modifier.heightIn(min = 48.dp)) {
             Text("Consultar Asuntos en Inicio")
@@ -284,9 +310,6 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
-    val visible = if (q != null && live && q.live.value &&
-        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-    ) result else null
     if (inChat) {
         // Keep the authorized disclosure inside the current Chat composition.
         Text("Radar contextual", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
@@ -298,8 +321,28 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
         val navigate = if (matterQuery != null) LocalProductMatterNavigation.current else null
         // Expansion belongs to this live query only and never grants admission.
         key(q) {
+            val compactHeader: (@Composable (Boolean, Boolean, () -> Unit) -> Unit)? =
+                if (inlineSources && visible != null) { canExpand, expanded, toggle ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Box(Modifier.weight(1f)) { homeHeading?.invoke() }
+                        TextButton(onClick = { sourcesOpen = !sourcesOpen },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("home-radar-sources"),
+                            contentPadding = PaddingValues(horizontal = 6.dp)) {
+                            Text(if (sourcesOpen) "Cerrar fuentes" else "Fuentes",
+                                style = MaterialTheme.typography.labelMedium)
+                        }
+                        if (canExpand) TextButton(onClick = toggle, modifier = Modifier.heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp)) {
+                            Text(if (expanded) "Ver menos" else "Ver todas (${visible.findings.size})",
+                                style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    if (sourcesOpen) sourceButtons(false)
+                } else null
             FaroV5RadarResults(visible, finished,
                 showTrace = exactMatter != null || port.homeOnlyDisclosure(), compactHome = compact,
+                compactHeader = compactHeader,
                 openMatter = if (navigate == null) null else { id ->
                     if (q != null && query === q && q.live.value &&
                         lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && navigate(id)) clear()
@@ -312,14 +355,20 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
 private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, showTrace: Boolean,
     openMatter: ((String) -> Unit)? = null,
     compactHome: Boolean = false,
+    compactHeader: (@Composable (Boolean, Boolean, () -> Unit) -> Unit)? = null,
 ) {
     if (value == null) {
         Text(if (finished) "Radar no disponible" else "Consultando fuentes locales…")
         return
     }
     var expanded by remember(value) { mutableStateOf(false) }
-    val inlineExpand = compactHome && value.findings.size > 2 && LocalDensity.current.fontScale <= 1.2f
-    if (inlineExpand) {
+    val inlineExpand = compactHeader == null && compactHome && value.findings.size > 2 &&
+        LocalDensity.current.fontScale <= 1.2f
+    if (compactHeader != null) {
+        compactHeader(value.findings.size > 2, expanded) { expanded = !expanded }
+        Text(faroV5RadarCoverageText(value),
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else if (inlineExpand) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(faroV5RadarCoverageText(value), modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelSmall,
@@ -351,7 +400,7 @@ private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, sho
             }
         }
     }
-    if (compactHome && value.findings.size > 2 && !inlineExpand) TextButton(
+    if (compactHeader == null && compactHome && value.findings.size > 2 && !inlineExpand) TextButton(
         onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp),
     ) { Text(if (expanded) "Ver menos" else "Ver todas (${value.findings.size})") }
 }
