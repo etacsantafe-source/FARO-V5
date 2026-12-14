@@ -1,9 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV",
-  "reviewed_head": "9cbc7038b90f73c119605a46219fa92371ccf017",
-  "paths": [],
+  "reviewed_head": "033c4cddc9727fa4d4557ac8f11066329a4c20c6",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +59,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "9cbc7038b90f73c119605a46219fa92371ccf017",
@@ -71,16 +75,16 @@
       }
     ]
   },
-  "authorization": "Diego explicit Inicio exact5 2026-12-13 19:54 ART; guard 49184463959 SUCCESS",
+  "authorization": "Diego explicit Inicio exact5; RED_FIX1 subset exact3; guard 49285542812 SUCCESS",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
     "D01_D10_SUMMARY_D12_D14_ACCESSIBILITY",
     "NO_NEW_OWNER_OR_APPLY",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "25b1fad64e58a1d13ddedb2fce562ad24ceb704e",
-  "pre_audit_guard_run_id": 49184463959,
-  "next": "D01 RED_FIX1 exact3 after document guard; preserve all nine cases.",
+  "pre_audit_head": "033c4cddc9727fa4d4557ac8f11066329a4c20c6",
+  "pre_audit_guard_run_id": 49285542812,
+  "next": "Preflight exact3 then B6 large-text reflow and H05 diagnostic; nine cases and originals.",
   "failed_ci_run_id": 49282658667,
   "last_guard_run_id": 49282658552
 }
