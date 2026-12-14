@@ -148,6 +148,8 @@ jobs:
             for name in home-dark home-light priorities-dark priorities-light; do
             if ! adb exec-out run-as "$pkg" cat "files/d01home/$name.png" > "$e/$name.png"; then rm -f "$e/$name.png"; fi;
             done;
+            installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1 || true)";
+            if [ -n "$installed" ]; then adb exec-out cat "$installed" | sha256sum | cut -d" " -f1 > "$e/installed-sha256.txt" || rm -f "$e/installed-sha256.txt"; fi;
             adb logcat -d -b crash > "$e/emulator-crash.txt" || true;
             };
             trap collect EXIT;

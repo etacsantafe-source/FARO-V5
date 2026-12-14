@@ -768,7 +768,9 @@ private fun RowScope.FaroV5LargeTextNavigationItem(
             Icon(icon, contentDescription = null,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         }
-        Text(label, modifier = Modifier.testTag("d14-label-$key"),
+        // Center-aligned text must own the full measured paragraph width, not
+        // shrink its drawing bounds to the intrinsic glyph width.
+        Text(label, modifier = Modifier.fillMaxWidth().testTag("d14-label-$key"),
             style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
             color = if (enabled) MaterialTheme.colorScheme.onSurface else
                 MaterialTheme.colorScheme.onSurface.copy(alpha = .38f), maxLines = 2)

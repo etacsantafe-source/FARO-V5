@@ -117,14 +117,18 @@ class S4UXD01HomePriorityAndroidTest {
         val keys = listOf("INICIO","CHAT","FINANZAS","MORE")
         val bounds = keys.map { key -> rule.onNode(nav(key)).assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode().boundsInRoot }
         assertTrue(bounds.zipWithNext().all { (a,b) -> a.left < b.left && a.right <= b.left + 1f })
-        val layouts = mutableListOf<TextLayoutResult>()
-        rule.onNode(hasTestTag("d14-label-FINANZAS"), useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> assertTrue(action(layouts)) }
-        val result = layouts.single(); assertEquals("Finanzas", result.layoutInput.text.text)
-        val layoutEvidence = "size=${result.size} constraints=${result.layoutInput.constraints} " +
-            "widthOverflow=${result.didOverflowWidth} heightOverflow=${result.didOverflowHeight}"
-        assertEquals("Full Finance label must fit at font200: $layoutEvidence", 1, result.lineCount)
-        assertFalse("Finance label must not overflow: $layoutEvidence", result.hasVisualOverflow)
+        keys.zip(listOf("Inicio","Chat","Finanzas","Más")).forEach { (key,label) ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            rule.onNode(hasTestTag("d14-label-$key"), useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> assertTrue(action(layouts)) }
+            val result = layouts.single(); assertEquals(label, result.layoutInput.text.text)
+            val layoutEvidence = "label=$label size=${result.size} constraints=${result.layoutInput.constraints} " +
+                "paragraphWidth=${result.multiParagraph.width} widthOverflow=${result.didOverflowWidth} " +
+                "heightOverflow=${result.didOverflowHeight}"
+            assertEquals("Full label must fit at font200: $layoutEvidence", 1, result.lineCount)
+            assertFalse("Label must not overflow: $layoutEvidence", result.hasVisualOverflow)
+            assertEquals("Full visible label: $layoutEvidence", label.length, result.getLineEnd(0, visibleEnd = true))
+        }
     }
 
     @Test fun h06HomeLightDarkOriginalScreenshotsOffline() {
