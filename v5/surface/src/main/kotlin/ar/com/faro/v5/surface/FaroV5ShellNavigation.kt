@@ -15,6 +15,14 @@ import androidx.compose.ui.platform.testTag
 
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -503,31 +511,44 @@ fun FaroV5ShellScaffold(
                     val enabled = !selectionBusy && !searchSelectionAwaitingRead
                     val main = listOf(FaroV5ShellDestination.INICIO,
                         FaroV5ShellDestination.CHAT, FaroV5ShellDestination.FINANZAS)
+                    val largeText = LocalDensity.current.fontScale >= 1.8f &&
+                        LocalConfiguration.current.screenWidthDp < 420
                     NavigationBar(modifier = Modifier.testTag("d14-navigation")) {
                         main.forEach { target ->
-                            NavigationBarItem(
+                            val icon = when (target) {
+                                FaroV5ShellDestination.CHAT -> ProductChatIcon
+                                else -> requireNotNull(faroV5ProductRootIcon(target))
+                            }
+                            val click = {
+                                // A repeated tap must not reset an uncertain handoff.
+                                if (currentDestination != target) navigate(target)
+                            }
+                            if (largeText) FaroV5LargeTextNavigationItem(
+                                key = target.name, label = target.label, icon = icon,
+                                selected = currentDestination == target, enabled = enabled,
+                                widthWeight = when (target) {
+                                    FaroV5ShellDestination.FINANZAS -> 1.55f
+                                    FaroV5ShellDestination.INICIO -> 1.05f
+                                    else -> .88f
+                                }, onClick = click,
+                            ) else NavigationBarItem(
                                 modifier = Modifier.testTag("d14-nav-" + target.name),
-                                selected = currentDestination == target,
-                                enabled = enabled,
-                                onClick = {
-                                    // A repeated tap on Chat must not reset an uncertain
-                                    // source handoff or reissue canonical selection.
-                                    if (currentDestination != target) navigate(target)
-                                },
-                                icon = { Icon(when (target) {
-                                    FaroV5ShellDestination.CHAT -> ProductChatIcon
-                                    else -> requireNotNull(faroV5ProductRootIcon(target))
-                                }, contentDescription = null) },
-                                label = { Text(target.label, maxLines = 2) },
+                                selected = currentDestination == target, enabled = enabled,
+                                onClick = click, icon = { Icon(icon, contentDescription = null) },
+                                label = { Text(target.label, maxLines = 2,
+                                    modifier = Modifier.testTag("d14-label-" + target.name)) },
                             )
                         }
-                        NavigationBarItem(
+                        val openMore: () -> Unit = { scope.launch { drawerState.open() }; Unit }
+                        if (largeText) FaroV5LargeTextNavigationItem(
+                            key = "MORE", label = "Más", icon = Icons.Default.Menu,
+                            selected = currentDestination !in main, enabled = enabled,
+                            widthWeight = .78f, onClick = openMore,
+                        ) else NavigationBarItem(
                             modifier = Modifier.testTag("d14-nav-MORE"),
-                            selected = currentDestination !in main,
-                            enabled = enabled,
-                            onClick = { scope.launch { drawerState.open() } },
-                            icon = { Icon(Icons.Default.Menu, contentDescription = null) },
-                            label = { Text("Más") },
+                            selected = currentDestination !in main, enabled = enabled,
+                            onClick = openMore, icon = { Icon(Icons.Default.Menu, contentDescription = null) },
+                            label = { Text("Más", modifier = Modifier.testTag("d14-label-MORE")) },
                         )
                     }
                 }
@@ -644,7 +665,7 @@ fun FaroV5ShellScaffold(
                                 destinationContent(key)
                             }
                         }
-                        if (productVisual && key != FaroV5ShellDestination.CHAT) {
+                        if (productVisual && key != FaroV5ShellDestination.CHAT && key != FaroV5ShellDestination.INICIO) {
                             FaroV5Theme(content = entryContent)
                         } else entryContent()
                     }
@@ -705,6 +726,37 @@ fun FaroV5ShellScaffold(
                 },
                 content = shellContent,
             )
+    }
+}
+
+/** Wider Finance label only for large user text in a compact window. The font scale
+ * remains the user's; full labels and selectable semantics are retained. */
+@Composable
+private fun RowScope.FaroV5LargeTextNavigationItem(
+    key: String, label: String, icon: ImageVector, selected: Boolean, enabled: Boolean,
+    widthWeight: Float, onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.weight(widthWeight).heightIn(min = 72.dp)
+            .testTag("d14-nav-$key")
+            .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+            contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+        ) {
+            Icon(icon, contentDescription = null,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+        }
+        Text(label, modifier = Modifier.testTag("d14-label-$key"),
+            style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else
+                MaterialTheme.colorScheme.onSurface.copy(alpha = .38f), maxLines = 2)
     }
 }
 

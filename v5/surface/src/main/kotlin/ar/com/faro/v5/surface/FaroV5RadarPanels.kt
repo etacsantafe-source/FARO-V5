@@ -3,6 +3,7 @@ package ar.com.faro.v5.surface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -257,17 +258,23 @@ internal fun FaroV5RadarPanel(inChat: Boolean, exactMatter: FaroV5ExactMatterRad
         TextButton(onClick = { clear() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cerrar consulta") }
     } else {
         val navigate = if (matterQuery != null) LocalProductMatterNavigation.current else null
-        FaroV5RadarResults(visible, finished, showTrace = exactMatter != null || port.homeOnlyDisclosure(),
-            openMatter = if (navigate == null) null else { id ->
-                if (q != null && query === q && q.live.value &&
-                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && navigate(id)) clear()
-            })
+        val compact = exactMatter == null && LocalFaroV5ProductVisual.current
+        // Expansion belongs to this live query only and never grants admission.
+        key(q) {
+            FaroV5RadarResults(visible, finished,
+                showTrace = exactMatter != null || port.homeOnlyDisclosure(), compactHome = compact,
+                openMatter = if (navigate == null) null else { id ->
+                    if (q != null && query === q && q.live.value &&
+                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && navigate(id)) clear()
+                })
+        }
     }
 }
 
 @Composable
 private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, showTrace: Boolean,
     openMatter: ((String) -> Unit)? = null,
+    compactHome: Boolean = false,
 ) {
     if (value == null) {
         Text(if (finished) "Radar no disponible" else "Consultando fuentes locales…")
@@ -279,9 +286,17 @@ private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, sho
             "No hay una lectura vigente para evaluar."
         } else "Sin hallazgos en las fuentes consultadas.",
     )
-    value.findings.forEach {
-        Column(Modifier.fillMaxWidth()) {
-            Text(it.fact.explanation, style = MaterialTheme.typography.bodyLarge)
+    var expanded by remember(value) { mutableStateOf(false) }
+    val visibleFindings = if (compactHome && !expanded) value.findings.take(2) else value.findings
+    visibleFindings.forEachIndexed { index, it ->
+        Column(Modifier.fillMaxWidth().padding(vertical = if (compactHome) 6.dp else 0.dp)) {
+            if (compactHome && index < 2) Text(
+                if (index == 0) "Prioridad principal" else "Prioridad secundaria",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(it.fact.explanation, style = if (compactHome && index > 0)
+                MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge)
             if (showTrace) Text(faroV5RadarTraceText(it))
             val id = it.fact.matterId
             if (openMatter != null && it.source == FaroV5RadarSource.W03_MATTERS && id != null) {
@@ -291,4 +306,7 @@ private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, sho
             }
         }
     }
+    if (compactHome && value.findings.size > 2) TextButton(
+        onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp),
+    ) { Text(if (expanded) "Ver menos" else "Ver todas (${value.findings.size})") }
 }

@@ -2,6 +2,11 @@ package ar.com.faro.v5.surface
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Card
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -101,6 +106,10 @@ internal fun FaroV5HomeScreen(
         }
     }
 
+    if (LocalFaroV5ProductVisual.current) {
+        FaroV5ProductHome(counts, onNavigate, modifier)
+        return
+    }
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(FaroV5Spacing.large),
@@ -128,5 +137,67 @@ internal fun FaroV5HomeScreen(
                 Text(value, style = MaterialTheme.typography.bodyLarge)
             }
         }
+    }
+}
+
+/** ProductFirst presentation; no Chat mutation, owner mount or authorization on entry. */
+@Composable
+private fun FaroV5ProductHome(
+    counts: Map<FaroV5HomeIndicator, FaroV5HomeCount>?,
+    onNavigate: (FaroV5ShellDestination) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(FaroV5Spacing.large).testTag("home-product"),
+        verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.medium),
+    ) {
+        Card(Modifier.fillMaxWidth().testTag("home-chat-hero")) {
+            Column(Modifier.padding(FaroV5Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+                Text("¿En qué querés trabajar?", style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() })
+                Text("Abrí tu conversación con FARO.", style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = { onNavigate(FaroV5ShellDestination.CHAT) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("home-chat-cta")) {
+                    Text("Preguntale a FARO")
+                }
+            }
+        }
+        Text("Prioridades", style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() })
+        FaroV5RadarPanel(inChat = false)
+        FaroV5DevRecipeReceiptPeek(FaroV5ShellDestination.INICIO)
+        val activity = FaroV5HomeIndicator.ACTIVIDAD_RECIENTE
+        OutlinedCard(Modifier.fillMaxWidth()) {
+            FaroV5ProductHomeCount(activity, counts?.get(activity), onNavigate,
+                modifier = Modifier.testTag("home-activity"))
+        }
+        Text("Panorama", style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() })
+        if (counts == null || FaroV5HomeIndicator.entries.any { counts[it] == null })
+            Text("Panorama incompleto", style = MaterialTheme.typography.bodyMedium)
+        OutlinedCard(Modifier.fillMaxWidth()) {
+            Column {
+                FaroV5HomeIndicator.entries.filterNot { it == activity }.forEach { indicator ->
+                    FaroV5ProductHomeCount(indicator, counts?.get(indicator), onNavigate)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FaroV5ProductHomeCount(
+    indicator: FaroV5HomeIndicator, count: FaroV5HomeCount?,
+    onNavigate: (FaroV5ShellDestination) -> Unit, modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .clickable(role = Role.Button) { onNavigate(indicator.destination) }
+        .semantics(mergeDescendants = true) {
+            contentDescription = faroV5HomeIndicatorAnnouncement(indicator, count)
+        }.padding(FaroV5Spacing.medium)) {
+        Text(indicator.label, style = MaterialTheme.typography.titleSmall)
+        Text(faroV5HomeCountText(count), style = MaterialTheme.typography.bodyMedium)
     }
 }

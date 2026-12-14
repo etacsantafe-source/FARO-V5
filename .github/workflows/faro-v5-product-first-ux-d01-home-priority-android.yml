@@ -1,0 +1,222 @@
+name: FARO V5 D01 Home priority ProductFirst Android DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt
+      - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5HomeIndicators.kt
+      - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt
+      - .github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  ux-d01-home:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify scoped use of exact READY
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV
+          git show "HEAD^:$permit" > "$RUNNER_TEMP/d01home-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==5' "$RUNNER_TEMP/d01home-permit.json"
+          git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d01home-paths"
+          diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d01home-permit.json" | sort) "$RUNNER_TEMP/d01home-paths"
+          set --
+          while IFS= read -r p; do set -- "$@" --path "$p"; done < "$RUNNER_TEMP/d01home-paths"
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "$@"
+          mkdir -p d01home-evidence
+          git rev-parse HEAD > d01home-evidence/source-sha.txt
+          test "$(cat d01home-evidence/source-sha.txt)" = "$GITHUB_SHA"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Build exact ProductFirst and test APKs
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          # Reuse independently authenticated P002B/P0C synthetic sources; no cross-owner grant.
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/productFirstDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+          export FARO_PRODUCT_OBJECTIVE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+          export FARO_PRODUCT_MATTER_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+          (cd v5
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            :maintenance:exportProductObjectiveSyntheticEnrollment :maintenance:exportProductMatterEnrollment)
+          test -s "$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS/faro-product-objective-enrollment.zip"
+          test -s "$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS/faro-product-objective-enrollment.properties"
+          test -s "$FARO_PRODUCT_MATTER_DEV_ASSETS/faro-product-matter-enrollment.zip"
+          test -s "$FARO_PRODUCT_MATTER_DEV_ASSETS/faro-product-matter-enrollment.properties"
+          (
+            cd v5
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              -PfaroProductFirstG0AndroidTest=true :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+          )
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging "$app" > d01home-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" d01home-evidence/package.txt
+          grep -F "launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'" d01home-evidence/package.txt
+          "$aapt" dump permissions "$app" > d01home-evidence/permissions.txt
+          if grep -F android.permission.INTERNET d01home-evidence/permissions.txt; then exit 1; fi
+          unzip -Z1 "$app" > d01home-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-objective-enrollment.zip' d01home-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-objective-enrollment.properties' d01home-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-matter-enrollment.zip' d01home-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-matter-enrollment.properties' d01home-evidence/apk-paths.txt
+          grep -Fx 'lib/x86_64/libfaro_sql16_android_noreplace.so' d01home-evidence/apk-paths.txt
+          if grep -E 'assets/faro-w09-synthetic|assets/faro-w10-synthetic' d01home-evidence/apk-paths.txt; then exit 1; fi
+          python3 - "$app" <<'PYSEED'
+          import hashlib, io, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              m = dict(line.split("=", 1) for line in apk.read("assets/faro-product-matter-enrollment.properties").decode().splitlines()
+                       if line and not line.startswith("#"))
+              assert m["purpose"] == "FARO_PRODUCT_MATTER_ENROLLMENT_V1"
+              assert m["operation"] == "p0c-product-matter-original" and m["target"] == "p0c-product-matter-sql16"
+              assert m["sequence"] == "32"
+              payload_m = apk.read("assets/faro-product-matter-enrollment.zip")
+              assert hashlib.sha256(payload_m).hexdigest() == m["bundle"]
+              with zipfile.ZipFile(io.BytesIO(payload_m)) as bm:
+                  assert hashlib.sha256(bm.read(".sql16-bootstrap-image")).hexdigest() == m["seal"]
+              prefix = "assets/faro-product-objective-enrollment"
+              raw = apk.read(prefix + ".properties").decode("ascii")
+              fields = dict(line.split("=", 1) for line in raw.splitlines() if line and not line.startswith("#"))
+              assert fields["purpose"] == "FARO_PRODUCT_OBJECTIVE_ENROLLMENT_V1"
+              assert fields["operation"] == "p002b-product-objective-original"
+              assert fields["target"] == "p002b-product-objective-sql16"
+              assert int(fields["sequence"]) > 0
+              payload = apk.read(prefix + ".zip")
+              assert fields["bundle"] == hashlib.sha256(payload).hexdigest()
+              with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+                  entries = bundle.infolist()
+                  with open("d01home-evidence/archive-profile.txt", "w", encoding="ascii") as out:
+                      print("entries=", len(entries), "compressed_bytes=", len(payload),
+                            "expanded_bytes=", sum(item.file_size for item in entries), file=out)
+              with open("d01home-evidence/enrollment.properties", "w", encoding="ascii") as out:
+                  out.write(raw)
+          PYSEED
+          sha256sum "$app" > d01home-evidence/app-sha256.txt
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Run H01–H06 and D14 differential API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c '
+            [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+            pkg=ar.com.faro.alpha.productfirstdev;
+            e="$PWD/d01home-evidence";
+            collect() {
+            for name in home-dark home-light priorities-dark priorities-light; do
+            if ! adb exec-out run-as "$pkg" cat "files/d01home/$name.png" > "$e/$name.png"; then rm -f "$e/$name.png"; fi;
+            done;
+            adb logcat -d -b crash > "$e/emulator-crash.txt" || true;
+            };
+            trap collect EXIT;
+            adb shell svc power stayon true;
+            adb shell input keyevent KEYCODE_WAKEUP;
+            adb shell wm dismiss-keyguard;
+            adb shell settings put global hide_error_dialogs 1;
+            adb shell am force-stop --user 0 com.google.android.apps.nexuslauncher;
+            adb shell wm size 1080x2340;
+            adb shell wm density 480;
+            adb shell settings put system font_scale 2.0;
+            adb shell settings put secure show_ime_with_hard_keyboard 1;
+            adb shell settings put system accelerometer_rotation 0;
+            adb shell settings put system user_rotation 0;
+            adb shell cmd uimode night no;
+            adb shell cmd connectivity airplane-mode enable;
+            adb shell svc wifi disable;
+            adb shell svc data disable;
+            test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
+            adb shell getprop ro.build.version.sdk > "$e/api.txt";
+            adb shell wm size > "$e/viewport.txt";
+            adb shell wm density >> "$e/viewport.txt";
+            adb shell settings get system font_scale > "$e/font-scale.txt";
+            adb shell settings get global airplane_mode_on > "$e/airplane.txt";
+            adb shell settings get global wifi_on > "$e/wifi.txt";
+            (cd v5; ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroProductFirstG0AndroidTest=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+            "-Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4UXD01HomePriorityAndroidTest,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n02MoreCatalogAndReturnWithoutCreatingRoot,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n03SavedDraftAndNoDuplicateConversation,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n05Font200KeyboardRotationAndAccessibility"
+            :app:connectedProductFirstDevAndroidTest);
+            installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1)";
+            test -n "$installed";
+            adb exec-out cat "$installed" | sha256sum | cut -d" " -f1 > "$e/installed-sha256.txt";
+            test "$(cat "$e/installed-sha256.txt")" = "$(cut -d" " -f1 "$e/app-sha256.txt")";
+            '
+      - name: Verify six Home cases, three D14 regressions, screenshots and APK provenance
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import hashlib, struct
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          e = Path("d01home-evidence")
+          xml = list(Path("v5/app/build/outputs/androidTest-results/connected/productFirstDev").rglob("TEST-*.xml"))
+          cases = [c for orig in xml for c in ET.parse(orig).iter("testcase")]
+          home = [c for c in cases if c.get("classname") == "ar.com.faro.v5.app.S4UXD01HomePriorityAndroidTest"]
+          nav = [c for c in cases if c.get("classname") == "ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest"]
+          assert len(cases) == 9 and len(home)==6 and len(nav)==3
+          assert {c.get("name", "")[:3] for c in home} == {f"h0{i}" for i in range(1,7)}
+          assert {c.get("name", "")[:3] for c in nav} == {"n02","n03","n05"}
+          assert all(c.find(k) is None for c in cases for k in ("failure", "error", "skipped"))
+          assert (e/"api.txt").read_text().strip() == "35"
+          assert (e/"font-scale.txt").read_text().strip() == "2.0"
+          assert (e/"airplane.txt").read_text().strip() == "1"
+          assert (e/"wifi.txt").read_text().strip() == "0"
+          images = [e/(name+".png") for name in ("home-dark", "home-light", "priorities-dark", "priorities-light")]
+          for img in images:
+              png = img.read_bytes()
+              assert png.startswith(bytes.fromhex("89504e470d0a1a0a"))
+              assert struct.unpack(">II", png[16:24]) == (1080, 2340)
+          assert len({hashlib.sha256(f.read_bytes()).hexdigest() for f in images}) == 4
+          PYCODE
+          sha256sum d01home-evidence/*.png > d01home-evidence/screenshot-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-ux-d01-home-api35-original-xml-and-screenshots
+          if-no-files-found: error
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            d01home-evidence/
