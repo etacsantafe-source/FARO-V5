@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV",
-  "reviewed_head": "c8c87fc61f5839fdea17e1cd89b88c65c0646e81",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
-  ],
+  "reviewed_head": "fb20bf66a281b72c9b4071b2f1bf7ebcaa281a8d",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,19 +55,24 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "165e7d357f334a0ae1bc9ca2d81ac0eee558953f",
+    "sha": "fb20bf66a281b72c9b4071b2f1bf7ebcaa281a8d",
     "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV",
-    "result": "RED_FIX",
-    "scope": "DEV_TEST_ONLY_API35",
+    "result": "PASS",
+    "scope": "DEV_TEST_ONLY_API35_FONT100",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
-        "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
+        "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_B7_PASS_20261214.md",
+        "blob_sha": "f327d319d0631eab66e3859aa09d0e255673f743",
         "marker": "## B7"
+      },
+      {
+        "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_B7_PASS_20261214.md",
+        "blob_sha": "f327d319d0631eab66e3859aa09d0e255673f743",
+        "marker": "## B2"
       }
     ]
   },
@@ -83,8 +85,8 @@
   ],
   "pre_audit_head": "c8c87fc61f5839fdea17e1cd89b88c65c0646e81",
   "pre_audit_guard_run_id": 49323301397,
-  "next": "Exact2 preflight; startup-aware capture H06 at real 100%, no application change.",
+  "next": "Supplemental font100 PASS. X09 legacy audit and D05 READ_ONLY only.",
   "failed_ci_run_id": 49307674435,
-  "last_guard_run_id": 49307674682,
-  "last_ci_run_id": 49293404149
+  "last_guard_run_id": 49324639693,
+  "last_ci_run_id": 49324639721
 }
