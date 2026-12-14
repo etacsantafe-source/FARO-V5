@@ -1,22 +1,16 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV",
-  "reviewed_head": "25b1fad64e58a1d13ddedb2fce562ad24ceb704e",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5HomeIndicators.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
-  ],
+  "reviewed_head": "9cbc7038b90f73c119605a46219fa92371ccf017",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_PRIORITY_B1_B5_20261213.md",
-          "blob_sha": "6e9bd7469c4062695e986c9e66d457bab5e3cde1",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
+          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
           "marker": "## B1"
         }
       ]
@@ -25,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_PRIORITY_B1_B5_20261213.md",
-          "blob_sha": "6e9bd7469c4062695e986c9e66d457bab5e3cde1",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
+          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
           "marker": "## B2"
         }
       ]
@@ -35,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_PRIORITY_B1_B5_20261213.md",
-          "blob_sha": "6e9bd7469c4062695e986c9e66d457bab5e3cde1",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
+          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
           "marker": "## B3"
         }
       ]
@@ -45,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_PRIORITY_B1_B5_20261213.md",
-          "blob_sha": "6e9bd7469c4062695e986c9e66d457bab5e3cde1",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
+          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
           "marker": "## B4"
         }
       ]
@@ -55,30 +49,25 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_PRIORITY_B1_B5_20261213.md",
-          "blob_sha": "6e9bd7469c4062695e986c9e66d457bab5e3cde1",
+          "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
+          "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "6829c140e05c3c3c70b3df0a9096af5d8f37df40",
-    "unit_id": "S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV",
-    "result": "PASS",
+    "sha": "9cbc7038b90f73c119605a46219fa92371ccf017",
+    "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV",
+    "result": "RED_FIX",
     "scope": "DEV_SCOPED_API35",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B7_PASS_20261213.md",
-        "blob_sha": "fbb17534b190e35caa373a02c0b973b113e9dd3a",
+        "path": "docs/v5/FARO_UX_D01_B7_RED_FIX1_LARGE_TEXT_REFLOW_20261214.md",
+        "blob_sha": "d44b4b3300c5372b334dfa44c0a7d5abbdf274d9",
         "marker": "## B7"
-      },
-      {
-        "path": "docs/v5/FARO_UX_D14_GLOBAL_NAVIGATION_B7_PASS_20261213.md",
-        "blob_sha": "fbb17534b190e35caa373a02c0b973b113e9dd3a",
-        "marker": "## B2"
       }
     ]
   },
@@ -91,5 +80,7 @@
   ],
   "pre_audit_head": "25b1fad64e58a1d13ddedb2fce562ad24ceb704e",
   "pre_audit_guard_run_id": 49184463959,
-  "next": "Guard READY, exact5 preflight then B6; release before CI; B7 H01-H06 and D14 N02,N03,N05 originals."
+  "next": "D01 RED_FIX1 exact3 after document guard; preserve all nine cases.",
+  "failed_ci_run_id": 49282658667,
+  "last_guard_run_id": 49282658552
 }
