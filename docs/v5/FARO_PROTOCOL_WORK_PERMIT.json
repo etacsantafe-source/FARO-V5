@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV",
-  "reviewed_head": "19a0e4fe64d5bc38d5204f427ccfcd91abbc5ae8",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
-  ],
+  "reviewed_head": "747b62453b332da0fb704e8bfb67dacecc9fe3c3",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,19 +55,24 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "b06ea3ba60c1e76523000fac3e7b62d1b43f6b01",
+    "sha": "747b62453b332da0fb704e8bfb67dacecc9fe3c3",
     "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV",
-    "result": "RED_FIX",
+    "result": "PASS",
     "scope": "DEV_SCOPED_API35",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D01_B7_RED_FIX2_FULL_LABEL_MEASUREMENT_20261214.md",
-        "blob_sha": "4261ef2d9514cf0f5fe825a779aaaf2a9363ff42",
+        "path": "docs/v5/FARO_UX_D01_HOME_PRIORITY_B7_PASS_20261214.md",
+        "blob_sha": "927f3c770a5df7db18d9ad3f7865590df81feeee",
         "marker": "## B7"
+      },
+      {
+        "path": "docs/v5/FARO_UX_D01_HOME_PRIORITY_B7_PASS_20261214.md",
+        "blob_sha": "927f3c770a5df7db18d9ad3f7865590df81feeee",
+        "marker": "## B2"
       }
     ]
   },
@@ -84,7 +85,8 @@
   ],
   "pre_audit_head": "19a0e4fe64d5bc38d5204f427ccfcd91abbc5ae8",
   "pre_audit_guard_run_id": 49292044136,
-  "next": "Preflight exact3, B6 fill width/actual four-label oracle, CI nine cases.",
+  "next": "D01 scoped PASS, D05 adaptive composer READ_ONLY pending exact permission, X09 status to reconcile; no G15.",
   "failed_ci_run_id": 49288015142,
-  "last_guard_run_id": 49288015179
+  "last_guard_run_id": 49293404229,
+  "last_ci_run_id": 49293404149
 }
