@@ -1,18 +1,16 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV",
-  "reviewed_head": "894467856d90b608a360a06ae2cffc7b6c3fcbad",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml"
-  ],
+  "reviewed_head": "165e7d357f334a0ae1bc9ca2d81ac0eee558953f",
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_B1_B5_20261214.md",
-          "blob_sha": "86181a2049fb5e698f1e7ca7760d95f265cfaa32",
+          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
+          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
           "marker": "## B1"
         }
       ]
@@ -21,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_B1_B5_20261214.md",
-          "blob_sha": "86181a2049fb5e698f1e7ca7760d95f265cfaa32",
+          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
+          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
           "marker": "## B2"
         }
       ]
@@ -31,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_B1_B5_20261214.md",
-          "blob_sha": "86181a2049fb5e698f1e7ca7760d95f265cfaa32",
+          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
+          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
           "marker": "## B3"
         }
       ]
@@ -41,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_B1_B5_20261214.md",
-          "blob_sha": "86181a2049fb5e698f1e7ca7760d95f265cfaa32",
+          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
+          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
           "marker": "## B4"
         }
       ]
@@ -51,30 +49,25 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_B1_B5_20261214.md",
-          "blob_sha": "86181a2049fb5e698f1e7ca7760d95f265cfaa32",
+          "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
+          "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "747b62453b332da0fb704e8bfb67dacecc9fe3c3",
-    "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV",
-    "result": "PASS",
-    "scope": "DEV_SCOPED_API35",
+    "sha": "165e7d357f334a0ae1bc9ca2d81ac0eee558953f",
+    "unit_id": "S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV",
+    "result": "RED_FIX",
+    "scope": "DEV_TEST_ONLY_API35",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D01_HOME_PRIORITY_B7_PASS_20261214.md",
-        "blob_sha": "927f3c770a5df7db18d9ad3f7865590df81feeee",
+        "path": "docs/v5/FARO_UX_D01_HOME_FONT100_CAPTURE_RED_FIX1_20261214.md",
+        "blob_sha": "886673ff3d4c904c766c5fa9554821b05a50944f",
         "marker": "## B7"
-      },
-      {
-        "path": "docs/v5/FARO_UX_D01_HOME_PRIORITY_B7_PASS_20261214.md",
-        "blob_sha": "927f3c770a5df7db18d9ad3f7865590df81feeee",
-        "marker": "## B2"
       }
     ]
   },
@@ -87,8 +80,8 @@
   ],
   "pre_audit_head": "894467856d90b608a360a06ae2cffc7b6c3fcbad",
   "pre_audit_guard_run_id": 49304499167,
-  "next": "Preflight exact1 supplemental H06 font100, CI, originals and B7.",
-  "failed_ci_run_id": 49288015142,
-  "last_guard_run_id": 49293404229,
+  "next": "RED_FIX1 exact2 after guard; fix capture startup wait only.",
+  "failed_ci_run_id": 49307674435,
+  "last_guard_run_id": 49307674682,
   "last_ci_run_id": 49293404149
 }
