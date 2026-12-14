@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.UX.D01.VISUAL.WAITCI.V1",
   "token_hash": "65cbf4a397e1056d946f738ab64d452362f48ef208048b9852cc840a56a059f7d",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "cb1eea73f5481f9fd3c9c7291b8b27f23b406f71",
+  "target_head": "944553d86dd2fbf784615d73dc586c2d3f12d066",
   "epoch": 4094,
-  "timestamp": 1797281632
+  "timestamp": 1797281650
 }
