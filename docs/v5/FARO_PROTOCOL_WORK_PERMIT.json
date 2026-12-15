@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
   "reviewed_head": "b8404134ea2d435aba08a0ec9efb8e3e57fffebb",
-  "paths": [
-    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +82,13 @@
   ],
   "pre_audit_head": "b8404134ea2d435aba08a0ec9efb8e3e57fffebb",
   "pre_audit_guard_run_id": 49579878006,
-  "next": "RED_FIX exact1 same unit: recover known host connected CI, keep device offline, no UI change. Independent resilience unit before M4B."
+  "next": "Verify known connected CI originals, Android offline and aesthetic acceptance; B7 before further code. Independent resilience deferred before M4B.",
+  "pending_code_review": {
+    "sha": "1abf7e010340a2d7ece916140c4de839fa0e1d15",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
+    "status": "IMPLEMENTED_WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_BASELINE_CI_WAIT_20261215.md",
+    "guard_run_id": 49581138858,
+    "ci_run_id": 49581138936
+  }
 }
