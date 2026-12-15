@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.M4A.B6.V1",
   "token_hash": "f48bf3a582e403681b13d3072317b7302420c491047c970cb65a541392723897",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "fd292261012c21bb020763627e510d1fb9111a7f",
+  "target_head": "4ae762d2fe3d493123b2f1c32a01efacec85ec84",
   "epoch": 4133,
-  "timestamp": 1797338597
+  "timestamp": 1797338701
 }
