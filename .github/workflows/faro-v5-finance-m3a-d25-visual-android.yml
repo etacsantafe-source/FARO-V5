@@ -34,7 +34,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/m3a-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==4 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/m3a-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==2 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/m3a-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/m3a-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/m3a-permit.json" | sort) "$RUNNER_TEMP/m3a-code-paths"
           set --
@@ -165,6 +165,7 @@ jobs:
             suite="$1";
             dest="$2";
             rm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev;
+            suite_rc=0;
             (
             cd v5;
             ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
@@ -175,9 +176,12 @@ jobs:
             -Pandroid.testInstrumentationRunnerArguments.expectedFont="$FARO_FONT_SCALE"
             -Pandroid.testInstrumentationRunnerArguments.class="ar.com.faro.v5.app.$suite"
             :app:connectedProductFirstDevAndroidTest
-            ) || return 1;
+            ) || suite_rc=$?;
+            if [ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev ]; then
             find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name "TEST-*.xml" -exec cp {} "$e/$dest" \;;
-            test -s "$e/$dest";
+            fi;
+            if [ ! -s "$e/$dest" ]; then return 1; fi;
+            return "$suite_rc";
             };
             test_rc=0;
             run_suite S4FinanceM3AD25VisualAndroidTest d25-original.xml || test_rc=1;
@@ -231,7 +235,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: faro-finance-m3a-api35-font-${{ matrix.font }}-originals
+          name: faro-finance-m3a-api35-font-${{ matrix.font }}-attempt-${{ github.run_attempt }}-originals
           if-no-files-found: warn
           path: |
             finance-m3a-evidence/

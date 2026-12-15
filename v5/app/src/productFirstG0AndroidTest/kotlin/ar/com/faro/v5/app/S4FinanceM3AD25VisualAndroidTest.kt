@@ -14,15 +14,18 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -40,7 +43,7 @@ import org.junit.runners.MethodSorters
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class S4FinanceM3AD25VisualAndroidTest {
     @get:Rule val rule = createAndroidComposeRule<FaroV5ProductFirstDevActivity>()
-    private val menu = hasContentDescription("Abrir menú") and hasClickAction()
+    private fun nav(key: String) = hasTestTag("d14-nav-$key") and hasClickAction()
     private val pesos = "Consultar cuenta demo ARS"
     private val dollars = "Consultar cuenta demo USD"
     private val idle = "Elegí una cuenta para consultar."
@@ -128,7 +131,7 @@ class S4FinanceM3AD25VisualAndroidTest {
                         val section = checkNotNull(findViewWithTag<View>("d25-" + file))
                         assertTrue(section.getGlobalVisibleRect(android.graphics.Rect()))
                     }
-                    capture("finance-" + file + "-" + theme)
+                    capture("finance-" + file + "-" + theme, "d25-" + file)
                 }
                 press(pesos)
                 awaitNative { text("p003a-current") == "Saldo al corte: ARS 50,00" }
@@ -149,7 +152,7 @@ class S4FinanceM3AD25VisualAndroidTest {
                     assertTrue(chart.getGlobalVisibleRect(android.graphics.Rect()))
                     assertEquals("Saldo al corte: ARS 50,00", text("p003a-current"))
                 }
-                capture("finance-read-" + theme)
+                capture("finance-read-" + theme, "p003a-chart")
             }
         } finally { shell("cmd uimode night no") }
     }
@@ -213,11 +216,23 @@ class S4FinanceM3AD25VisualAndroidTest {
         finance()
         press(pesos)
         awaitNative { text("p003a-current") == "Saldo al corte: ARS 50,00" }
+        var leaving: View? = null
+        withView { leaving = checkNotNull(findViewWithTag<View>("p003a-finance")) }
         navigate("Inicio")
         awaitNative { findViewWithTag<View>("p003a-finance") == null }
+        rule.activityRule.scenario.onActivity {
+            val detached = checkNotNull(leaving)
+            assertFalse(detached.isAttachedToWindow)
+            assertEquals(idle, detached.text("p003a-status"))
+            assertNull(detached.findViewWithTag<View>("p003a-current"))
+            assertNull(detached.findViewWithTag<View>("p003a-chart"))
+        }
         finance()
         awaitNative { text("p003a-status") == idle }
-        withView { assertNull(findViewWithTag<View>("p003a-current")) }
+        withView {
+            assertNull(findViewWithTag<View>("p003a-current"))
+            assertNull(findViewWithTag<View>("p003a-chart"))
+        }
     }
 
     @Test fun f08PackageKeepsNoInternetAndNoSyntheticReadUntilGesture() {
@@ -272,7 +287,7 @@ class S4FinanceM3AD25VisualAndroidTest {
         navigate("Finanzas")
         // Same destination-read precondition used by P003A before expecting the
         // Activity's exact native Finance mount. Do not synthesize a host View.
-        val destination = hasText("Finanzas") and !hasClickAction()
+        val destination = hasTestTag("ux01-title") and hasText("Finanzas")
         var destinationShown = false
         try {
             rule.waitUntil(45_000) {
@@ -314,14 +329,25 @@ class S4FinanceM3AD25VisualAndroidTest {
 
     private fun navigate(target: String) {
         mounted()
-        rule.onNode(menu).performClick()
-        val item = hasText(target) and hasClickAction()
-        rule.waitUntil(45_000) { runCatching { rule.onAllNodes(item).fetchSemanticsNodes().size == 1 }.getOrDefault(false) }
-        rule.onNode(item).performScrollTo().performClick()
+        val key = when (target) {
+            "Inicio" -> "INICIO"
+            "Finanzas" -> "FINANZAS"
+            else -> error("Unsupported D25 destination: $target")
+        }
+        val item = nav(key)
+        fun count() = runCatching { rule.onAllNodes(item).fetchSemanticsNodes().size }.getOrDefault(-1)
+        try {
+            rule.waitUntil(45_000) { count() == 1 }
+            rule.onNode(item).assertIsDisplayed().performClick()
+            rule.waitForIdle()
+            rule.onNode(item).assertIsSelected()
+        } catch (e: Throwable) {
+            throw AssertionError("D25 navigation failed: target=$target tag=d14-nav-$key matches=${count()}", e)
+        }
     }
 
     private fun mounted() = rule.waitUntil(60_000) {
-        runCatching { rule.onAllNodes(menu).fetchSemanticsNodes().size == 1 }.getOrDefault(false)
+        runCatching { rule.onAllNodes(hasTestTag("d14-navigation")).fetchSemanticsNodes().size == 1 }.getOrDefault(false)
     }
 
     private fun press(label: String) = withView {
@@ -383,8 +409,26 @@ class S4FinanceM3AD25VisualAndroidTest {
         }
     }
 
-    private fun capture(name: String) {
+    private fun capture(name: String, targetTag: String? = null) {
         rule.waitForIdle()
+        // Native ScrollView scrolling is not a Compose idling event. Wait for
+        // two actual display frames and the platform UI queue before capturing.
+        val frames = CountDownLatch(1)
+        rule.activityRule.scenario.onActivity { activity ->
+            val decor = activity.window.decorView
+            decor.postOnAnimation { decor.postOnAnimation { frames.countDown() } }
+        }
+        assertTrue("No rendered frame for $name", frames.await(5, TimeUnit.SECONDS))
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.waitForIdleSync()
+        instrumentation.uiAutomation.waitForIdle(250, 5_000)
+        if (targetTag != null) withView {
+            val target = checkNotNull(findViewWithTag<View>(targetTag))
+            val visible = if (target is LinearLayout) target.getChildAt(0) else target
+            val rect = android.graphics.Rect()
+            assertTrue("Target not visible in $name: $targetTag", visible.getGlobalVisibleRect(rect))
+            assertTrue("Target clipped in $name: $targetTag", rect.height() >= visible.height)
+        }
         val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir,
             "finance-m3a").apply { mkdirs() }
         val image = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
