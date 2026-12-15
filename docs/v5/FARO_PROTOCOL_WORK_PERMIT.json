@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "ba2db4c1fdfd1bb520a549ceecf6a42b34baf770",
+    "sha": "1abf7e010340a2d7ece916140c4de839fa0e1d15",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
     "result": "RED_FIX",
-    "scope": "UTP_INIT_INCLUDED_BUILD_NOT_RUN_RECOVER_CERTIFIED_CI",
+    "scope": "S01_NAVIGATION_MOUNT_TIMEOUT_AFTER_THEME_CHANGE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_BASELINE_CI_20261215.md",
-        "blob_sha": "1222f5ee7b080d8fe20b08c584fe0bdedbd48c25",
+        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_S01_20261215.md",
+        "blob_sha": "d7edd849c05b6218266d2b18a0f3fcc4045c5cd8",
         "marker": "## B7"
       }
     ]
@@ -82,13 +82,5 @@
   ],
   "pre_audit_head": "b8404134ea2d435aba08a0ec9efb8e3e57fffebb",
   "pre_audit_guard_run_id": 49579878006,
-  "next": "Verify known connected CI originals, Android offline and aesthetic acceptance; B7 before further code. Independent resilience deferred before M4B.",
-  "pending_code_review": {
-    "sha": "1abf7e010340a2d7ece916140c4de839fa0e1d15",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "status": "IMPLEMENTED_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_BASELINE_CI_WAIT_20261215.md",
-    "guard_run_id": 49581138858,
-    "ci_run_id": 49581138936
-  }
+  "next": "Verify RED_FIX guard; separate READY same unit exact1 test precondition + diagnostic; preserve workflow and scope."
 }
