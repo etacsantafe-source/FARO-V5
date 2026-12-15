@@ -37,7 +37,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 setTypeface(typeface, Typeface.BOLD)
                 isAccessibilityHeading = true
             }
-            setPadding(0, dp(3), 0, dp(3))
+            setPadding(0, dp(2), 0, dp(2))
         }
     fun note(value: String) = text(value, color = muted)
 
@@ -52,9 +52,9 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             setColor(cardFill)
             cornerRadius = dp(16).toFloat()
         }
-        setPadding(dp(12), dp(10), dp(12), dp(10))
+        setPadding(dp(12), dp(7), dp(12), dp(7))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+            ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
     }
 
     fun action(value: String, onClick: () -> Unit) = Button(context).apply {
@@ -73,9 +73,14 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         tag = "d25-header"
         orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         gravity = android.view.Gravity.CENTER_VERTICAL
-        val title = text("Finanzas", 22f, ink, true)
-        if (stacked) addView(title) else addView(title,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // The certified shell already supplies the single Finance title.
+        // Keep the DEV disclosure visible and the local shortcut compact.
+        val disclosure = note("Datos sintéticos de desarrollo. No representan tu dinero.")
+            .apply { tag = "d25-dev-disclosure" }
+        if (stacked) addView(disclosure) else addView(disclosure,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8)
+            })
         val go = action("Ir a", onNavigate)
         if (stacked) addView(go) else addView(go,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -90,17 +95,20 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     fun balances() = LinearLayout(context).apply {
         tag = "d25-balances"
         orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        // Horizontal LinearLayout measures the natural tallest child first,
+        // then remeasures MATCH_PARENT children to the common row height.
+        isBaselineAligned = false
         val total = balance("Saldo total", "Saldo global sin fuente disponible", "d25-total")
         val free = balance("Dinero libre", "Próximos 30 días", "d25-free")
         if (stacked) {
             addView(total)
             addView(free)
         } else {
-            addView(total, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = dp(4); bottomMargin = dp(10)
+            addView(total, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                marginEnd = dp(4); bottomMargin = dp(7)
             })
-            addView(free, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(4); bottomMargin = dp(10)
+            addView(free, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                marginStart = dp(4); bottomMargin = dp(7)
             })
         }
     }
@@ -111,7 +119,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         addView(column().apply {
             tag = "d25-daily-unavailable"
             gravity = android.view.Gravity.CENTER
-            minimumHeight = dp(112)
+            minimumHeight = dp(if (stacked) 96 else 72)
             addView(text("Serie diaria no disponible", 16f, neutral, true))
             addView(note("No se muestran importes ni proyecciones sin una fuente autorizada."))
         })

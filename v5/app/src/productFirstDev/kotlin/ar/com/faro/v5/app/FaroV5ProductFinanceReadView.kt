@@ -115,7 +115,6 @@ internal class FaroV5ProductFinanceReadView(
             scrollTo(0, rect.top)
         }
         contents.addView(d25.header { jump(shortcuts) })
-        contents.addView(d25.note("Datos sintéticos de desarrollo. No representan tu dinero."))
         contents.addView(d25.balances())
         contents.addView(d25.evolution { jump(accounts) })
         contents.addView(d25.attention())

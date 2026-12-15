@@ -124,6 +124,7 @@ class S4FinanceM3AD25VisualAndroidTest {
                 awaitNative { text("p003a-status") == idle }
                 val theme = if (dark) "dark" else "light"
                 withView { findViewWithTag<android.widget.ScrollView>("p003a-finance")!!.scrollTo(0, 0) }
+                withView { assertRefinedPortada() }
                 capture("finance-empty-" + theme)
                 for ((destination, file) in listOf("Movimientos" to "movements", "Cuentas" to "accounts", "Plan" to "plan")) {
                     press("Ir a " + destination)
@@ -169,6 +170,7 @@ class S4FinanceM3AD25VisualAndroidTest {
             assertTrue(button(pesos).minimumHeight >= (48 * resources.displayMetrics.density).toInt())
             assertTrue(button(dollars).minimumHeight >= (48 * resources.displayMetrics.density).toInt())
             assertTrue(findViewWithTag<View>("p003a-finance")?.isShown == true)
+            assertRefinedPortada()
             val balances = checkNotNull(findViewWithTag<LinearLayout>("d25-balances"))
             val expected = if (resources.configuration.fontScale >= 1.5f) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             assertEquals(expected, balances.orientation)
@@ -189,6 +191,50 @@ class S4FinanceM3AD25VisualAndroidTest {
         withView { findViewWithTag<View>("p003a-chart")?.requestRectangleOnScreen(
             android.graphics.Rect(0, 0, 20, 20), true) }
         withView { assertNotNull(findViewWithTag<View>("p003a-chart")) }
+    }
+
+    private fun View.assertRefinedPortada() {
+        val root = checkNotNull(findViewWithTag<android.widget.ScrollView>("p003a-finance"))
+        root.scrollTo(0, 0)
+        assertEquals(0, root.scrollY)
+        val header = checkNotNull(root.findViewWithTag<LinearLayout>("d25-header"))
+        assertFalse(header.children().filterIsInstance<TextView>().any { it.text.toString() == "Finanzas" })
+        val disclosure = checkNotNull(header.findViewWithTag<TextView>("d25-dev-disclosure"))
+        assertEquals("Datos sintéticos de desarrollo. No representan tu dinero.", disclosure.text.toString())
+        fun complete(v: TextView) {
+            assertTrue(v.width > 0 && v.height > 0)
+            assertTrue(v.layout.height <= v.height - v.paddingTop - v.paddingBottom)
+            for (line in 0 until v.layout.lineCount) assertEquals(0, v.layout.getEllipsisCount(line))
+        }
+        fun fullyVisible(v: View) {
+            val rect = android.graphics.Rect()
+            assertTrue("Not visible: ${v.tag}", v.getGlobalVisibleRect(rect))
+            assertEquals("Clipped height: ${v.tag}", v.height, rect.height())
+            assertEquals("Clipped width: ${v.tag}", v.width, rect.width())
+        }
+        complete(disclosure)
+        fullyVisible(disclosure)
+        val total = checkNotNull(root.findViewWithTag<LinearLayout>("d25-total"))
+        val free = checkNotNull(root.findViewWithTag<LinearLayout>("d25-free"))
+        val balances = checkNotNull(root.findViewWithTag<LinearLayout>("d25-balances"))
+        if (balances.orientation == LinearLayout.HORIZONTAL) {
+            assertTrue(kotlin.math.abs(total.width - free.width) <= 1)
+            assertEquals(total.height, free.height)
+            val attention = checkNotNull(root.findViewWithTag<TextView>("d25-attention-state"))
+            fullyVisible(attention)
+        } else {
+            assertEquals(total.width, free.width)
+            assertTrue(free.top >= total.bottom)
+            val attention = checkNotNull(root.findViewWithTag<LinearLayout>("d25-attention"))
+            val target = checkNotNull(attention.findViewWithTag<TextView>("d25-attention-state"))
+            target.requestRectangleOnScreen(android.graphics.Rect(0, 0, target.width, target.height), true)
+            fullyVisible(target)
+            root.scrollTo(0, 0)
+        }
+        for (card in listOf(total, free)) {
+            card.children().filterIsInstance<TextView>().forEach { complete(it) }
+        }
+        assertEquals("Estado global: No disponible", text("d25-attention-state"))
     }
 
     @Test fun f06FinancialReviewControlsKeepInstancesThroughReadOnlyPresentation() {

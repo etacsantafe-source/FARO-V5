@@ -34,7 +34,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/m3a-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==2 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/m3a-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==4 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/m3a-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/m3a-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/m3a-permit.json" | sort) "$RUNNER_TEMP/m3a-code-paths"
           set --
