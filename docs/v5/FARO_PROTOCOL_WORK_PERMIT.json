@@ -1,16 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-  "reviewed_head": "ef99f3cc5f9d1c6e9af96b2cfc1d81270a7f26f4",
-  "paths": [],
+  "reviewed_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25HomeStyleAlignmentAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_INFRA_CACHE_RECOVERY_EXACT1_20261215.md",
-          "blob_sha": "211542b960b62b2992634a3102405b5d85b82786",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
+          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
           "marker": "## B1"
         }
       ]
@@ -19,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_INFRA_CACHE_RECOVERY_EXACT1_20261215.md",
-          "blob_sha": "211542b960b62b2992634a3102405b5d85b82786",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
+          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
           "marker": "## B2"
         }
       ]
@@ -29,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_INFRA_CACHE_RECOVERY_EXACT1_20261215.md",
-          "blob_sha": "211542b960b62b2992634a3102405b5d85b82786",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
+          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
           "marker": "## B3"
         }
       ]
@@ -39,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_INFRA_CACHE_RECOVERY_EXACT1_20261215.md",
-          "blob_sha": "211542b960b62b2992634a3102405b5d85b82786",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
+          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
           "marker": "## B4"
         }
       ]
@@ -49,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_INFRA_CACHE_RECOVERY_EXACT1_20261215.md",
-          "blob_sha": "211542b960b62b2992634a3102405b5d85b82786",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
+          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "38e287ed068d6aab8fa3f0a86e003fa2ab22f4f0",
@@ -80,7 +86,7 @@
     "NO_OWNER_ACTIVITY_SURFACEHOST_REVIEW_AUTHORITY_OR_SHARED_THEME_CHANGE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "ef99f3cc5f9d1c6e9af96b2cfc1d81270a7f26f4",
-  "pre_audit_guard_run_id": 49651880619,
-  "next": "B7 scoped PASS; M3 visual still open. Compare G15 captures against ratified reference and audit genuine D25 sources and compact presentation, exact permission before further code. Cache next restore/offline unverified; transversal pilot pending."
+  "pre_audit_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
+  "pre_audit_guard_run_id": 49660581082,
+  "next": "Exact5 compact dashboard and true in-view detail destinations, no new source grants."
 }
