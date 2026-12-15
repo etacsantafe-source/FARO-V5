@@ -54,13 +54,10 @@ internal class FaroV5ProductFinanceReadView(
 ) : ScrollView(activity) {
     private val app = activity.applicationContext
     // Presentation-only colors: the owner, Finance9, review and lifecycle stay unchanged.
-    private val darkMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-        Configuration.UI_MODE_NIGHT_YES
-    private val pageInk = if (darkMode) Color.rgb(239, 235, 249) else Color.rgb(34, 34, 48)
-    private val mutedInk = if (darkMode) Color.rgb(183, 175, 201) else Color.rgb(91, 87, 109)
-    private val pageBackground = if (darkMode) Color.rgb(23, 22, 34) else Color.rgb(248, 247, 251)
-    private val primaryAction = if (darkMode) Color.rgb(102, 73, 158) else Color.rgb(96, 68, 151)
-    private val secondaryAction = if (darkMode) Color.rgb(49, 44, 69) else Color.rgb(230, 225, 242)
+    private val style = FinanceProductStyle(context)
+    private val pageInk = style.ink
+    private val mutedInk = style.muted
+    private val pageBackground = style.page
     private val contents = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val d25 = FaroV5ProductFinanceD25Presentation(context)
@@ -106,10 +103,10 @@ internal class FaroV5ProductFinanceReadView(
         setBackgroundColor(pageBackground)
         isFillViewport = true
         contents.setBackgroundColor(pageBackground)
-        contents.setPadding(dp(16), dp(8), dp(16), dp(16))
+        contents.setPadding(dp(12), dp(6), dp(12), dp(12))
         rows.tag = "ux02-read-sections"
         val shortcuts = d25.section("Ir a secciones", "d25-shortcuts")
-        val movements = d25.section("Movimientos", "d25-movements")
+        val movements = d25.section("Movimientos recientes", "d25-movements")
         val accounts = d25.section("Cuentas", "d25-accounts")
         val plan = d25.section("Plan", "d25-plan")
         val analysis = d25.section("Análisis anual por cuenta", "d25-analysis")
@@ -123,29 +120,31 @@ internal class FaroV5ProductFinanceReadView(
         contents.addView(d25.balances())
         contents.addView(d25.evolution { jump(accounts) })
         contents.addView(d25.attention())
-        shortcuts.addView(d25.action("Ir a Movimientos") { jump(movements) })
-        shortcuts.addView(d25.action("Ir a Cuentas") { jump(accounts) })
-        shortcuts.addView(d25.action("Ir a Plan") { jump(plan) })
-        shortcuts.addView(d25.action("Ir a análisis anual") { jump(analysis) })
-        contents.addView(shortcuts)
+        shortcuts.addView(d25.actions(
+            d25.action("Ir a Movimientos") { jump(movements) },
+            d25.action("Ir a Cuentas") { jump(accounts) }))
+        shortcuts.addView(d25.actions(
+            d25.action("Ir a Plan") { jump(plan) },
+            d25.action("Ir a análisis anual") { jump(analysis) }))
+
+        accounts.addView(d25.note("Distribución del dinero: No disponible."))
+        accounts.addView(d25.actions(*ProductFinanceAccount.entries.map { account ->
+            button("Consultar cuenta demo ${account.currency}") {
+                consult(account, ProductFinanceWindow.CURRENT)
+            }
+        }.toTypedArray()))
+        accounts.addView(statusLine)
+        accounts.addView(selectedAccountPanel)
+        accounts.addView(d25.action("Ver análisis anual por cuenta") { jump(analysis) })
+        account?.let { accounts.addView(it) }
+        contents.addView(accounts)
 
         movements.addView(d25.note("Historial de movimientos: No disponible."))
         expense?.let { movements.addView(it) }
         income?.let { movements.addView(it) }
         transfer?.let { movements.addView(it) }
         contents.addView(movements)
-
-        accounts.addView(d25.note("Distribución del dinero: No disponible."))
-        for (account in ProductFinanceAccount.entries) {
-            accounts.addView(button("Consultar cuenta demo ${account.currency}") {
-                consult(account, ProductFinanceWindow.CURRENT)
-            })
-        }
-        accounts.addView(statusLine)
-        accounts.addView(selectedAccountPanel)
-        accounts.addView(d25.action("Ver análisis anual por cuenta") { jump(analysis) })
-        account?.let { accounts.addView(it) }
-        contents.addView(accounts)
+        contents.addView(shortcuts)
 
         plan.addView(d25.note("Calendario global y dinero comprometido: No disponible."))
         budget.let { plan.addView(it) }
@@ -417,16 +416,14 @@ internal class FaroV5ProductFinanceReadView(
             isAccessibilityHeading = true
             setTypeface(typeface, Typeface.BOLD)
         }
-        setPadding(dp(4), dp(if (heading) 12 else 7), dp(4), dp(if (heading) 9 else 7))
+        setPadding(dp(3), dp(if (heading) 9 else 5), dp(3), dp(if (heading) 6 else 5))
     }
 
     private fun button(value: String, action: () -> Unit) = Button(context).apply {
         text = value
         isAllCaps = false
-        minHeight = dp(48)
         val primary = value.startsWith("Consultar cuenta demo")
-        backgroundTintList = ColorStateList.valueOf(if (primary) primaryAction else secondaryAction)
-        setTextColor(if (primary || darkMode) Color.WHITE else pageInk)
+        style.button(this, primaryAction = primary, symbol = if (primary) "wallet" else null)
         setOnClickListener { action() }
     }
 
@@ -438,7 +435,8 @@ internal class FaroV5ProductFinanceReadView(
     private class FinanceChart(context: android.content.Context, private val points: List<W.Point>) : View(context) {
         private val graph = W.chart(points)
         private val darkGraph = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        private val graphBackground = if (darkGraph) Color.rgb(34, 31, 48) else Color.rgb(255, 255, 255)
+        private val graphStyle = FinanceProductStyle(context)
+        private val graphBackground = graphStyle.card
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val density = resources.displayMetrics.density
         private val dash = DashPathEffect(floatArrayOf(6f * density, 4f * density), 0f)
@@ -455,7 +453,7 @@ internal class FaroV5ProductFinanceReadView(
             fun x(value: Double) = left + w * value.toFloat()
             fun y(value: Double) = pad + h * ((graph.upper - value) / range).toFloat()
             paint.style = Paint.Style.FILL
-            paint.color = if (darkGraph) Color.rgb(196, 190, 215) else Color.rgb(74, 68, 92)
+            paint.color = graphStyle.muted
             paint.strokeWidth = density
             paint.textSize = 13f * density
             canvas.drawLine(left, y(0.0), x(1.0), y(0.0), paint)
@@ -479,8 +477,7 @@ internal class FaroV5ProductFinanceReadView(
         private fun ink(negative: Boolean) = when {
             negative && darkGraph -> Color.rgb(255, 107, 119)
             negative -> Color.rgb(164, 29, 31)
-            darkGraph -> Color.rgb(194, 168, 255)
-            else -> Color.rgb(93, 71, 151)
+            else -> graphStyle.primary
         }
     }
 }

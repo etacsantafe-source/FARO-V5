@@ -116,7 +116,7 @@ class S4FinanceM4ASelectedAccountAndroidTest {
                         assertTrue(v.width > 0 && v.height > 0)
                         assertTrue(v.layout.height <= v.height - v.paddingTop - v.paddingBottom)
                         for (line in 0 until v.layout.lineCount) assertEquals(0, v.layout.getEllipsisCount(line))
-                        val bg = if (dark) Color.rgb(34, 31, 48) else Color.WHITE
+                        val bg = if (dark) Color.rgb(34, 32, 38) else Color.WHITE
                         assertTrue(contrast(v.currentTextColor, bg) >= 4.5)
                     }
                     assertTrue(button("Ver análisis anual por cuenta").minimumHeight >=

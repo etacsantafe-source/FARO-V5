@@ -63,7 +63,7 @@ class S4FinanceM3AD25VisualAndroidTest {
             val root = checkNotNull(findViewWithTag<android.widget.ScrollView>("p003a-finance"))
             val contents = root.getChildAt(0) as LinearLayout
             val tags = listOf("d25-header", "d25-balances", "d25-evolution", "d25-attention",
-                "d25-shortcuts", "d25-movements", "d25-accounts", "d25-plan", "d25-analysis")
+                "d25-accounts", "d25-movements", "d25-shortcuts", "d25-plan", "d25-analysis")
             val positions = tags.map { contents.indexOfChild(checkNotNull(root.findViewWithTag<View>(it))) }
             assertTrue(positions.all { it >= 0 })
             assertEquals(positions.sorted(), positions)
@@ -142,7 +142,7 @@ class S4FinanceM3AD25VisualAndroidTest {
                     val bitmap = Bitmap.createBitmap(chart.width, chart.height, Bitmap.Config.ARGB_8888)
                     try {
                         chart.draw(Canvas(bitmap))
-                        assertEquals(if (dark) Color.rgb(34, 31, 48) else Color.WHITE,
+                        assertEquals(if (dark) Color.rgb(34, 32, 38) else Color.WHITE,
                             bitmap.getPixel(chart.width - 5, chart.height - 5))
                     } finally { bitmap.recycle() }
                 }
@@ -311,7 +311,7 @@ class S4FinanceM3AD25VisualAndroidTest {
             val normal = renderer.attention()
             assertEquals("Estado global: No disponible", normal.findViewWithTag<TextView>("d25-attention-state").text.toString())
             val dark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-            val bg = if (dark) Color.rgb(34, 31, 48) else Color.WHITE
+            val bg = if (dark) Color.rgb(34, 32, 38) else Color.WHITE
             fun luminance(color: Int): Double {
                 fun linear(c: Int): Double {
                     val f = c / 255.0

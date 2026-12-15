@@ -5,6 +5,15 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.ColorFilter
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
@@ -17,15 +26,149 @@ import android.widget.TextView
  * remain unavailable until their canonical, authorized owners are connected.
  * No owner, persistence, permission, navigation host or operation dependency.
  */
+// Native bridge to the frozen ProductFirst Material3 visual tokens in FaroV5Theme.kt.
+// Local presentation only: no changes to shared theme, shell, owners or grants.
+internal class FinanceProductStyle(context: Context) {
+    val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    private fun tone(darkHex: String, lightHex: String) =
+        Color.parseColor(if (dark) darkHex else lightHex)
+    val page = tone("#141317", "#FAF8FC")
+    val ink = tone("#F1EDF4", "#221E27")
+    val muted = tone("#D1CBD7", "#544C5B")
+    val card = tone("#222026", "#FFFFFF")
+    val low = tone("#1B191E", "#F6F2F8")
+    val primary = tone("#D0B9FF", "#60438F")
+    val primaryContainer = tone("#382A50", "#EDE2FC")
+    val onPrimaryContainer = tone("#F5ECFF", "#2C1950")
+    val outline = tone("#514A58", "#CAC1D0")
+    val critical = tone("#FFB4AB", "#B3261E")
+    private val density = context.resources.displayMetrics.density
+    fun dp(n: Int) = (n * density + 0.5f).toInt()
+
+    fun shape(fill: Int, border: Int = outline, radius: Int = 13) =
+        GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), border)
+        }
+
+    fun button(view: Button, primaryAction: Boolean = false, symbol: String? = null) {
+        val active = if (primaryAction) primaryContainer else low
+        val disabled = shape(low, outline, 24)
+        val normal = shape(active, outline, 24)
+        val states = StateListDrawable().apply {
+            addState(intArrayOf(-android.R.attr.state_enabled), disabled)
+            addState(intArrayOf(), normal)
+        }
+        view.backgroundTintList = null
+        view.background = RippleDrawable(ColorStateList.valueOf(
+            (primary and 0x00FFFFFF) or 0x22000000), states, null)
+        view.stateListAnimator = null
+        view.elevation = 0f
+        view.minHeight = dp(48)
+        view.minimumHeight = dp(48)
+        view.minWidth = dp(48)
+        view.minimumWidth = dp(48)
+        view.isAllCaps = false
+        view.textSize = 14f
+        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
+        view.setTextColor(ColorStateList(
+            arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+            intArrayOf(muted, if (primaryAction) onPrimaryContainer else primary)))
+        view.setPadding(dp(10), dp(8), dp(10), dp(8))
+        view.gravity = android.view.Gravity.CENTER
+        if (symbol != null) decorate(view, symbol, 18)
+    }
+
+    fun decorate(view: TextView, symbol: String, size: Int = 20) {
+        val icon = FinanceLineIcon(symbol, primary).apply { setBounds(0, 0, dp(size), dp(size)) }
+        view.setCompoundDrawablesRelative(icon, null, null, null)
+        view.compoundDrawablePadding = dp(7)
+    }
+}
+
+// Lightweight line icons drawn at the same scale as the Home navigation.
+// Decorative only; the associated native text/button is the accessible label.
+private class FinanceLineIcon(private val symbol: String, private val tint: Int) : Drawable() {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = tint
+        style = Paint.Style.STROKE
+        strokeWidth = 1.65f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    override fun draw(canvas: Canvas) {
+        canvas.save()
+        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+        canvas.scale(bounds.width() / 24f, bounds.height() / 24f)
+        fun line(x: Float, y: Float, a: Float, b: Float) = canvas.drawLine(x,y,a,b,p)
+        fun path(vararg xy: Float) {
+            val path = Path()
+            path.moveTo(xy[0], xy[1])
+            for (i in 2 until xy.size step 2) path.lineTo(xy[i], xy[i+1])
+            canvas.drawPath(path,p)
+        }
+        when (symbol) {
+            "coins" -> {
+                canvas.drawOval(RectF(4f,3f,20f,9f),p)
+                line(4f,6f,4f,18f); line(20f,6f,20f,18f)
+                for (y in listOf(6f,10f,14f)) canvas.drawArc(RectF(4f,y,20f,y+7f),0f,180f,false,p)
+            }
+            "wallet" -> {
+                canvas.drawRoundRect(RectF(3f,5f,20f,20f),3f,3f,p)
+                canvas.drawRoundRect(RectF(15f,10f,22f,16f),2f,2f,p)
+                canvas.drawCircle(18f,13f,.6f,p)
+            }
+            "chart" -> {
+                line(3f,21f,22f,21f)
+                canvas.drawRect(4f,12f,8f,18f,p)
+                canvas.drawRect(10f,8f,14f,18f,p)
+                canvas.drawRect(16f,3f,20f,18f,p)
+            }
+            "attention" -> {
+                canvas.drawCircle(12f,12f,9f,p); line(12f,6f,12f,13f)
+                canvas.drawCircle(12f,17f,.7f,p)
+            }
+            "bank" -> {
+                path(2f,9f,12f,3f,22f,9f,2f,9f)
+                for (x in listOf(5f,12f,19f)) line(x,11f,x,18f)
+                line(3f,19f,21f,19f); line(2f,22f,22f,22f)
+            }
+            "movement" -> {
+                path(3f,7f,21f,7f,17f,3f); path(21f,7f,17f,11f)
+                path(21f,17f,3f,17f,7f,13f); path(3f,17f,7f,21f)
+            }
+            "calendar" -> {
+                canvas.drawRoundRect(RectF(3f,5f,21f,21f),2f,2f,p)
+                line(7f,3f,7f,7f); line(17f,3f,17f,7f); line(3f,10f,21f,10f)
+                line(8f,15f,12f,15f)
+            }
+            "faro" -> {
+                path(8f,20f,10f,9f,14f,9f,16f,20f,8f,20f)
+                path(8f,9f,8f,6f,12f,3f,16f,6f,16f,9f,8f,9f)
+                line(12f,14f,12f,17f); line(2f,20f,22f,20f)
+                line(3f,5f,6f,7f); line(18f,7f,21f,5f)
+            }
+            else -> path(9f,5f,16f,12f,9f,19f)
+        }
+        canvas.restore()
+    }
+    override fun setAlpha(alpha: Int) { p.alpha = alpha; invalidateSelf() }
+    override fun setColorFilter(colorFilter: ColorFilter?) { p.colorFilter = colorFilter; invalidateSelf() }
+    @Suppress("DEPRECATION")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
 internal class FaroV5ProductFinanceD25Presentation(private val context: Context) {
     private val cfg = context.resources.configuration
     private val dark = (cfg.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    private val ink = if (dark) Color.rgb(239, 235, 249) else Color.rgb(34, 34, 48)
-    private val muted = if (dark) Color.rgb(196, 190, 215) else Color.rgb(91, 87, 109)
-    private val cardFill = if (dark) Color.rgb(34, 31, 48) else Color.WHITE
-    private val accent = if (dark) Color.rgb(194, 168, 255) else Color.rgb(93, 71, 151)
-    private val neutral = if (dark) Color.rgb(196, 190, 215) else Color.rgb(91, 87, 109)
-    private val critical = if (dark) Color.rgb(255, 156, 162) else Color.rgb(164, 29, 31)
+    private val style = FinanceProductStyle(context)
+    private val ink = style.ink
+    private val muted = style.muted
+    private val accent = style.primary
+    private val neutral = style.muted
+    private val critical = style.critical
     private val stacked = cfg.fontScale >= 1.5f || cfg.screenWidthDp < 340
     private fun dp(n: Int) = (n * context.resources.displayMetrics.density + 0.5f).toInt()
     private fun text(value: String, size: Float = 14f, color: Int = ink, heading: Boolean = false) =
@@ -33,8 +176,9 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             this.text = value
             textSize = size
             setTextColor(color)
+            includeFontPadding = false
             if (heading) {
-                setTypeface(typeface, Typeface.BOLD)
+                setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
                 isAccessibilityHeading = true
             }
             setPadding(0, dp(2), 0, dp(2))
@@ -48,48 +192,63 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
 
     private fun card(id: String) = column().apply {
         tag = id
-        background = GradientDrawable().apply {
-            setColor(cardFill)
-            cornerRadius = dp(16).toFloat()
-        }
-        setPadding(dp(12), dp(7), dp(12), dp(7))
+        background = style.shape(style.card)
+        setPadding(dp(10), dp(7), dp(10), dp(7))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
     }
 
     fun action(value: String, onClick: () -> Unit) = Button(context).apply {
         text = value
-        isAllCaps = false
-        minHeight = dp(48)
-        minimumHeight = dp(48)
-        setTextColor(ink)
-        backgroundTintList = ColorStateList.valueOf(
-            if (dark) Color.rgb(49, 44, 69) else Color.rgb(230, 225, 242))
+        val symbol = when {
+            value.contains("análisis", true) -> "chart"
+            value.contains("Cuentas") -> "bank"
+            value.contains("Movimientos") -> "movement"
+            value.contains("Plan") || value.contains("obligaciones") -> "calendar"
+            else -> null
+        }
+        style.button(this, symbol = symbol)
         setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(3) }
+    }
+
+    fun actions(vararg buttons: Button) = LinearLayout(context).apply {
+        orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        isBaselineAligned = false
+        buttons.forEachIndexed { index, button ->
+            if (stacked) addView(button) else addView(button,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (index > 0) marginStart = dp(4)
+                    topMargin = dp(3)
+                })
+        }
     }
 
     fun header(onNavigate: () -> Unit) = LinearLayout(context).apply {
         tag = "d25-header"
         orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         gravity = android.view.Gravity.CENTER_VERTICAL
-        // The certified shell already supplies the single Finance title.
-        // Keep the DEV disclosure visible and the local shortcut compact.
-        val disclosure = note("Datos sintéticos de desarrollo. No representan tu dinero.")
-            .apply { tag = "d25-dev-disclosure" }
+        background = style.shape(style.primaryContainer, style.outline, 13)
+        setPadding(dp(9), dp(5), dp(9), dp(5))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
+        val disclosure = text("Datos sintéticos de desarrollo. No representan tu dinero.", 12f,
+            style.onPrimaryContainer).apply { tag = "d25-dev-disclosure"; style.decorate(this, "faro", 22) }
         if (stacked) addView(disclosure) else addView(disclosure,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = dp(8)
-            })
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
         val go = action("Ir a", onNavigate)
         if (stacked) addView(go) else addView(go,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
+    private fun heading(value: String, symbol: String, size: Float = 16f) =
+        text(value, size, ink, true).apply { style.decorate(this, symbol) }
+
     private fun balance(title: String, caption: String, id: String) = card(id).apply {
-        addView(text(title, 15f, ink, true))
+        addView(heading(title, if (id == "d25-total") "coins" else "wallet", 14f))
         addView(text("No disponible", 19f, neutral, true).apply { tag = "$id-value" })
-        addView(note(caption))
+        addView(text(caption, 12f, muted))
     }
 
     fun balances() = LinearLayout(context).apply {
@@ -114,14 +273,19 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     }
 
     fun evolution(onAnnual: () -> Unit) = card("d25-evolution").apply {
-        addView(text("Evolución financiera", 18f, ink, true))
-        addView(note("30 días · 10 pasados / 20 futuros"))
+        addView(heading("Evolución", "chart"))
+        addView(text("30 días · 10 pasados / 20 futuros", 12f, muted))
+        // Layer labels only: no fake enabled selector or plotted financial data.
+        addView(text("Capas: Saldo · Libre · Compromisos", 12f, muted).apply {
+            tag = "d25-layer-labels"
+            background = style.shape(style.low, style.outline, 16)
+            setPadding(dp(8), dp(5), dp(8), dp(5))
+        })
         addView(column().apply {
             tag = "d25-daily-unavailable"
-            gravity = android.view.Gravity.CENTER
-            minimumHeight = dp(if (stacked) 96 else 72)
-            addView(text("Serie diaria no disponible", 16f, neutral, true))
-            addView(note("No se muestran importes ni proyecciones sin una fuente autorizada."))
+            setPadding(dp(2), dp(6), dp(2), dp(2))
+            addView(text("Serie diaria no disponible", 14f, neutral, true))
+            addView(text("Sin fuente diaria autorizada.", 12f, muted))
         })
         addView(action("Consultar análisis anual por cuenta", onAnnual))
     }
@@ -129,7 +293,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     // The only live call uses the unknown default; a critical sample is rendered
     // in isolation by the test, never mounted as live owner information.
     fun attention(criticalSample: Boolean = false) = card("d25-attention").apply {
-        addView(text("Atención y revisiones", 18f, ink, true))
+        addView(heading("Atención", "attention"))
         if (criticalSample) {
             addView(text("Crítica · ejemplo sintético de prueba", 16f, critical, true)
                 .apply { tag = "d25-attention-state" })
@@ -143,7 +307,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     // A local presentation of the already admitted selected account. No
     // reference to the owner, no stored model and no independent lifetime.
     fun selectedAccountPanel() = card("m4a-selected-account").apply {
-        addView(text("Cuenta seleccionada", 15f, ink, true).apply { tag = "m4a-account-title" })
+        addView(heading("Cuenta seleccionada", "wallet", 14f).apply { tag = "m4a-account-title" })
         addView(text("No disponible", 19f, neutral, true).apply {
             tag = "m4a-account-value"
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -162,6 +326,13 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     }
 
     fun section(title: String, id: String) = card(id).apply {
-        addView(text(title, 18f, accent, true))
+        val symbol = when (id) {
+            "d25-accounts" -> "bank"
+            "d25-movements" -> "movement"
+            "d25-plan" -> "calendar"
+            "d25-analysis" -> "chart"
+            else -> "next"
+        }
+        addView(heading(title, symbol))
     }
 }

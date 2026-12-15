@@ -1,0 +1,288 @@
+name: FARO V5 Finance D25 Home-style alignment Android DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4ASelectedAccountAndroidTest.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25HomeStyleAlignmentAndroidTest.kt
+      - .github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml
+
+permissions:
+  contents: read
+
+jobs:
+  finance-visual:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact parent READY and scoped preflight
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV
+          git show "HEAD^:$permit" > "$RUNNER_TEMP/alignment-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==6 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/alignment-permit.json"
+          git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/alignment-code-paths"
+          diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/alignment-permit.json" | sort) "$RUNNER_TEMP/alignment-code-paths"
+          set --
+          while IFS= read -r path; do set -- "$@" --path "$path"; done < "$RUNNER_TEMP/alignment-code-paths"
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "$@"
+          mkdir -p finance-alignment-evidence
+          git rev-parse HEAD > finance-alignment-evidence/source-sha.txt
+          test "$(cat finance-alignment-evidence/source-sha.txt)" = "$GITHUB_SHA"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Build ProductFirst app and Android test APKs
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          # Reuse the P003A-certified exclusively synthetic Finance fixture and native transport.
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/productFirstDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+          export FARO_PRODUCT_FINANCE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+          # Single build; bounded retry only on classified dependency infrastructure.
+          run_gradle_build() {
+            local stage="$1"; shift
+            local mode=offline attempt rc logfile
+            for attempt in 1 2 3; do
+              logfile="$GITHUB_WORKSPACE/finance-alignment-evidence/$stage-attempt-$attempt.log"
+              local -a args=()
+              if [ "$mode" = offline ]; then args+=(--offline); fi
+              if (cd v5 && ./gradlew "${args[@]}" --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+                  -Pkotlin.compiler.execution.strategy=in-process \
+                  "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" "$@") >"$logfile" 2>&1; then
+                cat "$logfile"
+                printf '%s %s %s PASS\n' "$stage" "$attempt" "$mode" >> finance-alignment-evidence/build-attempts.txt
+                return 0
+              else rc=$?; fi
+              cat "$logfile"
+              printf '%s %s %s FAILED %s\n' "$stage" "$attempt" "$mode" "$rc" >> finance-alignment-evidence/build-attempts.txt
+              if grep -Eq '(^e: |Compilation error|There were failing tests|AssertionError|Execution failed for task.*(compile|Test))' "$logfile"; then return "$rc"; fi
+              if [ "$attempt" = 3 ]; then return "$rc"; fi
+              if [ "$mode" = offline ] && grep -Eq 'No cached version|No cached resource|not available for offline mode' "$logfile" && grep -Eq 'Could not resolve|Could not determine the dependencies' "$logfile"; then
+                mode=online
+              elif [ "$mode" = online ] && grep -q 'Received status code 429' "$logfile" &&
+                   grep -q 'repo.maven.apache.org' "$logfile" && grep -Eq 'Could not resolve|Could not determine the dependencies|Could not (GET|HEAD)' "$logfile"; then
+                if grep -qi 'Retry-After' "$logfile"; then return "$rc"; fi
+                sleep $(( 30 * attempt + RANDOM % 11 ))
+              else
+                return "$rc"
+              fi
+            done
+            return 1
+          }
+          run_gradle_build fixture :maintenance:exportProductFinanceSyntheticEnrollment
+          test -s "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.zip"
+          test -s "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.properties"
+          run_gradle_build apk -PfaroProductFirstG0AndroidTest=true :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging "$app" > finance-alignment-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" finance-alignment-evidence/package.txt
+          "$aapt" dump permissions "$app" > finance-alignment-evidence/permissions.txt
+          if grep -F android.permission.INTERNET finance-alignment-evidence/permissions.txt; then exit 1; fi
+          unzip -Z1 "$app" > finance-alignment-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-finance-enrollment.zip' finance-alignment-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-finance-enrollment.properties' finance-alignment-evidence/apk-paths.txt
+          grep -Fx 'lib/x86_64/libfaro_sql16_android_noreplace.so' finance-alignment-evidence/apk-paths.txt
+          if grep -E 'assets/faro-w09-synthetic|assets/faro-w10-synthetic|assets/faro-product-objective-enrollment' finance-alignment-evidence/apk-paths.txt; then exit 1; fi
+          python3 - "$app" <<'PYFIXTURE'
+          import hashlib, io, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              prefix = "assets/faro-product-finance-enrollment"
+              raw = apk.read(prefix + ".properties").decode("ascii")
+              fields = dict(line.split("=", 1) for line in raw.splitlines() if line and not line.startswith("#"))
+              assert fields["purpose"] == "FARO_PRODUCT_FINANCE_ENROLLMENT_V1"
+              assert fields["operation"] == "p003a-product-finance-original"
+              assert fields["target"] == "p003a-product-finance-sql16"
+              assert int(fields["sequence"]) > 0
+              payload = apk.read(prefix + ".zip")
+              assert fields["bundle"] == hashlib.sha256(payload).hexdigest()
+              with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+                  assert len(bundle.infolist()) >= 1
+              with open("finance-alignment-evidence/enrollment.properties", "w", encoding="ascii") as out:
+                  out.write(raw)
+          PYFIXTURE
+          mapfile -t tests < <(find v5/app/build/outputs/apk/androidTest/productFirstDev -type f -name '*.apk' -print)
+          test "${#tests[@]}" = 1
+          sha256sum "$app" "${tests[0]}" > finance-alignment-evidence/apk-sha256.txt
+          sha256sum "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.zip" "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.properties" > finance-alignment-evidence/fixture-sha256.txt
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Run both font scales on one API35 emulator using the same APKs offline
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c '
+            [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+            pkg=ar.com.faro.alpha.productfirstdev;
+            root="$PWD/finance-alignment-evidence";
+            adb shell svc power stayon true;
+            adb shell input keyevent KEYCODE_WAKEUP;
+            adb shell wm dismiss-keyguard;
+            adb shell settings put global hide_error_dialogs 1;
+            adb shell wm size 1080x2340;
+            adb shell wm density 480;
+            adb shell settings put secure show_ime_with_hard_keyboard 1;
+            adb shell settings put system accelerometer_rotation 0;
+            adb shell settings put system user_rotation 0;
+            adb shell cmd connectivity airplane-mode enable;
+            adb shell svc wifi disable;
+            adb shell svc data disable;
+            test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
+            collect() {
+              local kind="$1" folder="$2" file theme state states prefix;
+              for theme in dark light; do
+                if [ "$kind" = style ]; then states="home attention empty ars action-ars usd action-usd"; prefix=style; fi;
+                if [ "$kind" = d25 ]; then states="empty read movements accounts plan"; prefix=finance; fi;
+                if [ "$kind" = m4a ]; then states="empty selected"; prefix=finance; fi;
+                for state in $states; do
+                  file="$prefix-$state-$theme.png";
+                  if ! adb exec-out run-as "$pkg" cat "files/$folder/$file" > "$e/$kind-$file"; then rm -f "$e/$kind-$file"; fi;
+                done;
+              done;
+            };
+            run_suite() {
+              local suite="$1" dest="$2" kind="$3" folder="$4" rc=0;
+              adb shell pm clear "$pkg" > /dev/null || true;
+              adb shell cmd uimode night no;
+              sha256sum -c "$root/apk-sha256.txt";
+              sha256sum -c "$root/fixture-sha256.txt";
+              rm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev;
+              (
+                cd v5;
+                ./gradlew --offline --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+                -Pkotlin.compiler.execution.strategy=in-process
+                "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+                -PfaroProductFirstG0AndroidTest=true
+                -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+                -Pandroid.testInstrumentationRunnerArguments.expectedFont="$font"
+                -Pandroid.testInstrumentationRunnerArguments.class="$suite"
+                :app:connectedProductFirstDevAndroidTest
+              ) >"$e/$dest.log" 2>&1 || rc=$?;
+              cat "$e/$dest.log";
+              if [ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev ]; then
+                find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name "TEST-*.xml" -exec cp {} "$e/$dest" \;;
+              fi;
+              if [ "$kind" != none ]; then collect "$kind" "$folder"; fi;
+              adb logcat -d -b crash > "$e/emulator-crash.txt";
+              sha256sum -c "$root/apk-sha256.txt" || return 1;
+              sha256sum -c "$root/fixture-sha256.txt" || return 1;
+              if [ ! -s "$e/$dest" ]; then return 1; fi;
+              return "$rc";
+            };
+            for font in 1.0 2.0; do
+              e="$root/font-$font"; mkdir -p "$e";
+              adb shell settings put system font_scale "$font";
+              adb shell cmd uimode night no;
+              adb shell getprop ro.build.version.sdk > "$e/api.txt";
+              adb shell settings get system font_scale > "$e/font-scale.txt";
+              adb shell settings get global airplane_mode_on > "$e/airplane.txt";
+              adb shell settings get global wifi_on > "$e/wifi.txt";
+              adb shell wm size > "$e/viewport.txt";
+              adb shell wm density > "$e/density.txt";
+              run_suite ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest style-original.xml style finance-alignment;
+              run_suite ar.com.faro.v5.app.S4FinanceM3AD25VisualAndroidTest d25-original.xml d25 finance-m3a;
+              run_suite ar.com.faro.v5.app.S4FinanceM4ASelectedAccountAndroidTest m4a-original.xml m4a finance-m4a;
+              if [ "$font" = 2.0 ]; then
+                run_suite ar.com.faro.v5.app.S4P003AFinanceReadAndroidTest p003a-original.xml none none;
+                run_suite ar.com.faro.v5.app.S4P003BFinanceCalendarAndroidTest p003b-original.xml none none;
+              fi;
+            done;
+            font=1.0; e="$root/narrow"; mkdir -p "$e";
+            adb shell settings put system font_scale "$font";
+            adb shell wm size 960x2340;
+            adb shell wm size > "$e/viewport.txt";
+            run_suite "ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest#s02NarrowReflowAndRealDestinations" narrow-original.xml none none;
+            adb shell wm size 1080x2340;
+            '
+      - name: Verify original XML, PNG, binary identity, and offline settings
+        run: |
+          set -euo pipefail
+          sha256sum -c finance-alignment-evidence/apk-sha256.txt
+          sha256sum -c finance-alignment-evidence/fixture-sha256.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          import hashlib, struct, os
+          root=Path("finance-alignment-evidence")
+          files=[]
+          def check_xml(f, count, suite, names=None):
+              cases=list(ET.parse(f).iter("testcase"))
+              assert len(cases)==count,(f,len(cases))
+              assert all((c.get("classname") or "").endswith(suite) for c in cases)
+              assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
+              if names:
+                  assert {c.get("name","")[:3] for c in cases}==names
+              files.append(f)
+          for font in ("1.0","2.0"):
+              e=root/f"font-{font}"
+              check_xml(e/"style-original.xml",2,"S4FinanceD25HomeStyleAlignmentAndroidTest",{"s01","s02"})
+              check_xml(e/"d25-original.xml",9,"S4FinanceM3AD25VisualAndroidTest",{f"f{i:02}" for i in range(1,9)}|{"v06"})
+              check_xml(e/"m4a-original.xml",6,"S4FinanceM4ASelectedAccountAndroidTest",{f"a{i:02}" for i in range(1,7)})
+              if font=="2.0":
+                  check_xml(e/"p003a-original.xml",2,"S4P003AFinanceReadAndroidTest")
+                  check_xml(e/"p003b-original.xml",2,"S4P003BFinanceCalendarAndroidTest")
+              for label,expected in [("api.txt","35"),("font-scale.txt",font),("airplane.txt","1"),("wifi.txt","0")]:
+                  assert (e/label).read_text().strip()==expected,(label,(e/label).read_text())
+              assert "1080x2340" in (e/"viewport.txt").read_text()
+              assert "480" in (e/"density.txt").read_text()
+              for theme in ("dark","light"):
+                  for prefix,states in [
+                      ("style-style",("home","attention","empty","ars","action-ars","usd","action-usd")),
+                      ("d25-finance",("empty","read","movements","accounts","plan")),
+                      ("m4a-finance",("empty","selected"))]:
+                      for state in states:
+                          f=e/f"{prefix}-{state}-{theme}.png"
+                          raw=f.read_bytes()
+                          assert raw.startswith(b"\x89PNG\r\n\x1a\n"),f
+                          assert struct.unpack(">II",raw[16:24])==(1080,2340),f
+                          files.append(f)
+              assert not (e/"emulator-crash.txt").read_text().strip(), "emulator crash log not empty"
+          check_xml(root/"narrow/narrow-original.xml",1,"S4FinanceD25HomeStyleAlignmentAndroidTest",{"s02"})
+          assert "960x2340" in (root/"narrow/viewport.txt").read_text()
+          assert not (root/"narrow/emulator-crash.txt").read_text().strip()
+          assert (root/"source-sha.txt").read_text().strip()==os.environ["GITHUB_SHA"]
+          (root/"original-sha256.txt").write_text("".join(
+              f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f}\n" for f in files))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-finance-alignment-api35-attempt-${{ github.run_attempt }}-originals
+          if-no-files-found: warn
+          path: |
+            finance-alignment-evidence/
