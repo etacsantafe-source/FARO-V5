@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.M3A.RED_FIX.READY.V1",
   "token_hash": "61c9a1e33cb31e064b53bb64a7db4fcae26eeb068a5fb7cb9ed6223348e3e1d6",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "f23d5c20820a7960f45f0b2d83e0b3c6fa2c0413",
+  "target_head": "99ba2135b9edf05fb8f3f2752e93522b0598de87",
   "epoch": 4123,
-  "timestamp": 1797312527
+  "timestamp": 1797312568
 }
