@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
   "reviewed_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25HomeStyleAlignmentAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +82,13 @@
   ],
   "pre_audit_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
   "pre_audit_guard_run_id": 49660581082,
-  "next": "Exact5 compact dashboard and true in-view detail destinations, no new source grants."
+  "next": "Verify compact dashboard CI 42/70 and G15 comparison, no new code before B7.",
+  "pending_code_review": {
+    "sha": "759c23f009188fe6f0b155168e9eff221bb0ded9",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
+    "status": "IMPLEMENTED_WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_WAIT_CI_20261215.md",
+    "guard_run_id": 49661160784,
+    "ci_run_id": 49661160790
+  }
 }
