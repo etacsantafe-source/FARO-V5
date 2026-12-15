@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
@@ -36,6 +37,8 @@ class S4UXD01HomePriorityAndroidTest {
     private val objectiveQuery = "Consultar Objetivos en Inicio"
     private val objective = "Objetivo vencido: Practicar dibujo técnico"
     private val coverage = "Cobertura parcial · 1 de 6 fuentes vigentes"
+    private val iconProfile get() = InstrumentationRegistry.getArguments().getString("faroD01IconProfile") == "true"
+    private fun priorityIcon(index: Int) = rule.onNodeWithTag("home-priority-icon-$index", useUnmergedTree = true)
     private fun matter(i: Int) = "Asunto vencido: Asunto demo $i"
     private fun nav(key: String) = hasTestTag("d14-nav-$key")
     private fun title(value: String) = hasTestTag("ux01-title") and hasText(value)
@@ -65,9 +68,17 @@ class S4UXD01HomePriorityAndroidTest {
         touch(hasText(query) and hasClickAction(), scroll = true)
         expect(hasText(matter(1))); expect(hasText(matter(2))); expect(hasText("Prioridad principal")); expect(hasText("Prioridad secundaria")); expect(hasText(coverage))
         assertVisibleMatters(2)
+        if (iconProfile) {
+            priorityIcon(0).assert(hasContentDescription("Atención prioritaria"))
+            priorityIcon(1).assert(hasContentDescription("Atención preventiva"))
+            touch(hasTestTag("home-priority-evidence-1"), scroll = true)
+            expect(hasText("Vencimiento pendiente", substring = true))
+            touch(hasTestTag("home-priority-evidence-1"), scroll = true)
+        }
         rule.onNodeWithText("Consulta:", substring = true).assertDoesNotExist()
         touch(hasTestTag("home-priority-evidence-0"), scroll = true)
         expect(hasText("matter:p0c-matter-1:snapshot:", substring = true))
+        if (iconProfile) expect(hasText("Vencido hace al menos siete días", substring = true))
         touch(hasTestTag("home-priority-evidence-0"), scroll = true)
         rule.onNodeWithText("Consulta:", substring = true).assertDoesNotExist()
         val before = dbHashes(root); assertTrue(before.size >= 5)
@@ -98,6 +109,8 @@ class S4UXD01HomePriorityAndroidTest {
             rule.waitUntil(20_000) { count(hasText(matter(1))) == 0 && count(hasText(matter(4))) == 0 }
             expect(hasText("Ver menos"), 0); expect(hasText("Ver todas (4)"), 0)
             expect(hasTestTag("home-priority-trace-0"), 0)
+            priorityIcon(0).assertDoesNotExist()
+            priorityIcon(1).assertDoesNotExist()
             touch(hasText(query) and hasClickAction(), scroll = true)
             expect(hasText("Cobertura no disponible", substring = true) or hasText("Radar no disponible"))
             rule.onNodeWithText("Abrir Asunto demo 1").assertDoesNotExist()
@@ -109,12 +122,14 @@ class S4UXD01HomePriorityAndroidTest {
         enterHome(); rule.onNodeWithText(objective).assertDoesNotExist()
         val before = dbHashes(matterRoot())
         touch(hasText(objectiveQuery) and hasClickAction(), scroll = true); expect(hasText(objective)); expect(hasText(coverage))
+        priorityIcon(0).assert(hasContentDescription("Atención prioritaria"))
         rule.onNodeWithText("objective:p002b-demo-objective:snapshot:", substring = true).assertDoesNotExist()
         touch(hasTestTag("home-priority-evidence-0"), scroll = true)
         expect(hasText("objective:p002b-demo-objective:snapshot:", substring = true)); rule.onNodeWithText(matter(1)).assertDoesNotExist()
         rule.onNodeWithText("Ver todas (4)").assertDoesNotExist()
         assertEquals(before, dbHashes(matterRoot()))
         touch(nav("CHAT"), scroll = false); ensureChat(); rule.onNodeWithText(objective).assertDoesNotExist(); rule.onNodeWithText(objectiveQuery).assertDoesNotExist()
+        priorityIcon(0).assertDoesNotExist()
         enterHome(); rule.onNodeWithText(objective).assertDoesNotExist()
         touch(hasText(objectiveQuery) and hasClickAction(), scroll = true); expect(hasText(objective))
         rule.activityRule.scenario.onActivity { it.onTopResumedActivityChanged(false) }
@@ -148,6 +163,7 @@ class S4UXD01HomePriorityAndroidTest {
     @Test fun h06HomeLightDarkOriginalScreenshotsOffline() {
         var normalFont = false
         rule.activityRule.scenario.onActivity { normalFont = it.resources.configuration.fontScale == 1f }
+        if (iconProfile) File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "d01home/priority-colors.txt").delete()
         try {
             // Wait for the actual first Workspace session before disrupting it with a theme recreation.
             if (normalFont) {
@@ -200,6 +216,10 @@ class S4UXD01HomePriorityAndroidTest {
                     rule.onNodeWithText("Prioridad principal").performScrollTo()
                 }
                 capture(if(dark) "priorities-dark" else "priorities-light")
+                if (iconProfile) {
+                    assertPriorityPixels(0, dark, urgent = true, scroll = !normalFont)
+                    assertPriorityPixels(1, dark, urgent = false, scroll = !normalFont)
+                }
             }
             rule.activityRule.scenario.onActivity {
                 assertEquals("ar.com.faro.alpha.productfirstdev",it.packageName)
@@ -212,6 +232,39 @@ class S4UXD01HomePriorityAndroidTest {
             }
             throw failure
         } finally { shell("cmd uimode night no") }
+    }
+
+    // Capture the rendered glyph, not a theme value or a screenshot mock.
+    @OptIn(ExperimentalTestApi::class)
+    private fun assertPriorityPixels(index: Int, dark: Boolean, urgent: Boolean, scroll: Boolean) {
+        val node = priorityIcon(index)
+        if (scroll) node.performScrollTo()
+        node.assertIsDisplayed().assert(hasContentDescription(if (urgent) "Atención prioritaria" else "Atención preventiva"))
+        val expected = android.graphics.Color.parseColor(when {
+            dark && urgent -> "#FB923C"
+            dark -> "#FACC45"
+            urgent -> "#A23D00"
+            else -> "#866100"
+        })
+        val bitmap = node.captureToImage().asAndroidBitmap()
+        val background = bitmap.getPixel(0, 0)
+        var interior = 0
+        // Ignore antialiased edges; require at least 5% of the icon region to match
+        // the expected solid tint (RGB tolerance 3 for capture/color conversion).
+        for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) {
+            val pixel = bitmap.getPixel(x, y)
+            if (kotlin.math.abs(android.graphics.Color.red(pixel) - android.graphics.Color.red(expected)) <= 3 &&
+                kotlin.math.abs(android.graphics.Color.green(pixel) - android.graphics.Color.green(expected)) <= 3 &&
+                kotlin.math.abs(android.graphics.Color.blue(pixel) - android.graphics.Color.blue(expected)) <= 3) interior++
+        }
+        assertTrue("Rendered tint $index: $interior pixels", interior >= bitmap.width * bitmap.height / 20)
+        val fg = android.graphics.Color.luminance(expected)
+        val bg = android.graphics.Color.luminance(background)
+        val ratio = (maxOf(fg, bg) + .05f) / (minOf(fg, bg) + .05f)
+        assertTrue("Rendered icon contrast $ratio", ratio >= 3f)
+        val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "d01home").apply { mkdirs() }
+        folder.resolve("priority-colors.txt").appendText(
+            "${if (dark) "dark" else "light"} ${if (urgent) "URGENT" else "ATTENTION"} pixels=$interior contrast=$ratio\n")
     }
 
     private fun captureNavigate100(key: String, label: String) {

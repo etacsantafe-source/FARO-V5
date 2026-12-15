@@ -1735,6 +1735,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     private fun g3Generation(f: Fixture, id: StorageGenerationId): Path =
         f.root.resolve("generations").resolve("generation-" + MaintenancePathIdentity.sha256Hex(id.value))
 
+    // Test exporter instance only. Null is the original, stable 2020 fixture.
+    private var d01MatterAnchor: java.time.LocalDate? = null
+
     private fun g3NativeFifteen(file: Path, planningDemo: Boolean = false, productObjectiveEnrollment: Boolean = false,
         productFinanceEnrollment: Boolean = false, productFinanceWriteEnrollment: Boolean = false,
         productAccountEnrollment: Boolean = false,
@@ -1753,7 +1756,13 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                     db.matterPersistence.upsert(MatterRecord(
                         MatterId.of(id), MatterTitle.of("Asunto demo $number"), MatterDetail.of("Sólo ProductFirst DEV"),
                         if (number == 6) MatterStatus.OPEN else MatterStatus.WAITING,
-                        if (number == 6) null else 1_606_780_800_000L + number * 86_400_000L,
+                        when {
+                            number == 6 -> null
+                            number in 2..5 && d01MatterAnchor != null ->
+                                checkNotNull(d01MatterAnchor).minusDays(2).atStartOfDay(java.time.ZoneOffset.UTC)
+                                    .toInstant().toEpochMilli()
+                            else -> 1_606_780_800_000L + number * 86_400_000L
+                        },
                         1_600_000_000_000L,
                     ), scope)
                 }
@@ -4713,9 +4722,17 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assets, "faro-product-objective-enrollment", principal = null, productObjectiveEnrollment = true,
     ) {}
 
-    internal fun exportProductMatterEnrollment(assets: Path) = exportKitchenAndroidImage(
-        assets, "faro-product-matter-enrollment", principal = null, productMatterEnrollment = true,
-    ) {}
+    internal fun exportProductMatterEnrollment(assets: Path, anchor: java.time.LocalDate? = null) {
+        check(d01MatterAnchor == null)
+        d01MatterAnchor = anchor
+        try {
+            exportKitchenAndroidImage(
+                assets, "faro-product-matter-enrollment", principal = null, productMatterEnrollment = true,
+            ) {}
+        } finally {
+            d01MatterAnchor = null
+        }
+    }
 
     internal fun exportProductObligationEnrollment(assets: Path) {
         val allocation = obligationAllocation(java.time.YearMonth.now(java.time.ZoneOffset.UTC))
@@ -7110,7 +7127,11 @@ internal object FaroProductMatterEnrollmentExport {
         try {
             Sql16DevOwnerOperationPhaseBindingT2Test().apply {
                 this.sandbox = sandbox
-                exportProductMatterEnrollment(Path.of(args[0]))
+                val anchor = System.getenv("FARO_D01_M4_1A_MATTER_ANCHOR")?.let { raw ->
+                    require(raw.matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")))
+                    java.time.LocalDate.parse(raw).also { require(it.toString() == raw) }
+                }
+                exportProductMatterEnrollment(Path.of(args[0]), anchor)
             }
         } finally {
             Files.walk(sandbox).use { tree ->

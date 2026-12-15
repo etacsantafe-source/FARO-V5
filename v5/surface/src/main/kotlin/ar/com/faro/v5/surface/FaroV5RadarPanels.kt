@@ -45,6 +45,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -414,7 +416,12 @@ private fun FaroV5HomeFindingCard(
     val colors = MaterialTheme.colorScheme
     val overdue = finding.fact.explanation.startsWith("Asunto vencido: ") ||
         finding.fact.explanation.startsWith("Objetivo vencido: ")
-    val accent = if (overdue) colors.error else colors.primary
+    // Only the principal glyph reflects the canonical priority of this live finding.
+    val dark = colors.surface.luminance() < .5f
+    val (accent, priorityDescription) = when (finding.fact.priority) {
+        FaroV5RadarPriority.ATTENTION -> (if (dark) Color(0xFFFACC45) else Color(0xFF866100)) to "Atención preventiva"
+        FaroV5RadarPriority.URGENT -> (if (dark) Color(0xFFFB923C) else Color(0xFFA23D00)) to "Atención prioritaria"
+    }
     val standard = LocalDensity.current.fontScale <= 1.2f
     val id = finding.fact.matterId
     val matter = openMatter != null && finding.source == FaroV5RadarSource.W03_MATTERS && id != null
@@ -436,9 +443,10 @@ private fun FaroV5HomeFindingCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
-                        Box(Modifier.size(31.dp).background(accent.copy(alpha = .17f), RoundedCornerShape(11.dp)),
+                        Box(Modifier.size(31.dp).background(colors.primary.copy(alpha = .17f), RoundedCornerShape(11.dp)),
                             contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Info, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Info, contentDescription = priorityDescription, tint = accent,
+                                modifier = Modifier.size(20.dp).testTag("home-priority-icon-$index"))
                         }
                         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                             if (index < 2) Text(
@@ -466,7 +474,8 @@ private fun FaroV5HomeFindingCard(
         } else Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Info, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                Icon(Icons.Default.Info, contentDescription = priorityDescription, tint = accent,
+                    modifier = Modifier.size(22.dp).testTag("home-priority-icon-$index"))
                 Column(Modifier.weight(1f)) {
                     if (index < 2) Text(
                         if (index == 0) "Prioridad principal" else "Prioridad secundaria",
@@ -475,7 +484,7 @@ private fun FaroV5HomeFindingCard(
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(finding.fact.explanation, style = MaterialTheme.typography.titleSmall)
-                    if (overdue) Text("Vencido", color = accent, style = MaterialTheme.typography.labelSmall)
+                    if (overdue) Text("Vencido", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                 }
             }
             val openAction: @Composable () -> Unit = {

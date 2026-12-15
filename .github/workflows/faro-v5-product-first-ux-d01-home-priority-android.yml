@@ -9,17 +9,18 @@ on:
       - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt
       - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt
       - .github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt
 
 permissions:
   contents: read
 
 jobs:
   ux-d01-home:
-    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV')
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_PRIORITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_D01_M4_1A_RADAR_ICON_PRIORITY_DEV')
     strategy:
       fail-fast: false
       matrix:
-        scale: ${{ fromJSON((contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV')) && '["1.0","2.0"]' || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV') && '["1.0"]' || '["2.0"]') }}
+        scale: ${{ fromJSON((contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_PARITY_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_VISUAL_REFINEMENT_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_D01_M4_1A_RADAR_ICON_PRIORITY_DEV')) && '["1.0","2.0"]' || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_HOME_FONT100_CAPTURE_DEV') && '["1.0"]' || '["2.0"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -35,7 +36,16 @@ jobs:
           paths_count=3
           font_scale=2.0
           test_classes='ar.com.faro.v5.app.S4UXD01HomePriorityAndroidTest,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n02MoreCatalogAndReturnWithoutCreatingRoot,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n03SavedDraftAndNoDuplicateConversation,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n05Font200KeyboardRotationAndAccessibility'
-          if git log -1 --format=%B | grep -Fxq 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV'; then
+          icon_profile=false
+          if git log -1 --format=%B | grep -Fxq 'FARO-UNIT:S4_PRODUCT_FIRST_D01_M4_1A_RADAR_ICON_PRIORITY_DEV'; then
+            unit=S4_PRODUCT_FIRST_D01_M4_1A_RADAR_ICON_PRIORITY_DEV
+            paths_count=4
+            icon_profile=true
+            font_scale='${{ matrix.scale }}'
+            if [ "$font_scale" = 1.0 ]; then
+              test_classes='ar.com.faro.v5.app.S4UXD01HomePriorityAndroidTest#h06HomeLightDarkOriginalScreenshotsOffline'
+            fi
+          elif git log -1 --format=%B | grep -Fxq 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV'; then
             unit=S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV
             paths_count=4
             font_scale='${{ matrix.scale }}'
@@ -63,6 +73,7 @@ jobs:
             test_classes='ar.com.faro.v5.app.S4UXD01HomePriorityAndroidTest#h06HomeLightDarkOriginalScreenshotsOffline'
           fi
           printf 'FARO_D01_FONT_SCALE=%s\nFARO_D01_TEST_CLASSES=%s\n' "$font_scale" "$test_classes" >> "$GITHUB_ENV"
+          printf 'FARO_D01_ICON_PROFILE=%s\n' "$icon_profile" >> "$GITHUB_ENV"
           git show "HEAD^:$permit" > "$RUNNER_TEMP/d01home-permit.json"
           jq -e --arg unit "$unit" --argjson count "$paths_count" '.status=="READY" and .unit_id==$unit and (.paths|length)==$count' "$RUNNER_TEMP/d01home-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d01home-paths"
@@ -104,7 +115,12 @@ jobs:
           done
           export FARO_PRODUCT_OBJECTIVE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
           export FARO_PRODUCT_MATTER_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
-          (cd v5
+          (
+          if [ "$FARO_D01_ICON_PROFILE" = true ]; then
+            export FARO_D01_M4_1A_MATTER_ANCHOR="$(date -u +%F)"
+            printf '%s\n' "$FARO_D01_M4_1A_MATTER_ANCHOR" > d01home-evidence/matter-anchor.txt
+          fi
+          cd v5
           ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
             -Pkotlin.compiler.execution.strategy=in-process \
             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
@@ -184,6 +200,9 @@ jobs:
             if ! adb exec-out run-as "$pkg" cat "files/d01home/$name.png" > "$e/$name.png" ||
             ! test "$(head -c 8 "$e/$name.png" | od -An -tx1 | tr -d " \n")" = 89504e470d0a1a0a; then rm -f "$e/$name.png"; fi;
             done;
+            if [ "$FARO_D01_ICON_PROFILE" = true ]; then
+            adb exec-out run-as "$pkg" cat files/d01home/priority-colors.txt > "$e/priority-colors.txt" || rm -f "$e/priority-colors.txt";
+            fi;
             installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1 || true)";
             if [ -n "$installed" ]; then adb exec-out cat "$installed" | sha256sum | cut -d" " -f1 > "$e/installed-sha256.txt" || rm -f "$e/installed-sha256.txt"; fi;
             adb logcat -d -b crash > "$e/emulator-crash.txt" || true;
@@ -204,6 +223,13 @@ jobs:
             adb shell cmd connectivity airplane-mode enable;
             adb shell svc wifi disable;
             adb shell svc data disable;
+            if [ "$FARO_D01_ICON_PROFILE" = true ]; then
+            adb shell date +%F | tr -d "\r" > "$e/emulator-day.txt";
+            anchor_epoch="$(date -u -d "$(cat "$e/matter-anchor.txt")" +%s)";
+            emulator_epoch="$(date -u -d "$(cat "$e/emulator-day.txt")" +%s)";
+            delta=$((emulator_epoch - anchor_epoch));
+            test "$delta" -ge -86400 && test "$delta" -le 86400;
+            fi;
             test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
             adb shell getprop ro.build.version.sdk > "$e/api.txt";
             adb shell wm size > "$e/viewport.txt";
@@ -216,6 +242,7 @@ jobs:
             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
             -PfaroProductFirstG0AndroidTest=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
             "-Pandroid.testInstrumentationRunnerArguments.class=$FARO_D01_TEST_CLASSES"
+            "-Pandroid.testInstrumentationRunnerArguments.faroD01IconProfile=$FARO_D01_ICON_PROFILE"
             :app:connectedProductFirstDevAndroidTest);
             installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1)";
             test -n "$installed";
@@ -255,6 +282,15 @@ jobs:
               assert png.startswith(bytes.fromhex("89504e470d0a1a0a"))
               assert struct.unpack(">II", png[16:24]) == (1080, 2340)
           assert len({hashlib.sha256(f.read_bytes()).hexdigest() for f in images}) == 4
+          if os.environ["FARO_D01_ICON_PROFILE"] == "true":
+              from datetime import date
+              anchor = date.fromisoformat((e/"matter-anchor.txt").read_text().strip())
+              emulator = date.fromisoformat((e/"emulator-day.txt").read_text().strip())
+              assert abs((emulator-anchor).days) <= 1
+              rows = [line.split() for line in (e/"priority-colors.txt").read_text().splitlines()]
+              assert len(rows) == 4
+              assert {tuple(r[:2]) for r in rows} == {(t,p) for t in ("dark","light") for p in ("URGENT","ATTENTION")}
+              assert all(int(r[2].split("=")[1]) > 0 and float(r[3].split("=")[1]) >= 3 for r in rows)
           PYCODE
           sha256sum d01home-evidence/*.png > d01home-evidence/screenshot-sha256.txt
       - uses: actions/upload-artifact@v4
