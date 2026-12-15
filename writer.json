@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.ALIGNMENT.S01.READY.V1",
   "token_hash": "f5eea0983c1c9524100be50d50c7f8403dd00c01cbdf1c9f1e0638042c148c33",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "35d8cfe65d250305f3c20f23a13dee5e49427c6f",
-  "epoch": 4155,
+  "target_head": "26d1ec0a99f663ba545ee0fa61c2c982fdde9b5e",
+  "epoch": 4156,
   "timestamp": 1797364576
 }
