@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "74c943d23575ea6b066929d7595693985bd4e1e3",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
+    "sha": "4ae762d2fe3d493123b2f1c32a01efacec85ec84",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_M4A_SELECTED_ACCOUNT_DEV",
     "result": "PASS",
-    "scope": "DEV_M3A_D25_VISUAL_REFINEMENT_ONLY_22_OF_22",
+    "scope": "DEV_M4A_SELECTED_ACCOUNT_ONLY_24_OF_24",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_M3A_D25_REFINEMENT_B7_PASS_SCOPED_20261215.md",
-        "blob_sha": "cd26d3909eabf70ed264e10edbdd5fbf2646360a",
+        "path": "docs/v5/FARO_FINANCE_M4A_SELECTED_ACCOUNT_B7_PASS_SCOPED_20261215.md",
+        "blob_sha": "2549cf6d7728b2d18ecc6c8a56082e3af895243c",
         "marker": "## B7"
       }
     ]
@@ -81,13 +81,5 @@
   ],
   "pre_audit_head": "07596d31430b9361179d7e847f0b024a040569cb",
   "pre_audit_guard_run_id": 49538169064,
-  "next": "Verify exact M4A Android originals and guard; B7 before any further functional commit. No M4B READY.",
-  "pending_code_review": {
-    "sha": "4ae762d2fe3d493123b2f1c32a01efacec85ec84",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_M4A_SELECTED_ACCOUNT_DEV",
-    "status": "IMPLEMENTED_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_M4A_SELECTED_ACCOUNT_WAIT_CI_20261215.md",
-    "guard_run_id": 49542981918,
-    "ci_run_id": 49542982104
-  }
+  "next": "M4A PASS scoped; CI resilience preaudit before M4B; BLOCKED no paths."
 }
