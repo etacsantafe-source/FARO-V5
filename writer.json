@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.M3A.REFINE.READY.V1",
   "token_hash": "78cff32ab5a0381ee75230a253f37b0efc552b59744dae3dd1706f6633f44622",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "1ee318ef1fe4f34ebddf644e653fd8c917280028",
+  "target_head": "3208b8c0ff7a5bec15895c953bd4a82981886b65",
   "epoch": 4127,
-  "timestamp": 1797334763
+  "timestamp": 1797334829
 }
