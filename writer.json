@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.D01.M4.1B.STATUS.AUDIT.V1",
   "token_hash": "f1b3fd68cc7dd01d4e39b851a7d88d0eb312e0cf5bf937dfdc9d4354b381e05e",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "44b6808ba91ac5f080110d24e35dad972c771ba1",
+  "target_head": "ea59125e939c3b7e5c9fcad71ea9e25c878a6297",
   "epoch": 4115,
-  "timestamp": 1797301044
+  "timestamp": 1797301166
 }
