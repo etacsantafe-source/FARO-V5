@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "accd621c24322d1cd83ef43f06395422c9aec558",
+    "sha": "ba2db4c1fdfd1bb520a549ceecf6a42b34baf770",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
     "result": "RED_FIX",
-    "scope": "UTP_OFFLINE_CACHE_MISS_PRE_INSTRUMENTATION_NOT_RUN",
+    "scope": "UTP_INIT_INCLUDED_BUILD_NOT_RUN_RECOVER_CERTIFIED_CI",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
-        "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
+        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_BASELINE_CI_20261215.md",
+        "blob_sha": "1222f5ee7b080d8fe20b08c584fe0bdedbd48c25",
         "marker": "## B7"
       }
     ]
@@ -82,13 +82,5 @@
   ],
   "pre_audit_head": "2f1aacc9c7b17818555c04e375eb1e348d3a4eac",
   "pre_audit_guard_run_id": 49559724003,
-  "next": "Verify UTP preparation, offline graph, original Android evidence and aesthetic acceptance; B7 before further code.",
-  "pending_code_review": {
-    "sha": "ba2db4c1fdfd1bb520a549ceecf6a42b34baf770",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "status": "IMPLEMENTED_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_UTP_WAIT_CI_20261215.md",
-    "guard_run_id": 49560756185,
-    "ci_run_id": 49560756335
-  }
+  "next": "Verify RED_FIX guard then separate READY same unit exact1 workflow baseline host Gradle connected; device offline; independent CI resilience deferred before M4B."
 }
