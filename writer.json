@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.PRODUCT.FINANCE.COMPACT.WAIT_CI.V1",
-  "token_hash": "12ad68c89f3e6b4710a294ec8652fe3d91b67c0a548d2fce9b603f7118e5cda0",
+  "status": "HELD",
+  "owner": "ASSISTANT.PRODUCT.FINANCE.FOCUS.RED_FIX.V1",
+  "token_hash": "d5a6bbc73ed8640fcfa1f07ecb801f9d89f259c6496522b9404b5bdc3e1e7f0e",
   "target_branch": "work/s3-night-20261102",
   "target_head": "5f460c9b7824a0f5d43eb04dfe78c7edeec21e06",
-  "epoch": 4190,
-  "timestamp": 1797373030
+  "epoch": 4191,
+  "timestamp": 1797373893
 }
