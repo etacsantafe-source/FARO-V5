@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED"
   },
   "last_code_review": {
-    "sha": "759c23f009188fe6f0b155168e9eff221bb0ded9",
+    "sha": "813291cb0f3c22805ae456ee30153358e105d0a8",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "result": "RED_FIX",
-    "scope": "S01_S02_WINDOW_FOCUS_TIMEOUT_ORIGINAL_XML_2_FAIL_40_NOT_RUN",
+    "result": "PASS",
+    "scope": "ANDROID_DEV_42_42_ORIGINAL_XML_70_PNG_FOCUS_DIAGNOSTIC_M3_AESTHETIC_OPEN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
-        "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
+        "path": "docs/v5/FARO_FINANCE_D25_M3_FOCUS_DIAGNOSTIC_B7_PASS_SCOPED_20261215.md",
+        "blob_sha": "07413dc3482ea1cc4bfec6e4d0ce3f96a1b07bc9",
         "marker": "## B7"
       }
     ]
@@ -82,13 +82,5 @@
   ],
   "pre_audit_head": "25ea111d447fa6149b7a5041c384d3158faaa433",
   "pre_audit_guard_run_id": 49664081376,
-  "next": "Verify focus diagnostics CI, no code before B7.",
-  "pending_code_review": {
-    "sha": "813291cb0f3c22805ae456ee30153358e105d0a8",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "status": "IMPLEMENTED_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_D25_M3_FOCUS_DIAGNOSTIC_WAIT_CI_20261215.md",
-    "guard_run_id": 49665051310,
-    "ci_run_id": 49665051586
-  }
+  "next": "Verify B7 guard; M4 READ_ONLY source contract + CI resilience preaudit before M4B; separate exact authorization. M3 final aesthetic remains open."
 }
