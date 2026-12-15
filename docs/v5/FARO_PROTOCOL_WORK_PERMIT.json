@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV",
-  "reviewed_head": "80cb81397f0008ab2de098a0c028196964277b94",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_D01_M4_1A_RADAR_ICON_PRIORITY_DEV",
+  "reviewed_head": "69c708133c87d06486d121f851ff384d0e1b0d36",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_FINAL_LAYOUT_B1_B5_20261214.md",
-          "blob_sha": "90b809c4eed2d6e018979204ab0b00b8e93849f0",
+          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
+          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_FINAL_LAYOUT_B1_B5_20261214.md",
-          "blob_sha": "90b809c4eed2d6e018979204ab0b00b8e93849f0",
+          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
+          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_FINAL_LAYOUT_B1_B5_20261214.md",
-          "blob_sha": "90b809c4eed2d6e018979204ab0b00b8e93849f0",
+          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
+          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_FINAL_LAYOUT_B1_B5_20261214.md",
-          "blob_sha": "90b809c4eed2d6e018979204ab0b00b8e93849f0",
+          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
+          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
           "marker": "## B4"
         }
       ]
@@ -49,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_UX_D01_FINAL_LAYOUT_B1_B5_20261214.md",
-          "blob_sha": "90b809c4eed2d6e018979204ab0b00b8e93849f0",
+          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
+          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "a31498403dedc8ff4d9eee347cf37d82a806ecd3",
@@ -76,16 +81,15 @@
       }
     ]
   },
-  "authorization": "Continuation of user's explicit approved Inicio visual implementation; same exact4 routes; no new data authorization",
+  "authorization": "USER_EXPLICIT_EXACT4_RECEIVED 2026-12-14; three prior paths plus exact maintenance test-only opt-in exporter; no expansion",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
-    "PRESENTATION_ONLY_NO_OWNER_NO_FAKE_DATA",
-    "NO_SHELL_REVIEW_APPLY_OR_ACL_CHANGE",
-    "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "CANONICAL_RADAR_PRIORITY_PRESENTATION_ONLY",
+    "TEST_FIXTURE_OPT_IN_ONLY_NO_DEFAULT_CHANGE",
+    "NO_OWNER_ACL_GRANT_READ_LIFECYCLE_CHANGE",
+    "NO_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "80cb81397f0008ab2de098a0c028196964277b94",
-  "pre_audit_guard_run_id": 49413129137,
-  "next": "NEW_CHAT READ_ONLY D01 functional integration audit, preserve R3 visual baseline; exact scope and authorization before writes.",
-  "last_guard_run_id": 49413836638,
-  "last_ci_run_id": 49413836623
+  "pre_audit_head": "69c708133c87d06486d121f851ff384d0e1b0d36",
+  "pre_audit_guard_run_id": 49439608700,
+  "next": "Verify READY guard; exact4 B6 and API35 offline 100/200 CI; B7 disposition. Release writer during CI."
 }
