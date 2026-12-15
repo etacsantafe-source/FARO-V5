@@ -30,7 +30,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/alignment-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==6 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/alignment-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==1 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/alignment-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/alignment-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/alignment-permit.json" | sort) "$RUNNER_TEMP/alignment-code-paths"
           set --
@@ -47,6 +47,96 @@ jobs:
           cache-dependency-path: |
             v5/gradle/wrapper/gradle-wrapper.properties
             v5/gradle/libs.versions.toml
+      - name: Prepare and validate complete emulator script before build
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/faro-finance-alignment.sh" <<'FARO_ANDROID_SCRIPT'
+          set -euo pipefail
+          [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+          pkg=ar.com.faro.alpha.productfirstdev;
+          root="$PWD/finance-alignment-evidence";
+          adb shell svc power stayon true;
+          adb shell input keyevent KEYCODE_WAKEUP;
+          adb shell wm dismiss-keyguard;
+          adb shell settings put global hide_error_dialogs 1;
+          adb shell wm size 1080x2340;
+          adb shell wm density 480;
+          adb shell settings put secure show_ime_with_hard_keyboard 1;
+          adb shell settings put system accelerometer_rotation 0;
+          adb shell settings put system user_rotation 0;
+          adb shell cmd connectivity airplane-mode enable;
+          adb shell svc wifi disable;
+          adb shell svc data disable;
+          test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
+          collect() {
+            local kind="$1" folder="$2" file theme state states prefix;
+            for theme in dark light; do
+              if [ "$kind" = style ]; then states="home attention empty ars action-ars usd action-usd"; prefix=style; fi;
+              if [ "$kind" = d25 ]; then states="empty read movements accounts plan"; prefix=finance; fi;
+              if [ "$kind" = m4a ]; then states="empty selected"; prefix=finance; fi;
+              for state in $states; do
+                file="$prefix-$state-$theme.png";
+                if ! adb exec-out run-as "$pkg" cat "files/$folder/$file" > "$e/$kind-$file"; then rm -f "$e/$kind-$file"; fi;
+              done;
+            done;
+          };
+          run_suite() {
+            local suite="$1" dest="$2" kind="$3" folder="$4" rc=0;
+            adb shell pm clear "$pkg" > /dev/null || true;
+            adb shell cmd uimode night no;
+            sha256sum -c "$root/apk-sha256.txt";
+            sha256sum -c "$root/fixture-sha256.txt";
+            rm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev;
+            (
+              cd v5;
+              ./gradlew --offline --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              -PfaroProductFirstG0AndroidTest=true \
+              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
+              -Pandroid.testInstrumentationRunnerArguments.expectedFont="$font" \
+              -Pandroid.testInstrumentationRunnerArguments.class="$suite" \
+              :app:connectedProductFirstDevAndroidTest
+            ) >"$e/$dest.log" 2>&1 || rc=$?;
+            cat "$e/$dest.log";
+            if [ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev ]; then
+              find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name "TEST-*.xml" -exec cp {} "$e/$dest" \;;
+            fi;
+            if [ "$kind" != none ]; then collect "$kind" "$folder"; fi;
+            adb logcat -d -b crash > "$e/emulator-crash.txt";
+            sha256sum -c "$root/apk-sha256.txt" || return 1;
+            sha256sum -c "$root/fixture-sha256.txt" || return 1;
+            if [ ! -s "$e/$dest" ]; then return 1; fi;
+            return "$rc";
+          };
+          for font in 1.0 2.0; do
+            e="$root/font-$font"; mkdir -p "$e";
+            adb shell settings put system font_scale "$font";
+            adb shell cmd uimode night no;
+            adb shell getprop ro.build.version.sdk > "$e/api.txt";
+            adb shell settings get system font_scale > "$e/font-scale.txt";
+            adb shell settings get global airplane_mode_on > "$e/airplane.txt";
+            adb shell settings get global wifi_on > "$e/wifi.txt";
+            adb shell wm size > "$e/viewport.txt";
+            adb shell wm density > "$e/density.txt";
+            run_suite ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest style-original.xml style finance-alignment;
+            run_suite ar.com.faro.v5.app.S4FinanceM3AD25VisualAndroidTest d25-original.xml d25 finance-m3a;
+            run_suite ar.com.faro.v5.app.S4FinanceM4ASelectedAccountAndroidTest m4a-original.xml m4a finance-m4a;
+            if [ "$font" = 2.0 ]; then
+              run_suite ar.com.faro.v5.app.S4P003AFinanceReadAndroidTest p003a-original.xml none none;
+              run_suite ar.com.faro.v5.app.S4P003BFinanceCalendarAndroidTest p003b-original.xml none none;
+            fi;
+          done;
+          font=1.0; e="$root/narrow"; mkdir -p "$e";
+          adb shell settings put system font_scale "$font";
+          adb shell wm size 960x2340;
+          adb shell wm size > "$e/viewport.txt";
+          run_suite "ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest#s02NarrowReflowAndRealDestinations" narrow-original.xml none none;
+          adb shell wm size 1080x2340;
+          FARO_ANDROID_SCRIPT
+          bash -n "$RUNNER_TEMP/faro-finance-alignment.sh"
+          sha256sum "$RUNNER_TEMP/faro-finance-alignment.sh" > finance-alignment-evidence/runner-script-sha256.txt
+          printf '%s  %s\n' '61288203a23a886409452e838261bacc628c353bdcd9ac1b03793f59f55cb876' "$RUNNER_TEMP/faro-finance-alignment.sh" | sha256sum -c -
       - name: Build ProductFirst app and Android test APKs
         run: |
           set -euo pipefail
@@ -145,90 +235,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-boot-timeout: 600
-          script: >-
-            bash -euo pipefail -c '
-            [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
-            pkg=ar.com.faro.alpha.productfirstdev;
-            root="$PWD/finance-alignment-evidence";
-            adb shell svc power stayon true;
-            adb shell input keyevent KEYCODE_WAKEUP;
-            adb shell wm dismiss-keyguard;
-            adb shell settings put global hide_error_dialogs 1;
-            adb shell wm size 1080x2340;
-            adb shell wm density 480;
-            adb shell settings put secure show_ime_with_hard_keyboard 1;
-            adb shell settings put system accelerometer_rotation 0;
-            adb shell settings put system user_rotation 0;
-            adb shell cmd connectivity airplane-mode enable;
-            adb shell svc wifi disable;
-            adb shell svc data disable;
-            test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
-            collect() {
-              local kind="$1" folder="$2" file theme state states prefix;
-              for theme in dark light; do
-                if [ "$kind" = style ]; then states="home attention empty ars action-ars usd action-usd"; prefix=style; fi;
-                if [ "$kind" = d25 ]; then states="empty read movements accounts plan"; prefix=finance; fi;
-                if [ "$kind" = m4a ]; then states="empty selected"; prefix=finance; fi;
-                for state in $states; do
-                  file="$prefix-$state-$theme.png";
-                  if ! adb exec-out run-as "$pkg" cat "files/$folder/$file" > "$e/$kind-$file"; then rm -f "$e/$kind-$file"; fi;
-                done;
-              done;
-            };
-            run_suite() {
-              local suite="$1" dest="$2" kind="$3" folder="$4" rc=0;
-              adb shell pm clear "$pkg" > /dev/null || true;
-              adb shell cmd uimode night no;
-              sha256sum -c "$root/apk-sha256.txt";
-              sha256sum -c "$root/fixture-sha256.txt";
-              rm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev;
-              (
-                cd v5;
-                ./gradlew --offline --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
-                -Pkotlin.compiler.execution.strategy=in-process
-                "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
-                -PfaroProductFirstG0AndroidTest=true
-                -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
-                -Pandroid.testInstrumentationRunnerArguments.expectedFont="$font"
-                -Pandroid.testInstrumentationRunnerArguments.class="$suite"
-                :app:connectedProductFirstDevAndroidTest
-              ) >"$e/$dest.log" 2>&1 || rc=$?;
-              cat "$e/$dest.log";
-              if [ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev ]; then
-                find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name "TEST-*.xml" -exec cp {} "$e/$dest" \;;
-              fi;
-              if [ "$kind" != none ]; then collect "$kind" "$folder"; fi;
-              adb logcat -d -b crash > "$e/emulator-crash.txt";
-              sha256sum -c "$root/apk-sha256.txt" || return 1;
-              sha256sum -c "$root/fixture-sha256.txt" || return 1;
-              if [ ! -s "$e/$dest" ]; then return 1; fi;
-              return "$rc";
-            };
-            for font in 1.0 2.0; do
-              e="$root/font-$font"; mkdir -p "$e";
-              adb shell settings put system font_scale "$font";
-              adb shell cmd uimode night no;
-              adb shell getprop ro.build.version.sdk > "$e/api.txt";
-              adb shell settings get system font_scale > "$e/font-scale.txt";
-              adb shell settings get global airplane_mode_on > "$e/airplane.txt";
-              adb shell settings get global wifi_on > "$e/wifi.txt";
-              adb shell wm size > "$e/viewport.txt";
-              adb shell wm density > "$e/density.txt";
-              run_suite ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest style-original.xml style finance-alignment;
-              run_suite ar.com.faro.v5.app.S4FinanceM3AD25VisualAndroidTest d25-original.xml d25 finance-m3a;
-              run_suite ar.com.faro.v5.app.S4FinanceM4ASelectedAccountAndroidTest m4a-original.xml m4a finance-m4a;
-              if [ "$font" = 2.0 ]; then
-                run_suite ar.com.faro.v5.app.S4P003AFinanceReadAndroidTest p003a-original.xml none none;
-                run_suite ar.com.faro.v5.app.S4P003BFinanceCalendarAndroidTest p003b-original.xml none none;
-              fi;
-            done;
-            font=1.0; e="$root/narrow"; mkdir -p "$e";
-            adb shell settings put system font_scale "$font";
-            adb shell wm size 960x2340;
-            adb shell wm size > "$e/viewport.txt";
-            run_suite "ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest#s02NarrowReflowAndRealDestinations" narrow-original.xml none none;
-            adb shell wm size 1080x2340;
-            '
+          script: bash "$RUNNER_TEMP/faro-finance-alignment.sh"
       - name: Verify original XML, PNG, binary identity, and offline settings
         run: |
           set -euo pipefail
