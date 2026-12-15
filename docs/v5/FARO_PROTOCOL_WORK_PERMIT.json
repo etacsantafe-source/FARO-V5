@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
   "reviewed_head": "35d8cfe65d250305f3c20f23a13dee5e49427c6f",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25HomeStyleAlignmentAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +82,13 @@
   ],
   "pre_audit_head": "35d8cfe65d250305f3c20f23a13dee5e49427c6f",
   "pre_audit_guard_run_id": 49633163976,
-  "next": "RED_FIX exact1 S01 mounted precondition + failure diagnostics; preserve both real theme changes, all cases and baseline CI."
+  "next": "Verify S01 exact1 CI originals and guards; no new code before B7; HOME frozen.",
+  "pending_code_review": {
+    "sha": "042abc76a800d4858f21cdbab8e57a49949100ec",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
+    "status": "IMPLEMENTED_WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_S01_WAIT_CI_20261215.md",
+    "guard_run_id": 49633857373,
+    "ci_run_id": 49633857433
+  }
 }
