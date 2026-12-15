@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.FOCUS.READY.V1",
   "token_hash": "a11a6324ab9f8c65e2694fcf255205603018e991b38e7b5eec571443c9284e84",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "25ea111d447fa6149b7a5041c384d3158faaa433",
-  "epoch": 4193,
-  "timestamp": 1797374016
+  "target_head": "cbfa499a9de9be5dfe2e48f128026670fe19463e",
+  "epoch": 4194,
+  "timestamp": 1797374047
 }
