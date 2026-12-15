@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
   "reviewed_head": "1ee318ef1fe4f34ebddf644e653fd8c917280028",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-m3a-d25-visual-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,13 +81,13 @@
   ],
   "pre_audit_head": "1ee318ef1fe4f34ebddf644e653fd8c917280028",
   "pre_audit_guard_run_id": 49530980200,
-  "next": "Verify visual refinement READY guard and exact4 preflight; same unit; no M4.",
+  "next": "Finish M3A exact visual audit and remaining M3 scope before M4 READ_ONLY. See conditional handoff; no new functional unit.",
   "pending_code_review": {
-    "sha": "864bee9c19f91eaac83d5baca473a64ab862aee5",
+    "sha": "74c943d23575ea6b066929d7595693985bd4e1e3",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
-    "status": "TECHNICAL_PASS_VISUAL_RED_FIX_EXACT4_NO_READY",
-    "report": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_REFINEMENT_EXACT4_NO_READY_20261215.md",
-    "ci_run_id": 49471788516,
-    "ci_attempt": 2
+    "status": "VISUAL_REFINEMENT_WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_M3A_D25_REFINEMENT_WAIT_CI_M4_HANDOFF_20261215.md",
+    "guard_run_id": 49532091655,
+    "ci_run_id": 49532091547
   }
 }
