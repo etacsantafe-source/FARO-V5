@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_D01_M4_1A_RADAR_ICON_PRIORITY_DEV",
   "reviewed_head": "69c708133c87d06486d121f851ff384d0e1b0d36",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD01HomePriorityAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d01-home-priority-android.yml",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,23 +55,23 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "a31498403dedc8ff4d9eee347cf37d82a806ecd3",
-    "unit_id": "S4_PRODUCT_FIRST_UX_D01_FINAL_LAYOUT_DEV",
+    "sha": "d84415e52307cca8846584eabe776d14279c2de3",
+    "unit_id": "S4_PRODUCT_FIRST_D01_M4_1A_RADAR_ICON_PRIORITY_DEV",
     "result": "PASS",
-    "scope": "DEV_VISUAL_LAYOUT_CLOSED_FUNCTIONAL_INTEGRATION_OPEN",
+    "scope": "DEV_M4_1A_CANONICAL_RADAR_ICON_PRIORITY_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_UX_D01_FINAL_LAYOUT_B7_VISUAL_CLOSE_20261214.md",
-        "blob_sha": "4b0213972c3dcfc9ecdf7978f9be0e04a5c65aee",
+        "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_B7_CLOSE_20261214.md",
+        "blob_sha": "04254871d060ef9352b8614b60d2e45ba45d98a4",
         "marker": "## B7"
       },
       {
-        "path": "docs/v5/FARO_UX_D01_FINAL_LAYOUT_B7_VISUAL_CLOSE_20261214.md",
-        "blob_sha": "4b0213972c3dcfc9ecdf7978f9be0e04a5c65aee",
+        "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_B7_CLOSE_20261214.md",
+        "blob_sha": "04254871d060ef9352b8614b60d2e45ba45d98a4",
         "marker": "## B2"
       }
     ]
@@ -91,5 +86,7 @@
   ],
   "pre_audit_head": "69c708133c87d06486d121f851ff384d0e1b0d36",
   "pre_audit_guard_run_id": 49439608700,
-  "next": "Verify READY guard; exact4 B6 and API35 offline 100/200 CI; B7 disposition. Release writer during CI."
+  "next": "M4.1B READ_ONLY canonical module status and disclosure contract audit; no READY; M4.1A DEV PASS scoped.",
+  "last_guard_run_id": 49440438356,
+  "last_ci_run_id": 49440438264
 }
