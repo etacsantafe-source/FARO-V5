@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "864bee9c19f91eaac83d5baca473a64ab862aee5",
+    "sha": "74c943d23575ea6b066929d7595693985bd4e1e3",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
-    "result": "RED_FIX",
-    "scope": "DEV_M3A_VISUAL_REFINEMENT_ONLY_TECHNICAL_22_OF_22_PASS",
+    "result": "PASS",
+    "scope": "DEV_M3A_D25_VISUAL_REFINEMENT_ONLY_22_OF_22",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_REFINEMENT_EXACT4_NO_READY_20261215.md",
-        "blob_sha": "9b3d64261b798f0e2c9a255483ac81992bfaf583",
+        "path": "docs/v5/FARO_FINANCE_M3A_D25_REFINEMENT_B7_PASS_SCOPED_20261215.md",
+        "blob_sha": "cd26d3909eabf70ed264e10edbdd5fbf2646360a",
         "marker": "## B7"
       }
     ]
@@ -81,13 +81,5 @@
   ],
   "pre_audit_head": "1ee318ef1fe4f34ebddf644e653fd8c917280028",
   "pre_audit_guard_run_id": 49530980200,
-  "next": "Finish M3A exact visual audit and remaining M3 scope before M4 READ_ONLY. See conditional handoff; no new functional unit.",
-  "pending_code_review": {
-    "sha": "74c943d23575ea6b066929d7595693985bd4e1e3",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
-    "status": "VISUAL_REFINEMENT_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_M3A_D25_REFINEMENT_WAIT_CI_M4_HANDOFF_20261215.md",
-    "guard_run_id": 49532091655,
-    "ci_run_id": 49532091547
-  }
+  "next": "M3A PASS scoped; M3 general OPEN detailed visual delta, no M4 functional before M3 decision. BLOCKED no paths."
 }
