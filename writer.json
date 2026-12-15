@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.M3A.WAIT_CI.V1",
   "token_hash": "bfb1329dd7049c5c880b287c81d3b6ec8b6902ff7142650520ba3a7b196c2574",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "a824f98262ce7e9dad7012df96a6b69b5539d714",
+  "target_head": "d418eb235f4bd2c1287bc6e377d399a637f30886",
   "epoch": 4121,
-  "timestamp": 1797305320
+  "timestamp": 1797305377
 }
