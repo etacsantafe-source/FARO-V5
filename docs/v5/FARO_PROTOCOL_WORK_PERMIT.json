@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-  "reviewed_head": "2f1aacc9c7b17818555c04e375eb1e348d3a4eac",
-  "paths": [],
+  "reviewed_head": "b8404134ea2d435aba08a0ec9efb8e3e57fffebb",
+  "paths": [
+    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
-          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_BASELINE_CI_20261215.md",
+          "blob_sha": "1222f5ee7b080d8fe20b08c584fe0bdedbd48c25",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
-          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_BASELINE_CI_20261215.md",
+          "blob_sha": "1222f5ee7b080d8fe20b08c584fe0bdedbd48c25",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
-          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_BASELINE_CI_20261215.md",
+          "blob_sha": "1222f5ee7b080d8fe20b08c584fe0bdedbd48c25",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
-          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_BASELINE_CI_20261215.md",
+          "blob_sha": "1222f5ee7b080d8fe20b08c584fe0bdedbd48c25",
           "marker": "## B4"
         }
       ]
@@ -49,14 +51,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
-          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_BASELINE_CI_20261215.md",
+          "blob_sha": "1222f5ee7b080d8fe20b08c584fe0bdedbd48c25",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ba2db4c1fdfd1bb520a549ceecf6a42b34baf770",
@@ -80,7 +82,7 @@
     "NO_OWNER_ACTIVITY_SURFACEHOST_REVIEW_AUTHORITY_OR_SHARED_THEME_CHANGE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "2f1aacc9c7b17818555c04e375eb1e348d3a4eac",
-  "pre_audit_guard_run_id": 49559724003,
-  "next": "Verify RED_FIX guard then separate READY same unit exact1 workflow baseline host Gradle connected; device offline; independent CI resilience deferred before M4B."
+  "pre_audit_head": "b8404134ea2d435aba08a0ec9efb8e3e57fffebb",
+  "pre_audit_guard_run_id": 49579878006,
+  "next": "RED_FIX exact1 same unit: recover known host connected CI, keep device offline, no UI change. Independent resilience unit before M4B."
 }
