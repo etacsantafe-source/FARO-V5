@@ -1,16 +1,18 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-  "reviewed_head": "f7e81d5441ccfce24630debad55de4c47abf700d",
-  "paths": [],
+  "reviewed_head": "2f1aacc9c7b17818555c04e375eb1e348d3a4eac",
+  "paths": [
+    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_SHELL_20261215.md",
-          "blob_sha": "eae4da473b86545ac32c4ec25e0a6d7165086036",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
+          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
           "marker": "## B1"
         }
       ]
@@ -19,8 +21,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_SHELL_20261215.md",
-          "blob_sha": "eae4da473b86545ac32c4ec25e0a6d7165086036",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
+          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
           "marker": "## B2"
         }
       ]
@@ -29,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_SHELL_20261215.md",
-          "blob_sha": "eae4da473b86545ac32c4ec25e0a6d7165086036",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
+          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
           "marker": "## B3"
         }
       ]
@@ -39,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_SHELL_20261215.md",
-          "blob_sha": "eae4da473b86545ac32c4ec25e0a6d7165086036",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
+          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
           "marker": "## B4"
         }
       ]
@@ -49,14 +51,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_SHELL_20261215.md",
-          "blob_sha": "eae4da473b86545ac32c4ec25e0a6d7165086036",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
+          "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "accd621c24322d1cd83ef43f06395422c9aec558",
@@ -80,7 +82,7 @@
     "NO_OWNER_ACTIVITY_SURFACEHOST_REVIEW_AUTHORITY_OR_SHARED_THEME_CHANGE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "f7e81d5441ccfce24630debad55de4c47abf700d",
-  "pre_audit_guard_run_id": 49556601011,
-  "next": "Verify RED_FIX guard then separate READY same unit exact1 workflow UTP preparation and PNG integrity, existing authorization."
+  "pre_audit_head": "2f1aacc9c7b17818555c04e375eb1e348d3a4eac",
+  "pre_audit_guard_run_id": 49559724003,
+  "next": "Same unit RED_FIX exact1 from original explicit exact6 authorization; verify READY guard, pre-resolve UTP and offline validation, PNG integrity, directed CI."
 }
