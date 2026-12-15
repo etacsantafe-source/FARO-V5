@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
   "reviewed_head": "f23d5c20820a7960f45f0b2d83e0b3c6fa2c0413",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-m3a-d25-visual-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,13 +81,13 @@
   ],
   "pre_audit_head": "f23d5c20820a7960f45f0b2d83e0b3c6fa2c0413",
   "pre_audit_guard_run_id": 49458628509,
-  "next": "Verify RED_FIX READY guard and exact2 preflight; same unit; no app changes.",
+  "next": "WAIT_CI RED_FIX exact2: inspect F07, XML and distinct PNG, B7 disposition; no new functional unit.",
   "pending_code_review": {
-    "sha": "a824f98262ce7e9dad7012df96a6b69b5539d714",
+    "sha": "864bee9c19f91eaac83d5baca473a64ab862aee5",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
-    "status": "RED_FIX_EXACT2_NO_READY",
-    "report": "docs/v5/FARO_FINANCE_M3A_D25_RED_FIX_F07_EXACT2_NO_READY_20261215.md",
-    "ci_run_id": 49455198360,
-    "ci_attempt": 2
+    "status": "RED_FIX_WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_M3A_D25_RED_FIX_F07_WAIT_CI_20261215.md",
+    "guard_run_id": 49471788501,
+    "ci_run_id": 49471788516
   }
 }
