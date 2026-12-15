@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
-  "reviewed_head": "d418eb235f4bd2c1287bc6e377d399a637f30886",
-  "paths": [],
+  "reviewed_head": "f23d5c20820a7960f45f0b2d83e0b3c6fa2c0413",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-m3a-d25-visual-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "NOT_READY",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "a824f98262ce7e9dad7012df96a6b69b5539d714",
@@ -79,9 +82,9 @@
     "NO_NEW_GRANTS_OR_FIXTURE_SCOPE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "dd1c240e016768f4e63a26bc7ed54e990316f3b9",
-  "pre_audit_guard_run_id": 49450954590,
-  "next": "Verify RED_FIX document guard, then separate READY exact2 within prior explicit exact4; same unit only.",
+  "pre_audit_head": "f23d5c20820a7960f45f0b2d83e0b3c6fa2c0413",
+  "pre_audit_guard_run_id": 49458628509,
+  "next": "Verify RED_FIX READY guard and exact2 preflight; same unit; no app changes.",
   "pending_code_review": {
     "sha": "a824f98262ce7e9dad7012df96a6b69b5539d714",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
