@@ -30,7 +30,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/alignment-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==5 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/alignment-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==2 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/alignment-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/alignment-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/alignment-permit.json" | sort) "$RUNNER_TEMP/alignment-code-paths"
           set --
@@ -112,6 +112,27 @@ jobs:
           adb shell svc wifi disable;
           adb shell svc data disable;
           test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
+          record_window_state() {
+            local stem="$1";
+            adb shell dumpsys power > "$stem-power.txt" || return 1;
+            adb shell dumpsys window policy > "$stem-policy.txt" || return 1;
+            adb shell dumpsys window windows > "$stem-windows.txt" || return 1;
+            adb shell dumpsys activity activities > "$stem-activities.txt" || return 1;
+          };
+          require_interactive_unlocked() {
+            local stem="$1";
+            adb shell svc power stayon true;
+            adb shell input keyevent KEYCODE_WAKEUP;
+            adb shell wm dismiss-keyguard;
+            record_window_state "$stem" || return 1;
+            if ! grep -Eq 'mWakefulness=Awake([[:space:]]|$)' "$stem-power.txt"; then
+              echo "BLOCKED_INFRA: emulator awake state not confirmed" >&2; return 1;
+            fi;
+            if ! grep -Eq '^[[:space:]]*showing=false[[:space:]]*$' "$stem-policy.txt" ||
+               grep -Eq '^[[:space:]]*showing=true[[:space:]]*$' "$stem-policy.txt"; then
+              echo "BLOCKED_INFRA: emulator keyguard dismissed state not confirmed" >&2; return 1;
+            fi;
+          };
           collect() {
             local kind="$1" folder="$2" file theme state states prefix tmp;
             for theme in dark light; do
@@ -136,6 +157,7 @@ jobs:
             local suite="$1" dest="$2" kind="$3" folder="$4" rc=0;
             adb shell pm clear "$pkg" > /dev/null || true;
             adb shell cmd uimode night no;
+            require_interactive_unlocked "$e/$dest-before";
             sha256sum -c "$root/apk-sha256.txt";
             sha256sum -c "$root/fixture-sha256.txt";
             rm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev;
@@ -151,6 +173,10 @@ jobs:
               :app:connectedProductFirstDevAndroidTest
             ) >"$e/$dest.log" 2>&1 || rc=$?;
             cat "$e/$dest.log";
+            if [ "$rc" -ne 0 ]; then
+              record_window_state "$e/$dest-after-failure" ||
+                echo "Window diagnostic incomplete; original instrumented failure preserved" >&2;
+            fi;
             if [ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev ]; then
               find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name "TEST-*.xml" -exec cp {} "$e/$dest" \;;
             fi;
@@ -206,7 +232,7 @@ jobs:
           bash -n "$RUNNER_TEMP/faro-finance-alignment.sh"
           sha256sum "$RUNNER_TEMP/faro-finance-alignment.sh" > finance-alignment-evidence/runner-script-sha256.txt
           sha256sum -c finance-alignment-evidence/runner-script-sha256.txt
-          printf '%s  %s\n' '90cff4dbf6ca0d8bea8e8173ff6f581fd3424cd738cf5f97659c7225a47d919b' "$RUNNER_TEMP/faro-finance-alignment.sh" | sha256sum -c -
+          printf '%s  %s\n' '3c7ff1ef54e014b6b6217770df919622737ba6c931fdd2da561c30e28ab9298b' "$RUNNER_TEMP/faro-finance-alignment.sh" | sha256sum -c -
       - name: Build ProductFirst app and Android test APKs
         id: finance-build
         run: |

@@ -80,7 +80,7 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
             // Exercise the real theme transition from an admitted, foreground host.
             // A cold-start/theme-change overlap is a separate lifecycle case.
             mounted()
-            awaitNative { hasWindowFocus() }
+            awaitNative("foreground focus before theme change") { hasWindowFocus() }
             rule.activityRule.scenario.onActivity {
                 assertTrue(it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
             }
@@ -88,7 +88,7 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
                 shell("cmd uimode night $mode")
                 awaitTheme(dark)
                 finance()
-                awaitNative { text("p003a-status") == idle }
+                awaitNative("idle finance status") { text("p003a-status") == idle }
                 val theme = if (dark) "dark" else "light"
                 withView {
                     val root = checkNotNull(findViewWithTag<ScrollView>("p003a-finance"))
@@ -142,7 +142,7 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
                 for ((label, currency, amount) in listOf(
                     Triple(pesos, "ARS", "50,00"), Triple(dollars, "USD", "275,00"))) {
                     press(label)
-                    awaitNative { text("m4a-account-value") == "$currency $amount" }
+                    awaitNative("selected account value") { text("m4a-account-value") == "$currency $amount" }
                     withView {
                         assertEquals("Saldo al corte: $currency $amount", text("p003a-current"))
                         assertTrue(text("m4a-account-detail")!!.contains("W08 DEV"))
@@ -164,9 +164,9 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
                     capture("style-action-${currency.lowercase(java.util.Locale.ROOT)}-$theme")
                 }
                 navigate("Inicio")
-                awaitNative { findViewWithTag<View>("p003a-finance") == null }
+                awaitNative("finance unmounted on Home") { findViewWithTag<View>("p003a-finance") == null }
                 finance()
-                awaitNative { text("m4a-account-value") == "No disponible" }
+                awaitNative("account value reset") { text("m4a-account-value") == "No disponible" }
             }
         } finally { shell("cmd uimode night no") }
     }
@@ -230,7 +230,7 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
                 }.getOrDefault(false)
                 destinationShown
             }
-            awaitNative { findViewWithTag<View>("p003a-finance") != null }
+            awaitNative("native finance mounted") { findViewWithTag<View>("p003a-finance") != null }
         } catch (original: Throwable) {
             var offered = false
             var mountedView = false
@@ -326,17 +326,53 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
     }
 
     private fun withView(block: View.() -> Unit) {
-        awaitNative { hasWindowFocus() && findViewWithTag<View>("p003a-finance") != null }
+        awaitNative("foreground focus and native finance mounted") { hasWindowFocus() && findViewWithTag<View>("p003a-finance") != null }
         rule.activityRule.scenario.onActivity { it.window.decorView.block() }
     }
 
-    private fun awaitNative(timeout: Long = 50_000, condition: View.() -> Boolean) {
-        rule.waitUntil(timeout) {
-            runCatching {
-                var ok = false
-                rule.activityRule.scenario.onActivity { ok = it.window.decorView.condition() }
-                ok
-            }.getOrDefault(false)
+    private fun awaitNative(label: String, timeout: Long = 50_000, condition: View.() -> Boolean) {
+        var lastResult = "not evaluated"
+        var lastFailure: Throwable? = null
+        try {
+            rule.waitUntil(timeout) {
+                val result = runCatching {
+                    var ok = false
+                    rule.activityRule.scenario.onActivity { ok = it.window.decorView.condition() }
+                    ok
+                }
+                result.onSuccess { lastResult = it.toString() }.onFailure {
+                    lastResult = "predicate exception: ${it.javaClass.simpleName}"
+                    lastFailure = it
+                }
+                result.getOrDefault(false)
+            }
+        } catch (original: Throwable) {
+            var state = "activity unavailable"
+            val activityDiagnostic = runCatching {
+                rule.activityRule.scenario.onActivity { activity ->
+                    val decor = activity.window.decorView
+                    val power = activity.getSystemService(android.os.PowerManager::class.java)
+                    val keyguard = activity.getSystemService(android.app.KeyguardManager::class.java)
+                    state = "lifecycle=${activity.lifecycle.currentState}, " +
+                        "activityFocus=${activity.hasWindowFocus()}, decorFocus=${decor.hasWindowFocus()}, " +
+                        "decorAttached=${decor.isAttachedToWindow}, " +
+                        "financeTag=${decor.findViewWithTag<View>("p003a-finance") != null}, " +
+                        "interactive=${power?.isInteractive}, keyguardLocked=${keyguard?.isKeyguardLocked}, " +
+                        "deviceLocked=${keyguard?.isDeviceLocked}"
+                }
+            }
+            val windowDiagnostic = runCatching {
+                shell("dumpsys window windows").lineSequence()
+                    .filter { it.contains("mCurrentFocus=") || it.contains("mFocusedApp=") }
+                    .take(12).joinToString(" | ").ifBlank { "no focus fields" }
+            }
+            val failure = AssertionError(
+                "Native wait timed out: $label; last=$lastResult; $state; " +
+                    "window=${windowDiagnostic.getOrDefault("unavailable")}", original)
+            lastFailure?.let { if (it !== original) failure.addSuppressed(it) }
+            activityDiagnostic.exceptionOrNull()?.let { if (it !== original) failure.addSuppressed(it) }
+            windowDiagnostic.exceptionOrNull()?.let { if (it !== original) failure.addSuppressed(it) }
+            throw failure
         }
     }
 
