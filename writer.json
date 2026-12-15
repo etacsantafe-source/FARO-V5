@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.D01.M4.1A.B7.CLOSE.V1",
   "token_hash": "ee78db07616e95287a19fc98b9e27c2d4e5d2348f0b36e180261b23e7b5a941e",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "d84415e52307cca8846584eabe776d14279c2de3",
+  "target_head": "44b6808ba91ac5f080110d24e35dad972c771ba1",
   "epoch": 4114,
-  "timestamp": 1797300006
+  "timestamp": 1797300071
 }
