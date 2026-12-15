@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.PRODUCT.FINANCE.COMPACT.PREAUDIT.V1",
-  "token_hash": "a0d8a5c7018b7fd5fa4cc55ef2d826740ba62d8553f2c16fa531df5bf9f218c1",
+  "status": "HELD",
+  "owner": "ASSISTANT.PRODUCT.FINANCE.COMPACT.READY.V1",
+  "token_hash": "2a6f91b4c7d8e05a163fb9d20ce847b51a6d30f9b42c6580d79c12ea583b6f04",
   "target_branch": "work/s3-night-20261102",
   "target_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
-  "epoch": 4184,
-  "timestamp": 1797372790
+  "epoch": 4185,
+  "timestamp": 1797372865
 }
