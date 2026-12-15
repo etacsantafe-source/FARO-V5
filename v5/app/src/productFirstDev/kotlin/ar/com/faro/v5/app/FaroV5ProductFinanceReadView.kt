@@ -103,11 +103,12 @@ internal class FaroV5ProductFinanceReadView(
         setBackgroundColor(pageBackground)
         isFillViewport = true
         contents.setBackgroundColor(pageBackground)
-        contents.setPadding(dp(12), dp(6), dp(12), dp(12))
+        val margin = if (resources.configuration.screenWidthDp >= 400) 16 else 12
+        contents.setPadding(dp(margin), dp(6), dp(margin), dp(12))
         rows.tag = "ux02-read-sections"
         val shortcuts = d25.shortcutBar()
-        val movements = d25.section("Movimientos recientes", "d25-movements")
-        val accounts = d25.section("Cuentas", "d25-accounts")
+        val movements = d25.section("Detalle de movimientos", "d25-movement-detail")
+        val accounts = d25.section("Detalle de cuentas", "d25-account-detail")
         val plan = d25.section("Plan", "d25-plan")
         val analysis = d25.section("Análisis anual por cuenta", "d25-analysis")
         // Only in-view navigation: no focus transfer, owner calls or new grants.
@@ -120,17 +121,25 @@ internal class FaroV5ProductFinanceReadView(
         contents.addView(d25.balances())
         contents.addView(d25.evolution { jump(accounts) })
         contents.addView(d25.attention())
-        shortcuts.addView(d25.actions(
-            d25.action("Ver análisis") { jump(analysis) },
-            d25.action("Plan") { jump(plan) }))
-        if (expense != null || income != null || transfer != null) {
-            shortcuts.addView(d25.action("Cargar movimiento") { jump(movements) })
+        // Dashboard summaries contain no diagnostic panels or Review forms.
+        contents.addView(d25.summarySection("Cuentas", "d25-accounts",
+            "Distribución del dinero: No disponible.", "Ver cuentas") { jump(accounts) })
+        contents.addView(d25.summarySection("Movimientos recientes", "d25-movements",
+            "Historial de movimientos: No disponible.", "Ver todos") { jump(movements) })
+        val analysisAction = d25.action("Ver análisis") { jump(analysis) }
+        val planAction = d25.action("Plan") { jump(plan) }
+        val loadAction = d25.action("Cargar movimiento") { jump(movements) }.apply {
+            isEnabled = expense != null || income != null || transfer != null
+            if (!isEnabled) contentDescription = "Cargar movimiento: no disponible"
         }
-        shortcuts.addView(d25.actions(
-            d25.rowAction("Ir a Movimientos", "movement") { jump(movements) },
-            d25.rowAction("Ir a Cuentas", "bank") { jump(accounts) }))
+        if (resources.configuration.screenWidthDp >= 400 && resources.configuration.fontScale < 1.5f) {
+            shortcuts.addView(d25.actions(analysisAction, planAction, loadAction))
+        } else {
+            shortcuts.addView(d25.actions(analysisAction, planAction))
+            shortcuts.addView(loadAction)
+        }
+        contents.addView(shortcuts)
 
-        accounts.addView(d25.note("Distribución del dinero: No disponible."))
         ProductFinanceAccount.entries.forEach { account ->
             accounts.addView(d25.rowAction("Consultar cuenta demo ${account.currency}", "wallet") {
                 consult(account, ProductFinanceWindow.CURRENT)
@@ -149,7 +158,6 @@ internal class FaroV5ProductFinanceReadView(
         income?.let { movements.addView(it) }
         transfer?.let { movements.addView(it) }
         contents.addView(movements)
-        contents.addView(shortcuts)
 
         plan.addView(d25.note("Calendario global y dinero comprometido: No disponible."))
         budget.let { plan.addView(it) }

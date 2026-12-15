@@ -46,11 +46,11 @@ internal class FinanceProductStyle(context: Context) {
     private val density = context.resources.displayMetrics.density
     fun dp(n: Int) = (n * density + 0.5f).toInt()
 
-    fun shape(fill: Int, border: Int = outline, radius: Int = 13) =
+    fun shape(fill: Int, border: Int = outline, radius: Int = 13, strokeDp: Float = 1f) =
         GradientDrawable().apply {
             setColor(fill)
             cornerRadius = dp(radius).toFloat()
-            setStroke(dp(1), border)
+            setStroke((density * strokeDp + .5f).toInt().coerceAtLeast(1), border)
         }
 
     fun button(view: Button, primaryAction: Boolean = false, symbol: String? = null) {
@@ -139,6 +139,7 @@ private class FinanceLineIcon(private val symbol: String, private val tint: Int)
                 path(3f,7f,21f,7f,17f,3f); path(21f,7f,17f,11f)
                 path(21f,17f,3f,17f,7f,13f); path(3f,17f,7f,21f)
             }
+            "plus" -> { line(12f,5f,12f,19f); line(5f,12f,19f,12f) }
             "calendar" -> {
                 canvas.drawRoundRect(RectF(3f,5f,21f,21f),2f,2f,p)
                 line(7f,3f,7f,7f); line(17f,3f,17f,7f); line(3f,10f,21f,10f)
@@ -155,6 +156,41 @@ private class FinanceLineIcon(private val symbol: String, private val tint: Int)
         canvas.restore()
     }
     override fun setAlpha(alpha: Int) { p.alpha = alpha; invalidateSelf() }
+    override fun setColorFilter(colorFilter: ColorFilter?) { p.colorFilter = colorFilter; invalidateSelf() }
+    @Suppress("DEPRECATION")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+// Decorative local lighthouse, not a financial indicator or a new destination.
+private class FinanceLighthouseArt(private val tint: Int) : Drawable() {
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var opacity = 255
+    override fun draw(canvas: Canvas) {
+        canvas.save()
+        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+        canvas.scale(bounds.width() / 64f, bounds.height() / 40f)
+        fun fill(alpha: Int) {
+            p.color = tint
+            p.alpha = alpha * opacity / 255
+            p.style = Paint.Style.FILL
+        }
+        fun polygon(vararg xy: Float) {
+            val path = Path().apply {
+                moveTo(xy[0], xy[1])
+                for (i in 2 until xy.size step 2) lineTo(xy[i], xy[i+1])
+                close()
+            }
+            canvas.drawPath(path, p)
+        }
+        fill(45); polygon(0f,2f,43f,10f,43f,15f,0f,26f)
+        fill(95); polygon(8f,7f,43f,11f,43f,14f,8f,20f)
+        fill(210); polygon(36f,36f,41f,16f,51f,16f,56f,36f)
+        fill(250); canvas.drawRoundRect(RectF(39f,8f,53f,17f), 2f, 2f, p)
+        fill(180); polygon(36f,8f,46f,2f,56f,8f)
+        fill(110); canvas.drawRect(32f,36f,60f,38f,p)
+        canvas.restore()
+    }
+    override fun setAlpha(alpha: Int) { opacity = alpha; invalidateSelf() }
     override fun setColorFilter(colorFilter: ColorFilter?) { p.colorFilter = colorFilter; invalidateSelf() }
     @Suppress("DEPRECATION")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
@@ -192,7 +228,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
 
     private fun card(id: String) = column().apply {
         tag = id
-        background = style.shape(style.card)
+        background = style.shape(style.card, strokeDp = .6f)
         setPadding(dp(10), dp(8), dp(10), dp(8))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
@@ -205,6 +241,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             value.contains("Cuentas") -> "bank"
             value.contains("Movimientos") -> "movement"
             value.contains("Plan") || value.contains("obligaciones") -> "calendar"
+            value == "Cargar movimiento" -> "plus"
             else -> null
         }
         style.button(this, symbol = symbol)
@@ -240,14 +277,23 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         val copy = column().apply {
             addView(text("Vista previa DEV", 13f, style.onPrimaryContainer, true).apply {
                 tag = "d25-dev-badge"
-                style.decorate(this, "faro", 18)
+                style.decorate(this, "faro", 16)
+                background = style.shape(style.primaryContainer, Color.TRANSPARENT, 12)
+                setPadding(dp(6), dp(2), dp(6), dp(2))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT)
             })
             addView(text("Datos sintéticos de desarrollo. No representan tu dinero.", 12f,
                 ink).apply { tag = "d25-dev-disclosure" })
         }
         if (stacked) addView(copy) else addView(copy,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val go = rowAction("Ir a", "next", onNavigate)
+        val go = rowAction("Ir a", "next", onNavigate).apply {
+            textSize = 12f
+            val art = FinanceLighthouseArt(accent).apply { setBounds(0, 0, dp(42), dp(36)) }
+            setCompoundDrawablesRelative(null, null, art, null)
+            compoundDrawablePadding = dp(4)
+        }
         if (stacked) addView(go) else addView(go,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
@@ -336,16 +382,23 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 })
             }
         })
-        addView(column().apply {
+        addView(LinearLayout(context).apply {
             tag = "d25-daily-unavailable"
-            gravity = android.view.Gravity.CENTER
-            setPadding(dp(4), dp(10), dp(4), dp(6))
+            orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(6), dp(4), dp(4))
             minimumHeight = dp(65)
-            addView(text("Serie diaria no disponible", 13f, neutral).apply {
-                gravity = android.view.Gravity.CENTER
-            })
+            val unavailable = text("Serie diaria no disponible", 13f, neutral)
+            val link = rowAction("Por cuenta", "chart", onAnnual)
+            if (stacked) {
+                addView(unavailable)
+                addView(link)
+            } else {
+                addView(unavailable, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(link, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
         })
-        addView(rowAction("Consultar análisis anual por cuenta", "chart", onAnnual))
     }
 
     // The only live call uses the unknown default; a critical sample is rendered
@@ -385,10 +438,38 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         panel.findViewWithTag<TextView>("m4a-account-detail").text = detail
     }
 
+    // Summary and detail are distinct sections of the same ScrollView.
+    // The link only scrolls to an existing local destination.
+    fun summarySection(title: String, id: String, description: String,
+                       linkLabel: String, onClick: () -> Unit) = card(id).apply {
+        val symbol = if (id == "d25-accounts") "bank" else "movement"
+        val titleView = heading(title, symbol).apply { tag = "$id-title" }
+        val link = rowAction(linkLabel, "next", onClick).apply {
+            textSize = 12f
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            val arrow = FinanceLineIcon("next", accent).apply { setBounds(0, 0, dp(16), dp(16)) }
+            setCompoundDrawablesRelative(null, null, arrow, null)
+            compoundDrawablePadding = dp(4)
+        }
+        addView(LinearLayout(context).apply {
+            orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            if (stacked) {
+                addView(titleView)
+                addView(link)
+            } else {
+                addView(titleView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(link, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+        })
+        addView(note(description))
+    }
+
     fun section(title: String, id: String) = card(id).apply {
         val symbol = when (id) {
-            "d25-accounts" -> "bank"
-            "d25-movements" -> "movement"
+            "d25-accounts", "d25-account-detail" -> "bank"
+            "d25-movements", "d25-movement-detail" -> "movement"
             "d25-plan" -> "calendar"
             "d25-analysis" -> "chart"
             else -> "next"

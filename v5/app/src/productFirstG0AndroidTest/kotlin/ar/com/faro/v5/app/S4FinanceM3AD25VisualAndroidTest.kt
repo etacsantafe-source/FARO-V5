@@ -63,14 +63,15 @@ class S4FinanceM3AD25VisualAndroidTest {
             val root = checkNotNull(findViewWithTag<android.widget.ScrollView>("p003a-finance"))
             val contents = root.getChildAt(0) as LinearLayout
             val tags = listOf("d25-header", "d25-balances", "d25-evolution", "d25-attention",
-                "d25-accounts", "d25-movements", "d25-shortcuts", "d25-plan", "d25-analysis")
+                "d25-accounts", "d25-movements", "d25-shortcuts", "d25-account-detail",
+                "d25-movement-detail", "d25-plan", "d25-analysis")
             val positions = tags.map { contents.indexOfChild(checkNotNull(root.findViewWithTag<View>(it))) }
             assertTrue(positions.all { it >= 0 })
             assertEquals(positions.sorted(), positions)
             assertEquals(positions.size, positions.distinct().size)
             assertTrue(button("Ir a").performClick())
             assertTrue(root.scrollY > 0)
-            assertTrue(button("Ir a Cuentas").performClick())
+            assertTrue(button("Ver cuentas").performClick())
             assertEquals(idle, text("p003a-status"))
             assertNull(findViewWithTag<View>("p003a-current"))
         }
@@ -127,12 +128,21 @@ class S4FinanceM3AD25VisualAndroidTest {
                 withView { assertRefinedPortada() }
                 capture("finance-empty-" + theme)
                 for ((destination, file) in listOf("Movimientos" to "movements", "Cuentas" to "accounts", "Plan" to "plan")) {
-                    press(if (destination == "Plan") "Plan" else "Ir a " + destination)
+                    val detailTag = when (destination) {
+                        "Movimientos" -> "d25-movement-detail"
+                        "Cuentas" -> "d25-account-detail"
+                        else -> "d25-plan"
+                    }
+                    press(when (destination) {
+                        "Movimientos" -> "Ver todos"
+                        "Cuentas" -> "Ver cuentas"
+                        else -> "Plan"
+                    })
                     withView {
-                        val section = checkNotNull(findViewWithTag<View>("d25-" + file))
+                        val section = checkNotNull(findViewWithTag<View>(detailTag))
                         assertTrue(section.getGlobalVisibleRect(android.graphics.Rect()))
                     }
-                    capture("finance-" + file + "-" + theme, "d25-" + file)
+                    capture("finance-" + file + "-" + theme, detailTag)
                 }
                 press(pesos)
                 awaitNative { text("p003a-current") == "Saldo al corte: ARS 50,00" }
@@ -182,7 +192,7 @@ class S4FinanceM3AD25VisualAndroidTest {
                 assertTrue(v.layout.height <= v.height - v.paddingTop - v.paddingBottom)
                 assertEquals("No disponible", v.text.toString())
             }
-            for (name in listOf("Ir a", "Ir a Movimientos", "Ir a Cuentas", "Plan", "Ver análisis")) {
+            for (name in listOf("Ir a", "Ver todos", "Ver cuentas", "Plan", "Ver análisis")) {
                 assertTrue(button(name).minimumHeight >= (48 * resources.displayMetrics.density).toInt())
             }
         }
@@ -242,6 +252,13 @@ class S4FinanceM3AD25VisualAndroidTest {
             card.children().filterIsInstance<TextView>().forEach { complete(it) }
         }
         assertEquals("Estado global: No disponible", text("d25-attention-state"))
+        val accounts = checkNotNull(root.findViewWithTag<View>("d25-accounts"))
+        val movements = checkNotNull(root.findViewWithTag<View>("d25-movements"))
+        assertNull(accounts.findViewWithTag<View>("m4a-selected-account"))
+        assertNull(accounts.findViewWithTag<View>("p003a-status"))
+        assertNotNull(root.findViewWithTag<View>("d25-account-detail").findViewWithTag<View>("m4a-selected-account"))
+        assertTrue(accounts.height < root.findViewWithTag<View>("d25-account-detail").height)
+        assertNotNull(movements.findViewWithTag<TextView>("d25-movements-title"))
     }
 
     @Test fun f06FinancialReviewControlsKeepInstancesThroughReadOnlyPresentation() {

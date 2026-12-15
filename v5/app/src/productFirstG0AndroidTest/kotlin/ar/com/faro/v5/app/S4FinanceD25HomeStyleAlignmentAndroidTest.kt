@@ -105,10 +105,13 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
                     for (id in listOf("d25-total", "d25-free", "d25-evolution", "d25-attention", "d25-accounts", "d25-movements")) {
                         val card = checkNotNull(findViewWithTag<LinearLayout>(id))
                         assertTrue(card.background is GradientDrawable)
-                        val title = if (id == "d25-evolution") checkNotNull(card.findViewWithTag<TextView>("d25-evolution-title")) else card.getChildAt(0) as TextView
+                        val title = when (id) {
+                            "d25-evolution", "d25-accounts", "d25-movements" -> checkNotNull(card.findViewWithTag<TextView>("$id-title"))
+                            else -> card.getChildAt(0) as TextView
+                        }
                         assertNotNull("Missing icon $id", title.compoundDrawablesRelative[0])
                     }
-                    for (name in listOf(pesos, dollars, "Ir a", "Ir a Cuentas", "Plan",
+                    for (name in listOf(pesos, dollars, "Ir a", "Ver cuentas", "Plan",
                         "Ver análisis anual por cuenta")) {
                         val b = button(name)
                         assertTrue(b.background is RippleDrawable)
@@ -117,11 +120,23 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
                     complete("d25-dev-disclosure")
                     complete("d25-total-value")
                     complete("d25-free-value")
+                    val accounts = checkNotNull(root.findViewWithTag<View>("d25-accounts"))
+                    assertNull(accounts.findViewWithTag<View>("m4a-selected-account"))
+                    assertNull(accounts.findViewWithTag<View>("p003a-status"))
+                    val cfg = resources.configuration
+                    if (cfg.screenWidthDp >= 420 && cfg.fontScale < 1.5f) {
+                        for (id in listOf("d25-accounts", "d25-movements", "d25-shortcuts")) {
+                            val v = checkNotNull(root.findViewWithTag<View>(id))
+                            val rect = android.graphics.Rect()
+                            assertTrue("G15 dashboard missing $id", v.getGlobalVisibleRect(rect))
+                            assertEquals("G15 dashboard clipped $id", v.height, rect.height())
+                        }
+                    }
                 }
                 capture("style-home-$theme", "d25-dev-disclosure")
                 withView { full("d25-attention-state") }
                 capture("style-attention-$theme", "d25-attention-state")
-                press("Ir a Cuentas")
+                press("Ver cuentas")
                 withView { full("m4a-selected-account") }
                 capture("style-empty-$theme", "m4a-account-value")
                 for ((label, currency, amount) in listOf(
@@ -162,7 +177,8 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
             val root = checkNotNull(findViewWithTag<ScrollView>("p003a-finance"))
             val c = root.getChildAt(0) as LinearLayout
             val ids = listOf("d25-header","d25-balances","d25-evolution","d25-attention",
-                "d25-accounts","d25-movements","d25-shortcuts","d25-plan","d25-analysis")
+                "d25-accounts","d25-movements","d25-shortcuts","d25-account-detail",
+                "d25-movement-detail","d25-plan","d25-analysis")
             val indices = ids.map { c.indexOfChild(checkNotNull(findViewWithTag<View>(it))) }
             assertTrue(indices.all { it >= 0 })
             assertEquals(indices.sorted(), indices)
@@ -179,8 +195,19 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
                 assertEquals(left.height, right.height)
             }
             assertTrue(button("Ir a").performClick())
-            assertTrue(button("Ir a Movimientos").performClick())
-            assertTrue(findViewWithTag<View>("d25-movements").getGlobalVisibleRect(android.graphics.Rect()))
+            assertTrue(button("Ver todos").performClick())
+            assertTrue(findViewWithTag<View>("d25-movement-detail").getGlobalVisibleRect(android.graphics.Rect()))
+            val load = button("Cargar movimiento")
+            val app = root.context.applicationContext
+            assertEquals(FaroV5ProductFinanceSyntheticRead.expenseIsOffered(app) ||
+                FaroV5ProductFinanceSyntheticRead.incomeIsOffered(app) ||
+                FaroV5ProductFinanceSyntheticRead.transferIsOffered(app), load.isEnabled)
+            assertTrue(load.minimumHeight >= (48 * resources.displayMetrics.density).toInt())
+            if (!load.isEnabled) assertEquals("Cargar movimiento: no disponible", load.contentDescription.toString())
+            else {
+                assertTrue(load.performClick())
+                assertTrue(findViewWithTag<View>("d25-movement-detail").getGlobalVisibleRect(android.graphics.Rect()))
+            }
             assertTrue(button("Plan").performClick())
             assertTrue(findViewWithTag<View>("d25-plan").getGlobalVisibleRect(android.graphics.Rect()))
             assertNull(findViewWithTag<View>("p003a-chart"))
