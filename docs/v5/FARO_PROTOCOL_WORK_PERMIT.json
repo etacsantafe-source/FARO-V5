@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
   "reviewed_head": "c2d3fc035927c8b570aa3d6f089a22a8c189c922",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4ASelectedAccountAndroidTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25HomeStyleAlignmentAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -89,5 +82,13 @@
   ],
   "pre_audit_head": "c2d3fc035927c8b570aa3d6f089a22a8c189c922",
   "pre_audit_guard_run_id": 49552222968,
-  "next": "Verify READY guard and exact6 preflight before B6; real screenshots require human aesthetic acceptance; original binary publication remains pending."
+  "next": "Verify exact alignment CI and originals, compare aesthetic reference, B7 before any further functional commit. Human aesthetic acceptance pending.",
+  "pending_code_review": {
+    "sha": "34ce1318467ed6238c12bfb4cd857fba2216d9c5",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
+    "status": "IMPLEMENTED_WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_WAIT_CI_20261215.md",
+    "guard_run_id": 49554124861,
+    "ci_run_id": 49554124863
+  }
 }
