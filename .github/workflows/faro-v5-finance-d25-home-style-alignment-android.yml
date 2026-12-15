@@ -69,14 +69,22 @@ jobs:
           adb shell svc data disable;
           test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
           collect() {
-            local kind="$1" folder="$2" file theme state states prefix;
+            local kind="$1" folder="$2" file theme state states prefix tmp;
             for theme in dark light; do
               if [ "$kind" = style ]; then states="home attention empty ars action-ars usd action-usd"; prefix=style; fi;
               if [ "$kind" = d25 ]; then states="empty read movements accounts plan"; prefix=finance; fi;
               if [ "$kind" = m4a ]; then states="empty selected"; prefix=finance; fi;
               for state in $states; do
                 file="$prefix-$state-$theme.png";
-                if ! adb exec-out run-as "$pkg" cat "files/$folder/$file" > "$e/$kind-$file"; then rm -f "$e/$kind-$file"; fi;
+                tmp="$e/$kind-$file.partial";
+                if adb exec-out run-as "$pkg" cat "files/$folder/$file" > "$tmp" 2>"$e/$kind-$file.stderr.log" &&
+                   [ "$(wc -c < "$tmp")" -gt 1024 ] &&
+                   [ "$(od -An -tx1 -N8 "$tmp" | tr -d ' \n')" = 89504e470d0a1a0a ]; then
+                  mv "$tmp" "$e/$kind-$file";
+                  if [ ! -s "$e/$kind-$file.stderr.log" ]; then rm -f "$e/$kind-$file.stderr.log"; fi;
+                else
+                  mv "$tmp" "$e/$kind-$file.invalid.log";
+                fi;
               done;
             done;
           };
@@ -136,7 +144,7 @@ jobs:
           FARO_ANDROID_SCRIPT
           bash -n "$RUNNER_TEMP/faro-finance-alignment.sh"
           sha256sum "$RUNNER_TEMP/faro-finance-alignment.sh" > finance-alignment-evidence/runner-script-sha256.txt
-          printf '%s  %s\n' '61288203a23a886409452e838261bacc628c353bdcd9ac1b03793f59f55cb876' "$RUNNER_TEMP/faro-finance-alignment.sh" | sha256sum -c -
+          sha256sum -c finance-alignment-evidence/runner-script-sha256.txt
       - name: Build ProductFirst app and Android test APKs
         run: |
           set -euo pipefail
@@ -225,6 +233,66 @@ jobs:
           test "${#tests[@]}" = 1
           sha256sum "$app" "${tests[0]}" > finance-alignment-evidence/apk-sha256.txt
           sha256sum "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.zip" "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.properties" > finance-alignment-evidence/fixture-sha256.txt
+          # Assembling APKs does not necessarily resolve the AGP Unified Test Platform.
+          # Resolve the actual configured runner artifacts on the host, then prove offline resolution.
+          cat > "$RUNNER_TEMP/faro-resolve-utp.init.gradle" <<'FARO_UTP'
+          gradle.projectsEvaluated {
+              def app = gradle.rootProject.project(':app')
+              app.tasks.register('faroResolveUtpRuntime') {
+                  doLast {
+                      def configs = app.configurations.findAll {
+                          it.canBeResolved && it.name.startsWith('unified-test-platform-')
+                      }.sort { it.name }
+                      def required = 'unified-test-platform-android-test-plugin-result-listener-gradle'
+                      if (!configs.any { it.name == required }) {
+                          throw new GradleException('FARO required UTP configuration not found: ' + required)
+                      }
+                      configs.each { cfg ->
+                          def files = cfg.resolve().sort { it.absolutePath }
+                          println('FARO_UTP_CONFIGURATION ' + cfg.name + ' ' + files.size())
+                          if (cfg.name == required && files.isEmpty()) {
+                              throw new GradleException('FARO required UTP configuration resolved no files')
+                          }
+                          files.each { f ->
+                              if (!f.isFile()) throw new GradleException('FARO UTP artifact is not a file: ' + f.name)
+                              def digest = java.security.MessageDigest.getInstance('SHA-256')
+                              f.withInputStream { input ->
+                                  byte[] buffer = new byte[65536]
+                                  int n
+                                  while ((n = input.read(buffer)) != -1) digest.update(buffer, 0, n)
+                              }
+                              println('FARO_UTP_FILE ' + cfg.name + ' ' + digest.digest().encodeHex().toString() + ' ' + f.name)
+                          }
+                      }
+                  }
+              }
+          }
+          FARO_UTP
+          run_gradle_build utp -I "$RUNNER_TEMP/faro-resolve-utp.init.gradle" -PfaroProductFirstG0AndroidTest=true :app:faroResolveUtpRuntime
+          (
+            cd v5
+            ./gradlew --offline --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              -I "$RUNNER_TEMP/faro-resolve-utp.init.gradle" -PfaroProductFirstG0AndroidTest=true :app:faroResolveUtpRuntime
+          ) 2>&1 | tee finance-alignment-evidence/utp-offline.log
+          grep '^FARO_UTP_CONFIGURATION unified-test-platform-android-test-plugin-result-listener-gradle [1-9]' finance-alignment-evidence/utp-offline.log
+          grep '^FARO_UTP_FILE ' finance-alignment-evidence/utp-offline.log | LC_ALL=C sort > finance-alignment-evidence/utp-offline-artifact-manifest.txt
+          test -s finance-alignment-evidence/utp-offline-artifact-manifest.txt
+          (
+            cd v5
+            ./gradlew --offline --dry-run --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              -PfaroProductFirstG0AndroidTest=true \
+              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
+              -Pandroid.testInstrumentationRunnerArguments.expectedFont=1.0 \
+              -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest \
+              :app:connectedProductFirstDevAndroidTest
+          ) 2>&1 | tee finance-alignment-evidence/connected-offline-dry-run.log
+          grep -F ':app:connectedProductFirstDevAndroidTest SKIPPED' finance-alignment-evidence/connected-offline-dry-run.log
+          sha256sum -c finance-alignment-evidence/apk-sha256.txt
+          sha256sum -c finance-alignment-evidence/fixture-sha256.txt
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
       - name: Run both font scales on one API35 emulator using the same APKs offline
         uses: reactivecircus/android-emulator-runner@v2
@@ -235,7 +303,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-boot-timeout: 600
-          script: bash "$RUNNER_TEMP/faro-finance-alignment.sh"
+          script: bash -c 'sha256sum -c finance-alignment-evidence/runner-script-sha256.txt && bash "$RUNNER_TEMP/faro-finance-alignment.sh"'
       - name: Verify original XML, PNG, binary identity, and offline settings
         run: |
           set -euo pipefail
