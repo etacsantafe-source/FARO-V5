@@ -1,15 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
   "reviewed_head": "e2f4927709ec7d29324d6417b0bdbd03f14a073d",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25HomeStyleAlignmentAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -61,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +82,13 @@
   ],
   "pre_audit_head": "e2f4927709ec7d29324d6417b0bdbd03f14a073d",
   "pre_audit_guard_run_id": 49649548219,
-  "next": "Exact5 M3 rematerialization; preserve previous B7, capture G15 equivalent and standard 100/200 + narrow. No Home or new sources/grants."
+  "next": "Verify exact5 M3 rebuild CI originals and G15 profile. No new code before B7. Home frozen.",
+  "pending_code_review": {
+    "sha": "a486f176a2f3bf6817d957e8cc3ba2dd66977fe9",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
+    "status": "IMPLEMENTED_WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_D25_REFERENCE_RATIFIED_M3_REBUILD_WAIT_CI_20261215.md",
+    "guard_run_id": 49650260377,
+    "ci_run_id": 49650260384
+  }
 }
