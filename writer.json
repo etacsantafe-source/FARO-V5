@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.PRODUCT.FINANCE.M4.AUDIT.V1",
-  "token_hash": "46fe67c29913cd585ab852a58e132e659d0f10a8ea8d725ebccfcf5cc2702c3fa",
+  "status": "HELD",
+  "owner": "ASSISTANT.CI.RESILIENCE.PILOT.READY.V1",
+  "token_hash": "518718f41485f03e73409452057e5d4210a4beab8027b793d1152a122b182c9b",
   "target_branch": "work/s3-night-20261102",
   "target_head": "bbfa3128651109a90534e15f8965a5b5300198ba",
-  "epoch": 4202,
-  "timestamp": 1797375864
+  "epoch": 4203,
+  "timestamp": 1797375977
 }
