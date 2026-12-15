@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.PRODUCT.FINANCE.M3.BLOCKED_INFRA.V1",
-  "token_hash": "71d9a6ea4a0813e99d6a02233919ac68b18890835c61a5ec03908c08e50c12c1",
+  "status": "HELD",
+  "owner": "ASSISTANT.PRODUCT.FINANCE.CACHE.RECOVERY.PREAUDIT.V1",
+  "token_hash": "a8e6cb7f0d725c29230e1ca0d9455b64e0973dc0bc3f682fd5fe37c6a4f902ee",
   "target_branch": "work/s3-night-20261102",
   "target_head": "61c0a378084a67dbbb38579ecd3c95f6e48a576e",
-  "epoch": 4172,
-  "timestamp": 1797369976
+  "epoch": 4173,
+  "timestamp": 1797370111
 }
