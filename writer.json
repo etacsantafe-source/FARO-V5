@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.D01.M4.1A.EXACT4.PREAUDIT.V1",
   "token_hash": "fa35027940f16a5a84edb5589c46a1abdf98e73ec12a1168dd6b441470c72ab1",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "79b067a4ce26a42545f1ec729323a0ccc1f5ff99",
+  "target_head": "69c708133c87d06486d121f851ff384d0e1b0d36",
   "epoch": 4111,
-  "timestamp": 1797298497
+  "timestamp": 1797298549
 }
