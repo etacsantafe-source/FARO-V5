@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "38e287ed068d6aab8fa3f0a86e003fa2ab22f4f0",
+    "sha": "759c23f009188fe6f0b155168e9eff221bb0ded9",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "result": "PASS",
-    "scope": "ANDROID_DEV_42_42_70_ORIGINAL_PNG_CACHE_RECOVERY_M3_AESTHETIC_OPEN",
+    "result": "RED_FIX",
+    "scope": "S01_S02_WINDOW_FOCUS_TIMEOUT_ORIGINAL_XML_2_FAIL_40_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_M3_CACHE_RECOVERY_B7_PASS_SCOPED_20261215.md",
-        "blob_sha": "f129e8e14cc4489e11d834c956acef25e96cd3c3",
+        "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
+        "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
         "marker": "## B7"
       }
     ]
@@ -82,13 +82,5 @@
   ],
   "pre_audit_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
   "pre_audit_guard_run_id": 49660581082,
-  "next": "Verify compact dashboard CI 42/70 and G15 comparison, no new code before B7.",
-  "pending_code_review": {
-    "sha": "759c23f009188fe6f0b155168e9eff221bb0ded9",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "status": "IMPLEMENTED_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_WAIT_CI_20261215.md",
-    "guard_run_id": 49661160784,
-    "ci_run_id": 49661160790
-  }
+  "next": "Verify RED_FIX documentary guard; separate READY exact2 for focus diagnostics and real emulator precondition, preserve 42/70. No code until READY."
 }
