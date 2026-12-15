@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.COMPACT.READY.V1",
   "token_hash": "2a6f91b4c7d8e05a163fb9d20ce847b51a6d30f9b42c6580d79c12ea583b6f04",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
-  "epoch": 4185,
-  "timestamp": 1797372865
+  "target_head": "8b4f9d8fb4358da2ec4830fae7c070847b51bbc2",
+  "epoch": 4186,
+  "timestamp": 1797372881
 }
