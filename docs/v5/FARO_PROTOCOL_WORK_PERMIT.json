@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
-  "reviewed_head": "f23d5c20820a7960f45f0b2d83e0b3c6fa2c0413",
+  "reviewed_head": "93d82075b3433429a4eb9f26fc601975367ffb5b",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3A_D25_RED_FIX_F07_EXACT2_NO_READY_20261215.md",
-          "blob_sha": "0c849f6242467525fe708a90313c768a39e6b82a",
+          "path": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_REFINEMENT_EXACT4_NO_READY_20261215.md",
+          "blob_sha": "9b3d64261b798f0e2c9a255483ac81992bfaf583",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3A_D25_RED_FIX_F07_EXACT2_NO_READY_20261215.md",
-          "blob_sha": "0c849f6242467525fe708a90313c768a39e6b82a",
+          "path": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_REFINEMENT_EXACT4_NO_READY_20261215.md",
+          "blob_sha": "9b3d64261b798f0e2c9a255483ac81992bfaf583",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3A_D25_RED_FIX_F07_EXACT2_NO_READY_20261215.md",
-          "blob_sha": "0c849f6242467525fe708a90313c768a39e6b82a",
+          "path": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_REFINEMENT_EXACT4_NO_READY_20261215.md",
+          "blob_sha": "9b3d64261b798f0e2c9a255483ac81992bfaf583",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3A_D25_RED_FIX_F07_EXACT2_NO_READY_20261215.md",
-          "blob_sha": "0c849f6242467525fe708a90313c768a39e6b82a",
+          "path": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_REFINEMENT_EXACT4_NO_READY_20261215.md",
+          "blob_sha": "9b3d64261b798f0e2c9a255483ac81992bfaf583",
           "marker": "## B4"
         }
       ]
@@ -49,24 +49,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3A_D25_RED_FIX_F07_EXACT2_NO_READY_20261215.md",
-          "blob_sha": "0c849f6242467525fe708a90313c768a39e6b82a",
+          "path": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_REFINEMENT_EXACT4_NO_READY_20261215.md",
+          "blob_sha": "9b3d64261b798f0e2c9a255483ac81992bfaf583",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "NOT_READY",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "a824f98262ce7e9dad7012df96a6b69b5539d714",
+    "sha": "864bee9c19f91eaac83d5baca473a64ab862aee5",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
     "result": "RED_FIX",
-    "scope": "DEV_TEST_NAVIGATION_AND_EVIDENCE_ONLY",
+    "scope": "DEV_M3A_VISUAL_REFINEMENT_ONLY_TECHNICAL_22_OF_22_PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_M3A_D25_RED_FIX_F07_EXACT2_NO_READY_20261215.md",
-        "blob_sha": "0c849f6242467525fe708a90313c768a39e6b82a",
+        "path": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_REFINEMENT_EXACT4_NO_READY_20261215.md",
+        "blob_sha": "9b3d64261b798f0e2c9a255483ac81992bfaf583",
         "marker": "## B7"
       }
     ]
@@ -81,13 +81,13 @@
   ],
   "pre_audit_head": "f23d5c20820a7960f45f0b2d83e0b3c6fa2c0413",
   "pre_audit_guard_run_id": 49458628509,
-  "next": "WAIT_CI RED_FIX exact2: inspect F07, XML and distinct PNG, B7 disposition; no new functional unit.",
+  "next": "Verify visual refinement guard, separate READY exact4 same unit within prior explicit authorization; no new scope.",
   "pending_code_review": {
     "sha": "864bee9c19f91eaac83d5baca473a64ab862aee5",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
-    "status": "RED_FIX_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_M3A_D25_RED_FIX_F07_WAIT_CI_20261215.md",
-    "guard_run_id": 49471788501,
-    "ci_run_id": 49471788516
+    "status": "TECHNICAL_PASS_VISUAL_RED_FIX_EXACT4_NO_READY",
+    "report": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_REFINEMENT_EXACT4_NO_READY_20261215.md",
+    "ci_run_id": 49471788516,
+    "ci_attempt": 2
   }
 }
