@@ -140,6 +140,27 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         }
     }
 
+    // A local presentation of the already admitted selected account. No
+    // reference to the owner, no stored model and no independent lifetime.
+    fun selectedAccountPanel() = card("m4a-selected-account").apply {
+        addView(text("Cuenta seleccionada", 15f, ink, true).apply { tag = "m4a-account-title" })
+        addView(text("No disponible", 19f, neutral, true).apply {
+            tag = "m4a-account-value"
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        })
+        addView(note("Elegí una cuenta para consultar.").apply { tag = "m4a-account-detail" })
+    }
+
+    fun showSelectedAccount(panel: LinearLayout, title: String = "Cuenta seleccionada",
+                            amount: String? = null, detail: String = "Elegí una cuenta para consultar.") {
+        panel.findViewWithTag<TextView>("m4a-account-title").text = title
+        panel.findViewWithTag<TextView>("m4a-account-value").apply {
+            text = amount ?: "No disponible"
+            setTextColor(if (amount == null) neutral else ink)
+        }
+        panel.findViewWithTag<TextView>("m4a-account-detail").text = detail
+    }
+
     fun section(title: String, id: String) = card(id).apply {
         addView(text(title, 18f, accent, true))
     }

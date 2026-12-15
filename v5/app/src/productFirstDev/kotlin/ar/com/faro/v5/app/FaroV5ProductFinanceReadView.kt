@@ -39,6 +39,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Only the admitted current real point can be shown as the selected account balance. */
+internal fun selectedFinanceAccountMinor(point: W.Point): Long? =
+    point.valueMinor.takeIf { point.certainty == W.Certainty.REAL && point.coverage == W.Coverage.COMPLETE }
+
 /** No reviews, owner writer, receipt lookup, search or export is reachable from this view. */
 internal class FaroV5ProductFinanceReadView(
     activity: FaroV5ProductFirstDevActivity,
@@ -59,6 +63,8 @@ internal class FaroV5ProductFinanceReadView(
     private val secondaryAction = if (darkMode) Color.rgb(49, 44, 69) else Color.rgb(230, 225, 242)
     private val contents = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    private val d25 = FaroV5ProductFinanceD25Presentation(context)
+    private val selectedAccountPanel = d25.selectedAccountPanel()
     private val statusLine = label(IDLE).apply { tag = "p003a-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val current = AtomicReference<Attempt?>(null)
     private var scope: CoroutineScope? = null
@@ -102,7 +108,6 @@ internal class FaroV5ProductFinanceReadView(
         contents.setBackgroundColor(pageBackground)
         contents.setPadding(dp(16), dp(8), dp(16), dp(16))
         rows.tag = "ux02-read-sections"
-        val d25 = FaroV5ProductFinanceD25Presentation(context)
         val shortcuts = d25.section("Ir a secciones", "d25-shortcuts")
         val movements = d25.section("Movimientos", "d25-movements")
         val accounts = d25.section("Cuentas", "d25-accounts")
@@ -137,6 +142,7 @@ internal class FaroV5ProductFinanceReadView(
             })
         }
         accounts.addView(statusLine)
+        accounts.addView(selectedAccountPanel)
         accounts.addView(d25.action("Ver análisis anual por cuenta") { jump(analysis) })
         account?.let { accounts.addView(it) }
         contents.addView(accounts)
@@ -180,6 +186,7 @@ internal class FaroV5ProductFinanceReadView(
         pending = null
         freshness = null
         rows.removeAllViews()
+        d25.showSelectedAccount(selectedAccountPanel)
         statusLine.text = IDLE
     }
 
@@ -200,6 +207,7 @@ internal class FaroV5ProductFinanceReadView(
             SystemClock.elapsedRealtime(), ZoneId.systemDefault())
         current.set(attempt)
         statusLine.text = "Consultando cuenta demo ${account.currency}…"
+        d25.showSelectedAccount(selectedAccountPanel, detail = "Consultando…")
         pending = active.launch {
             val model = withContext(Dispatchers.IO) {
                 val principal = MessageDigest.getInstance("SHA-256")
@@ -219,6 +227,7 @@ internal class FaroV5ProductFinanceReadView(
                 model.details.map { it.point.period } != (0L..5L).map { month.plusMonths(window.offset + it) }
             ) {
                 statusLine.text = "Proyección no disponible. No se muestran importes."
+                d25.showSelectedAccount(selectedAccountPanel, detail = "Consulta no disponible.")
                 return@launch
             }
             render(attempt, model)
@@ -247,6 +256,22 @@ internal class FaroV5ProductFinanceReadView(
         val locale = Locale.forLanguageTag("es-AR")
         val cutoff = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", locale).withZone(attempt.zone)
         statusLine.text = "Cuenta demo $currency · corte ${cutoff.format(Instant.ofEpochMilli(attempt.asOf))}"
+        // Same admitted W08 result and lifetime as the annual rows. Never use
+        // presentClose (estimated), a currency aggregate, or a second read.
+        val currentPoint = answer.chart[6]
+        val minor = selectedFinanceAccountMinor(currentPoint)
+        if (minor != null) {
+            d25.showSelectedAccount(selectedAccountPanel, "Cuenta demo $currency",
+                formatMinor(currency, minor),
+                "Saldo al corte · Observado · cobertura completa\nW08 DEV · ${cutoff.format(Instant.ofEpochMilli(attempt.asOf))}")
+        } else {
+            val reason = when (currentPoint.coverage) {
+                W.Coverage.PARTIAL -> "Cobertura parcial."
+                W.Coverage.NOT_AUTHORIZED -> "Lectura no autorizada."
+                else -> "Saldo observado no disponible."
+            }
+            d25.showSelectedAccount(selectedAccountPanel, detail = reason)
+        }
         // Approved U03/U04 hierarchy: chart first, account summary, then month details.
         rows.addView(label("Gráfico anual de saldos", heading = true))
         rows.addView(label("Eje cero. En rojo sólo los saldos bajo cero. Línea discontinua: estimado."))
