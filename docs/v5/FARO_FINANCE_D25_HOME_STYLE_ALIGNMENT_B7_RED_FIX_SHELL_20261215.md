@@ -1,0 +1,16 @@
+# FARO V5 — Finance Home-style B7 RED_FIX: emulador shell
+15/12/2026. Base 7890003199303a26d3b078be7c2603734ec6d56f. Unidad S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV, fuente 34ce1318467ed6238c12bfb4cd857fba2216d9c5. Autorización humana exact6 vigente en alcance original; no nuevas rutas. Guardia código 49554124861 SUCCESS, documental 49554432972 SUCCESS, Home notice 49554124647 SUCCESS. READY previo 0720dd31d5b066d55213d2003675fb859edb6098 guardia SUCCESS.
+## B7 — RED_FIX
+CI 49554124863 job 152575988374 fallo antes de instrumentación. Log original: build fixture y app/test APK SUCCESS; emulador boot completed, luego /usr/bin/sh -c recibió sólo el comienzo del comando hasta collect() { y devolvió Syntax error: Unterminated quoted string, exit 2. YAML script: >- preserva saltos de línea en bloques con indentación adicional y la acción ejecuta líneas por separado; la primera línea contiene comilla abierta. No es error 429 ni fallo funcional demostrado. Android NOT_RUN 0/39, PNG 0/56, verificador saltado. Artifact 16885878283 ZIP SHA256 825d0a446079792f4760685daff6185e2429ce39ece73e81d07b76d56168bb47, descargado y CRC comprobado, 12 entradas, ninguna XML/PNG. build-attempts.txt: fixture intento1 offline cache miss, intento2 online PASS; apk intento1 offline cache miss, intento2 online PASS. La recuperación por caché ausente funcionó, retry 429 no ejercitado. No reintentar mismo SHA por defecto determinista. No declarar PASS visual ni CI resiliente transversal.
+## B1
+Logs y artefacto anteriores, workflow .github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml fuente exacta. Permiso original exact6 y preauditoría 328cc860a62a80b167996ba469dc60320e6da073. Ningún resultado Android nuevo para conservar; preservar M4A histórico 24/24 y guardias.
+## B2
+Delta exclusivamente transporte del script. El bloque bash interno se conserva; el error sucede antes de sus instrucciones. No modificar UI, fuentes, grants, pruebas ni criterio de aceptación.
+## B3
+Solución: generar script temporal en step run: | mediante heredoc literal, comprobar bash -n y ejecutar desde android-emulator-runner con una sola línea bash "$RUNNER_TEMP/faro-finance-alignment.sh". No agregar archivo al repo, no aplanar a mano un bloque complejo ni desactivar error handling. Mantener set -euo pipefail. Cambiar sólo preflight de número de paths para el READY exact1 de corrección; conservar comparación literal de archivos. 
+## B4
+Propuesta RED_FIX misma unidad y única ruta literal:
+- .github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml
+Scope original exact6 cubre esta ruta; no requiere ampliar autorización. READY separado tras guardia de esta disposición. B6 del arreglo aún no realizado. Verificar que el contenido del script coincide con el anterior salvo envoltorio y cambios de preflight; validar bash -n antes de arrancar emulador.
+## B5
+Reejecutar campaña completa pendiente 39 casos y 56 PNG, mismo código de aplicación y tests. Verificar XML originales, hashes app/test/fixture, logs de compilación, ambos temas/escalas, pantalla estrecha y aceptación humana. No ocultar fallos ni repetir suites independientes. Si otro rojo diagnosticar según logs; no asumir fallo transitorio. Inicio congelado. Publicación PNG referencia pendiente con excepción humana. Writer release esperado 4141; guardia documental pendiente. 

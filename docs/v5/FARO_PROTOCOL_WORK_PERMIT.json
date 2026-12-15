@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "4ae762d2fe3d493123b2f1c32a01efacec85ec84",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_M4A_SELECTED_ACCOUNT_DEV",
-    "result": "PASS",
-    "scope": "DEV_M4A_SELECTED_ACCOUNT_ONLY_24_OF_24",
+    "sha": "34ce1318467ed6238c12bfb4cd857fba2216d9c5",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
+    "result": "RED_FIX",
+    "scope": "WORKFLOW_SHELL_PRE_INSTRUMENTATION_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_M4A_SELECTED_ACCOUNT_B7_PASS_SCOPED_20261215.md",
-        "blob_sha": "2549cf6d7728b2d18ecc6c8a56082e3af895243c",
+        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_SHELL_20261215.md",
+        "blob_sha": "eae4da473b86545ac32c4ec25e0a6d7165086036",
         "marker": "## B7"
       }
     ]
@@ -82,13 +82,5 @@
   ],
   "pre_audit_head": "c2d3fc035927c8b570aa3d6f089a22a8c189c922",
   "pre_audit_guard_run_id": 49552222968,
-  "next": "Verify exact alignment CI and originals, compare aesthetic reference, B7 before any further functional commit. Human aesthetic acceptance pending.",
-  "pending_code_review": {
-    "sha": "34ce1318467ed6238c12bfb4cd857fba2216d9c5",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "status": "IMPLEMENTED_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_WAIT_CI_20261215.md",
-    "guard_run_id": 49554124861,
-    "ci_run_id": 49554124863
-  }
+  "next": "Verify RED_FIX guard then separate READY same unit exact1 workflow; existing human authorization exact6 covers path; no new routes."
 }
