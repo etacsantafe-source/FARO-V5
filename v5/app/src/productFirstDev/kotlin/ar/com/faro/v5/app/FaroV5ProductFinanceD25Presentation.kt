@@ -183,7 +183,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             }
             setPadding(0, dp(2), 0, dp(2))
         }
-    fun note(value: String) = text(value, color = muted)
+    fun note(value: String) = text(value, 13f, muted)
 
     private fun column() = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -193,7 +193,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     private fun card(id: String) = column().apply {
         tag = id
         background = style.shape(style.card)
-        setPadding(dp(10), dp(7), dp(10), dp(7))
+        setPadding(dp(10), dp(8), dp(10), dp(8))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
     }
@@ -225,21 +225,51 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         }
     }
 
+    // Compact DEV banner. The illustration is decorative; no financial data is implied.
     fun header(onNavigate: () -> Unit) = LinearLayout(context).apply {
         tag = "d25-header"
         orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         gravity = android.view.Gravity.CENTER_VERTICAL
-        background = style.shape(style.primaryContainer, style.outline, 13)
-        setPadding(dp(9), dp(5), dp(9), dp(5))
+        background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(style.card, style.primaryContainer)).apply {
+            cornerRadius = dp(13).toFloat()
+        }
+        setPadding(dp(10), dp(6), dp(8), dp(6))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
-        val disclosure = text("Datos sintéticos de desarrollo. No representan tu dinero.", 12f,
-            style.onPrimaryContainer).apply { tag = "d25-dev-disclosure"; style.decorate(this, "faro", 22) }
-        if (stacked) addView(disclosure) else addView(disclosure,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
-        val go = action("Ir a", onNavigate)
+        val copy = column().apply {
+            addView(text("Vista previa DEV", 13f, style.onPrimaryContainer, true).apply {
+                tag = "d25-dev-badge"
+                style.decorate(this, "faro", 18)
+            })
+            addView(text("Datos sintéticos de desarrollo. No representan tu dinero.", 12f,
+                ink).apply { tag = "d25-dev-disclosure" })
+        }
+        if (stacked) addView(copy) else addView(copy,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val go = rowAction("Ir a", "next", onNavigate)
         if (stacked) addView(go) else addView(go,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    // A lightweight text-and-icon row, with a full 48dp interactive target.
+    fun rowAction(value: String, symbol: String, onClick: () -> Unit) = Button(context).apply {
+        text = value
+        style.button(this, symbol = symbol)
+        background = RippleDrawable(ColorStateList.valueOf(
+            (style.primary and 0x00FFFFFF) or 0x22000000),
+            GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(8).toFloat() }, null)
+        gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+        setPadding(dp(5), dp(4), dp(5), dp(4))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT)
+        setOnClickListener { onClick() }
+    }
+
+    fun shortcutBar() = column().apply {
+        tag = "d25-shortcuts"
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
     }
 
     private fun heading(value: String, symbol: String, size: Float = 16f) =
@@ -257,7 +287,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         // Horizontal LinearLayout measures the natural tallest child first,
         // then remeasures MATCH_PARENT children to the common row height.
         isBaselineAligned = false
-        val total = balance("Saldo total", "Saldo global sin fuente disponible", "d25-total")
+        val total = balance("Saldo total", "Todos los fondos", "d25-total")
         val free = balance("Dinero libre", "Próximos 30 días", "d25-free")
         if (stacked) {
             addView(total)
@@ -273,21 +303,49 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     }
 
     fun evolution(onAnnual: () -> Unit) = card("d25-evolution").apply {
-        addView(heading("Evolución", "chart"))
-        addView(text("30 días · 10 pasados / 20 futuros", 12f, muted))
-        // Layer labels only: no fake enabled selector or plotted financial data.
-        addView(text("Capas: Saldo · Libre · Compromisos", 12f, muted).apply {
+        val title = heading("Evolución", "chart").apply { tag = "d25-evolution-title" }
+        val horizon = text("30 días · 10 pasados / 20 futuros", 11f, muted)
+        addView(LinearLayout(context).apply {
+            orientation = if (stacked || cfg.screenWidthDp < 400) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            if (orientation == LinearLayout.VERTICAL) {
+                addView(title)
+                addView(horizon)
+            } else {
+                addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(horizon)
+            }
+        })
+        // Real layer selectors require a daily source. These are explicitly
+        // unavailable labels, not enabled controls or synthetic plotted values.
+        addView(LinearLayout(context).apply {
             tag = "d25-layer-labels"
-            background = style.shape(style.low, style.outline, 16)
-            setPadding(dp(8), dp(5), dp(8), dp(5))
+            orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+            listOf("Saldo", "Libre", "Compromisos").forEachIndexed { i, name ->
+                val chip = text(name, 12f, muted).apply {
+                    gravity = android.view.Gravity.CENTER
+                    background = style.shape(style.low, style.outline, 16)
+                    setPadding(dp(6), dp(5), dp(6), dp(5))
+                    contentDescription = "$name: no disponible"
+                }
+                if (stacked) addView(chip, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(3) })
+                else addView(chip, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (i > 0) marginStart = dp(4)
+                })
+            }
         })
         addView(column().apply {
             tag = "d25-daily-unavailable"
-            setPadding(dp(2), dp(6), dp(2), dp(2))
-            addView(text("Serie diaria no disponible", 14f, neutral, true))
-            addView(text("Sin fuente diaria autorizada.", 12f, muted))
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(4), dp(10), dp(4), dp(6))
+            minimumHeight = dp(65)
+            addView(text("Serie diaria no disponible", 13f, neutral).apply {
+                gravity = android.view.Gravity.CENTER
+            })
         })
-        addView(action("Consultar análisis anual por cuenta", onAnnual))
+        addView(rowAction("Consultar análisis anual por cuenta", "chart", onAnnual))
     }
 
     // The only live call uses the unknown default; a critical sample is rendered
@@ -300,13 +358,15 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         } else {
             addView(text("Estado global: No disponible", 14f, neutral)
                 .apply { tag = "d25-attention-state" })
-            addView(note("Las revisiones disponibles permanecen en sus secciones."))
+            // Unknown is not an alert or a claim that everything is fine.
         }
     }
 
     // A local presentation of the already admitted selected account. No
     // reference to the owner, no stored model and no independent lifetime.
     fun selectedAccountPanel() = card("m4a-selected-account").apply {
+        background = style.shape(style.card, Color.TRANSPARENT, 8)
+        setPadding(dp(3), dp(4), dp(3), dp(4))
         addView(heading("Cuenta seleccionada", "wallet", 14f).apply { tag = "m4a-account-title" })
         addView(text("No disponible", 19f, neutral, true).apply {
             tag = "m4a-account-value"

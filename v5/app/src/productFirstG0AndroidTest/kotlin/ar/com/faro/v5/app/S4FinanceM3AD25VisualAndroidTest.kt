@@ -127,7 +127,7 @@ class S4FinanceM3AD25VisualAndroidTest {
                 withView { assertRefinedPortada() }
                 capture("finance-empty-" + theme)
                 for ((destination, file) in listOf("Movimientos" to "movements", "Cuentas" to "accounts", "Plan" to "plan")) {
-                    press("Ir a " + destination)
+                    press(if (destination == "Plan") "Plan" else "Ir a " + destination)
                     withView {
                         val section = checkNotNull(findViewWithTag<View>("d25-" + file))
                         assertTrue(section.getGlobalVisibleRect(android.graphics.Rect()))
@@ -146,7 +146,7 @@ class S4FinanceM3AD25VisualAndroidTest {
                             bitmap.getPixel(chart.width - 5, chart.height - 5))
                     } finally { bitmap.recycle() }
                 }
-                press("Ir a análisis anual")
+                press("Ver análisis")
                 withView {
                     val chart = checkNotNull(findViewWithTag<View>("p003a-chart"))
                     chart.requestRectangleOnScreen(android.graphics.Rect(0, 0, chart.width, chart.height), true)
@@ -182,7 +182,7 @@ class S4FinanceM3AD25VisualAndroidTest {
                 assertTrue(v.layout.height <= v.height - v.paddingTop - v.paddingBottom)
                 assertEquals("No disponible", v.text.toString())
             }
-            for (name in listOf("Ir a", "Ir a Movimientos", "Ir a Cuentas", "Ir a Plan", "Ir a análisis anual")) {
+            for (name in listOf("Ir a", "Ir a Movimientos", "Ir a Cuentas", "Plan", "Ver análisis")) {
                 assertTrue(button(name).minimumHeight >= (48 * resources.displayMetrics.density).toInt())
             }
         }
@@ -214,6 +214,13 @@ class S4FinanceM3AD25VisualAndroidTest {
         }
         complete(disclosure)
         fullyVisible(disclosure)
+        val badge = checkNotNull(header.findViewWithTag<TextView>("d25-dev-badge"))
+        assertEquals("Vista previa DEV", badge.text.toString())
+        complete(badge)
+        fullyVisible(badge)
+        val layers = checkNotNull(root.findViewWithTag<LinearLayout>("d25-layer-labels"))
+        assertEquals(listOf("Saldo", "Libre", "Compromisos"), layers.children().filterIsInstance<TextView>().map { it.text.toString() }.toList())
+        assertTrue(layers.children().all { !it.isClickable })
         val total = checkNotNull(root.findViewWithTag<LinearLayout>("d25-total"))
         val free = checkNotNull(root.findViewWithTag<LinearLayout>("d25-free"))
         val balances = checkNotNull(root.findViewWithTag<LinearLayout>("d25-balances"))

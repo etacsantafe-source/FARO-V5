@@ -105,7 +105,7 @@ internal class FaroV5ProductFinanceReadView(
         contents.setBackgroundColor(pageBackground)
         contents.setPadding(dp(12), dp(6), dp(12), dp(12))
         rows.tag = "ux02-read-sections"
-        val shortcuts = d25.section("Ir a secciones", "d25-shortcuts")
+        val shortcuts = d25.shortcutBar()
         val movements = d25.section("Movimientos recientes", "d25-movements")
         val accounts = d25.section("Cuentas", "d25-accounts")
         val plan = d25.section("Plan", "d25-plan")
@@ -121,21 +121,26 @@ internal class FaroV5ProductFinanceReadView(
         contents.addView(d25.evolution { jump(accounts) })
         contents.addView(d25.attention())
         shortcuts.addView(d25.actions(
-            d25.action("Ir a Movimientos") { jump(movements) },
-            d25.action("Ir a Cuentas") { jump(accounts) }))
+            d25.action("Ver análisis") { jump(analysis) },
+            d25.action("Plan") { jump(plan) }))
+        if (expense != null || income != null || transfer != null) {
+            shortcuts.addView(d25.action("Cargar movimiento") { jump(movements) })
+        }
         shortcuts.addView(d25.actions(
-            d25.action("Ir a Plan") { jump(plan) },
-            d25.action("Ir a análisis anual") { jump(analysis) }))
+            d25.rowAction("Ir a Movimientos", "movement") { jump(movements) },
+            d25.rowAction("Ir a Cuentas", "bank") { jump(accounts) }))
 
         accounts.addView(d25.note("Distribución del dinero: No disponible."))
-        accounts.addView(d25.actions(*ProductFinanceAccount.entries.map { account ->
-            button("Consultar cuenta demo ${account.currency}") {
+        ProductFinanceAccount.entries.forEach { account ->
+            accounts.addView(d25.rowAction("Consultar cuenta demo ${account.currency}", "wallet") {
                 consult(account, ProductFinanceWindow.CURRENT)
-            }
-        }.toTypedArray()))
+            })
+        }
+        statusLine.textSize = 12f
+        statusLine.setPadding(dp(3), dp(3), dp(3), dp(3))
         accounts.addView(statusLine)
         accounts.addView(selectedAccountPanel)
-        accounts.addView(d25.action("Ver análisis anual por cuenta") { jump(analysis) })
+        accounts.addView(d25.rowAction("Ver análisis anual por cuenta", "chart") { jump(analysis) })
         account?.let { accounts.addView(it) }
         contents.addView(accounts)
 
@@ -151,7 +156,7 @@ internal class FaroV5ProductFinanceReadView(
         plan.addView(d25.action("Ver ventanas y obligaciones por cuenta") { jump(analysis) })
         contents.addView(plan)
 
-        analysis.addView(d25.note("Consultá una cuenta desde Cuentas. Esta serie es mensual, no una proyección diaria."))
+        analysis.addView(d25.note("Serie mensual por cuenta. Elegí una cuenta en Cuentas."))
         analysis.addView(rows)
         contents.addView(analysis)
 

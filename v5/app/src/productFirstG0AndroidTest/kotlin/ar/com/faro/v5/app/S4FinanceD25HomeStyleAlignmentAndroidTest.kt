@@ -105,10 +105,10 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
                     for (id in listOf("d25-total", "d25-free", "d25-evolution", "d25-attention", "d25-accounts", "d25-movements")) {
                         val card = checkNotNull(findViewWithTag<LinearLayout>(id))
                         assertTrue(card.background is GradientDrawable)
-                        val title = card.getChildAt(0) as TextView
+                        val title = if (id == "d25-evolution") checkNotNull(card.findViewWithTag<TextView>("d25-evolution-title")) else card.getChildAt(0) as TextView
                         assertNotNull("Missing icon $id", title.compoundDrawablesRelative[0])
                     }
-                    for (name in listOf(pesos, dollars, "Ir a", "Ir a Cuentas", "Ir a Plan",
+                    for (name in listOf(pesos, dollars, "Ir a", "Ir a Cuentas", "Plan",
                         "Ver análisis anual por cuenta")) {
                         val b = button(name)
                         assertTrue(b.background is RippleDrawable)
@@ -181,7 +181,7 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
             assertTrue(button("Ir a").performClick())
             assertTrue(button("Ir a Movimientos").performClick())
             assertTrue(findViewWithTag<View>("d25-movements").getGlobalVisibleRect(android.graphics.Rect()))
-            assertTrue(button("Ir a Plan").performClick())
+            assertTrue(button("Plan").performClick())
             assertTrue(findViewWithTag<View>("d25-plan").getGlobalVisibleRect(android.graphics.Rect()))
             assertNull(findViewWithTag<View>("p003a-chart"))
             assertEquals(idle, text("p003a-status"))
@@ -365,6 +365,9 @@ class S4FinanceD25HomeStyleAlignmentAndroidTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.waitForIdleSync()
         instrumentation.uiAutomation.waitForIdle(250, 5_000)
+        if (name.startsWith("style-home-")) withView {
+            assertEquals("Portada must be at scroll origin", 0, checkNotNull(findViewWithTag<ScrollView>("p003a-finance")).scrollY)
+        }
         if (targetTag != null) withView {
             val target = checkNotNull(findViewWithTag<View>(targetTag))
             val visible = if (targetTag == "m4a-account-value") checkNotNull(findViewWithTag<View>("m4a-selected-account")) else target

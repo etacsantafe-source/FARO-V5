@@ -30,7 +30,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/alignment-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==1 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/alignment-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==5 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/alignment-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/alignment-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/alignment-permit.json" | sort) "$RUNNER_TEMP/alignment-code-paths"
           set --
@@ -140,12 +140,29 @@ jobs:
           adb shell wm size 960x2340;
           adb shell wm size > "$e/viewport.txt";
           run_suite "ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest#s02NarrowReflowAndRealDestinations" narrow-original.xml none none;
+          font=2.0; e="$root/narrow-200"; mkdir -p "$e";
+          adb shell settings put system font_scale "$font";
+          adb shell wm size > "$e/viewport.txt";
+          adb shell settings get system font_scale > "$e/font-scale.txt";
+          run_suite "ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest#s02NarrowReflowAndRealDestinations" narrow-original.xml none none;
+          font=1.0; e="$root/g15-profile"; mkdir -p "$e";
+          adb shell wm size 1080x2400;
+          adb shell wm density 400;
+          adb shell settings put system font_scale "$font";
+          adb shell getprop ro.build.version.sdk > "$e/api.txt";
+          adb shell settings get system font_scale > "$e/font-scale.txt";
+          adb shell settings get global airplane_mode_on > "$e/airplane.txt";
+          adb shell settings get global wifi_on > "$e/wifi.txt";
+          adb shell wm size > "$e/viewport.txt";
+          adb shell wm density > "$e/density.txt";
+          run_suite ar.com.faro.v5.app.S4FinanceD25HomeStyleAlignmentAndroidTest style-original.xml style finance-alignment;
           adb shell wm size 1080x2340;
+          adb shell wm density 480;
           FARO_ANDROID_SCRIPT
           bash -n "$RUNNER_TEMP/faro-finance-alignment.sh"
           sha256sum "$RUNNER_TEMP/faro-finance-alignment.sh" > finance-alignment-evidence/runner-script-sha256.txt
           sha256sum -c finance-alignment-evidence/runner-script-sha256.txt
-          printf '%s  %s\n' 'fc1c7b3aa75218a71a2eb2beff1d8b3dfa6ac8a47aa81ffaa265d9528b2ad8b9' "$RUNNER_TEMP/faro-finance-alignment.sh" | sha256sum -c -
+          printf '%s  %s\n' '90cff4dbf6ca0d8bea8e8173ff6f581fd3424cd738cf5f97659c7225a47d919b' "$RUNNER_TEMP/faro-finance-alignment.sh" | sha256sum -c -
       - name: Build ProductFirst app and Android test APKs
         run: |
           set -euo pipefail
@@ -291,6 +308,25 @@ jobs:
           check_xml(root/"narrow/narrow-original.xml",1,"S4FinanceD25HomeStyleAlignmentAndroidTest",{"s02"})
           assert "960x2340" in (root/"narrow/viewport.txt").read_text()
           assert not (root/"narrow/emulator-crash.txt").read_text().strip()
+          e=root/"narrow-200"
+          check_xml(e/"narrow-original.xml",1,"S4FinanceD25HomeStyleAlignmentAndroidTest",{"s02"})
+          assert "960x2340" in (e/"viewport.txt").read_text()
+          assert (e/"font-scale.txt").read_text().strip()=="2.0"
+          assert not (e/"emulator-crash.txt").read_text().strip()
+          e=root/"g15-profile"
+          check_xml(e/"style-original.xml",2,"S4FinanceD25HomeStyleAlignmentAndroidTest",{"s01","s02"})
+          for label,expected in [("api.txt","35"),("font-scale.txt","1.0"),("airplane.txt","1"),("wifi.txt","0")]:
+              assert (e/label).read_text().strip()==expected
+          assert "1080x2400" in (e/"viewport.txt").read_text()
+          assert "400" in (e/"density.txt").read_text()
+          for theme in ("dark","light"):
+              for state in ("home","attention","empty","ars","action-ars","usd","action-usd"):
+                  f=e/f"style-style-{state}-{theme}.png"
+                  raw=f.read_bytes()
+                  assert raw.startswith(b"\x89PNG\r\n\x1a\n"),f
+                  assert struct.unpack(">II",raw[16:24])==(1080,2400),f
+                  files.append(f)
+          assert not (e/"emulator-crash.txt").read_text().strip()
           assert (root/"source-sha.txt").read_text().strip()==os.environ["GITHUB_SHA"]
           (root/"original-sha256.txt").write_text("".join(
               f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f}\n" for f in files))
