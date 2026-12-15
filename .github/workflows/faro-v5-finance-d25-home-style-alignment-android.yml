@@ -30,7 +30,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/alignment-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==5 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/alignment-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==1 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/alignment-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/alignment-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/alignment-permit.json" | sort) "$RUNNER_TEMP/alignment-code-paths"
           set --
@@ -43,10 +43,54 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
-          cache-dependency-path: |
-            v5/gradle/wrapper/gradle-wrapper.properties
-            v5/gradle/libs.versions.toml
+      - name: Compute bounded Gradle cache identity
+        id: cache-key
+        env:
+          GRADLE_FINGERPRINT: ${{ hashFiles('v5/**/*.gradle.kts', 'v5/**/*.gradle', 'v5/**/gradle.properties', 'v5/gradle/**', 'v5/**/gradle.lockfile', 'v5/**/dependency-locks/**', 'v5/build-logic/src/**', 'v5/spec-build-logic/src/**') }}
+          SEED_FINGERPRINT: ${{ hashFiles('v5/gradle/wrapper/gradle-wrapper.properties', 'v5/gradle/libs.versions.toml') }}
+        run: |
+          set -euo pipefail
+          [[ "$GRADLE_FINGERPRINT" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$SEED_FINGERPRINT" =~ ^[a-f0-9]{64}$ ]]
+          java_hash="$(java -version 2>&1 | sha256sum | cut -d' ' -f1)"
+          prefix="faro-finance-gradle-v1-$RUNNER_OS-$RUNNER_ARCH-$java_hash-$GRADLE_FINGERPRINT-"
+          seed="setup-java-Linux-x64-gradle-$SEED_FINGERPRINT"
+          {
+            echo "prefix=$prefix"
+            echo "key=$prefix$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            echo "seed=$seed"
+            echo "caches=$HOME/.gradle/caches"
+            echo "wrapper=$HOME/.gradle/wrapper"
+          } >> "$GITHUB_OUTPUT"
+      - name: Restore compatible Gradle cache or previous exact seed
+        id: gradle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ steps.cache-key.outputs.caches }}
+            ${{ steps.cache-key.outputs.wrapper }}
+          key: ${{ steps.cache-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.cache-key.outputs.prefix }}
+            ${{ steps.cache-key.outputs.seed }}
+      - name: Verify and record cache provenance
+        id: cache-audit
+        env:
+          MATCHED_KEY: ${{ steps.gradle-cache.outputs.cache-matched-key }}
+          PRIMARY_KEY: ${{ steps.cache-key.outputs.key }}
+          EXPECTED_PREFIX: ${{ steps.cache-key.outputs.prefix }}
+          EXPECTED_SEED: ${{ steps.cache-key.outputs.seed }}
+        run: |
+          set -euo pipefail
+          if [[ "$MATCHED_KEY" == "$EXPECTED_PREFIX"* ]]; then
+            echo "migrate=false" >> "$GITHUB_OUTPUT"
+          elif [[ -z "$MATCHED_KEY" || "$MATCHED_KEY" == "$EXPECTED_SEED" ]]; then
+            echo "migrate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Unexpected cache provenance" >&2
+            exit 1
+          fi
+          printf 'primary=%s\nmatched=%s\nseed=%s\n' "$PRIMARY_KEY" "$MATCHED_KEY" "$EXPECTED_SEED" > finance-alignment-evidence/cache-provenance.txt
       - name: Prepare and validate complete emulator script before build
         run: |
           set -euo pipefail
@@ -164,6 +208,7 @@ jobs:
           sha256sum -c finance-alignment-evidence/runner-script-sha256.txt
           printf '%s  %s\n' '90cff4dbf6ca0d8bea8e8173ff6f581fd3424cd738cf5f97659c7225a47d919b' "$RUNNER_TEMP/faro-finance-alignment.sh" | sha256sum -c -
       - name: Build ProductFirst app and Android test APKs
+        id: finance-build
         run: |
           set -euo pipefail
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
@@ -184,10 +229,10 @@ jobs:
             test -s "$out/libfaro_sql16_android_noreplace.so"
           done
           export FARO_PRODUCT_FINANCE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
-          # Known incomplete cache: use official host resolution with cache and bounded 429 retry.
+          # Prefer offline; use official host resolution only for a demonstrated cache miss.
           run_gradle_build() {
             local stage="$1"; shift
-            local mode=online attempt rc logfile
+            local mode=offline attempt rc logfile
             for attempt in 1 2 3; do
               logfile="$GITHUB_WORKSPACE/finance-alignment-evidence/$stage-attempt-$attempt.log"
               local -a args=()
@@ -251,7 +296,20 @@ jobs:
           test "${#tests[@]}" = 1
           sha256sum "$app" "${tests[0]}" > finance-alignment-evidence/apk-sha256.txt
           sha256sum "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.zip" "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.properties" > finance-alignment-evidence/fixture-sha256.txt
+          if grep -Eq ' online PASS$' finance-alignment-evidence/build-attempts.txt; then
+            echo "online=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "online=false" >> "$GITHUB_OUTPUT"
+          fi
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Save verified enriched Gradle cache before instrumentation
+        if: steps.cache-audit.outputs.migrate == 'true' || steps.finance-build.outputs.online == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ steps.cache-key.outputs.caches }}
+            ${{ steps.cache-key.outputs.wrapper }}
+          key: ${{ steps.cache-key.outputs.key }}
       - name: Run both font scales on API35 with device offline and host Gradle connected
         uses: reactivecircus/android-emulator-runner@v2
         with:
