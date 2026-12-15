@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PROTOCOL.CI.RESILIENCE.D0.V1",
   "token_hash": "c687bd8728fe307d2d9eb043a39df246871d90ea87182a6b673bf63e05ad98b6a",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "60f7192e6b66bdde49890a536ae4572f925960fb",
+  "target_head": "142c428902db91bf053095509402682edb1cda02",
   "epoch": 4135,
-  "timestamp": 1797339018
+  "timestamp": 1797339087
 }
