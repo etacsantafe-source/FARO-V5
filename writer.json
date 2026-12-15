@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.PROTOCOL.CI.RESILIENCE.D0.V1",
-  "token_hash": "c687bd8728fe307d2d9eb043a39df246871d90ea87182a6b673bf63e05ad98b6a",
+  "status": "HELD",
+  "owner": "ASSISTANT.PRODUCT.FINANCE.M4A.B7.V1",
+  "token_hash": "8278b8b33e0046e2bfda1d9f95e7d7da281477a79e41b53677f50c897e4ed97d",
   "target_branch": "work/s3-night-20261102",
   "target_head": "142c428902db91bf053095509402682edb1cda02",
-  "epoch": 4135,
-  "timestamp": 1797339087
+  "epoch": 4136,
+  "timestamp": 1797340781
 }
