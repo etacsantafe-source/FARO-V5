@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.PRODUCT.FINANCE.M3A.RED_FIX.WAIT_CI.V1",
-  "token_hash": "7e3c799470a7d714afd26723cb60fe835cb7b8151eaa776567aebe43b13c3221",
+  "status": "HELD",
+  "owner": "ASSISTANT.PRODUCT.FINANCE.M3A.VISUAL.RED_FIX.D0.V1",
+  "token_hash": "3cd913395a95afdc0d3b10827815a2e82b1c7522e28658b8b9a0a80f3aaa9686",
   "target_branch": "work/s3-night-20261102",
   "target_head": "93d82075b3433429a4eb9f26fc601975367ffb5b",
-  "epoch": 4125,
-  "timestamp": 1797312827
+  "epoch": 4126,
+  "timestamp": 1797334508
 }
