@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
   "reviewed_head": "2f1aacc9c7b17818555c04e375eb1e348d3a4eac",
-  "paths": [
-    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +82,13 @@
   ],
   "pre_audit_head": "2f1aacc9c7b17818555c04e375eb1e348d3a4eac",
   "pre_audit_guard_run_id": 49559724003,
-  "next": "Same unit RED_FIX exact1 from original explicit exact6 authorization; verify READY guard, pre-resolve UTP and offline validation, PNG integrity, directed CI."
+  "next": "Verify UTP preparation, offline graph, original Android evidence and aesthetic acceptance; B7 before further code.",
+  "pending_code_review": {
+    "sha": "ba2db4c1fdfd1bb520a549ceecf6a42b34baf770",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
+    "status": "IMPLEMENTED_WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_UTP_WAIT_CI_20261215.md",
+    "guard_run_id": 49560756185,
+    "ci_run_id": 49560756335
+  }
 }
