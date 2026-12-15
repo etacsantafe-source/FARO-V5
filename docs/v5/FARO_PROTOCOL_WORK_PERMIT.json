@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "34ce1318467ed6238c12bfb4cd857fba2216d9c5",
+    "sha": "accd621c24322d1cd83ef43f06395422c9aec558",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
     "result": "RED_FIX",
-    "scope": "WORKFLOW_SHELL_PRE_INSTRUMENTATION_NOT_RUN",
+    "scope": "UTP_OFFLINE_CACHE_MISS_PRE_INSTRUMENTATION_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_SHELL_20261215.md",
-        "blob_sha": "eae4da473b86545ac32c4ec25e0a6d7165086036",
+        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_UTP_20261215.md",
+        "blob_sha": "1dc7249e086aa226d1394fde168d37f500cf6440",
         "marker": "## B7"
       }
     ]
@@ -82,13 +82,5 @@
   ],
   "pre_audit_head": "f7e81d5441ccfce24630debad55de4c47abf700d",
   "pre_audit_guard_run_id": 49556601011,
-  "next": "Verify shell fix CI originals and visual acceptance; B7 before further code.",
-  "pending_code_review": {
-    "sha": "accd621c24322d1cd83ef43f06395422c9aec558",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "status": "IMPLEMENTED_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_SHELL_WAIT_CI_20261215.md",
-    "guard_run_id": 49557529749,
-    "ci_run_id": 49557529947
-  }
+  "next": "Verify RED_FIX guard then separate READY same unit exact1 workflow UTP preparation and PNG integrity, existing authorization."
 }
