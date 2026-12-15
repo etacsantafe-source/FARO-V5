@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.COMPACT.PREAUDIT.V1",
   "token_hash": "a0d8a5c7018b7fd5fa4cc55ef2d826740ba62d8553f2c16fa531df5bf9f218c1",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "10139331c2ec3d5dfb8df163587859909dc203c5",
-  "epoch": 4183,
-  "timestamp": 1797372774
+  "target_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
+  "epoch": 4184,
+  "timestamp": 1797372790
 }
