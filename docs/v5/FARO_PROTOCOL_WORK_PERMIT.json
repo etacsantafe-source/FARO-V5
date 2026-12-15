@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_D01_M4_1A_RADAR_ICON_PRIORITY_DEV",
-  "reviewed_head": "69c708133c87d06486d121f851ff384d0e1b0d36",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
+  "reviewed_head": "dd1c240e016768f4e63a26bc7ed54e990316f3b9",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-m3a-d25-visual-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
-          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
+          "path": "docs/v5/FARO_FINANCE_M3A_VISUAL_EXACT4_NO_READY_20261214.md",
+          "blob_sha": "99274192a170dcf623895a129d6be9b6781c88ea",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
-          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
+          "path": "docs/v5/FARO_FINANCE_M3A_VISUAL_EXACT4_NO_READY_20261214.md",
+          "blob_sha": "99274192a170dcf623895a129d6be9b6781c88ea",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
-          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
+          "path": "docs/v5/FARO_FINANCE_M3A_VISUAL_EXACT4_NO_READY_20261214.md",
+          "blob_sha": "99274192a170dcf623895a129d6be9b6781c88ea",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
-          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
+          "path": "docs/v5/FARO_FINANCE_M3A_VISUAL_EXACT4_NO_READY_20261214.md",
+          "blob_sha": "99274192a170dcf623895a129d6be9b6781c88ea",
           "marker": "## B4"
         }
       ]
@@ -49,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_D01_M4_1A_RADAR_ICON_PRIORITY_EXACT4_B1_B5_20261214.md",
-          "blob_sha": "c2681d3c3f8346242f9b38e0dcc8bf94ec0a19d3",
+          "path": "docs/v5/FARO_FINANCE_M3A_VISUAL_EXACT4_NO_READY_20261214.md",
+          "blob_sha": "99274192a170dcf623895a129d6be9b6781c88ea",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "d84415e52307cca8846584eabe776d14279c2de3",
@@ -76,17 +81,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT4_RECEIVED 2026-12-14; three prior paths plus exact maintenance test-only opt-in exporter; no expansion",
+  "authorization": "USER_EXPLICIT_EXACT4_RECEIVED 2026-12-14: implement S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV exclusively in four literal routes of preaudit; separate READY; tests; Home frozen",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
-    "CANONICAL_RADAR_PRIORITY_PRESENTATION_ONLY",
-    "TEST_FIXTURE_OPT_IN_ONLY_NO_DEFAULT_CHANGE",
-    "NO_OWNER_ACL_GRANT_READ_LIFECYCLE_CHANGE",
-    "NO_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "PRESENTATION_ONLY_NO_OWNER_NO_FAKE_DATA",
+    "NO_ACTIVITY_SURFACEHOST_OR_REVIEW_AUTHORITY_CHANGE",
+    "NO_NEW_GRANTS_OR_FIXTURE_SCOPE",
+    "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "69c708133c87d06486d121f851ff384d0e1b0d36",
-  "pre_audit_guard_run_id": 49439608700,
-  "next": "M4.1B READ_ONLY canonical module status and disclosure contract audit; no READY; M4.1A DEV PASS scoped.",
-  "last_guard_run_id": 49440438356,
-  "last_ci_run_id": 49440438264
+  "pre_audit_head": "dd1c240e016768f4e63a26bc7ed54e990316f3b9",
+  "pre_audit_guard_run_id": 49450954590,
+  "next": "Verify READY guard SUCCESS and exact preflight before code. M3A scoped visual only."
 }
