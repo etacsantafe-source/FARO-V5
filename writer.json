@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.D01.M4.ICON_STATE.DOC.V1",
   "token_hash": "6fc68bb33ad0734cdd005fd148321b6382cb6e0a79f5aabf32faeea3b4ce17ca",
   "target_branch": "work/s3-night-20261102",
   "target_head": "0fb1cf14fbfe2563adeaf6c78c94c6b7342ec111",
   "epoch": 4107,
-  "timestamp": 1797293075
+  "timestamp": 1797293082
 }
