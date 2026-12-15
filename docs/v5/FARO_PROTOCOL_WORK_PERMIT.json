@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
   "reviewed_head": "dd1c240e016768f4e63a26bc7ed54e990316f3b9",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-m3a-d25-visual-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -91,5 +86,13 @@
   ],
   "pre_audit_head": "dd1c240e016768f4e63a26bc7ed54e990316f3b9",
   "pre_audit_guard_run_id": 49450954590,
-  "next": "Verify READY guard SUCCESS and exact preflight before code. M3A scoped visual only."
+  "next": "WAIT_CI exact M3A source: original XML and PNG both scales, regressions, B7 scoped; no new functional unit.",
+  "pending_code_review": {
+    "sha": "a824f98262ce7e9dad7012df96a6b69b5539d714",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
+    "status": "WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_M3A_D25_VISUAL_WAIT_CI_20261214.md",
+    "guard_run_id": 49455198294,
+    "ci_run_id": 49455198360
+  }
 }
