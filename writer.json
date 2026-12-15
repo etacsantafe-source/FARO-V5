@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.VISUAL.ALIGNMENT.SHELL.WAIT_CI.V1",
   "token_hash": "ae25143e89971b23e94a2f822a39e1159ae8d13532b281757129010d74b2fce8",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "accd621c24322d1cd83ef43f06395422c9aec558",
+  "target_head": "c6c13195c6bcc4e046fd1da5d7036c9551df5d43",
   "epoch": 4144,
-  "timestamp": 1797343279
+  "timestamp": 1797343331
 }
