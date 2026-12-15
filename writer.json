@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.D01.M4.1A.FIXTURE_STOP.V1",
   "token_hash": "1fb9db9c24b07a6858733bf66b7538670b8087da5c331b70767a27dd4139158cb",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "8a24d7b80f5e1602bd79c8b72e2389ee64eedeb3",
+  "target_head": "79b067a4ce26a42545f1ec729323a0ccc1f5ff99",
   "epoch": 4110,
-  "timestamp": 1797298343
+  "timestamp": 1797298383
 }
