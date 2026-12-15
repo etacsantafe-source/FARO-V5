@@ -102,18 +102,55 @@ internal class FaroV5ProductFinanceReadView(
         contents.setBackgroundColor(pageBackground)
         contents.setPadding(dp(16), dp(8), dp(16), dp(16))
         rows.tag = "ux02-read-sections"
-        contents.addView(label("Finanzas de solo lectura", heading = true))
-        contents.addView(label("Datos sintéticos de desarrollo. No representan tu dinero."))
-        for (account in ProductFinanceAccount.entries) {
-            contents.addView(button("Consultar cuenta demo ${account.currency}") { consult(account, ProductFinanceWindow.CURRENT) })
+        val d25 = FaroV5ProductFinanceD25Presentation(context)
+        val shortcuts = d25.section("Ir a secciones", "d25-shortcuts")
+        val movements = d25.section("Movimientos", "d25-movements")
+        val accounts = d25.section("Cuentas", "d25-accounts")
+        val plan = d25.section("Plan", "d25-plan")
+        val analysis = d25.section("Análisis anual por cuenta", "d25-analysis")
+        // Only in-view navigation: no focus transfer, owner calls or new grants.
+        fun jump(target: View) {
+            val rect = android.graphics.Rect(0, 0, target.width, target.height)
+            contents.offsetDescendantRectToMyCoords(target, rect)
+            scrollTo(0, rect.top)
         }
-        contents.addView(statusLine)
-        contents.addView(rows)
-        contents.addView(budget)
-        account?.let { contents.addView(it) }
-        expense?.let { contents.addView(it) }
-        income?.let { contents.addView(it) }
-        transfer?.let { contents.addView(it) }
+        contents.addView(d25.header { jump(shortcuts) })
+        contents.addView(d25.note("Datos sintéticos de desarrollo. No representan tu dinero."))
+        contents.addView(d25.balances())
+        contents.addView(d25.evolution { jump(accounts) })
+        contents.addView(d25.attention())
+        shortcuts.addView(d25.action("Ir a Movimientos") { jump(movements) })
+        shortcuts.addView(d25.action("Ir a Cuentas") { jump(accounts) })
+        shortcuts.addView(d25.action("Ir a Plan") { jump(plan) })
+        shortcuts.addView(d25.action("Ir a análisis anual") { jump(analysis) })
+        contents.addView(shortcuts)
+
+        movements.addView(d25.note("Historial de movimientos: No disponible."))
+        expense?.let { movements.addView(it) }
+        income?.let { movements.addView(it) }
+        transfer?.let { movements.addView(it) }
+        contents.addView(movements)
+
+        accounts.addView(d25.note("Distribución del dinero: No disponible."))
+        for (account in ProductFinanceAccount.entries) {
+            accounts.addView(button("Consultar cuenta demo ${account.currency}") {
+                consult(account, ProductFinanceWindow.CURRENT)
+            })
+        }
+        accounts.addView(statusLine)
+        accounts.addView(d25.action("Ver análisis anual por cuenta") { jump(analysis) })
+        account?.let { accounts.addView(it) }
+        contents.addView(accounts)
+
+        plan.addView(d25.note("Calendario global y dinero comprometido: No disponible."))
+        budget.let { plan.addView(it) }
+        plan.addView(d25.action("Ver ventanas y obligaciones por cuenta") { jump(analysis) })
+        contents.addView(plan)
+
+        analysis.addView(d25.note("Consultá una cuenta desde Cuentas. Esta serie es mensual, no una proyección diaria."))
+        analysis.addView(rows)
+        contents.addView(analysis)
+
     }
 
     override fun onAttachedToWindow() {
