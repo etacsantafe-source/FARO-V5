@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.FOCUS.CHECKPOINT.V1",
   "token_hash": "94a8116a8d08ec4bd4f7f4e331af235a96bfcd1566d8d76c70ecdc035957167a",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "813291cb0f3c22805ae456ee30153358e105d0a8",
-  "epoch": 4197,
-  "timestamp": 1797374259
+  "target_head": "a6f58254ef024a905cb1e643d3ff0b72bb155707",
+  "epoch": 4198,
+  "timestamp": 1797374296
 }
