@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "1abf7e010340a2d7ece916140c4de839fa0e1d15",
+    "sha": "042abc76a800d4858f21cdbab8e57a49949100ec",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "result": "RED_FIX",
-    "scope": "S01_NAVIGATION_MOUNT_TIMEOUT_AFTER_THEME_CHANGE",
+    "result": "PASS",
+    "scope": "ANDROID_DEV_39_39_56_ORIGINAL_PNG_M3_AESTHETIC_OPEN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_RED_FIX_S01_20261215.md",
-        "blob_sha": "d7edd849c05b6218266d2b18a0f3fcc4045c5cd8",
+        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_PASS_SCOPED_20261215.md",
+        "blob_sha": "0fd05d3fcbbeb8c48123ee23d876a80f42113561",
         "marker": "## B7"
       }
     ]
@@ -82,13 +82,5 @@
   ],
   "pre_audit_head": "35d8cfe65d250305f3c20f23a13dee5e49427c6f",
   "pre_audit_guard_run_id": 49633163976,
-  "next": "Verify S01 exact1 CI originals and guards; no new code before B7; HOME frozen.",
-  "pending_code_review": {
-    "sha": "042abc76a800d4858f21cdbab8e57a49949100ec",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "status": "IMPLEMENTED_WAIT_CI",
-    "report": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_S01_WAIT_CI_20261215.md",
-    "guard_run_id": 49633857373,
-    "ci_run_id": 49633857433
-  }
+  "next": "B7 scoped PASS. Recover exact approved reference and compare real screenshots; M3 aesthetic open; M4B-H/M5/M6 pending. CI resilience independent before M4B. Home frozen. No new READY."
 }
