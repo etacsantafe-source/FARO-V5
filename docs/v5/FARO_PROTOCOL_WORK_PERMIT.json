@@ -1,9 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
-  "reviewed_head": "93d82075b3433429a4eb9f26fc601975367ffb5b",
-  "paths": [],
+  "reviewed_head": "1ee318ef1fe4f34ebddf644e653fd8c917280028",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-m3a-d25-visual-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +60,8 @@
         }
       ]
     },
-    "B6": "NOT_READY",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "864bee9c19f91eaac83d5baca473a64ab862aee5",
@@ -79,9 +84,9 @@
     "NO_NEW_GRANTS_OR_FIXTURE_SCOPE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "f23d5c20820a7960f45f0b2d83e0b3c6fa2c0413",
-  "pre_audit_guard_run_id": 49458628509,
-  "next": "Verify visual refinement guard, separate READY exact4 same unit within prior explicit authorization; no new scope.",
+  "pre_audit_head": "1ee318ef1fe4f34ebddf644e653fd8c917280028",
+  "pre_audit_guard_run_id": 49530980200,
+  "next": "Verify visual refinement READY guard and exact4 preflight; same unit; no M4.",
   "pending_code_review": {
     "sha": "864bee9c19f91eaac83d5baca473a64ab862aee5",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_M3A_D25_VISUAL_DEV",
