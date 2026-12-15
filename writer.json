@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.VISUAL.ALIGNMENT.RED_FIX.V1",
   "token_hash": "18eff8fb29e4411860046af1d1c6e22f5a7719ba0b3d2b02c74cb5d1833fc75d",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "7890003199303a26d3b078be7c2603734ec6d56f",
+  "target_head": "f7e81d5441ccfce24630debad55de4c47abf700d",
   "epoch": 4141,
-  "timestamp": 1797342910
+  "timestamp": 1797342974
 }
