@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.PRODUCT.FINANCE.M4A.AUDIT.V1",
   "token_hash": "04c02d8187eec572b27e9021981662ef07a8c4c1ca0ffe94b6beaba3b553edc0",
   "target_branch": "work/s3-night-20261102",
-  "target_head": "d7ef6abd3c4a2f4c5b077b2d55cdcdcfd3f6e803",
+  "target_head": "07596d31430b9361179d7e847f0b024a040569cb",
   "epoch": 4131,
-  "timestamp": 1797337004
+  "timestamp": 1797337091
 }
