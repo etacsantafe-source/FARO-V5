@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
   "reviewed_head": "ef99f3cc5f9d1c6e9af96b2cfc1d81270a7f26f4",
-  "paths": [
-    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +82,13 @@
   ],
   "pre_audit_head": "ef99f3cc5f9d1c6e9af96b2cfc1d81270a7f26f4",
   "pre_audit_guard_run_id": 49651880619,
-  "next": "Exact1 cache recovery only; preserve app and 42/70 campaign; bounded offline-first recovery."
+  "next": "Verify cache recovery CI and originals 42/70, no new code until B7. Home frozen.",
+  "pending_code_review": {
+    "sha": "38e287ed068d6aab8fa3f0a86e003fa2ab22f4f0",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
+    "status": "IMPLEMENTED_WAIT_CI",
+    "report": "docs/v5/FARO_FINANCE_D25_M3_CACHE_RECOVERY_WAIT_CI_20261215.md",
+    "guard_run_id": 49653194227,
+    "ci_run_id": 49653194117
+  }
 }
