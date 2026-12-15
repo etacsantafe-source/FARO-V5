@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_FINANCE_M4A_SELECTED_ACCOUNT_DEV",
-  "reviewed_head": "07596d31430b9361179d7e847f0b024a040569cb",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
+  "reviewed_head": "c2d3fc035927c8b570aa3d6f089a22a8c189c922",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM3AD25VisualAndroidTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4ASelectedAccountAndroidTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25HomeStyleAlignmentAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3B_M4A_SELECTED_ACCOUNT_EXACT4_NO_READY_20261215.md",
-          "blob_sha": "a8cd5a8023e352f9c40f21b6e97f4bf200f69e67",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_EXACT6_NO_READY_20261215.md",
+          "blob_sha": "328cc860a62a80b167996ba469dc60320e6da073",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3B_M4A_SELECTED_ACCOUNT_EXACT4_NO_READY_20261215.md",
-          "blob_sha": "a8cd5a8023e352f9c40f21b6e97f4bf200f69e67",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_EXACT6_NO_READY_20261215.md",
+          "blob_sha": "328cc860a62a80b167996ba469dc60320e6da073",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3B_M4A_SELECTED_ACCOUNT_EXACT4_NO_READY_20261215.md",
-          "blob_sha": "a8cd5a8023e352f9c40f21b6e97f4bf200f69e67",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_EXACT6_NO_READY_20261215.md",
+          "blob_sha": "328cc860a62a80b167996ba469dc60320e6da073",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3B_M4A_SELECTED_ACCOUNT_EXACT4_NO_READY_20261215.md",
-          "blob_sha": "a8cd5a8023e352f9c40f21b6e97f4bf200f69e67",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_EXACT6_NO_READY_20261215.md",
+          "blob_sha": "328cc860a62a80b167996ba469dc60320e6da073",
           "marker": "## B4"
         }
       ]
@@ -49,14 +56,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M3B_M4A_SELECTED_ACCOUNT_EXACT4_NO_READY_20261215.md",
-          "blob_sha": "a8cd5a8023e352f9c40f21b6e97f4bf200f69e67",
+          "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_EXACT6_NO_READY_20261215.md",
+          "blob_sha": "328cc860a62a80b167996ba469dc60320e6da073",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "4ae762d2fe3d493123b2f1c32a01efacec85ec84",
@@ -71,15 +78,16 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT4_RECEIVED 2026-12-15: implement S4_PRODUCT_FIRST_FINANCE_M4A_SELECTED_ACCOUNT_DEV exclusively in four literal routes of FARO_FINANCE_M3B_M4A_SELECTED_ACCOUNT_EXACT4_NO_READY_20261215.md; verify guard, separate READY, implement and test; Home frozen, no expansion",
+  "authorization": "USER_EXPLICIT_EXACT6_RECEIVED 2026-12-15: implement S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV exclusively in six literal routes of FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_EXACT6_NO_READY_20261215.md; advance with original reference conserved in this chat while binary publication is resolved; materialize approved design in FARO Android, verify real captures, Home frozen",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ONLY",
-    "SELECTED_ACCOUNT_EXISTING_W08_RESULT_ONLY",
-    "NO_NEW_GRANTS_OR_FIXTURE_SCOPE",
-    "NO_OWNER_OR_REVIEW_AUTHORITY_CHANGE",
+    "APPROVED_VISUAL_REFERENCE_ORIGINAL_PNG_PUBLICATION_PENDING_HUMAN_EXCEPTION",
+    "NO_FAKE_FINANCIAL_DATA_OR_NEW_GRANTS",
+    "PRESENTATION_AND_DIRECTED_TESTS_ONLY",
+    "NO_OWNER_ACTIVITY_SURFACEHOST_REVIEW_AUTHORITY_OR_SHARED_THEME_CHANGE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "07596d31430b9361179d7e847f0b024a040569cb",
-  "pre_audit_guard_run_id": 49538169064,
-  "next": "M4A PASS scoped; CI resilience preaudit before M4B; BLOCKED no paths."
+  "pre_audit_head": "c2d3fc035927c8b570aa3d6f089a22a8c189c922",
+  "pre_audit_guard_run_id": 49552222968,
+  "next": "Verify READY guard and exact6 preflight before B6; real screenshots require human aesthetic acceptance; original binary publication remains pending."
 }
