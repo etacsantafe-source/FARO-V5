@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-  "reviewed_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
-  "paths": [],
+  "reviewed_head": "25ea111d447fa6149b7a5041c384d3158faaa433",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25HomeStyleAlignmentAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-home-style-alignment-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
-          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
+          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
-          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
+          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
-          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
+          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
-          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
+          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
           "marker": "## B4"
         }
       ]
@@ -49,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_COMPACT_DASHBOARD_EXACT5_20261215.md",
-          "blob_sha": "386c2408967d6aa6adbf4e21124f7d276f2d1a8a",
+          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
+          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "759c23f009188fe6f0b155168e9eff221bb0ded9",
@@ -80,7 +83,7 @@
     "NO_OWNER_ACTIVITY_SURFACEHOST_REVIEW_AUTHORITY_OR_SHARED_THEME_CHANGE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "61c64fe37de0e3c6ebec7d8fbdefd3df92a4c139",
-  "pre_audit_guard_run_id": 49660581082,
-  "next": "Verify RED_FIX documentary guard; separate READY exact2 for focus diagnostics and real emulator precondition, preserve 42/70. No code until READY."
+  "pre_audit_head": "25ea111d447fa6149b7a5041c384d3158faaa433",
+  "pre_audit_guard_run_id": 49664081376,
+  "next": "Exact2 focus diagnostics and verified emulator precondition only; retain all oracles and 42/70; no product changes."
 }
