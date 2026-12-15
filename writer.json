@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.D01.M4.1A.FIXTURE_STOP.V1",
-  "token_hash": "1fb9db9c24b07a6858733bf66b7538670b8087da5c331b70767a27dd4139158cb",
+  "status": "HELD",
+  "owner": "ASSISTANT.D01.M4.1A.EXACT4.PREAUDIT.V1",
+  "token_hash": "fa35027940f16a5a84edb5589c46a1abdf98e73ec12a1168dd6b441470c72ab1",
   "target_branch": "work/s3-night-20261102",
   "target_head": "79b067a4ce26a42545f1ec729323a0ccc1f5ff99",
-  "epoch": 4110,
-  "timestamp": 1797298383
+  "epoch": 4111,
+  "timestamp": 1797298497
 }
