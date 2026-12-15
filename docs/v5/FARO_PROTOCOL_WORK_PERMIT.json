@@ -56,17 +56,17 @@
       ]
     },
     "B6": "BLOCKED_INFRA",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "042abc76a800d4858f21cdbab8e57a49949100ec",
+    "sha": "a486f176a2f3bf6817d957e8cc3ba2dd66977fe9",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "result": "PASS",
-    "scope": "ANDROID_DEV_39_39_56_ORIGINAL_PNG_M3_AESTHETIC_OPEN",
+    "result": "RED_FIX",
+    "scope": "INFRA_ONLY_CACHE_IMMUTABILITY_429_BUDGET_EXHAUSTED_PRODUCT_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_B7_PASS_SCOPED_20261215.md",
-        "blob_sha": "0fd05d3fcbbeb8c48123ee23d876a80f42113561",
+        "path": "docs/v5/FARO_FINANCE_D25_M3_B7_INFRA_CACHE_RECOVERY_EXACT1_20261215.md",
+        "blob_sha": "211542b960b62b2992634a3102405b5d85b82786",
         "marker": "## B7"
       }
     ]
@@ -82,14 +82,5 @@
   ],
   "pre_audit_head": "e2f4927709ec7d29324d6417b0bdbd03f14a073d",
   "pre_audit_guard_run_id": 49649548219,
-  "next": "STOP: fixture dependency HTTP 429 exhausted 3/3 attempts. No rerun without bounded recovery plan; no new READY or code. Diagnose resilience separately, preserve source and previous PASS.",
-  "pending_code_review": {
-    "sha": "a486f176a2f3bf6817d957e8cc3ba2dd66977fe9",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "status": "BLOCKED_INFRA",
-    "report": "docs/v5/FARO_FINANCE_D25_REFERENCE_RATIFIED_M3_BLOCKED_INFRA_20261215.md",
-    "guard_run_id": 49650260377,
-    "ci_run_id": 49650260384,
-    "artifact_id": 16931847339
-  }
+  "next": "Verify cache recovery preaudit guard; separate READY exact1 existing workflow only; new bounded recovery, no app change."
 }
