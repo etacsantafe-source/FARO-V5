@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.D25.JOURNEYS.LAUNCHER_FIX",
   "token_hash": "9640a459b70866c38f638d76ee2d8cfb09b609b3e432c7e7c49590a765416e2d4",
-  "target_head": "fadddc5ce0a3ffcc51b3ec04ef2eed83a7ad7ff9",
+  "target_head": "9b34bcbb502fe81dd03351e20e4c67ad41a4cb79",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4254,
-  "timestamp": 1797437330
+  "epoch": 4255,
+  "timestamp": 1797437390
 }
