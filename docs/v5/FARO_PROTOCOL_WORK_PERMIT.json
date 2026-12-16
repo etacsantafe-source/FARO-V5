@@ -1,20 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1",
   "reviewed_head": "cc1eeb015ab8207b571d48560b1cc457394da18e",
-  "paths": [
-    ".github/workflows/faro-v5-s4-w05-a1c2g0-sql13-undo-write-admission.yml",
-    ".github/workflows/faro-v5-s4-w04-b1a-household10-active-read.yml",
-    ".github/workflows/faro-v5-s4-w05-a2b0b3-fivestore-replay.yml",
-    ".github/workflows/faro-v5-s4-w05-a1c2e-sql13-active-dev-read.yml",
-    ".github/workflows/faro-v5-s4-w05-a2c0c1a-sql15-fivestore-semantic-readback.yml",
-    ".github/workflows/faro-v5-w06-sql16-atomic-core.yml",
-    ".github/workflows/faro-v5-s4-w05-a1c2d-fbs2v10-five-store-replay.yml",
-    ".github/workflows/faro-v5-s4-w05-a2e0-sql15-reservation.yml",
-    ".github/workflows/faro-v5-s4-w05-a2c0c1b-sql15-active-wal-readonly.yml",
-    ".github/workflows/faro-v5-s4-w05-a2b0c0-active-read.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -66,18 +55,18 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED"
   },
   "last_code_review": {
-    "sha": "7d5961f51d845222973ddf7034c311ecc8673646",
+    "sha": "2cc24b01826be06b3b4ed44f8d147aa79ddf1a37",
     "unit_id": "FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1",
-    "result": "RED_FIX",
-    "scope": "EXACT19_GATE_PASS_19_OF_19_XML_ORACLE_RED_FIX_EXACT10_258_CASES_PASS",
+    "result": "PASS",
+    "scope": "HISTORICAL_EXACT19_AND_EXACT10_19_REGRESSIONS_GREEN_258_ORIGINAL_CASES_APK_VERIFIED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
-        "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
+        "path": "docs/v5/FARO_HISTORICAL_REGRESSION_ALIGNMENT_B7_PASS_20261216.md",
+        "blob_sha": "75fbccc29aa0554990b2f8cfcdcc234d3002e62f",
         "marker": "## B7"
       }
     ]
@@ -92,5 +81,5 @@
   ],
   "pre_audit_head": "cc1eeb015ab8207b571d48560b1cc457394da18e",
   "pre_audit_guard_run_id": 49796531370,
-  "next": "Verify READY guard, exercise positive and adversarial original XML verifier tests, implement exact10, directed CI and B7."
+  "next": "After B7 guard SUCCESS, resume Finance D25 M4C read-only source contract and exact route preaudit; Home frozen."
 }
