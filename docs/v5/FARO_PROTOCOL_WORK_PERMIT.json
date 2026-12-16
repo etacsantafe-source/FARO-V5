@@ -1,16 +1,27 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1",
-  "reviewed_head": "ad12a11697fcfc43b6c6400f97384393c9a5c06a",
-  "paths": [],
+  "reviewed_head": "cc1eeb015ab8207b571d48560b1cc457394da18e",
+  "paths": [
+    ".github/workflows/faro-v5-s4-w05-a1c2g0-sql13-undo-write-admission.yml",
+    ".github/workflows/faro-v5-s4-w04-b1a-household10-active-read.yml",
+    ".github/workflows/faro-v5-s4-w05-a2b0b3-fivestore-replay.yml",
+    ".github/workflows/faro-v5-s4-w05-a1c2e-sql13-active-dev-read.yml",
+    ".github/workflows/faro-v5-s4-w05-a2c0c1a-sql15-fivestore-semantic-readback.yml",
+    ".github/workflows/faro-v5-w06-sql16-atomic-core.yml",
+    ".github/workflows/faro-v5-s4-w05-a1c2d-fbs2v10-five-store-replay.yml",
+    ".github/workflows/faro-v5-s4-w05-a2e0-sql15-reservation.yml",
+    ".github/workflows/faro-v5-s4-w05-a2c0c1b-sql15-active-wal-readonly.yml",
+    ".github/workflows/faro-v5-s4-w05-a2b0c0-active-read.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
-          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
+          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
+          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
           "marker": "## B1"
         }
       ]
@@ -19,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
-          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
+          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
+          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
           "marker": "## B2"
         }
       ]
@@ -29,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
-          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
+          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
+          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
           "marker": "## B3"
         }
       ]
@@ -39,8 +50,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
-          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
+          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
+          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
           "marker": "## B4"
         }
       ]
@@ -49,14 +60,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
-          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
+          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
+          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "7d5961f51d845222973ddf7034c311ecc8673646",
@@ -71,15 +82,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT3_EXACT19 2026-12-16: Autorizo ambos paquetes FARO_FINANCE_W01_REGRESSION_ORACLES_V1 exact3 y FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1 exact19, exclusivamente en las rutas de FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md. Encadenar READY, implementación, pruebas y cierre según guardia. Continuar hacia la finalización completa de Finanzas, sin repetir trabajo certificado y manteniendo Inicio congelado.",
+  "authorization": "USER_EXPLICIT_RED_FIX_EXACT10 2026-12-16: Autorizo RED_FIX exact10 de FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1 exclusivamente en las rutas de FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md. Actualizar los verificadores XML, conservar todos los controles y pruebas, encadenar READY, implementación y cierre. Continuar hasta terminar Finanzas.",
   "unit_scoped_restrictions": [
-    "EXACT19_WORKFLOW_PREFLIGHT_BLOCKS_ONLY",
-    "PRESERVE_TRIGGERS_TESTS_ORACLES_ARTIFACTS",
-    "USE_EXISTING_CHAIN_GATE_CI_MODE",
-    "NO_GATE_OR_PRODUCT_CODE_CHANGES",
-    "HOME_FROZEN"
+    "EXACT10_XML_VERIFIERS_ONLY",
+    "FIXED_INVENTORIES_COUNTS_CLASS_NAMES_UNIQUE_ZERO_FAILURE_ERROR_SKIP",
+    "PRESERVE_ALL_APK_CHECKS_TRIGGERS_TESTS_GATE_ARTIFACTS",
+    "NO_PRODUCT_CODE_HOME_FROZEN",
+    "PRESERVE_NINE_GREEN_WORKFLOWS"
   ],
-  "pre_audit_head": "ad12a11697fcfc43b6c6400f97384393c9a5c06a",
-  "pre_audit_guard_run_id": 49792223282,
-  "next": "Same unit RED_FIX exact10 XML oracles only, after explicit scoped authorization and guard, separate READY. Preserve nine green regressions, M4B, Home frozen."
+  "pre_audit_head": "cc1eeb015ab8207b571d48560b1cc457394da18e",
+  "pre_audit_guard_run_id": 49796531370,
+  "next": "Verify READY guard, exercise positive and adversarial original XML verifier tests, implement exact10, directed CI and B7."
 }
