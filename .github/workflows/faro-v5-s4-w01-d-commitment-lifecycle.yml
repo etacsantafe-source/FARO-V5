@@ -49,6 +49,11 @@ jobs:
               "derivesDueAndPaidStatesFromCivilDateAndRealLinks",
               "cancelsUnpaidAndRetiresOnlyUnusedScheduleWithOriginalReceipt",
               "rejectsMalformedPayloadAndRevokedCalendarRead",
+              "w08SqlUnknownOpeningIsNotZeroAndVerifiedZeroIsReal",
+              "w08SqlPartialPaymentDoesNotDuplicateItsTemplateOrLedger",
+              "w08SqlLongRangeAndUnassignedAccountDoNotChangeAnyRows",
+              "w08SqlExpiredLiveAdmissionDoesNotDiscloseAccountsOrProjection",
+              "w08SqlConflictingMaterializedSlotsMakeForecastUnknown",
           }
           names = [case.attrib["name"].removesuffix("()") for case in suite.findall("testcase")]
           if counts != (len(expected), 0, 0, 0) or set(names) != expected or len(names) != len(expected):

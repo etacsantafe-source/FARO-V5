@@ -52,6 +52,8 @@ jobs:
               "uncertifiedHostDoesNotSwitchOrAdvanceTheJournal",
               "sameIdWithChangedSequenceIsDeniedBeforeAnySwitch",
               "schemaDowngradeIsDeniedBeforeAnySwitch",
+              "failedTransientHealthCloseQuarantinesBeforeFallback",
+              "successfulTransientHealthAlwaysVerifiedClosesWithoutQuarantine",
           }
           names = [case.attrib["name"].removesuffix("()") for case in suite.findall("testcase")]
           if counts != (len(expected), 0, 0, 0) or set(names) != expected or len(names) != len(expected):

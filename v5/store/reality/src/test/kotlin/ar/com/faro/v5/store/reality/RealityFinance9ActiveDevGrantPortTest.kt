@@ -173,8 +173,19 @@ class RealityFinance9ActiveDevGrantPortTest {
         active(file).use { store ->
             val issuer = issuer(store)
             assertNull(issuer.issue(
-                OperationId("finance.transfer.record"), "another", fingerprint, IdempotencyKey("transfer-intent"), null,
+                FinanceOperations.SNAPSHOT_READ, "another", fingerprint, IdempotencyKey("read-intent"), null,
             ))
+            assertNull(issuer.issue(
+                OperationId("finance.unsupported.test"), "another", fingerprint, IdempotencyKey("unknown-intent"), null,
+            ))
+            assertNull(issuer.issue(
+                FinanceOperations.TRANSFER_RECORD, "another", fingerprint, IdempotencyKey("transfer-invalid-opening"), 0L,
+            ))
+            assertNotNull(issuer.issue(
+                FinanceOperations.TRANSFER_RECORD, "another", fingerprint, IdempotencyKey("transfer-intent"), null,
+            ))
+            // Issuance alone does not apply any transfer.
+            assertTrue(store.financePersistence.read().accounts.isEmpty())
             assertNull(accountGrant(issuer, opening = null))
             assertNull(issuer.issue(
                 FinanceOperations.ENTRY_RECORD, "income", fingerprint, IdempotencyKey("entry-intent"), 0L,
