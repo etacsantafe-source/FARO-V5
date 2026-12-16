@@ -54,18 +54,33 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          from xml.etree import ElementTree
-          for module, cls, count in (
-              ('reality', 'RealityHousehold13CompensationApplyPortTest', 6),
-              ('reality', 'RealityHousehold13CompensationRowsPortTest', 6),
-              ('generation', 'FaroV5Household13ActiveDevReadHostTest', 6),
-          ):
-              package = 'ar.com.faro.v5.store.reality' if module == 'reality' else 'ar.com.faro.v5.generation'
-              xml = Path('v5/store') / module / 'build/test-results/test' / ('TEST-' + package + '.' + cls + '.xml')
-              suite = ElementTree.parse(xml).getroot()
-              seen = tuple(int(suite.attrib[k]) for k in ('tests', 'failures', 'errors', 'skipped'))
-              assert seen == (count, 0, 0, 0), (cls, seen)
-              assert len(suite.findall('testcase')) == count, cls
+          from hashlib import sha256
+          from xml.etree import ElementTree as ET
+          expected = (
+              ('v5/store/reality/build/test-results/test', 'ar.com.faro.v5.store.reality.RealityHousehold13CompensationApplyPortTest', 6, '452fe8b0cba9aca54d5ccc680c0d7794e67fe704ba7cad5dc1cf5f52abbdf934', False),
+              ('v5/store/reality/build/test-results/test', 'ar.com.faro.v5.store.reality.RealityHousehold13CompensationRowsPortTest', 6, '5c88c2e6383c52a23d613a88e9912a778bbe087f469c37549e6c5998c157675f', False),
+              ('v5/store/generation/build/test-results/test', 'ar.com.faro.v5.generation.FaroV5Household13ActiveDevReadHostTest', 8, '47264abaff40b573167901c2e69f94bff4f80313b907895f3f08535224e9f729', False),
+          )
+          observed = set()
+          for directory, cls, count, digest, recursive in expected:
+              root = Path(directory)
+              pattern = 'TEST-*' + cls.rsplit('.', 1)[-1] + '.xml'
+              reports = list(root.rglob(pattern) if recursive else root.glob(pattern))
+              assert len(reports) == 1, (cls, reports)
+              path = reports[0]
+              assert path.name == 'TEST-' + cls + '.xml', path
+              suite = ET.parse(path).getroot()
+              assert suite.tag == 'testsuite' and suite.attrib['name'] == cls, path
+              assert tuple(int(suite.attrib[k]) for k in ('tests','failures','errors','skipped')) == (count,0,0,0), cls
+              cases = suite.findall('testcase')
+              assert len(cases) == count == len(list(suite.iter('testcase'))), cls
+              assert all(c.attrib['classname'] == cls for c in cases), cls
+              assert all(not list(suite.iter(k)) for k in ('failure','error','skipped')), cls
+              names = sorted(c.attrib['name'].removesuffix('()') for c in cases)
+              assert len(set(names)) == count, cls
+              assert sha256(('\n'.join(names) + '\n').encode('utf-8')).hexdigest() == digest, cls
+              observed.add(path)
+              print(cls, 'XML PASS', count)
           PY
       - name: Upload original JUnit XML
         if: always()

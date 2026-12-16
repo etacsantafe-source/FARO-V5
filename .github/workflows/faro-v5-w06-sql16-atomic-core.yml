@@ -44,23 +44,35 @@ jobs:
         run: |
           ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
             :store:reality:test --tests ar.com.faro.v5.store.reality.RealityW06Sql16AtomicCoreTest
-      - name: Verify the five original JUnit cases
+      - name: Verify the 34 original JUnit cases
         run: |
           python3 - <<'PYXML'
           from pathlib import Path
-          from xml.etree import ElementTree as E
-          reports = list(Path('v5/store/reality/build/test-results').glob(
-              '**/TEST-ar.com.faro.v5.store.reality.RealityW06Sql16AtomicCoreTest.xml'))
-          assert len(reports) == 1, reports
-          suite = E.parse(reports[0]).getroot()
-          assert tuple(int(suite.attrib[key]) for key in ('tests','failures','errors','skipped')) == (5,0,0,0)
-          assert {c.attrib['name'].removesuffix('()') for c in suite.findall('testcase')} == {
-              'recordsBothRealOwnersAndOneLinkedReceipt',
-              'missingFinancePolicyInSecondBindingRollsBackFirstOwner',
-              'expirationAtFinalGateRollsBackBothOwnersAndProvisionalReceipt',
-              'reopeningDoesNotExecuteAnAlreadyRecordedIntentAgain',
-              'staleAccountAndGenericTransactionAreDenied',
-          }
+          from hashlib import sha256
+          from xml.etree import ElementTree as ET
+          expected = (
+              ('v5/store/reality/build/test-results', 'ar.com.faro.v5.store.reality.RealityW06Sql16AtomicCoreTest', 34, 'd58b168a968e72818cd1f03a629c6747217f31ea2bc9ec98dd252370f5f00a83', True),
+          )
+          observed = set()
+          for directory, cls, count, digest, recursive in expected:
+              root = Path(directory)
+              pattern = 'TEST-*' + cls.rsplit('.', 1)[-1] + '.xml'
+              reports = list(root.rglob(pattern) if recursive else root.glob(pattern))
+              assert len(reports) == 1, (cls, reports)
+              path = reports[0]
+              assert path.name == 'TEST-' + cls + '.xml', path
+              suite = ET.parse(path).getroot()
+              assert suite.tag == 'testsuite' and suite.attrib['name'] == cls, path
+              assert tuple(int(suite.attrib[k]) for k in ('tests','failures','errors','skipped')) == (count,0,0,0), cls
+              cases = suite.findall('testcase')
+              assert len(cases) == count == len(list(suite.iter('testcase'))), cls
+              assert all(c.attrib['classname'] == cls for c in cases), cls
+              assert all(not list(suite.iter(k)) for k in ('failure','error','skipped')), cls
+              names = sorted(c.attrib['name'].removesuffix('()') for c in cases)
+              assert len(set(names)) == count, cls
+              assert sha256(('\n'.join(names) + '\n').encode('utf-8')).hexdigest() == digest, cls
+              observed.add(path)
+              print(cls, 'XML PASS', count)
           PYXML
       - uses: actions/upload-artifact@v4
         if: always()

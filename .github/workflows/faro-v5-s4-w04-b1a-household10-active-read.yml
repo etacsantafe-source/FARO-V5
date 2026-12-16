@@ -48,18 +48,32 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          from xml.etree import ElementTree
-          for module, name, count in (
-              ("reality", "RealityHousehold10ActiveDevReadTest", 4),
-              ("generation", "FaroV5Household10ActiveGraphTest", 5),
-          ):
-              directory = Path("v5/store") / module / "build/test-results/test"
-              reports = list(directory.glob(f"TEST-*{name}.xml"))
-              assert len(reports) == 1, reports
-              suite = ElementTree.parse(reports[0]).getroot()
-              totals = tuple(int(suite.attrib[k]) for k in ("tests", "failures", "errors", "skipped"))
-              assert totals == (count, 0, 0, 0), totals
-              print(f"W04_B1A {name} XML PASS {count}/{count}")
+          from hashlib import sha256
+          from xml.etree import ElementTree as ET
+          expected = (
+              ('v5/store/reality/build/test-results/test', 'ar.com.faro.v5.store.reality.RealityHousehold10ActiveDevReadTest', 4, '4b7b58addb2e8406775b88a3689d8481b8ee1cc94ef6afb4b8368bffebab6321', False),
+              ('v5/store/generation/build/test-results/test', 'ar.com.faro.v5.generation.FaroV5Household10ActiveGraphTest', 7, 'c4e5644e564916305d0ddb1745dde0f4b5047c82cec76b9a886c1cf468541a06', False),
+          )
+          observed = set()
+          for directory, cls, count, digest, recursive in expected:
+              root = Path(directory)
+              pattern = 'TEST-*' + cls.rsplit('.', 1)[-1] + '.xml'
+              reports = list(root.rglob(pattern) if recursive else root.glob(pattern))
+              assert len(reports) == 1, (cls, reports)
+              path = reports[0]
+              assert path.name == 'TEST-' + cls + '.xml', path
+              suite = ET.parse(path).getroot()
+              assert suite.tag == 'testsuite' and suite.attrib['name'] == cls, path
+              assert tuple(int(suite.attrib[k]) for k in ('tests','failures','errors','skipped')) == (count,0,0,0), cls
+              cases = suite.findall('testcase')
+              assert len(cases) == count == len(list(suite.iter('testcase'))), cls
+              assert all(c.attrib['classname'] == cls for c in cases), cls
+              assert all(not list(suite.iter(k)) for k in ('failure','error','skipped')), cls
+              names = sorted(c.attrib['name'].removesuffix('()') for c in cases)
+              assert len(set(names)) == count, cls
+              assert sha256(('\n'.join(names) + '\n').encode('utf-8')).hexdigest() == digest, cls
+              observed.add(path)
+              print(cls, 'XML PASS', count)
           PY
       - name: Preserve W04-B1A JUnit XML
         if: always()

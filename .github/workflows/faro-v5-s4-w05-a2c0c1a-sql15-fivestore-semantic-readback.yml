@@ -60,21 +60,34 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          from xml.etree import ElementTree
-          suites = (
-              ('generation', 'FaroV5Household15V12StagedReplayTest', 15),
-              ('generation', 'FaroV5Household14V11StagedReplayTest', 5),
-              ('generation', 'FaroV5Household15Fbs2CodecTest', 8),
-              ('reality', 'RealityHousehold15ConsumptionRowsPortTest', 7),
+          from hashlib import sha256
+          from xml.etree import ElementTree as ET
+          expected = (
+              ('v5/store/generation/build/test-results/test', 'ar.com.faro.v5.generation.FaroV5Household15V12StagedReplayTest', 19, 'effba2614b795de467461353be8c1995799d9e5f8ceaf0c11b6b17124b303be6', False),
+              ('v5/store/generation/build/test-results/test', 'ar.com.faro.v5.generation.FaroV5Household14V11StagedReplayTest', 5, '9d6daa3ce570f8bae36fc297076389ed5d25513662a98ca871604b53104fb580', False),
+              ('v5/store/generation/build/test-results/test', 'ar.com.faro.v5.generation.FaroV5Household15Fbs2CodecTest', 8, 'f7cb69e818d5f31d945af4965057434e01f82f842a5c0f14130fd5cd6c087bf5', False),
+              ('v5/store/reality/build/test-results/test', 'ar.com.faro.v5.store.reality.RealityHousehold15ConsumptionRowsPortTest', 7, '9dcaff284e5144bfc2066c868d6b508bfea15e8021e216efe4df73a028886a05', False),
           )
-          for module, name, count in suites:
-              directory = Path('v5/store')/module/'build/test-results/test'
-              reports = list(directory.glob(f'TEST-*{name}.xml'))
-              assert len(reports) == 1, (name, reports)
-              suite = ElementTree.parse(reports[0]).getroot()
-              values = tuple(int(suite.attrib[key]) for key in ('tests','failures','errors','skipped'))
-              assert values == (count,0,0,0), (name,values)
-              assert len({case.attrib['name'] for case in suite.findall('testcase')}) == count
+          observed = set()
+          for directory, cls, count, digest, recursive in expected:
+              root = Path(directory)
+              pattern = 'TEST-*' + cls.rsplit('.', 1)[-1] + '.xml'
+              reports = list(root.rglob(pattern) if recursive else root.glob(pattern))
+              assert len(reports) == 1, (cls, reports)
+              path = reports[0]
+              assert path.name == 'TEST-' + cls + '.xml', path
+              suite = ET.parse(path).getroot()
+              assert suite.tag == 'testsuite' and suite.attrib['name'] == cls, path
+              assert tuple(int(suite.attrib[k]) for k in ('tests','failures','errors','skipped')) == (count,0,0,0), cls
+              cases = suite.findall('testcase')
+              assert len(cases) == count == len(list(suite.iter('testcase'))), cls
+              assert all(c.attrib['classname'] == cls for c in cases), cls
+              assert all(not list(suite.iter(k)) for k in ('failure','error','skipped')), cls
+              names = sorted(c.attrib['name'].removesuffix('()') for c in cases)
+              assert len(set(names)) == count, cls
+              assert sha256(('\n'.join(names) + '\n').encode('utf-8')).hexdigest() == digest, cls
+              observed.add(path)
+              print(cls, 'XML PASS', count)
           PY
       - name: Preserve original SQL15 full semantic and historical JUnit XML
         if: always()
