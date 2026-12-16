@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_FINANCE_M4B_ACCOUNT_INVENTORY_DEV",
-  "reviewed_head": "33c23c1f66072042d1fc5db4f5043b8308dd6a62",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "FARO_FINANCE_W01_REGRESSION_ORACLES_V1",
+  "reviewed_head": "6ace71eaf04c345eb6a81e8a3842d3a771e550c6",
+  "paths": [
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityFinance9ActiveDevGrantPortTest.kt",
+    ".github/workflows/faro-v5-s4-w01-d-commitment-lifecycle.yml",
+    ".github/workflows/faro-v5-s4-w01-d1b1c1-finance9-cutover.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
-          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
+          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
+          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
-          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
+          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
+          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
-          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
+          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
+          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
-          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
+          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
+          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
           "marker": "## B4"
         }
       ]
@@ -49,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
-          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
+          "path": "docs/v5/FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md",
+          "blob_sha": "9e4d77a7be26c1fb9fa11b2efdf99c8b26c2776f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "472bb81c756b0eb7b10530fa8c77da478f8d4f6d",
@@ -71,17 +75,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT12 2026-12-16: Autorizo implementar S4_PRODUCT_FIRST_FINANCE_M4B_ACCOUNT_INVENTORY_DEV en las 12 rutas literales de FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md. Verificá la guardia, publicá READY e implementá directamente. Mantener Inicio congelado.",
+  "authorization": "USER_EXPLICIT_EXACT3_EXACT19 2026-12-16: Autorizo ambos paquetes FARO_FINANCE_W01_REGRESSION_ORACLES_V1 exact3 y FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1 exact19, exclusivamente en las rutas de FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md. Encadenar READY, implementación, pruebas y cierre según guardia. Continuar hacia la finalización completa de Finanzas, sin repetir trabajo certificado y manteniendo Inicio congelado.",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "READ_ONLY_INVENTORY_AND_BALANCE_PER_CURRENCY",
-    "NO_NEW_WRITE_AUTHORITY",
-    "NO_FX_OR_FAKE_DATA",
-    "NO_SELECTED_TICKET_WIDENING",
-    "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
-    "NO_CERTIFIED_WORKFLOW_CHANGES"
+    "TEST_AND_TWO_XML_ORACLES_ONLY",
+    "PRESERVE_ALL_EXISTING_SECURITY_ASSERTIONS_EXCEPT_STALE_TRANSFER_REJECTION_REPLACED_BY_CURRENT_CONTRACT",
+    "NO_PRODUCTIVE_CODE_OR_GATE_CHANGES",
+    "HOME_FROZEN",
+    "SECOND_UNIT_ONLY_AFTER_B7_AND_GUARD"
   ],
-  "pre_audit_head": "33c23c1f66072042d1fc5db4f5043b8308dd6a62",
-  "pre_audit_guard_run_id": 49749259283,
-  "next": "STOP global historical regression unresolved; read-only reconcile W01 transfer contract and legacy workflow oracles; separate scope before changes. M4B directed PASS preserved. Home frozen."
+  "pre_audit_head": "6ace71eaf04c345eb6a81e8a3842d3a771e550c6",
+  "pre_audit_guard_run_id": 49754019279,
+  "next": "Verify READY guard, implement exact3, verify all 23 original JVM cases and B7, then exact19 after separate READY."
 }
