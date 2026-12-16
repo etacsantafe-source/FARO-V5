@@ -77,6 +77,7 @@ jobs:
           set -euo pipefail
           status="$(python3 scripts/v5/faro-ci-resilience-pilot.py cache "$MATCHED_KEY" "$EXPECTED_PREFIX")"
           printf 'primary=%s\nmatched=%s\nstatus=%s\n' "$PRIMARY_KEY" "$MATCHED_KEY" "$status" > ci-pilot-evidence/cache-provenance.txt
+          printf 'status=%s\n' "$status" >> "$GITHUB_OUTPUT"
       - name: Prepare and validate complete emulator script before build
         run: |
           set -euo pipefail
@@ -199,6 +200,8 @@ jobs:
           sha256sum -c ci-pilot-evidence/runner-script-sha256.txt
       - name: Build ProductFirst app and Android test APKs
         id: finance-build
+        env:
+          FARO_PILOT_CACHE_STATUS: ${{ steps.cache-audit.outputs.status }}
         run: |
           set -euo pipefail
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
@@ -220,7 +223,7 @@ jobs:
           done
           export FARO_PRODUCT_FINANCE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
           run_gradle_build() {
-            python3 scripts/v5/faro-ci-resilience-pilot.py build "$@"
+            python3 scripts/v5/faro-ci-resilience-pilot.py build "$FARO_PILOT_CACHE_STATUS" "$@"
           }
           run_gradle_build fixture :maintenance:exportProductFinanceSyntheticEnrollment
           test -s "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.zip"
@@ -260,6 +263,8 @@ jobs:
           sha256sum "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.zip" "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.properties" > ci-pilot-evidence/fixture-sha256.txt
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
       - name: Prepare AGP UTP on root build only, then prove offline resolution
+        env:
+          FARO_PILOT_CACHE_STATUS: ${{ steps.cache-audit.outputs.status }}
         run: |
           set -euo pipefail
           export FARO_PILOT_GRADLE_ROOT="$GITHUB_WORKSPACE/v5"
@@ -303,7 +308,7 @@ jobs:
           }
           FARO_UTP
           sha256sum "$RUNNER_TEMP/faro-pilot-utp.init.gradle" > ci-pilot-evidence/utp-init-sha256.txt
-          python3 scripts/v5/faro-ci-resilience-pilot.py build utp -PfaroProductFirstG0AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime
+          python3 scripts/v5/faro-ci-resilience-pilot.py build "$FARO_PILOT_CACHE_STATUS" utp -PfaroProductFirstG0AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime
           (cd v5 && ./gradlew --offline --no-daemon --no-parallel --max-workers=1 --no-configuration-cache --no-build-cache --console=plain -Pkotlin.compiler.execution.strategy=in-process -PfaroProductFirstG0AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime) > ci-pilot-evidence/utp-offline.log 2>&1
           grep '^FARO_UTP_' ci-pilot-evidence/utp-success.log | sort > ci-pilot-evidence/utp-prepared.txt
           grep '^FARO_UTP_' ci-pilot-evidence/utp-offline.log | sort > ci-pilot-evidence/utp-verified.txt

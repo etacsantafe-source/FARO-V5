@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("pilot", Path(__file__).with_name("faro-ci-resilience-pilot.py"))
 pilot = importlib.util.module_from_spec(spec)
@@ -18,6 +19,46 @@ GOOD = ("> Task :app:compileProductFirstDevKotlin UP-TO-DATE\n"
 
 
 class Recovery(unittest.TestCase):
+    def test_initial_mode(self):
+        self.assertEqual(pilot.initial_mode("miss"), "online")
+        self.assertEqual(pilot.initial_mode("hit"), "offline")
+        for value in ("", "unknown", "incompatible", None):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                pilot.initial_mode(value)
+
+    def test_build_uses_verified_cache_mode(self):
+        for cache in ("miss", "hit"):
+            for stage in ("fixture", "apk", "utp"):
+                with self.subTest(cache=cache, stage=stage), tempfile.TemporaryDirectory() as tmp:
+                    with patch.object(pilot, "ROOT", Path(tmp)), patch.object(pilot.subprocess, "run") as run:
+                        run.return_value.returncode = 0
+                        pilot.run_build(cache, stage, [":example"])
+                        self.assertEqual(run.call_count, 1)
+                        self.assertEqual("--offline" in run.call_args.args[0], cache == "hit")
+                        record = json.loads((Path(tmp) / "build-attempts.jsonl").read_text())
+                        self.assertEqual(record["mode"], "offline" if cache == "hit" else "online")
+
+    def test_unknown_cache_stops_before_build(self):
+        with patch.object(pilot.subprocess, "run") as run:
+            with self.assertRaises(ValueError):
+                pilot.run_build("unknown", "fixture", [":example"])
+            run.assert_not_called()
+
+    def test_online_missing_plugin_stops_without_retry(self):
+        log = ("Plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.7.6'] was not found; "
+               "could not resolve plugin artifact")
+        self.assertEqual(pilot.classify(log, "online"), "stop")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(pilot, "ROOT", Path(tmp)), \
+                patch.object(pilot.subprocess, "run") as run, patch.object(pilot.time, "sleep") as sleep:
+            def fail(*args, **kwargs):
+                kwargs["stdout"].write(log)
+                return type("Result", (), {"returncode": 1})()
+            run.side_effect = fail
+            with self.assertRaises(ValueError):
+                pilot.run_build("miss", "fixture", [":example"])
+            self.assertEqual(run.call_count, 1)
+            sleep.assert_not_called()
+
     def test_cache_miss(self):
         self.assertEqual(pilot.classify(MISSING, "offline"), "cache-miss")
 

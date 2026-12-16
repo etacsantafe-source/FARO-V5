@@ -84,10 +84,15 @@ def retry_delay(log, category, attempt, remaining, jitter=0):
     return delay if delay <= remaining else None
 
 
-def run_build(stage, args):
+def initial_mode(cache):
+    require(cache in ("hit", "miss"), "unknown cache provenance")
+    return "offline" if cache == "hit" else "online"
+
+
+def run_build(cache, stage, args):
     require(stage in {"fixture", "apk", "utp"}, "stage not approved")
+    mode, remaining = initial_mode(cache), 180
     ROOT.mkdir(exist_ok=True)
-    mode, remaining = "offline", 180
     for attempt in range(1, 4):
         logpath = ROOT / f"{stage}-attempt-{attempt}.log"
         command = ["./gradlew", *FLAGS, *(["--offline"] if mode == "offline" else []), *args]
@@ -235,7 +240,8 @@ def verify_results(root):
 def main():
     command, *args = sys.argv[1:]
     if command == "build":
-        run_build(args[0], args[1:])
+        require(len(args) >= 3, "build requires cache status, stage and tasks")
+        run_build(args[0], args[1], args[2:])
     elif command == "cache":
         print(cache_status(*args))
     elif command == "seal":
