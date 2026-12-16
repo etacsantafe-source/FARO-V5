@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.CI.PILOT.COLD.FIX.V1",
   "token_hash": "989e21d9b4624f2157b4363cc6b33ec127c176be585951930d9fcd75369a696a",
-  "target_head": "6bc93003c9a968f8db1ce85c779cda5e3e8da6c6",
+  "target_head": "4d45119a7ab4d5fe85c166a3069cf716f349856a",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4210,
+  "epoch": 4211,
   "timestamp": 1797406788
 }
