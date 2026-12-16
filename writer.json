@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.D25.MODULE.V2",
   "token_hash": "d736604b6311f30b3ae38b5cef33ac3428b4eb4e1e1f75f0de9444e429447a5c",
-  "target_head": "d3939a6070d41192cfffb1fe066e78cb32b3f284",
+  "target_head": "7e4c89ca68efbd63f5b45eba84a4f9e1bf827686",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4244,
+  "epoch": 4245,
   "timestamp": 1797431400
 }
