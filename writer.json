@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.CI.RESILIENCE.PILOT.READY.V1",
-  "token_hash": "518718f41485f03e73409452057e5d4210a4beab8027b793d1152a122b182c9b",
-  "target_branch": "work/s3-night-20261102",
+  "status": "HELD",
+  "owner": "ASSISTANT.CI.RESILIENCE.PILOT.READY.V2",
+  "token_hash": "a431d71ccb540b64f7a8f1b7816aee7c85bf8b7a20b3cc8b5d69b7d47fcf5d68",
   "target_head": "bbfa3128651109a90534e15f8965a5b5300198ba",
-  "epoch": 4204,
-  "timestamp": 1797376027
+  "target_branch": "work/s3-night-20261102",
+  "epoch": 4205,
+  "timestamp": 1797404829
 }
