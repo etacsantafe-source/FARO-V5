@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.CI.RESILIENCE.PILOT.REDFIX.V1",
   "token_hash": "99574a1e2dce01774f1a9b9ed48447ceda3882d90fbd75bc9c9c37dad2501f56",
-  "target_head": "532d60979bda27c817f74f561179a4b23107efef",
+  "target_head": "59c1ba0e7f0da6208f0754965548d2497dd46d12",
   "target_branch": "work/s3-night-20261102",
   "epoch": 4208,
-  "timestamp": 1797405526
+  "timestamp": 1797405612
 }
