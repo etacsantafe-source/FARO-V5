@@ -22,23 +22,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact five routes, parent permit and protocol preflight
-        shell: bash
-        run: |
-          set -euo pipefail
-          unit=S4_W05_A3A1C3B0_SQL16_FIVE_STORE_SEALED_READBACK_DEV
-          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          mapfile -t allowed < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
-          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#allowed[@]}" -eq 5
-          test "${#changed[@]}" -ge 1
-          # Original B6 can touch exact5; later same-unit RED_FIX may touch only an audited subset.
-          for path in "${changed[@]}"; do
-            printf '%s\n' "${allowed[@]}" | grep -Fxq -- "$path"
-          done
-          args=()
-          for path in "${changed[@]}"; do args+=(--path "$path"); done
-          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

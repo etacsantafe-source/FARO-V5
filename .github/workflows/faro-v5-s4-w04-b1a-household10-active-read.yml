@@ -22,17 +22,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: W04-B1A exact-route protocol preflight against parent
-        run: |
-          set -euo pipefail
-          UNIT=S4_W04_B1A_HOUSEHOLD10_ACTIVE_READ_DEV
-          count=0
-          while IFS= read -r ROUTE; do
-            test -n "$ROUTE"
-            python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$UNIT" --path "$ROUTE"
-            count=$((count + 1))
-          done < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "$count" -eq 5
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

@@ -25,19 +25,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact8 scope and parent protocol preflight
-        shell: bash
-        run: |
-          set -euo pipefail
-          unit=S4_W05_A2C0C1A_SQL15_FIVESTORE_SEMANTIC_SEALED_DEV
-          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          mapfile -t allowed < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
-          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#allowed[@]}" -eq 8
-          diff -u <(printf '%s\n' "${allowed[@]}") <(printf '%s\n' "${changed[@]}")
-          args=()
-          for path in "${allowed[@]}"; do args+=(--path "$path"); done
-          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

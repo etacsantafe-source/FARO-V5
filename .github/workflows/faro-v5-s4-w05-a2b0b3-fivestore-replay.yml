@@ -26,29 +26,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact scope and READY parent
-        shell: bash
-        run: |
-          set -euo pipefail
-          unit=S4_W05_A2B0B3_FBS2V11_FIVESTORE_SQL14_REPLAY_DEV
-          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          mapfile -t permitted < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
-          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#permitted[@]}" -eq 9
-          if git show "HEAD^:$permit" | jq -e --arg unit "$unit" \
-              '.last_code_review.result == "RED_FIX" and .last_code_review.unit_id == $unit' >/dev/null; then
-            test "${#changed[@]}" -gt 0
-            for route in "${changed[@]}"; do
-              grep -Fxq "$route" <(printf '%s\n' "${permitted[@]}")
-            done
-          else
-            diff -u <(printf '%s\n' "${permitted[@]}") <(printf '%s\n' "${changed[@]}")
-          fi
-          args=()
-          for route in "${permitted[@]}"; do
-            args+=(--path "$route")
-          done
-          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

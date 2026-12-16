@@ -24,19 +24,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact6 change set and guarded parent
-        shell: bash
-        run: |
-          set -euo pipefail
-          unit=S4_W05_A2E0_SQL15_RESERVATION_CONTINUITY_DEV
-          mapfile -t allowed < <(git show 'HEAD^:docs/v5/FARO_PROTOCOL_WORK_PERMIT.json' | jq -r '.paths[]' | sort)
-          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#allowed[@]}" -eq 6
-          test "${#changed[@]}" -gt 0
-          test -z "$(comm -23 <(printf '%s\n' "${changed[@]}") <(printf '%s\n' "${allowed[@]}"))"
-          args=()
-          for path in "${changed[@]}"; do args+=(--path "$path"); done
-          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

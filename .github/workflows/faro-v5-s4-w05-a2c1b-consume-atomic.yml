@@ -21,26 +21,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify RED_FIX subset within exact four authorized routes
-        shell: bash
-        run: |
-          set -euo pipefail
-          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          mapfile -t allowed < <(git show "HEAD^:$permit" | jq -r '.paths[]')
-          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#allowed[@]}" -eq 4
-          test "${#changed[@]}" -gt 0
-          test "${#changed[@]}" -le 4
-          for route in "${changed[@]}"; do
-            found=0
-            for permitted in "${allowed[@]}"; do
-              if [[ "$route" == "$permitted" ]]; then found=1; fi
-            done
-            test "$found" -eq 1
-          done
-          args=()
-          for route in "${changed[@]}"; do args+=(--path "$route"); done
-          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_W05_A2C1B_CONSUME_ATOMIC_SQL15_APPLY "${args[@]}"
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

@@ -22,22 +22,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify five exact routes and READY parent
-        shell: bash
-        run: |
-          set -euo pipefail
-          unit=S4_W05_A1C2E_SQL13_ACTIVE_DEV_READ_ONLY
-          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          mapfile -t permitted < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
-          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#permitted[@]}" -eq 5
-          test "${#changed[@]}" -gt 0
-          args=()
-          for route in "${changed[@]}"; do
-            grep -Fxq "$route" <(printf '%s\n' "${permitted[@]}")
-          done
-          for route in "${permitted[@]}"; do args+=(--path "$route"); done
-          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

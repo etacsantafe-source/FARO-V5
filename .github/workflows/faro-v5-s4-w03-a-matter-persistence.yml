@@ -25,22 +25,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Exact-route B1-B5 preflight of changed functional paths
-        run: |
-          set -euo pipefail
-          UNIT=S4_W03_A_MATTER_DETAILS_PERSISTENCE
-          mapfile -t CHANGED < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#CHANGED[@]}" -gt 0
-          checked=0
-          for ROUTE in "${CHANGED[@]}"; do
-            case "$ROUTE" in
-              v5/*|scripts/v5/*|.github/workflows/*)
-                python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$UNIT" --path "$ROUTE"
-                checked=$((checked + 1))
-                ;;
-            esac
-          done
-          test "$checked" -gt 0
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

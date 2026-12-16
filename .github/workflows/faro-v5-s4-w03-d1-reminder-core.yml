@@ -26,17 +26,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Preflight exact nine paths against READY parent
-        run: |
-          set -euo pipefail
-          unit=S4_W03_D1_REMINDER_MUTATION_CORE
-          count=0
-          while IFS= read -r p; do
-            test -n "$p"
-            python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" --path "$p"
-            count=$((count + 1))
-          done < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "$count" -ge 1 && test "$count" -le 9
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

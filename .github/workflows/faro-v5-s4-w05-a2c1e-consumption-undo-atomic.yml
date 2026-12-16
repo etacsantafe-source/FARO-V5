@@ -21,20 +21,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Verify exact four paths and READY parent permission
-        shell: bash
-        run: |
-          set -euo pipefail
-          jq -r '.paths[]' < <(git show HEAD^:docs/v5/FARO_PROTOCOL_WORK_PERMIT.json) | sort > /tmp/faro-allowed
-          git diff --name-only --no-renames HEAD^ HEAD | sort > /tmp/faro-changed
-          test "$(wc -l < /tmp/faro-allowed)" -eq 4
-          diff -u /tmp/faro-allowed /tmp/faro-changed
-          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ \
-            --unit S4_W05_A2C1E_SQL15_CONSUMPTION_UNDO_ATOMIC \
-            --path v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold15ConsumptionUndoApplyPort.kt \
-            --path v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt \
-            --path v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityHousehold15ConsumptionUndoApplyPortTest.kt \
-            --path .github/workflows/faro-v5-s4-w05-a2c1e-consumption-undo-atomic.yml
+      - name: Verify seven-block evidence for the current commit
+        run: python3 scripts/quality/faro-protocol-gate.py --mode ci --head HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
