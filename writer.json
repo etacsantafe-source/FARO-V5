@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FINANCE.D25.M4C.B6",
-  "token_hash": "9de5873ab9fe773fd0fc3134c7839758638b0433d048c26c00874a21970f17f84",
+  "status": "HELD",
+  "owner": "ASSISTANT.FINANCE.D25.M4C.B6_RESUME",
+  "token_hash": "5f4aaae030d9e907092637df0bb27c368d66ec431e8e9819e36fbf66746f926bc",
   "target_head": "17081a1cb818a4344623789e3218fdda9a987fc4",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4273,
-  "timestamp": 1797451941
+  "epoch": 4274,
+  "timestamp": 1797452259
 }
