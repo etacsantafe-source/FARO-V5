@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-  "reviewed_head": "25ea111d447fa6149b7a5041c384d3158faaa433",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "FARO_CI_RESILIENCE_V1",
+  "reviewed_head": "bbfa3128651109a90534e15f8965a5b5300198ba",
+  "paths": [
+    ".github/workflows/faro-v5-ci-resilience-pilot.yml",
+    "scripts/v5/faro-ci-resilience-pilot.py",
+    "scripts/v5/test_faro_ci_resilience_pilot.py"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
-          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
+          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
+          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
-          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
+          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
+          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
-          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
+          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
+          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
-          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
+          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
+          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
           "marker": "## B4"
         }
       ]
@@ -49,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M3_B7_RED_FIX_WINDOW_FOCUS_20261215.md",
-          "blob_sha": "ffdf2eb5c4390285d739254904fb24d5ed5497a2",
+          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
+          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "813291cb0f3c22805ae456ee30153358e105d0a8",
@@ -71,16 +75,17 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT6_RECEIVED 2026-12-15: implement S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV exclusively in six literal routes of FARO_FINANCE_D25_HOME_STYLE_ALIGNMENT_EXACT6_NO_READY_20261215.md; advance with original reference conserved in this chat while binary publication is resolved; materialize approved design in FARO Android, verify real captures, Home frozen",
+  "authorization": "USER_EXPLICIT_EXACT3: FARO_CI_RESILIENCE_V1, three literal routes in docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md; maintain Home and certified workflows; user reiterated READY publication 2026-12-16.",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_ONLY",
-    "APPROVED_VISUAL_REFERENCE_ORIGINAL_PNG_PUBLICATION_PENDING_HUMAN_EXCEPTION",
-    "NO_FAKE_FINANCIAL_DATA_OR_NEW_GRANTS",
-    "PRESENTATION_AND_DIRECTED_TESTS_ONLY",
-    "NO_OWNER_ACTIVITY_SURFACEHOST_REVIEW_AUTHORITY_OR_SHARED_THEME_CHANGE",
-    "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "PILOT_ONLY",
+    "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
+    "NO_APP_OR_CERTIFIED_WORKFLOW_MODIFICATION",
+    "NO_RECONSTRUCTED_XML_OR_ASSERTION_RETRY",
+    "NO_SECRET_CACHE_EXPORT",
+    "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
+    "STOP_IF_OFFLINE_EXECUTOR_FAILS"
   ],
-  "pre_audit_head": "25ea111d447fa6149b7a5041c384d3158faaa433",
-  "pre_audit_guard_run_id": 49664081376,
-  "next": "Verify B7 guard; M4 READ_ONLY source contract + CI resilience preaudit before M4B; separate exact authorization. M3 final aesthetic remains open."
+  "pre_audit_head": "bbfa3128651109a90534e15f8965a5b5300198ba",
+  "pre_audit_guard_run_id": 49669905429,
+  "next": "Verify READY guard; implement exact3 isolated pilot; dynamic offline validation remains B6/B7, M4B not authorized."
 }
