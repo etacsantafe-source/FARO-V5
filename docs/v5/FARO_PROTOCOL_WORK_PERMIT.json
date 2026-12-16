@@ -1,16 +1,35 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV",
-  "reviewed_head": "9b34bcbb502fe81dd03351e20e4c67ad41a4cb79",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
+  "reviewed_head": "c6f6ec29c753f60def03b4a8685839d6a3b6173f",
+  "paths": [
+    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjection.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW08ProjectionSources.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinanceActivityPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9Budget.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjectionTest.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityProductFinanceDashboardDevTest.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceDashboardTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml",
+    "v5/maintenance/build.gradle.kts"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
-          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
+          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
           "marker": "## B1"
         }
       ]
@@ -19,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
-          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
+          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
           "marker": "## B2"
         }
       ]
@@ -29,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
-          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
+          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
           "marker": "## B3"
         }
       ]
@@ -39,8 +58,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
-          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
+          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
           "marker": "## B4"
         }
       ]
@@ -49,14 +68,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
-          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
+          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "06ee81c05184799a12d887c153085633b458706d",
@@ -71,16 +90,16 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT4 2026-12-16: Autorizo S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV exact4, exclusivamente en las rutas de FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md. Encadenar READY, implementación, pruebas y cierre con máxima autonomía. Mantener Inicio congelado.",
+  "authorization": "USER_EXPLICIT_EXACT18 2026-12-16: Autorizo S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV exact18 y el contrato monetario propuesto, exclusivamente según FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md. Encadenar guardia, READY, implementación, pruebas, M5 y M6 con máxima autonomía. Mantener Inicio congelado.",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "PRESENTATION_AND_EXISTING_GESTURE_ROUTES_ONLY",
-    "NO_NEW_GRANTS_OR_MONETARY_CONTRACTS",
+    "EXACT18_ONLY",
+    "READ_ONLY_DASHBOARD_SEPARATE_AUTHORITY_AND_FIXTURE",
     "NO_AUTO_APPLY_NO_FX_NO_FAKE_DATA",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
     "NO_CERTIFIED_WORKFLOW_CHANGES"
   ],
-  "pre_audit_head": "9b34bcbb502fe81dd03351e20e4c67ad41a4cb79",
-  "pre_audit_guard_run_id": 49842251412,
-  "next": "B7 PASS scoped; BLOCKED, no new code. READ_ONLY audit remaining D25 R3 monetary/read authorities and M5/M6; scope explicit before READY. CI transversal optimization pending separate unit."
+  "pre_audit_head": "c6f6ec29c753f60def03b4a8685839d6a3b6173f",
+  "pre_audit_guard_run_id": 49857644100,
+  "next": "B6 single functional commit after READY guard and exact preflight; B7/M5/M6 pending. Keep previous B7 and fixtures."
 }
