@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV",
   "reviewed_head": "7e4c89ca68efbd63f5b45eba84a4f9e1bf827686",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25ConnectedJourneysAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-connected-journeys-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,5 +82,5 @@
   ],
   "pre_audit_head": "7e4c89ca68efbd63f5b45eba84a4f9e1bf827686",
   "pre_audit_guard_run_id": 49821251560,
-  "next": "Verify READY guard and exact4 preflight; implement grouped journeys and verify Android originals."
+  "next": "Consumed READY; no functional changes. Diagnose launcher ANR before tests; after recovery guard SUCCESS rerun failed CI job same SHA; audit original evidence, then B7 or RED_FIX."
 }
