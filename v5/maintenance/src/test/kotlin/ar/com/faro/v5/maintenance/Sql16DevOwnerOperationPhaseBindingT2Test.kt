@@ -4887,7 +4887,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         val root=Files.move(pristine.root,pristine.root.resolveSibling(profile.PRODUCT_DASHBOARD_ROOT))
         val image=Sql16DevBootstrapImage.Result(root,pristine.expectedSealSha256)
         val pointer=ActiveGenerationPointer(f.ticket.origin.sequence+1L,f.ticket.target)
-        val expected=profile.Expected(f.ticket.operation,pointer,image.expectedSealSha256)
+        val expected=Sql16DevSyntheticEnrollment.Expected(f.ticket.operation,pointer,image.expectedSealSha256)
         val pin=p2CutoverOwner(image).use { profile.enrollFresh(root,it,expected) }
         val before=hardenP1OriginalSha256(f.root)
         val now=System.currentTimeMillis()

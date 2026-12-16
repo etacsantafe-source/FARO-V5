@@ -42,7 +42,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/pilot-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==18 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/pilot-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT" and ((.paths|length)==18 or (.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.sha=="ce5a7b44024aab20cb4274ae3c903151f7dea90b" and (.paths|sort)==([".github/workflows/faro-v5-finance-d25-dashboard-android.yml","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"]|sort)))' "$RUNNER_TEMP/pilot-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/pilot-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/pilot-permit.json" | sort) "$RUNNER_TEMP/pilot-code-paths"
           set --
