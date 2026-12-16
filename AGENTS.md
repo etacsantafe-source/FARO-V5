@@ -2,6 +2,10 @@
 
 **LEER ANTES DE PROGRAMAR.** La IA piensa; FARO ejecuta. La autoridad vigente es el HEAD real de `etacsantafe-source/FARO-V5`, rama `work/s3-night-20261102`, más el puntero `docs/v5/FARO_CONTINUITY_POINTER.json`. No usar como estado actual C138 o snapshot de 2026-10-30. El repositorio V5 es PÚBLICO desde 2026-10-31; **no cambiar visibilidad** ni tocar `main` o V4.4.
 
+## 2026-12-16 — Estabilización CI para producto V2
+
+**Leer `docs/v5/FARO_CI_STABILIZATION_PRODUCT_V2_20261216.md` junto a CI Resilience V1.** Preflight real de emulador (boot/ADB/awake/keyguard/foco/ANR), recuperación acotada previa, clasificación infra/prueba/producto/protocolo con originales. Objetivo: reutilizar binarios por SHA/variante sin recompilar y regresiones por impacto, sin bajar cobertura; separación de jobs y optimización transversal pendientes de unidad propia. Consumir READY en checkpoint WAIT_CI (BLOCKED, B7 pendiente), no autoaprobar B7. D25 exact1 autorizado; Inicio congelado. Puntero manda. Sin nuevos permisos ni cambios de guardia/CAS/STOP.
+
 ## 2026-12-16 — Entrega por módulos V2: prioridad producto Android
 
 **Aplicar la sección «Entrega de producto por módulos V2» de `docs/v5/FARO_PRODUCT_MATERIALIZATION_M1_M6_V1_20261214.md` desde el próximo paquete y en todos los módulos restantes.** Decisión humana: materializar arquitectura certificada, no reconstruirla; R1 visual/navegación y R2 conexiones existentes se agrupan por módulo/recorrido en paquetes literales (máximo 20 rutas), con ficha proporcional, implementación y pruebas dirigidas. R3 (nuevo contrato monetario, autoridad, persistencia, seguridad o núcleo) conserva B1–B7 riguroso. No repetir trabajo certificado ni solicitar permisos por cada microajuste ya autorizado. M5/M6 integrales, evidencia Android y fidelidad al diseño. Guardias, READY exacto, writer CAS, STOP y permisos permanecen vigentes; no hay autorización global ni código nuevo por este documento. Optimización de triggers/CI históricos pendiente de unidad técnica separada; no confundirla con un cambio ya implementado. Finanzas D25 siguiente, Inicio congelado. El puntero actual prevalece sobre las colas históricas.

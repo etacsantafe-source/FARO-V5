@@ -1,9 +1,11 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV",
-  "reviewed_head": "7e4c89ca68efbd63f5b45eba84a4f9e1bf827686",
-  "paths": [],
+  "reviewed_head": "9b34bcbb502fe81dd03351e20e4c67ad41a4cb79",
+  "paths": [
+    ".github/workflows/faro-v5-finance-d25-connected-journeys-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +57,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "88381d166d508b5426d3ff92220536cd25b26758",
@@ -80,7 +82,7 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
     "NO_CERTIFIED_WORKFLOW_CHANGES"
   ],
-  "pre_audit_head": "7e4c89ca68efbd63f5b45eba84a4f9e1bf827686",
-  "pre_audit_guard_run_id": 49821251560,
-  "next": "RED_FIX exact1 candidate within original authorization; verify documentary guard, emit separate READY, run preflight, correct launcher startup in sole workflow, verify Android originals."
+  "pre_audit_head": "9b34bcbb502fe81dd03351e20e4c67ad41a4cb79",
+  "pre_audit_guard_run_id": 49842251412,
+  "next": "Verify READY guard then exact1 preflight; implement only workflow launcher health recovery; preserve all original tests and evidence."
 }
