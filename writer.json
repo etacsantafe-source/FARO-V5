@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.D25.M4C.RED_FIX_B6",
   "token_hash": "cc26ab3f7ec4d713325b28144ab09165d27631e6790f51ba330a224f992da530",
-  "target_head": "d764b19ece9431584e0565c359acbfd3821d2106",
+  "target_head": "f6cef65e6e558e465518003af8757e026e71d445",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4280,
-  "timestamp": 1797455842
+  "epoch": 4281,
+  "timestamp": 1797455875
 }
