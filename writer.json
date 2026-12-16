@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FINANCE.REGRESSION.B.CODE.V1",
-  "token_hash": "f9423b5be107ed328a6c118bc514e3c4d396e8a0a629cb80c18df7761e3ea51c2",
+  "status": "HELD",
+  "owner": "ASSISTANT.FINANCE.REGRESSION.B.RED_FIX_AUDIT.V1",
+  "token_hash": "2c02894d3a2155f6f503ec7ee0f2b18c2c7c59d23984d063198a4b7b92ca2eef",
   "target_head": "7d5961f51d845222973ddf7034c311ecc8673646",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4233,
-  "timestamp": 1797423292
+  "epoch": 4234,
+  "timestamp": 1797424057
 }
