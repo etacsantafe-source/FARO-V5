@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.D25.JOURNEYS.CI_RECOVERY",
   "token_hash": "c2ea0e19fd26f0e97b91aa3c53ba4c52ab29df5f20297e834bc88620702b9d97",
-  "target_head": "7ba8e6e1ca01f81639e0f157b0867966c58a6a02",
+  "target_head": "fadddc5ce0a3ffcc51b3ec04ef2eed83a7ad7ff9",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4252,
-  "timestamp": 1797436261
+  "epoch": 4253,
+  "timestamp": 1797436319
 }
