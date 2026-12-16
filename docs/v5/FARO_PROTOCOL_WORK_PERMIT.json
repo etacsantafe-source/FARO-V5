@@ -1,9 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "FARO_FINANCE_W01_REGRESSION_ORACLES_V1",
-  "reviewed_head": "6ace71eaf04c345eb6a81e8a3842d3a771e550c6",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1",
+  "reviewed_head": "ad12a11697fcfc43b6c6400f97384393c9a5c06a",
+  "paths": [
+    ".github/workflows/faro-v5-s4-w05-a2b1b0-atomic-apply.yml",
+    ".github/workflows/faro-v5-s4-w04-b1a-household10-active-read.yml",
+    ".github/workflows/faro-v5-w06-sql16-reviewed-apply.yml",
+    ".github/workflows/faro-v5-s4-w05-a2b0c0-active-read.yml",
+    ".github/workflows/faro-v5-s4-w05-a1c2g0-sql13-undo-write-admission.yml",
+    ".github/workflows/faro-v5-s4-w05-a3a1c3b0-sql16-five-store-readback.yml",
+    ".github/workflows/faro-v5-s4-w04-b0c3b1-household10-capture.yml",
+    ".github/workflows/faro-v5-s4-w05-a2c0c1a-sql15-fivestore-semantic-readback.yml",
+    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c1-active-compatible-reader.yml",
+    ".github/workflows/faro-v5-w06-sql16-atomic-core.yml",
+    ".github/workflows/faro-v5-s4-w03-d1-reminder-core.yml",
+    ".github/workflows/faro-v5-s4-w03-a-matter-persistence.yml",
+    ".github/workflows/faro-v5-s4-w05-a2c1b-consume-atomic.yml",
+    ".github/workflows/faro-v5-s4-w05-a2c1e-consumption-undo-atomic.yml",
+    ".github/workflows/faro-v5-s4-w05-a1c2d-fbs2v10-five-store-replay.yml",
+    ".github/workflows/faro-v5-s4-w05-a1c2e-sql13-active-dev-read.yml",
+    ".github/workflows/faro-v5-s4-w05-a2b0b3-fivestore-replay.yml",
+    ".github/workflows/faro-v5-s4-w05-a2c0c1b-sql15-active-wal-readonly.yml",
+    ".github/workflows/faro-v5-s4-w05-a2e0-sql15-reservation.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +75,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "36f00f28b2204cca031bd03178e8fbb87a865857",
@@ -73,13 +93,13 @@
   },
   "authorization": "USER_EXPLICIT_EXACT3_EXACT19 2026-12-16: Autorizo ambos paquetes FARO_FINANCE_W01_REGRESSION_ORACLES_V1 exact3 y FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1 exact19, exclusivamente en las rutas de FARO_FINANCE_REGRESSION_RECOVERY_EXACT3_EXACT19_20261216.md. Encadenar READY, implementación, pruebas y cierre según guardia. Continuar hacia la finalización completa de Finanzas, sin repetir trabajo certificado y manteniendo Inicio congelado.",
   "unit_scoped_restrictions": [
-    "TEST_AND_TWO_XML_ORACLES_ONLY",
-    "PRESERVE_ALL_EXISTING_SECURITY_ASSERTIONS_EXCEPT_STALE_TRANSFER_REJECTION_REPLACED_BY_CURRENT_CONTRACT",
-    "NO_PRODUCTIVE_CODE_OR_GATE_CHANGES",
-    "HOME_FROZEN",
-    "SECOND_UNIT_ONLY_AFTER_B7_AND_GUARD"
+    "EXACT19_WORKFLOW_PREFLIGHT_BLOCKS_ONLY",
+    "PRESERVE_TRIGGERS_TESTS_ORACLES_ARTIFACTS",
+    "USE_EXISTING_CHAIN_GATE_CI_MODE",
+    "NO_GATE_OR_PRODUCT_CODE_CHANGES",
+    "HOME_FROZEN"
   ],
-  "pre_audit_head": "6ace71eaf04c345eb6a81e8a3842d3a771e550c6",
-  "pre_audit_guard_run_id": 49754019279,
-  "next": "Verify B7 guard; authorized exact19 historical regression gate alignment READY then code. Home frozen."
+  "pre_audit_head": "ad12a11697fcfc43b6c6400f97384393c9a5c06a",
+  "pre_audit_guard_run_id": 49792223282,
+  "next": "Verify READY guard, replace only historical preflight blocks in exact19, verify all directed CI and B7."
 }
