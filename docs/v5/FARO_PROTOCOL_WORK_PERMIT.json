@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1",
-  "reviewed_head": "cc1eeb015ab8207b571d48560b1cc457394da18e",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV",
+  "reviewed_head": "7e4c89ca68efbd63f5b45eba84a4f9e1bf827686",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25ConnectedJourneysAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-connected-journeys-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
-          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
+          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
+          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
-          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
+          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
+          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
-          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
+          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
+          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
-          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
+          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
+          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
           "marker": "## B4"
         }
       ]
@@ -49,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
-          "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
+          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
+          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "2cc24b01826be06b3b4ed44f8d147aa79ddf1a37",
@@ -71,15 +76,16 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_RED_FIX_EXACT10 2026-12-16: Autorizo RED_FIX exact10 de FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1 exclusivamente en las rutas de FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md. Actualizar los verificadores XML, conservar todos los controles y pruebas, encadenar READY, implementación y cierre. Continuar hasta terminar Finanzas.",
+  "authorization": "USER_EXPLICIT_EXACT4 2026-12-16: Autorizo S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV exact4, exclusivamente en las rutas de FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md. Encadenar READY, implementación, pruebas y cierre con máxima autonomía. Mantener Inicio congelado.",
   "unit_scoped_restrictions": [
-    "EXACT10_XML_VERIFIERS_ONLY",
-    "FIXED_INVENTORIES_COUNTS_CLASS_NAMES_UNIQUE_ZERO_FAILURE_ERROR_SKIP",
-    "PRESERVE_ALL_APK_CHECKS_TRIGGERS_TESTS_GATE_ARTIFACTS",
-    "NO_PRODUCT_CODE_HOME_FROZEN",
-    "PRESERVE_NINE_GREEN_WORKFLOWS"
+    "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
+    "PRESENTATION_AND_EXISTING_GESTURE_ROUTES_ONLY",
+    "NO_NEW_GRANTS_OR_MONETARY_CONTRACTS",
+    "NO_AUTO_APPLY_NO_FX_NO_FAKE_DATA",
+    "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
+    "NO_CERTIFIED_WORKFLOW_CHANGES"
   ],
-  "pre_audit_head": "cc1eeb015ab8207b571d48560b1cc457394da18e",
-  "pre_audit_guard_run_id": 49796531370,
-  "next": "After B7 guard SUCCESS, resume Finance D25 M4C read-only source contract and exact route preaudit; Home frozen."
+  "pre_audit_head": "7e4c89ca68efbd63f5b45eba84a4f9e1bf827686",
+  "pre_audit_guard_run_id": 49821251560,
+  "next": "Verify READY guard and exact4 preflight; implement grouped journeys and verify Android originals."
 }
