@@ -158,6 +158,23 @@ internal object FaroV5ProductFinanceSyntheticRead {
     }
 
     @Synchronized
+    fun readInventory(
+        context: Context, principalHash: String, epoch: String, zone: ZoneId, asOf: Long,
+        live: () -> Boolean,
+    ): ar.com.faro.v5.store.reality.RealityProductFinanceInventory? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context) || !live()) return null
+        val app = context.applicationContext
+        return runCatching {
+            setup(app, live, Profile.READ) {}
+            authenticated(app, live, Profile.READ) { root, expected, pin, owner ->
+                Sql16DevSyntheticEnrollment.readProductFinanceInventory(root, owner, expected, pin,
+                    Sql16DevSyntheticEnrollment.ReadScope(principalHash, epoch, live), zone, asOf)
+            }
+        }.getOrNull()?.takeIf { live() }
+    }
+
+    @Synchronized
     fun isStillVerified(context: Context, live: () -> Boolean): Boolean =
         isolated(context) && live() && runCatching {
             authenticated(context.applicationContext, live, Profile.READ) { root, expected, pin, owner ->

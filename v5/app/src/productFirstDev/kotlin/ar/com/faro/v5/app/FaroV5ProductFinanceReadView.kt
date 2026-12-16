@@ -62,6 +62,17 @@ internal class FaroV5ProductFinanceReadView(
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val d25 = FaroV5ProductFinanceD25Presentation(context)
     private val selectedAccountPanel = d25.selectedAccountPanel()
+    private val balanceCards = d25.balances()
+    private val inventoryPanel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; tag = "m4b-inventory" }
+    private val inventoryCurrent = AtomicReference<InventoryAttempt?>(null)
+    private var inventoryJob: Job? = null
+    private var inventoryFreshness: Job? = null
+    private var inventoryExpiry: Job? = null
+    private data class InventoryAttempt(val epoch: String, val asOf: Long, val started: Long, val zone: ZoneId)
+    private fun reviewForeground(): Boolean {
+        clearInventory()
+        return verifyForegroundOnGesture()
+    }
     private val statusLine = label(IDLE).apply { tag = "p003a-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val current = AtomicReference<Attempt?>(null)
     private var scope: CoroutineScope? = null
@@ -70,26 +81,26 @@ internal class FaroV5ProductFinanceReadView(
     private var obligationJob: Job? = null
     private var obligationResult: Sql16DevSyntheticEnrollment.ProductObligationObservation? = null
     private val budget = FaroV5ProductBudgetReviewControls(activity, reviewSession, reviewCommitMonitor,
-        visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
+        visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
 
     private val account = if (FaroV5ProductFinanceSyntheticRead.accountIsOffered(app))
         FaroV5ProductAccountReviewControls(activity, reviewSession, reviewCommitMonitor,
-            visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
+            visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
         else null
 
     private val expense = if (FaroV5ProductFinanceSyntheticRead.expenseIsOffered(app))
         FaroV5ProductExpenseReviewControls(activity, reviewSession, reviewCommitMonitor,
-            visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
+            visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
         else null
 
     private val income = if (FaroV5ProductFinanceSyntheticRead.incomeIsOffered(app))
         FaroV5ProductIncomeReviewControls(activity, reviewSession, reviewCommitMonitor,
-            visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
+            visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
         else null
 
     private val transfer = if (FaroV5ProductFinanceSyntheticRead.transferIsOffered(app))
         FaroV5ProductTransferReviewControls(activity, reviewSession, reviewCommitMonitor,
-            visible = { visibleNow() }, foregroundGesture = verifyForegroundOnGesture, hostLive = hostLive)
+            visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
         else null
 
     private data class Attempt(
@@ -118,12 +129,17 @@ internal class FaroV5ProductFinanceReadView(
             scrollTo(0, rect.top)
         }
         contents.addView(d25.header { jump(shortcuts) })
-        contents.addView(d25.balances())
+        contents.addView(balanceCards)
         contents.addView(d25.evolution { jump(accounts) })
         contents.addView(d25.attention())
         // Dashboard summaries contain no diagnostic panels or Review forms.
         contents.addView(d25.summarySection("Cuentas", "d25-accounts",
-            "Distribución del dinero: No disponible.", "Ver cuentas") { jump(accounts) })
+            "Distribución del dinero: No disponible.", "Ver cuentas") { jump(accounts) }.apply {
+            removeViewAt(childCount - 1)
+            addView(inventoryPanel)
+            addView(d25.action("Consultar saldo y cuentas") { consultInventory() }.apply { tag = "m4b-query" })
+        })
+        d25.showInventory(balanceCards, inventoryPanel, null)
         contents.addView(d25.summarySection("Movimientos recientes", "d25-movements",
             "Historial de movimientos: No disponible.", "Ver todos") { jump(movements) })
         val analysisAction = d25.action("Ver análisis") { jump(analysis) }
@@ -185,6 +201,7 @@ internal class FaroV5ProductFinanceReadView(
     fun revoke() {
         check(Looper.myLooper() == Looper.getMainLooper())
         current.set(null)
+        clearInventory()
         budget.revoke()
         account?.revoke()
         expense?.revoke()
@@ -200,6 +217,80 @@ internal class FaroV5ProductFinanceReadView(
         rows.removeAllViews()
         d25.showSelectedAccount(selectedAccountPanel)
         statusLine.text = IDLE
+    }
+
+    private fun clearInventory() {
+        inventoryCurrent.set(null)
+        inventoryJob?.cancel()
+        inventoryFreshness?.cancel()
+        inventoryExpiry?.cancel()
+        inventoryJob = null
+        inventoryFreshness = null
+        inventoryExpiry = null
+        d25.showInventory(balanceCards, inventoryPanel, null)
+    }
+
+    private fun inventoryLive(attempt: InventoryAttempt): Boolean {
+        val elapsed = SystemClock.elapsedRealtime() - attempt.started
+        return inventoryCurrent.get() === attempt && hostLive() && elapsed in 0L until 30_000L &&
+            abs((System.currentTimeMillis() - attempt.asOf) - elapsed) < 2_000L
+    }
+
+    private fun consultInventory() {
+        if (Looper.myLooper() != Looper.getMainLooper()) return
+        revoke()
+        val active = scope ?: return
+        if (!visibleNow() || !verifyForegroundOnGesture() || !hostLive()) return
+        val attempt = InventoryAttempt(UUID.randomUUID().toString(), System.currentTimeMillis(),
+            SystemClock.elapsedRealtime(), ZoneId.systemDefault())
+        inventoryCurrent.set(attempt)
+        // A separate deadline clears the display even if a freshness I/O check stalls.
+        inventoryExpiry = active.launch {
+            delay((30_000L - (SystemClock.elapsedRealtime() - attempt.started)).coerceAtLeast(0L))
+            if (inventoryCurrent.get() === attempt) clearInventory()
+        }
+        d25.showInventory(balanceCards, inventoryPanel, null, status = "Consultando…")
+        inventoryJob = active.launch {
+            val answer = withContext(Dispatchers.IO) {
+                val principal = MessageDigest.getInstance("SHA-256")
+                    .digest("${app.packageName}:${app.applicationInfo.uid}:${attempt.epoch}".toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+                FaroV5ProductFinanceSyntheticRead.readInventory(app, principal, attempt.epoch, attempt.zone,
+                    attempt.asOf) { inventoryLive(attempt) }
+            }
+            if (inventoryCurrent.get() !== attempt) return@launch
+            if (!visibleNow() || !inventoryLive(attempt)) { clearInventory(); return@launch }
+            if (answer == null || answer.asOfMillis != attempt.asOf ||
+                answer.generation != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_GENERATION ||
+                answer.sequence != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_SEQUENCE) {
+                clearInventory()
+                d25.showInventory(balanceCards, inventoryPanel, null, status = "Consulta no disponible.")
+                return@launch
+            }
+            val groups = answer.currencies.map { currency ->
+                FaroV5ProductFinanceD25Presentation.InventoryCurrency(currency.code,
+                    currency.totalMinor?.let { formatMinor(currency.code, it) },
+                    currency.rows.map { row ->
+                        FaroV5ProductFinanceD25Presentation.InventoryRow(row.name,
+                            row.minor?.let { formatMinor(currency.code, it) }, row.minor)
+                    }, currency.canDistribute)
+            }
+            val cutoff = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.forLanguageTag("es-AR"))
+                .withZone(attempt.zone).format(Instant.ofEpochMilli(attempt.asOf))
+            d25.showInventory(balanceCards, inventoryPanel, groups, status = "Corte DEV · $cutoff",
+                canInteract = { visibleNow() && inventoryLive(attempt) })
+            inventoryFreshness = active.launch {
+                while (inventoryCurrent.get() === attempt) {
+                    delay(1_000)
+                    val verified = inventoryLive(attempt) && visibleNow() &&
+                        withContext(Dispatchers.IO) {
+                            FaroV5ProductFinanceSyntheticRead.isStillVerified(app) { inventoryLive(attempt) }
+                        }
+                    if (inventoryCurrent.get() !== attempt) break
+                    if (!verified || !inventoryLive(attempt) || !visibleNow()) { clearInventory(); break }
+                }
+            }
+        }
     }
 
     private fun visibleNow(): Boolean = isAttachedToWindow && isShown && visibleDestination()

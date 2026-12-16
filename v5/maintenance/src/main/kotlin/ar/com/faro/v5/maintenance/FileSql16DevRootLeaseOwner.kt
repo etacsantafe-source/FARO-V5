@@ -1270,6 +1270,40 @@ class FileSql16DevRootLeaseOwner private constructor(
         return observePinnedFinanceProjection(ticket, request, currentFinanceTicket, now)
     }
 
+    internal fun observePinnedProductFinanceInventoryDevOnly(
+        ticket: Sql16DevProductFinanceInventoryTicket,
+        zone: java.time.ZoneId,
+        currentTicket: () -> Sql16DevProductFinanceInventoryTicket?,
+        now: () -> Long = System::currentTimeMillis,
+    ): ar.com.faro.v5.store.reality.RealityProductFinanceInventory? {
+        if (canonicalRoot.fileName.toString() != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_ROOT ||
+            ticket.operation.value != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_OPERATION ||
+            ticket.pointer.generationId.value != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_GENERATION ||
+            ticket.pointer.sequence != Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_SEQUENCE) {
+            ticket.reject()
+            return null
+        }
+        fun admitted() = ticket.admitted(currentTicket(), now())
+        if (!ticket.begin(currentTicket(), now())) return null
+        return try {
+            gate.withQuiescedMaterialWrites {
+                assertFilesystemLeaseLiveDevOnly()
+                if (FileSql16DevTypedCoreRecordsReader(canonicalRoot).readPointerFull() != ticket.pointer) {
+                    ticket.reject()
+                    return@withQuiescedMaterialWrites null
+                }
+                withPinnedHouseholdCustody(
+                    Sql16DevBootstrapImage.Result(canonicalRoot, ticket.seal), ticket.operation, ticket.pointer,
+                    ticket.pin, ::admitted,
+                ) { target, fresh, admission, quarantine ->
+                    useSql16DevPinnedProductFinanceInventory(target, gate, fresh, admission, quarantine,
+                        ticket, zone, ::admitted)
+                }
+            }?.takeIf { admitted() && it.generation == ticket.pointer.generationId.value &&
+                it.sequence == ticket.pointer.sequence && it.asOfMillis == ticket.asOf }
+        } finally { ticket.reject() }
+    }
+
     private fun observePinnedFinanceProjection(
         ticket: Sql16DevFinanceProjectionTicket,
         request: ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort.Request,

@@ -1032,6 +1032,33 @@ class RealityStore(
         return snapshotPinnedSql16BoundFinance(generation, sequence, request, false, currentFinanceRead)
     }
 
+    /** Separate ProductFirst inventory read; callers must hold its live owner ticket. */
+    fun snapshotPinnedSql16ProductFinanceInventoryDevOnly(
+        generation: String, sequence: Long, zone: java.time.ZoneId, asOf: Long,
+        currentInventory: () -> Boolean,
+    ): RealityProductFinanceInventory? = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val fence = checkNotNull(householdActive16DevReadOnly) { "Pinned SQL16 read profile required" }
+        check(w06AtomicDev == null && householdRecipeSaveWriteDev == null && activeApplyScope == null &&
+            activeTransactionId == null && readSchemaVersion() == 16)
+        require(generation == "p003a-product-finance-sql16" && sequence == 32L && asOf >= 0L)
+        fun admitted() = fence() && currentInventory()
+        if (!admitted()) return@synchronized null
+        connection.execSQL("BEGIN DEFERRED TRANSACTION")
+        val answer = try {
+            val sources = RealityW08ProjectionSources(connection)
+            sources.requireBoundedLedger()
+            val ledger = readFinance()
+            productFinanceInventory(
+                ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Stamp(generation, sequence, ledger.revision, asOf),
+                zone, ledger, sources.accounts(), sources.openings(asOf), ::admitted,
+            )
+        } finally {
+            connection.execSQL("ROLLBACK TRANSACTION")
+        }
+        answer?.takeIf { admitted() }
+    } }
+
     // The previously admitted ProductFirst ticket may only open its exact window.
     fun snapshotPinnedSql16ProductFinanceWindowDevOnly(
         generation: String,

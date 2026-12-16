@@ -58,6 +58,48 @@ internal class Sql16DevFinanceProjectionTicket(
     }
 }
 
+/** One observation only; neither a selected-account ticket nor a reusable public grant. */
+internal class Sql16DevProductFinanceInventoryTicket(
+    val operation: MaintenanceOperationId, val pointer: ActiveGenerationPointer,
+    val seal: String, val pin: String, val principalHash: String, val hostEpoch: String,
+    val asOf: Long, val expiresAt: Long,
+) {
+    private val rejected = AtomicBoolean(false)
+    private val used = AtomicBoolean(false)
+    init {
+        val hex64 = Regex("[a-f0-9]{64}")
+        require(hex64.matches(seal) && hex64.matches(pin) && hex64.matches(principalHash))
+        require(hostEpoch.length in 1..160 && hostEpoch == hostEpoch.trim() && hostEpoch.none(Char::isISOControl))
+        require(asOf >= 0L && expiresAt == Math.addExact(asOf, 30_000L))
+    }
+    fun admitted(current: Sql16DevProductFinanceInventoryTicket?, now: Long): Boolean {
+        if (current !== this || now !in asOf until expiresAt) rejected.set(true)
+        return !rejected.get()
+    }
+    fun begin(current: Sql16DevProductFinanceInventoryTicket?, now: Long): Boolean {
+        if (!admitted(current, now) || !used.compareAndSet(false, true)) {
+            rejected.set(true)
+            return false
+        }
+        return true
+    }
+    fun reject() { rejected.set(true) }
+}
+
+internal fun useSql16DevPinnedProductFinanceInventory(
+    directory: Path, gate: SingleProcessMaterialWriteGate, requireFresh: () -> Unit,
+    requireAdmission: () -> Unit, quarantine: (Throwable) -> Unit,
+    ticket: Sql16DevProductFinanceInventoryTicket, zone: java.time.ZoneId,
+    current: () -> Boolean,
+): ar.com.faro.v5.store.reality.RealityProductFinanceInventory? =
+    useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, _, live ->
+        live()
+        check(current())
+        reality.snapshotPinnedSql16ProductFinanceInventoryDevOnly(
+            ticket.pointer.generationId.value, ticket.pointer.sequence, zone, ticket.asOf, current,
+        ).also { live() }
+    }
+
 /** Join identity alone confers neither of the independent owner decisions. */
 internal class Sql16DevCommerceReadContext(
     val operation: MaintenanceOperationId,

@@ -21,6 +21,60 @@ interface RealityW08ProjectionReadPort {
     fun observe(request: Request): W.Result?
 }
 
+
+/** Minimal, read-only ProductFirst DEV inventory; never a ledger, grant or projection port. */
+data class RealityProductFinanceInventory(
+    val generation: String, val sequence: Long, val revision: Long, val asOfMillis: Long,
+    val currencies: List<Currency>,
+) {
+    data class Row(val id: String, val name: String, val minor: Long?)
+    data class Currency(val code: String, val totalMinor: Long?, val rows: List<Row>) {
+        val canDistribute: Boolean get() = totalMinor != null && totalMinor > 0L &&
+            rows.isNotEmpty() && rows.all { it.minor != null && it.minor >= 0L } &&
+            rows.fold(BigInteger.ZERO) { sum, row -> sum + BigInteger.valueOf(checkNotNull(row.minor)) } ==
+                BigInteger.valueOf(totalMinor)
+    }
+}
+
+/** Called inside the admitted single Reality transaction; no separate account read or monetary engine. */
+internal fun productFinanceInventory(
+    stamp: W.Stamp, zone: ZoneId, ledger: FinanceSnapshot,
+    catalog: List<RealityW08ProjectionReadPort.Account>, openings: Map<FinanceAccountId, W.Opening>,
+    current: () -> Boolean,
+): RealityProductFinanceInventory? {
+    if (!current()) return null
+    require(ledger.revision == stamp.revision && catalog.size <= 100 && ledger.entries.size <= 5_000)
+    val actual = ledger.accounts.associateBy { it.accountId }
+    require(actual.size == ledger.accounts.size && catalog.size == actual.size &&
+        catalog.map { it.id }.distinct().size == catalog.size &&
+        catalog.all { row -> actual[row.id]?.let { it.currency == row.currency && it.displayName == row.name } == true } &&
+        ledger.entries.all { entry -> actual[entry.accountId]?.currency == entry.currency })
+    val month = YearMonth.from(Instant.ofEpochMilli(stamp.asOfMillis).atZone(zone))
+    val input = W.Input(stamp, zone, ledger, W.Source.COMPLETE, openings, emptyList(), W.Source.UNAVAILABLE)
+    fun point(selection: W.Selection): Long? {
+        check(current())
+        val answer = W.project(input, selection)
+        check(answer.selection == selection && answer.stamp == stamp)
+        return answer.chart.single { it.period == month }.let {
+            it.valueMinor.takeIf { _ -> it.certainty == W.Certainty.REAL && it.coverage == W.Coverage.COMPLETE }
+        }
+    }
+    val currencies = catalog.groupBy { it.currency }.entries.sortedBy { it.key.value }.map { (currency, rows) ->
+        val individual = rows.sortedBy { it.id.value }.map { row ->
+            RealityProductFinanceInventory.Row(row.id.value, row.name.value, point(W.Selection(currency, row.id)))
+        }
+        val aggregate = point(W.Selection(currency))
+        val total = aggregate?.takeIf { amount ->
+            individual.all { it.minor != null } &&
+                individual.fold(BigInteger.ZERO) { sum, row -> sum + BigInteger.valueOf(checkNotNull(row.minor)) } ==
+                    BigInteger.valueOf(amount)
+        }
+        RealityProductFinanceInventory.Currency(currency.value, total, java.util.Collections.unmodifiableList(individual))
+    }
+    return RealityProductFinanceInventory(stamp.generation, stamp.sequence, stamp.revision, stamp.asOfMillis,
+        java.util.Collections.unmodifiableList(currencies)).takeIf { current() }
+}
+
 internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
     fun accounts() = db.prepare("SELECT account_id,display_name,currency_code FROM finance_account ORDER BY account_id LIMIT 101").use {
         buildList {
@@ -44,13 +98,7 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
                                 val recurrence: FinanceScheduleRecurrence, val count: Long?, val updated: Long)
     private data class Payment(val entry: FinanceEntryId, val minor: Long)
 
-    fun observe(generation: String, sequence: Long, ledger: FinanceSnapshot, q: RealityW08ProjectionReadPort.Request): W.Result {
-        val c = q.selection.currency
-        val now = q.asOfMillis
-        val month = YearMonth.from(Instant.ofEpochMilli(now).atZone(q.zone))
-        require(month.year in 2..9989)
-        val through = month.plusMonths(maxOf(5, q.offsetMonths + 5).toLong())
-        val opening = db.prepare("SELECT account_id,amount_minor,confirmed_at_ms FROM finance_opening_confirmation " +
+    fun openings(now: Long): Map<FinanceAccountId, W.Opening> = db.prepare("SELECT account_id,amount_minor,confirmed_at_ms FROM finance_opening_confirmation " +
             "WHERE confirmation_state='CONFIRMED' AND confirmed_at_ms<=? ORDER BY account_id").use {
             it.bindLong(1, now)
             buildMap {
@@ -60,6 +108,14 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
                 }
             }
         }
+
+    fun observe(generation: String, sequence: Long, ledger: FinanceSnapshot, q: RealityW08ProjectionReadPort.Request): W.Result {
+        val c = q.selection.currency
+        val now = q.asOfMillis
+        val month = YearMonth.from(Instant.ofEpochMilli(now).atZone(q.zone))
+        require(month.year in 2..9989)
+        val through = month.plusMonths(maxOf(5, q.offsetMonths + 5).toLong())
+        val opening = openings(now)
         val items = db.prepare("SELECT plan_item_id,schedule_id,period,ordinal,due_local_date,expected_minor,state,updated_at_ms " +
             "FROM finance_plan_item WHERE currency_code=? AND period<=? ORDER BY period,plan_item_id LIMIT 2001").use {
             it.bindText(1, c.value); it.bindText(2, through.toString())

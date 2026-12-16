@@ -139,6 +139,25 @@ object Sql16DevSyntheticEnrollment {
             }
     }
 
+    /** Explicit separate inventory gesture over the authenticated synthetic READ image. */
+    fun readProductFinanceInventory(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        scope: ReadScope, zone: ZoneId, asOf: Long,
+    ): ar.com.faro.v5.store.reality.RealityProductFinanceInventory? {
+        check(root.fileName.toString() == PRODUCT_FINANCE_ROOT &&
+            expected.operation.value == PRODUCT_FINANCE_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_FINANCE_GENERATION &&
+            expected.pointer.sequence == PRODUCT_FINANCE_SEQUENCE)
+        if (!scope.live()) return null
+        verify(root, owner, expected, pin)
+        if (!scope.live()) return null
+        val ticket = Sql16DevProductFinanceInventoryTicket(expected.operation, expected.pointer, expected.seal,
+            pin, scope.technicalPrincipal, scope.sessionEpoch, asOf, Math.addExact(asOf, 30_000L))
+        return owner.observePinnedProductFinanceInventoryDevOnly(ticket, zone, { ticket.takeIf { scope.live() } })
+            ?.takeIf { scope.live() && it.generation == expected.pointer.generationId.value &&
+                it.sequence == expected.pointer.sequence && it.asOfMillis == asOf }
+    }
+
     const val PRODUCT_OBLIGATION_ROOT = "faro-p2-sql16-productfirst-obligation-read-v1"
     const val PRODUCT_OBLIGATION_OPERATION = "p0a-product-obligation-original"
     const val PRODUCT_OBLIGATION_GENERATION = "p0a-product-obligation-sql16"

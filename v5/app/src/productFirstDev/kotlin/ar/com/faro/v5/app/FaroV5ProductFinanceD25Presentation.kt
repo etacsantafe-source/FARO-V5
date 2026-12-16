@@ -348,6 +348,98 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         }
     }
 
+    data class InventoryRow(val title: String, val amount: String?, val minor: Long?)
+    data class InventoryCurrency(val code: String, val amount: String?, val rows: List<InventoryRow>, val donut: Boolean)
+
+    fun showInventory(
+        balances: LinearLayout, panel: LinearLayout, groups: List<InventoryCurrency>?,
+        status: String = "Distribución del dinero: No disponible.",
+        canInteract: () -> Boolean = { false },
+    ) {
+        val total = balances.findViewWithTag<TextView>("d25-total-value")
+        total.text = when {
+            groups == null -> "No disponible"
+            groups.isEmpty() -> "Sin cuentas"
+            else -> groups.joinToString("\n") { it.amount ?: "${it.code}: No disponible" }
+        }
+        total.setTextColor(if (groups != null && groups.any { it.amount != null }) ink else neutral)
+        total.textSize = if ((groups?.size ?: 0) > 1) 16f else 19f
+        panel.removeAllViews()
+        panel.addView(note(status).apply {
+            tag = "m4b-status"
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        })
+        if (groups == null) return
+        if (groups.isEmpty()) {
+            panel.addView(note("Inventario vacío verificado.").apply { tag = "m4b-empty" })
+            return
+        }
+        val detail = column()
+        fun color(index: Int, count: Int): Int {
+            val f = if (count <= 1) 0f else (index.toFloat() / (count - 1)) * .65f
+            val base = style.primary
+            val other = style.primaryContainer
+            fun blend(a: Int, b: Int) = (a * (1f - f) + b * f).toInt()
+            return Color.rgb(blend(Color.red(base), Color.red(other)),
+                blend(Color.green(base), Color.green(other)), blend(Color.blue(base), Color.blue(other)))
+        }
+        fun display(group: InventoryCurrency) {
+            detail.removeAllViews()
+            detail.addView(text(group.amount ?: "${group.code} · Cobertura parcial", 15f, ink, true)
+                .apply { tag = "m4b-distribution-total" })
+            if (group.donut && group.rows.all { it.minor != null && it.minor >= 0L }) {
+                val sum = group.rows.sumOf { checkNotNull(it.minor).toDouble() }
+                if (sum > 0.0) {
+                    val ring = object : View(context) {
+                        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.style = Paint.Style.STROKE }
+                        override fun onDraw(canvas: Canvas) {
+                            super.onDraw(canvas)
+                            val stroke = dp(17).toFloat()
+                            paint.strokeWidth = stroke
+                            val radius = (minOf(width, height) - stroke) / 2f - dp(4)
+                            if (radius <= 0f) return
+                            val cx = width / 2f
+                            val cy = height / 2f
+                            val rect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+                            var angle = -90f
+                            group.rows.forEachIndexed { i, row ->
+                                val sweep = (checkNotNull(row.minor).toDouble() / sum * 360).toFloat()
+                                paint.color = color(i, group.rows.size)
+                                canvas.drawArc(rect, angle, sweep, false, paint)
+                                angle += sweep
+                            }
+                        }
+                    }.apply { tag = "m4b-donut"; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+                    detail.addView(ring, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(112)))
+                }
+            } else detail.addView(note("Distribución no disponible para esta moneda."))
+            group.rows.forEachIndexed { index, row ->
+                detail.addView(text("${row.title} · ${row.amount ?: "Saldo no disponible"}", 14f, ink)
+                    .apply {
+                        tag = "m4b-row"
+                        if (group.donut) {
+                            val dot = GradientDrawable().apply {
+                                setColor(color(index, group.rows.size)); shape = GradientDrawable.OVAL
+                                setBounds(0, 0, dp(10), dp(10))
+                            }
+                            setCompoundDrawablesRelative(dot, null, null, null)
+                            compoundDrawablePadding = dp(6)
+                        }
+                    })
+            }
+        }
+        if (groups.size > 1) {
+            panel.addView(note("Distribución por moneda"))
+            val selectors = groups.map { group -> action(group.code) {
+                if (canInteract()) display(group)
+            }.apply { tag = "m4b-currency-${group.code}" } }
+            if (stacked || selectors.size > 3) selectors.forEach { panel.addView(it) }
+            else panel.addView(actions(*selectors.toTypedArray()))
+        }
+        panel.addView(detail)
+        display(groups.first())
+    }
+
     fun evolution(onAnnual: () -> Unit) = card("d25-evolution").apply {
         val title = heading("Evolución", "chart").apply { tag = "d25-evolution-title" }
         val horizon = text("30 días · 10 pasados / 20 futuros", 11f, muted)
