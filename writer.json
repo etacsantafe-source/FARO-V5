@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FINANCE.D25.MODULE.V2",
-  "token_hash": "d736604b6311f30b3ae38b5cef33ac3428b4eb4e1e1f75f0de9444e429447a5c",
+  "status": "HELD",
+  "owner": "ASSISTANT.FINANCE.D25.JOURNEYS.READY",
+  "token_hash": "07d9b1c1632f1b63734e8a37fb7c6a49025408f44a6cbe74195a0e9df19d68bf",
   "target_head": "7e4c89ca68efbd63f5b45eba84a4f9e1bf827686",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4245,
-  "timestamp": 1797431400
+  "epoch": 4246,
+  "timestamp": 1797434975
 }
