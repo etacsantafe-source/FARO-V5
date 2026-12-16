@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.CI.RESILIENCE.PILOT.B6.V1",
   "token_hash": "76dc46f4ef3eb0e79a7060ec116e702e5d10ee01911bf06aff331c3fdd2641df",
-  "target_head": "79fc41ef9db8d5b734f1eb3c0888ce57739ae918",
+  "target_head": "6b920c73ebc96c8ec3362606bbf3613a14116b2a",
   "target_branch": "work/s3-night-20261102",
   "epoch": 4206,
-  "timestamp": 1797405095
+  "timestamp": 1797405334
 }
