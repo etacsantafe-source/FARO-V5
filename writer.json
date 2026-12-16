@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.REGRESSION.B.RED_FIX_AUDIT.V1",
   "token_hash": "2c02894d3a2155f6f503ec7ee0f2b18c2c7c59d23984d063198a4b7b92ca2eef",
-  "target_head": "7d5961f51d845222973ddf7034c311ecc8673646",
+  "target_head": "cc1eeb015ab8207b571d48560b1cc457394da18e",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4234,
+  "epoch": 4235,
   "timestamp": 1797424057
 }
