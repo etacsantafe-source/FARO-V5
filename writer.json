@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.D25.LAUNCHER.B6",
   "token_hash": "b963c013853099fbec86694a6f517dd74ea224fb6a5a4f702ea2d9c26ddc59a0b",
-  "target_head": "b4769f42a9332d64ce565e7af7008976b1fa478b",
+  "target_head": "06ee81c05184799a12d887c153085633b458706d",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4258,
-  "timestamp": 1797437731
+  "epoch": 4259,
+  "timestamp": 1797437831
 }
