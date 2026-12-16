@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_WAIT_CI",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "813291cb0f3c22805ae456ee30153358e105d0a8",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_HOME_STYLE_ALIGNMENT_DEV",
-    "result": "PASS",
-    "scope": "ANDROID_DEV_42_42_ORIGINAL_XML_70_PNG_FOCUS_DIAGNOSTIC_M3_AESTHETIC_OPEN",
+    "sha": "6b920c73ebc96c8ec3362606bbf3613a14116b2a",
+    "unit_id": "FARO_CI_RESILIENCE_V1",
+    "result": "RED_FIX",
+    "scope": "20_UNIT_PASS_COLD_CACHE_OFFLINE_PLUGIN_RESOLUTION_STOP_ANDROID_4_NOT_RUN_0_28_PNG",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_M3_FOCUS_DIAGNOSTIC_B7_PASS_SCOPED_20261215.md",
-        "blob_sha": "07413dc3482ea1cc4bfec6e4d0ce3f96a1b07bc9",
+        "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
+        "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
         "marker": "## B7"
       }
     ]
@@ -83,13 +83,5 @@
   ],
   "pre_audit_head": "bbfa3128651109a90534e15f8965a5b5300198ba",
   "pre_audit_guard_run_id": 49669905429,
-  "next": "Await pilot code guard and real Android CI; audit original artifacts and exact task logs, B7 PASS or RED_FIX before further code; M4B not authorized.",
-  "pending_code_review": {
-    "sha": "6b920c73ebc96c8ec3362606bbf3613a14116b2a",
-    "unit_id": "FARO_CI_RESILIENCE_V1",
-    "status": "IMPLEMENTED_WAIT_CI",
-    "report": "docs/v5/FARO_CI_RESILIENCE_PILOT_WAIT_CI_20261216.md",
-    "guard_run_id": 49742058487,
-    "ci_run_id": 49742058646
-  }
+  "next": "Verify RED_FIX documentary guard; then separate READY exact3 same unit for initial cache-aware preparation mode, no change to certified workflows; Android remains NOT_RUN."
 }
