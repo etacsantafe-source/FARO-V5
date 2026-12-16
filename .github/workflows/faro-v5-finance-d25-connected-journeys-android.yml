@@ -28,7 +28,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/pilot-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==4 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/pilot-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==1 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/pilot-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/pilot-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/pilot-permit.json" | sort) "$RUNNER_TEMP/pilot-code-paths"
           set --
@@ -84,7 +84,9 @@ jobs:
           set -euo pipefail
           cat > "$RUNNER_TEMP/faro-ci-pilot.sh" <<'FARO_ANDROID_SCRIPT'
           set -euo pipefail
-          [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+          [[ $(timeout 15s adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+          test "$(timeout 15s adb get-state | tr -d '\r')" = device;
+          test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1;
           pkg=ar.com.faro.alpha.productfirstdev;
           root="$PWD/ci-pilot-evidence";
           adb shell svc power stayon true;
@@ -102,24 +104,84 @@ jobs:
           test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
           record_window_state() {
             local stem="$1";
-            adb shell dumpsys power > "$stem-power.txt" || return 1;
-            adb shell dumpsys window policy > "$stem-policy.txt" || return 1;
-            adb shell dumpsys window windows > "$stem-windows.txt" || return 1;
-            adb shell dumpsys activity activities > "$stem-activities.txt" || return 1;
+            timeout 20s adb shell dumpsys power > "$stem-power.txt" || return 1;
+            timeout 20s adb shell dumpsys window policy > "$stem-policy.txt" || return 1;
+            timeout 20s adb shell dumpsys window windows > "$stem-windows.txt" || return 1;
+            timeout 20s adb shell dumpsys activity activities > "$stem-activities.txt" || return 1;
+          };
+          # Require the resolved HOME component, not merely an awake display.
+          home_healthy() {
+            python3 - "$1" "$2" <<'PYHOME'
+          import re, sys
+          from pathlib import Path
+          stem, home = sys.argv[1:]
+          def content(kind):
+              return Path(stem + "-" + kind + ".txt").read_text(errors="replace")
+          def normalized(value):
+              package, sep, activity = value.partition("/")
+              if not sep:
+                  return None
+              return package + "/" + (package + activity if activity.startswith(".") else activity)
+          def exact(key, data):
+              values = re.findall(r"^\s*" + re.escape(key) + r"=.*?\bu0 ([^}\s]+)", data, re.M)
+              return len(values) == 1 and normalized(values[0]) == normalized(home)
+          power, policy, windows, activities = (content(k) for k in ("power", "policy", "windows", "activities"))
+          healthy = (
+              bool(re.search(r"mWakefulness=Awake(?:\s|$)", power))
+              and bool(re.search(r"^\s*showing=false\s*$", policy, re.M))
+              and not re.search(r"^\s*showing=true\s*$", policy, re.M)
+              and not re.search(r"Application Not Responding|Application Error|ANR Dialog", windows + "\n" + activities, re.I)
+              and exact("mCurrentFocus", activities)
+              and exact("mFocusedApp", activities)
+              and exact("topResumedActivity", activities)
+          )
+          sys.exit(0 if healthy else 1)
+          PYHOME
           };
           require_interactive_unlocked() {
-            local stem="$1";
-            adb shell svc power stayon true;
-            adb shell input keyevent KEYCODE_WAKEUP;
-            adb shell wm dismiss-keyguard;
-            record_window_state "$stem" || return 1;
-            if ! grep -Eq 'mWakefulness=Awake([[:space:]]|$)' "$stem-power.txt"; then
-              echo "BLOCKED_INFRA: emulator awake state not confirmed" >&2; return 1;
+            local stem="$1" home launcher attempt sample state rc;
+            local statusfile="$stem-health.txt";
+            timeout 15s adb shell svc power stayon true || return 1;
+            timeout 15s adb shell input keyevent KEYCODE_WAKEUP || return 1;
+            timeout 15s adb shell wm dismiss-keyguard || return 1;
+            test "$(timeout 15s adb get-state | tr -d '\r')" = device || return 1;
+            test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1 || return 1;
+            home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)" || return 1;
+            printf 'resolved_home=%s\n' "$home" > "$statusfile";
+            # Only the known disposable Google APIs launcher is a recovery target.
+            if [[ ! "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then
+              echo "BLOCKED_INFRA: unexpected HOME component $home" | tee -a "$statusfile" >&2; return 1;
             fi;
-            if ! grep -Eq '^[[:space:]]*showing=false[[:space:]]*$' "$stem-policy.txt" ||
-               grep -Eq '^[[:space:]]*showing=true[[:space:]]*$' "$stem-policy.txt"; then
-              echo "BLOCKED_INFRA: emulator keyguard dismissed state not confirmed" >&2; return 1;
-            fi;
+            launcher="$(printf '%s' "$home" | cut -d/ -f1)";
+            for attempt in 1 2 3; do
+              state="$stem-attempt-$attempt-pre";
+              record_window_state "$state" || return 1;
+              if ! home_healthy "$state" "$home"; then
+                printf 'attempt=%s unhealthy_before\n' "$attempt" >> "$statusfile";
+                if grep -Eiq 'Application Not Responding: com\.google\.android\.apps\.nexuslauncher' "$state-windows.txt" "$state-activities.txt"; then
+                  # Never force-stop the application under test or arbitrary system packages.
+                  timeout 20s adb shell am force-stop --user 0 "$launcher" >> "$statusfile" 2>&1 || return 1;
+                fi;
+                rc=0;
+                timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n "$home" >> "$statusfile" 2>&1 || rc=$?;
+                printf 'attempt=%s home_start_rc=%s\n' "$attempt" "$rc" >> "$statusfile";
+                sleep "$((attempt * 2))";
+              fi;
+              sample="$stem-attempt-$attempt-post1";
+              record_window_state "$sample" || return 1;
+              if home_healthy "$sample" "$home"; then
+                sleep 2;
+                sample="$stem-attempt-$attempt-post2";
+                record_window_state "$sample" || return 1;
+                if home_healthy "$sample" "$home"; then
+                  printf 'FARO_EMULATOR_HOME_HEALTH_PASS attempt=%s samples=2\n' "$attempt" | tee -a "$statusfile";
+                  return 0;
+                fi;
+              fi;
+              printf 'attempt=%s unhealthy_after\n' "$attempt" >> "$statusfile";
+            done;
+            echo "BLOCKED_INFRA: healthy HOME focus not confirmed before instrumentation" | tee -a "$statusfile" >&2;
+            return 1;
           };
           collect() {
             local kind="$1" theme state file tmp folder prefix states;
@@ -200,6 +262,53 @@ jobs:
           done;
           FARO_ANDROID_SCRIPT
           bash -n "$RUNNER_TEMP/faro-ci-pilot.sh"
+          # Exercise the same classifier used by the runner, not a duplicate.
+          sed -n '/^home_healthy() {$/,/^};$/p' "$RUNNER_TEMP/faro-ci-pilot.sh" > "$RUNNER_TEMP/faro-home-health-test.sh"
+          bash -n "$RUNNER_TEMP/faro-home-health-test.sh"
+          source "$RUNNER_TEMP/faro-home-health-test.sh"
+          declare -F home_healthy >/dev/null
+          probe="$RUNNER_TEMP/faro-home-health"
+          home=com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+          healthy_fixture() {
+            printf 'mWakefulness=Awake\n' > "$probe-power.txt"
+            printf 'showing=false\n' > "$probe-policy.txt"
+            printf 'Window #1 Window{123 u0 %s}:\n' "$home" > "$probe-windows.txt"
+            printf '  mCurrentFocus=Window{123 u0 %s}\n  mFocusedApp=ActivityRecord{123 u0 %s t7}\n  topResumedActivity=ActivityRecord{123 u0 %s t7}\n' "$home" "$home" "$home" > "$probe-activities.txt"
+          }
+          expect_unhealthy() {
+            if home_healthy "$probe" "$home"; then
+              echo "FARO_HOME_SELFTEST_FAIL: $1" >&2
+              exit 1
+            fi
+            printf 'PASS reject %s\n' "$1"
+          }
+          {
+            healthy_fixture
+            home_healthy "$probe" "$home"
+            echo 'PASS healthy HOME'
+            sed -i 's@/\.NexusLauncherActivity@/com.google.android.apps.nexuslauncher.NexusLauncherActivity@g' "$probe-activities.txt"
+            home_healthy "$probe" "$home"
+            echo 'PASS expanded component'
+            healthy_fixture
+            printf 'Window{123 u0 Application Not Responding: com.google.android.apps.nexuslauncher}\n' >> "$probe-windows.txt"
+            expect_unhealthy launcher_ANR
+            healthy_fixture
+            sed -i 's@^  mCurrentFocus=.*@  mCurrentFocus=Window{123 u0 Application Not Responding: com.google.android.apps.nexuslauncher}@' "$probe-activities.txt"
+            expect_unhealthy ANR_focus
+            healthy_fixture
+            sed -i 's@^  mCurrentFocus=.*@  mCurrentFocus=Window{123 u0 com.android.settings/.Settings}@' "$probe-activities.txt"
+            expect_unhealthy other_focus
+            healthy_fixture
+            sed -i '/topResumedActivity/d' "$probe-activities.txt"
+            expect_unhealthy missing_resumed
+            healthy_fixture
+            printf 'showing=true\n' >> "$probe-policy.txt"
+            expect_unhealthy locked
+            healthy_fixture
+            printf 'mWakefulness=Asleep\n' > "$probe-power.txt"
+            expect_unhealthy asleep
+            echo FARO_HOME_SELFTEST_PASS
+          } | tee ci-pilot-evidence/home-health-selftest.txt
           sha256sum "$RUNNER_TEMP/faro-ci-pilot.sh" > ci-pilot-evidence/runner-script-sha256.txt
           sha256sum -c ci-pilot-evidence/runner-script-sha256.txt
       - name: Build ProductFirst app and Android test APKs
