@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "FARO_CI_RESILIENCE_V1",
-  "reviewed_head": "bbfa3128651109a90534e15f8965a5b5300198ba",
-  "paths": [],
+  "reviewed_head": "59c1ba0e7f0da6208f0754965548d2497dd46d12",
+  "paths": [
+    ".github/workflows/faro-v5-ci-resilience-pilot.yml",
+    "scripts/v5/faro-ci-resilience-pilot.py",
+    "scripts/v5/test_faro_ci_resilience_pilot.py"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
-          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
+          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
+          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
-          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
+          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
+          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
-          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
+          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
+          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
-          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
+          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
+          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
           "marker": "## B4"
         }
       ]
@@ -49,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md",
-          "blob_sha": "ee01c134f6e90781b1ac8c467e83ef431dbe3246",
+          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
+          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "6b920c73ebc96c8ec3362606bbf3613a14116b2a",
@@ -81,7 +85,7 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
     "STOP_IF_OFFLINE_EXECUTOR_FAILS"
   ],
-  "pre_audit_head": "bbfa3128651109a90534e15f8965a5b5300198ba",
-  "pre_audit_guard_run_id": 49669905429,
-  "next": "Verify RED_FIX documentary guard; then separate READY exact3 same unit for initial cache-aware preparation mode, no change to certified workflows; Android remains NOT_RUN."
+  "pre_audit_head": "59c1ba0e7f0da6208f0754965548d2497dd46d12",
+  "pre_audit_guard_run_id": 49742776091,
+  "next": "Verify READY guard; implement exact3 cold-cache preparation mode fix only; execute pilot CI and audit originals; M4B remains blocked."
 }
