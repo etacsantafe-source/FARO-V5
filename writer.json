@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.REGRESSION.B.XML.CODE.V1",
   "token_hash": "cfaa7a385ea143a5924d5c2719af280f624cb470a9e893ceab0d952e20b3c8e17",
-  "target_head": "d0d286c3727bee17bab8468a2f13a71c3f664bc7",
+  "target_head": "2cc24b01826be06b3b4ed44f8d147aa79ddf1a37",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4238,
+  "epoch": 4239,
   "timestamp": 1797424289
 }
