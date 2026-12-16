@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.D25.M5_ITERATIVE_READY",
   "token_hash": "ad6e8be60cd53ee2b82294562201c8d0e9c9686f2939b52d6d631c6bb2c4438a",
-  "target_head": "1c166fbc1cfb531c74987e743de9fe8f09d3f843",
+  "target_head": "841f8f15e00b134df808dc8074a880b57a48c3e0",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4284,
-  "timestamp": 1797458839
+  "epoch": 4285,
+  "timestamp": 1797458855
 }
