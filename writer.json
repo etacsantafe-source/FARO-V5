@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.CI.PILOT.B7.V1",
   "token_hash": "c5625051258be04f4c95f89f7c39f4c79741e57a33f0334375ac224c54b019083",
-  "target_head": "4d45119a7ab4d5fe85c166a3069cf716f349856a",
+  "target_head": "66bc4b0b4b4b40c0ef21cfe25f2c1e59d8e38444",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4212,
+  "epoch": 4213,
   "timestamp": 1797408000
 }
