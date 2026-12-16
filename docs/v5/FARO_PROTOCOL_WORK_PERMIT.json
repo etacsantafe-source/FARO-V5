@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "c6f6ec29c753f60def03b4a8685839d6a3b6173f",
-  "paths": [],
+  "reviewed_head": "47b1c0def4c4c5ccdf3fe76cca666f43e44c96cb",
+  "paths": [
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
-          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
+          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
-          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
+          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
-          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
+          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
-          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
+          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
           "marker": "## B4"
         }
       ]
@@ -49,24 +52,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md",
-          "blob_sha": "b6171447b5fa0a625c78c3fd9eb1034d269f7606",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
+          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "06ee81c05184799a12d887c153085633b458706d",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV",
-    "result": "PASS",
-    "scope": "DEV_D25_JOURNEYS_AND_LAUNCHER_RED_FIX_28_ORIGINAL_ANDROID_24_PNG_8_SELFTESTS",
+    "sha": "ce5a7b44024aab20cb4274ae3c903151f7dea90b",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
+    "result": "RED_FIX",
+    "scope": "COMPILE_TEST_KOTLIN_FAILURE_NOT_RUN_ANDROID",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_CONNECTED_JOURNEYS_B7_PASS_20261216.md",
-        "blob_sha": "46691fa8768dfe8007637283613b3fe6a851dea9",
+        "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
+        "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
         "marker": "## B7"
       }
     ]
@@ -80,7 +83,7 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
     "NO_CERTIFIED_WORKFLOW_CHANGES"
   ],
-  "pre_audit_head": "c6f6ec29c753f60def03b4a8685839d6a3b6173f",
-  "pre_audit_guard_run_id": 49857644100,
-  "next": "WAIT_CI D25 exact18 code ce5a7b44024aab20cb4274ae3c903151f7dea90b; verify guard, original JVM/Android/XML/PNG and audit before B7/M5/M6. No new code. Home frozen."
+  "pre_audit_head": "47b1c0def4c4c5ccdf3fe76cca666f43e44c96cb",
+  "pre_audit_guard_run_id": 49897582665,
+  "next": "Exact2 same-unit repair; verify READY guard, correct nested Expected and exact scoped workflow preflight; then WAIT_CI. Home frozen."
 }
