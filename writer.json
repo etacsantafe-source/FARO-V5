@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FINANCE.M4B.B7.V1",
-  "token_hash": "e20aacb135ebf8ff9ddbf54300d9786824727d647cc8185c6219fb7c96535cfb8",
+  "status": "HELD",
+  "owner": "ASSISTANT.FINANCE.REGRESSION.PREAUDIT.V1",
+  "token_hash": "6f4cb45bd7ab76db7b84fa7ec4307dc4a47c0bdd0862b5efc6f5a1c222c8bc90f",
   "target_head": "4ad47970a0bc710c362ebd1cd61182eba1656d04",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4221,
-  "timestamp": 1797409584
+  "epoch": 4222,
+  "timestamp": 1797409836
 }
