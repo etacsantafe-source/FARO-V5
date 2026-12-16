@@ -1,16 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "47b1c0def4c4c5ccdf3fe76cca666f43e44c96cb",
-  "paths": [],
+  "reviewed_head": "1c166fbc1cfb531c74987e743de9fe8f09d3f843",
+  "paths": [
+    "v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjectionTest.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityProductFinanceDashboardDevTest.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceDashboardTest.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
-          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_GREEN_M5_REFINEMENT_EXACT8_NO_READY_20261216.md",
+          "blob_sha": "3076e6aa5bd4c34bee6dcc14df0b67e794635b17",
           "marker": "## B1"
         }
       ]
@@ -19,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
-          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_GREEN_M5_REFINEMENT_EXACT8_NO_READY_20261216.md",
+          "blob_sha": "3076e6aa5bd4c34bee6dcc14df0b67e794635b17",
           "marker": "## B2"
         }
       ]
@@ -29,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
-          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_GREEN_M5_REFINEMENT_EXACT8_NO_READY_20261216.md",
+          "blob_sha": "3076e6aa5bd4c34bee6dcc14df0b67e794635b17",
           "marker": "## B3"
         }
       ]
@@ -39,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
-          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_GREEN_M5_REFINEMENT_EXACT8_NO_READY_20261216.md",
+          "blob_sha": "3076e6aa5bd4c34bee6dcc14df0b67e794635b17",
           "marker": "## B4"
         }
       ]
@@ -49,24 +58,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
-          "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
+          "path": "docs/v5/FARO_FINANCE_D25_M4C_GREEN_M5_REFINEMENT_EXACT8_NO_READY_20261216.md",
+          "blob_sha": "3076e6aa5bd4c34bee6dcc14df0b67e794635b17",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "ce5a7b44024aab20cb4274ae3c903151f7dea90b",
+    "sha": "53ab63f6696c977d5b7442996e87e6dfeeb84315",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
     "result": "RED_FIX",
-    "scope": "COMPILE_TEST_KOTLIN_FAILURE_NOT_RUN_ANDROID",
+    "scope": "GREEN_CI_ACCEPTANCE_VISUAL_AND_COVERAGE_DELTA",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_M4C_DASHBOARD_COMPILE_RED_FIX_EXACT2_20261216.md",
-        "blob_sha": "31495b43ec666aa10d7144be65d42bcdfb75c668",
+        "path": "docs/v5/FARO_FINANCE_D25_M4C_GREEN_M5_REFINEMENT_EXACT8_NO_READY_20261216.md",
+        "blob_sha": "3076e6aa5bd4c34bee6dcc14df0b67e794635b17",
         "marker": "## B7"
       }
     ]
@@ -80,7 +89,7 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
     "NO_CERTIFIED_WORKFLOW_CHANGES"
   ],
-  "pre_audit_head": "47b1c0def4c4c5ccdf3fe76cca666f43e44c96cb",
-  "pre_audit_guard_run_id": 49897582665,
-  "next": "WAIT_CI D25 compile RED_FIX exact2 53ab63f6696c977d5b7442996e87e6dfeeb84315; verify guard and originals, all JVM/Android tests and PNG, historical regressions; no further functional code without B7. Home frozen."
+  "pre_audit_head": "1c166fbc1cfb531c74987e743de9fe8f09d3f843",
+  "pre_audit_guard_run_id": 49912593732,
+  "next": "Exact8 final D25 refinement: local staged code/preview iterations, one final functional commit after comparison and local checks; verify READY guard, then B6, WAIT_CI, B7/M5/M6. Home frozen."
 }
