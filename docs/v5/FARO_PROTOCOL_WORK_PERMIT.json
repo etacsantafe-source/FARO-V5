@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "FARO_CI_RESILIENCE_V1",
   "reviewed_head": "bbfa3128651109a90534e15f8965a5b5300198ba",
-  "paths": [
-    ".github/workflows/faro-v5-ci-resilience-pilot.yml",
-    "scripts/v5/faro-ci-resilience-pilot.py",
-    "scripts/v5/test_faro_ci_resilience_pilot.py"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED_WAIT_CI",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,5 +83,13 @@
   ],
   "pre_audit_head": "bbfa3128651109a90534e15f8965a5b5300198ba",
   "pre_audit_guard_run_id": 49669905429,
-  "next": "Verify READY guard; implement exact3 isolated pilot; dynamic offline validation remains B6/B7, M4B not authorized."
+  "next": "Await pilot code guard and real Android CI; audit original artifacts and exact task logs, B7 PASS or RED_FIX before further code; M4B not authorized.",
+  "pending_code_review": {
+    "sha": "6b920c73ebc96c8ec3362606bbf3613a14116b2a",
+    "unit_id": "FARO_CI_RESILIENCE_V1",
+    "status": "IMPLEMENTED_WAIT_CI",
+    "report": "docs/v5/FARO_CI_RESILIENCE_PILOT_WAIT_CI_20261216.md",
+    "guard_run_id": 49742058487,
+    "ci_run_id": 49742058646
+  }
 }
