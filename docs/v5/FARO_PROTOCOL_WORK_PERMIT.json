@@ -9,8 +9,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
-          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
+          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
+          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
-          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
+          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
+          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
-          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
+          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
+          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
-          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
+          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
+          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
           "marker": "## B4"
         }
       ]
@@ -49,24 +49,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_MODULE_DELIVERY_EXACT4_NO_READY_20261216.md",
-          "blob_sha": "da948c0b58f480c008978fc933292ed4312e4ab0",
+          "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
+          "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
           "marker": "## B5"
         }
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "2cc24b01826be06b3b4ed44f8d147aa79ddf1a37",
-    "unit_id": "FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1",
-    "result": "PASS",
-    "scope": "HISTORICAL_EXACT19_AND_EXACT10_19_REGRESSIONS_GREEN_258_ORIGINAL_CASES_APK_VERIFIED",
+    "sha": "88381d166d508b5426d3ff92220536cd25b26758",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV",
+    "result": "RED_FIX",
+    "scope": "CI_LAUNCHER_ANR_TWO_ATTEMPTS_NO_PRODUCT_PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_HISTORICAL_REGRESSION_ALIGNMENT_B7_PASS_20261216.md",
-        "blob_sha": "75fbccc29aa0554990b2f8cfcdcc234d3002e62f",
+        "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
+        "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
         "marker": "## B7"
       }
     ]
@@ -82,5 +82,5 @@
   ],
   "pre_audit_head": "7e4c89ca68efbd63f5b45eba84a4f9e1bf827686",
   "pre_audit_guard_run_id": 49821251560,
-  "next": "Consumed READY; no functional changes. Diagnose launcher ANR before tests; after recovery guard SUCCESS rerun failed CI job same SHA; audit original evidence, then B7 or RED_FIX."
+  "next": "RED_FIX exact1 candidate within original authorization; verify documentary guard, emit separate READY, run preflight, correct launcher startup in sole workflow, verify Android originals."
 }
