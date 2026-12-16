@@ -1,29 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1",
   "reviewed_head": "ad12a11697fcfc43b6c6400f97384393c9a5c06a",
-  "paths": [
-    ".github/workflows/faro-v5-s4-w05-a2b1b0-atomic-apply.yml",
-    ".github/workflows/faro-v5-s4-w04-b1a-household10-active-read.yml",
-    ".github/workflows/faro-v5-w06-sql16-reviewed-apply.yml",
-    ".github/workflows/faro-v5-s4-w05-a2b0c0-active-read.yml",
-    ".github/workflows/faro-v5-s4-w05-a1c2g0-sql13-undo-write-admission.yml",
-    ".github/workflows/faro-v5-s4-w05-a3a1c3b0-sql16-five-store-readback.yml",
-    ".github/workflows/faro-v5-s4-w04-b0c3b1-household10-capture.yml",
-    ".github/workflows/faro-v5-s4-w05-a2c0c1a-sql15-fivestore-semantic-readback.yml",
-    ".github/workflows/faro-v5-s4-w05-a3a1c4j2s0b1c1-active-compatible-reader.yml",
-    ".github/workflows/faro-v5-w06-sql16-atomic-core.yml",
-    ".github/workflows/faro-v5-s4-w03-d1-reminder-core.yml",
-    ".github/workflows/faro-v5-s4-w03-a-matter-persistence.yml",
-    ".github/workflows/faro-v5-s4-w05-a2c1b-consume-atomic.yml",
-    ".github/workflows/faro-v5-s4-w05-a2c1e-consumption-undo-atomic.yml",
-    ".github/workflows/faro-v5-s4-w05-a1c2d-fbs2v10-five-store-replay.yml",
-    ".github/workflows/faro-v5-s4-w05-a1c2e-sql13-active-dev-read.yml",
-    ".github/workflows/faro-v5-s4-w05-a2b0b3-fivestore-replay.yml",
-    ".github/workflows/faro-v5-s4-w05-a2c0c1b-sql15-active-wal-readonly.yml",
-    ".github/workflows/faro-v5-s4-w05-a2e0-sql15-reservation.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -75,18 +55,18 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "36f00f28b2204cca031bd03178e8fbb87a865857",
-    "unit_id": "FARO_FINANCE_W01_REGRESSION_ORACLES_V1",
-    "result": "PASS",
-    "scope": "EXACT3_23_DIRECTED_JVM_6_WORKFLOWS_SUCCESS",
+    "sha": "7d5961f51d845222973ddf7034c311ecc8673646",
+    "unit_id": "FARO_HISTORICAL_REGRESSION_GATE_ALIGNMENT_V1",
+    "result": "RED_FIX",
+    "scope": "EXACT19_GATE_PASS_19_OF_19_XML_ORACLE_RED_FIX_EXACT10_258_CASES_PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_W01_REGRESSION_ORACLES_B7_PASS_20261216.md",
-        "blob_sha": "857832df0469148d5e683bac4014ef1ca9e7259f",
+        "path": "docs/v5/FARO_HISTORICAL_REGRESSION_XML_RED_FIX_EXACT10_20261216.md",
+        "blob_sha": "fa79c4f674e794bf3179db54a24c7b0686e2c379",
         "marker": "## B7"
       }
     ]
@@ -101,5 +81,5 @@
   ],
   "pre_audit_head": "ad12a11697fcfc43b6c6400f97384393c9a5c06a",
   "pre_audit_guard_run_id": 49792223282,
-  "next": "Verify READY guard, replace only historical preflight blocks in exact19, verify all directed CI and B7."
+  "next": "Same unit RED_FIX exact10 XML oracles only, after explicit scoped authorization and guard, separate READY. Preserve nine green regressions, M4B, Home frozen."
 }
