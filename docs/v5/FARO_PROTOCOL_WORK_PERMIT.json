@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "FARO_FINANCE_W01_REGRESSION_ORACLES_V1",
   "reviewed_head": "6ace71eaf04c345eb6a81e8a3842d3a771e550c6",
-  "paths": [
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityFinance9ActiveDevGrantPortTest.kt",
-    ".github/workflows/faro-v5-s4-w01-d-commitment-lifecycle.yml",
-    ".github/workflows/faro-v5-s4-w01-d1b1c1-finance9-cutover.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,18 +55,18 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED"
   },
   "last_code_review": {
-    "sha": "472bb81c756b0eb7b10530fa8c77da478f8d4f6d",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_M4B_ACCOUNT_INVENTORY_DEV",
+    "sha": "36f00f28b2204cca031bd03178e8fbb87a865857",
+    "unit_id": "FARO_FINANCE_W01_REGRESSION_ORACLES_V1",
     "result": "PASS",
-    "scope": "DIRECTED_M4B_22_TESTS_8_PNG_GLOBAL_REGRESSION_STOP_UNRESOLVED",
+    "scope": "EXACT3_23_DIRECTED_JVM_6_WORKFLOWS_SUCCESS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_M4B_ACCOUNT_INVENTORY_B7_SCOPED_PASS_REGRESSION_STOP_20261216.md",
-        "blob_sha": "736c0a4e6d2c3f746dbf3e01f6ae76cd1ebcad81",
+        "path": "docs/v5/FARO_FINANCE_W01_REGRESSION_ORACLES_B7_PASS_20261216.md",
+        "blob_sha": "857832df0469148d5e683bac4014ef1ca9e7259f",
         "marker": "## B7"
       }
     ]
@@ -85,5 +81,5 @@
   ],
   "pre_audit_head": "6ace71eaf04c345eb6a81e8a3842d3a771e550c6",
   "pre_audit_guard_run_id": 49754019279,
-  "next": "Verify READY guard, implement exact3, verify all 23 original JVM cases and B7, then exact19 after separate READY."
+  "next": "Verify B7 guard; authorized exact19 historical regression gate alignment READY then code. Home frozen."
 }
