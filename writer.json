@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.M4B.PREAUDIT.V1",
   "token_hash": "4379623c174857082663bbf4dba495a9e69821521ebc30ea9cf9c2829e23dfc21",
-  "target_head": "66bc4b0b4b4b40c0ef21cfe25f2c1e59d8e38444",
+  "target_head": "33c23c1f66072042d1fc5db4f5043b8308dd6a62",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4214,
+  "epoch": 4215,
   "timestamp": 1797408600
 }
