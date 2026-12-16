@@ -1,16 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "FARO_CI_RESILIENCE_V1",
-  "reviewed_head": "59c1ba0e7f0da6208f0754965548d2497dd46d12",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_FINANCE_M4B_ACCOUNT_INVENTORY_DEV",
+  "reviewed_head": "33c23c1f66072042d1fc5db4f5043b8308dd6a62",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW08ProjectionSources.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityProductFinanceInventoryDevTest.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceInventoryTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4BAccountInventoryAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-m4b-account-inventory-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
-          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
+          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
+          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
           "marker": "## B1"
         }
       ]
@@ -19,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
-          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
+          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
+          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
           "marker": "## B2"
         }
       ]
@@ -29,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
-          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
+          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
+          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
           "marker": "## B3"
         }
       ]
@@ -39,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
-          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
+          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
+          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
           "marker": "## B4"
         }
       ]
@@ -49,14 +62,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
-          "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
+          "path": "docs/v5/FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md",
+          "blob_sha": "b0458e8402a17808811e2fec3e7151840de7e6f3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "4d45119a7ab4d5fe85c166a3069cf716f349856a",
@@ -71,17 +84,17 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT3: FARO_CI_RESILIENCE_V1, three literal routes in docs/v5/FARO_FINANCE_D25_M4B_SOURCE_CONTRACT_AND_CI_PILOT_AUDIT_20261215.md; maintain Home and certified workflows; user reiterated READY publication 2026-12-16.",
+  "authorization": "USER_EXPLICIT_EXACT12 2026-12-16: Autorizo implementar S4_PRODUCT_FIRST_FINANCE_M4B_ACCOUNT_INVENTORY_DEV en las 12 rutas literales de FARO_FINANCE_M4B_D25_ACCOUNT_INVENTORY_EXACT12_NO_READY_20261216.md. Verificá la guardia, publicá READY e implementá directamente. Mantener Inicio congelado.",
   "unit_scoped_restrictions": [
-    "PILOT_ONLY",
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "NO_APP_OR_CERTIFIED_WORKFLOW_MODIFICATION",
-    "NO_RECONSTRUCTED_XML_OR_ASSERTION_RETRY",
-    "NO_SECRET_CACHE_EXPORT",
+    "READ_ONLY_INVENTORY_AND_BALANCE_PER_CURRENCY",
+    "NO_NEW_WRITE_AUTHORITY",
+    "NO_FX_OR_FAKE_DATA",
+    "NO_SELECTED_TICKET_WIDENING",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
-    "STOP_IF_OFFLINE_EXECUTOR_FAILS"
+    "NO_CERTIFIED_WORKFLOW_CHANGES"
   ],
-  "pre_audit_head": "59c1ba0e7f0da6208f0754965548d2497dd46d12",
-  "pre_audit_guard_run_id": 49742776091,
-  "next": "Verify B7 guard; M4B source contract and exact routes, separate authorization/READY. M3 aesthetic open; Home frozen."
+  "pre_audit_head": "33c23c1f66072042d1fc5db4f5043b8308dd6a62",
+  "pre_audit_guard_run_id": 49749259283,
+  "next": "Verify READY guard and preflight exact12; implement M4B in one functional commit and verify original CI evidence."
 }
