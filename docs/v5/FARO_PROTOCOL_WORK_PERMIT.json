@@ -1,22 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_M4B_ACCOUNT_INVENTORY_DEV",
   "reviewed_head": "33c23c1f66072042d1fc5db4f5043b8308dd6a62",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW08ProjectionSources.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityProductFinanceInventoryDevTest.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceInventoryTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4BAccountInventoryAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-m4b-account-inventory-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -68,18 +55,18 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED"
   },
   "last_code_review": {
-    "sha": "4d45119a7ab4d5fe85c166a3069cf716f349856a",
-    "unit_id": "FARO_CI_RESILIENCE_V1",
+    "sha": "472bb81c756b0eb7b10530fa8c77da478f8d4f6d",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_M4B_ACCOUNT_INVENTORY_DEV",
     "result": "PASS",
-    "scope": "PILOT_SAME_RUNNER_COLD_CACHE_24_UNIT_4_ANDROID_28_PNG_4_BINARIES_VERIFIED",
+    "scope": "DIRECTED_M4B_22_TESTS_8_PNG_GLOBAL_REGRESSION_STOP_UNRESOLVED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_PASS_SCOPED_20261216.md",
-        "blob_sha": "7b839f17e6d28a20508cb9ff6ea95993d549ee90",
+        "path": "docs/v5/FARO_FINANCE_M4B_ACCOUNT_INVENTORY_B7_SCOPED_PASS_REGRESSION_STOP_20261216.md",
+        "blob_sha": "736c0a4e6d2c3f746dbf3e01f6ae76cd1ebcad81",
         "marker": "## B7"
       }
     ]
@@ -96,5 +83,5 @@
   ],
   "pre_audit_head": "33c23c1f66072042d1fc5db4f5043b8308dd6a62",
   "pre_audit_guard_run_id": 49749259283,
-  "next": "Verify READY guard and preflight exact12; implement M4B in one functional commit and verify original CI evidence."
+  "next": "STOP global historical regression unresolved; read-only reconcile W01 transfer contract and legacy workflow oracles; separate scope before changes. M4B directed PASS preserved. Home frozen."
 }
