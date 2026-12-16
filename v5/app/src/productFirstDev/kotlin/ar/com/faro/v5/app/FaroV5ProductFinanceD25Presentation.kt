@@ -20,6 +20,11 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.CheckBox
+import android.view.MotionEvent
+import android.graphics.DashPathEffect
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W
+import kotlin.math.roundToInt
 
 /**
  * D25 approved reconstruction, presentation only. All aggregate/daily values
@@ -324,7 +329,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     private fun balance(title: String, caption: String, id: String) = card(id).apply {
         addView(heading(title, if (id == "d25-total") "coins" else "wallet", 14f))
         addView(text("No disponible", 19f, neutral, true).apply { tag = "$id-value" })
-        addView(text(caption, 12f, muted))
+        addView(text(caption, 12f, muted).apply { tag = "$id-caption" })
     }
 
     fun balances() = LinearLayout(context).apply {
@@ -464,6 +469,159 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         }
         panel.addView(detail)
         display(groups.first())
+    }
+
+    fun showDashboardFree(balances: LinearLayout, value: String?, dashboard: Boolean) {
+        balances.findViewWithTag<TextView>("d25-free-value").apply {
+            text=value ?: "No disponible"
+            setTextColor(if(value==null) neutral else ink)
+        }
+        balances.findViewWithTag<TextView>("d25-free-caption").text =
+            if(dashboard) "Próximos 30 días · según compromisos registrados" else "Próximos 30 días"
+    }
+
+    fun dashboardAttentionRow(value: String): TextView = text(value,14f,ink).apply {
+        val tint = Color.parseColor(if(dark) "#F5C66A" else "#8A5800")
+        val icon=FinanceLineIcon("attention",tint).apply { setBounds(0,0,dp(22),dp(22)) }
+        setCompoundDrawablesRelative(icon,null,null,null)
+        compoundDrawablePadding=dp(8)
+        setPadding(dp(3),dp(7),dp(3),dp(7))
+        contentDescription="Atención. $value"
+    }
+
+    fun dashboardMovementRow(value: String): TextView = text(value,14f,ink).apply {
+        style.decorate(this,"movement",20)
+        setPadding(dp(3),dp(5),dp(3),dp(5))
+    }
+
+    /** Real owner points only. Gaps stay gaps; exact monetary values live in the text alternative. */
+    fun showDaily(panel: LinearLayout, points: List<W.DailyPoint>, format: (Long) -> String, live: () -> Boolean) {
+        panel.removeAllViews()
+        if(points.isEmpty()) return
+        val labels=listOf("Saldo","Libre","Compromisos")
+        val layers=booleanArrayOf(true,false,false)
+        var selected=points.indexOfFirst { it.balance.certainty==W.Certainty.REAL &&
+            it.free.certainty==W.Certainty.COMMITTED }.takeIf { it>=0 } ?: 10.coerceAtMost(points.lastIndex)
+        val detail=text("",13f,ink).apply { tag="d25-daily-detail"; accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        val scale=note("").apply { tag="d25-daily-scale" }
+        fun values(point: W.DailyPoint)=listOf(point.balance,point.free,point.commitments)
+        fun refresh() {
+            val row=points[selected]
+            val descriptions=values(row).mapIndexedNotNull { i,v ->
+                if(!layers[i]) null else {
+                    val certainty=when(v.certainty) {
+                        W.Certainty.REAL -> if(selected<10) "reconstruido" else "real al corte"
+                        W.Certainty.COMMITTED -> "según compromisos"
+                        else -> "escenario estimado"
+                    }
+                    "${labels[i]}: ${v.minor?.let(format) ?: "No disponible"} · $certainty"
+                }
+            }
+            detail.text=row.date.toString()+"\n"+descriptions.joinToString("\n")
+            val all=points.flatMap { p -> values(p).mapIndexedNotNull { i,v -> v.minor.takeIf { layers[i] } } }
+            scale.text=if(all.isEmpty()) "Escala no disponible" else "Escala: ${format(minOf(0L,all.minOrNull()!!))} — ${format(maxOf(0L,all.maxOrNull()!!))}"
+        }
+        val chart=object: View(context) {
+            val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+            val layerColors=intArrayOf(accent,
+                Color.parseColor(if(dark) "#80D9C2" else "#126B5A"),
+                Color.parseColor(if(dark) "#F5C66A" else "#8A5800"))
+            val dash=DashPathEffect(floatArrayOf(dp(6).toFloat(),dp(4).toFloat()),0f)
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                val all=points.flatMap { p -> values(p).mapIndexedNotNull { i,v -> v.minor.takeIf { layers[i] } } }
+                if(all.isEmpty()) return
+                val min=minOf(0.0,all.minOrNull()!!.toDouble())
+                val max=maxOf(0.0,all.maxOrNull()!!.toDouble())
+                val span=(max-min).coerceAtLeast(1.0)
+                val left=dp(8).toFloat()
+                val right=(width-dp(8)).toFloat().coerceAtLeast(left+1)
+                val top=dp(10).toFloat()
+                val bottom=(height-dp(25)).toFloat().coerceAtLeast(top+1)
+                fun x(i:Int)=left+(right-left)*i.toFloat()/points.lastIndex.coerceAtLeast(1)
+                fun y(n:Long)=top+(bottom-top)*((max-n.toDouble())/span).toFloat()
+                paint.style=Paint.Style.STROKE
+                paint.strokeWidth=dp(1).toFloat()
+                paint.color=style.outline
+                for(i in 0..4) {
+                    val yy=top+(bottom-top)*i/4f
+                    canvas.drawLine(left,yy,right,yy,paint)
+                }
+                canvas.drawLine(left,y(0),right,y(0),paint)
+                for(k in layers.indices) {
+                    if(!layers[k]) continue
+                    paint.color=layerColors[k]
+                    paint.strokeWidth=dp(2).toFloat()
+                    for(i in 1..points.lastIndex) {
+                        val a=values(points[i-1])[k]
+                        val b=values(points[i])[k]
+                        val av=a.minor ?: continue
+                        val bv=b.minor ?: continue
+                        paint.pathEffect=if(a.certainty==W.Certainty.ESTIMATED || b.certainty==W.Certainty.ESTIMATED) dash else null
+                        canvas.drawLine(x(i-1),y(av),x(i),y(bv),paint)
+                    }
+                    paint.pathEffect=null
+                    paint.style=Paint.Style.FILL
+                    values(points[selected])[k].minor?.let { canvas.drawCircle(x(selected),y(it),dp(4).toFloat(),paint) }
+                    paint.style=Paint.Style.STROKE
+                }
+                paint.color=style.muted
+                paint.strokeWidth=dp(1).toFloat()
+                canvas.drawLine(x(selected),top,x(selected),bottom,paint)
+                paint.style=Paint.Style.FILL
+                paint.textSize=dp(10).toFloat()
+                for(i in listOf(0,10,20,points.lastIndex).distinct().filter { it<=points.lastIndex }) {
+                    val date=points[i].date
+                    val label="${date.dayOfMonth}/${date.monthValue}"
+                    val xx=(x(i)-paint.measureText(label)/2).coerceIn(0f,(width-paint.measureText(label)).coerceAtLeast(0f))
+                    canvas.drawText(label,xx,height-dp(5).toFloat(),paint)
+                }
+            }
+            override fun onTouchEvent(event: MotionEvent): Boolean {
+                if(!live()) return false
+                when(event.actionMasked) {
+                    MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP -> {
+                        parent?.requestDisallowInterceptTouchEvent(event.actionMasked!=MotionEvent.ACTION_UP)
+                        selected=((event.x-dp(8))/(width-2*dp(8)).coerceAtLeast(1)*points.lastIndex).roundToInt().coerceIn(0,points.lastIndex)
+                        refresh(); invalidate()
+                        if(event.actionMasked==MotionEvent.ACTION_UP) performClick()
+                        return true
+                    }
+                    MotionEvent.ACTION_CANCEL -> { parent?.requestDisallowInterceptTouchEvent(false);return true }
+                }
+                return false
+            }
+            override fun performClick(): Boolean { super.performClick();return true }
+        }.apply {
+            tag="d25-daily-chart"
+            importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(154))
+        }
+        val controls=LinearLayout(context).apply {
+            orientation=if(stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        }
+        labels.forEachIndexed { i,label ->
+            val chip=CheckBox(context).apply {
+                text=label;setTextColor(ink);textSize=12f
+                minHeight=dp(48);buttonTintList=ColorStateList.valueOf(accent)
+                tag="d25-daily-layer-$i";isChecked=layers[i]
+                setOnCheckedChangeListener { _,checked ->
+                    if(live()){layers[i]=checked;refresh();chart.invalidate()}
+                }
+            }
+            if(stacked) controls.addView(chip) else controls.addView(chip,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        }
+        panel.addView(controls)
+        panel.addView(scale)
+        panel.addView(chart)
+        panel.addView(detail)
+        panel.addView(actions(action("Día anterior") {
+            if(live()){selected=(selected-1).coerceAtLeast(0);refresh();chart.invalidate()}
+        },action("Día siguiente") {
+            if(live()){selected=(selected+1).coerceAtMost(points.lastIndex);refresh();chart.invalidate()}
+        }))
+        panel.addView(note("Historial reconstruido al corte. Futuro condicionado; sin interpolar faltantes."))
+        refresh()
     }
 
     fun evolution(onAnnual: () -> Unit) = card("d25-evolution").apply {

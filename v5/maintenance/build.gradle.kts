@@ -85,6 +85,14 @@ tasks.register<JavaExec>("exportProductFinanceSyntheticEnrollment") {
 }
 
 
+// Independent D25 read-only dashboard; never alters the P003A export.
+tasks.register<JavaExec>("exportProductFinanceDashboardEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductFinanceDashboardEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_FINANCE_DEV_ASSETS").get()) }
+}
+
 // Offline build-author only: package an independent technical SQL16 seed.
 tasks.register<JavaExec>("exportProductFinanceWriteEnrollment") {
     dependsOn(tasks.named("testClasses"))

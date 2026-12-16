@@ -100,6 +100,47 @@ internal fun useSql16DevPinnedProductFinanceInventory(
         ).also { live() }
     }
 
+/** Independent one-observation currency ticket: neither inventory nor account grants can enter. */
+internal class Sql16DevProductFinanceDashboardTicket(
+    val operation: MaintenanceOperationId, val pointer: ActiveGenerationPointer,
+    val seal: String, val pin: String, val principalHash: String, val hostEpoch: String,
+    val currency: ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode,
+    val zone: java.time.ZoneId, val asOf: Long, val expiresAt: Long,
+) {
+    private val rejected = AtomicBoolean(false)
+    private val used = AtomicBoolean(false)
+    init {
+        val hex64 = Regex("[a-f0-9]{64}")
+        require(hex64.matches(seal) && hex64.matches(pin) && hex64.matches(principalHash))
+        require(hostEpoch.length in 1..160 && hostEpoch == hostEpoch.trim() && hostEpoch.none(Char::isISOControl))
+        require(currency.value in setOf("ARS","USD") && asOf >= 0 && expiresAt == Math.addExact(asOf,30_000L))
+    }
+    fun admitted(current: Sql16DevProductFinanceDashboardTicket?, now: Long): Boolean {
+        if (current !== this || now !in asOf until expiresAt) rejected.set(true)
+        return !rejected.get()
+    }
+    fun begin(current: Sql16DevProductFinanceDashboardTicket?, now: Long): Boolean {
+        if (!admitted(current,now) || !used.compareAndSet(false,true)) {
+            rejected.set(true)
+            return false
+        }
+        return true
+    }
+    fun reject() { rejected.set(true) }
+}
+
+internal fun useSql16DevPinnedProductFinanceDashboard(
+    directory: Path, gate: SingleProcessMaterialWriteGate, requireFresh: () -> Unit,
+    requireAdmission: () -> Unit, quarantine: (Throwable) -> Unit,
+    ticket: Sql16DevProductFinanceDashboardTicket, current: () -> Boolean,
+): ar.com.faro.v5.store.reality.RealityProductFinanceDashboard? =
+    useSql16DevPinnedReadStores(directory,gate,requireFresh,requireAdmission,quarantine) { reality,_,live ->
+        live()
+        check(current())
+        reality.snapshotPinnedSql16ProductFinanceDashboardDevOnly(ticket.pointer.generationId.value,
+            ticket.pointer.sequence,ticket.currency,ticket.zone,ticket.asOf,current).also { live() }
+    }
+
 /** Join identity alone confers neither of the independent owner decisions. */
 internal class Sql16DevCommerceReadContext(
     val operation: MaintenanceOperationId,

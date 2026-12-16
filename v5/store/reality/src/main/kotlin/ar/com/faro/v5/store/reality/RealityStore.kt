@@ -1059,6 +1059,29 @@ class RealityStore(
         answer?.takeIf { admitted() }
     } }
 
+    /** New independently ticketed D25 DEV read. Never extends the inventory or selected-account port. */
+    fun snapshotPinnedSql16ProductFinanceDashboardDevOnly(
+        generation: String, sequence: Long, currency: FinanceCurrencyCode,
+        zone: java.time.ZoneId, asOf: Long, currentDashboard: () -> Boolean,
+    ): RealityProductFinanceDashboard? = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val fence = checkNotNull(householdActive16DevReadOnly) { "Pinned SQL16 read profile required" }
+        check(w06AtomicDev == null && householdRecipeSaveWriteDev == null && activeApplyScope == null &&
+            activeTransactionId == null && readSchemaVersion() == 16)
+        require(generation == "d25-dashboard-sql16" && sequence == 32L && asOf >= 0L &&
+            currency.value in setOf("ARS","USD"))
+        fun admitted() = fence() && currentDashboard()
+        if (!admitted()) return@synchronized null
+        connection.execSQL("BEGIN DEFERRED TRANSACTION")
+        val result = try {
+            RealityW08ProjectionSources(connection).requireBoundedLedger()
+            productFinanceDashboard(connection,generation,sequence,readFinance(),currency,zone,asOf,::admitted)
+        } finally {
+            connection.execSQL("ROLLBACK TRANSACTION")
+        }
+        result?.takeIf { admitted() }
+    } }
+
     // The previously admitted ProductFirst ticket may only open its exact window.
     fun snapshotPinnedSql16ProductFinanceWindowDevOnly(
         generation: String,
@@ -4036,35 +4059,7 @@ class RealityStore(
             "finance activity cannot expose uncommitted Reality transaction content"
         }
         val owner = readFinance()
-        val ordered = owner.entries.asSequence()
-            .filter { query.accountId == null || it.accountId.value == query.accountId }
-            .filter { query.kind == null || it.kind == query.kind }
-            .filter { item ->
-                val cursor = query.after
-                cursor == null ||
-                    item.recordedAtEpochMillis < cursor.recordedAtEpochMillis ||
-                    (item.recordedAtEpochMillis == cursor.recordedAtEpochMillis &&
-                        item.entryId.value > cursor.entryId)
-            }
-            .sortedWith(
-                compareByDescending<FinanceEntrySnapshot> { it.recordedAtEpochMillis }
-                    .thenBy { it.entryId.value }
-            )
-            .take(query.limit + 1)
-            .toList()
-        val selected = ordered.take(query.limit)
-        val tail = selected.lastOrNull()
-        RealityFinanceActivityPage(
-            entries = selected,
-            nextCursor =
-                if (ordered.size > query.limit && tail != null) {
-                    RealityFinanceActivityCursor(
-                        recordedAtEpochMillis = tail.recordedAtEpochMillis,
-                        entryId = tail.entryId.value,
-                    )
-                } else null,
-            financeRevision = owner.revision,
-        )
+        financeActivityPage(owner.entries, owner.revision, query)
     }
 
     private fun parseAttemptState(value: String): ApplyAttemptJournalState =

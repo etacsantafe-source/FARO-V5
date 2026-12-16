@@ -20,6 +20,11 @@ import android.widget.TextView
 import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.ProductFinanceAccount
 import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.ProductFinanceWindow
 import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W
+import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
+import ar.com.faro.v5.owner.finance.api.FinanceEntryKind
+import ar.com.faro.v5.store.reality.RealityProductFinanceDashboard
+import ar.com.faro.v5.store.reality.RealityProductFinanceActivityCursor
+import ar.com.faro.v5.store.reality.RealityProductFinanceActivityPage
 import java.math.BigDecimal
 import java.security.MessageDigest
 import java.text.NumberFormat
@@ -69,12 +74,30 @@ internal class FaroV5ProductFinanceReadView(
     private val selectedAccountPanel = d25.selectedAccountPanel()
     private val balanceCards = d25.balances()
     private val inventoryPanel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; tag = "m4b-inventory" }
+    private fun dashboardSlot(id: String)=LinearLayout(context).apply {
+        tag=id; orientation=LinearLayout.VERTICAL; visibility=View.GONE
+    }
+    private val dashboardDaily=dashboardSlot("d25-dashboard-daily")
+    private val dashboardAttention=dashboardSlot("d25-dashboard-attention")
+    private val dashboardRecent=dashboardSlot("d25-dashboard-recent")
+    private val dashboardMovements=dashboardSlot("d25-dashboard-movements")
+    private val dashboardPlan=dashboardSlot("d25-dashboard-plan")
+    private val dashboardStatus=d25.note("Panel DEV: consulta explícita por moneda.").apply {
+        tag="d25-dashboard-status"; accessibilityLiveRegion=ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private data class DashboardAttempt(val currency: FinanceCurrencyCode,val epoch: String,val asOf: Long,val started: Long,val zone: ZoneId)
+    private val dashboardCurrent=AtomicReference<DashboardAttempt?>(null)
+    private var dashboardModel: RealityProductFinanceDashboard?=null
+    private var dashboardJob: Job?=null
+    private var dashboardFreshness: Job?=null
+    private var dashboardExpiry: Job?=null
     private val inventoryCurrent = AtomicReference<InventoryAttempt?>(null)
     private var inventoryJob: Job? = null
     private var inventoryFreshness: Job? = null
     private var inventoryExpiry: Job? = null
     private data class InventoryAttempt(val epoch: String, val asOf: Long, val started: Long, val zone: ZoneId)
     private fun reviewForeground(): Boolean {
+        clearDashboard()
         clearInventory()
         return verifyForegroundOnGesture()
     }
@@ -129,9 +152,14 @@ internal class FaroV5ProductFinanceReadView(
         val analysis = d25.section("Análisis anual por cuenta", "d25-analysis")
         // Navigation alone does not authorize an owner operation.
         contents.addView(d25.header { jump(shortcuts) })
+        if(FaroV5ProductFinanceSyntheticRead.dashboardIsOffered(app)) {
+            contents.addView(d25.actions(d25.action("Consultar panel DEV ARS"){consultDashboard("ARS")},
+                d25.action("Consultar panel DEV USD"){consultDashboard("USD")}))
+            contents.addView(dashboardStatus)
+        }
         contents.addView(balanceCards)
-        contents.addView(d25.evolution { jump(accounts) })
-        contents.addView(d25.attention())
+        contents.addView(d25.evolution { jump(accounts) }.apply { addView(dashboardDaily) })
+        contents.addView(d25.attention().apply { addView(dashboardAttention) })
         // Dashboard summaries contain no diagnostic panels or Review forms.
         contents.addView(d25.summarySection("Cuentas", "d25-accounts",
             "Distribución del dinero: No disponible.", "Ver cuentas") { jump(accounts) }.apply {
@@ -140,12 +168,21 @@ internal class FaroV5ProductFinanceReadView(
             addView(d25.action("Consultar saldo y cuentas") { consultInventory() }.apply { tag = "m4b-query" })
         })
         d25.showInventory(balanceCards, inventoryPanel, null)
+
         contents.addView(d25.summarySection("Movimientos recientes", "d25-movements",
-            "Historial de movimientos: No disponible.", "Ver todos") { jump(movements) })
-        val analysisAction = d25.action("Ver análisis") { jump(if (analysisReady()) analysis else accounts) }
+            "Historial de movimientos: No disponible.", "Ver todos") { jump(movements) }.apply {
+            getChildAt(childCount-1).tag="d25-dashboard-recent-empty"
+            addView(dashboardRecent)
+        })
+        val analysisAction = d25.action("Ver análisis") {
+            jump(if(dashboardModel!=null) dashboardDaily else if(analysisReady()) analysis else accounts)
+        }
         val planAction = d25.action("Plan") { jump(plan) }
         val offeredMovement: View? = expense ?: income ?: transfer
-        val loadAction = d25.action("Cargar movimiento") { offeredMovement?.let { jump(it) } }.apply {
+
+        val loadAction = d25.action("Cargar movimiento") {
+            offeredMovement?.let { clearDashboard();jump(it) }
+        }.apply {
             isEnabled = offeredMovement != null
             if (!isEnabled) contentDescription = "Cargar movimiento: no disponible"
         }
@@ -173,15 +210,18 @@ internal class FaroV5ProductFinanceReadView(
         account?.let { accounts.addView(it) }
         contents.addView(accounts)
 
-        movements.addView(d25.note("Historial de movimientos: No disponible."))
+        movements.addView(d25.note("Historial de movimientos: No disponible.").apply { tag="d25-dashboard-movements-empty" })
+        movements.addView(dashboardMovements)
         expense?.let { movements.addView(it) }
         income?.let { movements.addView(it) }
         transfer?.let { movements.addView(it) }
         contents.addView(movements)
 
-        plan.addView(d25.note("Calendario global y dinero comprometido: No disponible."))
+        plan.addView(d25.note("Calendario global y dinero comprometido: No disponible.").apply { tag="d25-dashboard-plan-empty" })
+        plan.addView(dashboardPlan)
         budget.let { plan.addView(it) }
         plan.addView(d25.action("Ver ventanas y obligaciones por cuenta") {
+            clearDashboard()
             if (analysisReady()) jump(rows.findViewWithTag<View>("p0a-obligation-query") ?: analysis)
             else jump(accounts)
         })
@@ -237,6 +277,7 @@ internal class FaroV5ProductFinanceReadView(
     fun revoke() {
         check(Looper.myLooper() == Looper.getMainLooper())
         current.set(null)
+        clearDashboard()
         clearInventory()
         budget.revoke()
         account?.revoke()
@@ -253,6 +294,197 @@ internal class FaroV5ProductFinanceReadView(
         rows.removeAllViews()
         d25.showSelectedAccount(selectedAccountPanel)
         statusLine.text = IDLE
+    }
+
+    private fun dashboardLive(attempt: DashboardAttempt): Boolean {
+        val elapsed=SystemClock.elapsedRealtime()-attempt.started
+        return dashboardCurrent.get()===attempt && hostLive() && elapsed in 0L until 30_000L &&
+            abs((System.currentTimeMillis()-attempt.asOf)-elapsed)<2_000L && ZoneId.systemDefault()==attempt.zone
+    }
+
+    private fun dashboardSlots(active: Boolean) {
+        listOf(dashboardDaily,dashboardAttention,dashboardRecent,dashboardMovements,dashboardPlan).forEach {
+            it.visibility=if(active) View.VISIBLE else View.GONE
+            if(!active) it.removeAllViews()
+        }
+        listOf("d25-layer-labels","d25-daily-unavailable","d25-dashboard-recent-empty",
+            "d25-dashboard-movements-empty","d25-dashboard-plan-empty").forEach { tag ->
+            contents.findViewWithTag<View>(tag)?.visibility=if(active) View.GONE else View.VISIBLE
+        }
+    }
+
+    private fun clearDashboard() {
+        val had=dashboardCurrent.getAndSet(null)!=null || dashboardModel!=null
+        dashboardModel=null
+        dashboardJob?.cancel();dashboardFreshness?.cancel();dashboardExpiry?.cancel()
+        dashboardJob=null;dashboardFreshness=null;dashboardExpiry=null
+        if(!had) return
+        dashboardSlots(false)
+        contents.findViewWithTag<TextView>("d25-attention-state")?.text="Estado global: No disponible"
+        d25.showDashboardFree(balanceCards,null,false)
+        d25.showInventory(balanceCards,inventoryPanel,null)
+        d25.showSelectedAccount(selectedAccountPanel)
+        dashboardStatus.text="Panel DEV: consulta explícita por moneda."
+    }
+
+    private fun consultDashboard(code: String) {
+        if(Looper.myLooper()!=Looper.getMainLooper())return
+        revoke()
+        val active=scope ?: return
+        if(!visibleNow() || !verifyForegroundOnGesture() || !hostLive())return
+        val attempt=DashboardAttempt(FinanceCurrencyCode.of(code),UUID.randomUUID().toString(),
+            System.currentTimeMillis(),SystemClock.elapsedRealtime(),ZoneId.systemDefault())
+        dashboardCurrent.set(attempt)
+        dashboardStatus.text="Consultando panel DEV $code…"
+        dashboardExpiry=active.launch {
+            delay((30_000L-(SystemClock.elapsedRealtime()-attempt.started)).coerceAtLeast(0L))
+            if(dashboardCurrent.get()===attempt)clearDashboard()
+        }
+        dashboardJob=active.launch {
+            val result=withContext(Dispatchers.IO) {
+                val principal=MessageDigest.getInstance("SHA-256")
+                    .digest("${app.packageName}:${app.applicationInfo.uid}:${attempt.epoch}".toByteArray(Charsets.UTF_8))
+                    .joinToString(""){"%02x".format(it)}
+                FaroV5ProductFinanceSyntheticRead.readDashboard(app,attempt.currency,principal,attempt.epoch,
+                    attempt.zone,attempt.asOf){dashboardLive(attempt)}
+            }
+            if(dashboardCurrent.get()!==attempt)return@launch
+            if(!visibleNow()||!dashboardLive(attempt)){clearDashboard();return@launch}
+            if(result==null||result.currency!=attempt.currency||result.zone!=attempt.zone||
+                result.stamp.generation!=Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_GENERATION||
+                result.stamp.sequence!=Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_SEQUENCE||
+                result.stamp.asOfMillis!=attempt.asOf||result.projection.stamp!=result.stamp||
+                result.activity.stamp!=result.stamp) {
+                clearDashboard();dashboardStatus.text="Consulta del panel no disponible.";return@launch
+            }
+            dashboardModel=result
+            renderDashboard(result,attempt)
+            dashboardFreshness=active.launch {
+                while(dashboardCurrent.get()===attempt) {
+                    delay(1000)
+                    val verified=dashboardLive(attempt)&&visibleNow()&&withContext(Dispatchers.IO){
+                        FaroV5ProductFinanceSyntheticRead.dashboardStillVerified(app){dashboardLive(attempt)}
+                    }
+                    if(dashboardCurrent.get()!==attempt)break
+                    if(!verified||!dashboardLive(attempt)||!visibleNow()){clearDashboard();break}
+                }
+            }
+        }
+    }
+
+    private fun renderDashboard(result: RealityProductFinanceDashboard,attempt: DashboardAttempt) {
+        fun live()=visibleNow()&&dashboardLive(attempt)&&dashboardModel===result
+        val code=result.currency.value
+        fun money(n:Long?)=n?.let{formatMinor(code,it)} ?: "No disponible"
+        val projection=result.projection
+        val today=projection.days.single { it.date==projection.today }
+        val cutoff=DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm",Locale.forLanguageTag("es-AR"))
+            .withZone(attempt.zone).format(Instant.ofEpochMilli(attempt.asOf))
+        dashboardStatus.text="Panel DEV $code · Corte $cutoff · Revisión ${result.stamp.revision}\nPerfil independiente; no representa tu cartera real."
+        dashboardSlots(true)
+        val groups=result.accounts?.let { group ->
+            listOf(FaroV5ProductFinanceD25Presentation.InventoryCurrency(group.code,
+                group.totalMinor?.let{formatMinor(code,it)},group.rows.map { row ->
+                    val open:(()->Unit)?=row.minor?.let {
+                        {
+                            if(live()) {
+                                d25.showSelectedAccount(selectedAccountPanel,row.name,money(row.minor),"Cuenta del panel DEV · Corte $cutoff")
+                                contents.findViewWithTag<View>("d25-account-detail")?.let(::jump)
+                            }
+                        }
+                    }
+                    FaroV5ProductFinanceD25Presentation.InventoryRow(row.name,row.minor?.let{formatMinor(code,it)},row.minor,open)
+                },group.canDistribute))
+        } ?: emptyList()
+        d25.showInventory(balanceCards,inventoryPanel,groups,status="Corte dashboard DEV · $cutoff",canInteract=::live)
+        d25.showDashboardFree(balanceCards,today.free.minor?.let{formatMinor(code,it)},true)
+        d25.showDaily(dashboardDaily,projection.days,{formatMinor(code,it)},::live)
+
+        val facts=mutableListOf<String>()
+        if(today.balance.coverage==W.Coverage.COMPLETE && (today.balance.minor ?: 0L)<0L)
+            facts+="Saldo negativo al corte · ${money(today.balance.minor)}"
+        projection.days.firstOrNull { it.date>projection.today && it.balance.coverage==W.Coverage.COMPLETE &&
+            (it.balance.minor ?: 0L)<0L }?.let { facts+="Saldo negativo condicionado · ${it.date} · ${money(it.balance.minor)}" }
+        projection.pending.filter { p -> p.commitment.exactDueDay && p.commitment.kind==FinanceEntryKind.EXPENSE &&
+            (p.outstandingMinor ?: 0L)>0L && p.commitment.due<=projection.today.plusDays(1) }.forEach { p ->
+            val due=p.commitment.due
+            val label=when{due<projection.today->"Vencido";due==projection.today->"Vence hoy";else->"Vence mañana"}
+            facts+="$label · $due · ${money(p.outstandingMinor)}"
+        }
+        val complete=today.balance.coverage==W.Coverage.COMPLETE && projection.commitmentSource==W.Source.COMPLETE &&
+            projection.pending.all{it.outstandingMinor!=null}
+        contents.findViewWithTag<TextView>("d25-attention-state").text=when {
+            !complete -> "Cobertura parcial o no disponible"
+            facts.isEmpty()->"Sin avisos en las fuentes consultadas"
+            else->"${facts.size} avisos de fuentes consultadas"
+        }
+        fun attentionPage(expanded:Boolean) {
+            dashboardAttention.removeAllViews()
+            facts.take(if(expanded) 30 else 3).forEach { dashboardAttention.addView(d25.dashboardAttentionRow(it)) }
+            if(facts.size>3) dashboardAttention.addView(d25.action(if(expanded)"Ver menos" else "Ver todas"){
+                if(live())attentionPage(!expanded)
+            })
+            if(expanded&&facts.size>30)dashboardAttention.addView(d25.note("Se muestran 30 de ${facts.size} avisos."))
+        }
+        attentionPage(false)
+
+        fun movementRow(page:RealityProductFinanceActivityPage,index:Int):String {
+            val row=page.page.entries[index]
+            val transfer=row.entryId.value in page.transferEntryIds
+            val date=Instant.ofEpochMilli(row.effectiveAtEpochMillis).atZone(attempt.zone).toLocalDate()
+            val recorded=Instant.ofEpochMilli(row.recordedAtEpochMillis).atZone(attempt.zone).toLocalDate()
+            val sign=if(row.kind==FinanceEntryKind.INCOME)"+" else "−"
+            return "${row.concept.value} · $sign${money(row.amountMinor)}\n"+
+                (if(transfer)"Traspaso interno · " else "")+"Fecha $date · Registro $recorded"
+        }
+        val recent=result.activity.page(limit=3)
+        if(recent.page.entries.isEmpty())dashboardRecent.addView(d25.note("Sin movimientos registrados al corte."))
+        recent.page.entries.indices.forEach { i -> dashboardRecent.addView(d25.dashboardMovementRow(movementRow(recent,i))) }
+        val cursors=mutableListOf<RealityProductFinanceActivityCursor?>(null)
+        fun movementsPage() {
+            dashboardMovements.removeAllViews()
+            val page=result.activity.page(cursors.last(),3)
+            dashboardMovements.addView(d25.note("Registros de $code · Página ${cursors.size} · No es historial de Apply."))
+            if(page.page.entries.isEmpty())dashboardMovements.addView(d25.note("Sin movimientos registrados."))
+            page.page.entries.indices.forEach { i -> dashboardMovements.addView(d25.dashboardMovementRow(movementRow(page,i))) }
+            if(cursors.size>1)dashboardMovements.addView(d25.action("Movimientos anteriores"){if(live()){cursors.removeAt(cursors.lastIndex);movementsPage()}})
+            page.next?.let { next -> dashboardMovements.addView(d25.action("Más movimientos"){if(live()){cursors.add(next);movementsPage()}}) }
+        }
+        movementsPage()
+
+        dashboardPlan.addView(d25.note("Comprometido a 30 días · ${money(today.commitments.minor)}").apply { tag="d25-dashboard-committed" })
+        dashboardPlan.addView(d25.note("Según compromisos registrados. Reservas independientes no verificadas; presupuesto no descontado del libre."))
+        val terms=LinearLayout(context).apply { orientation=LinearLayout.VERTICAL }
+        dashboardPlan.addView(terms)
+        fun planPage(offset:Int) {
+            terms.removeAllViews()
+            if(projection.pending.isEmpty())terms.addView(d25.note(if(projection.commitmentSource==W.Source.COMPLETE)"Sin compromisos pendientes registrados." else "Compromisos no disponibles."))
+            projection.pending.drop(offset).take(10).forEach { p ->
+                val c=p.commitment
+                val due=if(c.exactDueDay)c.due.toString() else "${YearMonth.from(c.due)} · Día no confirmado"
+                val kind=if(c.kind==FinanceEntryKind.EXPENSE)"Egreso pendiente" else "Ingreso comprometido"
+                terms.addView(d25.note("$kind · $due · ${money(p.outstandingMinor)}"))
+            }
+            if(offset>0)terms.addView(d25.action("Obligaciones anteriores"){if(live())planPage((offset-10).coerceAtLeast(0))})
+            if(offset+10<projection.pending.size)terms.addView(d25.action("Más obligaciones"){if(live())planPage(offset+10)})
+        }
+        planPage(0)
+        dashboardPlan.addView(d25.note("Presupuesto por mes y categoría (separado del efectivo)."))
+        val budgets=LinearLayout(context).apply { orientation=LinearLayout.VERTICAL }
+        dashboardPlan.addView(budgets)
+        fun budgetPage(offset:Int) {
+            budgets.removeAllViews()
+            val rows=result.budgets
+            if(rows==null){budgets.addView(d25.note("Presupuesto no disponible."));return}
+            if(rows.isEmpty())budgets.addView(d25.note("Sin presupuesto ni gasto registrado para la ventana."))
+            rows.drop(offset).take(10).forEach { row ->
+                val o=row.observation
+                budgets.addView(d25.note("${row.period} · ${row.category}\nLímite: ${money(o.limitMinor)} · Gasto: ${money(o.actualSpentMinor)}\nDisponible presupuestario: ${money(o.estimatedAvailableMinor)}"))
+            }
+            if(offset>0)budgets.addView(d25.action("Presupuestos anteriores"){if(live())budgetPage((offset-10).coerceAtLeast(0))})
+            if(offset+10<rows.size)budgets.addView(d25.action("Más presupuestos"){if(live())budgetPage(offset+10)})
+        }
+        budgetPage(0)
     }
 
     private fun clearInventory() {

@@ -1,0 +1,552 @@
+name: FARO V5 Finance D25 dashboard Android DEV
+
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjection.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW08ProjectionSources.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinanceActivityPort.kt
+      - v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9Budget.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt
+      - v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt
+      - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt
+      - v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjectionTest.kt
+      - v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityProductFinanceDashboardDevTest.kt
+      - v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceDashboardTest.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt
+      - .github/workflows/faro-v5-finance-d25-dashboard-android.yml
+      - v5/maintenance/build.gradle.kts
+
+permissions:
+  contents: read
+
+jobs:
+  ci-pilot:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact parent READY and scoped preflight
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV
+          git show "HEAD^:$permit" > "$RUNNER_TEMP/pilot-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==18 and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT"' "$RUNNER_TEMP/pilot-permit.json"
+          git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/pilot-code-paths"
+          diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/pilot-permit.json" | sort) "$RUNNER_TEMP/pilot-code-paths"
+          set --
+          while IFS= read -r path; do set -- "$@" --path "$path"; done < "$RUNNER_TEMP/pilot-code-paths"
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "$@"
+          mkdir -p ci-pilot-evidence
+          git rev-parse HEAD > ci-pilot-evidence/source-sha.txt
+          test "$(cat ci-pilot-evidence/source-sha.txt)" = "$GITHUB_SHA"
+      - name: Test pilot classifiers, retry budget, manifests and task evidence
+        run: python3 -m unittest discover -s scripts/v5 -p 'test_faro_ci_resilience_pilot.py' -v
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compute bounded Gradle cache identity
+        id: cache-key
+        env:
+          GRADLE_FINGERPRINT: ${{ hashFiles('v5/**/*.gradle.kts', 'v5/**/*.gradle', 'v5/**/gradle.properties', 'v5/gradle/**', 'v5/**/gradle.lockfile', 'v5/**/dependency-locks/**', 'v5/build-logic/src/**', 'v5/spec-build-logic/src/**') }}
+        run: |
+          set -euo pipefail
+          [[ "$GRADLE_FINGERPRINT" =~ ^[a-f0-9]{64}$ ]]
+          java_hash="$(java -version 2>&1 | sha256sum | cut -d' ' -f1)"
+          prefix="faro-ci-resilience-gradle-v1-$RUNNER_OS-$RUNNER_ARCH-$java_hash-$GRADLE_FINGERPRINT-"
+          {
+            echo "prefix=$prefix"
+            echo "key=$prefix$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            echo "caches=$HOME/.gradle/caches"
+            echo "wrapper=$HOME/.gradle/wrapper"
+          } >> "$GITHUB_OUTPUT"
+      - name: Restore only compatible pilot Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ steps.cache-key.outputs.caches }}
+            ${{ steps.cache-key.outputs.wrapper }}
+          key: ${{ steps.cache-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.cache-key.outputs.prefix }}
+      - name: Verify and record cache provenance
+        id: cache-audit
+        env:
+          MATCHED_KEY: ${{ steps.gradle-cache.outputs.cache-matched-key }}
+          PRIMARY_KEY: ${{ steps.cache-key.outputs.key }}
+          EXPECTED_PREFIX: ${{ steps.cache-key.outputs.prefix }}
+        run: |
+          set -euo pipefail
+          status="$(python3 scripts/v5/faro-ci-resilience-pilot.py cache "$MATCHED_KEY" "$EXPECTED_PREFIX")"
+          printf 'primary=%s\nmatched=%s\nstatus=%s\n' "$PRIMARY_KEY" "$MATCHED_KEY" "$status" > ci-pilot-evidence/cache-provenance.txt
+          printf 'status=%s\n' "$status" >> "$GITHUB_OUTPUT"
+      - name: Prepare and validate complete emulator script before build
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/faro-ci-pilot.sh" <<'FARO_ANDROID_SCRIPT'
+          set -euo pipefail
+          [[ $(timeout 15s adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+          test "$(timeout 15s adb get-state | tr -d '\r')" = device;
+          test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1;
+          pkg=ar.com.faro.alpha.productfirstdev;
+          root="$PWD/ci-pilot-evidence";
+          adb shell svc power stayon true;
+          adb shell input keyevent KEYCODE_WAKEUP;
+          adb shell wm dismiss-keyguard;
+          adb shell settings put global hide_error_dialogs 1;
+          adb shell wm size 1080x2340;
+          adb shell wm density 480;
+          adb shell settings put secure show_ime_with_hard_keyboard 1;
+          adb shell settings put system accelerometer_rotation 0;
+          adb shell settings put system user_rotation 0;
+          adb shell cmd connectivity airplane-mode enable;
+          adb shell svc wifi disable;
+          adb shell svc data disable;
+          test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
+          record_window_state() {
+            local stem="$1";
+            timeout 20s adb shell dumpsys power > "$stem-power.txt" || return 1;
+            timeout 20s adb shell dumpsys window policy > "$stem-policy.txt" || return 1;
+            timeout 20s adb shell dumpsys window windows > "$stem-windows.txt" || return 1;
+            timeout 20s adb shell dumpsys activity activities > "$stem-activities.txt" || return 1;
+          };
+          # Require the resolved HOME component, not merely an awake display.
+          home_healthy() {
+            python3 - "$1" "$2" <<'PYHOME'
+          import re, sys
+          from pathlib import Path
+          stem, home = sys.argv[1:]
+          def content(kind):
+              return Path(stem + "-" + kind + ".txt").read_text(errors="replace")
+          def normalized(value):
+              package, sep, activity = value.partition("/")
+              if not sep:
+                  return None
+              return package + "/" + (package + activity if activity.startswith(".") else activity)
+          def exact(key, data):
+              values = re.findall(r"^\s*" + re.escape(key) + r"=.*?\bu0 ([^}\s]+)", data, re.M)
+              return len(values) == 1 and normalized(values[0]) == normalized(home)
+          power, policy, windows, activities = (content(k) for k in ("power", "policy", "windows", "activities"))
+          healthy = (
+              bool(re.search(r"mWakefulness=Awake(?:\s|$)", power))
+              and bool(re.search(r"^\s*showing=false\s*$", policy, re.M))
+              and not re.search(r"^\s*showing=true\s*$", policy, re.M)
+              and not re.search(r"Application Not Responding|Application Error|ANR Dialog", windows + "\n" + activities, re.I)
+              and exact("mCurrentFocus", activities)
+              and exact("mFocusedApp", activities)
+              and exact("topResumedActivity", activities)
+          )
+          sys.exit(0 if healthy else 1)
+          PYHOME
+          };
+          require_interactive_unlocked() {
+            local stem="$1" home launcher attempt sample state rc;
+            local statusfile="$stem-health.txt";
+            timeout 15s adb shell svc power stayon true || return 1;
+            timeout 15s adb shell input keyevent KEYCODE_WAKEUP || return 1;
+            timeout 15s adb shell wm dismiss-keyguard || return 1;
+            test "$(timeout 15s adb get-state | tr -d '\r')" = device || return 1;
+            test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1 || return 1;
+            home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)" || return 1;
+            printf 'resolved_home=%s\n' "$home" > "$statusfile";
+            # Only the known disposable Google APIs launcher is a recovery target.
+            if [[ ! "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then
+              echo "BLOCKED_INFRA: unexpected HOME component $home" | tee -a "$statusfile" >&2; return 1;
+            fi;
+            launcher="$(printf '%s' "$home" | cut -d/ -f1)";
+            for attempt in 1 2 3; do
+              state="$stem-attempt-$attempt-pre";
+              record_window_state "$state" || return 1;
+              if ! home_healthy "$state" "$home"; then
+                printf 'attempt=%s unhealthy_before\n' "$attempt" >> "$statusfile";
+                if grep -Eiq 'Application Not Responding: com\.google\.android\.apps\.nexuslauncher' "$state-windows.txt" "$state-activities.txt"; then
+                  # Never force-stop the application under test or arbitrary system packages.
+                  timeout 20s adb shell am force-stop --user 0 "$launcher" >> "$statusfile" 2>&1 || return 1;
+                fi;
+                rc=0;
+                timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n "$home" >> "$statusfile" 2>&1 || rc=$?;
+                printf 'attempt=%s home_start_rc=%s\n' "$attempt" "$rc" >> "$statusfile";
+                sleep "$((attempt * 2))";
+              fi;
+              sample="$stem-attempt-$attempt-post1";
+              record_window_state "$sample" || return 1;
+              if home_healthy "$sample" "$home"; then
+                sleep 2;
+                sample="$stem-attempt-$attempt-post2";
+                record_window_state "$sample" || return 1;
+                if home_healthy "$sample" "$home"; then
+                  printf 'FARO_EMULATOR_HOME_HEALTH_PASS attempt=%s samples=2\n' "$attempt" | tee -a "$statusfile";
+                  return 0;
+                fi;
+              fi;
+              printf 'attempt=%s unhealthy_after\n' "$attempt" >> "$statusfile";
+            done;
+            echo "BLOCKED_INFRA: healthy HOME focus not confirmed before instrumentation" | tee -a "$statusfile" >&2;
+            return 1;
+          };
+          collect() {
+            local kind="$1" theme state file tmp folder prefix states;
+            case "$kind" in
+              dashboard) folder=finance-dashboard; prefix=dashboard; states="overview daily attention plan" ;;
+              journeys) folder=finance-journeys; prefix=journey; states="accounts detail" ;;
+              m4b) folder=finance-m4b; prefix=inventory; states="overview accounts" ;;
+              m4a) folder=finance-m4a; prefix=finance; states="empty selected" ;;
+              *) return 1 ;;
+            esac;
+            for theme in dark light; do
+              for state in $states; do
+                file="$prefix-$state-$theme.png";
+                tmp="$e/$file.partial";
+                adb exec-out run-as "$pkg" cat "files/$folder/$file" > "$tmp";
+                [ "$(wc -c < "$tmp")" -gt 1024 ];
+                [ "$(od -An -tx1 -N8 "$tmp" | tr -d ' \n')" = 89504e470d0a1a0a ];
+                mv "$tmp" "$e/$file";
+              done;
+            done;
+          };
+          run_suite() {
+            local suite="$1" dest="$2" kind="$3" rc=0;
+            if adb shell pm path "$pkg" | grep -q '^package:'; then
+              adb shell pm clear "$pkg" | tr -d '\r' | grep -Fx Success;
+            fi;
+            adb shell cmd uimode night no;
+            require_interactive_unlocked "$e/$dest-before";
+            python3 scripts/v5/faro-ci-resilience-pilot.py verify;
+            sha256sum -c "$root/apk-sha256.txt";
+            sha256sum -c "$root/fixture-sha256.txt";
+            sha256sum -c "$root/profiles-sha256.txt";
+            rm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev;
+            (
+              cd v5;
+              ./gradlew --offline --no-build-cache --console=plain --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process \
+              "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              -PfaroProductFirstG0AndroidTest=true \
+              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
+              -Pandroid.testInstrumentationRunnerArguments.expectedFont="$font" \
+              -Pandroid.testInstrumentationRunnerArguments.class="$suite" \
+              :app:connectedProductFirstDevAndroidTest
+            ) >"$e/$dest.log" 2>&1 || rc=$?;
+            cat "$e/$dest.log";
+            if [ "$rc" -ne 0 ]; then
+              record_window_state "$e/$dest-after-failure" ||
+                echo "Window diagnostic incomplete; original instrumented failure preserved" >&2;
+            fi;
+            if [ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev ]; then
+              mapfile -t originals < <(find v5/app/build/outputs/androidTest-results/connected/productFirstDev -name "TEST-*.xml" -type f | sort);
+              mkdir -p "$e/raw-$kind";
+              for original in "${originals[@]}"; do cp -- "$original" "$e/raw-$kind/"; done;
+              if [ "${#originals[@]}" -eq 1 ]; then cp -- "${originals[0]}" "$e/$dest"; fi;
+            fi;
+            if [ "$rc" -eq 0 ]; then collect "$kind"; fi;
+            adb logcat -d -b crash > "$e/emulator-crash.txt";
+            sha256sum -c "$root/apk-sha256.txt" || return 1;
+            sha256sum -c "$root/fixture-sha256.txt" || return 1;
+            sha256sum -c "$root/profiles-sha256.txt" || return 1;
+            python3 scripts/v5/faro-ci-resilience-pilot.py verify || return 1;
+            if [ "$rc" -eq 0 ]; then python3 scripts/v5/faro-ci-resilience-pilot.py tasks "$e/$dest.log" || return 1; fi;
+            if [ ! -s "$e/$dest" ]; then return 1; fi;
+            return "$rc";
+          };
+          for font in 1.0 2.0; do
+            e="$root/font-$font"; mkdir -p "$e";
+            adb shell settings put system font_scale "$font";
+            adb shell cmd uimode night no;
+            adb shell getprop ro.build.version.sdk > "$e/api.txt";
+            adb shell settings get system font_scale > "$e/font-scale.txt";
+            adb shell settings get global airplane_mode_on > "$e/airplane.txt";
+            adb shell settings get global wifi_on > "$e/wifi.txt";
+            adb shell wm size > "$e/viewport.txt";
+            adb shell wm density > "$e/density.txt";
+            run_suite ar.com.faro.v5.app.S4FinanceD25DashboardAndroidTest dashboard-original.xml dashboard;
+            run_suite ar.com.faro.v5.app.S4FinanceD25ConnectedJourneysAndroidTest journeys-original.xml journeys;
+            run_suite ar.com.faro.v5.app.S4FinanceM4BAccountInventoryAndroidTest m4b-original.xml m4b;
+            run_suite ar.com.faro.v5.app.S4FinanceM4ASelectedAccountAndroidTest m4a-original.xml m4a;
+          done;
+          FARO_ANDROID_SCRIPT
+          bash -n "$RUNNER_TEMP/faro-ci-pilot.sh"
+          # Exercise the same classifier used by the runner, not a duplicate.
+          sed -n '/^home_healthy() {$/,/^};$/p' "$RUNNER_TEMP/faro-ci-pilot.sh" > "$RUNNER_TEMP/faro-home-health-test.sh"
+          bash -n "$RUNNER_TEMP/faro-home-health-test.sh"
+          source "$RUNNER_TEMP/faro-home-health-test.sh"
+          declare -F home_healthy >/dev/null
+          probe="$RUNNER_TEMP/faro-home-health"
+          home=com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+          healthy_fixture() {
+            printf 'mWakefulness=Awake\n' > "$probe-power.txt"
+            printf 'showing=false\n' > "$probe-policy.txt"
+            printf 'Window #1 Window{123 u0 %s}:\n' "$home" > "$probe-windows.txt"
+            printf '  mCurrentFocus=Window{123 u0 %s}\n  mFocusedApp=ActivityRecord{123 u0 %s t7}\n  topResumedActivity=ActivityRecord{123 u0 %s t7}\n' "$home" "$home" "$home" > "$probe-activities.txt"
+          }
+          expect_unhealthy() {
+            if home_healthy "$probe" "$home"; then
+              echo "FARO_HOME_SELFTEST_FAIL: $1" >&2
+              exit 1
+            fi
+            printf 'PASS reject %s\n' "$1"
+          }
+          {
+            healthy_fixture
+            home_healthy "$probe" "$home"
+            echo 'PASS healthy HOME'
+            sed -i 's@/\.NexusLauncherActivity@/com.google.android.apps.nexuslauncher.NexusLauncherActivity@g' "$probe-activities.txt"
+            home_healthy "$probe" "$home"
+            echo 'PASS expanded component'
+            healthy_fixture
+            printf 'Window{123 u0 Application Not Responding: com.google.android.apps.nexuslauncher}\n' >> "$probe-windows.txt"
+            expect_unhealthy launcher_ANR
+            healthy_fixture
+            sed -i 's@^  mCurrentFocus=.*@  mCurrentFocus=Window{123 u0 Application Not Responding: com.google.android.apps.nexuslauncher}@' "$probe-activities.txt"
+            expect_unhealthy ANR_focus
+            healthy_fixture
+            sed -i 's@^  mCurrentFocus=.*@  mCurrentFocus=Window{123 u0 com.android.settings/.Settings}@' "$probe-activities.txt"
+            expect_unhealthy other_focus
+            healthy_fixture
+            sed -i '/topResumedActivity/d' "$probe-activities.txt"
+            expect_unhealthy missing_resumed
+            healthy_fixture
+            printf 'showing=true\n' >> "$probe-policy.txt"
+            expect_unhealthy locked
+            healthy_fixture
+            printf 'mWakefulness=Asleep\n' > "$probe-power.txt"
+            expect_unhealthy asleep
+            echo FARO_HOME_SELFTEST_PASS
+          } | tee ci-pilot-evidence/home-health-selftest.txt
+          sha256sum "$RUNNER_TEMP/faro-ci-pilot.sh" > ci-pilot-evidence/runner-script-sha256.txt
+          sha256sum -c ci-pilot-evidence/runner-script-sha256.txt
+      - name: Build ProductFirst app and Android test APKs
+        id: finance-build
+        env:
+          FARO_PILOT_CACHE_STATUS: ${{ steps.cache-audit.outputs.status }}
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          # Reuse the P003A-certified exclusively synthetic Finance fixture and native transport.
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/productFirstDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+          export FARO_PRODUCT_FINANCE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+          export FARO_PRODUCT_OBLIGATION_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          export FARO_PRODUCT_FINANCE_WRITE_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          export FARO_PRODUCT_ACCOUNT_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          export FARO_PRODUCT_EXPENSE_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          export FARO_PRODUCT_INCOME_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          export FARO_PRODUCT_TRANSFER_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+          run_gradle_build() {
+            python3 scripts/v5/faro-ci-resilience-pilot.py build "$FARO_PILOT_CACHE_STATUS" "$@"
+          }
+          run_gradle_build fixture :maintenance:exportProductFinanceDashboardEnrollment :maintenance:exportProductFinanceSyntheticEnrollment :maintenance:exportProductObligationEnrollment :maintenance:exportProductFinanceWriteEnrollment :maintenance:exportProductAccountEnrollment :maintenance:exportProductExpenseEnrollment :maintenance:exportProductIncomeEnrollment :maintenance:exportProductTransferEnrollment
+          profiles=(finance-dashboard obligation finance-write account expense income transfer)
+          for profile in "${profiles[@]}"; do
+            for suffix in zip properties; do
+              file="$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-$profile-enrollment.$suffix"
+              test -s "$file"
+              sha256sum "$file" >> ci-pilot-evidence/profiles-sha256.txt
+            done
+          done
+          test -s "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.zip"
+          test -s "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.properties"
+          # Targeted owner, Reality and custody tests; preserve original XML and fail on any failure.
+          (cd v5 && ./gradlew --offline --no-daemon --max-workers=1 --no-parallel --console=plain \
+            :owner:finance:test --tests '*W08BalanceProjectionTest' \
+            :store:reality:test --tests '*RealityProductFinanceDashboardDevTest' --tests '*RealityProductFinanceInventoryDevTest' --tests '*RealityFinance9BudgetTest' \
+            :maintenance:test --tests '*Sql16DevProductFinanceDashboardTest' --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.productDashboardSeparatePinnedSnapshotDoesNotMutateOrReplay') > ci-pilot-evidence/dashboard-jvm.log 2>&1 || { cat ci-pilot-evidence/dashboard-jvm.log; exit 1; }
+          mkdir -p ci-pilot-evidence/jvm
+          for module in owner/finance store/reality maintenance; do
+            mkdir -p "ci-pilot-evidence/jvm/$module"
+            cp "v5/$module/build/test-results/test/"TEST-*.xml "ci-pilot-evidence/jvm/$module/"
+          done
+          run_gradle_build apk -PfaroProductFirstG0AndroidTest=true :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+          app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging "$app" > ci-pilot-evidence/package.txt
+          grep -F "package: name='ar.com.faro.alpha.productfirstdev'" ci-pilot-evidence/package.txt
+          "$aapt" dump permissions "$app" > ci-pilot-evidence/permissions.txt
+          if grep -F android.permission.INTERNET ci-pilot-evidence/permissions.txt; then exit 1; fi
+          unzip -Z1 "$app" > ci-pilot-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-finance-enrollment.zip' ci-pilot-evidence/apk-paths.txt
+          grep -Fx 'assets/faro-product-finance-enrollment.properties' ci-pilot-evidence/apk-paths.txt
+          grep -Fx 'lib/x86_64/libfaro_sql16_android_noreplace.so' ci-pilot-evidence/apk-paths.txt
+          if grep -E 'assets/faro-w09-synthetic|assets/faro-w10-synthetic|assets/faro-product-objective-enrollment' ci-pilot-evidence/apk-paths.txt; then exit 1; fi
+          python3 - "$app" <<'PYFIXTURE'
+          import hashlib, io, os, sys, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              assets = Path(os.environ["FARO_PRODUCT_FINANCE_DEV_ASSETS"])
+              for profile in ("finance-dashboard", "obligation", "finance-write", "account", "expense", "income", "transfer"):
+                  for suffix in ("zip", "properties"):
+                      name = f"faro-product-{profile}-enrollment.{suffix}"
+                      assert apk.read("assets/" + name) == (assets / name).read_bytes(), name
+              prefix = "assets/faro-product-finance-enrollment"
+              raw = apk.read(prefix + ".properties").decode("ascii")
+              fields = dict(line.split("=", 1) for line in raw.splitlines() if line and not line.startswith("#"))
+              assert fields["purpose"] == "FARO_PRODUCT_FINANCE_ENROLLMENT_V1"
+              assert fields["operation"] == "p003a-product-finance-original"
+              assert fields["target"] == "p003a-product-finance-sql16"
+              assert int(fields["sequence"]) > 0
+              payload = apk.read(prefix + ".zip")
+              assert fields["bundle"] == hashlib.sha256(payload).hexdigest()
+              with zipfile.ZipFile(io.BytesIO(payload)) as bundle:
+                  assert len(bundle.infolist()) >= 1
+              with open("ci-pilot-evidence/enrollment.properties", "w", encoding="ascii") as out:
+                  out.write(raw)
+          PYFIXTURE
+          mapfile -t tests < <(find v5/app/build/outputs/apk/androidTest/productFirstDev -type f -name '*.apk' -print)
+          test "${#tests[@]}" = 1
+          sha256sum "$app" "${tests[0]}" > ci-pilot-evidence/apk-sha256.txt
+          sha256sum "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.zip" "$FARO_PRODUCT_FINANCE_DEV_ASSETS/faro-product-finance-enrollment.properties" > ci-pilot-evidence/fixture-sha256.txt
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Prepare AGP UTP on root build only, then prove offline resolution
+        env:
+          FARO_PILOT_CACHE_STATUS: ${{ steps.cache-audit.outputs.status }}
+        run: |
+          set -euo pipefail
+          export FARO_PILOT_GRADLE_ROOT="$GITHUB_WORKSPACE/v5"
+          cat > "$RUNNER_TEMP/faro-pilot-utp.init.gradle" <<'FARO_UTP'
+          gradle.projectsEvaluated { g ->
+              if (g.parent != null) return
+              def root = g.rootProject
+              if (root.name != 'faro-v5' ||
+                  root.projectDir.canonicalFile != new File(System.getenv('FARO_PILOT_GRADLE_ROOT')).canonicalFile) return
+              def app = root.findProject(':app')
+              if (app == null || !app.pluginManager.hasPlugin('com.android.application')) {
+                  throw new GradleException('FARO pilot expected Android app missing')
+              }
+              app.tasks.register('faroResolveUtpRuntime') {
+                  doLast {
+                      def configs = app.configurations.findAll {
+                          it.canBeResolved && it.name.startsWith('unified-test-platform-')
+                      }.sort { it.name }
+                      def required = 'unified-test-platform-android-test-plugin-result-listener-gradle'
+                      if (!configs.any { it.name == required }) throw new GradleException('Required UTP configuration absent')
+                      configs.each { cfg ->
+                          def files = cfg.resolve().sort { it.absolutePath }
+                          if (cfg.name == required &&
+                              (files.isEmpty() || !cfg.incoming.resolutionResult.allComponents.any {
+                                  it.id.displayName == 'com.android.tools.utp:android-test-plugin-result-listener-gradle:32.3.1'
+                              })) throw new GradleException('Expected UTP listener missing')
+                          println('FARO_UTP_CONFIGURATION ' + cfg.name + ' ' + files.size())
+                          files.each { f ->
+                              if (!f.isFile()) throw new GradleException('UTP artifact is not a file')
+                              def md = java.security.MessageDigest.getInstance('SHA-256')
+                              f.withInputStream { stream ->
+                                  byte[] buf = new byte[65536]
+                                  int n
+                                  while ((n = stream.read(buf)) > 0) md.update(buf, 0, n)
+                              }
+                              println('FARO_UTP_ARTIFACT ' + cfg.name + ' ' + f.name + ' ' + md.digest().encodeHex())
+                          }
+                      }
+                  }
+              }
+          }
+          FARO_UTP
+          sha256sum "$RUNNER_TEMP/faro-pilot-utp.init.gradle" > ci-pilot-evidence/utp-init-sha256.txt
+          python3 scripts/v5/faro-ci-resilience-pilot.py build "$FARO_PILOT_CACHE_STATUS" utp -PfaroProductFirstG0AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime
+          (cd v5 && ./gradlew --offline --no-daemon --no-parallel --max-workers=1 --no-configuration-cache --no-build-cache --console=plain -Pkotlin.compiler.execution.strategy=in-process -PfaroProductFirstG0AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime) > ci-pilot-evidence/utp-offline.log 2>&1
+          grep '^FARO_UTP_' ci-pilot-evidence/utp-success.log | sort > ci-pilot-evidence/utp-prepared.txt
+          grep '^FARO_UTP_' ci-pilot-evidence/utp-offline.log | sort > ci-pilot-evidence/utp-verified.txt
+          diff -u ci-pilot-evidence/utp-prepared.txt ci-pilot-evidence/utp-verified.txt
+          (cd v5 && ./gradlew --offline --no-daemon --no-parallel --max-workers=1 --no-configuration-cache --no-build-cache --console=plain -PfaroProductFirstG0AndroidTest=true :app:connectedProductFirstDevAndroidTest --dry-run) > ci-pilot-evidence/offline-task-graph.log 2>&1
+          sha256sum -c ci-pilot-evidence/apk-sha256.txt
+          sha256sum -c ci-pilot-evidence/fixture-sha256.txt
+          sha256sum -c ci-pilot-evidence/profiles-sha256.txt
+          python3 scripts/v5/faro-ci-resilience-pilot.py seal
+      - name: Publish immutable DEV APK and fixture manifest before instrumentation
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-finance-d25-dashboard-binaries-attempt-${{ github.run_attempt }}
+          path: ci-pilot-evidence/binaries/
+          if-no-files-found: error
+      - name: Save verified enriched Gradle cache before instrumentation
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ steps.cache-key.outputs.caches }}
+            ${{ steps.cache-key.outputs.wrapper }}
+          key: ${{ steps.cache-key.outputs.key }}
+      - name: Run connected journeys and impacted M4A/M4B regression on API35 at both font scales
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash -c 'sha256sum -c ci-pilot-evidence/runner-script-sha256.txt && bash "$RUNNER_TEMP/faro-ci-pilot.sh"'
+      - name: Verify original XML, PNG, binary identity, and offline settings
+        run: |
+          set -euo pipefail
+          sha256sum -c ci-pilot-evidence/apk-sha256.txt
+          sha256sum -c ci-pilot-evidence/fixture-sha256.txt
+          sha256sum -c ci-pilot-evidence/profiles-sha256.txt
+          python3 scripts/v5/faro-ci-resilience-pilot.py verify
+          python3 - <<'PYRESULTS'
+          import hashlib, os, struct
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          root=Path("ci-pilot-evidence")
+          def verify_xml(path, count, prefixes):
+              cases=list(ET.parse(path).iter("testcase"))
+              assert len(cases)==count and {c.get("name","")[:3] for c in cases}==prefixes, path
+              assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped")), path
+          originals=[]
+          for font in ("1.0","2.0"):
+              e=root/f"font-{font}"
+              for kind, count, prefixes in (("dashboard",4,{"s01","s02","s03","s04"}),("journeys",4,{"s01","s02","s03","s04"}),("m4b",4,{"s01","s02","s03","s04"}),("m4a",6,{"a01","a02","a03","a04","a05","a06"})):
+                  xml=e/f"{kind}-original.xml"
+                  verify_xml(xml,count,prefixes)
+                  raw=list((e/f"raw-{kind}").glob("TEST-*.xml"))
+                  assert len(raw)==1 and raw[0].read_bytes()==xml.read_bytes()
+                  originals.append(xml)
+              for label,expected in (("api.txt","35"),("font-scale.txt",font),("airplane.txt","1"),("wifi.txt","0")):
+                  assert (e/label).read_text().strip()==expected
+              assert "1080x2340" in (e/"viewport.txt").read_text()
+              assert "480" in (e/"density.txt").read_text()
+              assert not (e/"emulator-crash.txt").read_text().strip()
+              for theme in ("dark","light"):
+                  for prefix, states in (("dashboard",("overview","daily","attention","plan")),("journey",("accounts","detail")),("inventory",("overview","accounts")),("finance",("empty","selected"))):
+                      for state in states:
+                          path=e/f"{prefix}-{state}-{theme}.png"
+                          data=path.read_bytes()
+                          assert len(data)>1024 and data[:8]==bytes.fromhex("89504e470d0a1a0a")
+                          assert struct.unpack(">II",data[16:24])==(1080,2340)
+                          originals.append(path)
+          assert (root/"source-sha.txt").read_text().strip()==os.environ["GITHUB_SHA"]
+          (root/"original-sha256.txt").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+str(p)+"\n" for p in originals))
+          print("D25_DASHBOARD_ORIGINALS_PASS 8 dashboard Android, 28 regression Android, 40 PNG")
+          PYRESULTS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-finance-d25-dashboard-api35-attempt-${{ github.run_attempt }}-originals
+          if-no-files-found: warn
+          path: |
+            ci-pilot-evidence/
+            !ci-pilot-evidence/binaries/**

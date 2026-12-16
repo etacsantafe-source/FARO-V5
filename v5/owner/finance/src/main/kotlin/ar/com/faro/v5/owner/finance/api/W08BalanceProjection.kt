@@ -45,13 +45,8 @@ object W08BalanceProjection {
     data class Segment(val from: Vertex, val to: Vertex, val belowZero: Boolean, val estimated: Boolean)
     data class Chart(val lower: Double, val upper: Double, val segments: List<Segment>)
 
-    fun project(input: Input, selection: Selection, offsetMonths: Int = 0): Result {
-        require(offsetMonths in 0..114) // chunks up to the owner calendar's 120-month query bound
+    private class Prepared(val input: Input, val selection: Selection) {
         val asOf = input.stamp.asOfMillis
-        val month = YearMonth.from(Instant.ofEpochMilli(asOf).atZone(input.zone))
-        fun ym(due: LocalDate) = YearMonth.from(due)
-        fun end(p: YearMonth) = p.plusMonths(1).atDay(1).atStartOfDay(input.zone).toInstant().toEpochMilli()
-        fun point(p: YearMonth, c: Certainty, n: Long?, reason: Coverage, note: String) = Point(p, n, c, reason, note)
         val noData = input.ledgerSource == Source.UNAVAILABLE || input.ledger == null
         val denied = input.ledgerSource == Source.REVOKED
         val ledger = input.ledger.takeUnless { denied || noData }
@@ -78,27 +73,24 @@ object W08BalanceProjection {
                     }
             }
 
-        fun real(p: YearMonth): Pair<BigInteger?, Point> {
+
+        /** A null boundary is the real instant of observation, otherwise the historical civil close. */
+        fun realBalance(endExclusive: Long?): Pair<BigInteger?, Coverage> {
             val problem = when {
                 denied -> Coverage.NOT_AUTHORIZED
                 noData || accounts.isEmpty() -> Coverage.NO_DATA
                 !valid -> Coverage.PARTIAL
                 else -> null
             }
-            if (problem != null) return null to point(p, Certainty.REAL, null, problem, "Sin saldo verificado para el corte")
-            if (p < month && accounts.any { input.openings.getValue(it.accountId).effectiveAtMillis >= end(p) })
-                return null to point(p, Certainty.REAL, null, Coverage.PARTIAL, "Historia anterior a la apertura comprobada")
+            if (problem != null) return null to problem
+            if (endExclusive != null && accounts.any { input.openings.getValue(it.accountId).effectiveAtMillis >= endExclusive })
+                return null to Coverage.PARTIAL
             val total = accounts.fold(BigInteger.ZERO) { sum, a -> sum + BigInteger.valueOf(input.openings.getValue(a.accountId).minor) } +
-                asOfEntries.asSequence().filter { p == month || it.effectiveAtEpochMillis < end(p) }.fold(BigInteger.ZERO) { sum, e ->
-                    sum + signed(e.amountMinor, e.kind)
-                }
-            val amount = exact(total)
-            return total.takeIf { amount != null } to point(p, Certainty.REAL, amount,
-                if (amount == null) Coverage.PARTIAL else Coverage.COMPLETE,
-                if (amount == null) "Importe fuera de rango" else if (p == month) "Saldo al corte" else "Cierre del mes")
+                asOfEntries.asSequence().filter { endExclusive == null || it.effectiveAtEpochMillis < endExclusive }
+                    .fold(BigInteger.ZERO) { sum, e -> sum + signed(e.amountMinor, e.kind) }
+            return if (exact(total) == null) null to Coverage.PARTIAL else total to Coverage.COMPLETE
         }
 
-        val today = real(month)
         val obligations = if (denied || noData || ids.isEmpty() || input.commitmentSource == Source.REVOKED) emptyList() else
             input.commitments.filter { row -> row.currency == selection.currency &&
                 (selection.account == null || row.account == null || row.account == selection.account)
@@ -122,15 +114,41 @@ object W08BalanceProjection {
             if (left.signum() < 0 || (item.state == CommitmentState.PAID && left.signum() != 0)) return null
             return if (item.kind == FinanceEntryKind.EXPENSE) -left else left
         }
+
+    }
+
+    fun project(input: Input, selection: Selection, offsetMonths: Int = 0): Result {
+        require(offsetMonths in 0..114) // chunks up to the owner calendar's 120-month query bound
+        val asOf = input.stamp.asOfMillis
+        val month = YearMonth.from(Instant.ofEpochMilli(asOf).atZone(input.zone))
+        fun ym(due: LocalDate) = YearMonth.from(due)
+        fun end(p: YearMonth) = p.plusMonths(1).atDay(1).atStartOfDay(input.zone).toInstant().toEpochMilli()
+        fun point(p: YearMonth, c: Certainty, n: Long?, reason: Coverage, note: String) = Point(p, n, c, reason, note)
+        val model = Prepared(input, selection)
+        fun real(p: YearMonth): Pair<BigInteger?, Point> {
+            val (total, coverage) = model.realBalance(if (p == month) null else end(p))
+            val note = when {
+                coverage != Coverage.COMPLETE -> when {
+                    model.denied || model.noData || model.accounts.isEmpty() || !model.valid -> "Sin saldo verificado para el corte"
+                    p < month && model.accounts.any { input.openings.getValue(it.accountId).effectiveAtMillis >= end(p) } ->
+                        "Historia anterior a la apertura comprobada"
+                    else -> "Importe fuera de rango"
+                }
+                p == month -> "Saldo al corte"
+                else -> "Cierre del mes"
+            }
+            return total to point(p, Certainty.REAL, total?.let(::exact), coverage, note)
+        }
+        val today = real(month)
         fun future(p: YearMonth): Point {
-            if (denied || input.commitmentSource == Source.REVOKED)
+            if (model.denied || input.commitmentSource == Source.REVOKED)
                 return point(p, Certainty.ESTIMATED, null, Coverage.NOT_AUTHORIZED, "Fuente no autorizada")
             if (today.first == null || input.commitmentSource != Source.COMPLETE)
                 return point(p, Certainty.ESTIMATED, null, Coverage.PARTIAL, "Falta saldo de base o cobertura de compromisos")
             var n = checkNotNull(today.first)
-            for (term in counted) {
+            for (term in model.counted) {
                 if (ym(term.due) > p) continue
-                n += outstanding(term) ?: return point(p, Certainty.ESTIMATED, null, Coverage.PARTIAL,
+                n += model.outstanding(term) ?: return point(p, Certainty.ESTIMATED, null, Coverage.PARTIAL,
                     "Hay compromisos sin cuenta, importe o vínculo verificado")
             }
             val amount = exact(n)
@@ -143,13 +161,91 @@ object W08BalanceProjection {
         }
         val detail = (0L..5L).map { d ->
             val p = month.plusMonths(offsetMonths.toLong() + d)
-            val rows = obligations.filter {
+            val rows = model.obligations.filter {
                 val due = ym(it.due)
                 due == p || (p == month && due < p && it.state in setOf(CommitmentState.PENDING, CommitmentState.UNKNOWN))
             }
             Detail(future(p), rows.sortedWith(compareBy({ it.due }, { it.id })))
         }
-        return Result(selection.takeUnless { denied || noData }, input.stamp.takeUnless { denied || noData }, chart, future(month), detail)
+        return Result(selection.takeUnless { model.denied || model.noData }, input.stamp.takeUnless { model.denied || model.noData }, chart, future(month), detail)
+    }
+
+
+    /** D25 civil dates, in minor units. History is reconstructed at stamp.asOfMillis. */
+    data class DailyValue(val minor: Long?, val certainty: Certainty, val coverage: Coverage)
+    data class DailyPoint(val date: LocalDate, val balance: DailyValue, val free: DailyValue, val commitments: DailyValue)
+    data class PendingTerm(val commitment: Commitment, val outstandingMinor: Long?)
+    data class Dashboard(
+        val selection: Selection?, val stamp: Stamp?, val today: LocalDate,
+        val days: List<DailyPoint>, val pending: List<PendingTerm>,
+        val commitmentSource: Source,
+    )
+
+    /**
+     * Currency aggregate over the same W08 preparation and outstanding arithmetic.
+     * The 30-day free horizon includes today and overdue outflows, never future income.
+     * Monthly templates have an interval, NOT a day; a boundary inside that interval is unknown.
+     */
+    fun dashboard(input: Input, currency: FinanceCurrencyCode): Dashboard {
+        val selection = Selection(currency)
+        val model = Prepared(input, selection)
+        val today = Instant.ofEpochMilli(input.stamp.asOfMillis).atZone(input.zone).toLocalDate()
+        val (base, baseCoverage) = model.realBalance(null)
+        val denied = model.denied || input.commitmentSource == Source.REVOKED
+        val horizonCoverage = when {
+            denied -> Coverage.NOT_AUTHORIZED
+            model.noData -> Coverage.NO_DATA
+            input.commitmentSource != Source.COMPLETE || base == null -> Coverage.PARTIAL
+            else -> Coverage.COMPLETE
+        }
+        fun value(n: BigInteger?, certainty: Certainty, coverage: Coverage): DailyValue {
+            val amount = n?.let(::exact)
+            return DailyValue(amount, certainty, if (amount == null && coverage == Coverage.COMPLETE) Coverage.PARTIAL else coverage)
+        }
+        fun through(day: LocalDate, expensesOnly: Boolean): BigInteger? {
+            if (horizonCoverage != Coverage.COMPLETE) return null
+            var sum = BigInteger.ZERO
+            for (term in model.counted) {
+                if (expensesOnly && term.kind != FinanceEntryKind.EXPENSE) continue
+                val start = if (term.exactDueDay) term.due else YearMonth.from(term.due).atDay(1)
+                val end = if (term.exactDueDay) term.due else YearMonth.from(term.due).atEndOfMonth()
+                if (start > day) continue
+                val outstanding = model.outstanding(term) ?: return null
+                if (end > day && outstanding.signum() != 0) return null
+                sum += outstanding
+            }
+            return sum
+        }
+        val days = (-10L..20L).map { delta ->
+            val date = today.plusDays(delta)
+            if (delta < 0) {
+                val close = date.plusDays(1).atStartOfDay(input.zone).toInstant().toEpochMilli()
+                val (amount, coverage) = model.realBalance(close)
+                val unknown = DailyValue(null, Certainty.REAL, when {
+                    denied -> Coverage.NOT_AUTHORIZED
+                    model.noData -> Coverage.NO_DATA
+                    else -> Coverage.PARTIAL
+                })
+                DailyPoint(date, value(amount, Certainty.REAL, coverage), unknown, unknown)
+            } else {
+                val balance = if (delta == 0L) value(base, Certainty.REAL, baseCoverage)
+                    else value(through(date, false)?.let { checkNotNull(base) + it }, Certainty.ESTIMATED, horizonCoverage)
+                val outflows = through(date.plusDays(29), true)
+                val certainty = if (delta == 0L) Certainty.COMMITTED else Certainty.ESTIMATED
+                DailyPoint(date, balance,
+                    value(outflows?.let { checkNotNull(base) + it }, certainty, horizonCoverage),
+                    value(outflows?.negate(), certainty, horizonCoverage))
+            }
+        }
+        val pending = if (model.denied || model.noData || input.commitmentSource == Source.REVOKED) emptyList()
+            else model.counted.map { term ->
+                PendingTerm(term.copy(paidEntries = java.util.Collections.unmodifiableList(term.paidEntries.toList())),
+                    model.outstanding(term)?.abs()?.let(::exact))
+            }.filter { it.outstandingMinor != 0L }.sortedWith(compareBy({ it.commitment.due }, { it.commitment.id }))
+        return Dashboard(selection.takeUnless { model.denied || model.noData },
+            input.stamp.takeUnless { model.denied || model.noData }, today,
+            java.util.Collections.unmodifiableList(days), java.util.Collections.unmodifiableList(pending),
+            input.commitmentSource)
     }
 
     private fun signed(n: Long, kind: FinanceEntryKind) =

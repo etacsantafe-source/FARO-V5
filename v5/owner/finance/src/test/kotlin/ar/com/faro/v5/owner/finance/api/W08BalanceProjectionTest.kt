@@ -135,4 +135,49 @@ class W08BalanceProjectionTest {
         val empty=W.chart(emptyList())
         assertTrue(empty.lower<0 && empty.upper>0 && empty.segments.isEmpty())
     }
+
+    @Test fun dashboardCivilHorizonAndNoFutureIncomeInFree() {
+        val today = LocalDate.of(2026,3,31)
+        val rows = listOf(term("overdue",0,10), term("last",1,20).copy(due=today.plusDays(29)),
+            term("outside",1,40).copy(due=today.plusDays(30)),
+            term("income",1,900,kind=FinanceEntryKind.INCOME))
+        val out = W.dashboard(sample(rows=rows),ars)
+        assertEquals((-10L..20L).map(today::plusDays),out.days.map { it.date })
+        assertEquals(100L,out.days[10].balance.minor)
+        assertEquals(70L,out.days[10].free.minor)
+        assertEquals(30L,out.days[10].commitments.minor)
+        assertEquals(30L,out.days[11].free.minor)
+        assertEquals(990L,out.days[11].balance.minor)
+        assertTrue(out.days.take(10).all { it.free.minor==null && it.commitments.minor==null })
+        assertEquals(W.Certainty.ESTIMATED,out.days[11].free.certainty)
+    }
+
+    @Test fun dashboardPartialPaymentsAndUncertainMonthBoundary() {
+        val debit=entry("payment",20L,FinanceEntryKind.EXPENSE,t("2026-03-20T15:00:00Z"))
+        val term=term("partial",1,50L).copy(paidEntries=listOf(debit.entryId))
+        val i=sample(entries=listOf(debit),rows=listOf(term))
+        assertEquals(50L,W.dashboard(i,ars).days[10].free.minor)
+        val unknown=term.copy(due=date(1,30),exactDueDay=false)
+        assertNull(W.dashboard(i.copy(commitments=listOf(unknown)),ars).days[10].free.minor)
+        assertEquals(50L,W.dashboard(i.copy(commitments=listOf(unknown)),ars).days[11].free.minor)
+        assertNull(W.dashboard(i.copy(commitments=listOf(term,term.copy(id="repeat"))),ars).days[10].free.minor)
+        val cancelled=term.copy(state=W.CommitmentState.CANCELLED,paidEntries=emptyList())
+        assertEquals(80L,W.dashboard(i.copy(commitments=listOf(cancelled)),ars).days[10].free.minor)
+    }
+
+    @Test fun dashboardUnknownHistoryRevocationOverflowAndCurrencies() {
+        val i=sample(n=100,opened=t("2026-03-31T14:00:00Z"))
+        assertNull(W.dashboard(i,ars).days[9].balance.minor)
+        assertEquals(100L,W.dashboard(i,ars).days[10].balance.minor)
+        assertNull(W.dashboard(i.copy(commitmentSource=W.Source.PARTIAL),ars).days[10].free.minor)
+        val revoked=W.dashboard(i.copy(ledgerSource=W.Source.REVOKED),ars)
+        assertNull(revoked.stamp)
+        assertTrue(revoked.pending.isEmpty())
+        assertTrue(revoked.days.all { it.balance.minor==null && it.free.minor==null })
+        assertNull(W.dashboard(i,usd).days[10].balance.minor)
+        val debt=term("debt",1,200)
+        assertEquals(-100L,W.dashboard(i.copy(commitments=listOf(debt)),ars).days[10].free.minor)
+        val tooLarge=entry("huge",Long.MAX_VALUE,FinanceEntryKind.INCOME,cutoff)
+        assertNull(W.dashboard(sample(entries=listOf(tooLarge)),ars).days[10].balance.minor)
+    }
 }

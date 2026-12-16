@@ -109,7 +109,10 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
             }
         }
 
-    fun observe(generation: String, sequence: Long, ledger: FinanceSnapshot, q: RealityW08ProjectionReadPort.Request): W.Result {
+    fun observe(generation: String, sequence: Long, ledger: FinanceSnapshot, q: RealityW08ProjectionReadPort.Request): W.Result =
+        W.project(projectionInput(generation, sequence, ledger, q), q.selection, q.offsetMonths)
+
+    fun projectionInput(generation: String, sequence: Long, ledger: FinanceSnapshot, q: RealityW08ProjectionReadPort.Request): W.Input {
         val c = q.selection.currency
         val now = q.asOfMillis
         val month = YearMonth.from(Instant.ofEpochMilli(now).atZone(q.zone))
@@ -211,7 +214,58 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
             row.paidEntries.forEachIndexed { i,v -> item.string("payment:" + i, v.value) }
             version.string("row:" + index, item.sha256Hex())
         }
-        return W.project(W.Input(W.Stamp(generation,sequence,ledger.revision,now,version.sha256Hex()),q.zone,
-            ledger,W.Source.COMPLETE,opening,rows,if (complete) W.Source.COMPLETE else W.Source.PARTIAL),q.selection,q.offsetMonths)
+        return W.Input(W.Stamp(generation,sequence,ledger.revision,now,version.sha256Hex()),q.zone,
+            ledger,W.Source.COMPLETE,opening,rows,if (complete) W.Source.COMPLETE else W.Source.PARTIAL)
     }
+}
+
+/** One admitted currency, one Reality revision, one civil cut. No write or grant escapes. */
+data class RealityProductFinanceDashboard(
+    val currency: FinanceCurrencyCode, val stamp: W.Stamp, val zone: ZoneId,
+    val projection: W.Dashboard, val accounts: RealityProductFinanceInventory.Currency?,
+    val activity: RealityProductFinanceActivityWindow,
+    val budgets: List<RealityProductFinanceBudgetRow>?,
+)
+
+internal fun productFinanceDashboard(
+    db: SQLiteConnection, generation: String, sequence: Long, ledger: FinanceSnapshot,
+    currency: FinanceCurrencyCode, zone: ZoneId, asOf: Long, current: () -> Boolean,
+): RealityProductFinanceDashboard? {
+    if (!current()) return null
+    val sources = RealityW08ProjectionSources(db)
+    sources.requireBoundedLedger()
+    val input = sources.projectionInput(generation, sequence, ledger,
+        RealityW08ProjectionReadPort.Request(W.Selection(currency), zone, asOf))
+    check(input.stamp.revision == ledger.revision && input.stamp.asOfMillis == asOf)
+    val scopedLedger = FinanceSnapshot(ledger.accounts.filter { it.currency == currency }, ledger.revision,
+        ledger.entries.filter { it.currency == currency })
+    val inventory = productFinanceInventory(input.stamp, zone, scopedLedger,
+        sources.accounts().filter { it.currency == currency },
+        input.openings.filterKeys { id -> scopedLedger.accounts.any { it.accountId == id } }, current)
+        ?: return null
+    val projection = W.dashboard(input, currency)
+    check(projection.stamp == input.stamp && projection.selection == W.Selection(currency))
+    val group = inventory.currencies.singleOrNull()
+    check(group?.totalMinor == projection.days.single { it.date == projection.today }.balance.minor)
+    if (!current()) return null
+    val entries = scopedLedger.entries.filter { it.recordedAtEpochMillis <= asOf && it.effectiveAtEpochMillis <= asOf }
+    val transferIds = db.prepare("SELECT debit_entry_id,credit_entry_id FROM finance_transfer " +
+        "WHERE currency_code=? AND effective_at_epoch_millis<=? AND recorded_at_epoch_millis<=? ORDER BY transfer_id LIMIT 2501").use {
+        it.bindText(1,currency.value); it.bindLong(2,asOf); it.bindLong(3,asOf)
+        val ids = entries.map { e -> e.entryId.value }.toSet()
+        buildSet {
+            var n = 0
+            while (it.step()) {
+                check(++n <= 2500)
+                val debit = it.getText(0)
+                val credit = it.getText(1)
+                check(debit in ids && credit in ids && debit != credit)
+                check(add(debit) && add(credit))
+            }
+        }
+    }
+    val activity = RealityProductFinanceActivityWindow(currency,input.stamp,entries,transferIds)
+    val budgets = RealityFinance9Budget(db).dashboardRows(currency, zone, input.stamp, projection)
+    return RealityProductFinanceDashboard(currency,input.stamp,zone,projection,group,activity,budgets)
+        .takeIf { current() }
 }

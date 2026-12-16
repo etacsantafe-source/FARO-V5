@@ -45,6 +45,8 @@ import javax.crypto.SecretKey
 internal object FaroV5ProductFinanceSyntheticRead {
     const val ROOT = Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_ROOT
     const val RECORD = "faro-p003a-finance-enrollment-v1.receipt"
+    internal const val DASHBOARD_ROOT = Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_ROOT
+    internal const val DASHBOARD_RECORD = "faro-d25-dashboard-enrollment-v1.witness"
     internal const val OBLIGATION_RECORD = "faro-p0a-obligation-install-v1.witness"
     private const val MAX_ZIP = 16 * 1024 * 1024
     private val HEX = Regex("[a-f0-9]{64}")
@@ -58,6 +60,11 @@ internal object FaroV5ProductFinanceSyntheticRead {
             "faro-product-finance-enrollment", "FARO_PRODUCT_FINANCE_ENROLLMENT_V1",
             Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_OPERATION, Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_GENERATION,
             Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_SEQUENCE),
+        DASHBOARD_READ(DASHBOARD_ROOT, DASHBOARD_RECORD, "faro-d25-dashboard-enrollment-v1.lock",
+            "faro.product.d25.dashboard.enrollment.v1", "faro-product-finance-dashboard-enrollment",
+            "FARO_PRODUCT_FINANCE_DASHBOARD_ENROLLMENT_V1",
+            Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_OPERATION,
+            Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_GENERATION, Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_SEQUENCE),
         OBLIGATION_READ(Sql16DevSyntheticEnrollment.PRODUCT_OBLIGATION_ROOT, OBLIGATION_RECORD,
             "faro-p0a-obligation-install-v1.lock", "faro.product.p0a.obligation.enrollment.v1",
             "faro-product-obligation-enrollment", "FARO_PRODUCT_OBLIGATION_ENROLLMENT_V1",
@@ -156,6 +163,38 @@ internal object FaroV5ProductFinanceSyntheticRead {
             Log.w("FaroP003ADev", "Synthetic finance unavailable at $stage (${it.javaClass.simpleName}); $trace")
         }.getOrNull()?.takeIf { live() }?.also { Log.d("FaroP003ADev", "Pinned Finance projection read completed") }
     }
+
+    fun dashboardIsOffered(context: Context): Boolean = isolated(context) && runCatching {
+        val profile=Profile.DASHBOARD_READ
+        context.assets.open("${profile.asset}.properties").use { it.read() } >= 0 &&
+            context.assets.open("${profile.asset}.zip").use { it.read() } >= 0
+    }.getOrDefault(false)
+
+    @Synchronized
+    fun readDashboard(
+        context: Context, currency: ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode,
+        principalHash: String, epoch: String, zone: ZoneId, asOf: Long, live: () -> Boolean,
+    ): ar.com.faro.v5.store.reality.RealityProductFinanceDashboard? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context) || !live()) return null
+        val app=context.applicationContext
+        val profile=Profile.DASHBOARD_READ
+        return runCatching {
+            setup(app,live,profile) {}
+            authenticated(app,live,profile) { root,expected,pin,owner ->
+                Sql16DevSyntheticEnrollment.readProductFinanceDashboard(root,owner,expected,pin,currency,
+                    Sql16DevSyntheticEnrollment.ReadScope(principalHash,epoch,live),zone,asOf)
+            }
+        }.getOrNull()?.takeIf { live() }
+    }
+
+    @Synchronized
+    fun dashboardStillVerified(context: Context, live: () -> Boolean): Boolean =
+        isolated(context) && live() && runCatching {
+            authenticated(context.applicationContext,live,Profile.DASHBOARD_READ) { root,expected,pin,owner ->
+                Sql16DevSyntheticEnrollment.verify(root,owner,expected,pin)
+            }
+        }.isSuccess && live()
 
     @Synchronized
     fun readInventory(
@@ -534,7 +573,7 @@ internal object FaroV5ProductFinanceSyntheticRead {
                         Profile.EXPENSE_SEED -> Sql16DevSyntheticEnrollment.verifyProductExpenseEnrollment(root, it, manifest.expected, pin)
                         Profile.INCOME_SEED -> Sql16DevSyntheticEnrollment.verifyProductIncomeEnrollment(root, it, manifest.expected, pin)
                         Profile.TRANSFER_SEED -> Sql16DevSyntheticEnrollment.verifyProductTransferEnrollment(root, it, manifest.expected, pin)
-                        Profile.READ -> Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
+                        Profile.READ, Profile.DASHBOARD_READ -> Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
                         Profile.OBLIGATION_READ -> Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
                     }
                     if (profile != Profile.READ) check(live())

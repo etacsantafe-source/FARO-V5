@@ -158,6 +158,31 @@ object Sql16DevSyntheticEnrollment {
                 it.sequence == expected.pointer.sequence && it.asOfMillis == asOf }
     }
 
+    const val PRODUCT_DASHBOARD_ROOT = "faro-p2-sql16-productfirst-finance-dashboard-read-v1"
+    const val PRODUCT_DASHBOARD_OPERATION = "d25-dashboard-original"
+    const val PRODUCT_DASHBOARD_GENERATION = "d25-dashboard-sql16"
+    const val PRODUCT_DASHBOARD_SEQUENCE = 32L
+
+    /** Dashboard is a separate authenticated read profile, not an inventory/Review expansion. */
+    fun readProductFinanceDashboard(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        currency: FinanceCurrencyCode, scope: ReadScope, zone: ZoneId, asOf: Long,
+    ): ar.com.faro.v5.store.reality.RealityProductFinanceDashboard? {
+        check(root.fileName.toString() == PRODUCT_DASHBOARD_ROOT &&
+            expected.operation.value == PRODUCT_DASHBOARD_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_DASHBOARD_GENERATION &&
+            expected.pointer.sequence == PRODUCT_DASHBOARD_SEQUENCE)
+        if (!scope.live()) return null
+        verify(root,owner,expected,pin)
+        if (!scope.live()) return null
+        val ticket = Sql16DevProductFinanceDashboardTicket(expected.operation,expected.pointer,expected.seal,pin,
+            scope.technicalPrincipal,scope.sessionEpoch,currency,zone,asOf,Math.addExact(asOf,30_000L))
+        return owner.observePinnedProductFinanceDashboardDevOnly(ticket,{ ticket.takeIf { scope.live() } })
+            ?.takeIf { scope.live() && it.currency == currency && it.zone == zone &&
+                it.stamp.generation == expected.pointer.generationId.value && it.stamp.sequence == expected.pointer.sequence &&
+                it.stamp.asOfMillis == asOf }
+    }
+
     const val PRODUCT_OBLIGATION_ROOT = "faro-p2-sql16-productfirst-obligation-read-v1"
     const val PRODUCT_OBLIGATION_OPERATION = "p0a-product-obligation-original"
     const val PRODUCT_OBLIGATION_GENERATION = "p0a-product-obligation-sql16"

@@ -7,6 +7,15 @@ import ar.com.faro.v5.owner.finance.api.FinanceBudgetCoverage
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetKey
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetObservation
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetQuery
+import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
+import ar.com.faro.v5.owner.finance.api.FinanceEntryCategory
+import ar.com.faro.v5.owner.finance.api.FinanceEntryKind
+import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W
+import java.time.YearMonth
+import java.time.ZoneId
+import java.math.BigInteger
+
+data class RealityProductFinanceBudgetRow(val period: YearMonth, val category: String, val observation: FinanceBudgetObservation)
 
 internal class RealityFinance9Budget(private val connection: SQLiteConnection) {
     fun change(command: FinanceBudgetChange) {
@@ -74,6 +83,56 @@ internal class RealityFinance9Budget(private val connection: SQLiteConnection) {
         )
     }
 
+    /** Same civil-month budget read, but admitted to a single D25 snapshot/cut. */
+    fun dashboardRows(currency: FinanceCurrencyCode, zone: ZoneId, stamp: W.Stamp,
+                      projection: W.Dashboard): List<RealityProductFinanceBudgetRow>? = runCatching {
+        check(financeRevision() == stamp.revision && projection.stamp == stamp && projection.selection == W.Selection(currency))
+        val first = YearMonth.from(projection.today)
+        val last = YearMonth.from(projection.today.plusDays(29))
+        val result = mutableListOf<RealityProductFinanceBudgetRow>()
+        var month = first
+        while (month <= last) {
+            val start = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val end = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val categories = connection.prepare(
+                "SELECT category FROM finance_budget_limit WHERE period=? AND currency_code=? " +
+                "UNION SELECT category FROM finance_entry WHERE kind='EXPENSE' AND currency_code=? " +
+                "AND effective_at_epoch_millis>=? AND effective_at_epoch_millis<? " +
+                "AND effective_at_epoch_millis<=? AND recorded_at_epoch_millis<=? ORDER BY category LIMIT 101"
+            ).use { st ->
+                st.bindText(1,month.toString()); st.bindText(2,currency.value); st.bindText(3,currency.value)
+                st.bindLong(4,start); st.bindLong(5,end); st.bindLong(6,stamp.asOfMillis); st.bindLong(7,stamp.asOfMillis)
+                buildList { while (st.step()) { check(size < 100); add(st.getText(0)) } }
+            }
+            val terms = projection.pending.filter { it.commitment.kind == FinanceEntryKind.EXPENSE &&
+                YearMonth.from(it.commitment.due) == month }
+            val pending = if (projection.commitmentSource != W.Source.COMPLETE || terms.any { it.outstandingMinor == null }) null
+                else runCatching { terms.fold(BigInteger.ZERO) { total, term ->
+                    total + BigInteger.valueOf(checkNotNull(term.outstandingMinor))
+                }.longValueExact() }.getOrNull()
+            for (category in categories) {
+                val key = FinanceBudgetKey(month,FinanceEntryCategory.of(category),currency)
+                val limit = connection.prepare("SELECT limit_minor,revision,updated_at_ms FROM finance_budget_limit " +
+                    "WHERE period=? AND category=? AND currency_code=?").use { st ->
+                    st.bindKey(key)
+                    if (st.step()) Triple(st.getLong(0),st.getLong(1),st.getLong(2)) else null
+                }
+                val knownLimit = limit == null || (limit.second <= stamp.revision && limit.third <= stamp.asOfMillis)
+                val actual = actualSpent(FinanceBudgetQuery(key,zone),stamp.asOfMillis)
+                val limitMinor = limit?.first.takeIf { knownLimit }
+                val observation = FinanceBudgetObservation(
+                    coverage = if (!knownLimit || pending == null || pending > 0L) FinanceBudgetCoverage.PARTIAL else FinanceBudgetCoverage.READY,
+                    sourceRevision = stamp.revision, revisionOfLimit = limit?.second.takeIf { knownLimit },
+                    limitMinor = limitMinor, actualSpentMinor = actual, uncategorizedCommitmentsMinor = pending,
+                    estimatedAvailableMinor = if (knownLimit && pending == 0L) limitMinor?.let { Math.subtractExact(it,actual) } else null,
+                )
+                result += RealityProductFinanceBudgetRow(month,category,observation)
+            }
+            month = month.plusMonths(1)
+        }
+        java.util.Collections.unmodifiableList(result)
+    }.getOrNull()
+
     /** Exact declared limit proof only. No balance, spending, account, or commitment reads. */
     fun exactW10Status(): Sql16DevFinanceBudgetAdmission.Status {
         val revision = financeRevision()
@@ -86,7 +145,7 @@ internal class RealityFinance9Budget(private val connection: SQLiteConnection) {
         }
     }
 
-    private fun actualSpent(query: FinanceBudgetQuery): Long {
+    private fun actualSpent(query: FinanceBudgetQuery, asOf: Long? = null): Long {
         val start = query.key.period.atDay(1).atStartOfDay(query.civilZone).toInstant().toEpochMilli()
         val end = query.key.period.plusMonths(1).atDay(1).atStartOfDay(query.civilZone).toInstant().toEpochMilli()
         return connection.prepare(
@@ -94,13 +153,16 @@ internal class RealityFinance9Budget(private val connection: SQLiteConnection) {
             SELECT COALESCE(SUM(e.amount_minor), 0) FROM finance_entry e
             WHERE e.kind = 'EXPENSE' AND e.category = ? AND e.currency_code = ?
               AND e.effective_at_epoch_millis >= ? AND e.effective_at_epoch_millis < ?
-              AND NOT EXISTS (SELECT 1 FROM finance_transfer t WHERE t.debit_entry_id = e.entry_id)
+              ${if (asOf == null) "" else "AND e.effective_at_epoch_millis<=? AND e.recorded_at_epoch_millis<=?"}
+              AND NOT EXISTS (SELECT 1 FROM finance_transfer t WHERE t.debit_entry_id = e.entry_id
+                ${if (asOf == null) "" else "AND t.effective_at_epoch_millis<=? AND t.recorded_at_epoch_millis<=?"})
             """.trimIndent(),
         ).use { st ->
             st.bindText(1, query.key.category.value)
             st.bindText(2, query.key.currency.value)
             st.bindLong(3, start)
             st.bindLong(4, end)
+            if (asOf != null) for (i in 5..8) st.bindLong(i,asOf)
             check(st.step())
             st.getLong(0).also { check(it >= 0) }
         }
