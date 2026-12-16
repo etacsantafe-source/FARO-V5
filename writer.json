@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FINANCE.REGRESSION.B.FINAL.V1",
-  "token_hash": "dd2dbe691845a1acb5d95da562a791e5cd7e101b028dfb5c209ae2c147d1f7ea",
+  "status": "HELD",
+  "owner": "ASSISTANT.PRODUCT.DELIVERY.AGILE.V2",
+  "token_hash": "6f2e2205f84b0034e2c72caa9f6d4763a8ba3b8fba6cf4f0026143e60e3b59b1",
   "target_head": "d22b4b96dd06bb71f40aaadb2bde0b987f529dfc",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4241,
-  "timestamp": 1797424953
+  "epoch": 4242,
+  "timestamp": 1797431160
 }
