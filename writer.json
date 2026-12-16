@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FINANCE.D25.R3.READ_AUDIT",
-  "token_hash": "1c967d90fe809bf7bcab28408d96b23121a8497d6f2aa7f9ea9e353e9e1b9af17",
+  "status": "HELD",
+  "owner": "ASSISTANT.FINANCE.D25.M4C.CONTRACT_READ_AUDIT",
+  "token_hash": "3f4a06fc10872ca6ea9b94871eb0f06672b344757ad169962f8bb17fd84ae4c5",
   "target_head": "e704bc4b961a6530bf55d10751188f63f035f371",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4265,
-  "timestamp": 1797439398
+  "epoch": 4266,
+  "timestamp": 1797441007
 }
