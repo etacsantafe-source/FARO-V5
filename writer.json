@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.D25.M4C.EXACT18_PREAUDIT",
   "token_hash": "a64a5fd4b0e8232b46cf9b0b8694125d32d1903111b0fe76ff8a25c39e9cdad1",
-  "target_head": "c4f227fe153562903eb83ef8db64fbe5de798e96",
+  "target_head": "c6f6ec29c753f60def03b4a8685839d6a3b6173f",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4268,
-  "timestamp": 1797441571
+  "epoch": 4269,
+  "timestamp": 1797441582
 }
