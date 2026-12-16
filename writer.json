@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FINANCE.D25.M4C.EXACT18_READY",
   "token_hash": "cc906fb4f01c345d0c94bf50873ac5518c02693b8da7a5c71e31b02f9492d061",
-  "target_head": "c6f6ec29c753f60def03b4a8685839d6a3b6173f",
+  "target_head": "9314005b36d7b827f13e1592e2e9895bd3ea5f78",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4270,
-  "timestamp": 1797441738
+  "epoch": 4271,
+  "timestamp": 1797441749
 }
