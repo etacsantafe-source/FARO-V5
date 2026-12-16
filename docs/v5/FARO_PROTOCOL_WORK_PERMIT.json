@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
   "reviewed_head": "47b1c0def4c4c5ccdf3fe76cca666f43e44c96cb",
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,5 +82,5 @@
   ],
   "pre_audit_head": "47b1c0def4c4c5ccdf3fe76cca666f43e44c96cb",
   "pre_audit_guard_run_id": 49897582665,
-  "next": "Exact2 same-unit repair; verify READY guard, correct nested Expected and exact scoped workflow preflight; then WAIT_CI. Home frozen."
+  "next": "WAIT_CI D25 compile RED_FIX exact2 53ab63f6696c977d5b7442996e87e6dfeeb84315; verify guard and originals, all JVM/Android tests and PNG, historical regressions; no further functional code without B7. Home frozen."
 }
