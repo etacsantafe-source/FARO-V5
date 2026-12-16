@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FINANCE.D25.M4C.CONTRACT_READ_AUDIT",
-  "token_hash": "3f4a06fc10872ca6ea9b94871eb0f06672b344757ad169962f8bb17fd84ae4c5",
+  "status": "HELD",
+  "owner": "ASSISTANT.FINANCE.D25.M4C.EXACT18_PREAUDIT",
+  "token_hash": "a64a5fd4b0e8232b46cf9b0b8694125d32d1903111b0fe76ff8a25c39e9cdad1",
   "target_head": "c4f227fe153562903eb83ef8db64fbe5de798e96",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4267,
-  "timestamp": 1797441008
+  "epoch": 4268,
+  "timestamp": 1797441571
 }
