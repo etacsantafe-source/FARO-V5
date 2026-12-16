@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS_SCOPED"
   },
   "last_code_review": {
-    "sha": "88381d166d508b5426d3ff92220536cd25b26758",
+    "sha": "06ee81c05184799a12d887c153085633b458706d",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_CONNECTED_JOURNEYS_DEV",
-    "result": "RED_FIX",
-    "scope": "CI_LAUNCHER_ANR_TWO_ATTEMPTS_NO_PRODUCT_PASS",
+    "result": "PASS",
+    "scope": "DEV_D25_JOURNEYS_AND_LAUNCHER_RED_FIX_28_ORIGINAL_ANDROID_24_PNG_8_SELFTESTS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md",
-        "blob_sha": "0d617ff5154749ce7681bc3651e7470565b64463",
+        "path": "docs/v5/FARO_FINANCE_D25_CONNECTED_JOURNEYS_B7_PASS_20261216.md",
+        "blob_sha": "46691fa8768dfe8007637283613b3fe6a851dea9",
         "marker": "## B7"
       }
     ]
@@ -82,5 +82,5 @@
   ],
   "pre_audit_head": "9b34bcbb502fe81dd03351e20e4c67ad41a4cb79",
   "pre_audit_guard_run_id": 49842251412,
-  "next": "D25 launcher RED_FIX workflow published; READY consumed. Verify code and checkpoint guards, Android originals, HOME selftest and preflight evidence, then B7 or RED_FIX."
+  "next": "B7 PASS scoped; BLOCKED, no new code. READ_ONLY audit remaining D25 R3 monetary/read authorities and M5/M6; scope explicit before READY. CI transversal optimization pending separate unit."
 }
