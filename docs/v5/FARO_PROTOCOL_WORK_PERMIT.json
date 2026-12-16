@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "FARO_CI_RESILIENCE_V1",
   "reviewed_head": "59c1ba0e7f0da6208f0754965548d2497dd46d12",
-  "paths": [
-    ".github/workflows/faro-v5-ci-resilience-pilot.yml",
-    "scripts/v5/faro-ci-resilience-pilot.py",
-    "scripts/v5/test_faro_ci_resilience_pilot.py"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,18 +55,18 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS_SCOPED"
   },
   "last_code_review": {
-    "sha": "6b920c73ebc96c8ec3362606bbf3613a14116b2a",
+    "sha": "4d45119a7ab4d5fe85c166a3069cf716f349856a",
     "unit_id": "FARO_CI_RESILIENCE_V1",
-    "result": "RED_FIX",
-    "scope": "20_UNIT_PASS_COLD_CACHE_OFFLINE_PLUGIN_RESOLUTION_STOP_ANDROID_4_NOT_RUN_0_28_PNG",
+    "result": "PASS",
+    "scope": "PILOT_SAME_RUNNER_COLD_CACHE_24_UNIT_4_ANDROID_28_PNG_4_BINARIES_VERIFIED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_RED_FIX_COLD_CACHE_20261216.md",
-        "blob_sha": "308be11f7655186c963d00e41175cc20580f25a5",
+        "path": "docs/v5/FARO_CI_RESILIENCE_PILOT_B7_PASS_SCOPED_20261216.md",
+        "blob_sha": "7b839f17e6d28a20508cb9ff6ea95993d549ee90",
         "marker": "## B7"
       }
     ]
@@ -87,5 +83,5 @@
   ],
   "pre_audit_head": "59c1ba0e7f0da6208f0754965548d2497dd46d12",
   "pre_audit_guard_run_id": 49742776091,
-  "next": "Verify READY guard; implement exact3 cold-cache preparation mode fix only; execute pilot CI and audit originals; M4B remains blocked."
+  "next": "Verify B7 guard; M4B source contract and exact routes, separate authorization/READY. M3 aesthetic open; Home frozen."
 }
