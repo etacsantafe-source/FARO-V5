@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FINANCE.D25.JOURNEYS.B6",
-  "token_hash": "e7e5bd6fdb935baf38943402ce9b82779f66f4cafccd8c51cb1c8f746045d68a",
+  "status": "HELD",
+  "owner": "ASSISTANT.FINANCE.D25.JOURNEYS.WAIT_CI",
+  "token_hash": "2372cd03c8e10a5a38bc8be37895220e0b76447eb1e2ed3d915a8a5a26c68bc",
   "target_head": "88381d166d508b5426d3ff92220536cd25b26758",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4249,
-  "timestamp": 1797435458
+  "epoch": 4250,
+  "timestamp": 1797435491
 }
