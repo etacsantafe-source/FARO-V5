@@ -348,7 +348,8 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         }
     }
 
-    data class InventoryRow(val title: String, val amount: String?, val minor: Long?)
+    data class InventoryRow(val title: String, val amount: String?, val minor: Long?,
+                            val open: (() -> Unit)? = null)
     data class InventoryCurrency(val code: String, val amount: String?, val rows: List<InventoryRow>, val donut: Boolean)
 
     fun showInventory(
@@ -387,6 +388,16 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             detail.removeAllViews()
             detail.addView(text(group.amount ?: "${group.code} · Cobertura parcial", 15f, ink, true)
                 .apply { tag = "m4b-distribution-total" })
+            val composition = LinearLayout(context).apply {
+                tag = "d25-inventory-layout"
+                orientation = if (!stacked && cfg.screenWidthDp >= 360 && group.donut)
+                    LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                isBaselineAligned = false
+            }
+            val accountRows = column()
+            detail.addView(composition, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT))
             if (group.donut && group.rows.all { it.minor != null && it.minor >= 0L }) {
                 val sum = group.rows.sumOf { checkNotNull(it.minor).toDouble() }
                 if (sum > 0.0) {
@@ -410,23 +421,38 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                             }
                         }
                     }.apply { tag = "m4b-donut"; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-                    detail.addView(ring, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(112)))
+                    val sideBySide = composition.orientation == LinearLayout.HORIZONTAL
+                    composition.addView(ring, LinearLayout.LayoutParams(
+                        if (sideBySide) dp(104) else ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(if (sideBySide) 104 else 112)))
                 }
-            } else detail.addView(note("Distribución no disponible para esta moneda."))
+            } else accountRows.addView(note("Distribución no disponible para esta moneda."))
             group.rows.forEachIndexed { index, row ->
-                detail.addView(text("${row.title} · ${row.amount ?: "Saldo no disponible"}", 14f, ink)
-                    .apply {
-                        tag = "m4b-row"
-                        if (group.donut) {
-                            val dot = GradientDrawable().apply {
-                                setColor(color(index, group.rows.size)); shape = GradientDrawable.OVAL
-                                setBounds(0, 0, dp(10), dp(10))
-                            }
-                            setCompoundDrawablesRelative(dot, null, null, null)
-                            compoundDrawablePadding = dp(6)
-                        }
-                    })
+                val label = "${row.title} · ${row.amount ?: "Saldo no disponible"}"
+                val open = row.open
+                val item: TextView = if (open != null && row.amount != null)
+                    rowAction(label, "next") { if (canInteract()) open() }.apply {
+                        setTextColor(ink)
+                        setSingleLine(false)
+                    } else text(label, 14f, ink)
+                item.apply {
+                    tag = "m4b-row"
+                    val dot = if (group.donut) GradientDrawable().apply {
+                        setColor(color(index, group.rows.size)); shape = GradientDrawable.OVAL
+                        setBounds(0, 0, dp(10), dp(10))
+                    } else null
+                    val arrow = if (open != null && row.amount != null)
+                        FinanceLineIcon("next", accent).apply { setBounds(0, 0, dp(18), dp(18)) }
+                    else null
+                    setCompoundDrawablesRelative(dot, null, arrow, null)
+                    compoundDrawablePadding = dp(6)
+                }
+                accountRows.addView(item)
             }
+            if (composition.orientation == LinearLayout.HORIZONTAL && composition.childCount > 0)
+                composition.addView(accountRows, LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
+            else composition.addView(accountRows)
         }
         if (groups.size > 1) {
             panel.addView(note("Distribución por moneda"))

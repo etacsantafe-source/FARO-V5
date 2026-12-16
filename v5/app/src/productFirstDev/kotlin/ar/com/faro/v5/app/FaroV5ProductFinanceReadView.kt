@@ -12,6 +12,7 @@ import android.graphics.Paint
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -43,7 +44,11 @@ import kotlinx.coroutines.withContext
 internal fun selectedFinanceAccountMinor(point: W.Point): Long? =
     point.valueMinor.takeIf { point.certainty == W.Certainty.REAL && point.coverage == W.Coverage.COMPLETE }
 
-/** No reviews, owner writer, receipt lookup, search or export is reachable from this view. */
+/** Inventory opens only an existing exact account selection; a new gesture still gates its read. */
+internal fun inventoryAccountSelection(id: String, currency: String, minor: Long?): ProductFinanceAccount? =
+    if (minor == null) null else ProductFinanceAccount.entries.singleOrNull { it.id == id && it.currency == currency }
+
+/** Navigation to existing reads; Review remains separately authorized. */
 internal class FaroV5ProductFinanceReadView(
     activity: FaroV5ProductFirstDevActivity,
     reviewSession: FaroV5V2CoreDevAuthority.Session,
@@ -122,12 +127,7 @@ internal class FaroV5ProductFinanceReadView(
         val accounts = d25.section("Detalle de cuentas", "d25-account-detail")
         val plan = d25.section("Plan", "d25-plan")
         val analysis = d25.section("Análisis anual por cuenta", "d25-analysis")
-        // Only in-view navigation: no focus transfer, owner calls or new grants.
-        fun jump(target: View) {
-            val rect = android.graphics.Rect(0, 0, target.width, target.height)
-            contents.offsetDescendantRectToMyCoords(target, rect)
-            scrollTo(0, rect.top)
-        }
+        // Navigation alone does not authorize an owner operation.
         contents.addView(d25.header { jump(shortcuts) })
         contents.addView(balanceCards)
         contents.addView(d25.evolution { jump(accounts) })
@@ -142,10 +142,11 @@ internal class FaroV5ProductFinanceReadView(
         d25.showInventory(balanceCards, inventoryPanel, null)
         contents.addView(d25.summarySection("Movimientos recientes", "d25-movements",
             "Historial de movimientos: No disponible.", "Ver todos") { jump(movements) })
-        val analysisAction = d25.action("Ver análisis") { jump(analysis) }
+        val analysisAction = d25.action("Ver análisis") { jump(if (analysisReady()) analysis else accounts) }
         val planAction = d25.action("Plan") { jump(plan) }
-        val loadAction = d25.action("Cargar movimiento") { jump(movements) }.apply {
-            isEnabled = expense != null || income != null || transfer != null
+        val offeredMovement: View? = expense ?: income ?: transfer
+        val loadAction = d25.action("Cargar movimiento") { offeredMovement?.let { jump(it) } }.apply {
+            isEnabled = offeredMovement != null
             if (!isEnabled) contentDescription = "Cargar movimiento: no disponible"
         }
         if (resources.configuration.screenWidthDp >= 400 && resources.configuration.fontScale < 1.5f) {
@@ -165,7 +166,10 @@ internal class FaroV5ProductFinanceReadView(
         statusLine.setPadding(dp(3), dp(3), dp(3), dp(3))
         accounts.addView(statusLine)
         accounts.addView(selectedAccountPanel)
-        accounts.addView(d25.rowAction("Ver análisis anual por cuenta", "chart") { jump(analysis) })
+        accounts.addView(d25.rowAction("Ver análisis anual por cuenta", "chart") {
+            if (analysisReady()) jump(analysis) else jump(accounts)
+        })
+        accounts.addView(d25.rowAction("Volver a saldo y cuentas", "bank") { jump(inventoryPanel) })
         account?.let { accounts.addView(it) }
         contents.addView(accounts)
 
@@ -177,13 +181,45 @@ internal class FaroV5ProductFinanceReadView(
 
         plan.addView(d25.note("Calendario global y dinero comprometido: No disponible."))
         budget.let { plan.addView(it) }
-        plan.addView(d25.action("Ver ventanas y obligaciones por cuenta") { jump(analysis) })
+        plan.addView(d25.action("Ver ventanas y obligaciones por cuenta") {
+            if (analysisReady()) jump(rows.findViewWithTag<View>("p0a-obligation-query") ?: analysis)
+            else jump(accounts)
+        })
         contents.addView(plan)
 
         analysis.addView(d25.note("Serie mensual por cuenta. Elegí una cuenta en Cuentas."))
         analysis.addView(rows)
         contents.addView(analysis)
 
+    }
+
+    private fun analysisReady(): Boolean {
+        val attempt = current.get() ?: return false
+        return visibleNow() && live(attempt) && rows.childCount > 0
+    }
+
+    // Clearing inventory changes the destination's Y coordinate; resolve
+    // against the next laid-out frame rather than the stale dashboard.
+    private var navigationSerial = 0L
+    private fun jump(target: View) {
+        val serial = ++navigationSerial
+        fun move() {
+            if (serial != navigationSerial || !visibleNow() || !target.isAttachedToWindow) return
+            val rect = android.graphics.Rect(0, 0, target.width, target.height)
+            contents.offsetDescendantRectToMyCoords(target, rect)
+            scrollTo(0, rect.top)
+        }
+        val observer = contents.viewTreeObserver
+        if (contents.isLayoutRequested && observer.isAlive) {
+            observer.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (observer.isAlive) observer.removeOnPreDrawListener(this)
+                    else if (contents.viewTreeObserver.isAlive) contents.viewTreeObserver.removeOnPreDrawListener(this)
+                    move()
+                    return true
+                }
+            })
+        } else move()
     }
 
     override fun onAttachedToWindow() {
@@ -271,8 +307,17 @@ internal class FaroV5ProductFinanceReadView(
                 FaroV5ProductFinanceD25Presentation.InventoryCurrency(currency.code,
                     currency.totalMinor?.let { formatMinor(currency.code, it) },
                     currency.rows.map { row ->
+                        val selection = inventoryAccountSelection(row.id, currency.code, row.minor)
+                        val open: (() -> Unit)? = selection?.let { exact ->
+                            {
+                                if (visibleNow() && inventoryLive(attempt)) {
+                                    consult(exact, ProductFinanceWindow.CURRENT)
+                                    jump(selectedAccountPanel)
+                                }
+                            }
+                        }
                         FaroV5ProductFinanceD25Presentation.InventoryRow(row.name,
-                            row.minor?.let { formatMinor(currency.code, it) }, row.minor)
+                            row.minor?.let { formatMinor(currency.code, it) }, row.minor, open)
                     }, currency.canDistribute)
             }
             val cutoff = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.forLanguageTag("es-AR"))
