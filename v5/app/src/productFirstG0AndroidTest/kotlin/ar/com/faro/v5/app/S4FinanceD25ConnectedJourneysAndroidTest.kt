@@ -59,7 +59,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
         text("m4b-status")?.startsWith("Corte DEV") == true
     @Test fun s01InventoryRowsOpenExactAccountsWithoutMutation() {
         finance()
-        press(query)
+        openAccounts();press(query)
         awaitNative { inventoryShown() }
         var root: Path? = null
         rule.activityRule.scenario.onActivity {
@@ -87,7 +87,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
             assertTrue(button("Volver a saldo y cuentas").performClick())
             assertTrue(inventoryCleared())
         }
-        press(query)
+        openAccounts();press(query)
         awaitNative { inventoryShown() }
         withView {
             assertTrue(button("USD").performClick())
@@ -110,10 +110,12 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
                 awaitTheme(dark)
                 finance()
                 awaitNative { inventoryCleared() }
-                press(query)
+                openAccounts();press(query)
                 awaitNative { inventoryShown() }
                 val theme=if(dark) "dark" else "light"
                 withView {
+                    assertTrue(findViewWithTag<View>("d25-account-detail").isShown)
+                    assertFalse(findViewWithTag<View>("d25-home").isShown)
                     val distribution = checkNotNull(findViewWithTag<LinearLayout>("d25-inventory-layout"))
                     val expected = if (resources.configuration.fontScale < 1.5f &&
                         resources.configuration.screenWidthDp >= 360) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
@@ -150,7 +152,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
             ), canInteract = { true })
             assertFalse(checkNotNull(panel.findViewWithTag<View>("m4b-row")) is Button)
         }
-        press(query)
+        openAccounts();press(query)
         awaitNative { inventoryShown() }
         var old: Button? = null
         withView { old = checkNotNull(findViewWithTag<Button>("m4b-row")) }
@@ -160,7 +162,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
             assertEquals("No disponible", text("m4a-account-value"))
             assertNull(findViewWithTag<View>("p003a-current"))
         }
-        press(query)
+        openAccounts();press(query)
         awaitNative { inventoryShown() }
         withView { assertTrue(checkNotNull(findViewWithTag<Button>("m4b-row")).performClick()) }
         awaitNative { text("m4a-account-value") == "ARS 50,00" }
@@ -185,6 +187,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
         val initial = realityOrEmpty(root)
         val initialObligation = realityOrEmpty(obligationRoot)
         val initialExpense = realityOrEmpty(expenseRoot)
+        openHome()
         press("Plan")
         press("Ver ventanas y obligaciones por cuenta")
         awaitNative {
@@ -197,6 +200,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
         press("Consultar cuenta demo ARS")
         awaitNative { text("m4a-account-value") == "ARS 50,00" }
         val financeBytes=durableRealityFiles(root)
+        openHome()
         press("Plan")
         press("Ver ventanas y obligaciones por cuenta")
         awaitNative {
@@ -210,6 +214,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
         awaitNative { text("p0a-obligation-detail")?.contains("Importe ARS 12,34") == true }
         assertEquals(obligationBytes,durableRealityFiles(obligationRoot))
         assertEquals(financeBytes,durableRealityFiles(root))
+        openHome()
         press("Cargar movimiento")
         awaitNative {
             val rect=android.graphics.Rect()
@@ -312,9 +317,33 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
         runCatching { rule.onAllNodes(hasTestTag("d14-navigation")).fetchSemanticsNodes().size == 1 }.getOrDefault(false)
     }
 
-    private fun press(label: String) = withView {
-        assertTrue("missing enabled visible action " + label, button(label).isEnabled)
-        assertTrue(button(label).performClick())
+    // Navigate via a shown native action, bringing its target on screen before clicking.
+    private fun press(label: String) {
+        awaitNative { val b=button(label); b.isShown && b.width>0 && b.height>0 }
+        withView {
+            val b=button(label)
+            assertTrue("Missing enabled action: $label",b.isShown && b.isEnabled)
+            b.requestRectangleOnScreen(android.graphics.Rect(0,0,b.width,b.height),true)
+        }
+        awaitNative {
+            val b=button(label)
+            b.isShown && b.getGlobalVisibleRect(android.graphics.Rect())
+        }
+        withView { assertTrue(button(label).performClick()) }
+    }
+
+    private fun openHome() {
+        var home=false
+        withView { home=findViewWithTag<View>("d25-home").isShown }
+        if(!home) press("Volver a Finanzas")
+        awaitNative { findViewWithTag<View>("d25-home").isShown }
+    }
+
+    private fun openAccounts() {
+        var accounts=false
+        withView { accounts=findViewWithTag<View>("d25-account-detail").isShown }
+        if(!accounts) { openHome();press("Ver cuentas") }
+        awaitNative { findViewWithTag<View>("d25-account-detail").isShown }
     }
 
     private fun withView(block: View.() -> Unit) {
@@ -348,7 +377,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
     private fun View.details() = nodes().filterIsInstance<TextView>()
         .filter { it.tag == "p003b-detail" }.map { it.text.toString() }.toList()
     private fun View.button(label: String) = nodes().filterIsInstance<Button>()
-        .single { it.text.toString() == label }
+        .single { it.text.toString() == label && it.isShown }
     private fun View.nodes(): Sequence<View> = sequence {
         yield(this@nodes)
         if (this@nodes is ViewGroup) {
@@ -388,7 +417,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
             val target = checkNotNull(findViewWithTag<View>(targetTag))
             val visible = if (target is LinearLayout) target.getChildAt(0) else target
             val rect = android.graphics.Rect()
-            assertTrue("Target not visible in $name: $targetTag", visible.getGlobalVisibleRect(rect))
+            assertTrue("Target not visible in $name: $targetTag", visible.isShown && visible.getGlobalVisibleRect(rect))
             assertTrue("Target clipped in $name: $targetTag", rect.height() >= visible.height)
         }
         val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir,

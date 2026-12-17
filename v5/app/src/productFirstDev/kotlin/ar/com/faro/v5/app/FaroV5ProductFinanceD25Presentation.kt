@@ -33,6 +33,11 @@ import kotlin.math.roundToInt
  */
 // Native bridge to the frozen ProductFirst Material3 visual tokens in FaroV5Theme.kt.
 // Local presentation only: no changes to shared theme, shell, owners or grants.
+// Presentation states only; no synthetic URGENT, critical or favorable owner facts.
+internal enum class D25IconState(val label: String) {
+    UNAVAILABLE("Información no disponible"), NORMAL("Sin prioridad confirmada"), ATTENTION("Atención preventiva")
+}
+
 internal class FinanceProductStyle(context: Context) {
     val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
         Configuration.UI_MODE_NIGHT_YES
@@ -48,6 +53,13 @@ internal class FinanceProductStyle(context: Context) {
     val onPrimaryContainer = tone("#F5ECFF", "#2C1950")
     val outline = tone("#514A58", "#CAC1D0")
     val critical = tone("#FFB4AB", "#B3261E")
+    val attention = tone("#F5C66A", "#805500")
+    val unavailable = tone("#A6A0AD", "#736B79")
+    fun iconColor(state: D25IconState) = when (state) {
+        D25IconState.NORMAL -> primary
+        D25IconState.ATTENTION -> attention
+        D25IconState.UNAVAILABLE -> unavailable
+    }
     private val density = context.resources.displayMetrics.density
     fun dp(n: Int) = (n * density + 0.5f).toInt()
 
@@ -86,8 +98,8 @@ internal class FinanceProductStyle(context: Context) {
         if (symbol != null) decorate(view, symbol, 18)
     }
 
-    fun decorate(view: TextView, symbol: String, size: Int = 20) {
-        val icon = FinanceLineIcon(symbol, primary).apply { setBounds(0, 0, dp(size), dp(size)) }
+    fun decorate(view: TextView, symbol: String, size: Int = 20, tint: Int = primary) {
+        val icon = FinanceLineIcon(symbol, tint).apply { setBounds(0, 0, dp(size), dp(size)) }
         view.setCompoundDrawablesRelative(icon, null, null, null)
         view.compoundDrawablePadding = dp(7)
     }
@@ -326,9 +338,18 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     private fun heading(value: String, symbol: String, size: Float = 16f) =
         text(value, size, ink, true).apply { style.decorate(this, symbol) }
 
+    fun iconState(title: TextView?, symbol: String, state: D25IconState, size: Int = 20) {
+        if (title == null) return
+        style.decorate(title, symbol, size, style.iconColor(state))
+        title.contentDescription = "${title.text} · ${state.label}"
+    }
+
     private fun balance(title: String, caption: String, id: String) = card(id).apply {
         background=style.shape(style.card, style.primary, 15, .65f)
-        addView(heading(title, if (id == "d25-total") "coins" else "wallet", 14f))
+        addView(heading(title, if (id == "d25-total") "coins" else "wallet", 14f).apply {
+            tag = "$id-title"
+            iconState(this, if (id == "d25-total") "coins" else "wallet", D25IconState.UNAVAILABLE)
+        })
         addView(text("No disponible", 21f, neutral, true).apply { tag = "$id-value" })
         addView(text(caption, 12f, muted).apply { tag = "$id-caption" })
     }
@@ -369,6 +390,9 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             groups.isEmpty() -> "Sin cuentas"
             else -> groups.joinToString("\n") { it.amount ?: "${it.code}: No disponible" }
         }
+        iconState(balances.findViewWithTag<TextView>("d25-total-title"), "coins",
+            if (groups != null && groups.isNotEmpty() && groups.all { it.amount != null })
+                D25IconState.NORMAL else D25IconState.UNAVAILABLE)
         total.setTextColor(if (groups != null && groups.any { it.amount != null }) ink else neutral)
         total.textSize = if ((groups?.size ?: 0) > 1) 16f else 21f
         panel.removeAllViews()
@@ -511,6 +535,8 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             text=value ?: "No disponible"
             setTextColor(if(value==null) neutral else ink)
         }
+        iconState(balances.findViewWithTag<TextView>("d25-free-title"), "wallet",
+            if (value == null) D25IconState.UNAVAILABLE else D25IconState.NORMAL)
         balances.findViewWithTag<TextView>("d25-free-caption").text =
             if(dashboard) "Próximos 30 días · según compromisos registrados" else "Próximos 30 días"
     }
@@ -521,16 +547,18 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    fun dashboardAttentionRow(value: String): LinearLayout = column().apply {
+    fun dashboardAttentionRow(value: String, state: D25IconState = D25IconState.NORMAL, symbol: String = "attention"): LinearLayout = column().apply {
         val title=value.substringBefore(" · ")
         val detail=value.substringAfter(" · ","")
-        // Dashboard facts do not supply a canonical priority. Default to violet.
+        // The caller supplies the state from admitted typed facts, never from display text.
         addView(text(title,14f,ink,true).apply {
             tag="d25-dashboard-attention-row"
-            style.decorate(this,if(title.startsWith("Venc")) "calendar" else "attention",22)
+            iconState(this, symbol, state, 22)
             setPadding(dp(3),dp(5),dp(3),dp(2))
         })
-        if(detail.isNotEmpty()) addView(note(detail).apply { setPadding(dp(32),0,dp(3),dp(5)) })
+        if(detail.isNotEmpty()) addView(note(
+            (if (state == D25IconState.ATTENTION) "Atención preventiva · " else "") + detail
+        ).apply { setPadding(dp(32),0,dp(3),dp(5)) })
         addView(dashboardDivider())
     }
 
@@ -734,17 +762,22 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         panel.addView(scale)
         panel.addView(chart)
         panel.addView(detail)
-        panel.addView(actions(action("Día anterior") {
+        val more=column().apply { tag="d25-daily-more"; visibility=View.GONE }
+        more.addView(actions(action("Día anterior") {
             if(live()){selected=(selected-1).coerceAtLeast(0);refresh();chart.invalidate()}
         },action("Día siguiente") {
             if(live()){selected=(selected+1).coerceAtMost(points.lastIndex);refresh();chart.invalidate()}
         }))
-        panel.addView(text("Historial reconstruido al corte. Futuro condicionado; sin interpolar faltantes.",if(stacked) 13f else 11f,muted))
+        more.addView(text("Historial reconstruido al corte. Futuro condicionado; sin interpolar faltantes.",if(stacked) 13f else 11f,muted))
+        panel.addView(more)
         refresh()
     }
 
     fun evolution(onAnnual: () -> Unit) = card("d25-evolution").apply {
-        val title = heading("Evolución", "chart").apply { tag = "d25-evolution-title" }
+        val title = heading("Evolución", "chart").apply {
+            tag = "d25-evolution-title"
+            iconState(this, "chart", D25IconState.UNAVAILABLE)
+        }
         val horizon = text("30 días · 10 pasados / 20 futuros", 11f, muted)
         addView(LinearLayout(context).apply {
             orientation = if (stacked || cfg.screenWidthDp < 400) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
@@ -798,8 +831,12 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
 
     // The only live call uses the unknown default; a critical sample is rendered
     // in isolation by the test, never mounted as live owner information.
-    fun attention(criticalSample: Boolean = false) = card("d25-attention").apply {
-        addView(heading("Atención", "attention"))
+    fun attention(criticalSample: Boolean = false, onAll: (() -> Unit)? = null) = card("d25-attention").apply {
+        if (onAll != null) addView(sectionHeader("Atención", "d25-attention", "attention", "Ver todas", onAll))
+        else addView(heading("Atención", "attention").apply {
+            tag = "d25-attention-title"
+            iconState(this, "attention", D25IconState.UNAVAILABLE)
+        })
         if (criticalSample) {
             addView(text("Crítica · ejemplo sintético de prueba", 16f, critical, true)
                 .apply { tag = "d25-attention-state" })
@@ -833,20 +870,22 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         panel.findViewWithTag<TextView>("m4a-account-detail").text = detail
     }
 
-    // Summary and detail are distinct sections of the same ScrollView.
-    // The link only scrolls to an existing local destination.
-    fun summarySection(title: String, id: String, description: String,
-                       linkLabel: String, onClick: () -> Unit) = card(id).apply {
-        val symbol = if (id == "d25-accounts") "bank" else "movement"
-        val titleView = heading(title, symbol).apply { tag = "$id-title" }
+    // Only the active local page is displayed; the link does not read another owner.
+    private fun sectionHeader(title: String, id: String, symbol: String, linkLabel: String,
+                              onClick: () -> Unit): LinearLayout {
+        val titleView = heading(title, symbol).apply {
+            tag = "$id-title"
+            iconState(this, symbol, D25IconState.UNAVAILABLE)
+        }
         val link = rowAction(linkLabel, "next", onClick).apply {
+            tag = "$id-link"
             textSize = 12f
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
             val arrow = FinanceLineIcon("next", accent).apply { setBounds(0, 0, dp(16), dp(16)) }
             setCompoundDrawablesRelative(null, null, arrow, null)
             compoundDrawablePadding = dp(4)
         }
-        addView(LinearLayout(context).apply {
+        return LinearLayout(context).apply {
             orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
             if (stacked) {
@@ -857,7 +896,13 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 addView(link, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT))
             }
-        })
+        }
+    }
+
+    fun summarySection(title: String, id: String, description: String,
+                       linkLabel: String, onClick: () -> Unit) = card(id).apply {
+        val symbol = if (id == "d25-accounts") "bank" else "movement"
+        addView(sectionHeader(title, id, symbol, linkLabel, onClick))
         addView(note(description))
     }
 

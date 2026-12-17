@@ -63,7 +63,7 @@ class S4FinanceM4BAccountInventoryAndroidTest {
             assertTrue(inventoryCleared())
             assertEquals("No disponible",text("d25-free-value"))
         }
-        press(query)
+        openAccounts();press(query)
         awaitNative { inventoryShown() }
         var root: Path? = null
         rule.activityRule.scenario.onActivity {
@@ -104,11 +104,13 @@ class S4FinanceM4BAccountInventoryAndroidTest {
                 awaitTheme(dark)
                 finance()
                 awaitNative { inventoryCleared() }
-                press(query)
+                openAccounts();press(query)
                 awaitNative { inventoryShown() }
                 val theme=if(dark) "dark" else "light"
+                openHome()
                 withView { reveal("d25-total-value") }
                 capture("inventory-overview-$theme","d25-total-value")
+                openAccounts()
                 withView { reveal("m4b-distribution-total") }
                 capture("inventory-accounts-$theme","m4b-distribution-total")
             }
@@ -116,10 +118,10 @@ class S4FinanceM4BAccountInventoryAndroidTest {
     }
     @Test fun s03ExpiryAndWitnessRevocation() {
         finance()
-        press(query)
+        openAccounts();press(query)
         awaitNative { inventoryShown() }
         awaitNative(40_000) { inventoryCleared() }
-        press(query)
+        openAccounts();press(query)
         awaitNative { inventoryShown() }
         var record: Path?=null
         rule.activityRule.scenario.onActivity {
@@ -130,20 +132,20 @@ class S4FinanceM4BAccountInventoryAndroidTest {
         try {
             Files.write(file,"m4b disposable revoked witness".toByteArray())
             awaitNative { inventoryCleared() }
-            press(query)
+            openAccounts();press(query)
             awaitNative { inventoryCleared() && text("m4b-status") == "Consulta no disponible." }
         } finally { Files.write(file,original) }
     }
     @Test fun s04ExitAndFocusClear() {
         finance()
-        press(query)
+        openAccounts();press(query)
         awaitNative { inventoryShown() }
         rule.activityRule.scenario.onActivity { it.onTopResumedActivityChanged(false) }
         awaitNative { inventoryCleared() }
         rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         finance()
-        press(query)
+        openAccounts();press(query)
         awaitNative { inventoryShown() }
         var leaving: View?=null
         withView { leaving=findViewWithTag<View>("p003a-finance") }
@@ -287,9 +289,33 @@ class S4FinanceM4BAccountInventoryAndroidTest {
         }
     }
 
-    private fun press(label: String) = withView {
-        assertTrue("missing enabled visible action " + label, button(label).isEnabled)
-        assertTrue(button(label).performClick())
+    // Navigate via a shown native action, bringing its target on screen before clicking.
+    private fun press(label: String) {
+        awaitNative { val b=button(label); b.isShown && b.width>0 && b.height>0 }
+        withView {
+            val b=button(label)
+            assertTrue("Missing enabled action: $label",b.isShown && b.isEnabled)
+            b.requestRectangleOnScreen(android.graphics.Rect(0,0,b.width,b.height),true)
+        }
+        awaitNative {
+            val b=button(label)
+            b.isShown && b.getGlobalVisibleRect(android.graphics.Rect())
+        }
+        withView { assertTrue(button(label).performClick()) }
+    }
+
+    private fun openHome() {
+        var home=false
+        withView { home=findViewWithTag<View>("d25-home").isShown }
+        if(!home) press("Volver a Finanzas")
+        awaitNative { findViewWithTag<View>("d25-home").isShown }
+    }
+
+    private fun openAccounts() {
+        var accounts=false
+        withView { accounts=findViewWithTag<View>("d25-account-detail").isShown }
+        if(!accounts) { openHome();press("Ver cuentas") }
+        awaitNative { findViewWithTag<View>("d25-account-detail").isShown }
     }
 
     private fun withView(block: View.() -> Unit) {
@@ -323,7 +349,7 @@ class S4FinanceM4BAccountInventoryAndroidTest {
     private fun View.details() = nodes().filterIsInstance<TextView>()
         .filter { it.tag == "p003b-detail" }.map { it.text.toString() }.toList()
     private fun View.button(label: String) = nodes().filterIsInstance<Button>()
-        .single { it.text.toString() == label }
+        .single { it.text.toString() == label && it.isShown }
     private fun View.nodes(): Sequence<View> = sequence {
         yield(this@nodes)
         if (this@nodes is ViewGroup) {
@@ -363,7 +389,7 @@ class S4FinanceM4BAccountInventoryAndroidTest {
             val target = checkNotNull(findViewWithTag<View>(targetTag))
             val visible = if (target is LinearLayout) target.getChildAt(0) else target
             val rect = android.graphics.Rect()
-            assertTrue("Target not visible in $name: $targetTag", visible.getGlobalVisibleRect(rect))
+            assertTrue("Target not visible in $name: $targetTag", visible.isShown && visible.getGlobalVisibleRect(rect))
             assertTrue("Target clipped in $name: $targetTag", rect.height() >= visible.height)
         }
         val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir,

@@ -59,6 +59,7 @@ class S4FinanceD25DashboardAndroidTest {
     private fun View.shown(code: String) = text("d25-dashboard-status")?.startsWith("Panel DEV $code · Corte")==true &&
         findViewWithTag<View>("d25-daily-chart")!=null
     private fun query(code: String="ARS") {
+        openHome()
         press("Consultar panel DEV $code")
         awaitNative { shown(code) }
     }
@@ -75,7 +76,13 @@ class S4FinanceD25DashboardAndroidTest {
     }
     @Test fun s01RealCurrencyCutAndNoCrossProfile() {
         finance()
-        withView { assertTrue(cleared()) }
+        withView {
+            assertTrue(cleared())
+            assertTrue(text("d25-attention-title")=="Atención")
+            assertTrue(findViewWithTag<TextView>("d25-attention-title").contentDescription.toString().contains("no disponible"))
+            for(tag in listOf("d25-account-detail","d25-movement-detail","d25-plan","d25-analysis","d25-attention-detail","d25-load-detail"))
+                assertFalse(findViewWithTag<View>(tag).isShown)
+        }
         query()
         val path=root()
         val bytes=durableRealityFiles(path)
@@ -83,8 +90,18 @@ class S4FinanceD25DashboardAndroidTest {
         withView {
             assertEquals("ARS 1.630,00",text("d25-total-value"))
             assertEquals("ARS 1.520,00",text("d25-free-value"))
-            assertTrue(text("d25-dashboard-committed")!!.contains("ARS 110,00"))
             assertTrue(text("d25-attention-state")!!.contains("avisos"))
+            assertTrue(findViewWithTag<TextView>("d25-accounts-title").contentDescription.toString().contains("Sin prioridad confirmada"))
+            assertTrue(findViewWithTag<TextView>("d25-movements-title").contentDescription.toString().contains("Sin prioridad confirmada"))
+        }
+        press("Plan")
+        withView {
+            assertTrue(findViewWithTag<View>("d25-plan").isShown)
+            assertTrue(text("d25-dashboard-committed")!!.contains("ARS 110,00"))
+            assertFalse(findViewWithTag<View>("d25-home").isShown)
+        }
+        openHome()
+        withView {
             assertTrue(button("Consultar panel DEV USD").performClick())
             assertTrue(cleared())
         }
@@ -92,6 +109,9 @@ class S4FinanceD25DashboardAndroidTest {
         withView {
             assertEquals("USD 275,00",text("d25-total-value"))
             assertEquals("USD 275,00",text("d25-free-value"))
+        }
+        openAccounts()
+        withView {
             assertTrue(button("Consultar saldo y cuentas").performClick())
             assertTrue(cleared())
         }
@@ -102,16 +122,30 @@ class S4FinanceD25DashboardAndroidTest {
     @Test fun s02LayersDateAndMovementPagination() {
         finance()
         query()
+        press("Ver análisis")
         withView {
+            assertTrue(findViewWithTag<View>("d25-analysis").isShown)
+            assertTrue(findViewWithTag<View>("d25-daily-chart").isShown)
             val detail=text("d25-daily-detail")
             checkNotNull(findViewWithTag<android.widget.CheckBox>("d25-daily-layer-1")).performClick()
             assertTrue(text("d25-daily-detail")!!.contains("Libre:"))
             assertTrue(button("Día siguiente").performClick())
             assertTrue(text("d25-daily-detail")!=detail)
+        }
+        openHome()
+        withView { assertTrue(text("d25-daily-detail")!!.contains("Libre:")) }
+        press("Ver todos")
+        withView {
+            assertTrue(findViewWithTag<View>("d25-movement-detail").isShown)
             assertTrue(button("Más movimientos").performClick())
             assertTrue(checkNotNull(findViewWithTag<ViewGroup>("d25-dashboard-movements")).nodes()
                 .filterIsInstance<TextView>().any{it.text.toString().contains("Página 2")})
             assertTrue(button("Movimientos anteriores").performClick())
+        }
+        openHome()
+        press("Plan")
+        withView {
+            assertTrue(findViewWithTag<View>("d25-plan").isShown)
             assertTrue(checkNotNull(findViewWithTag<ViewGroup>("d25-dashboard-plan")).nodes()
                 .filterIsInstance<TextView>().any{it.text.toString().contains("Presupuesto por mes")})
         }
@@ -133,12 +167,17 @@ class S4FinanceD25DashboardAndroidTest {
                 withView { reveal("d25-dashboard-attention-row") }
                 capture("dashboard-attention-$theme","d25-dashboard-attention-row")
                 query()
+                press("Plan")
                 withView { reveal("d25-dashboard-committed") }
                 capture("dashboard-plan-$theme","d25-dashboard-committed")
                 for ((state,tag) in listOf("accounts" to "m4b-row",
                     "recent" to "d25-dashboard-movement-title","obligation" to "d25-dashboard-obligation",
                     "budget" to "d25-dashboard-budget-row","movements" to "d25-dashboard-full-movement")) {
                     query()
+                    when(state) {
+                        "obligation","budget" -> press("Plan")
+                        "movements" -> press("Ver todos")
+                    }
                     withView { reveal(tag) }
                     capture("dashboard-$state-$theme",tag)
                     if(state=="accounts") withView {
@@ -160,7 +199,14 @@ class S4FinanceD25DashboardAndroidTest {
     }
     @Test fun s04ExpiryWitnessAndExit() {
         finance();query()
+        press("Ver todas")
         awaitNative(40_000){cleared()}
+        withView {
+            assertTrue(findViewWithTag<View>("d25-attention-detail").isShown)
+            assertEquals("Estado global: No disponible",text("d25-attention-detail-state"))
+            assertNull(findViewWithTag<View>("d25-dashboard-attention-detail-row"))
+            assertTrue(findViewWithTag<TextView>("d25-attention-title").contentDescription.toString().contains("no disponible"))
+        }
         query()
         val witness=root().resolveSibling(FaroV5ProductFinanceSyntheticRead.DASHBOARD_RECORD)
         val original=Files.readAllBytes(witness)
@@ -189,8 +235,8 @@ class S4FinanceD25DashboardAndroidTest {
             val recent=checkNotNull(findViewWithTag<ViewGroup>("d25-dashboard-recent"))
             assertTrue(recent.nodes().filterIsInstance<TextView>().any { it.text.toString()=="Compra DEV" })
             assertTrue(recent.nodes().filterIsInstance<TextView>().any { it.text.toString().contains("Traspaso interno") })
-            assertTrue(checkNotNull(text("d25-dashboard-obligation")).contains("ARS"))
-            assertTrue(checkNotNull(text("d25-dashboard-budget-row")).contains("Gasto:"))
+            assertTrue(recent.nodes().count { it.tag=="d25-dashboard-movement-title" }<=3)
+            assertFalse(findViewWithTag<View>("d25-dashboard-plan").isShown)
             checkNotNull(findViewWithTag<android.widget.CheckBox>("d25-daily-layer-1")).performClick()
             checkNotNull(findViewWithTag<android.widget.CheckBox>("d25-daily-layer-2")).performClick()
             assertTrue(text("d25-daily-detail")!!.contains("Compromisos:"))
@@ -213,11 +259,58 @@ class S4FinanceD25DashboardAndroidTest {
         }
         awaitNative { text("d25-daily-detail")?.let { it.substringBefore("\n")!=previous.substringBefore("\n") }==true }
         query()
-        withView { assertTrue(checkNotNull(findViewWithTag<Button>("m4b-row")).performClick()) }
+        press("Ver todas")
+        withView {
+            assertTrue(findViewWithTag<View>("d25-attention-detail").isShown)
+            assertFalse(findViewWithTag<View>("d25-home").isShown)
+            val fact=checkNotNull(findViewWithTag<TextView>("d25-dashboard-attention-detail-row"))
+            assertTrue(listOf("Sin prioridad confirmada","Atención preventiva").any{fact.contentDescription.toString().contains(it)})
+        }
+        openHome()
+        press("Plan")
+        withView {
+            assertTrue(checkNotNull(text("d25-dashboard-obligation")).contains("ARS"))
+            assertTrue(checkNotNull(text("d25-dashboard-budget-row")).contains("Gasto:"))
+        }
+        openHome()
+        openAccounts()
+        withView {
+            assertTrue(checkNotNull(findViewWithTag<Button>("m4b-row")).isShown)
+            assertTrue(checkNotNull(findViewWithTag<Button>("m4b-row")).performClick())
+        }
         awaitNative { text("m4a-account-title")=="Cuenta sueldo DEV" && text("m4a-account-value")=="ARS 1.240,00" }
         navigate("Inicio")
         finance()
         withView { assertTrue(cleared());assertEquals("No disponible",text("m4a-account-value")) }
+        // Pure typed mapping: no fake red/green/urgent; incomplete data is unknown even with a number.
+        for(coverage in W.Coverage.entries) {
+            val expected=if(coverage==W.Coverage.COMPLETE)D25IconState.ATTENTION else D25IconState.UNAVAILABLE
+            assertEquals(expected,d25BalanceIconState(W.DailyValue(-1L,W.Certainty.REAL,coverage)))
+            assertEquals(expected,d25BalanceIconState(W.DailyValue(-1L,W.Certainty.ESTIMATED,coverage)))
+        }
+        assertEquals(D25IconState.UNAVAILABLE,d25BalanceIconState(W.DailyValue(null,W.Certainty.REAL,W.Coverage.COMPLETE)))
+        assertEquals(D25IconState.NORMAL,d25BalanceIconState(W.DailyValue(1L,W.Certainty.REAL,W.Coverage.COMPLETE)))
+        assertEquals(D25IconState.UNAVAILABLE,d25BalanceIconState(W.DailyValue(-1L,W.Certainty.SIMULATED,W.Coverage.COMPLETE)))
+        // The real renderer uses the exact tint for each admitted presentation state.
+        withView {
+            val style=FinanceProductStyle(context)
+            val renderer=FaroV5ProductFinanceD25Presentation(context)
+            val title=TextView(context).apply { text="Saldo" }
+            assertEquals(3,D25IconState.entries.map(style::iconColor).toSet().size)
+            for(state in D25IconState.entries) {
+                renderer.iconState(title,"attention",state)
+                assertTrue(title.contentDescription.toString().contains(state.label))
+                assertTrue(contrast(style.iconColor(state),style.card)>=3.0)
+                val d=checkNotNull(title.compoundDrawablesRelative[0])
+                val bitmap=Bitmap.createBitmap(d.bounds.width(),d.bounds.height(),Bitmap.Config.ARGB_8888)
+                try {
+                    d.draw(Canvas(bitmap))
+                    assertTrue((0 until bitmap.width).any { x ->
+                        (0 until bitmap.height).any { y -> bitmap.getPixel(x,y)==style.iconColor(state) }
+                    })
+                } finally { bitmap.recycle() }
+            }
+        }
     }
 
     private fun durableRealityFiles(root: Path): Map<String, List<Byte>> = Files.walk(root).use { files ->
@@ -321,9 +414,33 @@ class S4FinanceD25DashboardAndroidTest {
         runCatching { rule.onAllNodes(hasTestTag("d14-navigation")).fetchSemanticsNodes().size == 1 }.getOrDefault(false)
     }
 
-    private fun press(label: String) = withView {
-        assertTrue("missing enabled visible action " + label, button(label).isEnabled)
-        assertTrue(button(label).performClick())
+    // Navigate via a shown native action, bringing its target on screen before clicking.
+    private fun press(label: String) {
+        awaitNative { val b=button(label); b.isShown && b.width>0 && b.height>0 }
+        withView {
+            val b=button(label)
+            assertTrue("Missing enabled action: $label",b.isShown && b.isEnabled)
+            b.requestRectangleOnScreen(android.graphics.Rect(0,0,b.width,b.height),true)
+        }
+        awaitNative {
+            val b=button(label)
+            b.isShown && b.getGlobalVisibleRect(android.graphics.Rect())
+        }
+        withView { assertTrue(button(label).performClick()) }
+    }
+
+    private fun openHome() {
+        var home=false
+        withView { home=findViewWithTag<View>("d25-home").isShown }
+        if(!home) press("Volver a Finanzas")
+        awaitNative { findViewWithTag<View>("d25-home").isShown }
+    }
+
+    private fun openAccounts() {
+        var accounts=false
+        withView { accounts=findViewWithTag<View>("d25-account-detail").isShown }
+        if(!accounts) { openHome();press("Ver cuentas") }
+        awaitNative { findViewWithTag<View>("d25-account-detail").isShown }
     }
 
     private fun withView(block: View.() -> Unit) {
@@ -357,7 +474,7 @@ class S4FinanceD25DashboardAndroidTest {
     private fun View.details() = nodes().filterIsInstance<TextView>()
         .filter { it.tag == "p003b-detail" }.map { it.text.toString() }.toList()
     private fun View.button(label: String) = nodes().filterIsInstance<Button>()
-        .single { it.text.toString() == label }
+        .single { it.text.toString() == label && it.isShown }
     private fun View.nodes(): Sequence<View> = sequence {
         yield(this@nodes)
         if (this@nodes is ViewGroup) {
@@ -397,7 +514,7 @@ class S4FinanceD25DashboardAndroidTest {
             val target = checkNotNull(findViewWithTag<View>(targetTag))
             val visible = if (target is LinearLayout) target.getChildAt(0) else target
             val rect = android.graphics.Rect()
-            assertTrue("Target not visible in $name: $targetTag", visible.getGlobalVisibleRect(rect))
+            assertTrue("Target not visible in $name: $targetTag", visible.isShown && visible.getGlobalVisibleRect(rect))
             assertTrue("Target clipped in $name: $targetTag", rect.height() >= visible.height)
             assertTrue("Target horizontally clipped in $name: $targetTag", rect.width()>=visible.width-1)
         }

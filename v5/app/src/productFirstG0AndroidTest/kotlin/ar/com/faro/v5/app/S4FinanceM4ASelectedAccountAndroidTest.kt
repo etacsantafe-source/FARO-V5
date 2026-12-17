@@ -77,6 +77,7 @@ class S4FinanceM4ASelectedAccountAndroidTest {
 
     @Test fun a01InitialUnknownAndNoRead() {
         finance()
+        openAccounts()
         withView {
             assertTrue(cleared())
             assertEquals(idle, text("p003a-status"))
@@ -103,9 +104,10 @@ class S4FinanceM4ASelectedAccountAndroidTest {
                 finance()
                 awaitNative { cleared() && text("p003a-status") == idle }
                 val theme = if (dark) "dark" else "light"
+                openAccounts()
                 withView { reveal("m4a-account-value") }
                 capture("finance-empty-$theme", "m4a-account-value")
-                press(pesos)
+                openAccounts();press(pesos)
                 awaitNative { hasBalance("ARS", "50,00") }
                 withView {
                     globalUnknown()
@@ -130,7 +132,7 @@ class S4FinanceM4ASelectedAccountAndroidTest {
 
     @Test fun a03LatestAccountWinsAndNoCrossCurrency() {
         finance()
-        press(pesos)
+        openAccounts();press(pesos)
         awaitNative { hasBalance("ARS", "50,00") }
         withView {
             assertTrue(button(pesos).performClick())
@@ -143,17 +145,18 @@ class S4FinanceM4ASelectedAccountAndroidTest {
             globalUnknown()
             assertTrue(button("Ver análisis anual por cuenta").performClick())
             assertNotNull(findViewWithTag<View>("p003a-chart"))
+            assertTrue(findViewWithTag<View>("p003a-chart").isShown)
             assertTrue(hasBalance("USD", "275,00"))
         }
     }
 
     @Test fun a04ExpiryWitnessFocusAndExitClearBothViews() {
         finance()
-        press(pesos)
+        openAccounts();press(pesos)
         awaitNative { hasBalance("ARS", "50,00") }
         // Real 30s lifetime; no gesture refresh or fake clock.
         awaitNative(40_000) { cleared() && text("p003a-status") == idle && text("p003a-current") == null }
-        press(dollars)
+        openAccounts();press(dollars)
         awaitNative { hasBalance("USD", "275,00") }
         var witness: Path? = null
         rule.activityRule.scenario.onActivity {
@@ -165,11 +168,11 @@ class S4FinanceM4ASelectedAccountAndroidTest {
         try {
             Files.write(file, damaged)
             awaitNative { cleared() && text("p003a-current") == null && text("p003a-status") == idle }
-            press(dollars)
+            openAccounts();press(dollars)
             awaitNative { cleared() && text("p003a-status") == "Proyección no disponible. No se muestran importes." }
             assertArrayEquals(damaged, Files.readAllBytes(file))
         } finally { Files.write(file, original) }
-        press(pesos)
+        openAccounts();press(pesos)
         awaitNative { hasBalance("ARS", "50,00") }
         rule.activityRule.scenario.onActivity { it.onTopResumedActivityChanged(false) }
         awaitNative { cleared() && text("p003a-current") == null }
@@ -177,7 +180,7 @@ class S4FinanceM4ASelectedAccountAndroidTest {
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         finance()
         awaitNative { cleared() && text("p003a-status") == idle }
-        press(pesos)
+        openAccounts();press(pesos)
         awaitNative { hasBalance("ARS", "50,00") }
         var leaving: View? = null
         withView { leaving = checkNotNull(findViewWithTag<View>("p003a-finance")) }
@@ -225,7 +228,7 @@ class S4FinanceM4ASelectedAccountAndroidTest {
             }
             assertNotNull(before[0])
         }
-        press(pesos)
+        openAccounts();press(pesos)
         awaitNative { hasBalance("ARS", "50,00") }
         rule.activityRule.scenario.onActivity {
             root = it.noBackupFilesDir.toPath().resolve(FaroV5ProductFinanceSyntheticRead.ROOT)
@@ -341,9 +344,33 @@ class S4FinanceM4ASelectedAccountAndroidTest {
         runCatching { rule.onAllNodes(hasTestTag("d14-navigation")).fetchSemanticsNodes().size == 1 }.getOrDefault(false)
     }
 
-    private fun press(label: String) = withView {
-        assertTrue("missing enabled visible action " + label, button(label).isEnabled)
-        assertTrue(button(label).performClick())
+    // Navigate via a shown native action, bringing its target on screen before clicking.
+    private fun press(label: String) {
+        awaitNative { val b=button(label); b.isShown && b.width>0 && b.height>0 }
+        withView {
+            val b=button(label)
+            assertTrue("Missing enabled action: $label",b.isShown && b.isEnabled)
+            b.requestRectangleOnScreen(android.graphics.Rect(0,0,b.width,b.height),true)
+        }
+        awaitNative {
+            val b=button(label)
+            b.isShown && b.getGlobalVisibleRect(android.graphics.Rect())
+        }
+        withView { assertTrue(button(label).performClick()) }
+    }
+
+    private fun openHome() {
+        var home=false
+        withView { home=findViewWithTag<View>("d25-home").isShown }
+        if(!home) press("Volver a Finanzas")
+        awaitNative { findViewWithTag<View>("d25-home").isShown }
+    }
+
+    private fun openAccounts() {
+        var accounts=false
+        withView { accounts=findViewWithTag<View>("d25-account-detail").isShown }
+        if(!accounts) { openHome();press("Ver cuentas") }
+        awaitNative { findViewWithTag<View>("d25-account-detail").isShown }
     }
 
     private fun withView(block: View.() -> Unit) {
@@ -377,7 +404,7 @@ class S4FinanceM4ASelectedAccountAndroidTest {
     private fun View.details() = nodes().filterIsInstance<TextView>()
         .filter { it.tag == "p003b-detail" }.map { it.text.toString() }.toList()
     private fun View.button(label: String) = nodes().filterIsInstance<Button>()
-        .single { it.text.toString() == label }
+        .single { it.text.toString() == label && it.isShown }
     private fun View.nodes(): Sequence<View> = sequence {
         yield(this@nodes)
         if (this@nodes is ViewGroup) {
@@ -417,7 +444,7 @@ class S4FinanceM4ASelectedAccountAndroidTest {
             val target = checkNotNull(findViewWithTag<View>(targetTag))
             val visible = if (target is LinearLayout) target.getChildAt(0) else target
             val rect = android.graphics.Rect()
-            assertTrue("Target not visible in $name: $targetTag", visible.getGlobalVisibleRect(rect))
+            assertTrue("Target not visible in $name: $targetTag", visible.isShown && visible.getGlobalVisibleRect(rect))
             assertTrue("Target clipped in $name: $targetTag", rect.height() >= visible.height)
         }
         val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir,
