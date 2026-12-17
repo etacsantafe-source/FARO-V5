@@ -29,7 +29,7 @@ class RealityProductFinanceDashboardDevTest {
         BundledSQLiteDriver().open(file.toString()).use { db ->
             db.execSQL("PRAGMA foreign_keys=ON")
             RealityFinance9Schema.installOnStagedEightConnection(db,"d25-stage","a".repeat(64),1L)
-            val accounts=listOf(account("ars",ars,1000),account("ars-other",ars,0),account("usd",usd,2000))
+            val accounts=listOf(account("ars",ars,900),account("ars-other",ars,100),account("usd",usd,2000))
             for(a in accounts) {
                 val id=a.accountId.value
                 db.execSQL("INSERT INTO finance_account VALUES ('$id','$id','${a.currency.value}','CASH')")
