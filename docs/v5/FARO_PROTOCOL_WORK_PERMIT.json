@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "5546d341e63158279ddb18428e0bd62075704d36",
-  "paths": [],
+  "reviewed_head": "9d63d93484ac5eb15fea43e491de9198442af3ba",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4BAccountInventoryAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,7 +58,7 @@
         }
       ]
     },
-    "B6": "NOT_READY",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -71,16 +74,16 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT18 2026-12-16: Autorizo S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV exact18 y el contrato monetario propuesto, exclusivamente según FARO_FINANCE_D25_M4C_DASHBOARD_EXACT18_NO_READY_20261216.md. Encadenar guardia, READY, implementación, pruebas, M5 y M6 con máxima autonomía. Mantener Inicio congelado.",
+  "authorization": "USER_EXPLICIT_RED_FIX_EXACT2 2026-12-17: Autorizo RED_FIX exact2 de Finanzas D25 según FARO_FINANCE_D25_VISUAL_EXACT4_M4B_THEME_TIMEOUT_20261217.md. Corregir únicamente la prueba y su workflow. Continuar con máxima autonomía.",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "EXACT18_ONLY",
+    "EXACT2_M4B_TEST_AND_D25_WORKFLOW_ONLY",
     "READ_ONLY_DASHBOARD_SEPARATE_AUTHORITY_AND_FIXTURE",
     "NO_AUTO_APPLY_NO_FX_NO_FAKE_DATA",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
     "NO_CERTIFIED_WORKFLOW_CHANGES"
   ],
-  "pre_audit_head": "3cf7ce6ae4f90d3258497d38085206e15049e657",
-  "pre_audit_guard_run_id": 50119023745,
-  "next": "STOP: M4B theme mount timeout UNKNOWN; candidate exact2 needs explicit new route authorization and guard; Home frozen."
+  "pre_audit_head": "9d63d93484ac5eb15fea43e491de9198442af3ba",
+  "pre_audit_guard_run_id": 50157746574,
+  "next": "READY exact2 M4B theme mount diagnostic; guard then scoped B6; Home frozen."
 }
