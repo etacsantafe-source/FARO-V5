@@ -2,7 +2,7 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "9d63d93484ac5eb15fea43e491de9198442af3ba",
+  "reviewed_head": "ece42a7b5135f218f37ded564a66b313f1c4433a",
   "paths": [],
   "stages": {
     "B1": {
@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "a7940be95ce2f7dd92096d2233a94b3ebf1f24ed",
+    "sha": "9373466392e3643924bc6bc55d7b0f3e503f921d",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-    "result": "RED_FIX",
-    "scope": "M4B_THEME_MOUNT_TIMEOUT_UNKNOWN_NO_READY",
+    "result": "PASS",
+    "scope": "EXACT2_M4B_RED_FIX_AND_DIRECTED_DEV_70_TESTS_VISUAL_OPEN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_VISUAL_EXACT4_M4B_THEME_TIMEOUT_20261217.md",
-        "blob_sha": "519c75509c1d514f111a5923f4bf33548a5377a4",
+        "path": "docs/v5/FARO_FINANCE_D25_M4B_RED_FIX_B7_PASS_SCOPED_20261217.md",
+        "blob_sha": "31038c8d5513eba60f829ee73a1c35e42e6343d0",
         "marker": "## B7"
       }
     ]
@@ -82,5 +82,5 @@
   ],
   "pre_audit_head": "9d63d93484ac5eb15fea43e491de9198442af3ba",
   "pre_audit_guard_run_id": 50157746574,
-  "next": "WAIT_CI M4B theme mount RED_FIX exact2 9373466392e3643924bc6bc55d7b0f3e503f921d; B7 and M5/M6 after evidence; Home frozen."
+  "next": "B7 PASS scoped exact2, M5 functional directed PASS; visual acceptance open (dark 200% chart evidence and density); M6 open; Home frozen; no code authorized."
 }
