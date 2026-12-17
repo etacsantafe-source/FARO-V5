@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "7ebfcce3ed147fb1fbea6b9225f24fc04e0dfa29",
-  "paths": [],
+  "reviewed_head": "44af40781a3e70cd7d44bdbaa8c887f2d19fd3f9",
+  "paths": [
+    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityProductFinanceDashboardDevTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,7 +58,7 @@
         }
       ]
     },
-    "B6": "NOT_READY",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -80,7 +83,7 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
     "NO_CERTIFIED_WORKFLOW_CHANGES"
   ],
-  "pre_audit_head": "1c166fbc1cfb531c74987e743de9fe8f09d3f843",
-  "pre_audit_guard_run_id": 49912593732,
-  "next": "NO READY: await documentary guard for D25 exact2 SQL fixture RED_FIX; then independent READY and CI; Home frozen."
+  "pre_audit_head": "44af40781a3e70cd7d44bdbaa8c887f2d19fd3f9",
+  "pre_audit_guard_run_id": 49950575695,
+  "next": "READY exact2 SQL fixture RED_FIX; guard then scoped implementation; Home frozen."
 }
