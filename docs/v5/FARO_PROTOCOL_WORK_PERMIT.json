@@ -1,18 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
   "reviewed_head": "1c166fbc1cfb531c74987e743de9fe8f09d3f843",
-  "paths": [
-    "v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjectionTest.kt",
-    "v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityProductFinanceDashboardDevTest.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceDashboardTest.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -64,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -91,5 +82,5 @@
   ],
   "pre_audit_head": "1c166fbc1cfb531c74987e743de9fe8f09d3f843",
   "pre_audit_guard_run_id": 49912593732,
-  "next": "Exact8 final D25 refinement: local staged code/preview iterations, one final functional commit after comparison and local checks; verify READY guard, then B6, WAIT_CI, B7/M5/M6. Home frozen."
+  "next": "WAIT_CI 6362d8a7f0fc1086a1aa30f2362bc8a3da66ab4b; no further functional code before B7 disposition; Home frozen."
 }
