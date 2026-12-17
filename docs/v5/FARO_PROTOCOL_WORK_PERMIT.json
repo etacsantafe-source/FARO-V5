@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
   "reviewed_head": "3cf7ce6ae4f90d3258497d38085206e15049e657",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,5 +82,5 @@
   ],
   "pre_audit_head": "3cf7ce6ae4f90d3258497d38085206e15049e657",
   "pre_audit_guard_run_id": 50119023745,
-  "next": "READY exact4 D25 visual; guard then scoped B6; Home frozen."
+  "next": "WAIT_CI D25 visual exact4 a7940be95ce2f7dd92096d2233a94b3ebf1f24ed; B7 and M5/M6 after actual evidence; Home frozen."
 }
