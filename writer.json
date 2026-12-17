@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_M4B_TIMEOUT_AUDIT",
   "token_hash": "eadf0e565b96a772a502cddf31e97e63135e20aef3bbbe8acf20a2cae54c42b3f",
-  "target_head": "5546d341e63158279ddb18428e0bd62075704d36",
+  "target_head": "9d63d93484ac5eb15fea43e491de9198442af3ba",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4304,
-  "timestamp": 1797541537
+  "epoch": 4305,
+  "timestamp": 1797541620
 }
