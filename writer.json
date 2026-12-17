@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_EXACT8_B6",
   "token_hash": "bcc596b558dc7fa21279bc958faa7ba3c316afe941380d3f1903e7c3c6fcb27d",
   "target_head": "4f82c3afe666ae8f94568cb1b5870250bef94470",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4288,
-  "timestamp": 1797468531
+  "epoch": 4289,
+  "timestamp": 1797468532
 }
