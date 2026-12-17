@@ -428,25 +428,26 @@ internal class FaroV5ProductFinanceReadView(
         }
         attentionPage(false)
 
-        fun movementRow(page:RealityProductFinanceActivityPage,index:Int):String {
+        fun movementRow(page:RealityProductFinanceActivityPage,index:Int):View {
             val row=page.page.entries[index]
             val transfer=row.entryId.value in page.transferEntryIds
             val date=Instant.ofEpochMilli(row.effectiveAtEpochMillis).atZone(attempt.zone).toLocalDate()
             val recorded=Instant.ofEpochMilli(row.recordedAtEpochMillis).atZone(attempt.zone).toLocalDate()
             val sign=if(row.kind==FinanceEntryKind.INCOME)"+" else "−"
-            return "${row.concept.value} · $sign${money(row.amountMinor)}\n"+
-                (if(transfer)"Traspaso interno · " else "")+"Fecha $date · Registro $recorded"
+            return d25.dashboardMovementRow(row.concept.value,"$sign${money(row.amountMinor)}",
+                (if(transfer)"Traspaso interno · " else "")+"Fecha $date · Registro $recorded",
+                row.kind==FinanceEntryKind.INCOME,transfer)
         }
         val recent=result.activity.page(limit=3)
         if(recent.page.entries.isEmpty())dashboardRecent.addView(d25.note("Sin movimientos registrados al corte."))
-        recent.page.entries.indices.forEach { i -> dashboardRecent.addView(d25.dashboardMovementRow(movementRow(recent,i))) }
+        recent.page.entries.indices.forEach { i -> dashboardRecent.addView(movementRow(recent,i)) }
         val cursors=mutableListOf<RealityProductFinanceActivityCursor?>(null)
         fun movementsPage() {
             dashboardMovements.removeAllViews()
             val page=result.activity.page(cursors.last(),3)
             dashboardMovements.addView(d25.note("Registros de $code · Página ${cursors.size} · No es historial de Apply."))
             if(page.page.entries.isEmpty())dashboardMovements.addView(d25.note("Sin movimientos registrados."))
-            page.page.entries.indices.forEach { i -> dashboardMovements.addView(d25.dashboardMovementRow(movementRow(page,i))) }
+            page.page.entries.indices.forEach { i -> dashboardMovements.addView(movementRow(page,i).apply { tag="d25-dashboard-full-movement" }) }
             if(cursors.size>1)dashboardMovements.addView(d25.action("Movimientos anteriores"){if(live()){cursors.removeAt(cursors.lastIndex);movementsPage()}})
             page.next?.let { next -> dashboardMovements.addView(d25.action("Más movimientos"){if(live()){cursors.add(next);movementsPage()}}) }
         }
@@ -463,7 +464,7 @@ internal class FaroV5ProductFinanceReadView(
                 val c=p.commitment
                 val due=if(c.exactDueDay)c.due.toString() else "${YearMonth.from(c.due)} · Día no confirmado"
                 val kind=if(c.kind==FinanceEntryKind.EXPENSE)"Egreso pendiente" else "Ingreso comprometido"
-                terms.addView(d25.note("$kind · $due · ${money(p.outstandingMinor)}"))
+                terms.addView(d25.note("$kind · $due · ${money(p.outstandingMinor)}").apply { tag="d25-dashboard-obligation" })
             }
             if(offset>0)terms.addView(d25.action("Obligaciones anteriores"){if(live())planPage((offset-10).coerceAtLeast(0))})
             if(offset+10<projection.pending.size)terms.addView(d25.action("Más obligaciones"){if(live())planPage(offset+10)})
@@ -479,7 +480,7 @@ internal class FaroV5ProductFinanceReadView(
             if(rows.isEmpty())budgets.addView(d25.note("Sin presupuesto ni gasto registrado para la ventana."))
             rows.drop(offset).take(10).forEach { row ->
                 val o=row.observation
-                budgets.addView(d25.note("${row.period} · ${row.category}\nLímite: ${money(o.limitMinor)} · Gasto: ${money(o.actualSpentMinor)}\nDisponible presupuestario: ${money(o.estimatedAvailableMinor)}"))
+                budgets.addView(d25.note("${row.period} · ${row.category}\nLímite: ${money(o.limitMinor)} · Gasto: ${money(o.actualSpentMinor)}\nDisponible presupuestario: ${money(o.estimatedAvailableMinor)}").apply { tag="d25-dashboard-budget-row" })
             }
             if(offset>0)budgets.addView(d25.action("Presupuestos anteriores"){if(live())budgetPage((offset-10).coerceAtLeast(0))})
             if(offset+10<rows.size)budgets.addView(d25.action("Más presupuestos"){if(live())budgetPage(offset+10)})

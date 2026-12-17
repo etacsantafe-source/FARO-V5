@@ -180,4 +180,25 @@ class W08BalanceProjectionTest {
         val tooLarge=entry("huge",Long.MAX_VALUE,FinanceEntryKind.INCOME,cutoff)
         assertNull(W.dashboard(sample(entries=listOf(tooLarge)),ars).days[10].balance.minor)
     }
+    @Test fun dashboardCivilMidnightAcrossShortAndLongDstDays() {
+        val local=ZoneId.of("America/New_York")
+        for ((day,hours) in listOf(LocalDate.of(2026,3,8) to 23L,LocalDate.of(2026,11,1) to 25L)) {
+            val start=day.atStartOfDay(local).toInstant().toEpochMilli()
+            val end=day.plusDays(1).atStartOfDay(local).toInstant().toEpochMilli()
+            assertEquals(hours*3_600_000L,end-start)
+            val at=end+3_600_000L
+            val before=entry("before-midnight",10,FinanceEntryKind.INCOME,end-1,end-1)
+            val after=entry("at-midnight",20,FinanceEntryKind.INCOME,end,end)
+            val late=entry("later-booked",50,FinanceEntryKind.INCOME,end-1,at+1)
+            val base=sample(entries=listOf(before,after,late))
+            val out=W.dashboard(base.copy(stamp=base.stamp.copy(asOfMillis=at),zone=local),ars)
+            assertEquals(day.plusDays(1),out.today)
+            assertEquals(31,out.days.size)
+            assertEquals(100L,out.days.single { it.date==day.minusDays(1) }.balance.minor)
+            assertEquals(110L,out.days.single { it.date==day }.balance.minor)
+            assertEquals(130L,out.days.single { it.date==out.today }.balance.minor)
+            assertEquals(130L,out.days.single { it.date==out.today }.free.minor)
+        }
+    }
+
 }

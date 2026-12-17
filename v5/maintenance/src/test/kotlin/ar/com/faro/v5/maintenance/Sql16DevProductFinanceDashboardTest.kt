@@ -46,4 +46,26 @@ class Sql16DevProductFinanceDashboardTest {
             assertFalse(foreign.admitted(foreign,100))
         }
     }
+    @Test fun principalEpochZoneAndWitnessReplacementCannotReviveTicket() {
+        val first=ticket()
+        fun changed(principal: String=first.principalHash, epoch: String=first.hostEpoch,
+                    zone: java.time.ZoneId=first.zone, seal: String=first.seal, pin: String=first.pin,
+                    op: MaintenanceOperationId=first.operation, ptr: ActiveGenerationPointer=first.pointer) =
+            Sql16DevProductFinanceDashboardTicket(op,ptr,seal,pin,principal,epoch,first.currency,zone,first.asOf,first.expiresAt)
+        val replacements=listOf(changed(principal="d".repeat(64)),changed(epoch="other-epoch"),
+            changed(zone=java.time.ZoneId.of("America/Argentina/Cordoba")),changed(seal="d".repeat(64)),
+            changed(pin="d".repeat(64)),changed(op=MaintenanceOperationId("other-operation")),
+            changed(ptr=first.pointer.copy(generationId=StorageGenerationId("foreign-generation"))))
+        for(replacement in replacements) {
+            val t=ticket()
+            assertTrue(t.begin(t,100))
+            assertFalse(t.admitted(replacement,101))
+            assertFalse(t.admitted(t,102))
+        }
+        val cancelled=ticket()
+        assertTrue(cancelled.begin(cancelled,100))
+        assertFalse(cancelled.admitted(null,101))
+        assertFalse(cancelled.admitted(cancelled,102))
+    }
+
 }

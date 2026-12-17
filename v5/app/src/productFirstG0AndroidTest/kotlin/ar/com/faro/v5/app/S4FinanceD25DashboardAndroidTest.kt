@@ -128,10 +128,24 @@ class S4FinanceD25DashboardAndroidTest {
                 capture("dashboard-overview-$theme","d25-free-value")
                 withView { reveal("d25-daily-chart") }
                 capture("dashboard-daily-$theme","d25-daily-chart")
-                withView { reveal("d25-attention-state") }
-                capture("dashboard-attention-$theme","d25-attention-state")
+                query()
+                withView { reveal("d25-dashboard-attention-row") }
+                capture("dashboard-attention-$theme","d25-dashboard-attention-row")
+                query()
                 withView { reveal("d25-dashboard-committed") }
                 capture("dashboard-plan-$theme","d25-dashboard-committed")
+                for ((state,tag) in listOf("accounts" to "m4b-row",
+                    "recent" to "d25-dashboard-movement-title","obligation" to "d25-dashboard-obligation",
+                    "budget" to "d25-dashboard-budget-row","movements" to "d25-dashboard-full-movement")) {
+                    query()
+                    withView { reveal(tag) }
+                    capture("dashboard-$state-$theme",tag)
+                }
+                query()
+                withView { assertTrue(checkNotNull(findViewWithTag<Button>("m4b-row")).performClick()) }
+                awaitNative { text("m4a-account-title")=="Cuenta sueldo DEV" }
+                withView { reveal("m4a-account-value") }
+                capture("dashboard-selected-$theme","m4a-account-value")
             }
         } finally { shell("cmd uimode night no") }
     }
@@ -150,6 +164,45 @@ class S4FinanceD25DashboardAndroidTest {
         awaitNative { findViewWithTag<View>("p003a-finance")==null }
         finance()
         withView { assertTrue(cleared()) }
+    }
+
+    @Test fun s05CanonicalRowsAndRealChartGesture() {
+        finance()
+        query()
+        var previous=""
+        withView {
+            val recent=checkNotNull(findViewWithTag<ViewGroup>("d25-dashboard-recent"))
+            assertTrue(recent.nodes().filterIsInstance<TextView>().any { it.text.toString()=="Compra DEV" })
+            assertTrue(recent.nodes().filterIsInstance<TextView>().any { it.text.toString().contains("Traspaso interno") })
+            assertTrue(checkNotNull(text("d25-dashboard-obligation")).contains("ARS"))
+            assertTrue(checkNotNull(text("d25-dashboard-budget-row")).contains("Gasto:"))
+            checkNotNull(findViewWithTag<android.widget.CheckBox>("d25-daily-layer-1")).performClick()
+            checkNotNull(findViewWithTag<android.widget.CheckBox>("d25-daily-layer-2")).performClick()
+            assertTrue(text("d25-daily-detail")!!.contains("Compromisos:"))
+            previous=checkNotNull(text("d25-daily-detail"))
+            reveal("d25-daily-chart")
+        }
+        rule.waitForIdle()
+        val bounds=android.graphics.Rect()
+        awaitNative { checkNotNull(findViewWithTag<View>("d25-daily-chart")).getGlobalVisibleRect(bounds) && bounds.width()>0 && bounds.height()>0 }
+        val now=android.os.SystemClock.uptimeMillis()
+        val automation=InstrumentationRegistry.getInstrumentation().uiAutomation
+        val x=bounds.right-5f
+        val y=bounds.exactCenterY()
+        for(action in listOf(android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_UP)) {
+            val event=android.view.MotionEvent.obtain(now,android.os.SystemClock.uptimeMillis(),action,x,y,0)
+            try {
+                event.source=android.view.InputDevice.SOURCE_TOUCHSCREEN
+                assertTrue(automation.injectInputEvent(event,true))
+            } finally { event.recycle() }
+        }
+        awaitNative { text("d25-daily-detail")?.let { it.substringBefore("\n")!=previous.substringBefore("\n") }==true }
+        query()
+        withView { assertTrue(checkNotNull(findViewWithTag<Button>("m4b-row")).performClick()) }
+        awaitNative { text("m4a-account-title")=="Cuenta sueldo DEV" && text("m4a-account-value")=="ARS 1.240,00" }
+        navigate("Inicio")
+        finance()
+        withView { assertTrue(cleared());assertEquals("No disponible",text("m4a-account-value")) }
     }
 
     private fun durableRealityFiles(root: Path): Map<String, List<Byte>> = Files.walk(root).use { files ->

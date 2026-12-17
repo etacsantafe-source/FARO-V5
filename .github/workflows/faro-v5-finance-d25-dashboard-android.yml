@@ -42,7 +42,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/pilot-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT" and ((.paths|length)==18 or (.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.sha=="ce5a7b44024aab20cb4274ae3c903151f7dea90b" and (.paths|sort)==([".github/workflows/faro-v5-finance-d25-dashboard-android.yml","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"]|sort)))' "$RUNNER_TEMP/pilot-permit.json"
+          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and .stages.B6=="READY_TO_IMPLEMENT" and .stages.B7=="PENDING_FINAL_AUDIT" and ((.paths|length)==18 or (.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.sha=="ce5a7b44024aab20cb4274ae3c903151f7dea90b" and (.paths|sort)==([".github/workflows/faro-v5-finance-d25-dashboard-android.yml","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt"]|sort)) or (.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.sha=="53ab63f6696c977d5b7442996e87e6dfeeb84315" and (.paths|sort)==(["v5/owner/finance/src/test/kotlin/ar/com/faro/v5/owner/finance/api/W08BalanceProjectionTest.kt","v5/store/reality/src/test/kotlin/ar/com/faro/v5/store/reality/RealityProductFinanceDashboardDevTest.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductFinanceDashboardTest.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",".github/workflows/faro-v5-finance-d25-dashboard-android.yml"]|sort)))' "$RUNNER_TEMP/pilot-permit.json"
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/pilot-code-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/pilot-permit.json" | sort) "$RUNNER_TEMP/pilot-code-paths"
           set --
@@ -200,7 +200,7 @@ jobs:
           collect() {
             local kind="$1" theme state file tmp folder prefix states;
             case "$kind" in
-              dashboard) folder=finance-dashboard; prefix=dashboard; states="overview daily attention plan" ;;
+              dashboard) folder=finance-dashboard; prefix=dashboard; states="overview daily attention plan accounts recent obligation budget movements selected" ;;
               journeys) folder=finance-journeys; prefix=journey; states="accounts detail" ;;
               m4b) folder=finance-m4b; prefix=inventory; states="overview accounts" ;;
               m4a) folder=finance-m4a; prefix=finance; states="empty selected" ;;
@@ -517,9 +517,19 @@ jobs:
               assert len(cases)==count and {c.get("name","")[:3] for c in cases}==prefixes, path
               assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped")), path
           originals=[]
+          expected_jvm={"W08BalanceProjectionTest":14,"RealityFinance9BudgetTest":4,
+              "RealityProductFinanceDashboardDevTest":2,"RealityProductFinanceInventoryDevTest":7,
+              "Sql16DevProductFinanceDashboardTest":4,"Sql16DevOwnerOperationPhaseBindingT2Test":1}
+          for suite,count in expected_jvm.items():
+              matches=list((root/"jvm").rglob("TEST-*."+suite+".xml"))
+              assert len(matches)==1,(suite,matches)
+              cases=list(ET.parse(matches[0]).iter("testcase"))
+              assert len(cases)==count,(suite,len(cases),count)
+              assert all(c.find(k) is None for k in ("failure","error","skipped") for c in cases),suite
+              originals.append(matches[0])
           for font in ("1.0","2.0"):
               e=root/f"font-{font}"
-              for kind, count, prefixes in (("dashboard",4,{"s01","s02","s03","s04"}),("journeys",4,{"s01","s02","s03","s04"}),("m4b",4,{"s01","s02","s03","s04"}),("m4a",6,{"a01","a02","a03","a04","a05","a06"})):
+              for kind, count, prefixes in (("dashboard",5,{"s01","s02","s03","s04","s05"}),("journeys",4,{"s01","s02","s03","s04"}),("m4b",4,{"s01","s02","s03","s04"}),("m4a",6,{"a01","a02","a03","a04","a05","a06"})):
                   xml=e/f"{kind}-original.xml"
                   verify_xml(xml,count,prefixes)
                   raw=list((e/f"raw-{kind}").glob("TEST-*.xml"))
@@ -531,7 +541,7 @@ jobs:
               assert "480" in (e/"density.txt").read_text()
               assert not (e/"emulator-crash.txt").read_text().strip()
               for theme in ("dark","light"):
-                  for prefix, states in (("dashboard",("overview","daily","attention","plan")),("journey",("accounts","detail")),("inventory",("overview","accounts")),("finance",("empty","selected"))):
+                  for prefix, states in (("dashboard",("overview","daily","attention","plan","accounts","recent","obligation","budget","movements","selected")),("journey",("accounts","detail")),("inventory",("overview","accounts")),("finance",("empty","selected"))):
                       for state in states:
                           path=e/f"{prefix}-{state}-{theme}.png"
                           data=path.read_bytes()
@@ -540,7 +550,7 @@ jobs:
                           originals.append(path)
           assert (root/"source-sha.txt").read_text().strip()==os.environ["GITHUB_SHA"]
           (root/"original-sha256.txt").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+str(p)+"\n" for p in originals))
-          print("D25_DASHBOARD_ORIGINALS_PASS 8 dashboard Android, 28 regression Android, 40 PNG")
+          print("D25_DASHBOARD_ORIGINALS_PASS 10 dashboard Android, 28 regression Android, 64 PNG")
           PYRESULTS
       - uses: actions/upload-artifact@v4
         if: always()

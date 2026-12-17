@@ -233,7 +233,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
 
     private fun card(id: String) = column().apply {
         tag = id
-        background = style.shape(style.card, strokeDp = .6f)
+        background = style.shape(style.card, radius = 15, strokeDp = .8f)
         setPadding(dp(10), dp(8), dp(10), dp(8))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
@@ -328,7 +328,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
 
     private fun balance(title: String, caption: String, id: String) = card(id).apply {
         addView(heading(title, if (id == "d25-total") "coins" else "wallet", 14f))
-        addView(text("No disponible", 19f, neutral, true).apply { tag = "$id-value" })
+        addView(text("No disponible", 21f, neutral, true).apply { tag = "$id-value" })
         addView(text(caption, 12f, muted).apply { tag = "$id-caption" })
     }
 
@@ -369,7 +369,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             else -> groups.joinToString("\n") { it.amount ?: "${it.code}: No disponible" }
         }
         total.setTextColor(if (groups != null && groups.any { it.amount != null }) ink else neutral)
-        total.textSize = if ((groups?.size ?: 0) > 1) 16f else 19f
+        total.textSize = if ((groups?.size ?: 0) > 1) 16f else 21f
         panel.removeAllViews()
         panel.addView(note(status).apply {
             tag = "m4b-status"
@@ -480,18 +480,54 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             if(dashboard) "Próximos 30 días · según compromisos registrados" else "Próximos 30 días"
     }
 
-    fun dashboardAttentionRow(value: String): TextView = text(value,14f,ink).apply {
-        val tint = Color.parseColor(if(dark) "#F5C66A" else "#8A5800")
-        val icon=FinanceLineIcon("attention",tint).apply { setBounds(0,0,dp(22),dp(22)) }
-        setCompoundDrawablesRelative(icon,null,null,null)
-        compoundDrawablePadding=dp(8)
-        setPadding(dp(3),dp(7),dp(3),dp(7))
-        contentDescription="Atención. $value"
+    private fun dashboardDivider() = View(context).apply {
+        setBackgroundColor(style.outline)
+        layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(1))
+        importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    fun dashboardMovementRow(value: String): TextView = text(value,14f,ink).apply {
-        style.decorate(this,"movement",20)
-        setPadding(dp(3),dp(5),dp(3),dp(5))
+    fun dashboardAttentionRow(value: String): LinearLayout = column().apply {
+        val title=value.substringBefore(" · ")
+        val detail=value.substringAfter(" · ","")
+        // Dashboard facts do not supply a canonical priority. Default to violet.
+        addView(text(title,14f,ink,true).apply {
+            tag="d25-dashboard-attention-row"
+            style.decorate(this,if(title.startsWith("Venc")) "calendar" else "attention",22)
+            setPadding(dp(3),dp(5),dp(3),dp(2))
+        })
+        if(detail.isNotEmpty()) addView(note(detail).apply { setPadding(dp(32),0,dp(3),dp(5)) })
+        addView(dashboardDivider())
+    }
+
+    fun dashboardMovementRow(title: String, amount: String, subtitle: String, income: Boolean,
+                             transfer: Boolean): LinearLayout = column().apply {
+        val body=LinearLayout(context).apply {
+            orientation=if(stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity=android.view.Gravity.CENTER_VERTICAL
+            isBaselineAligned=false
+        }
+        val description=column().apply {
+            addView(text(title,14f,ink,true).apply {
+                tag="d25-dashboard-movement-title"
+                style.decorate(this,"movement",20)
+            })
+            addView(note(subtitle).apply { setPadding(dp(27),0,0,dp(3)) })
+        }
+        val amountView=text(amount,14f,if(income && !transfer)
+            Color.parseColor(if(dark) "#80D9C2" else "#126B5A") else ink,true).apply {
+            tag="d25-dashboard-movement-amount"
+            gravity=if(stacked) android.view.Gravity.START else android.view.Gravity.END
+        }
+        if(stacked) {
+            body.addView(description)
+            body.addView(amountView)
+        } else {
+            body.addView(description,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+            body.addView(amountView,LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart=dp(6) })
+        }
+        addView(body)
+        addView(dashboardDivider())
     }
 
     /** Real owner points only. Gaps stay gaps; exact monetary values live in the text alternative. */
@@ -527,6 +563,8 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 Color.parseColor(if(dark) "#80D9C2" else "#126B5A"),
                 Color.parseColor(if(dark) "#F5C66A" else "#8A5800"))
             val dash=DashPathEffect(floatArrayOf(dp(6).toFloat(),dp(4).toFloat()),0f)
+            var plotLeft=0f
+            var plotRight=1f
             override fun onDraw(canvas: Canvas) {
                 super.onDraw(canvas)
                 val all=points.flatMap { p -> values(p).mapIndexedNotNull { i,v -> v.minor.takeIf { layers[i] } } }
@@ -534,10 +572,15 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 val min=minOf(0.0,all.minOrNull()!!.toDouble())
                 val max=maxOf(0.0,all.maxOrNull()!!.toDouble())
                 val span=(max-min).coerceAtLeast(1.0)
-                val left=dp(8).toFloat()
+                paint.textSize=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,10f,resources.displayMetrics)
+                val ticks=(0..4).map { i -> (max-span*i/4.0).toLong() }
+                val tickWidth=ticks.maxOf { paint.measureText(format(it)) }
+                val axisFits=tickWidth+dp(14)<width*.43f
+                val left=if(axisFits) tickWidth+dp(10) else dp(8).toFloat()
                 val right=(width-dp(8)).toFloat().coerceAtLeast(left+1)
-                val top=dp(10).toFloat()
-                val bottom=(height-dp(25)).toFloat().coerceAtLeast(top+1)
+                plotLeft=left;plotRight=right
+                val top=paint.textSize+dp(15)
+                val bottom=(height-paint.textSize-dp(8)).coerceAtLeast(top+1)
                 fun x(i:Int)=left+(right-left)*i.toFloat()/points.lastIndex.coerceAtLeast(1)
                 fun y(n:Long)=top+(bottom-top)*((max-n.toDouble())/span).toFloat()
                 paint.style=Paint.Style.STROKE
@@ -546,6 +589,11 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 for(i in 0..4) {
                     val yy=top+(bottom-top)*i/4f
                     canvas.drawLine(left,yy,right,yy,paint)
+                    if(axisFits && (!stacked || i%2==0)) {
+                        paint.style=Paint.Style.FILL;paint.color=style.muted
+                        canvas.drawText(format(ticks[i]),dp(2).toFloat(),yy+paint.textSize*.3f,paint)
+                        paint.style=Paint.Style.STROKE;paint.color=style.outline
+                    }
                 }
                 canvas.drawLine(left,y(0),right,y(0),paint)
                 for(k in layers.indices) {
@@ -557,7 +605,20 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                         val b=values(points[i])[k]
                         val av=a.minor ?: continue
                         val bv=b.minor ?: continue
-                        paint.pathEffect=if(a.certainty==W.Certainty.ESTIMATED || b.certainty==W.Certainty.ESTIMATED) dash else null
+                        val estimated=a.certainty==W.Certainty.ESTIMATED || b.certainty==W.Certainty.ESTIMATED
+                        if(k==0 && !estimated) {
+                            val area=Path().apply {
+                                moveTo(x(i-1),y(0));lineTo(x(i-1),y(av));lineTo(x(i),y(bv))
+                                lineTo(x(i),y(0));close()
+                            }
+                            paint.style=Paint.Style.FILL;paint.pathEffect=null
+                            paint.shader=android.graphics.LinearGradient(0f,top,0f,bottom,
+                                (accent and 0x00FFFFFF) or 0x66000000,accent and 0x00FFFFFF,
+                                android.graphics.Shader.TileMode.CLAMP)
+                            canvas.drawPath(area,paint)
+                            paint.shader=null;paint.style=Paint.Style.STROKE
+                        }
+                        paint.pathEffect=if(estimated) dash else null
                         canvas.drawLine(x(i-1),y(av),x(i),y(bv),paint)
                     }
                     paint.pathEffect=null
@@ -569,8 +630,21 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 paint.strokeWidth=dp(1).toFloat()
                 canvas.drawLine(x(selected),top,x(selected),bottom,paint)
                 paint.style=Paint.Style.FILL
-                paint.textSize=dp(10).toFloat()
-                for(i in listOf(0,10,20,points.lastIndex).distinct().filter { it<=points.lastIndex }) {
+                val selectedLayer=layers.indices.firstOrNull { layers[it] && values(points[selected])[it].minor!=null }
+                selectedLayer?.let { k ->
+                    val label=format(checkNotNull(values(points[selected])[k].minor))
+                    val w=paint.measureText(label)+dp(12)
+                    if(w<=width-dp(4)) {
+                        val l=(x(selected)-w/2).coerceIn(dp(2).toFloat(),width-w-dp(2))
+                        val r=RectF(l,dp(2).toFloat(),l+w,top-dp(3))
+                        paint.color=style.primaryContainer
+                        canvas.drawRoundRect(r,dp(6).toFloat(),dp(6).toFloat(),paint)
+                        paint.color=style.onPrimaryContainer
+                        canvas.drawText(label,l+dp(6),r.centerY()-(paint.ascent()+paint.descent())/2,paint)
+                    }
+                }
+                paint.color=style.muted
+                for(i in (if(stacked) listOf(0,points.lastIndex) else listOf(0,10,20,points.lastIndex)).distinct().filter { it<=points.lastIndex }) {
                     val date=points[i].date
                     val label="${date.dayOfMonth}/${date.monthValue}"
                     val xx=(x(i)-paint.measureText(label)/2).coerceIn(0f,(width-paint.measureText(label)).coerceAtLeast(0f))
@@ -582,7 +656,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 when(event.actionMasked) {
                     MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP -> {
                         parent?.requestDisallowInterceptTouchEvent(event.actionMasked!=MotionEvent.ACTION_UP)
-                        selected=((event.x-dp(8))/(width-2*dp(8)).coerceAtLeast(1)*points.lastIndex).roundToInt().coerceIn(0,points.lastIndex)
+                        selected=((event.x-plotLeft)/(plotRight-plotLeft).coerceAtLeast(1f)*points.lastIndex).roundToInt().coerceIn(0,points.lastIndex)
                         refresh(); invalidate()
                         if(event.actionMasked==MotionEvent.ACTION_UP) performClick()
                         return true
@@ -595,21 +669,31 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         }.apply {
             tag="d25-daily-chart"
             importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(154))
+            layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(if(stacked) 180 else 154))
         }
         val controls=LinearLayout(context).apply {
             orientation=if(stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         }
         labels.forEachIndexed { i,label ->
             val chip=CheckBox(context).apply {
-                text=label;setTextColor(ink);textSize=12f
-                minHeight=dp(48);buttonTintList=ColorStateList.valueOf(accent)
+                textSize=12f
+                minHeight=dp(48);minimumHeight=dp(48)
+                buttonDrawable=null
+                gravity=android.view.Gravity.CENTER
+                setPadding(dp(4),dp(6),dp(4),dp(6))
                 tag="d25-daily-layer-$i";isChecked=layers[i]
+                contentDescription=label
+                fun paintChip(checked:Boolean) {
+                    text=if(checked) "✓ $label" else label
+                    setTextColor(if(checked) style.onPrimaryContainer else ink)
+                    background=style.shape(if(checked) style.primaryContainer else style.low,style.outline,24)
+                }
+                paintChip(isChecked)
                 setOnCheckedChangeListener { _,checked ->
-                    if(live()){layers[i]=checked;refresh();chart.invalidate()}
+                    if(live()){layers[i]=checked;paintChip(checked);refresh();chart.invalidate()}
                 }
             }
-            if(stacked) controls.addView(chip) else controls.addView(chip,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+            if(stacked) controls.addView(chip) else controls.addView(chip,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,if(i==2) 1.65f else 1f).apply { if(i>0) marginStart=dp(4) })
         }
         panel.addView(controls)
         panel.addView(scale)

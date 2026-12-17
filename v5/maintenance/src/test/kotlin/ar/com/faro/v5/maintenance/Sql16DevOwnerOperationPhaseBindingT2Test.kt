@@ -4890,11 +4890,14 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         val expected=Sql16DevSyntheticEnrollment.Expected(f.ticket.operation,pointer,image.expectedSealSha256)
         val pin=p2CutoverOwner(image).use { profile.enrollFresh(root,it,expected) }
         val before=hardenP1OriginalSha256(f.root)
+        val selectedBytes=hardenP1OriginalSha256(root).filterKeys { it.endsWith(".db") }
+        assertTrue(selectedBytes.isNotEmpty())
         val now=System.currentTimeMillis()
         val zone=java.time.ZoneOffset.UTC
         val currency=ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode.of("ARS")
-        fun ticket(selected: ActiveGenerationPointer=pointer) =
-            Sql16DevProductFinanceDashboardTicket(expected.operation,selected,expected.seal,pin,"7".repeat(64),
+        fun ticket(selected: ActiveGenerationPointer=pointer, operation: MaintenanceOperationId=expected.operation,
+                   seal: String=expected.seal, witnessPin: String=pin) =
+            Sql16DevProductFinanceDashboardTicket(operation,selected,seal,witnessPin,"7".repeat(64),
                 "dashboard-test",currency,zone,now,now+30_000L)
         p2CutoverOwner(image).use { owner ->
             val t=ticket()
@@ -4909,7 +4912,39 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             assertNull(owner.observePinnedProductFinanceDashboardDevOnly(drift,{drift}){now})
             val other=ticket()
             assertNull(owner.observePinnedProductFinanceDashboardDevOnly(other,{null}){now})
+            val wrongOperation=ticket(operation=MaintenanceOperationId("foreign-dashboard"))
+            assertNull(owner.observePinnedProductFinanceDashboardDevOnly(wrongOperation,{wrongOperation}){now})
+            val wrongGeneration=ticket(pointer.copy(generationId=StorageGenerationId("foreign-dashboard")))
+            assertNull(owner.observePinnedProductFinanceDashboardDevOnly(wrongGeneration,{wrongGeneration}){now})
         }
+        fun rejectDuringRead(t: Sql16DevProductFinanceDashboardTicket,current: () -> Sql16DevProductFinanceDashboardTicket?) {
+            p2CutoverOwner(image).use { owner ->
+                val observed=runCatching { owner.observePinnedProductFinanceDashboardDevOnly(t,current){now} }
+                if(observed.isSuccess) assertNull(observed.getOrNull())
+                else assertTrue(observed.exceptionOrNull() is IllegalStateException ||
+                    observed.exceptionOrNull() is IllegalArgumentException)
+                assertFalse(t.admitted(t,now))
+            }
+        }
+        val wrongSeal=ticket(seal=if(expected.seal=="0".repeat(64)) "1".repeat(64) else "0".repeat(64))
+        rejectDuringRead(wrongSeal){wrongSeal}
+        val wrongPin=ticket(witnessPin=if(pin=="0".repeat(64)) "1".repeat(64) else "0".repeat(64))
+        rejectDuringRead(wrongPin){wrongPin}
+        val cancelled=ticket()
+        var observations=0
+        rejectDuringRead(cancelled){ if (++observations<3) cancelled else null }
+        assertTrue(observations>=3)
+        val aba=pointer.copy(sequence=pointer.sequence+2)
+        val added=writeSelected(f.copy(root=root),aba)
+        try {
+            assertEquals(aba,FileActiveGenerationPointer(root).read())
+            p2CutoverOwner(image).use { owner ->
+                val stale=ticket()
+                assertNull(owner.observePinnedProductFinanceDashboardDevOnly(stale,{stale}){now})
+                assertFalse(stale.admitted(stale,now))
+            }
+        } finally { Files.delete(added) }
+        assertEquals(selectedBytes,hardenP1OriginalSha256(root).filterKeys { it.endsWith(".db") })
         assertEquals(before,hardenP1OriginalSha256(f.root))
         assertEquals(pointer,FileActiveGenerationPointer(root).read())
     }
