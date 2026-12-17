@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FINANCE.D25.M5_ITERATIVE_READY",
-  "token_hash": "ad6e8be60cd53ee2b82294562201c8d0e9c9686f2939b52d6d631c6bb2c4438a",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.PRODUCT_PACKAGING_D0",
+  "token_hash": "758602cdb7537842c7c72a53f1b0d6d30c098c1ad0b23e5475ee8c1956d09d27",
   "target_head": "841f8f15e00b134df808dc8074a880b57a48c3e0",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4285,
-  "timestamp": 1797458855
+  "epoch": 4286,
+  "timestamp": 1797467700
 }
