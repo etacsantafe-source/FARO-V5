@@ -2,6 +2,9 @@
 
 **LEER ANTES DE PROGRAMAR.** La IA piensa; FARO ejecuta. La autoridad vigente es el HEAD real de `etacsantafe-source/FARO-V5`, rama `work/s3-night-20261102`, más el puntero `docs/v5/FARO_CONTINUITY_POINTER.json`. No usar como estado actual C138 o snapshot de 2026-10-30. El repositorio V5 es PÚBLICO desde 2026-10-31; **no cambiar visibilidad** ni tocar `main` o V4.4.
 
+## 2026-12-16 — Paquetes de producto y estética por impacto
+**Aplicar la sección homónima de `docs/v5/FARO_PRODUCT_MATERIALIZATION_M1_M6_V1_20261214.md`.** Retomar ChatGPT + GitHub Actions, sin Bridge/Termux/Codex/laboratorio adicional ni dependencia del teléfono. R1 visual agrupado y estilos existentes; R1 navegación y R2 conexiones con pruebas dirigidas; R3 y paquetes mixtos conservan rigor por impacto. Una ficha/READY/commit funcional por paquete, CI dirigida y cierre consolidado; no repetir trabajo no afectado, no bajar cobertura ni eludir guardia/CAS/STOP. Sin SDK local, usar CI existente como captura Android real y no bloquear por falta de previsualizador, sin afirmar pruebas locales. D25 exact8 READY intacto, adaptar workflow exact8 dentro del alcance, completar oráculos y M5/M6. Inicio congelado; DEV exclusivamente. Puntero vigente prevalece.
+
 ## 2026-12-16 — Estabilización CI para producto V2
 
 **Leer `docs/v5/FARO_CI_STABILIZATION_PRODUCT_V2_20261216.md` junto a CI Resilience V1.** Preflight real de emulador (boot/ADB/awake/keyguard/foco/ANR), recuperación acotada previa, clasificación infra/prueba/producto/protocolo con originales. Objetivo: reutilizar binarios por SHA/variante sin recompilar y regresiones por impacto, sin bajar cobertura; separación de jobs y optimización transversal pendientes de unidad propia. Consumir READY en checkpoint WAIT_CI (BLOCKED, B7 pendiente), no autoaprobar B7. D25 exact1 autorizado; Inicio congelado. Puntero manda. Sin nuevos permisos ni cambios de guardia/CAS/STOP.
