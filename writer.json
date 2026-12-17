@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_GREEN_VISUAL_AUDIT",
   "token_hash": "b8287b5401c11c0a4d4bdc3a061cf41a9073943295ac63075cbb6913ee62bbac",
-  "target_head": "a501bd0ca02325c7f9f29e6864549446f9dbb4be",
+  "target_head": "3cf7ce6ae4f90d3258497d38085206e15049e657",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4298,
-  "timestamp": 1797529876
+  "epoch": 4299,
+  "timestamp": 1797529953
 }
