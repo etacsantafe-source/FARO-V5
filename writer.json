@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.D25_EXACT8_RESUME",
-  "token_hash": "9f7b3eae6d20e2f24eaf3d641897bc4a4c653d080ad289b0bff30cbf28f2eb1c",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.D25_SQL_FIX_AUDIT",
+  "token_hash": "3da06917fb378724048d3db8505571e758f3394292d07a2417509e6bc52ab687f",
   "target_head": "7ebfcce3ed147fb1fbea6b9225f24fc04e0dfa29",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4291,
-  "timestamp": 1797470432
+  "epoch": 4292,
+  "timestamp": 1797470726
 }
