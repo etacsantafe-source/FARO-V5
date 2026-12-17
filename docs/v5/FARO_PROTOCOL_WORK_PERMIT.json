@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
   "reviewed_head": "9d63d93484ac5eb15fea43e491de9198442af3ba",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4BAccountInventoryAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,5 +82,5 @@
   ],
   "pre_audit_head": "9d63d93484ac5eb15fea43e491de9198442af3ba",
   "pre_audit_guard_run_id": 50157746574,
-  "next": "READY exact2 M4B theme mount diagnostic; guard then scoped B6; Home frozen."
+  "next": "WAIT_CI M4B theme mount RED_FIX exact2 9373466392e3643924bc6bc55d7b0f3e503f921d; B7 and M5/M6 after evidence; Home frozen."
 }
