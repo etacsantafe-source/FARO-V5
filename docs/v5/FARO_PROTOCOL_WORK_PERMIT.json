@@ -1,9 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "a501bd0ca02325c7f9f29e6864549446f9dbb4be",
-  "paths": [],
+  "reviewed_head": "3cf7ce6ae4f90d3258497d38085206e15049e657",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,7 +60,7 @@
         }
       ]
     },
-    "B6": "NOT_READY",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -80,7 +85,7 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE",
     "NO_CERTIFIED_WORKFLOW_CHANGES"
   ],
-  "pre_audit_head": "44af40781a3e70cd7d44bdbaa8c887f2d19fd3f9",
-  "pre_audit_guard_run_id": 49950575695,
-  "next": "NO READY: D25 R1 final visual exact4 after documentary guard; 70 tests certified; M5 visual/M6 open; Home frozen."
+  "pre_audit_head": "3cf7ce6ae4f90d3258497d38085206e15049e657",
+  "pre_audit_guard_run_id": 50119023745,
+  "next": "READY exact4 D25 visual; guard then scoped B6; Home frozen."
 }
