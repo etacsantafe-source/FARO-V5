@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_SQL_FIX_READY",
   "token_hash": "afbd076f31ce4eb194a55b3963912fdde738521914bdde392b4b78eafdb6d589a",
-  "target_head": "44af40781a3e70cd7d44bdbaa8c887f2d19fd3f9",
+  "target_head": "04f4d399a24e3e42990c7c753eea29ebc665d482",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4294,
-  "timestamp": 1797470865
+  "epoch": 4295,
+  "timestamp": 1797470903
 }
