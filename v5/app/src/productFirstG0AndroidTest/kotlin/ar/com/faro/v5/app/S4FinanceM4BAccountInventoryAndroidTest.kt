@@ -93,6 +93,13 @@ class S4FinanceM4BAccountInventoryAndroidTest {
     @Test fun s02ThemesAndOriginalCaptures() {
         try {
             for ((mode,dark) in listOf("yes" to true,"no" to false)) {
+                // A real theme transition starts only from an admitted foreground host.
+                // The cold-start/theme overlap is a separate lifecycle scenario.
+                mounted("before theme $mode")
+                awaitNative { hasWindowFocus() }
+                rule.activityRule.scenario.onActivity {
+                    assertTrue(it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+                }
                 shell("cmd uimode night $mode")
                 awaitTheme(dark)
                 finance()
@@ -240,8 +247,44 @@ class S4FinanceM4BAccountInventoryAndroidTest {
         }
     }
 
-    private fun mounted() = rule.waitUntil(60_000) {
-        runCatching { rule.onAllNodes(hasTestTag("d14-navigation")).fetchSemanticsNodes().size == 1 }.getOrDefault(false)
+    private fun mounted(phase: String = "navigation") {
+        var count = -1
+        var lastFailure: Throwable? = null
+        try {
+            rule.waitUntil(60_000) {
+                val result = runCatching {
+                    rule.onAllNodes(hasTestTag("d14-navigation")).fetchSemanticsNodes().size
+                }
+                result.onSuccess { count = it }.onFailure { lastFailure = it }
+                result.isSuccess && count == 1
+            }
+        } catch (original: Throwable) {
+            var state = "activity unavailable"
+            val diagnostic = runCatching {
+                rule.activityRule.scenario.onActivity { activity ->
+                    val fixedStatus = activity.window.decorView.nodes()
+                        .filterIsInstance<TextView>()
+                        .mapNotNull {
+                            when (it.text.toString()) {
+                                "FARO\nAbriendo Chat local…" -> "OPENING"
+                                "FARO\nChat local en pausa" -> "PAUSED"
+                                "FARO\nSesión bloqueada. Volvé a revisar los datos locales." -> "BLOCKED"
+                                "Chat no disponible\nNo se pudo verificar el almacenamiento local. No se cambiaron los datos." -> "STORAGE_UNAVAILABLE"
+                                "FARO Producto DEV no autorizado\nIdentidad o configuración inválida. No se abrieron datos." -> "IDENTITY_REJECTED"
+                                else -> null
+                            }
+                        }.firstOrNull() ?: "NO_FIXED_STARTUP_STATUS"
+                    state = "lifecycle=${activity.lifecycle.currentState}, " +
+                        "focus=${activity.hasWindowFocus()}, " +
+                        "night=${activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK}, " +
+                        "startup=$fixedStatus"
+                }
+            }
+            val failure = AssertionError("M4B shell mount ($phase): d14-navigation matches=$count; $state", original)
+            lastFailure?.let { if (it !== original) failure.addSuppressed(it) }
+            diagnostic.exceptionOrNull()?.let { if (it !== original) failure.addSuppressed(it) }
+            throw failure
+        }
     }
 
     private fun press(label: String) = withView {
