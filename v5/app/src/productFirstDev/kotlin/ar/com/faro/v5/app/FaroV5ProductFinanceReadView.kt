@@ -84,6 +84,7 @@ internal class FaroV5ProductFinanceReadView(
     private val dashboardPlan=dashboardSlot("d25-dashboard-plan")
     private val dashboardStatus=d25.note("Panel DEV: consulta explícita por moneda.").apply {
         tag="d25-dashboard-status"; accessibilityLiveRegion=ACCESSIBILITY_LIVE_REGION_POLITE
+        textSize=if(resources.configuration.fontScale>=1.5f) 13f else 11f
     }
     private data class DashboardAttempt(val currency: FinanceCurrencyCode,val epoch: String,val asOf: Long,val started: Long,val zone: ZoneId)
     private val dashboardCurrent=AtomicReference<DashboardAttempt?>(null)
@@ -153,8 +154,14 @@ internal class FaroV5ProductFinanceReadView(
         // Navigation alone does not authorize an owner operation.
         contents.addView(d25.header { jump(shortcuts) })
         if(FaroV5ProductFinanceSyntheticRead.dashboardIsOffered(app)) {
-            contents.addView(d25.actions(d25.action("Consultar panel DEV ARS"){consultDashboard("ARS")},
-                d25.action("Consultar panel DEV USD"){consultDashboard("USD")}))
+            fun queryButton(code:String)=d25.action("Consultar panel DEV $code"){consultDashboard(code)}.apply {
+                if(resources.configuration.fontScale<1.5f) {
+                    textSize=12f
+                    setPadding(dp(4),dp(4),dp(4),dp(4))
+                }
+                tag="d25-dashboard-query-$code"
+            }
+            contents.addView(d25.actions(queryButton("ARS"),queryButton("USD")))
             contents.addView(dashboardStatus)
         }
         contents.addView(balanceCards)
@@ -186,7 +193,12 @@ internal class FaroV5ProductFinanceReadView(
             isEnabled = offeredMovement != null
             if (!isEnabled) contentDescription = "Cargar movimiento: no disponible"
         }
-        if (resources.configuration.screenWidthDp >= 400 && resources.configuration.fontScale < 1.5f) {
+        if (resources.configuration.screenWidthDp >= 360 && resources.configuration.fontScale < 1.5f) {
+            listOf(analysisAction,planAction,loadAction).forEach {
+                it.textSize=12f
+                it.setPadding(dp(4),dp(4),dp(4),dp(4))
+                it.compoundDrawablePadding=dp(3)
+            }
             shortcuts.addView(d25.actions(analysisAction, planAction, loadAction))
         } else {
             shortcuts.addView(d25.actions(analysisAction, planAction))
@@ -231,6 +243,16 @@ internal class FaroV5ProductFinanceReadView(
         analysis.addView(rows)
         contents.addView(analysis)
 
+        // Adopt the existing Finance style for the initial Review entry points.
+        // No listener, enablement, authorization, lifecycle or Review form is changed.
+        fun styleReviewEntry(view:View) {
+            if(view is Button && (view.text.toString().startsWith("Revisar ") ||
+                    view.text.toString().startsWith("Abrir cuenta ficticia "))) {
+                style.button(view,primaryAction=true)
+            }
+            if(view is android.view.ViewGroup) for(i in 0 until view.childCount) styleReviewEntry(view.getChildAt(i))
+        }
+        listOfNotNull<View>(account,expense,income,transfer,budget).forEach { styleReviewEntry(it) }
     }
 
     private fun analysisReady(): Boolean {

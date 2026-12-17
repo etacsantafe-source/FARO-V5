@@ -126,6 +126,7 @@ class S4FinanceD25DashboardAndroidTest {
                 val theme=if(dark)"dark" else "light"
                 withView { reveal("d25-free-value") }
                 capture("dashboard-overview-$theme","d25-free-value")
+                query()
                 withView { reveal("d25-daily-chart") }
                 capture("dashboard-daily-$theme","d25-daily-chart")
                 query()
@@ -140,6 +141,14 @@ class S4FinanceD25DashboardAndroidTest {
                     query()
                     withView { reveal(tag) }
                     capture("dashboard-$state-$theme",tag)
+                    if(state=="accounts") withView {
+                        val row=checkNotNull(findViewWithTag<Button>("m4b-row"))
+                        assertTrue(row.text.toString().contains("ARS 1.240,00"))
+                        assertTrue(row.minimumHeight>=(48*resources.displayMetrics.density).toInt())
+                        val layout=checkNotNull(row.layout)
+                        for(line in 0 until layout.lineCount) assertEquals(0,layout.getEllipsisCount(line))
+                        assertEquals("ARS 1.630,00",text("m4b-distribution-total"))
+                    }
                 }
                 query()
                 withView { assertTrue(checkNotNull(findViewWithTag<Button>("m4b-row")).performClick()) }
@@ -171,6 +180,12 @@ class S4FinanceD25DashboardAndroidTest {
         query()
         var previous=""
         withView {
+            assertNotNull(findViewWithTag<View>("m4b-donut"))
+            for(code in listOf("ARS","USD")) {
+                val control=checkNotNull(findViewWithTag<Button>("d25-dashboard-query-$code"))
+                assertEquals("Consultar panel DEV $code",control.text.toString())
+                assertTrue(control.minimumHeight>=(48*resources.displayMetrics.density).toInt())
+            }
             val recent=checkNotNull(findViewWithTag<ViewGroup>("d25-dashboard-recent"))
             assertTrue(recent.nodes().filterIsInstance<TextView>().any { it.text.toString()=="Compra DEV" })
             assertTrue(recent.nodes().filterIsInstance<TextView>().any { it.text.toString().contains("Traspaso interno") })
@@ -214,6 +229,14 @@ class S4FinanceD25DashboardAndroidTest {
     private fun View.reveal(tag: String) {
         val target = checkNotNull(findViewWithTag<View>(tag))
         target.requestRectangleOnScreen(android.graphics.Rect(0, 0, target.width, target.height), true)
+        // Capture the content, not a sliver at the edge of the viewport.
+        // Keep the overview at its normal entry position when possible.
+        val scroll=findViewWithTag<android.widget.ScrollView>("p003a-finance")
+        if(tag!="d25-free-value" && scroll!=null && target.height in 1..scroll.height) {
+            val targetXY=IntArray(2);val scrollXY=IntArray(2)
+            target.getLocationOnScreen(targetXY);scroll.getLocationOnScreen(scrollXY)
+            scroll.scrollBy(0,targetXY[1]+target.height/2-scrollXY[1]-scroll.height/2)
+        }
     }
 
     private fun contrast(a: Int, b: Int): Double {
@@ -376,6 +399,7 @@ class S4FinanceD25DashboardAndroidTest {
             val rect = android.graphics.Rect()
             assertTrue("Target not visible in $name: $targetTag", visible.getGlobalVisibleRect(rect))
             assertTrue("Target clipped in $name: $targetTag", rect.height() >= visible.height)
+            assertTrue("Target horizontally clipped in $name: $targetTag", rect.width()>=visible.width-1)
         }
         val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir,
             "finance-dashboard").apply { mkdirs() }

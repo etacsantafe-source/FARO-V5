@@ -234,9 +234,9 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
     private fun card(id: String) = column().apply {
         tag = id
         background = style.shape(style.card, radius = 15, strokeDp = .8f)
-        setPadding(dp(10), dp(8), dp(10), dp(8))
+        setPadding(dp(10), dp(if(stacked) 8 else 6), dp(10), dp(if(stacked) 8 else 6))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
+            ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) }
     }
 
     fun action(value: String, onClick: () -> Unit) = Button(context).apply {
@@ -276,7 +276,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             intArrayOf(style.card, style.primaryContainer)).apply {
             cornerRadius = dp(13).toFloat()
         }
-        setPadding(dp(10), dp(6), dp(8), dp(6))
+        setPadding(dp(8), dp(if(stacked) 6 else 2), dp(6), dp(if(stacked) 6 else 2))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) }
         val copy = column().apply {
@@ -288,14 +288,14 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT)
             })
-            addView(text("Datos sintéticos de desarrollo. No representan tu dinero.", 12f,
+            addView(text("Datos sintéticos de desarrollo. No representan tu dinero.", if(stacked) 12f else 11f,
                 ink).apply { tag = "d25-dev-disclosure" })
         }
         if (stacked) addView(copy) else addView(copy,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val go = rowAction("Ir a", "next", onNavigate).apply {
             textSize = 12f
-            val art = FinanceLighthouseArt(accent).apply { setBounds(0, 0, dp(42), dp(36)) }
+            val art = FinanceLighthouseArt(accent).apply { setBounds(0, 0, dp(34), dp(30)) }
             setCompoundDrawablesRelative(null, null, art, null)
             compoundDrawablePadding = dp(4)
         }
@@ -327,6 +327,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         text(value, size, ink, true).apply { style.decorate(this, symbol) }
 
     private fun balance(title: String, caption: String, id: String) = card(id).apply {
+        background=style.shape(style.card, style.primary, 15, .65f)
         addView(heading(title, if (id == "d25-total") "coins" else "wallet", 14f))
         addView(text("No disponible", 21f, neutral, true).apply { tag = "$id-value" })
         addView(text(caption, 12f, muted).apply { tag = "$id-caption" })
@@ -391,7 +392,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         }
         fun display(group: InventoryCurrency) {
             detail.removeAllViews()
-            detail.addView(text(group.amount ?: "${group.code} · Cobertura parcial", 15f, ink, true)
+            detail.addView(text(group.amount ?: "${group.code} · Cobertura parcial", 14f, ink, true)
                 .apply { tag = "m4b-distribution-total" })
             val composition = LinearLayout(context).apply {
                 tag = "d25-inventory-layout"
@@ -410,7 +411,8 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.style = Paint.Style.STROKE }
                         override fun onDraw(canvas: Canvas) {
                             super.onDraw(canvas)
-                            val stroke = dp(17).toFloat()
+                            val stroke = dp(15).toFloat()
+                            paint.style=Paint.Style.STROKE
                             paint.strokeWidth = stroke
                             val radius = (minOf(width, height) - stroke) / 2f - dp(4)
                             if (radius <= 0f) return
@@ -424,16 +426,37 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                                 canvas.drawArc(rect, angle, sweep, false, paint)
                                 angle += sweep
                             }
+                            // Same canonical formatted total as the accessible text above.
+                            // Do not shrink below a readable size or omit the external total.
+                            val amount=group.amount
+                            if(amount!=null) {
+                                val space=2f*(radius-stroke/2f)-dp(8)
+                                paint.style=Paint.Style.FILL
+                                paint.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
+                                paint.textAlign=Paint.Align.CENTER
+                                paint.textSize=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,12f,resources.displayMetrics)
+                                if(paint.measureText(amount)>space) {
+                                    paint.textSize=android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,10f,resources.displayMetrics)
+                                }
+                                if(paint.measureText(amount)<=space && paint.textSize*3<space) {
+                                    paint.color=ink
+                                    canvas.drawText(amount,cx,cy-(paint.ascent()+paint.descent())/2f-dp(5),paint)
+                                    paint.color=muted
+                                    canvas.drawText("Total",cx,cy+paint.textSize,paint)
+                                }
+                                paint.textAlign=Paint.Align.LEFT
+                                paint.style=Paint.Style.STROKE
+                            }
                         }
                     }.apply { tag = "m4b-donut"; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
                     val sideBySide = composition.orientation == LinearLayout.HORIZONTAL
                     composition.addView(ring, LinearLayout.LayoutParams(
-                        if (sideBySide) dp(104) else ViewGroup.LayoutParams.MATCH_PARENT,
-                        dp(if (sideBySide) 104 else 112)))
+                        if (sideBySide) dp(116) else ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(if (sideBySide) 116 else if(stacked) 152 else 116)))
                 }
             } else accountRows.addView(note("Distribución no disponible para esta moneda."))
             group.rows.forEachIndexed { index, row ->
-                val label = "${row.title} · ${row.amount ?: "Saldo no disponible"}"
+                val label = "${row.title}\n${row.amount ?: "Saldo no disponible"}"
                 val open = row.open
                 val item: TextView = if (open != null && row.amount != null)
                     rowAction(label, "next") { if (canInteract()) open() }.apply {
@@ -442,6 +465,17 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                     } else text(label, 14f, ink)
                 item.apply {
                     tag = "m4b-row"
+                    // Preserve one native accessible row/action and the actual amount.
+                    // Right-align the amount paragraph instead of truncating an account name.
+                    val start=label.indexOf('\n')+1
+                    text=android.text.SpannableString(label).apply {
+                        setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_OPPOSITE),
+                            start,length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        setSpan(android.text.style.StyleSpan(Typeface.BOLD),start,length,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    textSize=if(stacked) 14f else 12.5f
+                    includeFontPadding=false
+                    setPadding(dp(3),dp(4),dp(3),dp(4))
                     val dot = if (group.donut) GradientDrawable().apply {
                         setColor(color(index, group.rows.size)); shape = GradientDrawable.OVAL
                         setBounds(0, 0, dp(10), dp(10))
@@ -453,6 +487,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                     compoundDrawablePadding = dp(6)
                 }
                 accountRows.addView(item)
+                if(index<group.rows.lastIndex) accountRows.addView(dashboardDivider())
             }
             if (composition.orientation == LinearLayout.HORIZONTAL && composition.childCount > 0)
                 composition.addView(accountRows, LinearLayout.LayoutParams(0,
@@ -539,7 +574,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         var selected=points.indexOfFirst { it.balance.certainty==W.Certainty.REAL &&
             it.free.certainty==W.Certainty.COMMITTED }.takeIf { it>=0 } ?: 10.coerceAtMost(points.lastIndex)
         val detail=text("",13f,ink).apply { tag="d25-daily-detail"; accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE }
-        val scale=note("").apply { tag="d25-daily-scale" }
+        val scale=text("",if(stacked) 13f else 11f,muted).apply { tag="d25-daily-scale" }
         fun values(point: W.DailyPoint)=listOf(point.balance,point.free,point.commitments)
         fun refresh() {
             val row=points[selected]
@@ -669,7 +704,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         }.apply {
             tag="d25-daily-chart"
             importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(if(stacked) 180 else 154))
+            layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(if(stacked) 180 else 136))
         }
         val controls=LinearLayout(context).apply {
             orientation=if(stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
@@ -704,7 +739,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         },action("Día siguiente") {
             if(live()){selected=(selected+1).coerceAtMost(points.lastIndex);refresh();chart.invalidate()}
         }))
-        panel.addView(note("Historial reconstruido al corte. Futuro condicionado; sin interpolar faltantes."))
+        panel.addView(text("Historial reconstruido al corte. Futuro condicionado; sin interpolar faltantes.",if(stacked) 13f else 11f,muted))
         refresh()
     }
 
@@ -737,7 +772,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 }
                 if (stacked) addView(chip, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(3) })
-                else addView(chip, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                else addView(chip, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, if(i==2) 1.65f else 1f).apply {
                     if (i > 0) marginStart = dp(4)
                 })
             }
