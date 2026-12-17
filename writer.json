@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_COMPACT_SECTIONS_SIGNAL_D0",
   "token_hash": "dca9d3a72661e502625703c94a5e027a5a212d15ff73793826394427b27ea6e0",
-  "target_head": "945eee15d33733bd4ca6f0a2c03f320fad2cbd47",
+  "target_head": "6c218480b2f74ba71eedf7ef30aab7d58f2e6b4c",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4312,
-  "timestamp": 1797546054
+  "epoch": 4313,
+  "timestamp": 1797546172
 }
