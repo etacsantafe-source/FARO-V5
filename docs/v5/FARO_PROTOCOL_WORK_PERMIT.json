@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "9373466392e3643924bc6bc55d7b0f3e503f921d",
+    "sha": "3437719c26a9ce3f78358c532d081b4bf206ad00",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-    "result": "PASS",
-    "scope": "EXACT2_M4B_RED_FIX_AND_DIRECTED_DEV_70_TESTS_VISUAL_OPEN",
+    "result": "RED_FIX",
+    "scope": "EXACT7_PLAN_OBLIGATION_NAVIGATION_FAILED_32_JVM_8_ANDROID_PASS_1_FAIL_29_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_M4B_RED_FIX_B7_PASS_SCOPED_20261217.md",
-        "blob_sha": "31038c8d5513eba60f829ee73a1c35e42e6343d0",
+        "path": "docs/v5/FARO_FINANCE_D25_EXACT7_PLAN_OBLIGATION_NAV_RED_FIX_EXACT3_20261217.md",
+        "blob_sha": "a693bf99bbf0fa26a1a7f7a06c91104957bdf31c",
         "marker": "## B7"
       }
     ]
@@ -82,19 +82,6 @@
   ],
   "pre_audit_head": "6c218480b2f74ba71eedf7ef30aab7d58f2e6b4c",
   "pre_audit_guard_run_id": 50172094213,
-  "next": "Exact7 B6 published; WAIT_CI, no further functional code until exact CI and B7 PASS/RED_FIX. Home frozen.",
-  "pending_code_review": {
-    "sha": "3437719c26a9ce3f78358c532d081b4bf206ad00",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-    "status": "WAIT_CI",
-    "paths": [
-      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25ConnectedJourneysAndroidTest.kt",
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4ASelectedAccountAndroidTest.kt",
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4BAccountInventoryAndroidTest.kt",
-      ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-    ]
-  }
+  "next": "RED_FIX exact3, guardia documental y READY independiente; exact7 product scope previously authorized.",
+  "pending_code_review": null
 }
