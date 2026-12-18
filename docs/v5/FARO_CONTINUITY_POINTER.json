@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 4323
+    "epoch": 4325
   },
   "automation": {
     "activation_authorized": false,
@@ -13285,5 +13285,27 @@
       "M5": "PENDING",
       "M6": "PENDING"
     }
+  },
+  "reasoning_level_policy_20261218": {
+    "status": "DOCUMENTARY_USER_RULE_RECORDED",
+    "source": "f40f955237f6329f477ba9cd0f8f714d2e47c3f8",
+    "policy": "AGENTS.md",
+    "marker": "## 2026-12-18 — Nivel de inteligencia adaptativo obligatorio (decisión humana)",
+    "scope": "NO_FUNCTIONAL_CHANGE_NO_NEW_PERMIT",
+    "writer_release_epoch_expected": 4325,
+    "home": "FROZEN",
+    "next": "D25 diagnose repeated Android S04 timeout from originals; recommended High; preserve exact scope and STOP",
+    "observed_ci": {
+      "code": "381f757992af3f43b17d3b648343d98aefcf3d45",
+      "guard": 50200443330,
+      "checkpoint_guard": 50200450856,
+      "directed_run": 50200443342,
+      "job": 154820163037,
+      "status": "FAILURE",
+      "failed_test": "s04PlanAndMovementReviewUseExistingGesturesOnly",
+      "log": "ComposeTimeoutException 50000 ms; original XML pending review"
+    },
+    "permit": "BLOCKED",
+    "functional_new_tests": "NOT_RUN"
   }
 }
