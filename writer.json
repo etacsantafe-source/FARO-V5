@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_S04_SELECTOR_READY",
   "token_hash": "fcece745d91f4a2a8afab4d8073dbf9782df2c969547dc7def81f3a7e1f3bc89",
-  "target_head": "cd7c127d5a4f9c07e59898287b012e51f910af32",
+  "target_head": "d9bd4631b2852f3c5bef7578c410c317a2f80281",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4328,
-  "timestamp": 1797596465
+  "epoch": 4329,
+  "timestamp": 1797596497
 }
