@@ -80,7 +80,7 @@ internal class FaroV5ProductFinanceReadView(
     private val mutedInk = style.muted
     private val pageBackground = style.page
     private val contents = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-    private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; tag = "d25-account-analysis-rows" }
     private val d25 = FaroV5ProductFinanceD25Presentation(context)
     private val selectedAccountPanel = d25.selectedAccountPanel()
     private val balanceCards = d25.balances()
@@ -103,6 +103,7 @@ internal class FaroV5ProductFinanceReadView(
     private val load=d25.section("Cargar movimiento", "d25-load-detail")
     private val pages=listOf(home,accounts,movements,plan,analysis,attentionDetail,load)
     private var activePage: LinearLayout=home
+    private var preferAccountObligations = false
     private val back=d25.rowAction("Volver a Finanzas", "next") { jump(home) }.apply {
         tag="d25-back"; visibility=View.GONE
     }
@@ -273,8 +274,11 @@ internal class FaroV5ProductFinanceReadView(
         budget.let { plan.addView(it) }
         plan.addView(d25.action("Ver ventanas y obligaciones por cuenta") {
             clearDashboard()
-            if (analysisReady()) jump(rows.findViewWithTag<View>("p0a-obligation-query") ?: analysis)
-            else jump(accounts)
+            if (analysisReady()) {
+                preferAccountObligations = true
+                orderAccountAnalysis(true)
+                jump(analysis)
+            } else jump(accounts)
         })
         analysis.addView(analysisEvolutionHost)
         analysis.addView(d25.note("Serie mensual por cuenta. Elegí una cuenta en Cuentas."))
@@ -299,6 +303,19 @@ internal class FaroV5ProductFinanceReadView(
         return visibleNow() && live(attempt) && rows.childCount > 0
     }
 
+    // Reorder only the existing live controls for the Plan entry. Normal analysis
+    // keeps its chart-first hierarchy; navigating cannot renew or acquire a read.
+    private fun orderAccountAnalysis(preferObligations: Boolean) {
+        val table = rows.findViewWithTag<View>("d25-account-table-heading") ?: return
+        val windows = rows.findViewWithTag<View>("d25-account-windows")
+        val obligations = rows.findViewWithTag<View>("d25-account-obligations")
+        val groups = if (preferObligations) listOfNotNull(obligations, windows)
+            else listOfNotNull(windows, obligations)
+        groups.forEach { rows.removeView(it) }
+        val start = if (preferObligations) 0 else rows.indexOfChild(table)
+        groups.forEachIndexed { index, group -> rows.addView(group, start + index) }
+    }
+
     // Move the same native read view, never copy a model or extend its lifetime.
     private fun moveTo(view: View, host: LinearLayout) {
         if(view.parent===host)return
@@ -321,6 +338,10 @@ internal class FaroV5ProductFinanceReadView(
             accounts -> account?.revoke()
             load -> { expense?.revoke(); income?.revoke(); transfer?.revoke() }
             plan -> budget.revoke()
+            analysis -> {
+                preferAccountObligations = false
+                orderAccountAnalysis(false)
+            }
         }
         activePage=page
         pages.forEach { it.visibility=if(it===page) View.VISIBLE else View.GONE }
@@ -833,18 +854,27 @@ internal class FaroV5ProductFinanceReadView(
                 heading = index == 0).apply { tag = "p003b-detail" })
         }
         // Keep the exact extended windows, explicit gestures and operations below reading.
-        rows.addView(label("Ventana de cierres estimados", heading = true))
+        val windows = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            tag = "d25-account-windows"
+        }
+        windows.addView(label("Ventana de cierres estimados", heading = true))
         for (window in ProductFinanceWindow.entries) {
             val title = if (window.offset == 0) "Mes actual" else "Desde +${window.offset} meses"
-            rows.addView(button(title) {
+            windows.addView(button(title) {
                 if (current.get() === attempt && live(attempt) && visibleNow()) consult(attempt.account, window)
                 else if (current.get() === attempt) revoke()
             }.apply { isEnabled = window != attempt.window })
         }
+        rows.addView(windows)
 
         if (FaroV5ProductFinanceSyntheticRead.obligationIsOffered(app)) {
+            val obligations = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                tag = "d25-account-obligations"
+            }
             val panel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            rows.addView(button("Consultar obligaciones de este período") queryClick@{
+            obligations.addView(button("Consultar obligaciones de este período") queryClick@{
                 if (!obligationForeground(attempt)) return@queryClick
                 val work = scope ?: return@queryClick
                 obligationJob?.cancel()
@@ -893,13 +923,17 @@ internal class FaroV5ProductFinanceReadView(
                     }
                 }
             }.apply { tag = "p0a-obligation-query" })
-            rows.addView(panel)
+            obligations.addView(panel)
+            rows.addView(obligations)
         }
-        rows.addView(label("Tabla anual de saldos · 12 meses", heading = true))
+        rows.addView(label("Tabla anual de saldos · 12 meses", heading = true)
+            .apply { tag = "d25-account-table-heading" })
         answer.chart.forEach { point ->
             rows.addView(label("${month.format(point.period)}: ${amount(currency, point)} · ${certainty(point)}")
                 .apply { tag = "p003a-month" })
         }
+        // An explicit window change may rebuild the rows while Plan analysis is open.
+        if (activePage === analysis && preferAccountObligations) orderAccountAnalysis(true)
     }
 
     private fun obligationStillVisible(attempt: Attempt): Boolean =

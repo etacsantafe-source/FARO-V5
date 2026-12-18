@@ -205,7 +205,12 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
         press("Ver ventanas y obligaciones por cuenta")
         awaitNative {
             val rect=android.graphics.Rect()
-            findViewWithTag<View>("p0a-obligation-query")?.getGlobalVisibleRect(rect) == true
+            val query=findViewWithTag<View>("p0a-obligation-query")
+            val groups=findViewWithTag<LinearLayout>("d25-account-analysis-rows")
+            val obligations=findViewWithTag<View>("d25-account-obligations")
+            findViewWithTag<View>("d25-analysis").isShown &&
+                query?.isShown == true && query.getGlobalVisibleRect(rect) &&
+                obligations != null && groups?.getChildAt(0) === obligations
         }
         press("Consultar obligaciones de este período")
         awaitNative(55_000) { text("p0a-obligation-row") == "Abrir obligación p0a-ars-current" }
@@ -215,6 +220,19 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
         assertEquals(obligationBytes,durableRealityFiles(obligationRoot))
         assertEquals(financeBytes,durableRealityFiles(root))
         openHome()
+        // Returning restores the standard chart-first order without another consultation.
+        withView {
+            val groups=checkNotNull(findViewWithTag<LinearLayout>("d25-account-analysis-rows"))
+            val chart=checkNotNull(findViewWithTag<View>("p003a-chart"))
+            val windows=checkNotNull(findViewWithTag<View>("d25-account-windows"))
+            val obligations=checkNotNull(findViewWithTag<View>("d25-account-obligations"))
+            val table=checkNotNull(findViewWithTag<View>("d25-account-table-heading"))
+            assertTrue(groups.indexOfChild(chart) in 0 until groups.indexOfChild(windows))
+            assertTrue(groups.indexOfChild(windows) < groups.indexOfChild(obligations))
+            assertTrue(groups.indexOfChild(obligations) < groups.indexOfChild(table))
+        }
+        assertEquals(financeBytes,durableRealityFiles(root))
+        assertEquals(obligationBytes,durableRealityFiles(obligationRoot))
         press("Cargar movimiento")
         awaitNative {
             val rect=android.graphics.Rect()
