@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
   "reviewed_head": "6d89955211ddc709556c12022713b6c7abd70f57",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25ConnectedJourneysAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,6 +82,15 @@
   ],
   "pre_audit_head": "6d89955211ddc709556c12022713b6c7abd70f57",
   "pre_audit_guard_run_id": 50199588165,
-  "next": "Implement exact3 Plan obligation navigation correction; guard, directed CI, B7/M5/M6.",
-  "pending_code_review": null
+  "next": "Verify guard, directed CI originals and B7/M5/M6; no new B6 while pending.",
+  "pending_code_review": {
+    "sha": "381f757992af3f43b17d3b648343d98aefcf3d45",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
+    "status": "WAIT_CI",
+    "paths": [
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25ConnectedJourneysAndroidTest.kt",
+      ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+    ]
+  }
 }
