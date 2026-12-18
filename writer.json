@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.D25_PLAN_RED_FIX_B6",
-  "token_hash": "39aa13162b95cc78bd402b904e28ca84b155eeef20717920c50141ed88c0c5a0",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.REASONING_LEVEL_POLICY_DOC",
+  "token_hash": "f939e22a139610cb5817e4c39e93a0792cf2fda79dcfaad1f22d7272b16e9830",
   "target_head": "f40f955237f6329f477ba9cd0f8f714d2e47c3f8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4323,
-  "timestamp": 1797556898
+  "epoch": 4324,
+  "timestamp": 1797595977
 }
