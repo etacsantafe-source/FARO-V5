@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.REASONING_LEVEL_POLICY_DOC",
   "token_hash": "f939e22a139610cb5817e4c39e93a0792cf2fda79dcfaad1f22d7272b16e9830",
-  "target_head": "f40f955237f6329f477ba9cd0f8f714d2e47c3f8",
+  "target_head": "23dc828a7c4744a2944a3c61283157edee970b0d",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4324,
-  "timestamp": 1797595977
+  "epoch": 4325,
+  "timestamp": 1797596046
 }
