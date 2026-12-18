@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "23dc828a7c4744a2944a3c61283157edee970b0d",
-  "paths": [],
+  "reviewed_head": "cd7c127d5a4f9c07e59898287b012e51f910af32",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25ConnectedJourneysAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "381f757992af3f43b17d3b648343d98aefcf3d45",
@@ -80,7 +83,8 @@
     "NO_FAKE_SEVERITY_OR_STATE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "23dc828a7c4744a2944a3c61283157edee970b0d",
-  "next": "RED_FIX exact2 test selector + workflow; separate READY after this documentary guard; original exact7 authorization unchanged.",
-  "pending_code_review": null
+  "pre_audit_head": "cd7c127d5a4f9c07e59898287b012e51f910af32",
+  "next": "Implement exact2 test selector + exact workflow preflight; guard and full directed 32 JVM + 38 Android/64 PNG, then B7 M5/M6.",
+  "pending_code_review": null,
+  "pre_audit_guard_run_id": 50293872844
 }
