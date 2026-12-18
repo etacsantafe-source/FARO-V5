@@ -1,9 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "f5affd76b77c206870b6085f4ff6e30e59933fc3",
-  "paths": [],
+  "reviewed_head": "c715731f7b588ee9026020091b97d6f8095bb901",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4ASelectedAccountAndroidTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25ConnectedJourneysAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +60,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "b814a3bbb68ef5167d8e9308c2bf97ff68614d6c",
@@ -80,7 +85,8 @@
     "NO_FAKE_SEVERITY_OR_STATE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "f5affd76b77c206870b6085f4ff6e30e59933fc3",
-  "next": "RED_FIX exact4 theme sync across susceptible tests, same exact7 authorization, separate READY after guard.",
-  "pending_code_review": null
+  "pre_audit_head": "c715731f7b588ee9026020091b97d6f8095bb901",
+  "next": "Implement exact4 shared theme mount sync after READY guard; full directed CI then B7/M5/M6.",
+  "pending_code_review": null,
+  "pre_audit_guard_run_id": 50314918264
 }
