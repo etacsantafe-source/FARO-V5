@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_THEME_SYNC_B7_B1_B5",
   "token_hash": "221bfeb5b570d9bdf5019830c108c0239ebd8868207d1ede0679e4077e6cf493",
-  "target_head": "f5affd76b77c206870b6085f4ff6e30e59933fc3",
+  "target_head": "c715731f7b588ee9026020091b97d6f8095bb901",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4332,
-  "timestamp": 1797603865
+  "epoch": 4333,
+  "timestamp": 1797603877
 }
