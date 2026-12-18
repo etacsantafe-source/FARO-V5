@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "6c218480b2f74ba71eedf7ef30aab7d58f2e6b4c",
-  "paths": [],
+  "reviewed_head": "6d89955211ddc709556c12022713b6c7abd70f57",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25ConnectedJourneysAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_COMPACT_SECTIONS_ICON_STATE_EXACT7_NO_READY_20261217.md",
-          "blob_sha": "bc4297083a657ec83b0f3ebafdc4a399d957e360",
+          "path": "docs/v5/FARO_FINANCE_D25_EXACT7_PLAN_OBLIGATION_NAV_RED_FIX_EXACT3_20261217.md",
+          "blob_sha": "a693bf99bbf0fa26a1a7f7a06c91104957bdf31c",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_COMPACT_SECTIONS_ICON_STATE_EXACT7_NO_READY_20261217.md",
-          "blob_sha": "bc4297083a657ec83b0f3ebafdc4a399d957e360",
+          "path": "docs/v5/FARO_FINANCE_D25_EXACT7_PLAN_OBLIGATION_NAV_RED_FIX_EXACT3_20261217.md",
+          "blob_sha": "a693bf99bbf0fa26a1a7f7a06c91104957bdf31c",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_COMPACT_SECTIONS_ICON_STATE_EXACT7_NO_READY_20261217.md",
-          "blob_sha": "bc4297083a657ec83b0f3ebafdc4a399d957e360",
+          "path": "docs/v5/FARO_FINANCE_D25_EXACT7_PLAN_OBLIGATION_NAV_RED_FIX_EXACT3_20261217.md",
+          "blob_sha": "a693bf99bbf0fa26a1a7f7a06c91104957bdf31c",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_COMPACT_SECTIONS_ICON_STATE_EXACT7_NO_READY_20261217.md",
-          "blob_sha": "bc4297083a657ec83b0f3ebafdc4a399d957e360",
+          "path": "docs/v5/FARO_FINANCE_D25_EXACT7_PLAN_OBLIGATION_NAV_RED_FIX_EXACT3_20261217.md",
+          "blob_sha": "a693bf99bbf0fa26a1a7f7a06c91104957bdf31c",
           "marker": "## B4"
         }
       ]
@@ -49,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_COMPACT_SECTIONS_ICON_STATE_EXACT7_NO_READY_20261217.md",
-          "blob_sha": "bc4297083a657ec83b0f3ebafdc4a399d957e360",
+          "path": "docs/v5/FARO_FINANCE_D25_EXACT7_PLAN_OBLIGATION_NAV_RED_FIX_EXACT3_20261217.md",
+          "blob_sha": "a693bf99bbf0fa26a1a7f7a06c91104957bdf31c",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "3437719c26a9ce3f78358c532d081b4bf206ad00",
@@ -71,7 +75,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT7 2026-12-17: Autorizo implementar la unidad S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV exact7 exclusivamente en las siete rutas literales de FARO_FINANCE_D25_COMPACT_SECTIONS_ICON_STATE_EXACT7_NO_READY_20261217.md.",
+  "authorization": "USER_EXPLICIT_EXACT7 2026-12-17: Autorizo implementar la unidad S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV exact7 exclusivamente en las siete rutas literales de FARO_FINANCE_D25_COMPACT_SECTIONS_ICON_STATE_EXACT7_NO_READY_20261217.md. RED_FIX exact3 subset of those seven paths; no enlargement.",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
     "EXACT7_R1_NAVIGATION_PRESENTATION_R2_EXISTING_TYPED_STATE_ONLY",
@@ -80,8 +84,8 @@
     "NO_FAKE_SEVERITY_OR_STATE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "6c218480b2f74ba71eedf7ef30aab7d58f2e6b4c",
-  "pre_audit_guard_run_id": 50172094213,
-  "next": "RED_FIX exact3, guardia documental y READY independiente; exact7 product scope previously authorized.",
+  "pre_audit_head": "6d89955211ddc709556c12022713b6c7abd70f57",
+  "pre_audit_guard_run_id": 50199588165,
+  "next": "Implement exact3 Plan obligation navigation correction; guard, directed CI, B7/M5/M6.",
   "pending_code_review": null
 }
