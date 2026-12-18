@@ -200,13 +200,15 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
         press("Consultar cuenta demo ARS")
         awaitNative { text("m4a-account-value") == "ARS 50,00" }
         val financeBytes=durableRealityFiles(root)
+        // The native rows retain the established UX02 tag after initialization.
+        withView { assertNotNull("Missing native account analysis rows", findViewWithTag<LinearLayout>("ux02-read-sections")) }
         openHome()
         press("Plan")
         press("Ver ventanas y obligaciones por cuenta")
         awaitNative {
             val rect=android.graphics.Rect()
             val query=findViewWithTag<View>("p0a-obligation-query")
-            val groups=findViewWithTag<LinearLayout>("d25-account-analysis-rows")
+            val groups=findViewWithTag<LinearLayout>("ux02-read-sections")
             val obligations=findViewWithTag<View>("d25-account-obligations")
             findViewWithTag<View>("d25-analysis").isShown &&
                 query?.isShown == true && query.getGlobalVisibleRect(rect) &&
@@ -222,7 +224,7 @@ class S4FinanceD25ConnectedJourneysAndroidTest {
         openHome()
         // Returning restores the standard chart-first order without another consultation.
         withView {
-            val groups=checkNotNull(findViewWithTag<LinearLayout>("d25-account-analysis-rows"))
+            val groups=checkNotNull(findViewWithTag<LinearLayout>("ux02-read-sections"))
             val chart=checkNotNull(findViewWithTag<View>("p003a-chart"))
             val windows=checkNotNull(findViewWithTag<View>("d25-account-windows"))
             val obligations=checkNotNull(findViewWithTag<View>("d25-account-obligations"))
