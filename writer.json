@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_PLAN_RED_FIX_READY",
   "token_hash": "37564d376cdbfbe6ac4c29606d7949db5f39a95d93ed4c7afbee65b4e49e1f6b",
-  "target_head": "6d89955211ddc709556c12022713b6c7abd70f57",
+  "target_head": "cde5429d8dd666d524f9f31c596484c43f9545e0",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4320,
-  "timestamp": 1797556702
+  "epoch": 4321,
+  "timestamp": 1797556709
 }
