@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "c715731f7b588ee9026020091b97d6f8095bb901",
-  "paths": [],
+  "reviewed_head": "bb15d3e4c139bc319bd9fbe0c7cd10cb1407a949",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_THEME_MOUNT_SYNC_EXACT4_RED_FIX_20261218.md",
-          "blob_sha": "ed623092c86ab44d92003bdd110b4f98b5cf1fe3",
+          "path": "docs/v5/FARO_FINANCE_D25_VISUAL_PREMIUM_EXACT4_NO_READY_20261219.md",
+          "blob_sha": "f855705bdbebcadc23d084918397c31804a8eeba",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_THEME_MOUNT_SYNC_EXACT4_RED_FIX_20261218.md",
-          "blob_sha": "ed623092c86ab44d92003bdd110b4f98b5cf1fe3",
+          "path": "docs/v5/FARO_FINANCE_D25_VISUAL_PREMIUM_EXACT4_NO_READY_20261219.md",
+          "blob_sha": "f855705bdbebcadc23d084918397c31804a8eeba",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_THEME_MOUNT_SYNC_EXACT4_RED_FIX_20261218.md",
-          "blob_sha": "ed623092c86ab44d92003bdd110b4f98b5cf1fe3",
+          "path": "docs/v5/FARO_FINANCE_D25_VISUAL_PREMIUM_EXACT4_NO_READY_20261219.md",
+          "blob_sha": "f855705bdbebcadc23d084918397c31804a8eeba",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_THEME_MOUNT_SYNC_EXACT4_RED_FIX_20261218.md",
-          "blob_sha": "ed623092c86ab44d92003bdd110b4f98b5cf1fe3",
+          "path": "docs/v5/FARO_FINANCE_D25_VISUAL_PREMIUM_EXACT4_NO_READY_20261219.md",
+          "blob_sha": "f855705bdbebcadc23d084918397c31804a8eeba",
           "marker": "## B4"
         }
       ]
@@ -49,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_THEME_MOUNT_SYNC_EXACT4_RED_FIX_20261218.md",
-          "blob_sha": "ed623092c86ab44d92003bdd110b4f98b5cf1fe3",
+          "path": "docs/v5/FARO_FINANCE_D25_VISUAL_PREMIUM_EXACT4_NO_READY_20261219.md",
+          "blob_sha": "f855705bdbebcadc23d084918397c31804a8eeba",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "387a9c8b885e096d1c7df3a12aa142f71b4b0df9",
@@ -71,17 +76,17 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT_EXACT7 2026-12-17: Autorizo implementar la unidad S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV exact7 exclusivamente en las siete rutas literales de FARO_FINANCE_D25_COMPACT_SECTIONS_ICON_STATE_EXACT7_NO_READY_20261217.md. RED_FIX exact3 subset of those seven paths; no enlargement.",
+  "authorization": "USER_EXPLICIT_EXACT4 2026-12-19: Sí, autorizo el paquete exact4 (visual Premium, exclusivamente cuatro archivos identificados, sin modificar Inicio ni lógica financiera).",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "EXACT7_R1_NAVIGATION_PRESENTATION_R2_EXISTING_TYPED_STATE_ONLY",
+    "EXACT4_R1_VISUAL_ONLY",
     "PRESERVE_70_DIRECTED_TESTS_AND_64_ORIGINAL_PNG_MINIMUM",
     "NO_NEW_AUTHORITY_NO_ENGINE_NO_NEW_GRANTS",
     "NO_FAKE_SEVERITY_OR_STATE",
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "c715731f7b588ee9026020091b97d6f8095bb901",
-  "next": "D25 scoped DEV B7/M5 PASS; verify closure guard and writer; then Cocina READ_ONLY recovery M1/M2, no READY.",
+  "pre_audit_head": "bb15d3e4c139bc319bd9fbe0c7cd10cb1407a949",
+  "next": "After READY guard, implement exact4 and run directed CI; B7 final audit.",
   "pending_code_review": null,
-  "pre_audit_guard_run_id": 50314918264
+  "pre_audit_guard_run_id": 50527914377
 }
