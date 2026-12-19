@@ -711,7 +711,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                             }
                             paint.style=Paint.Style.FILL;paint.pathEffect=null
                             paint.shader=android.graphics.LinearGradient(0f,top,0f,bottom,
-                                (accent and 0x00FFFFFF) or 0x80000000,accent and 0x00FFFFFF,
+                                (accent and 0x00FFFFFF) or 0x80000000.toInt(),accent and 0x00FFFFFF,
                                 android.graphics.Shader.TileMode.CLAMP)
                             canvas.drawPath(area,paint)
                             paint.shader=null;paint.style=Paint.Style.STROKE
