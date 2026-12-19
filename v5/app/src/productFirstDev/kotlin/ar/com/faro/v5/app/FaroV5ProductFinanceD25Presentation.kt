@@ -43,15 +43,20 @@ internal class FinanceProductStyle(context: Context) {
         Configuration.UI_MODE_NIGHT_YES
     private fun tone(darkHex: String, lightHex: String) =
         Color.parseColor(if (dark) darkHex else lightHex)
-    val page = tone("#141317", "#FAF8FC")
+    val page = tone("#141217", "#FAF8FC")
+    val pageEnd = tone("#1B1722", "#F2EDF8")
     val ink = tone("#F1EDF4", "#221E27")
     val muted = tone("#D1CBD7", "#544C5B")
-    val card = tone("#222026", "#FFFFFF")
+    val card = tone("#241F2C", "#FFFFFF")
+    val cardEnd = tone("#1D1A23", "#F8F4FD")
+    val elevatedEnd = tone("#30253C", "#F1E8FD")
     val low = tone("#1B191E", "#F6F2F8")
     val primary = tone("#D0B9FF", "#60438F")
     val primaryContainer = tone("#382A50", "#EDE2FC")
     val onPrimaryContainer = tone("#F5ECFF", "#2C1950")
-    val outline = tone("#514A58", "#CAC1D0")
+    val outline = tone("#574C65", "#D1C5DF")
+    val selectedChip = tone("#C4A0FA", "#E9D9FC")
+    val selectedInk = tone("#20132D", "#2C1950")
     val critical = tone("#FFB4AB", "#B3261E")
     val attention = tone("#F5C66A", "#805500")
     val unavailable = tone("#A6A0AD", "#736B79")
@@ -70,10 +75,27 @@ internal class FinanceProductStyle(context: Context) {
             setStroke((density * strokeDp + .5f).toInt().coerceAtLeast(1), border)
         }
 
+    // Local surface treatments; no shared theme or state/authority dependency.
+    fun pageSurface() = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(page, pageEnd))
+
+    fun cardSurface(featured: Boolean = false) =
+        GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(card, if (featured) elevatedEnd else cardEnd)).apply {
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(1).coerceAtLeast(1), if (featured) primary else outline)
+        }
+
+    fun chipSurface(checked: Boolean) =
+        if (checked) shape(selectedChip, primary, 24) else shape(low, outline, 24)
+
     fun button(view: Button, primaryAction: Boolean = false, symbol: String? = null) {
         val active = if (primaryAction) primaryContainer else low
         val disabled = shape(low, outline, 24)
-        val normal = shape(active, outline, 24)
+        val normal = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(active, if (primaryAction) elevatedEnd else cardEnd)).apply {
+            cornerRadius = dp(24).toFloat()
+            setStroke(dp(1).coerceAtLeast(1), outline)
+        }
         val states = StateListDrawable().apply {
             addState(intArrayOf(-android.R.attr.state_enabled), disabled)
             addState(intArrayOf(), normal)
@@ -98,8 +120,9 @@ internal class FinanceProductStyle(context: Context) {
         if (symbol != null) decorate(view, symbol, 18)
     }
 
-    fun decorate(view: TextView, symbol: String, size: Int = 20, tint: Int = primary) {
-        val icon = FinanceLineIcon(symbol, tint).apply { setBounds(0, 0, dp(size), dp(size)) }
+    fun decorate(view: TextView, symbol: String, size: Int = 20, tint: Int = primary, badge: Boolean = false) {
+        val extent = if (badge) size + 6 else size
+        val icon = FinanceLineIcon(symbol, tint, badge).apply { setBounds(0, 0, dp(extent), dp(extent)) }
         view.setCompoundDrawablesRelative(icon, null, null, null)
         view.compoundDrawablePadding = dp(7)
     }
@@ -107,7 +130,7 @@ internal class FinanceProductStyle(context: Context) {
 
 // Lightweight line icons drawn at the same scale as the Home navigation.
 // Decorative only; the associated native text/button is the accessible label.
-private class FinanceLineIcon(private val symbol: String, private val tint: Int) : Drawable() {
+private class FinanceLineIcon(private val symbol: String, private val tint: Int, private val badge: Boolean = false) : Drawable() {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = tint
         style = Paint.Style.STROKE
@@ -119,6 +142,12 @@ private class FinanceLineIcon(private val symbol: String, private val tint: Int)
         canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         canvas.scale(bounds.width() / 24f, bounds.height() / 24f)
+        if (badge) {
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (tint and 0x00FFFFFF) or 0x24000000 }
+            canvas.drawRoundRect(RectF(0f, 0f, 24f, 24f), 7f, 7f, fill)
+            canvas.translate(3f, 3f)
+            canvas.scale(.75f, .75f)
+        }
         fun line(x: Float, y: Float, a: Float, b: Float) = canvas.drawLine(x,y,a,b,p)
         fun path(vararg xy: Float) {
             val path = Path()
@@ -245,7 +274,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
 
     private fun card(id: String) = column().apply {
         tag = id
-        background = style.shape(style.card, radius = 15, strokeDp = .8f)
+        background = style.cardSurface()
         setPadding(dp(10), dp(if(stacked) 8 else 6), dp(10), dp(if(stacked) 8 else 6))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) }
@@ -285,7 +314,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         gravity = android.view.Gravity.CENTER_VERTICAL
         background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(style.card, style.primaryContainer)).apply {
+            intArrayOf(style.card, style.primaryContainer, style.elevatedEnd)).apply {
             cornerRadius = dp(13).toFloat()
         }
         setPadding(dp(8), dp(if(stacked) 6 else 2), dp(6), dp(if(stacked) 6 else 2))
@@ -307,7 +336,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val go = rowAction("Ir a", "next", onNavigate).apply {
             textSize = 12f
-            val art = FinanceLighthouseArt(accent).apply { setBounds(0, 0, dp(34), dp(30)) }
+            val art = FinanceLighthouseArt(accent).apply { setBounds(0, 0, dp(44), dp(34)) }
             setCompoundDrawablesRelative(null, null, art, null)
             compoundDrawablePadding = dp(4)
         }
@@ -340,17 +369,20 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
 
     fun iconState(title: TextView?, symbol: String, state: D25IconState, size: Int = 20) {
         if (title == null) return
-        style.decorate(title, symbol, size, style.iconColor(state))
+        style.decorate(title, symbol, size, style.iconColor(state), badge = true)
         title.contentDescription = "${title.text} · ${state.label}"
     }
 
     private fun balance(title: String, caption: String, id: String) = card(id).apply {
-        background=style.shape(style.card, style.primary, 15, .65f)
+        background=style.cardSurface(featured = true)
         addView(heading(title, if (id == "d25-total") "coins" else "wallet", 14f).apply {
             tag = "$id-title"
             iconState(this, if (id == "d25-total") "coins" else "wallet", D25IconState.UNAVAILABLE)
         })
-        addView(text("No disponible", 21f, neutral, true).apply { tag = "$id-value" })
+        addView(text("No disponible", if (stacked) 21f else 22f, neutral, true).apply {
+            tag = "$id-value"
+            setTypeface(Typeface.create("sans-serif", Typeface.BOLD))
+        })
         addView(text(caption, 12f, muted).apply { tag = "$id-caption" })
     }
 
@@ -558,7 +590,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         })
         if(detail.isNotEmpty()) addView(note(
             (if (state == D25IconState.ATTENTION) "Atención preventiva · " else "") + detail
-        ).apply { setPadding(dp(32),0,dp(3),dp(5)) })
+        ).apply { setPadding(dp(38),0,dp(3),dp(5)) })
         addView(dashboardDivider())
     }
 
@@ -572,9 +604,9 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
         val description=column().apply {
             addView(text(title,14f,ink,true).apply {
                 tag="d25-dashboard-movement-title"
-                style.decorate(this,"movement",20)
+                style.decorate(this,"movement",20, badge = true)
             })
-            addView(note(subtitle).apply { setPadding(dp(27),0,0,dp(3)) })
+            addView(note(subtitle).apply { setPadding(dp(33),0,0,dp(3)) })
         }
         val amountView=text(amount,14f,if(income && !transfer)
             Color.parseColor(if(dark) "#80D9C2" else "#126B5A") else ink,true).apply {
@@ -651,7 +683,9 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 paint.color=style.outline
                 for(i in 0..4) {
                     val yy=top+(bottom-top)*i/4f
+                    paint.pathEffect=DashPathEffect(floatArrayOf(dp(2).toFloat(), dp(4).toFloat()),0f)
                     canvas.drawLine(left,yy,right,yy,paint)
+                    paint.pathEffect=null
                     if(axisFits && (!stacked || i%2==0)) {
                         paint.style=Paint.Style.FILL;paint.color=style.muted
                         canvas.drawText(format(ticks[i]),dp(2).toFloat(),yy+paint.textSize*.3f,paint)
@@ -662,7 +696,8 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 for(k in layers.indices) {
                     if(!layers[k]) continue
                     paint.color=layerColors[k]
-                    paint.strokeWidth=dp(2).toFloat()
+                    paint.strokeWidth=dp(3).toFloat()
+                    paint.strokeCap=Paint.Cap.ROUND
                     for(i in 1..points.lastIndex) {
                         val a=values(points[i-1])[k]
                         val b=values(points[i])[k]
@@ -676,7 +711,7 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                             }
                             paint.style=Paint.Style.FILL;paint.pathEffect=null
                             paint.shader=android.graphics.LinearGradient(0f,top,0f,bottom,
-                                (accent and 0x00FFFFFF) or 0x66000000,accent and 0x00FFFFFF,
+                                (accent and 0x00FFFFFF) or 0x80000000,accent and 0x00FFFFFF,
                                 android.graphics.Shader.TileMode.CLAMP)
                             canvas.drawPath(area,paint)
                             paint.shader=null;paint.style=Paint.Style.STROKE
@@ -686,7 +721,13 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                     }
                     paint.pathEffect=null
                     paint.style=Paint.Style.FILL
-                    values(points[selected])[k].minor?.let { canvas.drawCircle(x(selected),y(it),dp(4).toFloat(),paint) }
+                    values(points[selected])[k].minor?.let {
+                        canvas.drawCircle(x(selected),y(it),dp(4).toFloat(),paint)
+                        paint.color=style.ink
+                        paint.style=Paint.Style.STROKE
+                        paint.strokeWidth=dp(1).toFloat()
+                        canvas.drawCircle(x(selected),y(it),dp(4).toFloat(),paint)
+                    }
                     paint.style=Paint.Style.STROKE
                 }
                 paint.color=style.muted
@@ -700,9 +741,9 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                     if(w<=width-dp(4)) {
                         val l=(x(selected)-w/2).coerceIn(dp(2).toFloat(),width-w-dp(2))
                         val r=RectF(l,dp(2).toFloat(),l+w,top-dp(3))
-                        paint.color=style.primaryContainer
+                        paint.color=style.selectedChip
                         canvas.drawRoundRect(r,dp(6).toFloat(),dp(6).toFloat(),paint)
-                        paint.color=style.onPrimaryContainer
+                        paint.color=style.selectedInk
                         canvas.drawText(label,l+dp(6),r.centerY()-(paint.ascent()+paint.descent())/2,paint)
                     }
                 }
@@ -748,8 +789,8 @@ internal class FaroV5ProductFinanceD25Presentation(private val context: Context)
                 contentDescription=label
                 fun paintChip(checked:Boolean) {
                     text=if(checked) "✓ $label" else label
-                    setTextColor(if(checked) style.onPrimaryContainer else ink)
-                    background=style.shape(if(checked) style.primaryContainer else style.low,style.outline,24)
+                    setTextColor(if(checked) style.selectedInk else ink)
+                    background=style.chipSurface(checked)
                 }
                 paintChip(isChecked)
                 setOnCheckedChangeListener { _,checked ->

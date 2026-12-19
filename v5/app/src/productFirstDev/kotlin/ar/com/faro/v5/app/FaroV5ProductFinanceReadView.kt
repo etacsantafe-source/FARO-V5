@@ -176,9 +176,9 @@ internal class FaroV5ProductFinanceReadView(
     init {
         tag = "p003a-finance"
         addView(contents)
-        setBackgroundColor(pageBackground)
+        background = style.pageSurface()
         isFillViewport = true
-        contents.setBackgroundColor(pageBackground)
+        contents.setBackgroundColor(Color.TRANSPARENT)
         val margin = if (resources.configuration.screenWidthDp >= 400) 16 else 12
         contents.setPadding(dp(margin), dp(6), dp(margin), dp(12))
         rows.tag = "ux02-read-sections"

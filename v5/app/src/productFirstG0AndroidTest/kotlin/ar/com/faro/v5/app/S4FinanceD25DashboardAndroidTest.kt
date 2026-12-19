@@ -304,10 +304,19 @@ class S4FinanceD25DashboardAndroidTest {
             val renderer=FaroV5ProductFinanceD25Presentation(context)
             val title=TextView(context).apply { text="Saldo" }
             assertEquals(3,D25IconState.entries.map(style::iconColor).toSet().size)
+            assertTrue(style.card != style.cardEnd)
+            assertTrue(style.page != style.pageEnd)
+            assertTrue(contrast(style.selectedInk,style.selectedChip)>=4.5)
+            for(surface in listOf(style.card,style.cardEnd,style.elevatedEnd)) {
+                assertTrue(contrast(style.ink,surface)>=4.5)
+                assertTrue(contrast(style.muted,surface)>=4.5)
+            }
             for(state in D25IconState.entries) {
                 renderer.iconState(title,"attention",state)
                 assertTrue(title.contentDescription.toString().contains(state.label))
-                assertTrue(contrast(style.iconColor(state),style.card)>=3.0)
+                for(surface in listOf(style.card,style.cardEnd,style.elevatedEnd)) {
+                    assertTrue(contrast(style.iconColor(state),surface)>=3.0)
+                }
                 val d=checkNotNull(title.compoundDrawablesRelative[0])
                 val bitmap=Bitmap.createBitmap(d.bounds.width(),d.bounds.height(),Bitmap.Config.ARGB_8888)
                 try {
