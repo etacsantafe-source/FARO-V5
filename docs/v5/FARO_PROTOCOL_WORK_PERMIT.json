@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "b814a3bbb68ef5167d8e9308c2bf97ff68614d6c",
+    "sha": "387a9c8b885e096d1c7df3a12aa142f71b4b0df9",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-    "result": "RED_FIX",
-    "scope": "A02_THEME_MOUNT_32_JVM_18_ANDROID_PASS_1_FAIL_19_NOT_RUN",
+    "result": "PASS",
+    "scope": "SCOPED_DEV_32_JVM_38_ANDROID_64_PNG_ORIGINALS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_THEME_MOUNT_SYNC_EXACT4_RED_FIX_20261218.md",
-        "blob_sha": "ed623092c86ab44d92003bdd110b4f98b5cf1fe3",
+        "path": "docs/v5/FARO_FINANCE_D25_FINAL_B7_M5_M6_DEV_20261219.md",
+        "blob_sha": "ed5bf551937641d3f3ca9477eef5f214a1376293",
         "marker": "## B7"
       }
     ]
@@ -81,17 +81,7 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
   "pre_audit_head": "c715731f7b588ee9026020091b97d6f8095bb901",
-  "next": "Verify code/checkpoint guards, original directed CI and B7/M5/M6; no B6 while pending.",
-  "pending_code_review": {
-    "sha": "387a9c8b885e096d1c7df3a12aa142f71b4b0df9",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-    "status": "WAIT_CI",
-    "paths": [
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceM4ASelectedAccountAndroidTest.kt",
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25ConnectedJourneysAndroidTest.kt",
-      ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-    ]
-  },
+  "next": "D25 scoped DEV B7/M5 PASS; verify closure guard and writer; then Cocina READ_ONLY recovery M1/M2, no READY.",
+  "pending_code_review": null,
   "pre_audit_guard_run_id": 50314918264
 }
