@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
   "reviewed_head": "bb15d3e4c139bc319bd9fbe0c7cd10cb1407a949",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,7 +81,11 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
   "pre_audit_head": "bb15d3e4c139bc319bd9fbe0c7cd10cb1407a949",
-  "next": "After READY guard, implement exact4 and run directed CI; B7 final audit.",
-  "pending_code_review": null,
+  "next": "Verify code guard and Android CI original XML and PNG; B7 only after evidence.",
+  "pending_code_review": {
+    "sha": "4050301fbe3e5cb30b515589142478a0cc1cf444",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
+    "result": "WAIT_CI"
+  },
   "pre_audit_guard_run_id": 50527914377
 }
