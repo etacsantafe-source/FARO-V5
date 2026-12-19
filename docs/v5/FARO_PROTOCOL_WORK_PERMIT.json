@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "4050301fbe3e5cb30b515589142478a0cc1cf444",
+    "sha": "3c3fd4db7afed0c0ab75c961b50ab4563c2a1bf8",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-    "result": "RED_FIX",
-    "scope": "KOTLIN_ARGB_COMPILE_ERROR_ANDROID_NOT_RUN",
+    "result": "PASS",
+    "scope": "DIRECTED_AUTOMATED_PASS_VISUAL_REFINEMENT_OPEN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_PREMIUM_ARGB_RED_FIX_EXACT2_20261219.md",
-        "blob_sha": "f368d67218927309c0118a1fc2126e52c7ac96c7",
+        "path": "docs/v5/FARO_FINANCE_D25_DENSITY_FINAL_EXACT4_20261219.md",
+        "blob_sha": "327a2ac8ae6f700c80d06ea570181dbc1cbccfa3",
         "marker": "## B7"
       }
     ]
@@ -81,11 +81,6 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
   "pre_audit_head": "7364bb91e51de1f8654be7e088a6290f45bcc412",
-  "next": "Verify code guard and full Android CI original XML and PNG; no B7 before evidence.",
-  "pending_code_review": {
-    "sha": "3c3fd4db7afed0c0ab75c961b50ab4563c2a1bf8",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-    "result": "WAIT_CI"
-  },
+  "next": "Density exact4 D0 guard then separate READY",
   "pre_audit_guard_run_id": 50529149841
 }
