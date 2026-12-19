@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "3c3fd4db7afed0c0ab75c961b50ab4563c2a1bf8",
+    "sha": "17361ecd02757901db49854322f2ea9502eb338b",
     "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
     "result": "PASS",
-    "scope": "DIRECTED_AUTOMATED_PASS_VISUAL_REFINEMENT_OPEN",
+    "scope": "DIRECTED_DEV_EXACT4_R1_VISUAL_DELTA_RECORDED_M6_OPEN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_DENSITY_FINAL_EXACT4_20261219.md",
-        "blob_sha": "327a2ac8ae6f700c80d06ea570181dbc1cbccfa3",
+        "path": "docs/v5/FARO_FINANCE_D25_DENSITY_B7_PASS_SCOPED_VISUAL_DELTA_20261219.md",
+        "blob_sha": "ab6e1a149b8b29f20a89ab84667182bbd559dd84",
         "marker": "## B7"
       }
     ]
@@ -81,11 +81,6 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
   "pre_audit_head": "13f92120bcefd06ec8d0c7f691fa7e357324cd1d",
-  "next": "Verify exact SHA guard, Android originals and compare against approved visual reference; no B7 before verification.",
-  "pre_audit_guard_run_id": 50533847443,
-  "pending_code_review": {
-    "sha": "17361ecd02757901db49854322f2ea9502eb338b",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-    "result": "WAIT_CI"
-  }
+  "next": "Review visual delta and accept DEV or preaudit residual scope; no new functional permission.",
+  "pre_audit_guard_run_id": 50533847443
 }
