@@ -239,6 +239,14 @@ class S4FinanceD25DashboardAndroidTest {
                 assertEquals("Consultar panel DEV $code",control.text.toString())
                 assertTrue(control.minimumHeight>=(48*resources.displayMetrics.density).toInt())
             }
+            val total=checkNotNull(findViewWithTag<TextView>("d25-total-value"))
+            val free=checkNotNull(findViewWithTag<TextView>("d25-free-value"))
+            assertEquals(total.textSize,free.textSize,.01f)
+            for(i in 0..2) {
+                val chip=checkNotNull(findViewWithTag<android.widget.CheckBox>("d25-daily-layer-$i"))
+                assertTrue(chip.minimumHeight>=(48*resources.displayMetrics.density).toInt())
+                assertTrue(chip.height>=(48*resources.displayMetrics.density).toInt())
+            }
             val recent=checkNotNull(findViewWithTag<ViewGroup>("d25-dashboard-recent"))
             assertTrue(recent.nodes().filterIsInstance<TextView>().any { it.text.toString()=="Compra DEV" })
             assertTrue(recent.nodes().filterIsInstance<TextView>().any { it.text.toString().contains("Traspaso interno") })

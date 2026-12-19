@@ -179,8 +179,8 @@ internal class FaroV5ProductFinanceReadView(
         background = style.pageSurface()
         isFillViewport = true
         contents.setBackgroundColor(Color.TRANSPARENT)
-        val margin = if (resources.configuration.screenWidthDp >= 400) 16 else 12
-        contents.setPadding(dp(margin), dp(6), dp(margin), dp(12))
+        val margin = if (resources.configuration.screenWidthDp >= 400) 16 else 10
+        contents.setPadding(dp(margin), dp(5), dp(margin), dp(10))
         rows.tag = "ux02-read-sections"
         val shortcuts = d25.shortcutBar()
         // Only one page is mounted visibly; navigation alone never authorizes an owner operation.
