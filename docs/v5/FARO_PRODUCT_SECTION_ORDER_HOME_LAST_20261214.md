@@ -24,3 +24,6 @@ Referencia V5 actual, no V4.4 salvo necesidad acreditada. Recuperar decisiones d
 
 ## Seguridad y continuidad
 Protocolo vigente docs/v5/FARO_PRODUCT_MATERIALIZATION_M1_M6_V1_20261214.md, compatibilidad del gate B1–B7 técnico; B1–B7 exhaustivo sólo para núcleo/arquitectura/riesgo material. No alterar guardia, CAS, STOP, permisos, revisión de escrituras ni egreso. Mantener permiso BLOCKED sin rutas. No main/V4.4/G15/W11/producción/Auto/Noche ni APIs pagas. Sin pruebas nuevas en D0. Verificar guardia exacta y writer RELEASED al terminar publicación. Nuevo chat comienza con HEAD/puntero/guardia/writer/permiso, no M4 de Inicio.
+
+## 2026-12-19 — Actualización humana de orden (prevalece)
+Finanzas D25 aceptado y congelado DEV con deltas de acabado global. Siguiente sistema gráfico global obligatorio READ_ONLY y consolidación autorizada antes de Cocina; después Cocina → SmartCompra → Chat, integrando los demás módulos según dependencias reales, Inicio último y acabado/validación integral. No omitir Agenda/Planificar, Asuntos, Objetivos, Actividad/Avisos/Guardados ni otros recorridos necesarios. Contrato y M6 D25: `docs/v5/FARO_DESIGN_SYSTEM_V1_20261219.md`. No habilita código ni nuevos grants; Inicio sigue congelado.

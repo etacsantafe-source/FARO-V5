@@ -81,6 +81,6 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
   "pre_audit_head": "13f92120bcefd06ec8d0c7f691fa7e357324cd1d",
-  "next": "Review visual delta and accept DEV or preaudit residual scope; no new functional permission.",
+  "next": "Audit existing shared presentation and D25 baseline READ_ONLY; prepare exact DEV design-system consolidation package before Cocina; no new functional permission.",
   "pre_audit_guard_run_id": 50533847443
 }
