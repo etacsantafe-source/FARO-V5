@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.D25_DENSITY_B7",
-  "token_hash": "2df1c715bb7db0d742984923847bddc9bfae7db0804617013f622aa01d71bc6b",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.D25_DESIGN_SYSTEM_D0",
+  "token_hash": "b940a2f402d6942b878c44284de9e07f530140b2bd8c272dff06ba79a20e4ea0",
   "target_head": "fb11e0ae49bbf14ddc273c8f73b5c0d530113380",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4359,
-  "timestamp": 1797722621
+  "epoch": 4360,
+  "timestamp": 1797724186
 }
