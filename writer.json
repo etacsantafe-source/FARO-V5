@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_FINAL_B7_M5_M6",
   "token_hash": "25ddf67affaea1038612eb42f091c7c44ced29a4c80cd05cd7790e254a4b3000",
-  "target_head": "b380b5f0536a797acceec833b9910b8fc0a35c08",
+  "target_head": "5175ea1930ddf0be08215f85207233c889095e4d",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4338,
-  "timestamp": 1797697919
+  "epoch": 4339,
+  "timestamp": 1797697930
 }
