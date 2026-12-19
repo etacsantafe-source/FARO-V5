@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
   "reviewed_head": "7364bb91e51de1f8654be7e088a6290f45bcc412",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,7 +81,11 @@
     "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
   "pre_audit_head": "7364bb91e51de1f8654be7e088a6290f45bcc412",
-  "next": "After READY guard, apply exact2 ARGB RED_FIX and directed CI.",
-  "pending_code_review": null,
+  "next": "Verify code guard and full Android CI original XML and PNG; no B7 before evidence.",
+  "pending_code_review": {
+    "sha": "3c3fd4db7afed0c0ab75c961b50ab4563c2a1bf8",
+    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
+    "result": "WAIT_CI"
+  },
   "pre_audit_guard_run_id": 50529149841
 }
