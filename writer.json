@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_PREMIUM_ARGB_READY",
   "token_hash": "889d1269aac7049678b3b5202532274347f3fe3d70ceb31913d014c7769cd2f3",
-  "target_head": "7364bb91e51de1f8654be7e088a6290f45bcc412",
+  "target_head": "6c9ee0d571d0856c50c1c1182c15e518a16ddb3c",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4348,
-  "timestamp": 1797708151
+  "epoch": 4349,
+  "timestamp": 1797708159
 }
