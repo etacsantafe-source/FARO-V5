@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.D25_THEME_SYNC_B6",
-  "token_hash": "9820b522955f720f3721208dc3c6fad5e12ba8dd17d58bb4ef5eb2dae92e1455",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.D25_FINAL_B7_M5_M6",
+  "token_hash": "25ddf67affaea1038612eb42f091c7c44ced29a4c80cd05cd7790e254a4b3000",
   "target_head": "b380b5f0536a797acceec833b9910b8fc0a35c08",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4337,
-  "timestamp": 1797604129
+  "epoch": 4338,
+  "timestamp": 1797697919
 }
