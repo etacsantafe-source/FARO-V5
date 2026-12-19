@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.D25_VISUAL_PREMIUM_PREAUDIT",
   "token_hash": "889d1269aac7049678b3b5202532274347f3fe3d70ceb31913d014c7769cd2f3",
-  "target_head": "5175ea1930ddf0be08215f85207233c889095e4d",
+  "target_head": "bb15d3e4c139bc319bd9fbe0c7cd10cb1407a949",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4340,
-  "timestamp": 1797707312
+  "epoch": 4341,
+  "timestamp": 1797707374
 }
