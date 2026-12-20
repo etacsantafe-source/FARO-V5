@@ -153,35 +153,36 @@ internal val FaroV5DarkColorScheme =
 
 // Opt-in presentation only; never an owner or permission switch.
 internal val LocalFaroV5ProductVisual = staticCompositionLocalOf { false }
+internal val LocalFaroV5ProductDarkTheme = staticCompositionLocalOf { false }
 
-private val ProductDarkScheme = FaroV5DarkColorScheme.copy(
-    primary = Color(0xFFD0B9FF), onPrimary = Color(0xFF281746),
-    primaryContainer = Color(0xFF382A50), onPrimaryContainer = Color(0xFFF5ECFF),
+internal val ProductDarkScheme = FaroV5DarkColorScheme.copy(
+    primary = Color(FaroV5ProductPalette.primary.dark), onPrimary = Color(0xFF281746),
+    primaryContainer = Color(FaroV5ProductPalette.primaryContainer.dark), onPrimaryContainer = Color(FaroV5ProductPalette.onPrimaryContainer.dark),
     secondary = Color(0xFFD1CBDC), onSecondary = Color(0xFF292532),
     secondaryContainer = Color(0xFF302A3A), onSecondaryContainer = Color(0xFFF2ECF8),
     tertiaryContainer = Color(0xFF423957), onTertiaryContainer = Color(0xFFF5ECFF),
-    background = Color(0xFF141317), onBackground = Color(0xFFF1EDF4),
-    surface = Color(0xFF141317), onSurface = Color(0xFFF1EDF4),
-    surfaceVariant = Color(0xFF29262E), onSurfaceVariant = Color(0xFFD1CBD7),
+    background = Color(FaroV5ProductPalette.composeBackground.dark), onBackground = Color(FaroV5ProductPalette.ink.dark),
+    surface = Color(FaroV5ProductPalette.composeBackground.dark), onSurface = Color(FaroV5ProductPalette.ink.dark),
+    surfaceVariant = Color(0xFF29262E), onSurfaceVariant = Color(FaroV5ProductPalette.muted.dark),
     surfaceContainer = Color(0xFF222026), surfaceContainerHigh = Color(0xFF29262E),
-    surfaceContainerLow = Color(0xFF1B191E), surfaceContainerLowest = Color(0xFF100F12),
+    surfaceContainerLow = Color(FaroV5ProductPalette.low.dark), surfaceContainerLowest = Color(0xFF100F12),
     outline = Color(0xFF9C94A3), outlineVariant = Color(0xFF514A58),
-    surfaceTint = Color(0xFFD0B9FF), inversePrimary = Color(0xFF6848A1),
+    surfaceTint = Color(FaroV5ProductPalette.primary.dark), inversePrimary = Color(0xFF6848A1),
 )
 
-private val ProductLightScheme = FaroV5LightColorScheme.copy(
-    primary = Color(0xFF60438F), onPrimary = Color.White,
-    primaryContainer = Color(0xFFEDE2FC), onPrimaryContainer = Color(0xFF2C1950),
+internal val ProductLightScheme = FaroV5LightColorScheme.copy(
+    primary = Color(FaroV5ProductPalette.primary.light), onPrimary = Color.White,
+    primaryContainer = Color(FaroV5ProductPalette.primaryContainer.light), onPrimaryContainer = Color(FaroV5ProductPalette.onPrimaryContainer.light),
     secondary = Color(0xFF585165), onSecondary = Color.White,
     secondaryContainer = Color(0xFFEDE8F2), onSecondaryContainer = Color(0xFF302735),
     tertiaryContainer = Color(0xFFEADDFA), onTertiaryContainer = Color(0xFF302343),
-    background = Color(0xFFFAF8FC), onBackground = Color(0xFF221E27),
-    surface = Color(0xFFFAF8FC), onSurface = Color(0xFF221E27),
-    surfaceVariant = Color(0xFFF0ECF3), onSurfaceVariant = Color(0xFF544C5B),
+    background = Color(FaroV5ProductPalette.composeBackground.light), onBackground = Color(FaroV5ProductPalette.ink.light),
+    surface = Color(FaroV5ProductPalette.composeBackground.light), onSurface = Color(FaroV5ProductPalette.ink.light),
+    surfaceVariant = Color(0xFFF0ECF3), onSurfaceVariant = Color(FaroV5ProductPalette.muted.light),
     surfaceContainer = Color(0xFFF1EDF4), surfaceContainerHigh = Color(0xFFEDE8F1),
-    surfaceContainerLow = Color(0xFFF6F2F8), surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(FaroV5ProductPalette.low.light), surfaceContainerLowest = Color.White,
     outline = Color(0xFF726978), outlineVariant = Color(0xFFCAC1D0),
-    surfaceTint = Color(0xFF60438F), inversePrimary = Color(0xFFD0B9FF),
+    surfaceTint = Color(FaroV5ProductPalette.primary.light), inversePrimary = Color(0xFFD0B9FF),
 )
 
 private val DefaultTypography = Typography()
@@ -222,6 +223,7 @@ internal fun FaroV5PresentationTheme(
 ) {
     CompositionLocalProvider(
         LocalFaroV5ProductVisual provides productVisual,
+        LocalFaroV5ProductDarkTheme provides darkTheme,
         LocalMinimumInteractiveComponentSize provides FaroV5Minimums.interactiveTarget,
         LocalFaroV5SemanticColors provides
             if (darkTheme) FaroV5DarkSemanticColors else FaroV5LightSemanticColors,

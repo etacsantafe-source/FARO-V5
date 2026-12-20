@@ -29,6 +29,8 @@ import java.time.YearMonth
 import java.security.MessageDigest
 import androidx.lifecycle.Lifecycle
 import ar.com.faro.v5.maintenance.GenerationStoreFiles
+import ar.com.faro.v5.surface.FaroV5ProductNativeStyle
+import ar.com.faro.v5.surface.FaroV5ProductIndicatorTone
 import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W
 import org.junit.Assert.assertArrayEquals
 import java.util.concurrent.atomic.AtomicBoolean
@@ -308,6 +310,28 @@ class S4FinanceD25DashboardAndroidTest {
         assertEquals(D25IconState.UNAVAILABLE,d25BalanceIconState(W.DailyValue(-1L,W.Certainty.SIMULATED,W.Coverage.COMPLETE)))
         // The real renderer uses the exact tint for each admitted presentation state.
         withView {
+            // Shared native bridge must preserve both themes and touch targets.
+            for (night in listOf(Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES)) {
+                val cfg = Configuration(context.resources.configuration).apply {
+                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+                }
+                val themed = context.createConfigurationContext(cfg)
+                val shared = FaroV5ProductNativeStyle(themed)
+                val d25 = FinanceProductStyle(themed)
+                assertEquals(night == Configuration.UI_MODE_NIGHT_YES, d25.dark)
+                assertEquals(shared.page, d25.page)
+                assertEquals(shared.card, d25.card)
+                assertEquals(shared.primary, d25.primary)
+                assertEquals(shared.outline, d25.outline)
+                assertEquals(FaroV5ProductIndicatorTone.NEUTRAL.color(d25.dark), d25.iconColor(D25IconState.NORMAL))
+                assertEquals(FaroV5ProductIndicatorTone.PREVENTIVE.color(d25.dark), d25.iconColor(D25IconState.ATTENTION))
+                assertEquals(FaroV5ProductIndicatorTone.UNAVAILABLE.color(d25.dark), d25.iconColor(D25IconState.UNAVAILABLE))
+                val button = Button(themed)
+                shared.button(button, symbol = "next")
+                assertEquals(shared.dp(48), button.minimumWidth)
+                assertEquals(shared.dp(48), button.minimumHeight)
+                assertNotNull(button.compoundDrawablesRelative[0])
+            }
             val style=FinanceProductStyle(context)
             val renderer=FaroV5ProductFinanceD25Presentation(context)
             val title=TextView(context).apply { text="Saldo" }

@@ -13,9 +13,7 @@ import android.graphics.ColorFilter
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.RippleDrawable
-import android.graphics.drawable.StateListDrawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -24,6 +22,9 @@ import android.widget.TextView
 import android.widget.CheckBox
 import android.view.MotionEvent
 import android.graphics.DashPathEffect
+import ar.com.faro.v5.surface.FaroV5ProductNativeStyle
+import ar.com.faro.v5.surface.FaroV5ProductLineIcon as FinanceLineIcon
+import ar.com.faro.v5.surface.FaroV5ProductIndicatorTone
 import ar.com.faro.v5.owner.finance.api.W08BalanceProjection as W
 import kotlin.math.roundToInt
 
@@ -32,184 +33,20 @@ import kotlin.math.roundToInt
  * remain unavailable until their canonical, authorized owners are connected.
  * No owner, persistence, permission, navigation host or operation dependency.
  */
-// Native bridge to the frozen ProductFirst Material3 visual tokens in FaroV5Theme.kt.
-// Local presentation only: no changes to shared theme, shell, owners or grants.
+// Native bridge to shared ProductFirst presentation; D25 geometry and appearance unchanged.
+// Presentation only: no changes to shell, owners or grants.
 // Presentation states only; no synthetic URGENT, critical or favorable owner facts.
 internal enum class D25IconState(val label: String) {
     UNAVAILABLE("Información no disponible"), NORMAL("Sin prioridad confirmada"), ATTENTION("Atención preventiva")
 }
 
-internal class FinanceProductStyle(context: Context) {
-    val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-        Configuration.UI_MODE_NIGHT_YES
-    private fun tone(darkHex: String, lightHex: String) =
-        Color.parseColor(if (dark) darkHex else lightHex)
-    val page = tone("#141217", "#FAF8FC")
-    val pageEnd = tone("#21192C", "#F2EDF8")
-    val ink = tone("#F1EDF4", "#221E27")
-    val muted = tone("#D1CBD7", "#544C5B")
-    val card = tone("#241F2C", "#FFFFFF")
-    val cardEnd = tone("#211B2A", "#F8F4FD")
-    val elevatedEnd = tone("#30253C", "#F1E8FD")
-    val low = tone("#1B191E", "#F6F2F8")
-    val primary = tone("#D0B9FF", "#60438F")
-    val primaryContainer = tone("#382A50", "#EDE2FC")
-    val onPrimaryContainer = tone("#F5ECFF", "#2C1950")
-    val outline = tone("#42394E", "#DED4E8")
-    private val featuredOutline = tone("#66537E", "#CBB8E5")
-    val selectedChip = tone("#C4A0FA", "#E9D9FC")
-    val selectedInk = tone("#20132D", "#2C1950")
-    val critical = tone("#FFB4AB", "#B3261E")
-    val attention = tone("#F5C66A", "#805500")
-    val unavailable = tone("#A6A0AD", "#736B79")
+internal class FinanceProductStyle(context: Context) : FaroV5ProductNativeStyle(context) {
+    // D25 retains its own authorized presentation state mapping.
     fun iconColor(state: D25IconState) = when (state) {
-        D25IconState.NORMAL -> primary
-        D25IconState.ATTENTION -> attention
-        D25IconState.UNAVAILABLE -> unavailable
-    }
-    private val density = context.resources.displayMetrics.density
-    fun dp(n: Int) = (n * density + 0.5f).toInt()
-
-    fun shape(fill: Int, border: Int = outline, radius: Int = 13, strokeDp: Float = 1f) =
-        GradientDrawable().apply {
-            setColor(fill)
-            cornerRadius = dp(radius).toFloat()
-            setStroke((density * strokeDp + .5f).toInt().coerceAtLeast(1), border)
-        }
-
-    // Local surface treatments; no shared theme or state/authority dependency.
-    fun pageSurface() = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(page, pageEnd))
-
-    fun cardSurface(featured: Boolean = false) =
-        GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(card, if (featured) elevatedEnd else cardEnd)).apply {
-            cornerRadius = dp(16).toFloat()
-            setStroke((density * .65f + .5f).toInt().coerceAtLeast(1), if (featured) featuredOutline else outline)
-        }
-
-    fun chipSurface(checked: Boolean, compact: Boolean = false): Drawable {
-        val chip = if (checked) shape(selectedChip, primary, 18, .65f) else shape(low, outline, 18, .65f)
-        // The visible pill is smaller than the native 48dp checkbox hit target.
-        return if (compact) InsetDrawable(chip, 0, dp(6), 0, dp(6)) else chip
-    }
-
-    fun button(view: Button, primaryAction: Boolean = false, symbol: String? = null) {
-        val active = if (primaryAction) primaryContainer else low
-        val disabled = shape(low, outline, 24)
-        val normal = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(active, if (primaryAction) elevatedEnd else cardEnd)).apply {
-            cornerRadius = dp(24).toFloat()
-            setStroke(dp(1).coerceAtLeast(1), outline)
-        }
-        val states = StateListDrawable().apply {
-            addState(intArrayOf(-android.R.attr.state_enabled), disabled)
-            addState(intArrayOf(), normal)
-        }
-        view.backgroundTintList = null
-        view.background = RippleDrawable(ColorStateList.valueOf(
-            (primary and 0x00FFFFFF) or 0x22000000), states, null)
-        view.stateListAnimator = null
-        view.elevation = 0f
-        view.minHeight = dp(48)
-        view.minimumHeight = dp(48)
-        view.minWidth = dp(48)
-        view.minimumWidth = dp(48)
-        view.isAllCaps = false
-        view.textSize = 13f
-        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
-        view.setTextColor(ColorStateList(
-            arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-            intArrayOf(muted, if (primaryAction) onPrimaryContainer else primary)))
-        view.setPadding(dp(8), dp(5), dp(8), dp(5))
-        view.gravity = android.view.Gravity.CENTER
-        if (symbol != null) decorate(view, symbol, 18)
-    }
-
-    fun decorate(view: TextView, symbol: String, size: Int = 18, tint: Int = primary, badge: Boolean = false) {
-        val extent = if (badge) size + 4 else size
-        val icon = FinanceLineIcon(symbol, tint, badge).apply { setBounds(0, 0, dp(extent), dp(extent)) }
-        view.setCompoundDrawablesRelative(icon, null, null, null)
-        view.compoundDrawablePadding = dp(5)
-    }
-}
-
-// Lightweight line icons drawn at the same scale as the Home navigation.
-// Decorative only; the associated native text/button is the accessible label.
-private class FinanceLineIcon(private val symbol: String, private val tint: Int, private val badge: Boolean = false) : Drawable() {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = tint
-        style = Paint.Style.STROKE
-        strokeWidth = 1.55f
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
-    override fun draw(canvas: Canvas) {
-        canvas.save()
-        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
-        canvas.scale(bounds.width() / 24f, bounds.height() / 24f)
-        if (badge) {
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (tint and 0x00FFFFFF) or 0x24000000 }
-            canvas.drawRoundRect(RectF(0f, 0f, 24f, 24f), 7f, 7f, fill)
-            canvas.translate(3f, 3f)
-            canvas.scale(.75f, .75f)
-        }
-        fun line(x: Float, y: Float, a: Float, b: Float) = canvas.drawLine(x,y,a,b,p)
-        fun path(vararg xy: Float) {
-            val path = Path()
-            path.moveTo(xy[0], xy[1])
-            for (i in 2 until xy.size step 2) path.lineTo(xy[i], xy[i+1])
-            canvas.drawPath(path,p)
-        }
-        when (symbol) {
-            "coins" -> {
-                canvas.drawOval(RectF(4f,3f,20f,9f),p)
-                line(4f,6f,4f,18f); line(20f,6f,20f,18f)
-                for (y in listOf(6f,10f,14f)) canvas.drawArc(RectF(4f,y,20f,y+7f),0f,180f,false,p)
-            }
-            "wallet" -> {
-                canvas.drawRoundRect(RectF(3f,5f,20f,20f),3f,3f,p)
-                canvas.drawRoundRect(RectF(15f,10f,22f,16f),2f,2f,p)
-                canvas.drawCircle(18f,13f,.6f,p)
-            }
-            "chart" -> {
-                line(3f,21f,22f,21f)
-                canvas.drawRect(4f,12f,8f,18f,p)
-                canvas.drawRect(10f,8f,14f,18f,p)
-                canvas.drawRect(16f,3f,20f,18f,p)
-            }
-            "attention" -> {
-                canvas.drawCircle(12f,12f,9f,p); line(12f,6f,12f,13f)
-                canvas.drawCircle(12f,17f,.7f,p)
-            }
-            "bank" -> {
-                path(2f,9f,12f,3f,22f,9f,2f,9f)
-                for (x in listOf(5f,12f,19f)) line(x,11f,x,18f)
-                line(3f,19f,21f,19f); line(2f,22f,22f,22f)
-            }
-            "movement" -> {
-                path(3f,7f,21f,7f,17f,3f); path(21f,7f,17f,11f)
-                path(21f,17f,3f,17f,7f,13f); path(3f,17f,7f,21f)
-            }
-            "plus" -> { line(12f,5f,12f,19f); line(5f,12f,19f,12f) }
-            "calendar" -> {
-                canvas.drawRoundRect(RectF(3f,5f,21f,21f),2f,2f,p)
-                line(7f,3f,7f,7f); line(17f,3f,17f,7f); line(3f,10f,21f,10f)
-                line(8f,15f,12f,15f)
-            }
-            "faro" -> {
-                path(8f,20f,10f,9f,14f,9f,16f,20f,8f,20f)
-                path(8f,9f,8f,6f,12f,3f,16f,6f,16f,9f,8f,9f)
-                line(12f,14f,12f,17f); line(2f,20f,22f,20f)
-                line(3f,5f,6f,7f); line(18f,7f,21f,5f)
-            }
-            else -> path(9f,5f,16f,12f,9f,19f)
-        }
-        canvas.restore()
-    }
-    override fun setAlpha(alpha: Int) { p.alpha = alpha; invalidateSelf() }
-    override fun setColorFilter(colorFilter: ColorFilter?) { p.colorFilter = colorFilter; invalidateSelf() }
-    @Suppress("DEPRECATION")
-    override fun getOpacity() = PixelFormat.TRANSLUCENT
+        D25IconState.NORMAL -> FaroV5ProductIndicatorTone.NEUTRAL
+        D25IconState.ATTENTION -> FaroV5ProductIndicatorTone.PREVENTIVE
+        D25IconState.UNAVAILABLE -> FaroV5ProductIndicatorTone.UNAVAILABLE
+    }.color(dark)
 }
 
 // Decorative local lighthouse, not a financial indicator or a new destination.
