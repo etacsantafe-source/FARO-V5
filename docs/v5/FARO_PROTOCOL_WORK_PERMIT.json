@@ -1,16 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
-  "reviewed_head": "0c201833b953ee5488143b3301f2efeccb3c1745",
-  "paths": [],
+  "reviewed_head": "852c0ffaf1217f54c18300d53bd6bd193e0a2b95",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt",
+    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
-          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_VISUAL_REFINEMENT_EXACT4_20261220.md",
+          "blob_sha": "ff7208c1b197ad5b9d101ded214f518de11b0213",
           "marker": "## B1"
         }
       ]
@@ -19,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
-          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_VISUAL_REFINEMENT_EXACT4_20261220.md",
+          "blob_sha": "ff7208c1b197ad5b9d101ded214f518de11b0213",
           "marker": "## B2"
         }
       ]
@@ -29,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
-          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_VISUAL_REFINEMENT_EXACT4_20261220.md",
+          "blob_sha": "ff7208c1b197ad5b9d101ded214f518de11b0213",
           "marker": "## B3"
         }
       ]
@@ -39,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
-          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_VISUAL_REFINEMENT_EXACT4_20261220.md",
+          "blob_sha": "ff7208c1b197ad5b9d101ded214f518de11b0213",
           "marker": "## B4"
         }
       ]
@@ -49,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
-          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_VISUAL_REFINEMENT_EXACT4_20261220.md",
+          "blob_sha": "ff7208c1b197ad5b9d101ded214f518de11b0213",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "e86c2b0e6c3304f725b110283c78d32c8b21c060",
@@ -81,6 +86,6 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "Cocina M3 Android technical PASS 13/13; visual fidelity Premium pending review/refinement; no M4, permit BLOCKED.",
+  "next": "Cocina Premium M3 visual refinement exact4 READY; verify guard then B6; no M4.",
   "red_fix_guard": 50669933003
 }
