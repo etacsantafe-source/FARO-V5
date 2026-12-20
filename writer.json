@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M2_D0",
   "token_hash": "6e3c38cd852a4d18a230812efa881dd97bf61a91a6ba6021601575f928542f0c",
-  "target_head": "bcb96185fe1082f1d7fff57dbf9756686fe6c454",
+  "target_head": "61d4c205545c6686afbbb14fbe5366b97199ac3c",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4362,
-  "timestamp": 1797732538
+  "epoch": 4363,
+  "timestamp": 1797732629
 }
