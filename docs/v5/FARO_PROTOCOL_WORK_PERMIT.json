@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "4d2078bf5640a53fb8391b04034462786723f5ab",
-    "unit_id": "S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV",
-    "result": "PASS",
-    "scope": "SCOPED_EXACT8_DEV_SHARED_PRESENTATION_D25_NO_VISUAL_REGRESSION_DETECTED",
+    "sha": "ed08152b8c2480ca6473b52929dc67363ce45c1e",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
+    "result": "RED_FIX",
+    "scope": "COCINA_M3_THEME_MOUNT_RED_FIX_EXACT2",
     "evidence": [
       {
-        "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_B7_PASS_20261220.md",
-        "blob_sha": "7fb0981943790f9d5b658834343c457717570441",
+        "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_RED_FIX_EXACT2_20261220.md",
+        "blob_sha": "a40c9e388ca324b8095ba01ce3ebc06ca0940af7",
         "marker": "## B7"
       }
     ]
@@ -81,11 +81,5 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "WAIT_CI Cocina Premium M3 code ed08152b8c2480ca6473b52929dc67363ce45c1e; verify original API35 6 Cocina cases + historical D14 7, 16+4 captures, impacted regressions, guard and visual comparison; B7 pending/permit BLOCKED. M4 not authorized.",
-  "pending_code_review": {
-    "sha": "ed08152b8c2480ca6473b52929dc67363ce45c1e",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
-    "scope": "EXACT7_COCINA_M3_DEV_UI_NAV",
-    "status": "WAIT_CI"
-  }
+  "next": "RED_FIX exact2 within original authorization; verify D0 guard then READY separately."
 }
