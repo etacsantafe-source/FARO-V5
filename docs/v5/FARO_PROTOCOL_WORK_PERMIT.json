@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
   "reviewed_head": "0c201833b953ee5488143b3301f2efeccb3c1745",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +81,12 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "Cocina M3 startup barrier diagnostic same-unit exact2 READY; verify guard then B6.",
-  "red_fix_guard": 50669933003
+  "next": "WAIT_CI Cocina M3 exact2 startup barrier and diagnostics: D14 7 + Cocina 6, 20 PNG; no M4.",
+  "red_fix_guard": 50669933003,
+  "pending_code_review": {
+    "sha": "e86c2b0e6c3304f725b110283c78d32c8b21c060",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
+    "scope": "COCINA_M3_THEME_STARTUP_DIAGNOSTIC_EXACT2",
+    "status": "WAIT_CI"
+  }
 }
