@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.DESIGN_SYSTEM_R1_B7",
   "token_hash": "698e970263860d8324bc9506a1ac234f4a67c162b345e1fd8c8ada5bf0b2909c",
-  "target_head": "700dc55b85cd69ca306ef3b3af26e463a23cdbb7",
+  "target_head": "90787248bcdc271d66bddbb9003a102f7bcff0ec",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4372,
-  "timestamp": 1797737505
+  "epoch": 4373,
+  "timestamp": 1797737513
 }
