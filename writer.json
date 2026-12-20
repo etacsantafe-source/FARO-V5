@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.D25_DESIGN_SYSTEM_D0",
-  "token_hash": "b940a2f402d6942b878c44284de9e07f530140b2bd8c272dff06ba79a20e4ea0",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.COCINA_M2_D0",
+  "token_hash": "6e3c38cd852a4d18a230812efa881dd97bf61a91a6ba6021601575f928542f0c",
   "target_head": "bcb96185fe1082f1d7fff57dbf9756686fe6c454",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4361,
-  "timestamp": 1797724224
+  "epoch": 4362,
+  "timestamp": 1797732538
 }
