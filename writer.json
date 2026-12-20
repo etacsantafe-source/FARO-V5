@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.COCINA_M3_FIXTURE_LAYOUT_B6",
-  "token_hash": "e7b686990e5ef96d73ebddd0d8b1eb656599824aae0cb4cb4cc76d7784fbe388",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.COCINA_M3_STARTUP_DIAGNOSTIC_D0",
+  "token_hash": "863194e4441db7957b45485a89fc233aef8ac2aa2a2e4d9be5a221d59ccfabe4",
   "target_head": "845fec4467c27fbd5f6c1cf7b9910f92b761341d",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4397,
-  "timestamp": 1797791240
+  "epoch": 4398,
+  "timestamp": 1797795040
 }
