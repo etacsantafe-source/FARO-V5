@@ -89,8 +89,13 @@ class S4KitchenM3ProductAndroidTest {
             inspect("cocina-attention")
             expect(hasText("Sin dato confirmado"), atLeast = 1)
             inspect("cocina-storage"); expect(hasText("Sin dato"), atLeast = 1)
+            // Scroll to actual content rather than the parent card: a partially
+            // visible card does not guarantee that its rings are on screen.
+            rule.onNodeWithText("Despensa").performScrollTo().assertIsDisplayed()
             capture("overview-storage-$theme")
-            inspect("cocina-supply"); capture("overview-supply-$theme")
+            inspect("cocina-supply")
+            rule.onNodeWithText("5 productos").performScrollTo().assertIsDisplayed()
+            capture("overview-supply-$theme")
             detail("cocina-supply-link", "Conexión con SmartCompra pendiente.")
             disabled("cocina-disabled-Planificar")
             disabled("cocina-disabled-Registrar")
@@ -260,6 +265,18 @@ class S4KitchenM3ProductAndroidTest {
     }
     private fun capture(name: String) {
         rule.waitForIdle()
+        // Compose semantics may settle before the Android compositor presents
+        // the scrolled viewport. Wait for two actual frame callbacks.
+        val frames = java.util.concurrent.CountDownLatch(1)
+        rule.runOnIdle {
+            val choreographer = android.view.Choreographer.getInstance()
+            choreographer.postFrameCallback {
+                choreographer.postFrameCallback { frames.countDown() }
+            }
+        }
+        assertTrue("Screenshot frame barrier: $name",
+            frames.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         val f = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "cocina-m3").apply { mkdirs() }.resolve("$name.png")
         val bmp = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
         try { f.outputStream().use { assertTrue(bmp.compress(Bitmap.CompressFormat.PNG, 100, it)) } } finally { bmp.recycle() }

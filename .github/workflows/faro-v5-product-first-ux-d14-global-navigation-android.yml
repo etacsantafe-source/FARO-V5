@@ -286,8 +286,12 @@ jobs:
                       assert png.startswith(bytes.fromhex("89504e470d0a1a0a"))
                       assert struct.unpack(">II",png[16:24]) == (1080,2340)
                       hashes.append((hashlib.sha256(png).hexdigest(), str(f)))
-          assert len({digest for digest, _ in hashes}) == 24
           (e/"cocina-screenshot-sha256.txt").write_text("".join(f"{digest}  {path}\n" for digest,path in hashes))
+          by_digest = {}
+          for digest, path in hashes:
+              by_digest.setdefault(digest, []).append(path)
+          duplicates = [paths for paths in by_digest.values() if len(paths) > 1]
+          assert len(hashes) == 24 and len(by_digest) == 24, f"Expected 24 distinct Cocina captures; duplicates={duplicates}"
           PYCODE
       - uses: actions/upload-artifact@v4
         if: always()
