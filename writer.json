@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M3_IDENTITY_FINAL_READY",
   "token_hash": "42a6ce74d8f665ebc5e9ae0f40bb997e97428ae15268d040b28308c1661390b6",
-  "target_head": "1fc679054b7a8329b08de60740d909f2eac8b52b",
+  "target_head": "a3f8366ba1d22d539be37906c8194bbf2513e6a2",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4422,
-  "timestamp": 1797808054
+  "epoch": 4423,
+  "timestamp": 1797808079
 }
