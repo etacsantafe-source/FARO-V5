@@ -1,0 +1,28 @@
+# FARO V5 — sistema gráfico R1 · preauditoría y alcance exact8 NO READY
+Fecha local 19/12/2026. D0 READ_ONLY sobre 61d4c205545c6686afbbb14fbe5366b97199ac3c, guardia 50568856233 SUCCESS, writer RELEASED 4363, permiso BLOCKED 0 rutas, cola STAGED no activada. Unidad propuesta S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV. No autoriza código.
+
+## Inventario diferencial y decisión R1
+- `FaroV5DesignTokens.kt` (71c562e293cd631ef2489df64e62cc53f1372f28): spacing 4/8/12/16/20/24/32dp, corner 8/12/16/20/24dp, target 48dp. Reutilizar y extender, no duplicar.
+- `FaroV5Theme.kt` (2b7b19ddd358f9687a943ad7ff247ef507853986): Material3 y tema legado navy/gold; visual ProductFirst opt-in violeta claro/oscuro. Conservar los esquemas actuales y diferenciar conscientemente variantes de fondo (Compose oscuro #141317 frente D25 #141217); ambos conservan valores vigentes. Valores coincidentes ink, muted, primary, low, primaryContainer y onPrimaryContainer: fuente única.
+- `FaroV5ProductFinanceD25Presentation.kt` (3527aede388b94cb991a8a194cd633954d7832c2): FinanceProductStyle duplicado local; formas/degradados, botones/chips, iconos lineales, medidas y paleta propia. Extraer fuente común y adaptador nativo a surface; D25 conserva API/alias o puente compatible, arte faro especializado y su semántica local. No alterar ReadView, datos, navegación ni estados de dominio. Conservar cada valor de variante D25 y tratamiento nativo; si no hay equivalencia exacta no migrar ese punto en R1.
+- KitchenSurface (c7f4ff3acd13a465c9180c05af09ea179e31c31a) Compose: consume tema pero tiene presentación básica. Comparte surface que ya es dependencia de app; no dependencia/plugin nuevo, no convertir toda app a Compose. Preparar primitivas mínimas tarjeta/sección/enlace/botón para consumo posterior por Cocina M3; no montarlas en este paquete, ni cambiar recorridos Apply/Review/receipts.
+- Semáforos: separar transformación visual de autoridad; D25 NORMAL violeta neutral, ATTENTION ámbar, UNAVAILABLE gris conservados, incluso etiquetas. No crear estado de negocio, URGENT/favorable no certificados en D25; cualquier variante crítica/verde/naranja se monta sólo con canon existente en módulo autorizado. No deducir prioridad de monto ni ausencia. Mantener colores aprobados mediante tokens semánticos, contraste, no sólo color.
+- D01 Inicio, D25 diseño aprobado y datos, núcleo, G15, W11, main, V4.4, Auto/Noche y producción congelados. D25 único puente mecánico explícito a autorizar, no rediseño. Cocina M2 archivada, no se afirma render original exacto. Manual de diseño: FARO_DESIGN_SYSTEM_V1_20261219.md.
+
+## Rutas literales propuestas (exact8)
+1. `v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5DesignTokens.kt`
+2. `v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt`
+3. `v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductNativeStyle.kt` (nueva)
+4. `v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt` (nueva)
+5. `v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt`
+6. `v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ProductDesignTokensTest.kt` (nueva)
+7. `v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt`
+8. `.github/workflows/faro-v5-finance-d25-dashboard-android.yml`
+
+Único paquete R1 DEV: 1–2 tokens/tema, 3 adaptador nativo y dibujo lineal genérico, 4 componentes Compose mínimos, 5 puente D25 sin cambio visual, 6 test de equivalencia, 7 aserciones directas del puente y accesibilidad dentro de oráculos existentes, 8 CI dirigido. No otras rutas funcionales. Cualquier necesidad fuera exact8 vuelve a READ_ONLY, sin ampliación automática. No alterar lógica de negocio, permisos, fuentes, dependencias, oráculos previos ni contratos de seguridad. Preservar el tema no ProductFirst y mínimos de 48dp. No cambiar geometría, contraste, texto, degradados ni trazos D25 durante extracción.
+
+## Verificación y cierre
+- Baseline D25 17361ecd02757901db49854322f2ea9502eb338b, CI 50534249941 SUCCESS 32 JVM + 38 Android API35 = 70, 64 PNG, originales 17328809268. Conservar las 70 pruebas y 64 capturas originales de la matriz actual en la nueva ejecución, sumar comprobaciones de equivalencia de tokens y primitivas (no sustituir las anteriores); ejecutar :surface:testDebugUnitTest dirigido. Verificar semántica 3 estados y contraste, 48dp, claro/oscuro y 100/200; inspeccionar capturas Android del nuevo SHA contra baseline exacto, sin deltas silenciosos. No declarar pixel-perfect sin evidencia.
+- Adaptar workflow D25 con carril explícito S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV y exact8 literal en permiso parent READY / preflight. Mantener íntegros job y controles históricos, evidencia XML, hashes, APK, aislamiento; nueva ruta de prueba sin atajos ni recorte del conteo. Home notice directed disparado por cambio app; preservar controles. Comprobar igualdad de los esquemas Compose product/legacy y revisar impacto Inicio D01; si resulta visualmente impactado, ejecutar carril Android dirigido D01 con 100/200 (baseline run 49413836623) antes del cierre, sin editar Inicio; si el carril existente no puede activarse sin ampliar rutas, STOP y autorización. No certificar capturas Home nuevas sólo por CI JVM.
+- Cierre B7/M5 acotado a consolidación compartida: originales, revisión visual, XML, fuente y guardia exacta, writer RELEASED, permiso BLOCKED. No declarar Cocina M3 ni conformidad gráfica global. Después Cocina M3 con las primitivas, seguida de SmartCompra y Chat.
+- D0 no ejecutó pruebas nuevas ni código. Requiere aprobación humana explícita de exact8 incluyendo puente D25; guardia de D0, READY independiente y guardia, B6 exact8, release antes de CI y B7. 
