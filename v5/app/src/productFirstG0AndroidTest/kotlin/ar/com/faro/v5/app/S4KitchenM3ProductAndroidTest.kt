@@ -96,6 +96,7 @@ class S4KitchenM3ProductAndroidTest {
             inspect("cocina-projected"); expect(hasText("75% ocupado · 25% libre"))
             select(2); capture("inventory-$theme")
             inspect("cocina-ready-items"); expect(hasText("Lasaña"))
+            expect(hasText("12 porciones")); expect(hasText("4 preparaciones"))
             inspect("cocina-inventory-spaces")
             disabled("cocina-disabled-configurar")
             inspect("cocina-search")
@@ -134,6 +135,20 @@ class S4KitchenM3ProductAndroidTest {
     }
 
     private fun mount(preview: FaroV5KitchenProductPreview) {
+        // A theme change recreates ProductFirstDevActivity. Its asynchronous
+        // workspace startup replaces the content when the real session is ready.
+        // Wait for that host, not only Configuration.uiMode, before injecting
+        // the explicit instrumentation-only presentation snapshot.
+        expect(hasTestTag("d14-navigation"))
+        rule.waitUntil(45_000) {
+            var ready = false
+            rule.activityRule.scenario.onActivity { activity ->
+                ready = activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
+                    activity.hasWindowFocus()
+            }
+            ready
+        }
+        rule.waitForIdle()
         rule.activityRule.scenario.onActivity {
             FaroV5SurfaceHost.install(it, s4NavigationMode = true, productKitchenPreview = preview)
         }

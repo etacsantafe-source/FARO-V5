@@ -246,8 +246,8 @@ private fun KitchenInventory(
         KitchenCard("Listo para consumir", Icons.Outlined.List, "Ver todo ›",
             { open("Listo para consumir", rowsText(rows)) }, "cocina-ready-items") {
             KitchenPair(
-                left = { m -> Column(m) { KitchenValue(p?.readyPortions.display("porciones")) } },
-                right = { m -> Column(m) { KitchenValue(p?.readyCount.display("preparaciones")) } },
+                left = { m -> Column(m) { KitchenValue(p?.readyPortions.display("porciones"), compact = true) } },
+                right = { m -> Column(m) { KitchenValue(p?.readyCount.display("preparaciones"), compact = true) } },
             )
             KitchenRows(rows, empty = if (query.isBlank()) "Sin elementos en la muestra" else "Sin coincidencias")
         }
@@ -293,8 +293,9 @@ private fun KitchenPair(left: @Composable (Modifier) -> Unit, right: @Composable
 }
 
 @Composable
-private fun KitchenValue(value: String) {
-    Text(value, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+private fun KitchenValue(value: String, compact: Boolean = false) {
+    Text(value, style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable
