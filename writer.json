@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.COCINA_M3_CAPTURE_RED_FIX_B6",
-  "token_hash": "5886d65dbbcae7001d5581b9504dddb129311b05f68ae8029f823e98cabd1f7d",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.COCINA_M3_REFINEMENT_B7",
+  "token_hash": "f3ad03828341991c2c9042de739fabc2ab26afb14f59b2b3ab1f5b6914b89439",
   "target_head": "39c74a0e9751aed6267d1ca92e153c23992828b3",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4417,
-  "timestamp": 1797800731
+  "epoch": 4418,
+  "timestamp": 1797802296
 }
