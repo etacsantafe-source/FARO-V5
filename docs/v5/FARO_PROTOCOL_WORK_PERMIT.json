@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
   "reviewed_head": "1fc679054b7a8329b08de60740d909f2eac8b52b",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt",
-    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,6 +81,12 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "Cocina M3 final identity exact3 READY; verify guard then B6; no M4.",
-  "red_fix_guard": 50679493472
+  "next": "WAIT_CI Cocina M3 final identity exact3: 13 tests, 28 captures; compare Finance/Home and approved reference; no M4.",
+  "red_fix_guard": 50679493472,
+  "pending_code_review": {
+    "sha": "1c9127bc8ea360519ef51503255c993c270eb258",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
+    "scope": "COCINA_M3_IDENTITY_FINAL_EXACT3",
+    "status": "WAIT_CI"
+  }
 }
