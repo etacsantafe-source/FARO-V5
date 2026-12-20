@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M3_RED_FIX_READY",
   "token_hash": "2666b954b37ab481cb09ee183f02fdeb8a83a9aa8ed9ef7b598e4057bf4e57c1",
-  "target_head": "9079f3e8a77ec0a8e82a065efcf114112af708ca",
+  "target_head": "ab1a8839d3c40e44d7d62d38465d52ba341f2206",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4382,
-  "timestamp": 1797788644
+  "epoch": 4383,
+  "timestamp": 1797788651
 }
