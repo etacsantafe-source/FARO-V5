@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV",
-  "reviewed_head": "89f36027d948ffb7ae9783d250391cdd4554c85d",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
+  "reviewed_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
-          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
-          "marker": "Fecha local 19/12/2026"
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
+          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "marker": "## B1"
         }
       ]
     },
@@ -19,9 +27,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
-          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
-          "marker": "## Inventario diferencial y decisión R1"
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
+          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "marker": "## B2"
         }
       ]
     },
@@ -29,9 +37,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
-          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
-          "marker": "## Rutas literales propuestas (exact8)"
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
+          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "marker": "## B3"
         }
       ]
     },
@@ -39,9 +47,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
-          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
-          "marker": "Único paquete R1 DEV"
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
+          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "marker": "## B4"
         }
       ]
     },
@@ -49,14 +57,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
-          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
-          "marker": "## Verificación y cierre"
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
+          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "4d2078bf5640a53fb8391b04034462786723f5ab",
@@ -71,17 +79,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-19: Autorizo S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV exact8, exclusivamente en las rutas de FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md. Encadenar READY, implementación, pruebas y cierre. Mantener Finanzas visualmente intacto e Inicio congelado.",
+  "authorization": "USER_EXPLICIT 2026-12-20: Autorizo S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV exact7, exclusivamente en las rutas de FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md. Encadenar READY, materialización visual, pruebas y cierre M3. Respetar el boceto Premium aprobado y el sistema gráfico global. Mantener Finanzas e Inicio congelados.",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_ONLY",
-    "EXACT8_R1_SHARED_STYLE_ONLY",
-    "D25_VISUAL_PARITY_NO_HOME_CHANGE",
-    "PRESERVE_70_DIRECTED_TESTS_AND_64_ORIGINAL_PNG_MINIMUM",
-    "NO_NEW_AUTHORITY_NO_ENGINE_NO_NEW_GRANTS",
-    "NO_FAKE_SEVERITY_OR_STATE",
-    "NO_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "EXACT7_PRODUCTFIRST_DEV_UI_NAV_ONLY",
+    "FIXTURE_INSTRUMENTATION_ONLY",
+    "NO_OWNER_GRANTS_NO_APPLY_NO_PERSISTENCE",
+    "PRESERVE_D14_AND_LEGACY_ORACLES",
+    "NO_HOME_FINANCE_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "89f36027d948ffb7ae9783d250391cdd4554c85d",
-  "pre_audit_guard_run_id": 50569627375,
-  "next": "Cocina M3 READ_ONLY exact scope preaudit; reference approved, no functional permission."
+  "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
+  "pre_audit_guard_run_id": 50579590955,
+  "next": "Verify READY guard and preflight exact7, B6 visual, WAIT_CI."
 }
