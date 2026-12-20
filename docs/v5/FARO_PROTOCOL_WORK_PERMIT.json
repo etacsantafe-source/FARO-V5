@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
-  "reviewed_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
-  "paths": [],
+  "reviewed_head": "9079f3e8a77ec0a8e82a065efcf114112af708ca",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
-          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "a40c9e388ca324b8095ba01ce3ebc06ca0940af7",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
-          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "a40c9e388ca324b8095ba01ce3ebc06ca0940af7",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
-          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "a40c9e388ca324b8095ba01ce3ebc06ca0940af7",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
-          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "a40c9e388ca324b8095ba01ce3ebc06ca0940af7",
           "marker": "## B4"
         }
       ]
@@ -49,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md",
-          "blob_sha": "700b49183170525d124a9a314ae94f1ffcb6d794",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "a40c9e388ca324b8095ba01ce3ebc06ca0940af7",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ed08152b8c2480ca6473b52929dc67363ce45c1e",
@@ -81,5 +84,6 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "RED_FIX exact2 within original authorization; verify D0 guard then READY separately."
+  "next": "RED_FIX exact2 READY; wait guard then implement same-unit scope.",
+  "red_fix_guard": 50658258021
 }
