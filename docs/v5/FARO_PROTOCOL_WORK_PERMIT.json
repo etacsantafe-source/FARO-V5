@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
   "reviewed_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -89,5 +81,11 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "Verify READY guard and preflight exact7, B6 visual, WAIT_CI."
+  "next": "WAIT_CI Cocina Premium M3 code ed08152b8c2480ca6473b52929dc67363ce45c1e; verify original API35 6 Cocina cases + historical D14 7, 16+4 captures, impacted regressions, guard and visual comparison; B7 pending/permit BLOCKED. M4 not authorized.",
+  "pending_code_review": {
+    "sha": "ed08152b8c2480ca6473b52929dc67363ce45c1e",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
+    "scope": "EXACT7_COCINA_M3_DEV_UI_NAV",
+    "status": "WAIT_CI"
+  }
 }
