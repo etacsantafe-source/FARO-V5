@@ -1,18 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV",
   "reviewed_head": "89f36027d948ffb7ae9783d250391cdd4554c85d",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5DesignTokens.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductNativeStyle.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
-    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ProductDesignTokensTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
-    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -64,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -92,5 +83,11 @@
   ],
   "pre_audit_head": "89f36027d948ffb7ae9783d250391cdd4554c85d",
   "pre_audit_guard_run_id": 50569627375,
-  "next": "Verify READY guard, preflight exact8; code then WAIT_CI."
+  "next": "WAIT_CI on code SHA; verify exact guard, original 73 tests and 64 PNG, compare baseline; B7 pending. No READY.",
+  "pending_code_review": {
+    "sha": "4d2078bf5640a53fb8391b04034462786723f5ab",
+    "unit_id": "S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV",
+    "scope": "EXACT8_R1_SHARED_PRESENTATION_DEV",
+    "status": "WAIT_CI"
+  }
 }
