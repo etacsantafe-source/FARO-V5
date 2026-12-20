@@ -54,7 +54,7 @@ class S4KitchenM3ProductAndroidTest {
     )
 
     @Test fun k01ActualHostUnknownAndNavigation() {
-        themes { theme ->
+        themes("k01") { theme ->
             openKitchen()
             assertEnvironment()
             assertTabs()
@@ -79,7 +79,7 @@ class S4KitchenM3ProductAndroidTest {
     }
 
     @Test fun k02ExplicitPreviewCapturesAndPresentationJourneys() {
-        themes { theme ->
+        themes("k02") { theme ->
             mount(fixture)
             openKitchen(); assertEnvironment(); assertTabs()
             tagged("cocina-source").assert(hasText("Vista de prueba · Datos sintéticos. No representan tu cocina."))
@@ -195,9 +195,15 @@ class S4KitchenM3ProductAndroidTest {
         assertEquals("ar.com.faro.alpha.productfirstdev", it.packageName)
         assertEquals(PackageManager.PERMISSION_DENIED, it.checkSelfPermission("android.permission.INTERNET"))
     }
-    private fun themes(run: (String) -> Unit) {
+    private fun themes(case: String, run: (String) -> Unit) {
+        var stage = "initial"
         try {
+            // Let the initial private Workspace finish opening before
+            // recreation; the old Activity must release its session first.
+            expect(hasTestTag("d14-navigation"))
+            rule.waitForIdle()
             for ((mode, label) in listOf("yes" to "dark", "no" to "light")) {
+                stage = label
                 shell("cmd uimode night $mode")
                 rule.waitUntil(45_000) {
                     var ok = false
@@ -207,8 +213,34 @@ class S4KitchenM3ProductAndroidTest {
                     }
                     ok
                 }
+                expect(hasTestTag("d14-navigation"))
+                rule.waitForIdle()
                 run(label)
             }
+        } catch (failure: Throwable) {
+            val diagnostic = runCatching {
+                var status = ""
+                rule.activityRule.scenario.onActivity { activity ->
+                    val native = mutableListOf<String>()
+                    fun read(view: android.view.View) {
+                        if (view is android.widget.TextView) native.add(view.text.toString())
+                        if (view is android.view.ViewGroup) for (i in 0 until view.childCount) read(view.getChildAt(i))
+                    }
+                    read(activity.window.decorView)
+                    status = "lifecycle=${activity.lifecycle.currentState} focus=${activity.hasWindowFocus()} " +
+                        "uiMode=${activity.resources.configuration.uiMode} native=${native.joinToString(" | ")}"
+                }
+                status
+            }.getOrElse { "Activity diagnostics unavailable: ${it.javaClass.simpleName}" }
+            runCatching {
+                val file = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "cocina-m3")
+                    .apply { mkdirs() }.resolve("failure-$case-$stage.png")
+                val bitmap = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+                try { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+                finally { bitmap.recycle() }
+            }
+            android.util.Log.e("FARO-CocinaM3", "$case $stage $diagnostic", failure)
+            throw AssertionError("$case stage=$stage $diagnostic", failure)
         } finally { shell("cmd uimode night no") }
     }
     private fun hideIme() {

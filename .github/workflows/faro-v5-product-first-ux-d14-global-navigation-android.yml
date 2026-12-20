@@ -209,6 +209,18 @@ jobs:
             if ! adb exec-out run-as "$pkg" cat "files/cocina-m3/$name-$theme.png" > "$k/$name-$theme.png"; then rm -f "$k/$name-$theme.png"; fi;
             done;
             done;
+            for case in k01 k02; do
+            for stage in initial dark light; do
+            name="failure-$case-$stage.png";
+            if adb shell run-as "$pkg" test -f "files/cocina-m3/$name"; then
+            adb exec-out run-as "$pkg" cat "files/cocina-m3/$name" > "$k/$name";
+            fi;
+            done;
+            done;
+            if [[ "$result" -ne 0 ]]; then
+            adb shell dumpsys window > "$k/window-state.txt" || true;
+            adb logcat -d -s FARO-CocinaM3:E ActivityManager:W WindowManager:W AndroidRuntime:E > "$k/failure-logcat.txt" || true;
+            fi;
             adb logcat -d -b crash > "$k/emulator-crash.txt" || true;
             installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1)";
             test -n "$installed";
