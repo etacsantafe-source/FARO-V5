@@ -712,7 +712,10 @@ fun FaroV5ShellScaffold(
                                 destinationContent(key)
                             }
                         }
-                        if (productVisual && key != FaroV5ShellDestination.CHAT && key != FaroV5ShellDestination.INICIO) {
+                        // Cocina is a ProductFirst-native Compose surface. The historical
+                        // wrapper intentionally resets LocalFaroV5ProductVisual for other entries.
+                        if (productVisual && key != FaroV5ShellDestination.CHAT &&
+                            key != FaroV5ShellDestination.INICIO && key != FaroV5ShellDestination.COCINA) {
                             FaroV5Theme(content = entryContent)
                         } else entryContent()
                     }

@@ -34,7 +34,11 @@ jobs:
           git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
           if [[ "$(git log -1 --format=%B)" == *"FARO-UNIT:S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV"* ]]; then
             unit=S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV
-            jq -e --arg unit "$unit" --argjson exact '["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+            if jq -e --arg unit "$unit" '.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
+              jq -e --arg unit "$unit" --argjson exact '["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+            else
+              jq -e --arg unit "$unit" --argjson exact '["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+            fi
           else
             jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==2' "$RUNNER_TEMP/d14-permit.json"
           fi
