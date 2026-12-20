@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
-  "reviewed_head": "1cac583e672b5212d8df04fe798578415208aa8a",
-  "paths": [],
+  "reviewed_head": "0c201833b953ee5488143b3301f2efeccb3c1745",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_FIXTURE_AND_LAYOUT_RED_FIX_EXACT3_20261220.md",
-          "blob_sha": "d914f3e6b32e5c81ebc058bf49da46127d6a27d5",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_FIXTURE_AND_LAYOUT_RED_FIX_EXACT3_20261220.md",
-          "blob_sha": "d914f3e6b32e5c81ebc058bf49da46127d6a27d5",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_FIXTURE_AND_LAYOUT_RED_FIX_EXACT3_20261220.md",
-          "blob_sha": "d914f3e6b32e5c81ebc058bf49da46127d6a27d5",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_FIXTURE_AND_LAYOUT_RED_FIX_EXACT3_20261220.md",
-          "blob_sha": "d914f3e6b32e5c81ebc058bf49da46127d6a27d5",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
           "marker": "## B4"
         }
       ]
@@ -49,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_FIXTURE_AND_LAYOUT_RED_FIX_EXACT3_20261220.md",
-          "blob_sha": "d914f3e6b32e5c81ebc058bf49da46127d6a27d5",
+          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_THEME_STARTUP_DIAGNOSTIC_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "c86bddfcb169a13e2cb334f0a0ef2a57af6cc434",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "603478cdd9ca749dbaef871f29f2313e03487821",
@@ -81,6 +84,6 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "Cocina M3 theme startup barrier and diagnostic RED_FIX exact2 NO READY. D0 guard then separate READY.",
-  "red_fix_guard": 50662732068
+  "next": "Cocina M3 startup barrier diagnostic same-unit exact2 READY; verify guard then B6.",
+  "red_fix_guard": 50669933003
 }
