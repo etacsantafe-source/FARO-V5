@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
   "reviewed_head": "852c0ffaf1217f54c18300d53bd6bd193e0a2b95",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt",
-    ".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,6 +81,12 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "Cocina Premium M3 visual refinement exact4 READY; verify guard then B6; no M4.",
-  "red_fix_guard": 50669933003
+  "next": "WAIT_CI Cocina Premium M3 visual refinement exact4: D14 7 + Cocina 6, 28 PNG, compare with approved reference; no M4.",
+  "red_fix_guard": 50669933003,
+  "pending_code_review": {
+    "sha": "be4efdfff92830a7bb20e66373ed994d9ae64aef",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
+    "scope": "COCINA_M3_PREMIUM_VISUAL_REFINEMENT_EXACT4",
+    "status": "WAIT_CI"
+  }
 }
