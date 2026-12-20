@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M3_INFRA_RECOVERY",
   "token_hash": "1062c778249541a462be34d8017db83a91fcf922eecd0eb70ee33addbc7d17f5",
-  "target_head": "c0e6abeb03875e14507adaed7d5fb51659a575b4",
+  "target_head": "70263200b35096469fb43619e1870dad12726053",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4386,
-  "timestamp": 1797789716
+  "epoch": 4387,
+  "timestamp": 1797789723
 }
