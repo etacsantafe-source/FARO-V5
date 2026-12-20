@@ -36,6 +36,8 @@ jobs:
             unit=S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV
             if jq -e --arg unit "$unit" '.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
               jq -e --arg unit "$unit" --argjson themeExact '["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"]' --argjson fixtureExact '["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"]' --argjson fixtureVisualExact '["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt"]' '.status=="READY" and .unit_id==$unit and ((.paths|sort)==($themeExact|sort) or (.paths|sort)==($fixtureExact|sort) or (.paths|sort)==($fixtureVisualExact|sort))' "$RUNNER_TEMP/d14-permit.json"
+            elif jq -e --arg unit "$unit" '.last_code_review.result=="PASS" and .last_code_review.unit_id==$unit and .last_code_review.scope=="SCOPED_EXACT2_ANDROID_STARTUP_DIAGNOSTIC_TECHNICAL_ONLY_M3_VISUAL_PENDING"' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
+              jq -e --arg unit "$unit" --argjson visualExact '["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt",".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($visualExact|sort)' "$RUNNER_TEMP/d14-permit.json"
             else
               jq -e --arg unit "$unit" --argjson exact '["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
             fi
@@ -205,7 +207,7 @@ jobs:
             cp -a v5/app/build/outputs/androidTest-results/connected/productFirstDev "$k/original-xml";
             fi;
             for theme in dark light; do
-            for name in overview planning inventory unknown; do
+            for name in overview planning inventory unknown overview-storage overview-supply; do
             if ! adb exec-out run-as "$pkg" cat "files/cocina-m3/$name-$theme.png" > "$k/$name-$theme.png"; then rm -f "$k/$name-$theme.png"; fi;
             done;
             done;
@@ -278,13 +280,13 @@ jobs:
               assert (k/"wifi.txt").read_text().strip() == "0"
               assert (k/"installed-sha256.txt").read_text().strip() == (e/"app-sha256.txt").read_text().split()[0]
               for theme in ("dark","light"):
-                  for name in ("overview","planning","inventory","unknown"):
+                  for name in ("overview","planning","inventory","unknown","overview-storage","overview-supply"):
                       f = k/(name+"-"+theme+".png")
                       png = f.read_bytes()
                       assert png.startswith(bytes.fromhex("89504e470d0a1a0a"))
                       assert struct.unpack(">II",png[16:24]) == (1080,2340)
                       hashes.append((hashlib.sha256(png).hexdigest(), str(f)))
-          assert len({digest for digest, _ in hashes}) == 16
+          assert len({digest for digest, _ in hashes}) == 24
           (e/"cocina-screenshot-sha256.txt").write_text("".join(f"{digest}  {path}\n" for digest,path in hashes))
           PYCODE
       - uses: actions/upload-artifact@v4

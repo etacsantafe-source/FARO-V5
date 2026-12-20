@@ -51,6 +51,15 @@ fun FaroV5ProductCard(
     modifier: Modifier = Modifier,
     featured: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
+) = FaroV5ProductCard(modifier, featured, dense = false, content = content)
+
+/** Opt-in dense card. Existing callers preserve the certified default. */
+@Composable
+fun FaroV5ProductCard(
+    modifier: Modifier = Modifier,
+    featured: Boolean = false,
+    dense: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val dark = LocalFaroV5ProductDarkTheme.current
     val product = LocalFaroV5ProductVisual.current
@@ -64,18 +73,18 @@ fun FaroV5ProductCard(
         modifier = modifier.fillMaxWidth().clip(shape)
             .background(Brush.linearGradient(listOf(start, end)))
             .border(FaroV5ProductGeometry.delicateStrokeDp.dp, border, shape)
-            .padding(FaroV5Spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
+            .padding(if (dense) FaroV5Spacing.small else FaroV5Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(if (dense) FaroV5Spacing.compact else FaroV5Spacing.small),
         content = content,
     )
 }
 
 @Composable
-fun FaroV5ProductSectionTitle(title: String, modifier: Modifier = Modifier) {
+fun FaroV5ProductSectionTitle(title: String, modifier: Modifier = Modifier, compact: Boolean = false) {
     Text(
         text = title,
         modifier = modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
+        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
     )
 }
@@ -126,6 +135,25 @@ fun FaroV5ProductDetailLink(
         ),
         enabled = enabled,
     ) { Text(label) }
+}
+
+/** Decorative identity/priority badge; the adjacent label carries meaning. */
+@Composable
+fun FaroV5ProductIconBadge(
+    modifier: Modifier = Modifier,
+    tone: FaroV5ProductIndicatorTone? = null,
+    icon: @Composable (Color) -> Unit,
+) {
+    val product = LocalFaroV5ProductVisual.current
+    val dark = LocalFaroV5ProductDarkTheme.current
+    val scheme = MaterialTheme.colorScheme
+    val tint = if (product && tone != null) Color(tone.color(dark)) else scheme.primary
+    val fill = if (tone == null || tone == FaroV5ProductIndicatorTone.NEUTRAL) scheme.primaryContainer
+        else tint.copy(alpha = 0.14f)
+    Box(
+        modifier.size(FaroV5Spacing.hero).clip(RoundedCornerShape(FaroV5Corner.control)).background(fill),
+        contentAlignment = Alignment.Center,
+    ) { icon(tint) }
 }
 
 /** A visible text label is required; tone never encodes meaning by itself. */
