@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M3_VISUAL_REFINEMENT_D0",
   "token_hash": "b14056074c97a7f2640c5c7a8d3d2758e1e5cbcb3c1006775955697091cf4cf6",
-  "target_head": "9d9293b3a6dd18bad368b0af55345f564606a783",
+  "target_head": "852c0ffaf1217f54c18300d53bd6bd193e0a2b95",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4406,
-  "timestamp": 1797799128
+  "epoch": 4407,
+  "timestamp": 1797799136
 }
