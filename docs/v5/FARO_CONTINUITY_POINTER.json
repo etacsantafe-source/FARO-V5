@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 4361
+    "epoch": 4363
   },
   "automation": {
     "activation_authorized": false,
@@ -13690,5 +13690,20 @@
     "writer_release_epoch_expected": 4361,
     "publication_guard": "VERIFY_EXACT_HEAD_AFTER_RELEASE",
     "next": "Audit existing shared presentation and D25 baseline READ_ONLY; prepare exact DEV design-system consolidation package before Cocina; no new functional permission."
+  }
+,
+  "cocina_premium_v2_m2": {
+    "status": "HUMAN_APPROVED_REFERENCE_ARCHIVED_RECOVERED_HTML_D0_RENDER_VERIFICATION_PENDING",
+    "date_local": "2026-12-19",
+    "report": "docs/v5/ux/cocina-premium-v2/FARO_COCINA_PREMIUM_V2_M2.md",
+    "source": "docs/v5/ux/cocina-premium-v2/FARO_COCINA_PREMIUM_V2.html",
+    "approved_static_preview": "docs/v5/ux/cocina-premium-v2/FARO_COCINA_PREMIUM_V2_VISTA_PORTADA.png",
+    "preview_sha256": "53872c2bc63d0083ca7f44874390ad0a86e06aa947b7d5f90e17c3c255748506",
+    "original_fragment": "LOST_WORKSPACE_MAINTENANCE_NOT_BYTE_VERIFIED",
+    "approval": "HUMAN_ACCEPTED_V2_AND_RECOVERED_STATIC_PREVIEW",
+    "render_verification": "NOT_RUN",
+    "functional_tests": "NOT_RUN_D0",
+    "permit": "BLOCKED",
+    "next": "Audit shared design system READ_ONLY before Cocina. Preserve reference, verify visual implementation; no code without exact READY."
   }
 }
