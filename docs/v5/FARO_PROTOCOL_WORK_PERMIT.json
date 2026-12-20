@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "17361ecd02757901db49854322f2ea9502eb338b",
-    "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
+    "sha": "4d2078bf5640a53fb8391b04034462786723f5ab",
+    "unit_id": "S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV",
     "result": "PASS",
-    "scope": "DIRECTED_DEV_EXACT4_R1_VISUAL_DELTA_RECORDED_M6_OPEN",
+    "scope": "SCOPED_EXACT8_DEV_SHARED_PRESENTATION_D25_NO_VISUAL_REGRESSION_DETECTED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_FINANCE_D25_DENSITY_B7_PASS_SCOPED_VISUAL_DELTA_20261219.md",
-        "blob_sha": "ab6e1a149b8b29f20a89ab84667182bbd559dd84",
+        "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_B7_PASS_20261220.md",
+        "blob_sha": "7fb0981943790f9d5b658834343c457717570441",
         "marker": "## B7"
       }
     ]
@@ -83,11 +83,5 @@
   ],
   "pre_audit_head": "89f36027d948ffb7ae9783d250391cdd4554c85d",
   "pre_audit_guard_run_id": 50569627375,
-  "next": "WAIT_CI on code SHA; verify exact guard, original 73 tests and 64 PNG, compare baseline; B7 pending. No READY.",
-  "pending_code_review": {
-    "sha": "4d2078bf5640a53fb8391b04034462786723f5ab",
-    "unit_id": "S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV",
-    "scope": "EXACT8_R1_SHARED_PRESENTATION_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "Cocina M3 READ_ONLY exact scope preaudit; reference approved, no functional permission."
 }
