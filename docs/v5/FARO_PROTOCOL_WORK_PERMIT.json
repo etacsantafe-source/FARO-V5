@@ -62,11 +62,11 @@
     "sha": "fa4d1b586a4f40b1b0ba5392783d3fd05274b5dc",
     "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
     "result": "RED_FIX",
-    "scope": "COCINA_M3_FIXTURE_LIFECYCLE_EXACT2",
+    "scope": "COCINA_M3_FIXTURE_LAYOUT_RED_FIX_EXACT3",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_PREMIUM_M3_FIXTURE_LIFECYCLE_RED_FIX_EXACT2_20261220.md",
-        "blob_sha": "da96e4864d40aa87b7d8feeca62bc964b56942b8",
+        "path": "docs/v5/FARO_COCINA_PREMIUM_M3_FIXTURE_AND_LAYOUT_RED_FIX_EXACT3_20261220.md",
+        "blob_sha": "d914f3e6b32e5c81ebc058bf49da46127d6a27d5",
         "marker": "## B7"
       }
     ]
@@ -81,6 +81,6 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "Cocina M3 fixture lifecycle RED_FIX exact2 NO READY; D0 guard then separate READY under original exact7 authorization.",
+  "next": "Cocina M3 combined fixture and inventory typography RED_FIX exact3 NO READY; D0 guard then READY under original exact7.",
   "red_fix_guard": 50658258021
 }
