@@ -1,0 +1,17 @@
+# FARO Cocina Premium M3 · refinamiento visual R1 exact4
+Fecha local 20/12/2026. Unidad existente S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV. Autorización original exact7 (20/12); subconjunto literal exact4, no ampliación ni nueva unidad. Base 9d9293b3a6dd18bad368b0af55345f564606a783, guardia 50675340622 SUCCESS, writer RELEASED 4405, permiso BLOCKED. B7 anterior técnico PASS, visual pendiente.
+## B1
+Referencia Premium V2 aprobada docs/v5/ux/cocina-premium-v2/FARO_COCINA_PREMIUM_V2_M2.md, PNG SHA256 53872c2bc63d0083ca7f44874390ad0a86e06aa947b7d5f90e17c3c255748506; D25 congelado. Evidencia Android original 50670458905, 13/13, 20 PNG originales verificados, informe docs/v5/FARO_COCINA_PREMIUM_M3_ANDROID_B7_SCOPED_20261220.md. Diferencias: tarjetas altas, métricas asimétricas, iconografía escasa, scroll considerable; secciones inferiores no visibles en capturas iniciales.
+## B2
+Compactar composición con spacing y tipografía compartidos, variante densa opt-in de tarjeta y badge decorativo común para identidad/prioridad, métricas con iconografía y valor en titleMedium, secciones con título compacto, iconos de filas, anillos compactos con porcentaje dentro si conocido y Sin dato visible si desconocido, acciones de portada agrupadas en ancho suficiente. No falsa navegación de filas ni flechas sin acción, no menú diario, sin cambiar datos, cálculo, apertura de detalles, disabled, pestañas, owners o grants. A 200% reflujo y scroll; no forzar densidad que comprometa legibilidad/touch. No prometer que todas las tarjetas entren en un viewport Android con tamaños accesibles.
+## B3
+Usar FaroV5ProductCard/SectionTitle/Action/Ring/StatusLabel y tokens existentes; ampliación aditiva opt-in preserva defaults y API de tarjeta. Iconos core existentes, sin dependencia ni segunda biblioteca. No tocar tema, tokens, native D25, shell, Inicio ni motores. Revisar borrador estático contra diferencias Android certificadas; sin SDK no afirmar previsualización Android local.
+## B4
+Rutas literales:
+1. `v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt`
+2. `v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt`
+3. `.github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml`
+4. `v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt`
+Cambios agrupados; workflow admite nuevo subconjunto exact4 solamente con permiso READY de la misma unidad y último B7 técnico PASS del alcance literal previo, conserva carriles históricos, diff exacto y preflight. Sin ampliar autorización, sin retirar controles o pruebas.
+## B5
+Conservar 7 D14 + 6 Cocina Android (API35, ambas escalas/temas), todos oráculos, captura original adicional de almacenamiento y abastecimiento por escala/tema (24 Cocina + 4 D14), pruebas de detalle SmartCompra no conectado, Registrar deshabilitado y target Recetas 48dp. Contraste, lectura, prioridad canónica únicamente fixture original, ausencia de dato distinguible, no simular acción. Mantener impacto S3 surface/Home/V2 core según disparos; históricos no recertificados. STOP ante compilación, guardia, fallo de prueba o divergencia visual; no aumentar timeouts ni cambiar sincronización. Comparar reales con referencia; registrar diferencias y aceptación antes de M4. D0 sólo documental; READY separado tras guardia, B6 un commit exact4 y writer RELEASED durante CI.
