@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "e86c2b0e6c3304f725b110283c78d32c8b21c060",
+    "sha": "be4efdfff92830a7bb20e66373ed994d9ae64aef",
     "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
-    "result": "PASS",
-    "scope": "SCOPED_EXACT2_ANDROID_STARTUP_DIAGNOSTIC_TECHNICAL_ONLY_M3_VISUAL_PENDING",
+    "result": "RED_FIX",
+    "scope": "COCINA_M3_CAPTURE_RED_FIX_EXACT2",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_PREMIUM_M3_ANDROID_B7_SCOPED_20261220.md",
-        "blob_sha": "acc733120ce4d689fa140f930fa075caf931c153",
+        "path": "docs/v5/FARO_COCINA_PREMIUM_M3_CAPTURE_RED_FIX_EXACT2_20261220.md",
+        "blob_sha": "d2793f6c0a77cb7ad503f1967cf35fa33d8fa359",
         "marker": "## B7"
       }
     ]
@@ -81,12 +81,6 @@
   ],
   "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
   "pre_audit_guard_run_id": 50579590955,
-  "next": "WAIT_CI Cocina Premium M3 visual refinement exact4: D14 7 + Cocina 6, 28 PNG, compare with approved reference; no M4.",
-  "red_fix_guard": 50669933003,
-  "pending_code_review": {
-    "sha": "be4efdfff92830a7bb20e66373ed994d9ae64aef",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
-    "scope": "COCINA_M3_PREMIUM_VISUAL_REFINEMENT_EXACT4",
-    "status": "WAIT_CI"
-  }
+  "next": "Cocina M3 capture RED_FIX exact2: 13/13 Android, duplicate screenshots; D0 guard then separate READY. No product changes, no M4.",
+  "red_fix_guard": 50669933003
 }
