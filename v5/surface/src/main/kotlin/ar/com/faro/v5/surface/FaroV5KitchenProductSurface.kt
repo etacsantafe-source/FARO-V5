@@ -150,7 +150,7 @@ private fun KitchenOverview(p: FaroV5KitchenProductPreview?, open: (String, List
     KitchenPair(
         left = { m ->
             KitchenMetric("Listo para comer", p?.readyPortions.display("porciones"),
-                p?.readyCount.display("preparaciones"), Icons.Outlined.CheckCircle, m.testTag("cocina-ready-metric"))
+                p?.readyCount.display("preparaciones"), Icons.Outlined.List, m.testTag("cocina-ready-metric"))
         },
         right = { m ->
             KitchenMetric("Próxima jornada", p?.nextDay ?: Unknown,
@@ -303,13 +303,12 @@ private fun KitchenMetric(title: String, value: String, sub: String, icon: Image
     FaroV5ProductCard(modifier, featured = true, dense = true) {
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
-            KitchenBadge(icon)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
-                Text(title, style = MaterialTheme.typography.labelLarge)
-                KitchenValue(value, compact = true)
-                Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(FaroV5Spacing.spacious))
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
         }
+        KitchenValue(value)
+        Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -317,7 +316,7 @@ private fun KitchenMetric(title: String, value: String, sub: String, icon: Image
 private fun KitchenBadge(icon: ImageVector, tone: FaroV5ProductIndicatorTone? = null) {
     FaroV5ProductIconBadge(tone = tone) { tint ->
         Icon(icon, contentDescription = null, tint = tint,
-            modifier = Modifier.size(FaroV5ProductGeometry.iconDp.dp))
+            modifier = Modifier.size(FaroV5Spacing.spacious))
     }
 }
 
@@ -330,20 +329,20 @@ private fun KitchenCard(
         val heading: @Composable (Modifier) -> Unit = { m ->
             Row(m, horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
                 verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                FaroV5ProductSectionTitle(title, compact = true)
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(FaroV5Spacing.spacious))
+                FaroV5ProductSectionTitle(title)
             }
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (LocalDensity.current.fontScale >= 1.5f || maxWidth < 300.dp) {
                 Column {
                     heading(Modifier.fillMaxWidth())
-                    FaroV5ProductDetailLink(link, onLink, Modifier.testTag("$tag-link"))
+                    FaroV5ProductDetailLink(link, onLink, Modifier.testTag("$tag-link"), compact = true)
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     heading(Modifier.weight(1f))
-                    FaroV5ProductDetailLink(link, onLink, Modifier.testTag("$tag-link"))
+                    FaroV5ProductDetailLink(link, onLink, Modifier.testTag("$tag-link"), compact = true)
                 }
             }
         }
@@ -368,7 +367,7 @@ private fun KitchenRows(rows: List<FaroV5KitchenPreviewRow>?, showStatus: Boolea
             KitchenBadge(if (showStatus) Icons.Outlined.Info else rowIcon,
                 if (showStatus) row.tone else null)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
-                Text(row.title, style = MaterialTheme.typography.titleSmall)
+                Text(row.title, style = MaterialTheme.typography.titleMedium)
                 if (showStatus && row.tone != null) {
                     FaroV5ProductStatusLabel(row.detail, row.tone)
                 } else Text(row.detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -395,7 +394,7 @@ private fun KitchenSpace(space: FaroV5KitchenPreviewSpace, modifier: Modifier = 
         Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.medium)) {
             FaroV5ProductRing(percent?.div(100f))
             Column(Modifier.weight(1f)) {
-                Text(space.name, style = MaterialTheme.typography.titleSmall)
+                Text(space.name, style = MaterialTheme.typography.titleMedium)
                 Text(percent?.let { "$it% ocupado · ${100-it}% libre" } ?: "Sin dato",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

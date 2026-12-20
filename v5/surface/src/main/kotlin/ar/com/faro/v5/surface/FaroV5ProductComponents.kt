@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -72,7 +73,7 @@ fun FaroV5ProductCard(
     Column(
         modifier = modifier.fillMaxWidth().clip(shape)
             .background(Brush.linearGradient(listOf(start, end)))
-            .border(FaroV5ProductGeometry.delicateStrokeDp.dp, border, shape)
+            .border((if (dense && product) FaroV5ProductGeometry.standardStrokeDp else FaroV5ProductGeometry.delicateStrokeDp).dp, border, shape)
             .padding(if (dense) FaroV5Spacing.small else FaroV5Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(if (dense) FaroV5Spacing.compact else FaroV5Spacing.small),
         content = content,
@@ -126,6 +127,7 @@ fun FaroV5ProductDetailLink(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    compact: Boolean = false,
 ) {
     TextButton(
         onClick = onClick,
@@ -134,6 +136,8 @@ fun FaroV5ProductDetailLink(
             minHeight = FaroV5Minimums.interactiveTarget,
         ),
         enabled = enabled,
+        contentPadding = if (compact) PaddingValues(horizontal = FaroV5Spacing.compact, vertical = FaroV5Spacing.small)
+            else ButtonDefaults.TextButtonContentPadding,
     ) { Text(label) }
 }
 
