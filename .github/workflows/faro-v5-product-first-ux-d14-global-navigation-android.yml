@@ -4,7 +4,12 @@ on:
   push:
     branches: [work/s3-night-20261102]
     paths:
+      - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt
+      - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt
       - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt
+      - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt
+      - v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt
+      - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt
       - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4UXD14GlobalNavigationAndroidTest.kt
       - .github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml
 
@@ -13,9 +18,9 @@ permissions:
 
 jobs:
   ux-d14:
-    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV')
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV') || contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV')
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +32,12 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_UX_D14_GLOBAL_NAVIGATION_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-          jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==2' "$RUNNER_TEMP/d14-permit.json"
+          if [[ "$(git log -1 --format=%B)" == *"FARO-UNIT:S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV"* ]]; then
+            unit=S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV
+            jq -e --arg unit "$unit" --argjson exact '["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ux-d14-global-navigation-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+          else
+            jq -e --arg unit "$unit" '.status=="READY" and .unit_id==$unit and (.paths|length)==2' "$RUNNER_TEMP/d14-permit.json"
+          fi
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) "$RUNNER_TEMP/d14-paths"
           set --
@@ -106,8 +116,10 @@ jobs:
           PYFIXTURE
           sha256sum "$app" > d14-evidence/app-sha256.txt
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
-      - name: Run N01–N07 on exact isolated API35 APK
+      - name: Run N01–N07 on exact isolated API35 APK, plus scoped Cocina M3
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          FARO_COCINA_M3: ${{ contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV') }}
         with:
           api-level: 35
           target: google_apis
@@ -158,6 +170,49 @@ jobs:
             test -n "$installed";
             adb exec-out cat "$installed" | sha256sum | cut -d" " -f1 > "$e/installed-sha256.txt";
             test "$(cat "$e/installed-sha256.txt")" = "$(cut -d" " -f1 "$e/app-sha256.txt")";
+            if [[ "$FARO_COCINA_M3" == true ]]; then
+            collect;
+            trap - EXIT;
+            cp -a v5/app/build/outputs/androidTest-results/connected/productFirstDev "$e/d14-originals";
+            for scale in 1.0 2.0; do
+            k="$e/cocina-$scale";
+            mkdir -p "$k";
+            adb shell am force-stop "$pkg";
+            adb shell cmd uimode night no;
+            adb shell settings put system font_scale "$scale";
+            adb shell settings get system font_scale > "$k/font-scale.txt";
+            adb shell settings get global airplane_mode_on > "$k/airplane.txt";
+            adb shell settings get global wifi_on > "$k/wifi.txt";
+            adb shell getprop ro.build.version.sdk > "$k/api.txt";
+            adb shell wm size > "$k/viewport.txt";
+            adb shell wm density >> "$k/viewport.txt";
+            adb shell run-as "$pkg" rm -rf files/cocina-m3 || true;
+            set +e;
+            (cd v5; ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroProductFirstG0AndroidTest=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+            -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.S4KitchenM3ProductAndroidTest
+            -Pandroid.testInstrumentationRunnerArguments.expectedFont="$scale"
+            :app:connectedProductFirstDevAndroidTest);
+            result=$?;
+            set -e;
+            if [[ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev ]]; then
+            cp -a v5/app/build/outputs/androidTest-results/connected/productFirstDev "$k/original-xml";
+            fi;
+            for theme in dark light; do
+            for name in overview planning inventory unknown; do
+            if ! adb exec-out run-as "$pkg" cat "files/cocina-m3/$name-$theme.png" > "$k/$name-$theme.png"; then rm -f "$k/$name-$theme.png"; fi;
+            done;
+            done;
+            adb logcat -d -b crash > "$k/emulator-crash.txt" || true;
+            installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1)";
+            test -n "$installed";
+            adb exec-out cat "$installed" | sha256sum | cut -d" " -f1 > "$k/installed-sha256.txt";
+            test "$(cat "$k/installed-sha256.txt")" = "$(cut -d" " -f1 "$e/app-sha256.txt")";
+            test "$result" -eq 0;
+            done;
+            fi;
             '
       - name: Verify seven original cases, screenshots and APK provenance
         run: |
@@ -167,7 +222,8 @@ jobs:
           from pathlib import Path
           from xml.etree import ElementTree as ET
           e = Path("d14-evidence")
-          xml = list(Path("v5/app/build/outputs/androidTest-results/connected/productFirstDev").rglob("TEST-*.xml"))
+          historical = e/"d14-originals"
+          xml = list((historical if historical.exists() else Path("v5/app/build/outputs/androidTest-results/connected/productFirstDev")).rglob("TEST-*.xml"))
           cases = [c for orig in xml for c in ET.parse(orig).iter("testcase")]
           assert len(cases) == 7 and {c.get("name", "")[:3] for c in cases} == {f"n0{i}" for i in range(1,8)}
           assert all(c.get("classname") == "ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest" for c in cases)
@@ -184,6 +240,37 @@ jobs:
           assert len({hashlib.sha256(f.read_bytes()).hexdigest() for f in images}) == 4
           PYCODE
           sha256sum d14-evidence/*.png > d14-evidence/screenshot-sha256.txt
+      - name: Verify Cocina M3 originals per scale and screenshot provenance
+        if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV')
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import hashlib, struct
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          e = Path("d14-evidence")
+          hashes = []
+          for scale in ("1.0", "2.0"):
+              k = e/("cocina-"+scale)
+              cases = [case for f in (k/"original-xml").rglob("TEST-*.xml") for case in ET.parse(f).iter("testcase")]
+              assert len(cases) == 3 and {c.get("name", "")[:3] for c in cases} == {"k01","k02","k03"}
+              assert all(c.get("classname") == "ar.com.faro.v5.app.S4KitchenM3ProductAndroidTest" for c in cases)
+              assert all(c.find(tag) is None for c in cases for tag in ("failure","error","skipped"))
+              assert (k/"api.txt").read_text().strip() == "35"
+              assert (k/"font-scale.txt").read_text().strip() == scale
+              assert (k/"airplane.txt").read_text().strip() == "1"
+              assert (k/"wifi.txt").read_text().strip() == "0"
+              assert (k/"installed-sha256.txt").read_text().strip() == (e/"app-sha256.txt").read_text().split()[0]
+              for theme in ("dark","light"):
+                  for name in ("overview","planning","inventory","unknown"):
+                      f = k/(name+"-"+theme+".png")
+                      png = f.read_bytes()
+                      assert png.startswith(bytes.fromhex("89504e470d0a1a0a"))
+                      assert struct.unpack(">II",png[16:24]) == (1080,2340)
+                      hashes.append((hashlib.sha256(png).hexdigest(), str(f)))
+          assert len({digest for digest, _ in hashes}) == 16
+          (e/"cocina-screenshot-sha256.txt").write_text("".join(f"{digest}  {path}\n" for digest,path in hashes))
+          PYCODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:

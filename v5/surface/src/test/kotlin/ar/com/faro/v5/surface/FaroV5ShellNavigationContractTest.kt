@@ -12,6 +12,22 @@ import org.junit.jupiter.api.Test
 
 class FaroV5ShellNavigationContractTest {
     @Test
+    fun kitchenRootOnlyInProductCatalogAndRestoration() {
+        assertEquals(faroV5PrimaryDrawerRoots, faroV5CatalogRoots(false))
+        assertEquals(faroV5PrimaryDrawerRoots + FaroV5ShellDestination.COCINA, faroV5CatalogRoots(true))
+        assertFalse(FaroV5ShellDestination.COCINA in faroV5ShellRoots)
+        assertEquals(listOf(FaroV5ShellDestination.CHAT), faroV5RestoreShellStack(listOf("COCINA")))
+        assertEquals(listOf(FaroV5ShellDestination.COCINA), faroV5RestoreShellStack(listOf("COCINA"), true))
+        assertEquals(listOf(FaroV5ShellDestination.CHAT),
+            faroV5NextShellStack(listOf(FaroV5ShellDestination.INICIO), FaroV5ShellDestination.COCINA))
+        val product = faroV5NextShellStack(listOf(FaroV5ShellDestination.CHAT, FaroV5ShellDestination.BUSCAR),
+            FaroV5ShellDestination.COCINA, true)
+        assertEquals(listOf(FaroV5ShellDestination.COCINA), product)
+        assertEquals(listOf(FaroV5ShellDestination.FINANZAS),
+            faroV5NextShellStack(product, FaroV5ShellDestination.FINANZAS, true))
+    }
+
+    @Test
     fun rootsAreExactOrderedAndChatFirst() {
         assertEquals(
             listOf(

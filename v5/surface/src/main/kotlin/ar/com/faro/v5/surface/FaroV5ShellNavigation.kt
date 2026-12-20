@@ -122,6 +122,8 @@ enum class FaroV5ShellDestination(
     GUARDADOS("Guardados", FaroV5ShellDestinationKind.SECONDARY),
     ACTIVIDAD("Actividad", FaroV5ShellDestinationKind.SECONDARY),
     AVISOS("Avisos", FaroV5ShellDestinationKind.SECONDARY),
+    // Appended to preserve historical enum ordinals; only ProductFirst exposes it.
+    COCINA("Cocina", FaroV5ShellDestinationKind.ROOT),
 }
 
 enum class FaroV5ShellDestinationKind {
@@ -150,6 +152,10 @@ val faroV5PrimaryDrawerRoots: List<FaroV5ShellDestination> =
         it == FaroV5ShellDestination.AJUSTES || it == FaroV5ShellDestination.CHAT
     }
 
+internal fun faroV5CatalogRoots(productVisual: Boolean): List<FaroV5ShellDestination> =
+    if (productVisual) faroV5PrimaryDrawerRoots + FaroV5ShellDestination.COCINA
+    else faroV5PrimaryDrawerRoots
+
 val faroV5DrawerSecondaryDestinations: List<FaroV5ShellDestination> =
     listOf(
         FaroV5ShellDestination.BUSCAR,
@@ -164,7 +170,9 @@ val faroV5SecondaryShellDestinations: Set<FaroV5ShellDestination> =
 internal fun faroV5NextShellStack(
     current: List<FaroV5ShellDestination>,
     target: FaroV5ShellDestination,
+    productVisual: Boolean = false,
 ): List<FaroV5ShellDestination> {
+    if (target == FaroV5ShellDestination.COCINA && !productVisual) return listOf(FaroV5ShellDestination.CHAT)
     if (target.kind == FaroV5ShellDestinationKind.ROOT) {
         return listOf(target)
     }
@@ -191,6 +199,7 @@ internal fun faroV5BackShellStack(
 
 internal fun faroV5RestoreShellStack(
     savedNames: List<String>,
+    productVisual: Boolean = false,
 ): List<FaroV5ShellDestination> {
     if (savedNames.isEmpty() || savedNames.size > 2) {
         return listOf(FaroV5ShellDestination.CHAT)
@@ -202,6 +211,7 @@ internal fun faroV5RestoreShellStack(
                 ?: return listOf(FaroV5ShellDestination.CHAT)
         }
 
+    if (!productVisual && FaroV5ShellDestination.COCINA in restored) return listOf(FaroV5ShellDestination.CHAT)
     if (restored.first().kind != FaroV5ShellDestinationKind.ROOT) {
         return listOf(FaroV5ShellDestination.CHAT)
     }
@@ -215,14 +225,14 @@ internal fun faroV5RestoreShellStack(
     return restored
 }
 
-private val FaroV5ShellBackStackSaver =
+private fun faroV5ShellBackStackSaver(productVisual: Boolean) =
     Saver<SnapshotStateList<FaroV5ShellDestination>, List<String>>(
         save = { stack ->
             stack.map { it.name }
         },
         restore = { savedNames ->
             mutableStateListOf<FaroV5ShellDestination>().apply {
-                addAll(faroV5RestoreShellStack(savedNames))
+                addAll(faroV5RestoreShellStack(savedNames, productVisual))
             }
         },
     )
@@ -230,10 +240,14 @@ private val FaroV5ShellBackStackSaver =
 @Composable
 fun rememberFaroV5ShellBackStack(
     initial: FaroV5ShellDestination = FaroV5ShellDestination.CHAT,
-): SnapshotStateList<FaroV5ShellDestination> =
-    rememberSaveable(initial, saver = FaroV5ShellBackStackSaver) {
-        mutableStateListOf(initial)
+): SnapshotStateList<FaroV5ShellDestination> {
+    val productVisual = LocalFaroV5ProductVisual.current
+    return rememberSaveable(initial, productVisual, saver = faroV5ShellBackStackSaver(productVisual)) {
+        mutableStateListOf(
+            if (!productVisual && initial == FaroV5ShellDestination.COCINA) FaroV5ShellDestination.CHAT else initial
+        )
     }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -489,7 +503,7 @@ fun FaroV5ShellScaffold(
     fun navigate(target: FaroV5ShellDestination) {
         sourceTarget = null; sourceVerified = false; sourceUncertain = false
         if (target != FaroV5ShellDestination.CHAT) searchConfirmedTarget = null
-        val next = faroV5NextShellStack(backStack, target)
+        val next = faroV5NextShellStack(backStack, target, productVisual)
         if (next != backStack.toList()) {
             backStack.clear()
             backStack.addAll(next)
@@ -837,7 +851,7 @@ private fun FaroV5ShellDrawerContent(
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
         ) {
-            faroV5PrimaryDrawerRoots.forEach { target ->
+            faroV5CatalogRoots(productVisual).forEach { target ->
                 NavigationDrawerItem(
                     label = { Text(target.label) },
                     icon = if (productVisual) ({
@@ -979,8 +993,20 @@ private fun faroV5ProductRootIcon(target: FaroV5ShellDestination): ImageVector? 
     FaroV5ShellDestination.OBJETIVOS -> ProductGoalIcon
     FaroV5ShellDestination.ASUNTOS -> Icons.Default.List
     FaroV5ShellDestination.SMART_COMPRA -> Icons.Default.ShoppingCart
+    FaroV5ShellDestination.COCINA -> ProductKitchenIcon
     else -> null
 }
+
+private val ProductKitchenIcon = ImageVector.Builder("Cocina", 24.dp, 24.dp, 24f, 24f).apply {
+    path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+        moveTo(3f, 3f); lineTo(5f, 3f); lineTo(5f, 8f); lineTo(6.5f, 8f); lineTo(6.5f, 3f)
+        lineTo(8.5f, 3f); lineTo(8.5f, 8f); lineTo(10f, 8f); lineTo(10f, 3f); lineTo(12f, 3f)
+        lineTo(12f, 9f); lineTo(9f, 12f); lineTo(9f, 21f); lineTo(7f, 21f)
+        lineTo(7f, 12f); lineTo(3f, 9f); close()
+        moveTo(18f, 3f); curveTo(14f, 5f, 14f, 11f, 14f, 14f)
+        lineTo(18f, 14f); lineTo(18f, 21f); lineTo(20f, 21f); lineTo(20f, 3f); close()
+    }
+}.build()
 
 internal val ProductChatIcon = ImageVector.Builder("Chat", 24.dp, 24.dp, 24f, 24f).apply {
     path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {

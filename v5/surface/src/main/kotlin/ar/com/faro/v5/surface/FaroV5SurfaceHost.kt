@@ -132,6 +132,8 @@ object FaroV5SurfaceHost {
         productExpenseChatStartFactory: ((ConversationId, () -> Boolean) -> View)? = null,
         productMatterHomeQuery: (() -> FaroV5RadarUiQuery?)? = null,
         productMatterMount: ((String, () -> Boolean) -> FaroV5ExactMatterRadarMount?)? = null,
+        // Only instrumentation supplies this illustrative UI snapshot. No owner/Apply port.
+        productKitchenPreview: FaroV5KitchenProductPreview? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -197,7 +199,9 @@ object FaroV5SurfaceHost {
                     backStack = backStack,
                     s4NavigationMode = s4NavigationMode,
                     destinationContent = { destination ->
-                        if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
+                        if (destination == FaroV5ShellDestination.COCINA && LocalFaroV5ProductVisual.current) {
+                            FaroV5KitchenProductSurface(preview = productKitchenPreview)
+                        } else if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
                             if (kitchenReadState == null) {
                                 FaroV5StockReadSurface(stockReadState.collectAsState().value)
                             } else {

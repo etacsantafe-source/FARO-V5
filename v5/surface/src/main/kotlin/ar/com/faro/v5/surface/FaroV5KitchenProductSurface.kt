@@ -1,0 +1,413 @@
+package ar.com.faro.v5.surface
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.List
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+
+/**
+ * Illustrative presentation snapshot only, supplied explicitly by instrumented
+ * tests. No persisted/owner identifiers, permission, callback or Apply port.
+ * ProductFirstActivity supplies none: every absent field remains unknown.
+ */
+data class FaroV5KitchenPreviewRow(
+    val title: String, val detail: String, val trailing: String? = null,
+    val tone: FaroV5ProductIndicatorTone? = null,
+)
+
+data class FaroV5KitchenPreviewSpace(val name: String, val occupiedPercent: Int?)
+
+data class FaroV5KitchenProductPreview(
+    val readyPortions: Int? = null,
+    val readyCount: Int? = null,
+    val nextDay: String? = null,
+    val nextCount: Int? = null,
+    val suggestions: List<FaroV5KitchenPreviewRow>? = null,
+    val attention: List<FaroV5KitchenPreviewRow>? = null,
+    val storage: List<FaroV5KitchenPreviewSpace>? = null,
+    val supply: FaroV5KitchenPreviewRow? = null,
+    val weekTitle: String? = null,
+    val weekDays: List<String>? = null,
+    val weekCaption: String? = null,
+    val plannedPortions: Int? = null,
+    val plannedTime: String? = null,
+    val planned: List<FaroV5KitchenPreviewRow>? = null,
+    val coverage: String? = null,
+    val projected: FaroV5KitchenPreviewSpace? = null,
+    val recipes: List<FaroV5KitchenPreviewRow>? = null,
+    val readyItems: List<FaroV5KitchenPreviewRow>? = null,
+    val foods: List<FaroV5KitchenPreviewRow>? = null,
+    val preservation: List<FaroV5KitchenPreviewRow>? = null,
+)
+
+private const val Unknown = "No disponible"
+private const val NoSource = "Sin fuente conectada"
+private data class KitchenDetail(val title: String, val lines: List<String>)
+private val StorageTypes = listOf("Heladera", "Freezer", "Despensa")
+
+private fun Int?.display(suffix: String): String = this?.takeIf { it >= 0 }?.let { "$it $suffix" } ?: Unknown
+private fun rowsText(rows: List<FaroV5KitchenPreviewRow>?): List<String> =
+    rows?.map { listOfNotNull(it.title, it.detail, it.trailing).joinToString(" · ") }
+        ?.ifEmpty { listOf("Sin elementos en la muestra") } ?: listOf(NoSource)
+private fun spaceText(space: FaroV5KitchenPreviewSpace): String {
+    val percent = space.occupiedPercent?.takeIf { it in 0..100 }
+    return if (percent == null) "${space.name} · Sin dato" else "${space.name} · $percent% ocupado · ${100-percent}% libre"
+}
+
+@Composable
+fun FaroV5KitchenProductSurface(
+    preview: FaroV5KitchenProductPreview?,
+    modifier: Modifier = Modifier,
+) {
+    var tab by rememberSaveable { mutableStateOf(0) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(0) }
+    var detail by remember(preview) { mutableStateOf<KitchenDetail?>(null) }
+    val open: (String, List<String>) -> Unit = { title, lines -> detail = KitchenDetail(title, lines) }
+
+    Column(modifier.fillMaxSize().testTag("cocina-m3")
+        .padding(horizontal = FaroV5Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+        FaroV5ProductTabs(listOf("Resumen", "Planificación", "Inventario"), tab,
+            onSelect = { tab = it }, tagPrefix = "cocina-tab")
+        Text(
+            if (preview == null) "Conexión pendiente · No hay datos de Cocina disponibles."
+            else "Vista de prueba · Datos sintéticos. No representan tu cocina.",
+            modifier = Modifier.testTag("cocina-source"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        key(tab) {
+            Column(Modifier.weight(1f).fillMaxWidth()
+                .testTag("cocina-panel-$tab").verticalScroll(rememberScrollState())
+                .padding(bottom = FaroV5Spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.medium)) {
+                when (tab) {
+                    0 -> KitchenOverview(preview, open)
+                    1 -> KitchenPlanning(preview, open)
+                    else -> KitchenInventory(preview, query, { query = it }, filter, { filter = it }, open)
+                }
+            }
+        }
+    }
+    detail?.let { item ->
+        AlertDialog(
+            onDismissRequest = { detail = null },
+            title = { Text(item.title) },
+            text = {
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())
+                    .testTag("cocina-detail"), verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+                    item.lines.forEach { Text(it) }
+                    Text("Consulta de presentación. No ejecuta operaciones.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = {
+                FaroV5ProductDetailLink("Cerrar", { detail = null }, Modifier.testTag("cocina-close-detail"))
+            },
+        )
+    }
+}
+
+@Composable
+private fun KitchenOverview(p: FaroV5KitchenProductPreview?, open: (String, List<String>) -> Unit) {
+    KitchenPair(
+        left = { m ->
+            KitchenMetric("Listo para comer", p?.readyPortions.display("porciones"),
+                p?.readyCount.display("preparaciones"), m.testTag("cocina-ready-metric"))
+        },
+        right = { m ->
+            KitchenMetric("Próxima jornada", p?.nextDay ?: Unknown,
+                p?.nextCount.display("preparaciones"), m.testTag("cocina-next-metric"))
+        },
+    )
+    KitchenCard("¿Qué podemos comer?", Icons.Outlined.List, "Ver opciones ›",
+        { open("Opciones de Cocina", rowsText(p?.suggestions)) }, "cocina-suggestions") {
+        KitchenRows(p?.suggestions)
+    }
+    KitchenCard("Atención", Icons.Outlined.Info, "Ver todas ›",
+        { open("Atención", rowsText(p?.attention)) }, "cocina-attention") {
+        KitchenRows(p?.attention, showStatus = true)
+    }
+    KitchenCard("Almacenamiento", Icons.Outlined.List, "Ver espacios ›",
+        { open("Espacios", p?.storage?.map(::spaceText)?.ifEmpty { listOf("Sin espacios en la muestra") } ?: listOf(NoSource)) },
+        "cocina-storage") {
+        KitchenSpaces(p?.storage, compact = true)
+    }
+    KitchenCard("Abastecimiento", Icons.Outlined.ShoppingCart, "SmartCompra ›",
+        { open("Abastecimiento", rowsText(p?.supply?.let { listOf(it) }) + "Conexión con SmartCompra pendiente.") },
+        "cocina-supply") {
+        Text("Próxima compra sugerida", style = MaterialTheme.typography.titleSmall)
+        KitchenRows(p?.supply?.let { listOf(it) })
+    }
+    KitchenDisabledActions(listOf("Planificar", "Registrar"))
+    FaroV5ProductAction("Recetas", { open("Recetario", rowsText(p?.recipes)) },
+        Modifier.fillMaxWidth().testTag("cocina-open-recipes"))
+}
+
+@Composable
+private fun KitchenPlanning(p: FaroV5KitchenProductPreview?, open: (String, List<String>) -> Unit) {
+    KitchenCard(p?.weekTitle ?: "Calendario semanal", Icons.Outlined.DateRange, "Ver calendario ›",
+        { open("Calendario", p?.weekDays?.let { it + listOfNotNull(p?.weekCaption) } ?: listOf(NoSource)) },
+        "cocina-calendar") {
+        val days = p?.weekDays
+        if (days == null) KitchenMissing(NoSource)
+        else {
+            val stacked = LocalDensity.current.fontScale >= 1.5f
+            if (stacked) {
+                days.chunked(3).forEach { group ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+                        group.forEach { day -> Text(day, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    days.forEach { day -> Text(day, style = MaterialTheme.typography.labelMedium) }
+                }
+            }
+            Text(p?.weekCaption ?: Unknown, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    KitchenCard("Próxima jornada", Icons.Outlined.DateRange, "Ver detalles ›",
+        { open("Próxima jornada", rowsText(p?.planned)) }, "cocina-planned") {
+        KitchenPair(
+            left = { m -> Column(m) { Text("Producción prevista"); KitchenValue(p?.plannedPortions.display("porciones")) } },
+            right = { m -> Column(m) { Text("Tiempo estimado"); KitchenValue(p?.plannedTime ?: Unknown) } },
+        )
+        Text(p?.nextCount.display("preparaciones"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        KitchenRows(p?.planned)
+    }
+    KitchenCard("Cobertura estimada", Icons.Outlined.Info, "Más info ›",
+        { open("Cobertura", listOf(p?.coverage ?: NoSource, "Según existencias y consumo habitual.")) }, "cocina-coverage") {
+        KitchenValue(p?.coverage ?: Unknown)
+        Text("Según existencias y consumo habitual", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    KitchenCard("Capacidad proyectada", Icons.Outlined.List, "Ver espacios ›",
+        { open("Capacidad proyectada", listOf(p?.projected?.let(::spaceText) ?: NoSource)) }, "cocina-projected") {
+        KitchenSpace(p?.projected ?: FaroV5KitchenPreviewSpace("Almacenamiento", null))
+        Text("Después de cocinar", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    KitchenCard("Recetario", Icons.Outlined.List, "Explorar ›",
+        { open("Recetario", rowsText(p?.recipes)) }, "cocina-recipes") {
+        Text("Mis recetas · Favoritas · Sugerencias IA", style = MaterialTheme.typography.bodyMedium)
+        if (p?.recipes == null) KitchenMissing(NoSource)
+    }
+    KitchenDisabledActions(listOf("Nueva preparación o jornada"))
+}
+
+@Composable
+private fun KitchenInventory(
+    p: FaroV5KitchenProductPreview?, query: String, onQuery: (String) -> Unit,
+    filter: Int, onFilter: (Int) -> Unit, open: (String, List<String>) -> Unit,
+) {
+    OutlinedTextField(query, { onQuery(it.take(120)) }, modifier = Modifier.fillMaxWidth().testTag("cocina-search"),
+        label = { Text("Buscar alimentos o preparaciones") },
+        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) }, singleLine = true)
+    FaroV5ProductTabs(listOf("Todos", "Preparaciones", "Alimentos"), filter, onFilter, tagPrefix = "cocina-filter")
+    fun filtered(items: List<FaroV5KitchenPreviewRow>?): List<FaroV5KitchenPreviewRow>? =
+        items?.filter { row -> query.isBlank() ||
+            listOfNotNull(row.title, row.detail, row.trailing).any { it.contains(query, ignoreCase = true) } }
+    if (filter != 2) {
+        val rows = filtered(p?.readyItems)
+        KitchenCard("Listo para consumir", Icons.Outlined.List, "Ver todo ›",
+            { open("Listo para consumir", rowsText(rows)) }, "cocina-ready-items") {
+            KitchenPair(
+                left = { m -> Column(m) { KitchenValue(p?.readyPortions.display("porciones")) } },
+                right = { m -> Column(m) { KitchenValue(p?.readyCount.display("preparaciones")) } },
+            )
+            KitchenRows(rows, empty = if (query.isBlank()) "Sin elementos en la muestra" else "Sin coincidencias")
+        }
+    }
+    if (filter == 0 && query.isBlank()) {
+        KitchenCard("Espacios de almacenamiento", Icons.Outlined.List, "Ver espacios ›",
+            { open("Espacios", p?.storage?.map(::spaceText)?.ifEmpty { listOf("Sin espacios en la muestra") } ?: listOf(NoSource)) },
+            "cocina-inventory-spaces") {
+            KitchenSpaces(p?.storage, compact = false)
+            FaroV5ProductAction("Configurar", {}, Modifier.fillMaxWidth().testTag("cocina-disabled-configurar"), enabled = false)
+        }
+    }
+    if (filter != 1) {
+        val rows = filtered(p?.foods)
+        KitchenCard("Todos los alimentos", Icons.Outlined.List, "Ver stock ›",
+            { open("Alimentos", rowsText(rows)) }, "cocina-foods") {
+            Text("Ingredientes por tipo y ubicación", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            KitchenRows(rows, empty = if (query.isBlank()) "Sin elementos en la muestra" else "Sin coincidencias")
+        }
+    }
+    if (filter == 0 && query.isBlank()) {
+        KitchenCard("Conservación", Icons.Outlined.Info, "Ver detalle ›",
+            { open("Conservación", rowsText(p?.preservation)) }, "cocina-preservation") {
+            KitchenRows(p?.preservation, showStatus = true)
+        }
+        KitchenDisabledActions(listOf("Registrar ingreso"))
+    }
+}
+
+@Composable
+private fun KitchenPair(left: @Composable (Modifier) -> Unit, right: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (LocalDensity.current.fontScale >= 1.5f || maxWidth < 300.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+                left(Modifier.fillMaxWidth()); right(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+                left(Modifier.weight(1f)); right(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun KitchenValue(value: String) {
+    Text(value, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+}
+
+@Composable
+private fun KitchenMetric(title: String, value: String, sub: String, modifier: Modifier) {
+    FaroV5ProductCard(modifier, featured = true) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        KitchenValue(value)
+        Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun KitchenCard(
+    title: String, icon: ImageVector, link: String, onLink: () -> Unit, tag: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    FaroV5ProductCard(Modifier.testTag(tag)) {
+        val heading: @Composable (Modifier) -> Unit = { m ->
+            Row(m, horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                FaroV5ProductSectionTitle(title)
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (LocalDensity.current.fontScale >= 1.5f || maxWidth < 300.dp) {
+                Column {
+                    heading(Modifier.fillMaxWidth())
+                    FaroV5ProductDetailLink(link, onLink, Modifier.testTag("$tag-link"))
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    heading(Modifier.weight(1f))
+                    FaroV5ProductDetailLink(link, onLink, Modifier.testTag("$tag-link"))
+                }
+            }
+        }
+        content()
+    }
+}
+
+@Composable
+private fun KitchenMissing(label: String) {
+    FaroV5ProductStatusLabel(label, FaroV5ProductIndicatorTone.UNAVAILABLE,
+        icon = { tint -> Icon(Icons.Outlined.Info, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp)) })
+}
+
+@Composable
+private fun KitchenRows(rows: List<FaroV5KitchenPreviewRow>?, showStatus: Boolean = false, empty: String = "Sin elementos en la muestra") {
+    if (rows == null) { KitchenMissing(NoSource); return }
+    if (rows.isEmpty()) { Text(empty, color = MaterialTheme.colorScheme.onSurfaceVariant); return }
+    rows.forEachIndexed { i, row ->
+        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
+            Text(row.title, style = MaterialTheme.typography.titleSmall)
+            if (showStatus && row.tone != null) {
+                FaroV5ProductStatusLabel(row.detail, row.tone,
+                    icon = { tint -> Icon(Icons.Outlined.Info, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp)) })
+            } else Text(row.detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            row.trailing?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
+        }
+    }
+}
+
+@Composable
+private fun KitchenSpace(space: FaroV5KitchenPreviewSpace, modifier: Modifier = Modifier, centered: Boolean = false) {
+    val percent = space.occupiedPercent?.takeIf { it in 0..100 }
+    if (centered) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
+            FaroV5ProductRing(percent?.div(100f))
+            Text(space.name, style = MaterialTheme.typography.labelLarge)
+            Text(percent?.let { "$it%" } ?: "Sin dato", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    } else {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.medium)) {
+            FaroV5ProductRing(percent?.div(100f))
+            Column(Modifier.weight(1f)) {
+                Text(space.name, style = MaterialTheme.typography.titleSmall)
+                Text(percent?.let { "$it% ocupado · ${100-it}% libre" } ?: "Sin dato",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun KitchenSpaces(spaces: List<FaroV5KitchenPreviewSpace>?, compact: Boolean) {
+    if (spaces == null) Text("Tipos de espacio · sin confirmar", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val rows = spaces ?: StorageTypes.map { FaroV5KitchenPreviewSpace(it, null) }
+    if (rows.isEmpty()) { Text("Sin espacios en la muestra"); return }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (compact && LocalDensity.current.fontScale < 1.5f && maxWidth >= 275.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+                rows.chunked(3).forEach { part ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
+                        part.forEach { KitchenSpace(it, Modifier.weight(1f), centered = true) }
+                    }
+                }
+            }
+        } else Column(verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+            rows.forEach { KitchenSpace(it, Modifier.fillMaxWidth()) }
+        }
+    }
+}
+
+@Composable
+private fun KitchenDisabledActions(labels: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
+        labels.forEach { label ->
+            FaroV5ProductAction(label, {}, Modifier.fillMaxWidth().testTag("cocina-disabled-$label"), enabled = false)
+        }
+        Text("Acciones disponibles cuando se conecte Cocina.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}

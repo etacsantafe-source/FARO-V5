@@ -1,6 +1,21 @@
 package ar.com.faro.v5.surface
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -131,5 +146,84 @@ fun FaroV5ProductStatusLabel(
     ) {
         icon?.invoke(color)
         Text(text = label, color = color, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** Shared, accessible ProductFirst local tabs. At large font or narrow width they reflow. */
+@Composable
+fun FaroV5ProductTabs(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    tagPrefix: String = "product-tab",
+) {
+    BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
+        val stack = LocalDensity.current.fontScale >= 1.5f || maxWidth < 300.dp
+        if (stack) {
+            Column(verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
+                labels.forEachIndexed { index, label ->
+                    FaroV5ProductTab(label, index == selectedIndex, { onSelect(index) },
+                        Modifier.fillMaxWidth().testTag("$tagPrefix-$index"))
+                }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
+                labels.forEachIndexed { index, label ->
+                    FaroV5ProductTab(label, index == selectedIndex, { onSelect(index) },
+                        Modifier.weight(1f).testTag("$tagPrefix-$index"))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FaroV5ProductTab(
+    label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier,
+) {
+    val product = LocalFaroV5ProductVisual.current
+    val dark = LocalFaroV5ProductDarkTheme.current
+    val palette = FaroV5ProductPalette
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(FaroV5ProductGeometry.chipRadiusDp.dp)
+    val fill = if (product) Color((if (selected) palette.selectedChip else palette.low).resolve(dark))
+        else if (selected) scheme.primaryContainer else scheme.surface
+    val ink = if (product && selected) Color(palette.selectedInk.resolve(dark))
+        else if (selected) scheme.onPrimaryContainer else scheme.onSurface
+    val outline = if (product) Color(palette.outline.resolve(dark)) else scheme.outlineVariant
+    Box(
+        modifier = modifier.heightIn(min = FaroV5Minimums.interactiveTarget)
+            .clip(shape).background(fill).border(FaroV5ProductGeometry.delicateStrokeDp.dp, outline, shape)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = FaroV5Spacing.compact, vertical = FaroV5Spacing.small),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = ink, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+    }
+}
+
+/** Decorative ring paired with caller's visible text. Null/invalid is not zero. */
+@Composable
+fun FaroV5ProductRing(
+    proportion: Float?,
+    modifier: Modifier = Modifier,
+) {
+    val product = LocalFaroV5ProductVisual.current
+    val dark = LocalFaroV5ProductDarkTheme.current
+    val scheme = MaterialTheme.colorScheme
+    val track = if (product) Color(FaroV5ProductPalette.outline.resolve(dark)) else scheme.outlineVariant
+    val accent = scheme.primary
+    val known = proportion?.takeIf { it.isFinite() && it in 0f..1f }
+    Canvas(modifier.size(54.dp)) {
+        val stroke = 5.dp.toPx()
+        val diameter = size.minDimension - stroke
+        val start = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
+        val extent = Size(diameter, diameter)
+        drawArc(track, -90f, 360f, false, start, extent, style = Stroke(stroke))
+        if (known != null && known > 0f) {
+            drawArc(accent, -90f, known * 360f, false, start, extent,
+                style = Stroke(stroke, cap = StrokeCap.Round))
+        }
     }
 }
