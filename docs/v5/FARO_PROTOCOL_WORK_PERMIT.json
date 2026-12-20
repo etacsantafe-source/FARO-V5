@@ -1,17 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_FINANCE_D25_DASHBOARD_DEV",
-  "reviewed_head": "13f92120bcefd06ec8d0c7f691fa7e357324cd1d",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV",
+  "reviewed_head": "89f36027d948ffb7ae9783d250391cdd4554c85d",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5DesignTokens.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductNativeStyle.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ProductComponents.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceD25Presentation.kt",
+    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ProductDesignTokensTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4FinanceD25DashboardAndroidTest.kt",
+    ".github/workflows/faro-v5-finance-d25-dashboard-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_DENSITY_FINAL_EXACT4_20261219.md",
-          "blob_sha": "327a2ac8ae6f700c80d06ea570181dbc1cbccfa3",
-          "marker": "## B1"
+          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
+          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
+          "marker": "Fecha local 19/12/2026"
         }
       ]
     },
@@ -19,9 +28,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_DENSITY_FINAL_EXACT4_20261219.md",
-          "blob_sha": "327a2ac8ae6f700c80d06ea570181dbc1cbccfa3",
-          "marker": "## B2"
+          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
+          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
+          "marker": "## Inventario diferencial y decisión R1"
         }
       ]
     },
@@ -29,9 +38,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_DENSITY_FINAL_EXACT4_20261219.md",
-          "blob_sha": "327a2ac8ae6f700c80d06ea570181dbc1cbccfa3",
-          "marker": "## B3"
+          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
+          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
+          "marker": "## Rutas literales propuestas (exact8)"
         }
       ]
     },
@@ -39,9 +48,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_DENSITY_FINAL_EXACT4_20261219.md",
-          "blob_sha": "327a2ac8ae6f700c80d06ea570181dbc1cbccfa3",
-          "marker": "## B4"
+          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
+          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
+          "marker": "Único paquete R1 DEV"
         }
       ]
     },
@@ -49,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_FINANCE_D25_DENSITY_FINAL_EXACT4_20261219.md",
-          "blob_sha": "327a2ac8ae6f700c80d06ea570181dbc1cbccfa3",
-          "marker": "## B5"
+          "path": "docs/v5/FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md",
+          "blob_sha": "013a70f0da0d2ea73dc4501ba25060c859fb4a3f",
+          "marker": "## Verificación y cierre"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "17361ecd02757901db49854322f2ea9502eb338b",
@@ -71,16 +80,17 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-19: Corregí todo; same previously authorized exact4 visual Premium, no scope expansion.",
+  "authorization": "USER_EXPLICIT 2026-12-19: Autorizo S4_PRODUCT_FIRST_DESIGN_SYSTEM_R1_DEV exact8, exclusivamente en las rutas de FARO_DESIGN_SYSTEM_R1_EXACT8_NO_READY_20261219.md. Encadenar READY, implementación, pruebas y cierre. Mantener Finanzas visualmente intacto e Inicio congelado.",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "EXACT4_R1_VISUAL_ONLY",
+    "PRODUCTFIRST_DEV_ONLY",
+    "EXACT8_R1_SHARED_STYLE_ONLY",
+    "D25_VISUAL_PARITY_NO_HOME_CHANGE",
     "PRESERVE_70_DIRECTED_TESTS_AND_64_ORIGINAL_PNG_MINIMUM",
     "NO_NEW_AUTHORITY_NO_ENGINE_NO_NEW_GRANTS",
     "NO_FAKE_SEVERITY_OR_STATE",
-    "NO_HOME_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "NO_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "13f92120bcefd06ec8d0c7f691fa7e357324cd1d",
-  "next": "Audit existing shared presentation and D25 baseline READ_ONLY; prepare exact DEV design-system consolidation package before Cocina; no new functional permission.",
-  "pre_audit_guard_run_id": 50533847443
+  "pre_audit_head": "89f36027d948ffb7ae9783d250391cdd4554c85d",
+  "pre_audit_guard_run_id": 50569627375,
+  "next": "Verify READY guard, preflight exact8; code then WAIT_CI."
 }
