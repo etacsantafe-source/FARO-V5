@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M3_STARTUP_DIAGNOSTIC_B6",
   "token_hash": "88105fd76d125834364ccea5af79baac4bae025449c799a3c930273ef73334bb",
-  "target_head": "43adf3365aa9e4613697c3aab95e8e49a6f8e013",
+  "target_head": "a5e8239dba041f09d1250ae8c45d2d895a1d8b02",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4402,
-  "timestamp": 1797795323
+  "epoch": 4403,
+  "timestamp": 1797795335
 }
