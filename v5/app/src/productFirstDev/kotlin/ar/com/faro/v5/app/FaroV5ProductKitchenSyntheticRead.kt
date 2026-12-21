@@ -52,10 +52,19 @@ import javax.crypto.SecretKey
 internal object FaroV5ProductKitchenSyntheticRead {
     const val ROOT = Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_ROOT
     const val RECORD = "faro-m4a-kitchen-enrollment-v1.receipt"
-    private const val LOCK = "faro-m4a-kitchen-enrollment-v1.lock"
-    private const val KEY = "faro.product.m4a.kitchen.enrollment.v1"
-    private const val ASSET = "faro-product-kitchen-enrollment"
-    private const val PURPOSE = "FARO_PRODUCT_KITCHEN_ENROLLMENT_V1"
+    private enum class Profile(val root: String, val record: String, val lock: String, val key: String,
+        val asset: String, val purpose: String) {
+        READ(ROOT, RECORD, "faro-m4a-kitchen-enrollment-v1.lock", "faro.product.m4a.kitchen.enrollment.v1",
+            "faro-product-kitchen-enrollment", "FARO_PRODUCT_KITCHEN_ENROLLMENT_V1"),
+        MENU(Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_ROOT, "faro-m4b-kitchen-enrollment-v1.receipt",
+            "faro-m4b-kitchen-enrollment-v1.lock", "faro.product.m4b.kitchen.enrollment.v1",
+            "faro-product-kitchen-menu-enrollment", "FARO_PRODUCT_KITCHEN_MENU_ENROLLMENT_V1");
+
+        fun requireIdentity(root: Path, expected: Sql16DevSyntheticEnrollment.Expected) = when (this) {
+            READ -> Sql16DevSyntheticEnrollment.requireProductKitchenIdentity(root, expected)
+            MENU -> Sql16DevSyntheticEnrollment.requireProductKitchenMenuIdentity(root, expected)
+        }
+    }
     private const val MAX_ZIP = 16 * 1024 * 1024
     private val HEX = Regex("[a-f0-9]{64}")
     private val PART = Regex("[a-zA-Z0-9._-]{1,140}")
@@ -65,7 +74,7 @@ internal object FaroV5ProductKitchenSyntheticRead {
     private class Manifest(val expected: Sql16DevSyntheticEnrollment.Expected, val bundle: String, val digest: String)
 
     fun isOffered(context: Context): Boolean = isolated(context) &&
-        runCatching { context.assets.open("$ASSET.properties").use { it.read() } >= 0 }.getOrDefault(false)
+        runCatching { context.assets.open("${Profile.READ.asset}.properties").use { it.read() } >= 0 }.getOrDefault(false)
 
     /** One explicit Cocina gesture, one narrow read. The technical enrollment is not a grant. */
     @Synchronized
@@ -106,21 +115,38 @@ internal object FaroV5ProductKitchenSyntheticRead {
             }
         }.isSuccess && live()
 
-    private fun <T> authenticated(context: Context, live: () -> Boolean,
+    fun menuIsOffered(context: Context): Boolean = isolated(context) &&
+        runCatching { manifest(context, Profile.MENU); true }.getOrDefault(false)
+
+    @Synchronized
+    fun <T> useMenu(context: Context, live: () -> Boolean, enroll: Boolean = false,
+        block: (Sql16DevSyntheticEnrollment.Expected, String, FileSql16DevRootLeaseOwner) -> T,
+    ): T {
+        check(isolated(context) && live() && Looper.myLooper() != Looper.getMainLooper())
+        val app = context.applicationContext
+        if (enroll) setup(app, live, Profile.MENU) {}
+        return authenticated(app, live, Profile.MENU) { root, expected, pin, owner ->
+            Profile.MENU.requireIdentity(root, expected)
+            Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
+            block(expected, pin, owner)
+        }
+    }
+
+    private fun <T> authenticated(context: Context, live: () -> Boolean, profile: Profile = Profile.READ,
         body: (Path, Sql16DevSyntheticEnrollment.Expected, String, FileSql16DevRootLeaseOwner) -> T,
     ): T {
         check(Looper.myLooper() != Looper.getMainLooper() && live())
         val parent = context.noBackupFilesDir.toPath().toRealPath()
-        val lock = parent.resolve(LOCK)
+        val lock = parent.resolve(profile.lock)
         check(Files.isRegularFile(lock, NOFOLLOW_LINKS) &&
             (Files.getAttribute(lock, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
         FileChannel.open(lock, WRITE, NOFOLLOW_LINKS).use { channel ->
             checkNotNull(channel.tryLock()).use {
-                val manifest = manifest(context)
+                val manifest = manifest(context, profile)
                 val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-                val key = checkNotNull(keys.getKey(KEY, null) as? SecretKey)
-                val pin = verifyReceipt(parent.resolve(RECORD), manifest, key)
-                val root = parent.resolve(ROOT)
+                val key = checkNotNull(keys.getKey(profile.key, null) as? SecretKey)
+                val pin = verifyReceipt(parent.resolve(profile.record), manifest, key, profile)
+                val root = parent.resolve(profile.root)
                 return owner(context, root, live).use {
                     check(live())
                     body(root, manifest.expected, pin, it).also { check(live()) }
@@ -135,14 +161,14 @@ internal object FaroV5ProductKitchenSyntheticRead {
             (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
             !FaroV5HostCertification.V2_ACTIVE_ENABLED
 
-    private fun setup(context: Context, live: () -> Boolean, checkpoint: (String) -> Unit) {
+    private fun setup(context: Context, live: () -> Boolean, profile: Profile = Profile.READ, checkpoint: (String) -> Unit) {
         check(live())
         checkpoint("embedded-manifest")
-        val manifest = manifest(context)
+        val manifest = manifest(context, profile)
         val parent = context.noBackupFilesDir.toPath().toRealPath()
-        val root = parent.resolve(ROOT)
-        val receipt = parent.resolve(RECORD)
-        val lockPath = parent.resolve(LOCK)
+        val root = parent.resolve(profile.root)
+        val receipt = parent.resolve(profile.record)
+        val lockPath = parent.resolve(profile.lock)
         checkpoint("private-installation-lock")
         FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS).use { lockChannel ->
             val acquired = checkNotNull(lockChannel.tryLock())
@@ -154,14 +180,14 @@ internal object FaroV5ProductKitchenSyntheticRead {
                 if (!Files.notExists(root, NOFOLLOW_LINKS) || !Files.notExists(receipt, NOFOLLOW_LINKS)) {
                     // Never bless a pre-existing root, partial enrollment or missing keystore identity.
                     checkpoint("recognize-existing-installation")
-                    val key = checkNotNull(keys.getKey(KEY, null) as? SecretKey)
-                    val pin = verifyReceipt(receipt, manifest, key)
+                    val key = checkNotNull(keys.getKey(profile.key, null) as? SecretKey)
+                    val pin = verifyReceipt(receipt, manifest, key, profile)
                     owner(context, root, live).use { Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin) }
                     return
                 }
-                check(!keys.containsAlias(KEY))
+                check(!keys.containsAlias(profile.key))
                 checkpoint("embedded-archive-digest")
-                val zip = context.assets.open("$ASSET.zip").use { it.readNBytes(MAX_ZIP + 1) }
+                val zip = context.assets.open("${profile.asset}.zip").use { it.readNBytes(MAX_ZIP + 1) }
                 check(zip.isNotEmpty() && zip.size <= MAX_ZIP && sha(zip) == manifest.bundle)
                 check(live())
                 checkpoint("create-private-root")
@@ -178,10 +204,10 @@ internal object FaroV5ProductKitchenSyntheticRead {
                     check(live())
                     checkpoint("create-installation-key")
                     val key = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore")
-                        .apply { init(KeyGenParameterSpec.Builder(KEY, KeyProperties.PURPOSE_SIGN).build()) }
+                        .apply { init(KeyGenParameterSpec.Builder(profile.key, KeyProperties.PURPOSE_SIGN).build()) }
                         .generateKey()
                     checkpoint("publish-local-witness")
-                    val record = "$pin\n${mac(key, manifest.digest, pin)}\n".toByteArray(Charsets.US_ASCII)
+                    val record = "$pin\n${mac(key, manifest.digest, pin, profile)}\n".toByteArray(Charsets.US_ASCII)
                     val bytes = ByteBuffer.wrap(record)
                     FileChannel.open(receipt, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { out ->
                         while (bytes.hasRemaining()) check(out.write(bytes) > 0)
@@ -189,7 +215,7 @@ internal object FaroV5ProductKitchenSyntheticRead {
                     }
                     sync(parent)
                     checkpoint("verify-local-witness")
-                    check(verifyReceipt(receipt, manifest, key) == pin)
+                    check(verifyReceipt(receipt, manifest, key, profile) == pin)
                 }
             }
         }
@@ -200,25 +226,25 @@ internal object FaroV5ProductKitchenSyntheticRead {
             root, gate, { isolated(context) && live() }, FaroV5Sql16AndroidNoReplace.forProductKitchenDev(context),
         )
 
-    private fun manifest(context: Context): Manifest {
-        val raw = context.assets.open("$ASSET.properties").use { it.readNBytes(8193) }
+    private fun manifest(context: Context, profile: Profile): Manifest {
+        val raw = context.assets.open("${profile.asset}.properties").use { it.readNBytes(8193) }
         check(raw.size in 1..8192)
         val m = Properties().apply { raw.inputStream().use { load(it) } }
         check(m.stringPropertyNames() == setOf("purpose", "operation", "target", "sequence", "seal", "bundle"))
-        check(m.getProperty("purpose") == PURPOSE)
+        check(m.getProperty("purpose") == profile.purpose)
         val expected = Sql16DevSyntheticEnrollment.Expected(
             MaintenanceOperationId(checkNotNull(m.getProperty("operation"))),
             ActiveGenerationPointer(checkNotNull(m.getProperty("sequence")).toLong(),
                 StorageGenerationId(checkNotNull(m.getProperty("target")))),
             checkNotNull(m.getProperty("seal")),
         )
-        Sql16DevSyntheticEnrollment.requireProductKitchenIdentity(context.noBackupFilesDir.toPath().resolve(ROOT), expected)
+        profile.requireIdentity(context.noBackupFilesDir.toPath().resolve(profile.root), expected)
         val bundle = checkNotNull(m.getProperty("bundle"))
         check(HEX.matches(bundle))
         return Manifest(expected, bundle, sha(raw))
     }
 
-    private fun verifyReceipt(path: Path, manifest: Manifest, key: SecretKey): String {
+    private fun verifyReceipt(path: Path, manifest: Manifest, key: SecretKey, profile: Profile): String {
         check(Files.isRegularFile(path, NOFOLLOW_LINKS) &&
             (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
         val bytes = Files.newInputStream(path, READ, NOFOLLOW_LINKS).use { it.readNBytes(131) }
@@ -227,14 +253,14 @@ internal object FaroV5ProductKitchenSyntheticRead {
         val pin = text.substring(0, 64)
         val signature = text.substring(65, 129)
         check(HEX.matches(pin) && HEX.matches(signature) && MessageDigest.isEqual(
-            signature.toByteArray(Charsets.US_ASCII), mac(key, manifest.digest, pin).toByteArray(Charsets.US_ASCII),
+            signature.toByteArray(Charsets.US_ASCII), mac(key, manifest.digest, pin, profile).toByteArray(Charsets.US_ASCII),
         ))
         return pin
     }
 
-    private fun mac(key: SecretKey, manifest: String, pin: String): String =
+    private fun mac(key: SecretKey, manifest: String, pin: String, profile: Profile): String =
         hex(Mac.getInstance("HmacSHA256").apply { init(key) }
-            .doFinal("$PURPOSE\n$manifest\n$pin\n".toByteArray(Charsets.US_ASCII)))
+            .doFinal("${profile.purpose}\n$manifest\n$pin\n".toByteArray(Charsets.US_ASCII)))
 
     private fun sha(bytes: ByteArray) = hex(MessageDigest.getInstance("SHA-256").digest(bytes))
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
@@ -325,7 +351,7 @@ private fun quantity(n: Long, unit: String): String {
     return "$value ${when (unit) { "UNIT" -> "unid."; "GRAM" -> "g"; "MILLILITER" -> "ml"; else -> unit }}"
 }
 
-private fun KitchenProductRead.presentation(): FaroV5KitchenProductPreview {
+internal fun KitchenProductRead.presentation(): FaroV5KitchenProductPreview {
     val start = Instant.ofEpochMilli(plan.asOfMs).atZone(ZoneOffset.UTC).toLocalDate()
     val firstDay = plan.menus.firstOrNull()?.day
     val next = plan.menus.filter { it.day == firstDay }

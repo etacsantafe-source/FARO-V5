@@ -94,6 +94,29 @@ interface FaroV5KitchenReadPort {
     fun consult()
 }
 
+/** Separate M4B profile. No raw owner rows, authority tokens or Apply ports enter the surface. */
+data class FaroV5KitchenReviewState(
+    val open: Boolean = false, val busy: Boolean = false,
+    val snapshot: FaroV5KitchenProductPreview? = null,
+    val recipes: List<FaroV5KitchenRecipeChoice> = emptyList(),
+    val meals: List<FaroV5KitchenMealChoice> = emptyList(),
+    val draft: String? = null, val approved: Boolean = false,
+    val recovery: Boolean = false, val message: String = "",
+)
+
+interface FaroV5KitchenReviewPort {
+    val state: StateFlow<FaroV5KitchenReviewState>
+    fun enter()
+    fun leave()
+    fun openProfile()
+    fun closeProfile()
+    fun submit(edit: FaroV5KitchenEdit)
+    fun approve()
+    fun confirm()
+    fun discard()
+    fun checkReceipt()
+}
+
 private const val Unknown = "No disponible"
 private const val NoSource = "Sin fuente conectada"
 private data class KitchenDetail(val title: String, val lines: List<String>)
@@ -113,10 +136,13 @@ fun FaroV5KitchenProductSurface(
     preview: FaroV5KitchenProductPreview?,
     modifier: Modifier = Modifier,
     readPort: FaroV5KitchenReadPort? = null,
+    reviewPort: FaroV5KitchenReviewPort? = null,
 ) {
     val read = readPort?.state?.collectAsState()?.value
-    val connected = read is FaroV5KitchenReadState.Ready
-    val shown = if (readPort == null) preview else (read as? FaroV5KitchenReadState.Ready)?.snapshot
+    val review = reviewPort?.state?.collectAsState()?.value
+    val menuOpen = review?.open == true
+    val connected = if (menuOpen) review?.snapshot != null else read is FaroV5KitchenReadState.Ready
+    val shown = if (menuOpen) review?.snapshot else if (readPort == null) preview else (read as? FaroV5KitchenReadState.Ready)?.snapshot
     var tab by rememberSaveable { mutableStateOf(0) }
     var query by if (readPort == null) rememberSaveable { mutableStateOf("") } else remember(read) { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(0) }
@@ -130,6 +156,7 @@ fun FaroV5KitchenProductSurface(
             onSelect = { tab = it; detail = null }, tagPrefix = "cocina-tab")
         Text(
             when {
+                menuOpen -> if (connected) "Recetas y jornadas DEV · Datos sintéticos" else "Verificando perfil de recetas DEV…"
                 connected -> "Lectura DEV verificada · Datos sintéticos"
                 read == FaroV5KitchenReadState.Loading -> "Verificando Cocina DEV…"
                 read == FaroV5KitchenReadState.Unavailable -> "Lectura no disponible · No hay datos verificados."
@@ -140,7 +167,17 @@ fun FaroV5KitchenProductSurface(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
-        if (readPort != null) {
+        if (reviewPort != null && !menuOpen && tab != 2) {
+            FaroV5ProductDetailLink("Gestionar recetas y jornadas DEV", {
+                readPort?.leave(); readPort?.enter(); reviewPort.openProfile()
+            }, Modifier.testTag("cocina-menu-open"), compact = true)
+        }
+        if (menuOpen && reviewPort != null) {
+            FaroV5ProductDetailLink("Volver a lectura de Cocina", {
+                reviewPort.closeProfile(); readPort?.enter()
+            }, Modifier.testTag("cocina-menu-close"), compact = true)
+        }
+        if (readPort != null && !menuOpen) {
             FaroV5ProductDetailLink("Consultar Cocina DEV", { readPort.consult() },
                 Modifier.testTag("cocina-read"), compact = true)
         }
@@ -150,7 +187,9 @@ fun FaroV5KitchenProductSurface(
                 .padding(bottom = FaroV5Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
                 val item = detail
-                if (connected && item != null) {
+                if (menuOpen && review != null && reviewPort != null && tab != 2) {
+                    KitchenMenuEditor(review, reviewPort)
+                } else if (connected && item != null) {
                     FaroV5ProductCard(Modifier.testTag("cocina-detail"), dense = true) {
                         FaroV5ProductSectionTitle(item.title)
                         item.lines.forEach { Text(it) }
@@ -181,6 +220,88 @@ fun FaroV5KitchenProductSurface(
                 FaroV5ProductDetailLink("Cerrar", { detail = null }, Modifier.testTag("cocina-close-detail"))
             },
         )
+    }
+}
+
+@Composable
+private fun KitchenMenuEditor(s: FaroV5KitchenReviewState, port: FaroV5KitchenReviewPort) {
+    var mode by remember(s.snapshot, s.draft) { mutableStateOf("") }
+    var selected by remember(s.snapshot, s.draft) { mutableStateOf<FaroV5KitchenRecipeChoice?>(null) }
+    var title by remember(s.snapshot, s.draft) { mutableStateOf("") }
+    var servings by remember(s.snapshot, s.draft) { mutableStateOf("") }
+    var ingredients by remember(s.snapshot, s.draft) { mutableStateOf("") }
+    var date by remember(s.snapshot, s.draft) { mutableStateOf("") }
+    val enabled = !s.busy
+    FaroV5ProductCard(Modifier.testTag("cocina-menu-editor"), dense = true) {
+        FaroV5ProductSectionTitle("Recetas y jornadas")
+        if (s.message.isNotBlank()) Text(s.message, Modifier.testTag("cocina-menu-message"))
+        if (s.busy) Text("Verificando…")
+        when {
+            s.recovery -> FaroV5ProductDetailLink("Consultar recibo", port::checkReceipt,
+                Modifier.testTag("cocina-menu-receipt"), enabled = enabled)
+            s.draft != null -> {
+                Text("Revisá el cambio", style = MaterialTheme.typography.titleMedium)
+                Text(s.draft, Modifier.testTag("cocina-menu-draft"))
+                if (s.approved) FaroV5ProductDetailLink("Confirmar cambio DEV", port::confirm,
+                    Modifier.testTag("cocina-menu-confirm"), enabled = enabled)
+                else FaroV5ProductDetailLink("Aprobar cambio", port::approve,
+                    Modifier.testTag("cocina-menu-approve"), enabled = enabled)
+                FaroV5ProductDetailLink("Cerrar revisión", port::discard,
+                    Modifier.testTag("cocina-menu-discard"), enabled = enabled)
+            }
+            s.snapshot == null -> Text("No hay datos verificados.")
+            mode == "save" -> {
+                OutlinedTextField(title, { title = it.take(160) }, label = { Text("Nombre de la receta") },
+                    singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("cocina-menu-title"))
+                OutlinedTextField(servings, { servings = it.take(4) }, label = { Text("Porciones") },
+                    singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("cocina-menu-servings"))
+                OutlinedTextField(ingredients, { ingredients = it.take(3000) }, label = { Text("Ingredientes y cantidades") },
+                    supportingText = { Text("Una línea por ingrediente: arroz; 1,5; kg. Unidades: u, g, kg, ml, l, paquetes.") },
+                    enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("cocina-menu-ingredients"))
+                FaroV5ProductDetailLink("Revisar receta",
+                    { port.submit(FaroV5KitchenEdit.Save(selected, title, servings, ingredients)) },
+                    Modifier.testTag("cocina-menu-review"), enabled = enabled)
+            }
+            mode == "plan" -> {
+                Text(selected?.title.orEmpty())
+                OutlinedTextField(date, { date = it.take(10) }, label = { Text("Fecha: AAAA-MM-DD") },
+                    singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("cocina-menu-date"))
+                OutlinedTextField(servings, { servings = it.take(4) }, label = { Text("Porciones") },
+                    singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("cocina-menu-servings"))
+                FaroV5ProductDetailLink("Revisar jornada", { selected?.let {
+                    port.submit(FaroV5KitchenEdit.Plan(it, date, servings))
+                } }, Modifier.testTag("cocina-menu-review"), enabled = enabled && selected != null)
+            }
+            else -> {
+                FaroV5ProductDetailLink("Nueva receta", {
+                    selected = null; title = ""; servings = ""; ingredients = ""; mode = "save"
+                }, Modifier.testTag("cocina-menu-create"), enabled = enabled)
+                if (s.recipes.isEmpty()) Text("Sin recetas vigentes.")
+                s.recipes.forEachIndexed { index, r ->
+                    HorizontalDivider()
+                    Text(r.title, style = MaterialTheme.typography.titleSmall)
+                    Text("${r.servings} porciones base", style = MaterialTheme.typography.bodySmall)
+                    FaroV5ProductDetailLink("Editar receta", {
+                        selected = r; title = r.title; servings = r.servings.toString(); ingredients = r.ingredients; mode = "save"
+                    }, Modifier.testTag("cocina-menu-edit-$index"), enabled = enabled)
+                    FaroV5ProductDetailLink("Planificar jornada", {
+                        selected = r; servings = r.servings.toString(); date = ""; mode = "plan"
+                    }, Modifier.testTag("cocina-menu-plan-$index"), enabled = enabled)
+                    FaroV5ProductDetailLink("Eliminar receta", { port.submit(FaroV5KitchenEdit.Delete(r)) },
+                        Modifier.testTag("cocina-menu-delete-$index"), enabled = enabled)
+                }
+                HorizontalDivider()
+                FaroV5ProductSectionTitle("Jornadas vigentes")
+                if (s.meals.isEmpty()) Text("Sin jornadas vigentes.")
+                s.meals.forEachIndexed { index, m ->
+                    Text(m.label)
+                    FaroV5ProductDetailLink("Cancelar jornada", { port.submit(FaroV5KitchenEdit.Cancel(m)) },
+                        Modifier.testTag("cocina-menu-cancel-$index"), enabled = enabled)
+                }
+            }
+        }
+        if (mode.isNotEmpty() && s.draft == null && !s.recovery)
+            FaroV5ProductDetailLink("Volver", { mode = "" }, enabled = enabled)
     }
 }
 

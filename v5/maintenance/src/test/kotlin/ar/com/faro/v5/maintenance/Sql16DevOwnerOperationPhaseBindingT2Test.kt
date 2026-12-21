@@ -80,9 +80,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
-        productKitchenEnrollment: Boolean = false,
+        productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
     ): Fixture {
-        check(listOf(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment).count { it } <= 1)
+        check(listOf(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment).count { it } <= 1)
         val root = Files.createTempDirectory(sandbox, "existing-")
         val bootstrap = Files.createDirectory(root.resolve("bootstrap"))
         Files.createDirectory(bootstrap.resolve("active"))
@@ -97,6 +97,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productTransferEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_OPERATION
             productAccountEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_ACCOUNT_OPERATION
             productFinanceWriteEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_OPERATION
+            productKitchenMenuEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_OPERATION
             productKitchenEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_OPERATION
             productDashboardEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_OPERATION
             productFinanceEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_OPERATION
@@ -112,6 +113,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productTransferEnrollment -> "p004d3-product-transfer-sql15"
             productAccountEnrollment -> "p004d1b-product-account-sql15"
             productFinanceWriteEnrollment -> "p004c1-product-finance-write-sql15"
+            productKitchenMenuEnrollment -> "cocina-m4b-kitchen-sql15"
             productKitchenEnrollment -> "cocina-m4a-kitchen-sql15"
             productDashboardEnrollment -> "d25-dashboard-sql15"
             productFinanceEnrollment -> "p003a-product-finance-sql15"
@@ -127,6 +129,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productTransferEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_GENERATION
             productAccountEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_ACCOUNT_GENERATION
             productFinanceWriteEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_GENERATION
+            productKitchenMenuEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_GENERATION
             productKitchenEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_GENERATION
             productDashboardEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_GENERATION
             productFinanceEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_GENERATION
@@ -1548,10 +1551,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
-        productKitchenEnrollment: Boolean = false,
+        productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
     ): Fixture = fixture(reviewEnrollment = reviewEnrollment, productObjectiveEnrollment = productObjectiveEnrollment,
         productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
-        productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment).also {
+        productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment).also {
         writeSelected(it, it.ticket.origin)
         b3c3c1bOriginalSql14Ticket(it)
     }
@@ -1757,7 +1760,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
-        productKitchenEnrollment: Boolean = false,
+        productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
     ) {
         RealityStore(file.toString(), planningStage8 = true).use { db ->
             if (planningDemo) seedSyntheticPlanningDemo(db)
@@ -1791,7 +1794,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 AtomicApplyTransactionDecision.Commit(Unit)
             }
         }
-        if (!productKitchenEnrollment && !productDashboardEnrollment && !productObjectiveEnrollment && !productFinanceEnrollment && !productObligationEnrollment && !productFinanceWriteEnrollment && !productAccountEnrollment && !productExpenseEnrollment && !productIncomeEnrollment && !productTransferEnrollment) androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { sql ->
+        if (!productKitchenMenuEnrollment && !productKitchenEnrollment && !productDashboardEnrollment && !productObjectiveEnrollment && !productFinanceEnrollment && !productObligationEnrollment && !productFinanceWriteEnrollment && !productAccountEnrollment && !productExpenseEnrollment && !productIncomeEnrollment && !productTransferEnrollment) androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { sql ->
             sql.execSQL("PRAGMA foreign_keys=ON")
             sql.execSQL("INSERT INTO finance_account VALUES ('g3-fixture','Efectivo','ARS','CASH')")
             sql.execSQL("INSERT INTO finance_account_opening VALUES ('g3-fixture','opening',100)")
@@ -1856,15 +1859,15 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
-        productKitchenEnrollment: Boolean = false,
-    ): Fixture = validG2EpochFixture(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment).also { f ->
+        productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
+    ): Fixture = validG2EpochFixture(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment).also { f ->
         val source = g3Generation(f, f.ticket.source)
         val target = g3Generation(f, f.ticket.target)
         for (dir in listOf(source, target))
             GenerationStoreFiles.WORKSPACE_V2.forEach { Files.delete(dir.resolve(it)) }
         val sourceReality = source.resolve(GenerationStoreFiles.REALITY)
         val targetReality = target.resolve(GenerationStoreFiles.REALITY)
-        g3NativeFifteen(sourceReality, planningDemo, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment)
+        g3NativeFifteen(sourceReality, planningDemo, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment)
         Files.copy(sourceReality, targetReality)
         ar.com.faro.v5.store.reality.RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(targetReality) {}
         for (dir in listOf(source, target)) for (name in GenerationStoreFiles.WORKSPACE_V2) {
@@ -4461,14 +4464,14 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productObligationEnrollment: Boolean = false,
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
-        productKitchenEnrollment: Boolean = false,
+        productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
     ): Pair<Fixture, Sql16DevBootstrapImage.Result> {
-        val f = g3NativeFixture(planningDemo, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment)
+        val f = g3NativeFixture(planningDemo, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment)
         val target = g3Generation(f, f.ticket.target)
         val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
         Files.delete(workspace) // fixture probe only, before authentication
         ar.com.faro.v5.workspace.ConversationWorkspaceStore(workspace.toString()).use {
-            if (!productFinanceWriteEnrollment && !productAccountEnrollment && !productExpenseEnrollment && !productIncomeEnrollment && !productTransferEnrollment) check(recipeSynchronous { it.createAndSelect(RECIPE_CHAT, 1L, IdempotencyKey("recipe-fixture-chat")) }
+            if (!productFinanceWriteEnrollment && !productAccountEnrollment && !productExpenseEnrollment && !productIncomeEnrollment && !productTransferEnrollment) check(recipeSynchronous { it.createAndSelect(if (productKitchenMenuEnrollment) ConversationId(Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_CHAT) else RECIPE_CHAT, 1L, IdempotencyKey("recipe-fixture-chat")) }
                 is ConversationSelectionResult.Saved)
         }
         seed(target.resolve(GenerationStoreFiles.REALITY))
@@ -4845,8 +4848,14 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     ) { seedProductKitchenRead(it) }
 
     /** Build-authored data only; no runtime business writes or owner grants. */
-    private fun seedProductKitchenRead(file: Path) {
-        val principal = Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_PRINCIPAL
+    internal fun exportProductKitchenMenuEnrollment(assets: Path) = exportKitchenAndroidImage(
+        assets, "faro-product-kitchen-menu-enrollment", principal = null, productKitchenMenuEnrollment = true,
+    ) { seedProductKitchenRead(it, menu = true) }
+
+    private fun seedProductKitchenRead(file: Path, menu: Boolean = false) {
+        val principal = if (menu) Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_PRINCIPAL
+            else Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_PRINCIPAL
+        val prefix = if (menu) "m4b" else "m4a"
         val day = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1).toEpochDay()
         androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
             db.execSQL("PRAGMA foreign_keys=ON")
@@ -4856,9 +4865,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                     db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('$id','$item',$bought,'UNIT','$who',$revision,'MANUAL_EXPLICIT',$revision)")
                     db.execSQL("INSERT INTO household_stock_receipt VALUES ('r-$id','i-$id','$id','$item',$received,'UNIT',0,${revision+20},$revision)")
                 }
-                stock("m4a-rice-lot", "arroz", 10000, 7000, principal, 1)
-                stock("m4a-beans-lot", "porotos", 5000, 3000, principal, 2)
-                stock("m4a-other-lot", "ingrediente-ajeno", 4000, 4000, "m4a-other-principal", 3)
+                stock("$prefix-rice-lot", "arroz", 10000, 7000, principal, 1)
+                stock("$prefix-beans-lot", "porotos", 5000, 3000, principal, 2)
+                stock("$prefix-other-lot", "ingrediente-ajeno", 4000, 4000, "$prefix-other-principal", 3)
                 db.execSQL("UPDATE household_stock_receipt_state SET revision=3")
                 fun receipt(id: String) {
                     db.execSQL("INSERT INTO apply_attempt VALUES ('$id','synthetic-build-$id','COMMITTED')")
@@ -4870,12 +4879,12 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                     db.execSQL("INSERT INTO household_kitchen_recipe_ingredient(recipe_event_ref,principal,recipe_event_type,line,stock_item_ref,unit,quantity_thousandths,source_ref) VALUES ('$id-v1','$who','SAVE',0,'arroz','UNIT',1000,NULL)")
                     db.execSQL("INSERT INTO household_kitchen_recipe_ingredient(recipe_event_ref,principal,recipe_event_type,line,stock_item_ref,unit,quantity_thousandths,source_ref) VALUES ('$id-v1','$who','SAVE',1,'porotos','UNIT',2000,NULL)")
                 }
-                recipe("m4a-recipe", principal, "Guiso de arroz y porotos")
-                recipe("m4a-other-recipe", "m4a-other-principal", "Receta ajena")
+                recipe("$prefix-recipe", principal, "Guiso de arroz y porotos")
+                recipe("$prefix-other-recipe", "$prefix-other-principal", "Receta ajena")
                 for (i in 0..1) {
-                    val tx = "m4a-plan-$i"
+                    val tx = "$prefix-plan-$i"
                     receipt(tx)
-                    db.execSQL("INSERT INTO household_kitchen_meal_event(event_ref,meal_ref,principal,revision,event_type,recipe_event_ref,recipe_event_type,meal_day,servings,transaction_ref) VALUES ('$tx-v1','$tx','$principal',1,'PLAN','m4a-recipe-v1','SAVE',${day+i},${2+2*i},'$tx')")
+                    db.execSQL("INSERT INTO household_kitchen_meal_event(event_ref,meal_ref,principal,revision,event_type,recipe_event_ref,recipe_event_type,meal_day,servings,transaction_ref) VALUES ('$tx-v1','$tx','$principal',1,'PLAN','$prefix-recipe-v1','SAVE',${day+i},${2+2*i},'$tx')")
                 }
                 db.execSQL("COMMIT")
             } catch (failure: Throwable) {
@@ -4885,9 +4894,155 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+    private fun productMenuRig(label: String): RecipeRig {
+        val (f, pristine) = recipeImage(label, { seedProductKitchenRead(it, menu = true) }, productKitchenMenuEnrollment = true)
+        val spec = Sql16DevSyntheticEnrollment
+        val root = Files.move(pristine.root, pristine.root.resolveSibling(spec.PRODUCT_KITCHEN_MENU_ROOT))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, pointer, image.expectedSealSha256)
+        spec.requireProductKitchenMenuIdentity(root, expected)
+        assertThrows(IllegalStateException::class.java) { spec.requireProductKitchenIdentity(root, expected) }
+        val pin = p2CutoverOwner(image).use { spec.enrollFresh(root, it, expected) }
+        return RecipeRig(f, image, pointer, pin)
+    }
+    private fun <T> RecipeRig.menu(admission: Sql16DevRecipeMenuAdmission, action: (Sql16DevRecipeMenuOperator) -> T): T =
+        p2CutoverOwner(image).use { owner ->
+            val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, selected, image.expectedSealSha256)
+            Sql16DevSyntheticEnrollment.requireProductKitchenMenuIdentity(image.root, expected)
+            Sql16DevSyntheticEnrollment.verify(image.root, owner, expected, pin)
+            action(owner.bindRecipeMenuOperatorDevOnly(expected.operation, selected, expected.seal, pin, admission))
+        }
+
+    private fun productMenuAdmission(target: Sql16DevMenuTarget, epoch: Long = 20L, live: () -> Boolean = { true },
+        receiptOnly: Boolean = false, principal: String = Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_PRINCIPAL,
+        chat: ConversationId = ConversationId(Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_CHAT)) =
+        Sql16DevRecipeMenuAdmission(chat, principal, epoch, live, receiptOnly = receiptOnly,
+            allowReconciliation = receiptOnly, menuTarget = target)
+
+    private fun productMenuRecipe(revision: Long = 0L, title: String = "Receta DEV nueva") =
+        HouseholdRecipe(HouseholdRecipeId("m4b-new"), title, 2,
+            listOf(HouseholdRecipeIngredient(HouseholdRecipeStockItemRef("arroz"),
+                HouseholdNeedQuantity(1000, HouseholdNeedUnit.UNIT))), revision)
+
+    @Test fun productKitchenMenuFiveActionsAndFreshReceiptOnlyAdmission() {
+        val rig = productMenuRig("product-menu-five")
+        val original = hardenP1OriginalSha256(rig.f.root)
+        val before = recipeCount(rig, "execution_receipt")
+        fun commit(id: OperationId, ref: String, intent: Sql16DevRecipeMenuIntent, count: Long): Sql16DevMenuReceiptKey {
+            val target = Sql16DevMenuTarget(id, ref)
+            val grant = productMenuAdmission(target)
+            val pending = checkNotNull(rig.menu(grant) { it.review(intent, "m4b-action-$count") })
+            assertEquals(Sql16DevRecipeMenuOutcome.Denied, rig.menu(grant) { it.confirm(pending) })
+            assertEquals(before + count, recipeCount(rig, "execution_receipt"))
+            val approved = checkNotNull(rig.menu(grant) { it.approve(pending) })
+            assertEquals(before + count, recipeCount(rig, "execution_receipt"))
+            val result = rig.menu(grant) { it.confirm(approved) }
+            assertTrue(result is Sql16DevRecipeMenuOutcome.Committed)
+            val receiptOnly = productMenuAdmission(target, 21L, receiptOnly = true)
+            val key = approved.receiptKey()
+            assertEquals(result, rig.menu(receiptOnly) { it.checkMenuReceipt(key) })
+            assertNull(rig.menu(receiptOnly) { it.review(intent, "must-not-review") })
+            assertEquals(Sql16DevRecipeMenuOutcome.Denied, rig.menu(receiptOnly) { it.confirm(approved) })
+            assertEquals(before + count + 1, recipeCount(rig, "execution_receipt"))
+            return key
+        }
+        val save = HouseholdRecipeSaveReview.OPERATION
+        commit(save, "m4b-new", Sql16DevRecipeMenuIntent.Save(productMenuRecipe()), 0)
+        commit(save, "m4b-new", Sql16DevRecipeMenuIntent.Save(productMenuRecipe(1L, "Receta DEV editada")), 1)
+        val plan = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.PLAN_MEAL, "m4b-meal-new", 0L,
+            HouseholdRecipeId("m4b-new"), 2L, java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(2).toEpochDay(), 2)
+        commit(plan.action.operationId, plan.ref, Sql16DevRecipeMenuIntent.Change(plan), 2)
+        val cancel = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.CANCEL_MEAL, plan.ref, 1L)
+        commit(cancel.action.operationId, cancel.ref, Sql16DevRecipeMenuIntent.Change(cancel), 3)
+        val delete = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.DELETE_RECIPE, "m4b-new", 2L)
+        commit(delete.action.operationId, delete.ref, Sql16DevRecipeMenuIntent.Change(delete), 4)
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun productKitchenMenuRejectsWrongTargetChatPrincipalStaleAndRevokedDraft() {
+        val rig = productMenuRig("product-menu-negative")
+        val target = Sql16DevMenuTarget(HouseholdRecipeSaveReview.OPERATION, "m4b-new")
+        val intent = Sql16DevRecipeMenuIntent.Save(productMenuRecipe())
+        val before = recipeCount(rig, "execution_receipt")
+        val unrelated = recipeRig("m4b-wrong-root")
+        p2CutoverOwner(unrelated.image).use { owner ->
+            assertThrows(IllegalStateException::class.java) {
+                owner.bindRecipeMenuOperatorDevOnly(unrelated.f.ticket.operation, unrelated.selected,
+                    unrelated.image.expectedSealSha256, unrelated.pin, productMenuAdmission(target))
+            }
+        }
+        val alive = java.util.concurrent.atomic.AtomicBoolean(true)
+        val grant = productMenuAdmission(target, live = alive::get)
+        val pending = checkNotNull(rig.menu(grant) { it.review(intent, "m4b-revoked") })
+        val approved = checkNotNull(rig.menu(grant) { it.approve(pending) })
+        alive.set(false)
+        assertThrows(IllegalStateException::class.java) { rig.menu(grant) { it.confirm(approved) } }
+        val wrong = productMenuAdmission(target.copy(ref = "wrong"))
+        assertNull(rig.menu(wrong) { it.review(intent, "wrong-target") })
+        assertThrows(IllegalStateException::class.java) {
+            rig.menu(productMenuAdmission(target, chat = ConversationId("wrong-chat"))) { it.review(intent, "wrong-chat") }
+        }
+        val foreignTarget = Sql16DevMenuTarget(HouseholdRecipeSaveReview.OPERATION, "m4b-other-recipe")
+        val foreign = HouseholdRecipe(HouseholdRecipeId(foreignTarget.ref), "Ajena", 1,
+            productMenuRecipe().ingredients, 1L)
+        assertNull(rig.menu(productMenuAdmission(foreignTarget)) {
+            it.review(Sql16DevRecipeMenuIntent.Save(foreign), "foreign")
+        })
+        val fresh = productMenuAdmission(target, 25L)
+        assertEquals(Sql16DevRecipeMenuOutcome.Denied, rig.menu(fresh) { it.confirm(approved) })
+        assertNull(rig.menu(fresh) { it.review(Sql16DevRecipeMenuIntent.Save(productMenuRecipe(99L)), "stale") })
+        assertEquals(before, recipeCount(rig, "execution_receipt"))
+    }
+
+    @Test fun productKitchenMenuRecoveryNeverStartsAnApprovedUnconfirmedPlan() {
+        val rig = productMenuRig("product-menu-no-replay")
+        val target = Sql16DevMenuTarget(HouseholdRecipeSaveReview.OPERATION, "m4b-new")
+        val grant = productMenuAdmission(target)
+        val pending = checkNotNull(rig.menu(grant) { it.review(Sql16DevRecipeMenuIntent.Save(productMenuRecipe()), "no-replay") })
+        val approved = checkNotNull(rig.menu(grant) { it.approve(pending) })
+        val before = recipeCount(rig, "apply_attempt")
+        val key = approved.receiptKey()
+        val recovery = productMenuAdmission(target, 30L, receiptOnly = true)
+        assertEquals(Sql16DevRecipeMenuOutcome.CheckRequired, rig.menu(recovery) { it.checkMenuReceipt(key) })
+        val foreign = productMenuAdmission(target, 31L, receiptOnly = true, principal = "other")
+        assertThrows(IllegalStateException::class.java) { rig.menu(foreign) { it.checkMenuReceipt(key) } }
+        assertEquals(Sql16DevRecipeMenuOutcome.Denied, rig.menu(recovery) {
+            it.checkMenuReceipt(key.copy(target = target.copy(ref = "other")))
+        })
+        assertEquals(before, recipeCount(rig, "apply_attempt"))
+    }
+
+    @Test fun productKitchenMenuRecoveryAfterRealityCommitAcknowledgementFailure() {
+        val rig = productMenuRig("product-menu-recover")
+        val spec = Sql16DevSyntheticEnrollment
+        val target = Sql16DevMenuTarget(HouseholdRecipeSaveReview.OPERATION, "m4b-new")
+        val grant = productMenuAdmission(target)
+        val pending = checkNotNull(rig.menu(grant) { it.review(Sql16DevRecipeMenuIntent.Save(productMenuRecipe()), "recovery") })
+        val approved = checkNotNull(rig.menu(grant) { it.approve(pending) })
+        val before = recipeCount(rig, "execution_receipt")
+        val actor = Sql16DevRecipeActor(spec.PRODUCT_KITCHEN_MENU_PRINCIPAL, 20L, { 20L }, { true },
+            { it.value == "m4b-new" })
+        runCatching {
+            p2CutoverOwner(rig.image).use { owner ->
+                owner.withPinnedRecipeSaveDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, actor,
+                    afterRealityCommitFixture = { error("fixture acknowledgement interrupted") }) {
+                    it.apply(approved.snapshot.context())
+                }
+            }
+        }
+        assertEquals(before + 1, recipeCount(rig, "execution_receipt"))
+        val receiptOnly = productMenuAdmission(target, 40L, receiptOnly = true)
+        val result = rig.menu(receiptOnly) { it.checkMenuReceipt(approved.receiptKey()) }
+        assertTrue(result is Sql16DevRecipeMenuOutcome.Committed)
+        assertEquals(result, rig.menu(receiptOnly) { it.checkMenuReceipt(approved.receiptKey()) })
+        assertEquals(before + 1, recipeCount(rig, "execution_receipt"))
+    }
+
     @Test fun productKitchenReadProfileOwnCustodyAndNoBusinessMutations() {
         val spec = Sql16DevSyntheticEnrollment
-        val (f, pristine) = recipeImage("m4a-kitchen-owner", ::seedProductKitchenRead, productKitchenEnrollment = true)
+        val (f, pristine) = recipeImage("m4a-kitchen-owner", { seedProductKitchenRead(it) }, productKitchenEnrollment = true)
         val root = Files.move(pristine.root, pristine.root.resolveSibling(spec.PRODUCT_KITCHEN_ROOT))
         val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
         val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
@@ -6069,9 +6224,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productIncomeEnrollment: Boolean = false,
         productMatterEnrollment: Boolean = false,
         productObligationEnrollment: Boolean = false,
-        productTransferEnrollment: Boolean = false, productDashboardEnrollment: Boolean = false, productKitchenEnrollment: Boolean = false, seed: (Path) -> Unit,
+        productTransferEnrollment: Boolean = false, productDashboardEnrollment: Boolean = false, productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false, seed: (Path) -> Unit,
     ) {
-        check(listOf(syntheticEnrollment, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment)
+        check(listOf(syntheticEnrollment, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment)
             .count { it } <= 1)
         val (f, image) = recipeImage(name, { file ->
             seed(file)
@@ -6079,7 +6234,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }, planningDemo = syntheticEnrollment, reviewEnrollment = reviewEnrollment,
             productObjectiveEnrollment = productObjectiveEnrollment,
             productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
-            productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment)
+            productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment)
         Files.createDirectories(assets)
         val zip = assets.resolve("$name.zip")
         java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
@@ -6098,7 +6253,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             setProperty("operation", f.ticket.operation.value)
             setProperty("seal", image.expectedSealSha256)
             if (principal != null) setProperty("principal", principal)
-            if (productKitchenEnrollment || productDashboardEnrollment || syntheticEnrollment || reviewEnrollment || productObjectiveEnrollment || productFinanceEnrollment || productFinanceWriteEnrollment || productAccountEnrollment || productExpenseEnrollment || productIncomeEnrollment || productMatterEnrollment || productObligationEnrollment || productTransferEnrollment) {
+            if (productKitchenMenuEnrollment || productKitchenEnrollment || productDashboardEnrollment || syntheticEnrollment || reviewEnrollment || productObjectiveEnrollment || productFinanceEnrollment || productFinanceWriteEnrollment || productAccountEnrollment || productExpenseEnrollment || productIncomeEnrollment || productMatterEnrollment || productObligationEnrollment || productTransferEnrollment) {
                 check(principal == null)
                 setProperty("purpose", when {
                     productExpenseEnrollment -> "FARO_PRODUCT_EXPENSE_ENROLLMENT_V1"
@@ -6106,6 +6261,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                     productTransferEnrollment -> "FARO_PRODUCT_TRANSFER_ENROLLMENT_V1"
                     productAccountEnrollment -> "FARO_PRODUCT_ACCOUNT_ENROLLMENT_V1"
                     productFinanceWriteEnrollment -> "FARO_PRODUCT_FINANCE_WRITE_ENROLLMENT_V1"
+                    productKitchenMenuEnrollment -> "FARO_PRODUCT_KITCHEN_MENU_ENROLLMENT_V1"
                     productKitchenEnrollment -> "FARO_PRODUCT_KITCHEN_ENROLLMENT_V1"
                     productDashboardEnrollment -> "FARO_PRODUCT_FINANCE_DASHBOARD_ENROLLMENT_V1"
                     productFinanceEnrollment -> "FARO_PRODUCT_FINANCE_ENROLLMENT_V1"
@@ -7519,6 +7675,24 @@ internal object FaroProductKitchenEnrollmentExport {
             Sql16DevOwnerOperationPhaseBindingT2Test().apply {
                 this.sandbox = sandbox
                 exportProductKitchenEnrollment(Path.of(args[0]))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree ->
+                tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
+            }
+        }
+    }
+}
+
+
+internal object FaroProductKitchenMenuEnrollmentExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-product-kitchen-menu-build-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportProductKitchenMenuEnrollment(Path.of(args[0]))
             }
         } finally {
             Files.walk(sandbox).use { tree ->

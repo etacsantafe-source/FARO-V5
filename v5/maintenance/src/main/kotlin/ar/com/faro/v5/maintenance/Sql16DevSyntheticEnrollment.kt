@@ -110,6 +110,21 @@ object Sql16DevSyntheticEnrollment {
             expected.pointer.sequence == PRODUCT_KITCHEN_SEQUENCE)
     }
 
+    // Separate ProductFirst DEV recipe/menu root, never the M4A read image.
+    const val PRODUCT_KITCHEN_MENU_ROOT = "faro-p2-sql16-productfirst-kitchen-menu-v1"
+    const val PRODUCT_KITCHEN_MENU_OPERATION = "cocina-m4b-kitchen-original"
+    const val PRODUCT_KITCHEN_MENU_GENERATION = "cocina-m4b-kitchen-sql16"
+    const val PRODUCT_KITCHEN_MENU_SEQUENCE = 32L
+    const val PRODUCT_KITCHEN_MENU_PRINCIPAL = "p4b-kitchen-demo-principal"
+    const val PRODUCT_KITCHEN_MENU_CHAT = "p4b-kitchen-demo-chat"
+
+    fun requireProductKitchenMenuIdentity(root: Path, expected: Expected) {
+        check(root.fileName.toString() == PRODUCT_KITCHEN_MENU_ROOT &&
+            expected.operation.value == PRODUCT_KITCHEN_MENU_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_KITCHEN_MENU_GENERATION &&
+            expected.pointer.sequence == PRODUCT_KITCHEN_MENU_SEQUENCE)
+    }
+
     const val PRODUCT_FINANCE_ROOT = "faro-p2-sql16-productfirst-finance-read-v1"
     const val PRODUCT_FINANCE_OPERATION = "p003a-product-finance-original"
     const val PRODUCT_FINANCE_GENERATION = "p003a-product-finance-sql16"

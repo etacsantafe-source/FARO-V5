@@ -39,6 +39,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private var objectiveRadar: FaroV5ProductObjectiveRadarPort? = null
     private var exactProductMatter: FaroV5ProductMatterRadarControls? = null
     private var kitchenRead: FaroV5ProductKitchenReadController? = null
+    private var kitchenReview: FaroV5ProductKitchenReviewController? = null
     private var financeView: FaroV5ProductFinanceReadView? = null
     private var expenseChatStart: FaroV5ProductExpenseChatStartControls? = null
     @Volatile private var topResumed = false
@@ -151,10 +152,19 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                                 },
                                 hostLive = { topResumed && focused && !destroyed && !quarantined && generation.get() == ticket },
                             ) else null
+                        kitchenReview = if (FaroV5ProductKitchenSyntheticRead.menuIsOffered(applicationContext))
+                            FaroV5ProductKitchenReviewController(applicationContext, executor,
+                                foregroundGesture = {
+                                    focused = hasWindowFocus()
+                                    focused && topResumed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                                },
+                                hostLive = { topResumed && focused && !destroyed && !quarantined && generation.get() == ticket },
+                            ) else null
                         // Missing module ports stay unavailable; no owner access comes from Workspace.
                         FaroV5SurfaceHost.install(
                             activity = this,
                             productKitchenReadPort = kitchenRead,
+                            productKitchenReviewPort = kitchenReview,
                             workspaceReadPort = opened.workspaceReadPort,
                             timelineReadPort = opened.timelineReadPort,
                             selectionPort = opened.selectionPort,
@@ -236,6 +246,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             exactProductMatter?.revoke()
             financeView?.revoke()
             kitchenRead?.revoke()
+            kitchenReview?.revoke()
             expenseChatStart?.revoke()
         } else expenseChatStart?.refresh()
     }
@@ -248,6 +259,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             exactProductMatter?.revoke()
             financeView?.revoke()
             kitchenRead?.revoke()
+            kitchenReview?.revoke()
             expenseChatStart?.revoke()
         } else expenseChatStart?.refresh()
     }
@@ -261,6 +273,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         financeView = null
         kitchenRead?.leave()
         kitchenRead = null
+        kitchenReview?.leave()
+        kitchenReview = null
         expenseChatStart?.revoke()
         expenseChatStart = null
     }

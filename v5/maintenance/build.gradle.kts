@@ -156,3 +156,11 @@ tasks.register<JavaExec>("exportProductKitchenEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductKitchenEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_KITCHEN_DEV_ASSETS").get()) }
 }
+
+// Separate M4B recipe/menu image. No runtime permission is issued by this exporter.
+tasks.register<JavaExec>("exportProductKitchenMenuEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductKitchenMenuEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_KITCHEN_MENU_DEV_ASSETS").get()) }
+}

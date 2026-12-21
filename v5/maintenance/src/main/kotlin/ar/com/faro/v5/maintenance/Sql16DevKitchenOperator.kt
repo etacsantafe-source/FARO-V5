@@ -5,11 +5,26 @@ import ar.com.faro.v5.kernel.contracts.ConversationId
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewSnapshot
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState
 import ar.com.faro.v5.kernel.contracts.OperationId
+import ar.com.faro.v5.kernel.contracts.PlanFingerprint
+import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleAction
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleChange
 import ar.com.faro.v5.owner.household.api.HouseholdRecipe
 import ar.com.faro.v5.owner.household.api.HouseholdRecipeId
 import ar.com.faro.v5.owner.household.api.HouseholdRecipeSaveReview
 import kotlin.coroutines.startCoroutine
+
+/** An immutable selector, not a grant or an Apply capability. */
+data class Sql16DevMenuTarget(val operation: OperationId, val ref: String) {
+    init {
+        require(ref.isNotBlank() && ref.length <= 128 &&
+            (operation == HouseholdRecipeSaveReview.OPERATION ||
+                HouseholdKitchenLifecycleAction.entries.any { it.operationId == operation }))
+    }
+}
+
+data class Sql16DevMenuReceiptKey(val target: Sql16DevMenuTarget, val reviewId: String, val fingerprint: PlanFingerprint) {
+    init { require(reviewId.isNotBlank() && reviewId.length <= 128) }
+}
 
 /** Trusted DEV admission, separate from the pin or any read ticket. No UI payload can create it. */
 class Sql16DevRecipeMenuAdmission(
@@ -18,10 +33,11 @@ class Sql16DevRecipeMenuAdmission(
     internal val exactSave: HouseholdRecipeId? = null,
     internal val receiptOnly: Boolean = false,
     internal val allowReconciliation: Boolean = false,
+    internal val menuTarget: Sql16DevMenuTarget? = null,
 ) {
     init {
-        require(principal.isNotBlank() && epoch > 0 && (!receiptOnly || exactSave != null) &&
-            (!allowReconciliation || receiptOnly))
+        require(principal.isNotBlank() && epoch > 0 && (!receiptOnly || exactSave != null || menuTarget != null) &&
+            (!allowReconciliation || receiptOnly) && (exactSave == null || menuTarget == null))
     }
 }
 
@@ -37,6 +53,8 @@ class Sql16DevRecipeMenuReview internal constructor(
     internal val ref: String,
     internal val snapshot: ConversationPlanReviewSnapshot,
 ) {
+    fun receiptKey(): Sql16DevMenuReceiptKey = Sql16DevMenuReceiptKey(
+        Sql16DevMenuTarget(operation, ref), snapshot.reviewId, snapshot.planFingerprint)
     val approved: Boolean get() = snapshot.state == ConversationPlanReviewState.APPROVED
 }
 
@@ -55,9 +73,20 @@ class Sql16DevRecipeMenuOperator internal constructor(
     private val pin: String,
     private val admission: Sql16DevRecipeMenuAdmission,
 ) {
+    init {
+        if (admission.menuTarget != null) {
+            val spec = Sql16DevSyntheticEnrollment
+            spec.requireProductKitchenMenuIdentity(image.root,
+                Sql16DevSyntheticEnrollment.Expected(operation, generation, image.expectedSealSha256))
+            check(admission.principal == spec.PRODUCT_KITCHEN_MENU_PRINCIPAL &&
+                admission.chat.value == spec.PRODUCT_KITCHEN_MENU_CHAT)
+        }
+    }
+
     private fun <T> exact(id: OperationId, ref: String, action: (Sql16DevRecipeSaveHost) -> T): T {
         check(admission.isCurrent())
         admission.exactSave?.let { check(id == HouseholdRecipeSaveReview.OPERATION && ref == it.value) }
+        admission.menuTarget?.let { check(id == it.operation && ref == it.ref) }
         val actor = Sql16DevRecipeActor(
             admission.principal, admission.epoch, { if (admission.isCurrent()) admission.epoch else 0L },
             admission.isCurrent,
@@ -77,6 +106,7 @@ class Sql16DevRecipeMenuOperator internal constructor(
             is Sql16DevRecipeMenuIntent.Save -> HouseholdRecipeSaveReview.OPERATION to intent.recipe.id.value
             is Sql16DevRecipeMenuIntent.Change -> intent.change.action.operationId to intent.change.ref
         }
+        if (admission.menuTarget?.let { it.operation != id || it.ref != ref } == true) return null
         return exact(id, ref) { host ->
             direct {
                 when (intent) {
@@ -115,6 +145,15 @@ class Sql16DevRecipeMenuOperator internal constructor(
             } else {
                 host.reconcile(current.context()).outcome()
             }
+        }
+    }
+
+    /** Fresh, receipt-only admission. The key merely selects immutable durable evidence. */
+    fun checkMenuReceipt(key: Sql16DevMenuReceiptKey): Sql16DevRecipeMenuOutcome {
+        if (!admission.receiptOnly || !admission.allowReconciliation || admission.menuTarget != key.target)
+            return Sql16DevRecipeMenuOutcome.Denied
+        return exact(key.target.operation, key.target.ref) { host ->
+            direct { host.checkExactMenuReceipt(admission.chat, key) }.outcome()
         }
     }
 

@@ -135,6 +135,7 @@ object FaroV5SurfaceHost {
         // Only instrumentation supplies this illustrative UI snapshot. No owner/Apply port.
         productKitchenPreview: FaroV5KitchenProductPreview? = null,
         productKitchenReadPort: FaroV5KitchenReadPort? = null,
+        productKitchenReviewPort: FaroV5KitchenReviewPort? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -152,10 +153,14 @@ object FaroV5SurfaceHost {
                 )
                 val selectedMatter = remember { mutableStateOf<FaroV5ExactMatterRadarMount?>(null) }
                 val currentDestination = backStack.toList().lastOrNull()
-                DisposableEffect(productKitchenReadPort, currentDestination) {
+                DisposableEffect(productKitchenReadPort, productKitchenReviewPort, currentDestination) {
                     val active = currentDestination == FaroV5ShellDestination.COCINA
                     if (active) productKitchenReadPort?.enter() else productKitchenReadPort?.leave()
-                    onDispose { if (active) productKitchenReadPort?.leave() }
+                    if (active) productKitchenReviewPort?.enter() else productKitchenReviewPort?.leave()
+                    onDispose { if (active) {
+                        productKitchenReadPort?.leave()
+                        productKitchenReviewPort?.leave()
+                    } }
                 }
                 LaunchedEffect(currentDestination) {
                     if (currentDestination != FaroV5ShellDestination.ASUNTOS) selectedMatter.value = null
@@ -206,7 +211,8 @@ object FaroV5SurfaceHost {
                     s4NavigationMode = s4NavigationMode,
                     destinationContent = { destination ->
                         if (destination == FaroV5ShellDestination.COCINA && LocalFaroV5ProductVisual.current) {
-                            FaroV5KitchenProductSurface(preview = productKitchenPreview, readPort = productKitchenReadPort)
+                            FaroV5KitchenProductSurface(preview = productKitchenPreview, readPort = productKitchenReadPort,
+                                reviewPort = productKitchenReviewPort)
                         } else if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
                             if (kitchenReadState == null) {
                                 FaroV5StockReadSurface(stockReadState.collectAsState().value)
