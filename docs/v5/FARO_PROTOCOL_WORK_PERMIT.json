@@ -1,22 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B_RECIPE_MENU_DEV",
   "reviewed_head": "06e445f64c67f2f0cb3257ce6723e5076ca2be3b",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenReviewController.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenOperator.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4BRecipeMenuAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4b-recipe-menu-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -68,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -94,5 +81,11 @@
   ],
   "pre_audit_head": "06e445f64c67f2f0cb3257ce6723e5076ca2be3b",
   "pre_audit_guard_run_id": 50866141069,
-  "next": "Implement Cocina M4B1 recipe/menu lifecycle exact12 with isolated CI after READY guard; M4A/Finance/Home frozen; B7 pending."
+  "next": "WAIT_CI Cocina M4B1 exact12 source caa879287ede85ac15720abc2a824d7a5e2fb6a5; verify code guard, build-and-jvm, independent negative/positive regressions and connected recipe/menu original APKs, exact XML and PNG. B7 pending. M4B2/M4C blocked; M3/Finance/Home frozen.",
+  "pending_code_review": {
+    "sha": "caa879287ede85ac15720abc2a824d7a5e2fb6a5",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B_RECIPE_MENU_DEV",
+    "scope": "COCINA_M4B_RECIPE_MENU_EXACT12",
+    "status": "WAIT_CI"
+  }
 }
