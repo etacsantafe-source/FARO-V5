@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M4A_LAUNCHER_HEALTH",
   "token_hash": "1a9f073bedbb5592dba0d09519a573eaf7825ada886067ecdda38737ead749bc",
-  "target_head": "41c4c2ecd60cf71481318ad86d12d38989d2a0f6",
+  "target_head": "b9efd62f4910e1a22aba2e3f96e45a978f15f757",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4454,
-  "timestamp": 1797863016
+  "epoch": 4455,
+  "timestamp": 1797863026
 }
