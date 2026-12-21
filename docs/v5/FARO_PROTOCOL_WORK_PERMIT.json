@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
   "reviewed_head": "b9efd62f4910e1a22aba2e3f96e45a978f15f757",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +80,12 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "Implement exact1 launcher health workflow, then WAIT_CI",
-  "red_fix_guard": 50821496709
+  "next": "WAIT_CI exact1 Cocina M4A launcher health; original XML/PNG, JVM and connected K01-K04 both scales, no M4B",
+  "red_fix_guard": 50821496709,
+  "pending_code_review": {
+    "sha": "359ca7a4c489671b8157a892531cb670a7cae1b5",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
+    "scope": "COCINA_M4A_LAUNCHER_HEALTH_EXACT1",
+    "status": "WAIT_CI"
+  }
 }
