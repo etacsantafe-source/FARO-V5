@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   build-and-jvm:
-    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV')
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV') && !contains(github.event.head_commit.message, 'FARO-CI-RECOVERY:FB55F9EB')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -428,6 +428,24 @@ jobs:
           diff -u <(printf '%s\n' "${tasks[@]}" | sort) <(printf '%s\n' "${retained[@]}" | sort)
           grep -F 'FARO_PREBUILT_GRAPH_OK' "$log.retained"
           cat "$log.retained"
+          app_pkg=ar.com.faro.alpha.productfirstdev
+          test_pkg=ar.com.faro.alpha.productfirstdev.test
+          app_apk=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          test_apk=v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk
+          app_sha="$(awk -v path="$app_apk" '$2==path{print $1}' "$manifest")"
+          test_sha="$(awk -v path="$test_apk" '$2==path{print $1}' "$manifest")"
+          [[ "$app_sha" =~ ^[0-9a-f]{64}$ && "$test_sha" =~ ^[0-9a-f]{64}$ ]]
+          verify_installed() {
+            local package="$1" expected="$2" installed actual_sha
+            installed="$(adb shell pm path "$package" </dev/null | tr -d '\r' | sed -n 's/^package://p' | head -1)"
+            test -n "$installed"
+            actual_sha="$(adb exec-out cat "$installed" </dev/null | sha256sum | cut -d" " -f1)"
+            test "$actual_sha" = "$expected"
+            printf 'FARO_INSTALLED_APK %s %s\n' "$package" "$actual_sha"
+          }
+          # Install test runner only; never restart the already focus-verified FARO activity.
+          adb install -r -t "$root/$test_apk" </dev/null | tee "$log.test-install"
+          verify_installed "$test_pkg" "$test_sha" | tee "$log.preinstalled"
           result=0
           ./gradlew --offline --console=plain "${args[@]}" -I "$init" > "$log.actual" 2>&1 || result=$?
           cat "$log.actual"
@@ -455,18 +473,16 @@ jobs:
                   assert status=="SKIPPED", (path,status)
           print("FARO_PREBUILT_TASKS_ONLY_CONNECTED_PASS")
           PYGRAPH
-          # Verify actual installed app and instrumentation APK bytes, not only local files.
+          # Post-UTP app bytes must match. Test was independently installed/hashed before UTP.
           cd "$root"
-          while read -r expected apk; do
-            badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk")"
-            pkg="$(printf '%s\n' "$badging" | awk -F"'" '/^package: name=/{print $2; exit}')"
-            test -n "$pkg"
-            installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1)"
-            test -n "$installed"
-            actual_sha="$(adb exec-out cat "$installed" | sha256sum | cut -d" " -f1)"
-            test "$actual_sha" = "$expected"
-            printf "FARO_INSTALLED_APK %s %s\n" "$pkg" "$actual_sha" | tee -a "$log.installed"
-          done < "$manifest"
+          verify_installed "$app_pkg" "$app_sha" | tee -a "$log.installed"
+          adb get-state </dev/null | grep -Fx device
+          test_packages="$(adb shell pm list packages "$test_pkg" </dev/null | tr -d '\r')"
+          if grep -Fxq "package:$test_pkg" <<< "$test_packages"; then
+            verify_installed "$test_pkg" "$test_sha" | tee -a "$log.installed"
+          else
+            printf 'FARO_TEST_APK_NOT_PRESENT_AFTER_UTP %s; preinstalled bytes independently verified\n' "$test_pkg" | tee -a "$log.installed"
+          fi
           FARO_PREBUILT
           bash -n "$RUNNER_TEMP/faro-prebuilt-connected.sh"
       - name: Prepare shared bounded HOME health preflight from certified D25
@@ -509,15 +525,21 @@ jobs:
           sys.exit(0 if healthy else 1)
           PYHOME
           };
+          known_home_candidate() {
+            grep -Eq '^[[:space:]]*com\.google\.android\.apps\.nexuslauncher/(\.NexusLauncherActivity|com\.google\.android\.apps\.nexuslauncher\.NexusLauncherActivity)[[:space:]]*$' "$1";
+          };
+          resolve_home() {
+            timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | sed '/^[[:space:]]*$/d' | tail -n 1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//';
+          };
           require_interactive_unlocked() {
-            local stem="$1" home launcher attempt sample state rc;
+            local stem="$1" home launcher attempt sample state rc setup_attempt;
             local statusfile="$stem-health.txt";
             timeout 15s adb shell svc power stayon true || return 1;
             timeout 15s adb shell input keyevent KEYCODE_WAKEUP || return 1;
             timeout 15s adb shell wm dismiss-keyguard || return 1;
             test "$(timeout 15s adb get-state | tr -d '\r')" = device || return 1;
             test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1 || return 1;
-            home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)" || return 1;
+            home="$(resolve_home)" || return 1;
             printf 'resolved_home=%s\n' "$home" > "$statusfile";
             # Only the known disposable Google APIs launcher is a recovery target.
             if [[ "$home" == "com.google.android.googlesdksetup/.DefaultActivity" ]]; then
@@ -529,14 +551,29 @@ jobs:
                 timeout 15s adb shell settings --user 0 put secure user_setup_complete 1 || return 1;
                 timeout 15s adb shell am force-stop --user 0 com.google.android.googlesdksetup || return 1;
                 timeout 20s adb shell cmd package query-activities --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME > "$stem-home-candidates-$setup_attempt.txt" || return 1;
-                if ! grep -Eq '^com\.google\.android\.apps\.nexuslauncher/(\.NexusLauncherActivity|com\.google\.android\.apps\.nexuslauncher\.NexusLauncherActivity)$' "$stem-home-candidates-$setup_attempt.txt"; then
-                  echo "BLOCKED_INFRA: expected NexusLauncher HOME not installed" >> "$statusfile"; return 1;
+                if ! known_home_candidate "$stem-home-candidates-$setup_attempt.txt"; then
+                  printf 'setup_attempt=%s candidate_not_confirmed\n' "$setup_attempt" >> "$statusfile"; sleep "$((setup_attempt * 2))"; continue;
                 fi;
-                timeout 20s adb shell cmd package set-home-activity --user 0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || return 1;
+                test "$(timeout 15s adb shell settings get global device_provisioned | tr -d '\r')" = 1 || return 1;
+                test "$(timeout 15s adb shell settings --user 0 get secure user_setup_complete | tr -d '\r')" = 1 || return 1;
+                home="$(resolve_home)" || return 1;
+                if [[ "$home" == "com.google.android.googlesdksetup/.DefaultActivity" ]]; then
+                  rc=0;
+                  timeout 20s adb shell cmd package set-home-activity --user 0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || rc=$?;
+                  printf 'setup_attempt=%s set_home_rc=%s\n' "$setup_attempt" "$rc" >> "$statusfile";
+                  home="$(resolve_home)" || return 1;
+                  if [[ "$home" == "com.google.android.googlesdksetup/.DefaultActivity" && "$setup_attempt" -ge 2 ]]; then
+                    # Fallback only for the known initial setup activity on the disposable API35 AVD.
+                    [[ "$(adb get-serialno)" =~ ^emulator-[0-9]+$ ]] || return 1;
+                    test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35 || return 1;
+                    timeout 20s adb shell pm disable --user 0 com.google.android.googlesdksetup/.DefaultActivity >> "$statusfile" 2>&1 || return 1;
+                    timeout 20s adb shell cmd package set-home-activity --user 0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || true;
+                  fi;
+                fi;
                 timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || true;
                 sleep "$((setup_attempt * 2))";
                 record_window_state "$stem-setup-after-$setup_attempt" || return 1;
-                home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)" || return 1;
+                home="$(resolve_home)" || return 1;
                 printf 'setup_attempt=%s resolved_home=%s\n' "$setup_attempt" "$home" >> "$statusfile";
                 if [[ "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then break; fi;
               done;
@@ -620,6 +657,15 @@ jobs:
             expect_unhealthy asleep
             echo FARO_HOME_SELFTEST_PASS
           } | tee d14-evidence/home-health-selftest.txt
+          printf '3 activities found:\n  Activity #1:\n    com.google.android.apps.nexuslauncher/.NexusLauncherActivity\n' > "$RUNNER_TEMP/home-candidate.txt"
+          known_home_candidate "$RUNNER_TEMP/home-candidate.txt"
+          printf '    com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity\r\n' > "$RUNNER_TEMP/home-candidate.txt"
+          known_home_candidate "$RUNNER_TEMP/home-candidate.txt"
+          for bad in 'com.google.android.googlesdksetup/.DefaultActivity' 'com.google.android.apps.nexuslauncher/.NexusLauncherActivityFake' 'prefix com.google.android.apps.nexuslauncher/.NexusLauncherActivity' ''; do
+            printf '%s\n' "$bad" > "$RUNNER_TEMP/home-candidate.txt"
+            if known_home_candidate "$RUNNER_TEMP/home-candidate.txt"; then exit 1; fi
+          done
+          echo FARO_HOME_CANDIDATE_PARSER_6_PASS | tee -a d14-evidence/home-health-selftest.txt
       - name: Run N01–N07 on exact isolated API35 APK, plus scoped Cocina M3
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -831,6 +877,13 @@ jobs:
   connected-read:
     runs-on: ubuntu-latest
     needs: build-and-jvm
+    if: >-
+      ${{ always() && !cancelled() && contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV') && ((contains(github.event.head_commit.message, 'FARO-CI-RECOVERY:FB55F9EB') && needs.build-and-jvm.result == 'skipped') || (!contains(github.event.head_commit.message, 'FARO-CI-RECOVERY:FB55F9EB') && needs.build-and-jvm.result == 'success')) }}
+    permissions:
+      contents: read
+      actions: read
+    env:
+      FARO_PINNED_RECOVERY: ${{ contains(github.event.head_commit.message, 'FARO-CI-RECOVERY:FB55F9EB') }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -867,24 +920,56 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: faro-cocina-utp-${{ needs.build-and-jvm.outputs.suffix }}
+          key: faro-cocina-utp-${{ env.FARO_PINNED_RECOVERY == 'true' && '50853503367-1-fb55f9eb49cc073a044d05159485d9a41d3a2565' || needs.build-and-jvm.outputs.suffix }}
           fail-on-cache-miss: true
-      - uses: actions/download-artifact@v4
+      - name: Download ordinary current source APKs
+        if: env.FARO_PINNED_RECOVERY != 'true'
+        uses: actions/download-artifact@v4
         with:
           name: faro-cocina-positive-${{ needs.build-and-jvm.outputs.suffix }}
           path: sealed
+      - name: Download pinned original positive APKs from the verified producer
+        if: env.FARO_PINNED_RECOVERY == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: faro-cocina-positive-50853503367-1-fb55f9eb49cc073a044d05159485d9a41d3a2565
+          path: sealed
+          run-id: 50853503367
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
       - name: Verify producer source, variant, manifest, APKs and restore AGP output
         run: |
           set -euo pipefail
+          source="$GITHUB_SHA"
+          if [[ "$FARO_PINNED_RECOVERY" == true ]]; then
+            source=fb55f9eb49cc073a044d05159485d9a41d3a2565
+            git merge-base --is-ancestor "$source" "$GITHUB_SHA"
+            git diff --name-only --no-renames "$source" "$GITHUB_SHA" > d14-evidence/pinned-source-diff.txt
+            while IFS= read -r path; do
+              case "$path" in
+                .github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml|docs/v5/FARO_PROTOCOL_WORK_PERMIT.json|docs/v5/FARO_CONTINUITY_POINTER.json|docs/v5/FARO_COCINA_M4A_ISOLATED_RETRY_20261221.md|docs/v5/FARO_COCINA_M4A_RECOVERY_HARNESS_EXACT1_20261221.md) ;;
+                *) echo "BLOCKED: source differs beyond CI harness/docs: $path"; exit 1 ;;
+              esac
+            done < d14-evidence/pinned-source-diff.txt
+            test "$(sha256sum sealed/manifest.sha256 | cut -d' ' -f1)" = ee05255eef7bfdcf9cc6e85b56021ce9f7fc843fe974f2f28ec12f42b68bc485
+            test "$(sha256sum sealed/app-build.tar.gz | cut -d' ' -f1)" = 652e3ed20dc1f8852a29cb9cf6beab2d5ddc6866a9dc30e4f1de57f12d22ea3b
+            test "$(sha256sum sealed/apk-pair-sha256.txt | cut -d' ' -f1)" = b57f8c254f89343ca5c62ca7d462e576359d51349b758f6c94c29e4ad18d27a0
+          fi
           (cd sealed && sha256sum -c manifest.sha256)
-          test "$(cat sealed/source-sha.txt)" = "$GITHUB_SHA"
+          test "$(cat sealed/source-sha.txt)" = "$source"
           test "$(cat sealed/variant.txt)" = 'positive'
           tar -xzf sealed/app-build.tar.gz
           mkdir -p m4a-evidence
           cp -a sealed/m4a-evidence/. m4a-evidence/
           sha256sum -c sealed/apk-pair-sha256.txt
           cmp sealed/apk-pair-sha256.txt "m4a-evidence/apk-pair-sha256.txt"
-          test "$(cat "m4a-evidence/source-sha.txt")" = "$GITHUB_SHA"
+          test "$(cat m4a-evidence/source-sha.txt)" = "$source"
+          printf '%s\n' "$GITHUB_SHA" > m4a-evidence/harness-sha.txt
+          printf '%s\n' "$source" > m4a-evidence/executable-source-sha.txt
+          if [[ "$FARO_PINNED_RECOVERY" == true ]]; then
+            cp d14-evidence/pinned-source-diff.txt m4a-evidence/
+            printf '%s\n' "producer_run=50853503367" "producer_artifact=17461621119" > m4a-evidence/pinned-producer.txt
+          fi
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
           test -x "$sdkmanager"
           "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
@@ -940,6 +1025,24 @@ jobs:
           diff -u <(printf '%s\n' "${tasks[@]}" | sort) <(printf '%s\n' "${retained[@]}" | sort)
           grep -F 'FARO_PREBUILT_GRAPH_OK' "$log.retained"
           cat "$log.retained"
+          app_pkg=ar.com.faro.alpha.productfirstdev
+          test_pkg=ar.com.faro.alpha.productfirstdev.test
+          app_apk=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+          test_apk=v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk
+          app_sha="$(awk -v path="$app_apk" '$2==path{print $1}' "$manifest")"
+          test_sha="$(awk -v path="$test_apk" '$2==path{print $1}' "$manifest")"
+          [[ "$app_sha" =~ ^[0-9a-f]{64}$ && "$test_sha" =~ ^[0-9a-f]{64}$ ]]
+          verify_installed() {
+            local package="$1" expected="$2" installed actual_sha
+            installed="$(adb shell pm path "$package" </dev/null | tr -d '\r' | sed -n 's/^package://p' | head -1)"
+            test -n "$installed"
+            actual_sha="$(adb exec-out cat "$installed" </dev/null | sha256sum | cut -d" " -f1)"
+            test "$actual_sha" = "$expected"
+            printf 'FARO_INSTALLED_APK %s %s\n' "$package" "$actual_sha"
+          }
+          # Install test runner only; never restart the already focus-verified FARO activity.
+          adb install -r -t "$root/$test_apk" </dev/null | tee "$log.test-install"
+          verify_installed "$test_pkg" "$test_sha" | tee "$log.preinstalled"
           result=0
           ./gradlew --offline --console=plain "${args[@]}" -I "$init" > "$log.actual" 2>&1 || result=$?
           cat "$log.actual"
@@ -967,18 +1070,16 @@ jobs:
                   assert status=="SKIPPED", (path,status)
           print("FARO_PREBUILT_TASKS_ONLY_CONNECTED_PASS")
           PYGRAPH
-          # Verify actual installed app and instrumentation APK bytes, not only local files.
+          # Post-UTP app bytes must match. Test was independently installed/hashed before UTP.
           cd "$root"
-          while read -r expected apk; do
-            badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk")"
-            pkg="$(printf '%s\n' "$badging" | awk -F"'" '/^package: name=/{print $2; exit}')"
-            test -n "$pkg"
-            installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1)"
-            test -n "$installed"
-            actual_sha="$(adb exec-out cat "$installed" | sha256sum | cut -d" " -f1)"
-            test "$actual_sha" = "$expected"
-            printf "FARO_INSTALLED_APK %s %s\n" "$pkg" "$actual_sha" | tee -a "$log.installed"
-          done < "$manifest"
+          verify_installed "$app_pkg" "$app_sha" | tee -a "$log.installed"
+          adb get-state </dev/null | grep -Fx device
+          test_packages="$(adb shell pm list packages "$test_pkg" </dev/null | tr -d '\r')"
+          if grep -Fxq "package:$test_pkg" <<< "$test_packages"; then
+            verify_installed "$test_pkg" "$test_sha" | tee -a "$log.installed"
+          else
+            printf 'FARO_TEST_APK_NOT_PRESENT_AFTER_UTP %s; preinstalled bytes independently verified\n' "$test_pkg" | tee -a "$log.installed"
+          fi
           FARO_PREBUILT
           bash -n "$RUNNER_TEMP/faro-prebuilt-connected.sh"
       - name: Prepare shared bounded HOME health preflight from certified D25
@@ -1021,15 +1122,21 @@ jobs:
           sys.exit(0 if healthy else 1)
           PYHOME
           };
+          known_home_candidate() {
+            grep -Eq '^[[:space:]]*com\.google\.android\.apps\.nexuslauncher/(\.NexusLauncherActivity|com\.google\.android\.apps\.nexuslauncher\.NexusLauncherActivity)[[:space:]]*$' "$1";
+          };
+          resolve_home() {
+            timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | sed '/^[[:space:]]*$/d' | tail -n 1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//';
+          };
           require_interactive_unlocked() {
-            local stem="$1" home launcher attempt sample state rc;
+            local stem="$1" home launcher attempt sample state rc setup_attempt;
             local statusfile="$stem-health.txt";
             timeout 15s adb shell svc power stayon true || return 1;
             timeout 15s adb shell input keyevent KEYCODE_WAKEUP || return 1;
             timeout 15s adb shell wm dismiss-keyguard || return 1;
             test "$(timeout 15s adb get-state | tr -d '\r')" = device || return 1;
             test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1 || return 1;
-            home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)" || return 1;
+            home="$(resolve_home)" || return 1;
             printf 'resolved_home=%s\n' "$home" > "$statusfile";
             # Only the known disposable Google APIs launcher is a recovery target.
             if [[ "$home" == "com.google.android.googlesdksetup/.DefaultActivity" ]]; then
@@ -1041,14 +1148,29 @@ jobs:
                 timeout 15s adb shell settings --user 0 put secure user_setup_complete 1 || return 1;
                 timeout 15s adb shell am force-stop --user 0 com.google.android.googlesdksetup || return 1;
                 timeout 20s adb shell cmd package query-activities --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME > "$stem-home-candidates-$setup_attempt.txt" || return 1;
-                if ! grep -Eq '^com\.google\.android\.apps\.nexuslauncher/(\.NexusLauncherActivity|com\.google\.android\.apps\.nexuslauncher\.NexusLauncherActivity)$' "$stem-home-candidates-$setup_attempt.txt"; then
-                  echo "BLOCKED_INFRA: expected NexusLauncher HOME not installed" >> "$statusfile"; return 1;
+                if ! known_home_candidate "$stem-home-candidates-$setup_attempt.txt"; then
+                  printf 'setup_attempt=%s candidate_not_confirmed\n' "$setup_attempt" >> "$statusfile"; sleep "$((setup_attempt * 2))"; continue;
                 fi;
-                timeout 20s adb shell cmd package set-home-activity --user 0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || return 1;
+                test "$(timeout 15s adb shell settings get global device_provisioned | tr -d '\r')" = 1 || return 1;
+                test "$(timeout 15s adb shell settings --user 0 get secure user_setup_complete | tr -d '\r')" = 1 || return 1;
+                home="$(resolve_home)" || return 1;
+                if [[ "$home" == "com.google.android.googlesdksetup/.DefaultActivity" ]]; then
+                  rc=0;
+                  timeout 20s adb shell cmd package set-home-activity --user 0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || rc=$?;
+                  printf 'setup_attempt=%s set_home_rc=%s\n' "$setup_attempt" "$rc" >> "$statusfile";
+                  home="$(resolve_home)" || return 1;
+                  if [[ "$home" == "com.google.android.googlesdksetup/.DefaultActivity" && "$setup_attempt" -ge 2 ]]; then
+                    # Fallback only for the known initial setup activity on the disposable API35 AVD.
+                    [[ "$(adb get-serialno)" =~ ^emulator-[0-9]+$ ]] || return 1;
+                    test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35 || return 1;
+                    timeout 20s adb shell pm disable --user 0 com.google.android.googlesdksetup/.DefaultActivity >> "$statusfile" 2>&1 || return 1;
+                    timeout 20s adb shell cmd package set-home-activity --user 0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || true;
+                  fi;
+                fi;
                 timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || true;
                 sleep "$((setup_attempt * 2))";
                 record_window_state "$stem-setup-after-$setup_attempt" || return 1;
-                home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)" || return 1;
+                home="$(resolve_home)" || return 1;
                 printf 'setup_attempt=%s resolved_home=%s\n' "$setup_attempt" "$home" >> "$statusfile";
                 if [[ "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then break; fi;
               done;
@@ -1132,6 +1254,15 @@ jobs:
             expect_unhealthy asleep
             echo FARO_HOME_SELFTEST_PASS
           } | tee d14-evidence/home-health-selftest.txt
+          printf '3 activities found:\n  Activity #1:\n    com.google.android.apps.nexuslauncher/.NexusLauncherActivity\n' > "$RUNNER_TEMP/home-candidate.txt"
+          known_home_candidate "$RUNNER_TEMP/home-candidate.txt"
+          printf '    com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity\r\n' > "$RUNNER_TEMP/home-candidate.txt"
+          known_home_candidate "$RUNNER_TEMP/home-candidate.txt"
+          for bad in 'com.google.android.googlesdksetup/.DefaultActivity' 'com.google.android.apps.nexuslauncher/.NexusLauncherActivityFake' 'prefix com.google.android.apps.nexuslauncher/.NexusLauncherActivity' ''; do
+            printf '%s\n' "$bad" > "$RUNNER_TEMP/home-candidate.txt"
+            if known_home_candidate "$RUNNER_TEMP/home-candidate.txt"; then exit 1; fi
+          done
+          echo FARO_HOME_CANDIDATE_PARSER_6_PASS | tee -a d14-evidence/home-health-selftest.txt
       - name: Run exact connected Cocina cases API35 offline per font scale
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -1270,6 +1401,22 @@ jobs:
           assert len(checks(e/"maintenance-xml")) == 1
           assert len(checks(e/"generation-xml")) == 4
           checks(e/"surface-xml")
+          pair = {}
+          for line in (e/"apk-pair-sha256.txt").read_text().splitlines():
+              digest, path = line.split()
+              assert path not in pair
+              pair[path] = digest
+          app_path = "v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk"
+          test_path = "v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk"
+          assert set(pair) == {app_path,test_path}
+          preinstalled = sorted(e.glob("faro-task-graph.*.preinstalled"))
+          installed = sorted(e.glob("faro-task-graph.*.installed"))
+          assert len(preinstalled) == len(installed) == 2
+          for f in preinstalled:
+              assert f.read_text().strip() == "FARO_INSTALLED_APK ar.com.faro.alpha.productfirstdev.test " + pair[test_path], f
+          for f in installed:
+              assert "FARO_INSTALLED_APK ar.com.faro.alpha.productfirstdev " + pair[app_path] in f.read_text(), f
+          assert (e/"executable-source-sha.txt").read_text().strip() == (e/"source-sha.txt").read_text().strip()
           hashes = []
           for scale in ("1.0","2.0"):
               k = e/("cocina-"+scale)
