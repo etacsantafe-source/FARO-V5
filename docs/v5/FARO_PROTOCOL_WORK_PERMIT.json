@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-  "reviewed_head": "fa79d124467968a34bb9c50c43279ed4c95a8554",
-  "paths": [],
+  "reviewed_head": "4b4cd0d36b1e3e152eb2ecbb4c73d8c77236e793",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4AProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,7 +58,7 @@
         }
       ]
     },
-    "B6": "NOT_RUN_RED_FIX",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -80,5 +83,6 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "Cocina M4A native focus RED_FIX exact2 subset authorized: D0 guard then separate READY; no production source changes; retain all tests, M4A B7 pending."
+  "next": "Cocina M4A native focus RED_FIX exact2 READY; verify guard/preflight then B6, no M4B; preserve all oracles and frozen product.",
+  "red_fix_guard": 50710192076
 }
