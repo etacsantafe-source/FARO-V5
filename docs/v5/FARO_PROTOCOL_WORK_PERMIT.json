@@ -1,22 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
   "reviewed_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4AProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -68,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -93,5 +80,11 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "Cocina M4A exact12 READY: verify guard then B6, no M4B; Finance/Home and visual baseline frozen."
+  "next": "WAIT_CI Cocina M4A exact12: verify custody, planning projection, original D14/M3 regressions, connected Android API35 at 100/200 and source/APK provenance. M4A B7 pending; no M4B; M3 visual/Finance/Home frozen.",
+  "pending_code_review": {
+    "sha": "a198d15b6a6162eb76529cafbf6f632b8e50cabe",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
+    "scope": "COCINA_M4A_AUTHENTIC_SYNTHETIC_READ_EXACT12",
+    "status": "WAIT_CI"
+  }
 }
