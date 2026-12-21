@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.COCINA_M3_IDENTITY_FINAL_B6",
-  "token_hash": "d44c964ed7a23e822977b800aa028cf755f7cd721c88f1603db2cd3f1f38e1eb",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.COCINA_M3_IDENTITY_INFRA_RECOVERY",
+  "token_hash": "b57db6cf45f8951960a4ab509a4ac72a95e923528f8635229b65dba98a2682f5",
   "target_head": "8e0bf6abc97eef3894adce3d4fdb5749844ed7a8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4425,
-  "timestamp": 1797808195
+  "epoch": 4426,
+  "timestamp": 1797811377
 }
