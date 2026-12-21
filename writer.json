@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.COCINA_M4A_CONNECTED_ONLY_RETRY",
-  "token_hash": "350a04cb02bbfcf9c30c2e04e926d0e256ca2f903f21f0241d5f639b0b8fc827",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.COCINA_M4A_PINNED_RECOVERY",
+  "token_hash": "4ab4cb74e14772e4e9ef59bbc4728f129cf14c0fc8f59ff04b9fafa010c01046",
   "target_head": "41c4514fcbe9a98b29b04829cf8958db66c9e9f4",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4475,
-  "timestamp": 1797874867
+  "epoch": 4476,
+  "timestamp": 1797875083
 }
