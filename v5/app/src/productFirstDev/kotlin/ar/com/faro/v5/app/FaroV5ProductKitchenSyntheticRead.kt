@@ -1,0 +1,357 @@
+package ar.com.faro.v5.app
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.os.Build
+import android.os.Looper
+import android.os.Handler
+import android.os.SystemClock
+import ar.com.faro.v5.generation.KitchenProductRead
+import ar.com.faro.v5.generation.projectKitchenProductRead
+import ar.com.faro.v5.surface.FaroV5KitchenProductPreview
+import ar.com.faro.v5.surface.FaroV5KitchenPreviewRow
+import ar.com.faro.v5.surface.FaroV5KitchenReadPort
+import ar.com.faro.v5.surface.FaroV5KitchenReadState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import android.os.Process
+import android.util.Log
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.maintenance.ActiveGenerationPointer
+import ar.com.faro.v5.maintenance.FileSql16DevRootLeaseOwner
+import ar.com.faro.v5.maintenance.MaintenanceOperationId
+import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment
+import ar.com.faro.v5.maintenance.StorageGenerationId
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption.CREATE
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.StandardOpenOption.READ
+import java.nio.file.StandardOpenOption.WRITE
+import java.nio.file.attribute.PosixFilePermissions
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.util.Properties
+import java.util.zip.ZipInputStream
+import javax.crypto.KeyGenerator
+import javax.crypto.Mac
+import javax.crypto.SecretKey
+
+/** This setup is independent of owner confirmation and never grants access to business data. */
+internal object FaroV5ProductKitchenSyntheticRead {
+    const val ROOT = Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_ROOT
+    const val RECORD = "faro-m4a-kitchen-enrollment-v1.receipt"
+    private const val LOCK = "faro-m4a-kitchen-enrollment-v1.lock"
+    private const val KEY = "faro.product.m4a.kitchen.enrollment.v1"
+    private const val ASSET = "faro-product-kitchen-enrollment"
+    private const val PURPOSE = "FARO_PRODUCT_KITCHEN_ENROLLMENT_V1"
+    private const val MAX_ZIP = 16 * 1024 * 1024
+    private val HEX = Regex("[a-f0-9]{64}")
+    private val PART = Regex("[a-zA-Z0-9._-]{1,140}")
+    private val gate = SingleProcessMaterialWriteGate()
+    private val directoryMode = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
+
+    private class Manifest(val expected: Sql16DevSyntheticEnrollment.Expected, val bundle: String, val digest: String)
+
+    fun isOffered(context: Context): Boolean = isolated(context) &&
+        runCatching { context.assets.open("$ASSET.properties").use { it.read() } >= 0 }.getOrDefault(false)
+
+    /** One explicit Cocina gesture, one narrow read. The technical enrollment is not a grant. */
+    @Synchronized
+    fun read(context: Context, live: () -> Boolean): KitchenProductRead? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context) || !live()) return null
+        var stage = "enrollment"
+        return runCatching {
+            val app = context.applicationContext
+            setup(app, live) { stage = "enrollment/$it" }
+            stage = "installation verification"
+            authenticated(app, live) { root, expected, pin, owner ->
+                stage = "pinned Kitchen read"
+                Sql16DevSyntheticEnrollment.requireProductKitchenIdentity(root, expected)
+                Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
+                val cut = System.currentTimeMillis()
+                val day = Instant.ofEpochMilli(cut).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
+                owner.withPinnedKitchenPlanningReadDevOnly(expected.operation, expected.pointer, expected.seal, pin, live) {
+                    projectKitchenProductRead(it, Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_PRINCIPAL,
+                        expected.pointer, cut, day, day + 6L)
+                }
+            }
+        }.onFailure {
+            // DEV diagnostic only: no exception details, file names, owner data or secrets.
+            val trace = it.stackTrace.filter { frame -> frame.className.startsWith("ar.com.faro.v5.") }
+                .take(6).joinToString(" > ") { frame ->
+                    "${frame.className.substringAfterLast('.')}.${frame.methodName}:${frame.lineNumber}"
+                }
+            Log.w("FaroM4AKitchenDev", "Kitchen unavailable at $stage (${it.javaClass.simpleName}); gesture alive=${live()}; $trace")
+        }.getOrNull()?.takeIf { live() }
+    }
+
+    @Synchronized
+    fun isStillVerified(context: Context, live: () -> Boolean): Boolean =
+        isolated(context) && live() && runCatching {
+            authenticated(context.applicationContext, live) { root, expected, pin, owner ->
+                Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
+            }
+        }.isSuccess && live()
+
+    private fun <T> authenticated(context: Context, live: () -> Boolean,
+        body: (Path, Sql16DevSyntheticEnrollment.Expected, String, FileSql16DevRootLeaseOwner) -> T,
+    ): T {
+        check(Looper.myLooper() != Looper.getMainLooper() && live())
+        val parent = context.noBackupFilesDir.toPath().toRealPath()
+        val lock = parent.resolve(LOCK)
+        check(Files.isRegularFile(lock, NOFOLLOW_LINKS) &&
+            (Files.getAttribute(lock, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+        FileChannel.open(lock, WRITE, NOFOLLOW_LINKS).use { channel ->
+            checkNotNull(channel.tryLock()).use {
+                val manifest = manifest(context)
+                val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                val key = checkNotNull(keys.getKey(KEY, null) as? SecretKey)
+                val pin = verifyReceipt(parent.resolve(RECORD), manifest, key)
+                val root = parent.resolve(ROOT)
+                return owner(context, root, live).use {
+                    check(live())
+                    body(root, manifest.expected, pin, it).also { check(live()) }
+                }
+            }
+        }
+    }
+
+    private fun isolated(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= 35 && context.packageName == FaroV5ProductFirstDevActivity.PACKAGE_ID &&
+            context.applicationInfo.uid == Process.myUid() &&
+            (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
+            !FaroV5HostCertification.V2_ACTIVE_ENABLED
+
+    private fun setup(context: Context, live: () -> Boolean, checkpoint: (String) -> Unit) {
+        check(live())
+        checkpoint("embedded-manifest")
+        val manifest = manifest(context)
+        val parent = context.noBackupFilesDir.toPath().toRealPath()
+        val root = parent.resolve(ROOT)
+        val receipt = parent.resolve(RECORD)
+        val lockPath = parent.resolve(LOCK)
+        checkpoint("private-installation-lock")
+        FileChannel.open(lockPath, CREATE, WRITE, NOFOLLOW_LINKS).use { lockChannel ->
+            val acquired = checkNotNull(lockChannel.tryLock())
+            acquired.use {
+                check(Files.isRegularFile(lockPath, NOFOLLOW_LINKS) &&
+                    (Files.getAttribute(lockPath, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+                checkpoint("local-keystore")
+                val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                if (!Files.notExists(root, NOFOLLOW_LINKS) || !Files.notExists(receipt, NOFOLLOW_LINKS)) {
+                    // Never bless a pre-existing root, partial enrollment or missing keystore identity.
+                    checkpoint("recognize-existing-installation")
+                    val key = checkNotNull(keys.getKey(KEY, null) as? SecretKey)
+                    val pin = verifyReceipt(receipt, manifest, key)
+                    owner(context, root, live).use { Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin) }
+                    return
+                }
+                check(!keys.containsAlias(KEY))
+                checkpoint("embedded-archive-digest")
+                val zip = context.assets.open("$ASSET.zip").use { it.readNBytes(MAX_ZIP + 1) }
+                check(zip.isNotEmpty() && zip.size <= MAX_ZIP && sha(zip) == manifest.bundle)
+                check(live())
+                checkpoint("create-private-root")
+                Files.createDirectory(root, directoryMode)
+                checkpoint("expand-private-root")
+                expand(root, zip)
+                checkpoint("acquire-root-owner")
+                owner(context, root, live).use {
+                    checkpoint("authenticate-and-enroll-pristine")
+                    check(live())
+                    val pin = Sql16DevSyntheticEnrollment.enrollFresh(root, it, manifest.expected)
+                    checkpoint("verify-pinned-target")
+                    Sql16DevSyntheticEnrollment.verify(root, it, manifest.expected, pin)
+                    check(live())
+                    checkpoint("create-installation-key")
+                    val key = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore")
+                        .apply { init(KeyGenParameterSpec.Builder(KEY, KeyProperties.PURPOSE_SIGN).build()) }
+                        .generateKey()
+                    checkpoint("publish-local-witness")
+                    val record = "$pin\n${mac(key, manifest.digest, pin)}\n".toByteArray(Charsets.US_ASCII)
+                    val bytes = ByteBuffer.wrap(record)
+                    FileChannel.open(receipt, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { out ->
+                        while (bytes.hasRemaining()) check(out.write(bytes) > 0)
+                        out.force(true)
+                    }
+                    sync(parent)
+                    checkpoint("verify-local-witness")
+                    check(verifyReceipt(receipt, manifest, key) == pin)
+                }
+            }
+        }
+    }
+
+    private fun owner(context: Context, root: Path, live: () -> Boolean): FileSql16DevRootLeaseOwner =
+        FileSql16DevRootLeaseOwner.acquireExistingAndroidTreeDevOnly(
+            root, gate, { isolated(context) && live() }, FaroV5Sql16AndroidNoReplace.forProductKitchenDev(context),
+        )
+
+    private fun manifest(context: Context): Manifest {
+        val raw = context.assets.open("$ASSET.properties").use { it.readNBytes(8193) }
+        check(raw.size in 1..8192)
+        val m = Properties().apply { raw.inputStream().use { load(it) } }
+        check(m.stringPropertyNames() == setOf("purpose", "operation", "target", "sequence", "seal", "bundle"))
+        check(m.getProperty("purpose") == PURPOSE)
+        val expected = Sql16DevSyntheticEnrollment.Expected(
+            MaintenanceOperationId(checkNotNull(m.getProperty("operation"))),
+            ActiveGenerationPointer(checkNotNull(m.getProperty("sequence")).toLong(),
+                StorageGenerationId(checkNotNull(m.getProperty("target")))),
+            checkNotNull(m.getProperty("seal")),
+        )
+        Sql16DevSyntheticEnrollment.requireProductKitchenIdentity(context.noBackupFilesDir.toPath().resolve(ROOT), expected)
+        val bundle = checkNotNull(m.getProperty("bundle"))
+        check(HEX.matches(bundle))
+        return Manifest(expected, bundle, sha(raw))
+    }
+
+    private fun verifyReceipt(path: Path, manifest: Manifest, key: SecretKey): String {
+        check(Files.isRegularFile(path, NOFOLLOW_LINKS) &&
+            (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+        val bytes = Files.newInputStream(path, READ, NOFOLLOW_LINKS).use { it.readNBytes(131) }
+        val text = bytes.toString(Charsets.US_ASCII)
+        check(bytes.size == 130 && text[64] == '\n' && text[129] == '\n')
+        val pin = text.substring(0, 64)
+        val signature = text.substring(65, 129)
+        check(HEX.matches(pin) && HEX.matches(signature) && MessageDigest.isEqual(
+            signature.toByteArray(Charsets.US_ASCII), mac(key, manifest.digest, pin).toByteArray(Charsets.US_ASCII),
+        ))
+        return pin
+    }
+
+    private fun mac(key: SecretKey, manifest: String, pin: String): String =
+        hex(Mac.getInstance("HmacSHA256").apply { init(key) }
+            .doFinal("$PURPOSE\n$manifest\n$pin\n".toByteArray(Charsets.US_ASCII)))
+
+    private fun sha(bytes: ByteArray) = hex(MessageDigest.getInstance("SHA-256").digest(bytes))
+    private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
+    private fun sync(path: Path) = FileChannel.open(path, READ, NOFOLLOW_LINKS).use { it.force(true) }
+
+    private fun expand(root: Path, compressed: ByteArray) = ZipInputStream(compressed.inputStream()).use { zip ->
+        val seen = mutableSetOf<Path>()
+        val directories = mutableListOf(root)
+        val scratch = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val entry = zip.nextEntry ?: break
+            val names = entry.name.removeSuffix("/").split("/")
+            check(names.size <= 8 && names.all { PART.matches(it) && it != "." && it != ".." })
+            val path = names.fold(root) { parent, name -> parent.resolve(name) }
+            check(seen.add(path) && seen.size <= 200 && path.parent.toRealPath() == path.parent)
+            if (entry.isDirectory) {
+                Files.createDirectory(path, directoryMode)
+                directories.add(path)
+            } else FileChannel.open(path, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { out ->
+                while (true) {
+                    val n = zip.read(scratch)
+                    if (n < 0) break
+                    total += n
+                    check(total <= 32 * 1024 * 1024)
+                    val bytes = ByteBuffer.wrap(scratch, 0, n)
+                    while (bytes.hasRemaining()) check(out.write(bytes) > 0)
+                }
+                out.force(true)
+            }
+            zip.closeEntry()
+        }
+        check(seen.size > 20)
+        directories.asReversed().forEach(::sync)
+        sync(root.parent)
+    }
+}
+
+
+/** Ephemeral, destination-scoped access. No owner authority escapes the worker. */
+internal class FaroV5ProductKitchenReadController(
+    private val context: Context,
+    private val executor: Executor,
+    private val foregroundGesture: () -> Boolean,
+    private val hostLive: () -> Boolean,
+) : FaroV5KitchenReadPort {
+    private val main = Handler(Looper.getMainLooper())
+    private val visible = AtomicBoolean(false)
+    private val epoch = AtomicLong(0)
+    private val mutable = MutableStateFlow<FaroV5KitchenReadState>(FaroV5KitchenReadState.Idle)
+    override val state: StateFlow<FaroV5KitchenReadState> = mutable
+    override fun enter() { visible.set(true) }
+    override fun leave() { visible.set(false); revoke() }
+    fun revoke() {
+        epoch.incrementAndGet()
+        mutable.value = FaroV5KitchenReadState.Idle
+    }
+    override fun consult() {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        if (!visible.get() || !foregroundGesture() || !hostLive()) { revoke(); return }
+        val ticket = epoch.incrementAndGet()
+        val ends = SystemClock.elapsedRealtime() + 30_000L
+        fun live() = visible.get() && epoch.get() == ticket && hostLive() && SystemClock.elapsedRealtime() < ends
+        mutable.value = FaroV5KitchenReadState.Loading
+        main.postDelayed({ if (epoch.get() == ticket) revoke() }, 30_000L)
+        try {
+            executor.execute {
+                val result = runCatching {
+                    FaroV5ProductKitchenSyntheticRead.read(context, ::live)?.let { read ->
+                        if (live() && FaroV5ProductKitchenSyntheticRead.isStillVerified(context, ::live)) read.presentation()
+                        else null
+                    }
+                }.getOrNull()
+                main.post {
+                    if (epoch.get() == ticket) {
+                        if (!live() || !foregroundGesture()) revoke()
+                        else mutable.value = result?.let { FaroV5KitchenReadState.Ready(it) }
+                            ?: FaroV5KitchenReadState.Unavailable
+                    }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) { revoke() }
+    }
+}
+
+private fun quantity(n: Long, unit: String): String {
+    val value = java.math.BigDecimal.valueOf(n, 3).stripTrailingZeros().toPlainString().replace('.', ',')
+    return "$value ${when (unit) { "UNIT" -> "unid."; "GRAM" -> "g"; "MILLILITER" -> "ml"; else -> unit }}"
+}
+
+private fun KitchenProductRead.presentation(): FaroV5KitchenProductPreview {
+    val start = Instant.ofEpochMilli(plan.asOfMs).atZone(ZoneOffset.UTC).toLocalDate()
+    val firstDay = plan.menus.firstOrNull()?.day
+    val next = plan.menus.filter { it.day == firstDay }
+    val date = firstDay?.let { LocalDate.ofEpochDay(it).toString() }
+    return FaroV5KitchenProductPreview(
+        nextDay = date ?: "Sin planes",
+        nextCount = next.size,
+        attention = plan.ingredients.filter { it.missing > 0 || it.requiresLotValidation }.map {
+            FaroV5KitchenPreviewRow(it.item.replaceFirstChar { c -> c.uppercase() }, "Faltan ${quantity(it.missing, it.unit.name)}" +
+                (if (it.requiresLotValidation) " · Requiere validar lote" else ""),
+                "Pendiente: ${quantity(it.pendingReceipt, it.unit.name)}")
+        },
+        weekTitle = "Calendario semanal",
+        weekDays = (0L..6L).map { offset -> start.plusDays(offset).let { "${it.dayOfMonth}/${it.monthValue}" } },
+        weekCaption = "${plan.menus.size} planes · Corte UTC: $start",
+        plannedPortions = next.sumOf { it.servings },
+        planned = next.map { FaroV5KitchenPreviewRow(it.title, date ?: "", "${it.servings} porciones") },
+        coverage = if (plan.menus.isEmpty()) "Sin planes verificados" else "Plan verificado",
+        recipes = recipes.map { FaroV5KitchenPreviewRow(it.title, "${it.baseServings} porciones base") },
+        foods = stock.map { p -> FaroV5KitchenPreviewRow(p.stockItemRef.replaceFirstChar { c -> c.uppercase() },
+            "Físico: ${quantity(p.physicalThousandths, p.unit)} · Reservado: ${quantity(p.reservedThousandths, p.unit)}",
+            "Disponible: ${quantity(p.availableThousandths, p.unit)} · Pendiente: ${quantity(p.pendingReceiptThousandths, p.unit)}") },
+        ingredientForecast = plan.ingredients.map { f -> FaroV5KitchenPreviewRow(f.item.replaceFirstChar { c -> c.uppercase() },
+            "Necesario: ${quantity(f.required, f.unit.name)} · Disponible: ${quantity(f.available, f.unit.name)} · Faltan: ${quantity(f.missing, f.unit.name)}",
+            "Excedente: ${quantity(f.estimatedSurplus, f.unit.name)} · Pendiente: ${quantity(f.pendingReceipt, f.unit.name)}" +
+                (if (f.requiresLotValidation) " · Requiere validar lote" else "")) },
+        calendarPlans = plan.menus.map { FaroV5KitchenPreviewRow(it.title, LocalDate.ofEpochDay(it.day).toString(), "${it.servings} porciones") },
+    )
+}

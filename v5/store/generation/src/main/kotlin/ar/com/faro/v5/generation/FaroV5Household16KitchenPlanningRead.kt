@@ -67,6 +67,41 @@ fun projectKitchenPlanning(
     if (!validWindow(from, to)) return KitchenPlanningPreview.Hidden.INVALID_WINDOW
     val stock = FaroV5Household15StockPositionProjection.fromVerifiedHistory(rows.stock, principal, pointer, ms)
     if (stock !is FaroV5StockReadResult.Verified) return KitchenPlanningPreview.Hidden.UNAVAILABLE
+    return projectKitchenPlanningWithStock(rows, principal, pointer, ms, from, to, stock)
+}
+
+data class KitchenProductRecipe(val title: String, val baseServings: Int)
+
+data class KitchenProductRead internal constructor(
+    val plan: KitchenPlanningPreview.Verified,
+    val recipes: List<KitchenProductRecipe>,
+    val stock: List<FaroV5StockPosition>,
+)
+
+/** One verified snapshot and one stock projection; never return raw owner rows. */
+fun projectKitchenProductRead(
+    rows: RealityHousehold16PlanningSnapshot, principal: String, pointer: ActiveGenerationPointer,
+    ms: Long, from: Long, to: Long,
+): KitchenProductRead? {
+    if (principal.isBlank() || !validWindow(from, to)) return null
+    val stock = FaroV5Household15StockPositionProjection.fromVerifiedHistory(rows.stock, principal, pointer, ms)
+    if (stock !is FaroV5StockReadResult.Verified) return null
+    val plan = projectKitchenPlanningWithStock(rows, principal, pointer, ms, from, to, stock)
+        as? KitchenPlanningPreview.Verified ?: return null
+    return try {
+        val recipes = rows.kitchen.recipes.filter { it.principal == principal }.groupBy { it.recipeRef }.values
+            .map { checkNotNull(it.maxByOrNull { version -> version.revision }) }
+            .filter { it.type == KitchenRecipeChange.SAVE }
+            .map { KitchenProductRecipe(checkNotNull(it.title), checkNotNull(it.baseServings)) }
+            .sortedBy { it.title }
+        KitchenProductRead(plan, recipes, stock.positions.toList())
+    } catch (_: RuntimeException) { null }
+}
+
+private fun projectKitchenPlanningWithStock(
+    rows: RealityHousehold16PlanningSnapshot, principal: String, pointer: ActiveGenerationPointer,
+    ms: Long, from: Long, to: Long, stock: FaroV5StockReadResult.Verified,
+): KitchenPlanningPreview {
     return try {
         data class Key(val item: String, val unit: HouseholdNeedUnit)
         data class Need(val amount: Long, val lot: Boolean)

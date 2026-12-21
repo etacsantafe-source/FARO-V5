@@ -19,6 +19,9 @@ internal object FaroV5Sql16AndroidNoReplace {
     fun forProductFinanceDev(context: Context): Sql16DevNoReplacePublisher =
         isolatedPublisher(context) { it == "ar.com.faro.alpha.productfirstdev" }
 
+    fun forProductKitchenDev(context: Context): Sql16DevNoReplacePublisher =
+        isolatedPublisher(context) { it == "ar.com.faro.alpha.productfirstdev" }
+
     private fun isolatedPublisher(context: Context, acceptsPackage: (String) -> Boolean): Sql16DevNoReplacePublisher {
         val app = context.applicationContext
         fun requireIsolated() {

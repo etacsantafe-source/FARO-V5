@@ -57,4 +57,43 @@ class FaroV5Household16KitchenPlanningReadTest {
             as KitchenPlanningPreview.Verified
         assertEquals(FaroV5StockCoverage.EMPTY_CONFIRMED, empty.coverage)
     }
+
+    @Test fun productReadCombinesCurrentRecipesPlansAndStockOnSameCut() {
+        val deleted = recipe.copy(eventRef = "gone-v1", recipeRef = "gone")
+        val deletion = deleted.copy(eventRef = "gone-v2", revision = 2L, type = KitchenRecipeChange.DELETE,
+            title = null, baseServings = null)
+        val foreign = recipe.copy(eventRef = "foreign-v1", recipeRef = "foreign", principal = "alien")
+        val cancelled = meal.copy(eventRef = "cancel", revision = 2L, type = KitchenMealChange.CANCEL)
+        val second = meal.copy(eventRef = "plan-2", mealRef = "dinner", servings = 4)
+        val input = RealityHousehold16PlanningSnapshot(
+            Household16KitchenBackupRows(listOf(recipe, deleted, deletion, foreign), listOf(line),
+                listOf(meal, cancelled, second)), stock)
+        val read = checkNotNull(projectKitchenProductRead(input, "owner", pointer, 10L, 20_001L, 20_007L))
+        assertEquals(listOf(KitchenProductRecipe("Arroz", 2)), read.recipes)
+        assertEquals(pointer, read.plan.pointer)
+        assertEquals(10L, read.plan.asOfMs)
+        assertEquals(4, read.plan.menus.single().servings)
+        assertEquals(4000L, read.plan.ingredients.single().required)
+        val position = read.stock.single()
+        assertEquals("UNIT", position.unit)
+        assertEquals(7000L, position.physicalThousandths)
+        assertEquals(2000L, position.reservedThousandths)
+        assertEquals(5000L, position.availableThousandths)
+        assertEquals(3000L, position.pendingReceiptThousandths)
+        assertEquals(position.availableThousandths, read.plan.ingredients.single().available)
+    }
+
+    @Test fun productReadDistinguishesVerifiedEmptyFromDeniedOrBrokenSnapshot() {
+        val input = RealityHousehold16PlanningSnapshot(Household16KitchenBackupRows(emptyList(), emptyList(),
+            emptyList()), stock)
+        val empty = checkNotNull(projectKitchenProductRead(input, "owner", pointer, 10L, 20_001L, 20_007L))
+        assertEquals(FaroV5StockCoverage.EMPTY_CONFIRMED, empty.plan.coverage)
+        assertTrue(empty.recipes.isEmpty())
+        assertTrue(empty.plan.menus.isEmpty())
+        assertEquals(1, empty.stock.size)
+        assertNull(projectKitchenProductRead(input, "", pointer, 10L, 20_001L, 20_007L))
+        assertNull(projectKitchenProductRead(input, "owner", pointer, 10L, 20_007L, 20_001L))
+        assertNull(projectKitchenProductRead(input.copy(kitchen = input.kitchen.copy(meals = listOf(meal))),
+            "owner", pointer, 10L, 20_001L, 20_007L))
+    }
 }

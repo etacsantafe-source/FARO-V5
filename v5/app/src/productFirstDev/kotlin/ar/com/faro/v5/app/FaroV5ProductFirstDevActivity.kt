@@ -38,6 +38,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private var session: FaroV5V2CoreDevAuthority.Session? = null
     private var objectiveRadar: FaroV5ProductObjectiveRadarPort? = null
     private var exactProductMatter: FaroV5ProductMatterRadarControls? = null
+    private var kitchenRead: FaroV5ProductKitchenReadController? = null
     private var financeView: FaroV5ProductFinanceReadView? = null
     private var expenseChatStart: FaroV5ProductExpenseChatStartControls? = null
     @Volatile private var topResumed = false
@@ -142,9 +143,18 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                         ) {
                             topResumed && focused && !destroyed && !quarantined && generation.get() == ticket
                         } else null
+                        kitchenRead = if (FaroV5ProductKitchenSyntheticRead.isOffered(applicationContext))
+                            FaroV5ProductKitchenReadController(applicationContext, executor,
+                                foregroundGesture = {
+                                    focused = hasWindowFocus()
+                                    focused && topResumed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                                },
+                                hostLive = { topResumed && focused && !destroyed && !quarantined && generation.get() == ticket },
+                            ) else null
                         // Missing module ports stay unavailable; no owner access comes from Workspace.
                         FaroV5SurfaceHost.install(
                             activity = this,
+                            productKitchenReadPort = kitchenRead,
                             workspaceReadPort = opened.workspaceReadPort,
                             timelineReadPort = opened.timelineReadPort,
                             selectionPort = opened.selectionPort,
@@ -225,6 +235,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             objectiveRadar?.revoke()
             exactProductMatter?.revoke()
             financeView?.revoke()
+            kitchenRead?.revoke()
             expenseChatStart?.revoke()
         } else expenseChatStart?.refresh()
     }
@@ -236,6 +247,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             objectiveRadar?.revoke()
             exactProductMatter?.revoke()
             financeView?.revoke()
+            kitchenRead?.revoke()
             expenseChatStart?.revoke()
         } else expenseChatStart?.refresh()
     }
@@ -247,6 +259,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         objectiveRadar = null
         financeView?.revoke()
         financeView = null
+        kitchenRead?.leave()
+        kitchenRead = null
         expenseChatStart?.revoke()
         expenseChatStart = null
     }

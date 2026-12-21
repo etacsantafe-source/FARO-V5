@@ -27,6 +27,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -73,7 +75,24 @@ data class FaroV5KitchenProductPreview(
     val readyItems: List<FaroV5KitchenPreviewRow>? = null,
     val foods: List<FaroV5KitchenPreviewRow>? = null,
     val preservation: List<FaroV5KitchenPreviewRow>? = null,
+    val ingredientForecast: List<FaroV5KitchenPreviewRow>? = null,
+    val calendarPlans: List<FaroV5KitchenPreviewRow>? = null,
 )
+
+/** Read state is separate from the illustrative fixture. It contains no owner or grant. */
+sealed interface FaroV5KitchenReadState {
+    data object Idle : FaroV5KitchenReadState
+    data object Loading : FaroV5KitchenReadState
+    data object Unavailable : FaroV5KitchenReadState
+    data class Ready(val snapshot: FaroV5KitchenProductPreview) : FaroV5KitchenReadState
+}
+
+interface FaroV5KitchenReadPort {
+    val state: StateFlow<FaroV5KitchenReadState>
+    fun enter()
+    fun leave()
+    fun consult()
+}
 
 private const val Unknown = "No disponible"
 private const val NoSource = "Sin fuente conectada"
@@ -81,9 +100,9 @@ private data class KitchenDetail(val title: String, val lines: List<String>)
 private val StorageTypes = listOf("Heladera", "Freezer", "Despensa")
 
 private fun Int?.display(suffix: String): String = this?.takeIf { it >= 0 }?.let { "$it $suffix" } ?: Unknown
-private fun rowsText(rows: List<FaroV5KitchenPreviewRow>?): List<String> =
+private fun rowsText(rows: List<FaroV5KitchenPreviewRow>?, connected: Boolean = false): List<String> =
     rows?.map { listOfNotNull(it.title, it.detail, it.trailing).joinToString(" · ") }
-        ?.ifEmpty { listOf("Sin elementos en la muestra") } ?: listOf(NoSource)
+        ?.ifEmpty { listOf(if (connected) "Sin elementos verificados" else "Sin elementos en la muestra") } ?: listOf(NoSource)
 private fun spaceText(space: FaroV5KitchenPreviewSpace): String {
     val percent = space.occupiedPercent?.takeIf { it in 0..100 }
     return if (percent == null) "${space.name} · Sin dato" else "${space.name} · $percent% ocupado · ${100-percent}% libre"
@@ -93,39 +112,59 @@ private fun spaceText(space: FaroV5KitchenPreviewSpace): String {
 fun FaroV5KitchenProductSurface(
     preview: FaroV5KitchenProductPreview?,
     modifier: Modifier = Modifier,
+    readPort: FaroV5KitchenReadPort? = null,
 ) {
+    val read = readPort?.state?.collectAsState()?.value
+    val connected = read is FaroV5KitchenReadState.Ready
+    val shown = if (readPort == null) preview else (read as? FaroV5KitchenReadState.Ready)?.snapshot
     var tab by rememberSaveable { mutableStateOf(0) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by if (readPort == null) rememberSaveable { mutableStateOf("") } else remember(read) { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(0) }
-    var detail by remember(preview) { mutableStateOf<KitchenDetail?>(null) }
+    var detail by remember(shown, read) { mutableStateOf<KitchenDetail?>(null) }
     val open: (String, List<String>) -> Unit = { title, lines -> detail = KitchenDetail(title, lines) }
 
     Column(modifier.fillMaxSize().testTag("cocina-m3")
         .padding(horizontal = FaroV5Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
         FaroV5ProductTabs(listOf("Resumen", "Planificación", "Inventario"), tab,
-            onSelect = { tab = it }, tagPrefix = "cocina-tab")
+            onSelect = { tab = it; detail = null }, tagPrefix = "cocina-tab")
         Text(
-            if (preview == null) "Conexión pendiente · No hay datos de Cocina disponibles."
-            else "Vista de prueba · Datos sintéticos. No representan tu cocina.",
+            when {
+                connected -> "Lectura DEV verificada · Datos sintéticos"
+                read == FaroV5KitchenReadState.Loading -> "Verificando Cocina DEV…"
+                read == FaroV5KitchenReadState.Unavailable -> "Lectura no disponible · No hay datos verificados."
+                shown == null -> "Conexión pendiente · No hay datos de Cocina disponibles."
+                else -> "Vista de prueba · Datos sintéticos. No representan tu cocina."
+            },
             modifier = Modifier.testTag("cocina-source"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
-        key(tab) {
+        if (readPort != null) {
+            FaroV5ProductDetailLink("Consultar Cocina DEV", { readPort.consult() },
+                Modifier.testTag("cocina-read"), compact = true)
+        }
+        key(tab, connected) {
             Column(Modifier.weight(1f).fillMaxWidth()
                 .testTag("cocina-panel-$tab").verticalScroll(rememberScrollState())
                 .padding(bottom = FaroV5Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
-                when (tab) {
-                    0 -> KitchenOverview(preview, open)
-                    1 -> KitchenPlanning(preview, open)
-                    else -> KitchenInventory(preview, query, { query = it }, filter, { filter = it }, open)
+                val item = detail
+                if (connected && item != null) {
+                    FaroV5ProductCard(Modifier.testTag("cocina-detail"), dense = true) {
+                        FaroV5ProductSectionTitle(item.title)
+                        item.lines.forEach { Text(it) }
+                        FaroV5ProductDetailLink("Cerrar", { detail = null }, Modifier.testTag("cocina-close-detail"))
+                    }
+                } else when (tab) {
+                    0 -> KitchenOverview(shown, open, connected)
+                    1 -> KitchenPlanning(shown, open, connected)
+                    else -> KitchenInventory(shown, query, { query = it }, filter, { filter = it }, open, connected)
                 }
             }
         }
     }
-    detail?.let { item ->
+    if (!connected) detail?.let { item ->
         AlertDialog(
             onDismissRequest = { detail = null },
             title = { Text(item.title) },
@@ -146,7 +185,7 @@ fun FaroV5KitchenProductSurface(
 }
 
 @Composable
-private fun KitchenOverview(p: FaroV5KitchenProductPreview?, open: (String, List<String>) -> Unit) {
+private fun KitchenOverview(p: FaroV5KitchenProductPreview?, open: (String, List<String>) -> Unit, connected: Boolean) {
     KitchenPair(
         left = { m ->
             KitchenMetric("Listo para comer", p?.readyPortions.display("porciones"),
@@ -154,7 +193,7 @@ private fun KitchenOverview(p: FaroV5KitchenProductPreview?, open: (String, List
         },
         right = { m ->
             KitchenMetric("Próxima jornada", p?.nextDay ?: Unknown,
-                p?.nextCount.display("preparaciones"), Icons.Outlined.DateRange, m.testTag("cocina-next-metric"))
+                p?.nextCount.display(if (connected) "planificadas" else "preparaciones"), Icons.Outlined.DateRange, m.testTag("cocina-next-metric"))
         },
     )
     KitchenCard("¿Qué podemos comer?", Icons.Outlined.List, "Ver opciones ›",
@@ -162,8 +201,8 @@ private fun KitchenOverview(p: FaroV5KitchenProductPreview?, open: (String, List
         KitchenRows(p?.suggestions)
     }
     KitchenCard("Atención", Icons.Outlined.Info, "Ver todas ›",
-        { open("Atención", rowsText(p?.attention)) }, "cocina-attention") {
-        KitchenRows(p?.attention, showStatus = true)
+        { open("Atención", rowsText(p?.attention, connected)) }, "cocina-attention") {
+        KitchenRows(p?.attention, showStatus = true, empty = if (connected) "Sin faltantes verificados" else "Sin elementos en la muestra")
     }
     KitchenCard("Almacenamiento", Icons.Outlined.List, "Ver espacios ›",
         { open("Espacios", p?.storage?.map(::spaceText)?.ifEmpty { listOf("Sin espacios en la muestra") } ?: listOf(NoSource)) },
@@ -176,13 +215,13 @@ private fun KitchenOverview(p: FaroV5KitchenProductPreview?, open: (String, List
         Text("Próxima compra sugerida", style = MaterialTheme.typography.titleSmall)
         KitchenRows(p?.supply?.let { listOf(it) }, rowIcon = Icons.Outlined.ShoppingCart)
     }
-    KitchenOverviewActions { open("Recetario", rowsText(p?.recipes)) }
+    KitchenOverviewActions { open("Recetario", rowsText(p?.recipes, connected)) }
 }
 
 @Composable
-private fun KitchenPlanning(p: FaroV5KitchenProductPreview?, open: (String, List<String>) -> Unit) {
+private fun KitchenPlanning(p: FaroV5KitchenProductPreview?, open: (String, List<String>) -> Unit, connected: Boolean) {
     KitchenCard(p?.weekTitle ?: "Calendario semanal", Icons.Outlined.DateRange, "Ver calendario ›",
-        { open("Calendario", p?.weekDays?.let { it + listOfNotNull(p?.weekCaption) } ?: listOf(NoSource)) },
+        { open("Calendario", p?.let { snapshot -> snapshot.weekDays?.let { it + listOfNotNull(snapshot.weekCaption) + (if (connected) rowsText(snapshot.calendarPlans, true) else emptyList()) } } ?: listOf(NoSource)) },
         "cocina-calendar") {
         val days = p?.weekDays
         if (days == null) KitchenMissing(NoSource)
@@ -203,18 +242,21 @@ private fun KitchenPlanning(p: FaroV5KitchenProductPreview?, open: (String, List
         }
     }
     KitchenCard("Próxima jornada", Icons.Outlined.DateRange, "Ver detalles ›",
-        { open("Próxima jornada", rowsText(p?.planned)) }, "cocina-planned") {
+        { open("Próxima jornada", rowsText(p?.planned, connected)) }, "cocina-planned") {
         KitchenPair(
             left = { m -> Column(m) { Text("Producción prevista"); KitchenValue(p?.plannedPortions.display("porciones")) } },
             right = { m -> Column(m) { Text("Tiempo estimado"); KitchenValue(p?.plannedTime ?: Unknown) } },
         )
-        Text(p?.nextCount.display("preparaciones"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        KitchenRows(p?.planned, rowIcon = Icons.Outlined.DateRange)
+        Text(p?.nextCount.display(if (connected) "planificadas" else "preparaciones"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        KitchenRows(p?.planned, rowIcon = Icons.Outlined.DateRange, empty = if (connected) "Sin planes verificados" else "Sin elementos en la muestra")
     }
     KitchenCard("Cobertura estimada", Icons.Outlined.Info, "Más info ›",
-        { open("Cobertura", listOf(p?.coverage ?: NoSource, "Según existencias y consumo habitual.")) }, "cocina-coverage") {
+        { open("Cobertura", if (connected) listOf(p?.coverage ?: NoSource) + rowsText(p?.ingredientForecast, true)
+            else listOf(p?.coverage ?: NoSource, "Según existencias y consumo habitual.")) }, "cocina-coverage") {
         KitchenValue(p?.coverage ?: Unknown)
-        Text("Según existencias y consumo habitual", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if (connected) "Previsión de ingredientes de los planes" else "Según existencias y consumo habitual",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (connected) KitchenRows(p?.ingredientForecast, empty = "Sin necesidades verificadas")
     }
     KitchenCard("Capacidad proyectada", Icons.Outlined.List, "Ver espacios ›",
         { open("Capacidad proyectada", listOf(p?.projected?.let(::spaceText) ?: NoSource)) }, "cocina-projected") {
@@ -222,9 +264,10 @@ private fun KitchenPlanning(p: FaroV5KitchenProductPreview?, open: (String, List
         Text("Después de cocinar", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     KitchenCard("Recetario", Icons.Outlined.List, "Explorar ›",
-        { open("Recetario", rowsText(p?.recipes)) }, "cocina-recipes") {
-        Text("Mis recetas · Favoritas · Sugerencias IA", style = MaterialTheme.typography.bodyMedium)
-        if (p?.recipes == null) KitchenMissing(NoSource)
+        { open("Recetario", rowsText(p?.recipes, connected)) }, "cocina-recipes") {
+        Text(if (connected) "Recetas vigentes" else "Mis recetas · Favoritas · Sugerencias IA", style = MaterialTheme.typography.bodyMedium)
+        if (connected) KitchenRows(p?.recipes, empty = "Sin recetas verificadas")
+        else if (p?.recipes == null) KitchenMissing(NoSource)
     }
     KitchenDisabledActions(listOf("Nueva preparación o jornada"))
 }
@@ -232,7 +275,7 @@ private fun KitchenPlanning(p: FaroV5KitchenProductPreview?, open: (String, List
 @Composable
 private fun KitchenInventory(
     p: FaroV5KitchenProductPreview?, query: String, onQuery: (String) -> Unit,
-    filter: Int, onFilter: (Int) -> Unit, open: (String, List<String>) -> Unit,
+    filter: Int, onFilter: (Int) -> Unit, open: (String, List<String>) -> Unit, connected: Boolean,
 ) {
     OutlinedTextField(query, { onQuery(it.take(120)) }, modifier = Modifier.fillMaxWidth().testTag("cocina-search"),
         label = { Text("Buscar alimentos o preparaciones") },
@@ -244,12 +287,12 @@ private fun KitchenInventory(
     if (filter != 2) {
         val rows = filtered(p?.readyItems)
         KitchenCard("Listo para consumir", Icons.Outlined.List, "Ver todo ›",
-            { open("Listo para consumir", rowsText(rows)) }, "cocina-ready-items") {
+            { open("Listo para consumir", rowsText(rows, connected)) }, "cocina-ready-items") {
             KitchenPair(
                 left = { m -> Column(m) { KitchenValue(p?.readyPortions.display("porciones"), compact = true) } },
                 right = { m -> Column(m) { KitchenValue(p?.readyCount.display("preparaciones"), compact = true) } },
             )
-            KitchenRows(rows, empty = if (query.isBlank()) "Sin elementos en la muestra" else "Sin coincidencias", rowIcon = Icons.Outlined.CheckCircle)
+            KitchenRows(rows, empty = if (query.isNotBlank()) "Sin coincidencias" else if (connected) "Sin elementos verificados" else "Sin elementos en la muestra", rowIcon = Icons.Outlined.CheckCircle)
         }
     }
     if (filter == 0 && query.isBlank()) {
@@ -263,9 +306,16 @@ private fun KitchenInventory(
     if (filter != 1) {
         val rows = filtered(p?.foods)
         KitchenCard("Todos los alimentos", Icons.Outlined.List, "Ver stock ›",
-            { open("Alimentos", rowsText(rows)) }, "cocina-foods") {
-            Text("Ingredientes por tipo y ubicación", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            KitchenRows(rows, empty = if (query.isBlank()) "Sin elementos en la muestra" else "Sin coincidencias")
+            { open("Alimentos", rowsText(rows, connected)) }, "cocina-foods") {
+            Text(if (connected) "Existencias verificadas por unidad" else "Ingredientes por tipo y ubicación", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            KitchenRows(rows, empty = if (query.isNotBlank()) "Sin coincidencias" else if (connected) "Sin elementos verificados" else "Sin elementos en la muestra")
+        }
+    }
+    if (connected && filter != 1) {
+        val rows = filtered(p?.recipes)
+        KitchenCard("Recetario", Icons.Outlined.List, "Explorar ›",
+            { open("Recetario", rowsText(rows, true)) }, "cocina-inventory-recipes") {
+            KitchenRows(rows, empty = if (query.isBlank()) "Sin recetas verificadas" else "Sin coincidencias")
         }
     }
     if (filter == 0 && query.isBlank()) {

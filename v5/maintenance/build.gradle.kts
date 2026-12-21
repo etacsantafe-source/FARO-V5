@@ -148,3 +148,11 @@ tasks.register<JavaExec>("exportProductObligationEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductObligationEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_OBLIGATION_DEV_ASSETS").get()) }
 }
+
+// Separate offline synthetic Kitchen image for the opt-in ProductFirst DEV read lane.
+tasks.register<JavaExec>("exportProductKitchenEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductKitchenEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_KITCHEN_DEV_ASSETS").get()) }
+}
