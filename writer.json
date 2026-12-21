@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M4B_PREAUDIT",
   "token_hash": "da3f76c97f9ae62240b6a285b13e25bc806779a2e1abf66d09098b95e32569aa",
-  "target_head": "c290adac7f2457c2a01fe96f24a7cfc0d2f5bd2c",
+  "target_head": "06e445f64c67f2f0cb3257ce6723e5076ca2be3b",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4484,
-  "timestamp": 1797876630
+  "epoch": 4485,
+  "timestamp": 1797876641
 }
