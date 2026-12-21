@@ -36,7 +36,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-          if jq -e --arg unit "$unit" '.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.scope=="COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_EXACT1"' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
+          if jq -e --arg unit "$unit" '.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and (.last_code_review.scope=="COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_EXACT1" or .last_code_review.scope=="COCINA_M4A_LAUNCHER_HEALTH_EXACT1")' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
             jq -e --arg unit "$unit" --argjson exact '[".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
           elif jq -e --arg unit "$unit" '.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.scope=="COCINA_M4A_NATIVE_FOCUS_EXACT2"' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
             jq -e --arg unit "$unit" --argjson exact '["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4AProductAndroidTest.kt",".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
@@ -121,6 +121,136 @@ jobs:
           PYFIXTURE
           sha256sum "$app" > d14-evidence/app-sha256.txt
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Prepare shared bounded HOME health preflight from certified D25
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/faro-cocina-home-health.sh" <<'FARO_HOME_HEALTH'
+          record_window_state() {
+            local stem="$1";
+            timeout 20s adb shell dumpsys power > "$stem-power.txt" || return 1;
+            timeout 20s adb shell dumpsys window policy > "$stem-policy.txt" || return 1;
+            timeout 20s adb shell dumpsys window windows > "$stem-windows.txt" || return 1;
+            timeout 20s adb shell dumpsys activity activities > "$stem-activities.txt" || return 1;
+          };
+          # Require the resolved HOME component, not merely an awake display.
+          home_healthy() {
+            python3 - "$1" "$2" <<'PYHOME'
+          import re, sys
+          from pathlib import Path
+          stem, home = sys.argv[1:]
+          def content(kind):
+              return Path(stem + "-" + kind + ".txt").read_text(errors="replace")
+          def normalized(value):
+              package, sep, activity = value.partition("/")
+              if not sep:
+                  return None
+              return package + "/" + (package + activity if activity.startswith(".") else activity)
+          def exact(key, data):
+              values = re.findall(r"^\s*" + re.escape(key) + r"=.*?\bu0 ([^}\s]+)", data, re.M)
+              return len(values) == 1 and normalized(values[0]) == normalized(home)
+          power, policy, windows, activities = (content(k) for k in ("power", "policy", "windows", "activities"))
+          healthy = (
+              bool(re.search(r"mWakefulness=Awake(?:\s|$)", power))
+              and bool(re.search(r"^\s*showing=false\s*$", policy, re.M))
+              and not re.search(r"^\s*showing=true\s*$", policy, re.M)
+              and not re.search(r"Application Not Responding|Application Error|ANR Dialog", windows + "\n" + activities, re.I)
+              and exact("mCurrentFocus", activities)
+              and exact("mFocusedApp", activities)
+              and exact("topResumedActivity", activities)
+          )
+          sys.exit(0 if healthy else 1)
+          PYHOME
+          };
+          require_interactive_unlocked() {
+            local stem="$1" home launcher attempt sample state rc;
+            local statusfile="$stem-health.txt";
+            timeout 15s adb shell svc power stayon true || return 1;
+            timeout 15s adb shell input keyevent KEYCODE_WAKEUP || return 1;
+            timeout 15s adb shell wm dismiss-keyguard || return 1;
+            test "$(timeout 15s adb get-state | tr -d '\r')" = device || return 1;
+            test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1 || return 1;
+            home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)" || return 1;
+            printf 'resolved_home=%s\n' "$home" > "$statusfile";
+            # Only the known disposable Google APIs launcher is a recovery target.
+            if [[ ! "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then
+              echo "BLOCKED_INFRA: unexpected HOME component $home" | tee -a "$statusfile" >&2; return 1;
+            fi;
+            launcher="$(printf '%s' "$home" | cut -d/ -f1)";
+            for attempt in 1 2 3; do
+              state="$stem-attempt-$attempt-pre";
+              record_window_state "$state" || return 1;
+              if ! home_healthy "$state" "$home"; then
+                printf 'attempt=%s unhealthy_before\n' "$attempt" >> "$statusfile";
+                if grep -Eiq 'Application Not Responding: com\.google\.android\.apps\.nexuslauncher' "$state-windows.txt" "$state-activities.txt"; then
+                  # Never force-stop the application under test or arbitrary system packages.
+                  timeout 20s adb shell am force-stop --user 0 "$launcher" >> "$statusfile" 2>&1 || return 1;
+                fi;
+                rc=0;
+                timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n "$home" >> "$statusfile" 2>&1 || rc=$?;
+                printf 'attempt=%s home_start_rc=%s\n' "$attempt" "$rc" >> "$statusfile";
+                sleep "$((attempt * 2))";
+              fi;
+              sample="$stem-attempt-$attempt-post1";
+              record_window_state "$sample" || return 1;
+              if home_healthy "$sample" "$home"; then
+                sleep 2;
+                sample="$stem-attempt-$attempt-post2";
+                record_window_state "$sample" || return 1;
+                if home_healthy "$sample" "$home"; then
+                  printf 'FARO_EMULATOR_HOME_HEALTH_PASS attempt=%s samples=2\n' "$attempt" | tee -a "$statusfile";
+                  return 0;
+                fi;
+              fi;
+              printf 'attempt=%s unhealthy_after\n' "$attempt" >> "$statusfile";
+            done;
+            echo "BLOCKED_INFRA: healthy HOME focus not confirmed before instrumentation" | tee -a "$statusfile" >&2;
+            return 1;
+          };
+          FARO_HOME_HEALTH
+          bash -n "$RUNNER_TEMP/faro-cocina-home-health.sh"
+          source "$RUNNER_TEMP/faro-cocina-home-health.sh"
+          probe="$RUNNER_TEMP/faro-home-health"
+          home=com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+          healthy_fixture() {
+            printf 'mWakefulness=Awake\n' > "$probe-power.txt"
+            printf 'showing=false\n' > "$probe-policy.txt"
+            printf 'Window #1 Window{123 u0 %s}:\n' "$home" > "$probe-windows.txt"
+            printf '  mCurrentFocus=Window{123 u0 %s}\n  mFocusedApp=ActivityRecord{123 u0 %s t7}\n  topResumedActivity=ActivityRecord{123 u0 %s t7}\n' "$home" "$home" "$home" > "$probe-activities.txt"
+          }
+          expect_unhealthy() {
+            if home_healthy "$probe" "$home"; then
+              echo "FARO_HOME_SELFTEST_FAIL: $1" >&2
+              exit 1
+            fi
+            printf 'PASS reject %s\n' "$1"
+          }
+          {
+            healthy_fixture
+            home_healthy "$probe" "$home"
+            echo 'PASS healthy HOME'
+            sed -i 's@/\.NexusLauncherActivity@/com.google.android.apps.nexuslauncher.NexusLauncherActivity@g' "$probe-activities.txt"
+            home_healthy "$probe" "$home"
+            echo 'PASS expanded component'
+            healthy_fixture
+            printf 'Window{123 u0 Application Not Responding: com.google.android.apps.nexuslauncher}\n' >> "$probe-windows.txt"
+            expect_unhealthy launcher_ANR
+            healthy_fixture
+            sed -i 's@^  mCurrentFocus=.*@  mCurrentFocus=Window{123 u0 Application Not Responding: com.google.android.apps.nexuslauncher}@' "$probe-activities.txt"
+            expect_unhealthy ANR_focus
+            healthy_fixture
+            sed -i 's@^  mCurrentFocus=.*@  mCurrentFocus=Window{123 u0 com.android.settings/.Settings}@' "$probe-activities.txt"
+            expect_unhealthy other_focus
+            healthy_fixture
+            sed -i '/topResumedActivity/d' "$probe-activities.txt"
+            expect_unhealthy missing_resumed
+            healthy_fixture
+            printf 'showing=true\n' >> "$probe-policy.txt"
+            expect_unhealthy locked
+            healthy_fixture
+            printf 'mWakefulness=Asleep\n' > "$probe-power.txt"
+            expect_unhealthy asleep
+            echo FARO_HOME_SELFTEST_PASS
+          } | tee d14-evidence/home-health-selftest.txt
       - name: Run N01–N07 on exact isolated API35 APK, plus scoped Cocina M3
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -135,6 +265,7 @@ jobs:
           script: >-
             bash -euo pipefail -c '
             [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+            source "$RUNNER_TEMP/faro-cocina-home-health.sh";
             pkg=ar.com.faro.alpha.productfirstdev;
             e="$PWD/d14-evidence";
             collect() {
@@ -165,6 +296,7 @@ jobs:
             adb shell settings get system font_scale > "$e/font-scale.txt";
             adb shell settings get global airplane_mode_on > "$e/airplane.txt";
             adb shell settings get global wifi_on > "$e/wifi.txt";
+            require_interactive_unlocked "$e/d14-home" || exit 1;
             (cd v5; ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
             -Pkotlin.compiler.execution.strategy=in-process
             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
@@ -192,6 +324,7 @@ jobs:
             adb shell wm size > "$k/viewport.txt";
             adb shell wm density >> "$k/viewport.txt";
             adb shell run-as "$pkg" rm -rf files/cocina-m3 || true;
+            require_interactive_unlocked "$k/home" || exit 1;
             set +e;
             (cd v5; ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
             -Pkotlin.compiler.execution.strategy=in-process
@@ -231,6 +364,8 @@ jobs:
             done;
             fi;
             mkdir -p "$e/missing";
+            adb shell am force-stop "$pkg";
+            require_interactive_unlocked "$e/missing/home" || exit 1;
             (cd v5; ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
             -Pkotlin.compiler.execution.strategy=in-process
             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
@@ -358,6 +493,7 @@ jobs:
           script: >-
             bash -euo pipefail -c '
             [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]];
+            source "$RUNNER_TEMP/faro-cocina-home-health.sh";
             pkg=ar.com.faro.alpha.productfirstdev;
             e="$PWD/m4a-evidence";
             adb shell svc power stayon true;
@@ -376,6 +512,7 @@ jobs:
             if adb shell pm path "$pkg" | grep -q package:; then adb shell pm clear "$pkg"; fi;
             adb shell cmd uimode night no;
             adb shell settings put system font_scale "$scale";
+            require_interactive_unlocked "$k/home" || exit 1;
             app="$PWD/v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk";
             test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
             test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1;
