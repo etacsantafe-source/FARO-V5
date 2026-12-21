@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M4A_LAUNCHER_INFRA_RECOVERY",
   "token_hash": "b65381cfb9f94b74406982d6c0a21303511d5a411de28b35bf757b088137364b",
-  "target_head": "4781fe6283bb1b5906f4cda8eb322347cf47a8ec",
+  "target_head": "723a8b15d813ad76e97c5fc3773c7770f2d316db",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4444,
-  "timestamp": 1797819525
+  "epoch": 4445,
+  "timestamp": 1797819531
 }
