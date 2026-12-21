@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M4A_PINNED_RECOVERY",
   "token_hash": "302d901679859f87aa79c6115b78276b1881b43f3a9f2b0a3eb46cae9755631d",
-  "target_head": "7590604929745bfbb36b2ff69468125da2ff7a0f",
+  "target_head": "2e1ef747fcf7e81a41f2b42bb3ea8cfb5491c96d",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4480,
-  "timestamp": 1797875274
+  "epoch": 4481,
+  "timestamp": 1797875290
 }
