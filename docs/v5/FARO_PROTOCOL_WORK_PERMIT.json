@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-  "reviewed_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
+  "reviewed_head": "fa79d124467968a34bb9c50c43279ed4c95a8554",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
-          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
+          "path": "docs/v5/FARO_COCINA_M4A_NATIVE_FOCUS_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "cf33ef1a755dd44683d8f61c6941458e32e936a1",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
-          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
+          "path": "docs/v5/FARO_COCINA_M4A_NATIVE_FOCUS_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "cf33ef1a755dd44683d8f61c6941458e32e936a1",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
-          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
+          "path": "docs/v5/FARO_COCINA_M4A_NATIVE_FOCUS_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "cf33ef1a755dd44683d8f61c6941458e32e936a1",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
-          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
+          "path": "docs/v5/FARO_COCINA_M4A_NATIVE_FOCUS_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "cf33ef1a755dd44683d8f61c6941458e32e936a1",
           "marker": "## B4"
         }
       ]
@@ -49,24 +49,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
-          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
+          "path": "docs/v5/FARO_COCINA_M4A_NATIVE_FOCUS_RED_FIX_EXACT2_20261220.md",
+          "blob_sha": "cf33ef1a755dd44683d8f61c6941458e32e936a1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "NOT_RUN_RED_FIX",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "1c9127bc8ea360519ef51503255c993c270eb258",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
-    "result": "PASS",
-    "scope": "COCINA_M3_IDENTITY_FINAL_EXACT3_TECHNICAL_VISUAL_CANDIDATE",
+    "sha": "a198d15b6a6162eb76529cafbf6f632b8e50cabe",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
+    "result": "RED_FIX",
+    "scope": "COCINA_M4A_NATIVE_FOCUS_EXACT2",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_PREMIUM_M3_IDENTITY_FINAL_B7_PASS_20261220.md",
-        "blob_sha": "f31b23f4ffe726e7675929639279a2d7deae9858",
+        "path": "docs/v5/FARO_COCINA_M4A_NATIVE_FOCUS_RED_FIX_EXACT2_20261220.md",
+        "blob_sha": "cf33ef1a755dd44683d8f61c6941458e32e936a1",
         "marker": "## B7"
       }
     ]
@@ -80,11 +80,5 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "WAIT_CI Cocina M4A exact12: verify custody, planning projection, original D14/M3 regressions, connected Android API35 at 100/200 and source/APK provenance. M4A B7 pending; no M4B; M3 visual/Finance/Home frozen.",
-  "pending_code_review": {
-    "sha": "a198d15b6a6162eb76529cafbf6f632b8e50cabe",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-    "scope": "COCINA_M4A_AUTHENTIC_SYNTHETIC_READ_EXACT12",
-    "status": "WAIT_CI"
-  }
+  "next": "Cocina M4A native focus RED_FIX exact2 subset authorized: D0 guard then separate READY; no production source changes; retain all tests, M4A B7 pending."
 }
