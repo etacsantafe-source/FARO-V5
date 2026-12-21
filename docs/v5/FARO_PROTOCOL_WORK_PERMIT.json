@@ -1,9 +1,11 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-  "reviewed_head": "1b3aaba1a4a7be3fe9998a217f1f003dd3ca7543",
-  "paths": [],
+  "reviewed_head": "525e179611f958a5734139de38f3f76ae994c16b",
+  "paths": [
+    ".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,7 +57,7 @@
         }
       ]
     },
-    "B6": "NOT_RUN_RED_FIX",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -80,7 +82,7 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "Guard D0 then READY exact1 CI isolation authorized pilot; no M4B",
-  "red_fix_guard": 50821496709,
+  "next": "Implement CI pilot exact1 then WAIT_CI",
+  "red_fix_guard": 50838565287,
   "pilot_authorization": "USER_EXPLICIT 2026-12-21: Sí, autorizo el piloto CI exact1 y encadenar READY, implementación, pruebas y cierre."
 }
