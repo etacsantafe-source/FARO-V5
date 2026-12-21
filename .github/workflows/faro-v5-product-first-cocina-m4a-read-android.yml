@@ -36,7 +36,11 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-          jq -e --arg unit "$unit" --argjson exact '["v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt","v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/build.gradle.kts","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt","v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4AProductAndroidTest.kt",".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+          if jq -e --arg unit "$unit" '.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.scope=="COCINA_M4A_NATIVE_FOCUS_EXACT2"' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
+            jq -e --arg unit "$unit" --argjson exact '["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4AProductAndroidTest.kt",".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+          else
+            jq -e --arg unit "$unit" --argjson exact '["v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt","v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/build.gradle.kts","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt","v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4AProductAndroidTest.kt",".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+          fi
           git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
           diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) "$RUNNER_TEMP/d14-paths"
           set --
@@ -370,6 +374,40 @@ jobs:
             if adb shell pm path "$pkg" | grep -q package:; then adb shell pm clear "$pkg"; fi;
             adb shell cmd uimode night no;
             adb shell settings put system font_scale "$scale";
+            app="$PWD/v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk";
+            test "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" = 35;
+            test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1;
+            adb install -r -t "$app" > "$k/preflight-install.txt";
+            installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1)";
+            test -n "$installed";
+            adb exec-out cat "$installed" | sha256sum | cut -d" " -f1 > "$k/preflight-installed-sha256.txt";
+            test "$(cat "$k/preflight-installed-sha256.txt")" = "$(cut -d" " -f1 "$e/app-sha256.txt")";
+            ready=0;
+            for attempt in 1 2 3; do
+            adb shell input keyevent KEYCODE_WAKEUP;
+            adb shell wm dismiss-keyguard;
+            timeout 20s adb shell am start -W -n "$pkg/ar.com.faro.v5.app.FaroV5ProductFirstDevActivity" > "$k/preflight-launch-$attempt.txt";
+            if ! grep -q "Status: ok" "$k/preflight-launch-$attempt.txt"; then
+            echo "BLOCKED_LAUNCH: Activity did not launch successfully" > "$k/preflight-status.txt"; exit 1; fi;
+            for poll in 1 2 3 4; do
+            adb shell dumpsys window windows > "$k/preflight-window-$attempt.txt";
+            adb shell dumpsys activity activities > "$k/preflight-activity-$attempt.txt";
+            adb logcat -d -b crash > "$k/preflight-crash-$attempt.txt" || true;
+            if grep -E "mCurrentFocus=.*(Application Not Responding|AppErrorDialog|Application Error|ANR|is not responding)" "$k/preflight-window-$attempt.txt" ||
+            grep -F "Process: $pkg," "$k/preflight-crash-$attempt.txt"; then
+            echo "BLOCKED_INFRA_OR_PRODUCT: visible crash/ANR before instrumentation" > "$k/preflight-status.txt";
+            adb exec-out screencap -p > "$k/preflight-failure.png";
+            exit 1;
+            fi;
+            if grep -E "mCurrentFocus=.*ar[.]com[.]faro[.]alpha[.]productfirstdev/ar[.]com[.]faro[.]v5[.]app[.]FaroV5ProductFirstDevActivity" "$k/preflight-window-$attempt.txt" &&
+            grep -E "(topResumedActivity|mResumedActivity|ResumedActivity).*ar[.]com[.]faro[.]alpha[.]productfirstdev" "$k/preflight-activity-$attempt.txt"; then ready=1; break; fi;
+            sleep 2;
+            done;
+            if [[ "$ready" -eq 1 ]]; then break; fi;
+            done;
+            adb exec-out screencap -p > "$k/preflight-final.png";
+            if [[ "$ready" -ne 1 ]]; then echo "BLOCKED_FOCUS: no verified foreground before instrumentation" > "$k/preflight-status.txt"; exit 1; fi;
+            echo "PASS" > "$k/preflight-status.txt";
             adb shell getprop ro.build.version.sdk > "$k/api.txt";
             adb shell settings get system font_scale > "$k/font-scale.txt";
             adb shell settings get global airplane_mode_on > "$k/airplane.txt";
@@ -389,11 +427,25 @@ jobs:
             if [[ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev ]]; then
             cp -a v5/app/build/outputs/androidTest-results/connected/productFirstDev "$k/original-xml";
             fi;
-            adb logcat -d -s FaroM4AKitchenDev:W AndroidRuntime:E > "$k/logcat.txt" || true;
+            adb logcat -d -s FaroM4AKitchenDev:W AndroidRuntime:E ActivityManager:W WindowManager:W > "$k/logcat.txt" || true;
+            adb shell dumpsys window windows > "$k/post-window.txt" || true;
+            adb shell dumpsys activity activities > "$k/post-activity.txt" || true;
+            adb logcat -d -b crash > "$k/post-crash.txt" || true;
+            if [[ "$result" -ne 0 ]]; then
+            adb exec-out screencap -p > "$k/post-failure.png" || true;
+            for stage in before-navigation kitchen-destination before-read after-notifications; do
+            name="failure-focus-$stage.png";
+            if adb shell run-as "$pkg" test -f "files/cocina-m4a/$name"; then
+            adb exec-out run-as "$pkg" cat "files/cocina-m4a/$name" > "$k/$name";
+            fi;
+            done;
+            fi;
             for theme in dark light; do
             for view in overview planning stock; do
             name="$view-$theme.png";
-            if ! adb exec-out run-as "$pkg" cat "files/cocina-m4a/$name" > "$k/$name"; then rm -f "$k/$name"; fi;
+            if adb shell run-as "$pkg" test -f "files/cocina-m4a/$name"; then
+            adb exec-out run-as "$pkg" cat "files/cocina-m4a/$name" > "$k/$name";
+            fi;
             done;
             done;
             installed="$(adb shell pm path "$pkg" | tr -d "\r" | sed -n "s/^package://p" | head -1)";
@@ -426,6 +478,8 @@ jobs:
           for scale in ("1.0","2.0"):
               k = e/("cocina-"+scale)
               checks(k/"original-xml", {"k01","k02","k03","k04"})
+              assert (k/"preflight-status.txt").read_text().strip() == "PASS"
+              assert (k/"preflight-installed-sha256.txt").read_text().strip() == (e/"app-sha256.txt").read_text().split()[0]
               for name,value in (("api","35"),("font-scale",scale),("airplane","1"),("wifi","0")):
                   assert (k/(name+".txt")).read_text().strip() == value
               assert (k/"installed-sha256.txt").read_text().strip() == (e/"app-sha256.txt").read_text().split()[0]

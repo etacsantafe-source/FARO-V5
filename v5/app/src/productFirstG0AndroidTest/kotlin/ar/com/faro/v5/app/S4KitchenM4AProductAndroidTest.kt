@@ -33,17 +33,45 @@ class S4KitchenM4AProductAndroidTest {
     }
     private fun click(tag: String) { tagged(tag).performClick(); rule.waitForIdle() }
     private fun inspect(tag: String) { tagged(tag).performScrollTo().assertIsDisplayed() }
+    // Compose semantics can be present before Android gives the Activity its real native focus.
+    // Do not issue any authorized gesture while the window is obscured or still being recreated.
+    private fun awaitForeground(stage: String) {
+        var status = "not sampled"
+        try {
+            rule.waitUntil(12_000) {
+                var ready = false
+                rule.activityRule.scenario.onActivity { activity ->
+                    val life = activity.lifecycle.currentState
+                    val focus = activity.hasWindowFocus()
+                    ready = life.isAtLeast(Lifecycle.State.RESUMED) && focus
+                    status = "lifecycle=$life focus=$focus uiMode=${activity.resources.configuration.uiMode}"
+                }
+                ready
+            }
+            rule.waitForIdle()
+            rule.activityRule.scenario.onActivity { activity ->
+                assertTrue("$stage: $status", activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                    activity.hasWindowFocus())
+            }
+        } catch (failure: Throwable) {
+            runCatching { capture("failure-focus-$stage") }
+            android.util.Log.e("FaroM4AKitchenDev", "Native focus barrier $stage: $status", failure)
+            throw AssertionError("Native focus barrier $stage: $status", failure)
+        }
+    }
     private fun openKitchen() {
         expect(hasTestTag("d14-navigation"))
+        awaitForeground("before-navigation")
         if (count(hasTestTag("cocina-m3")) > 0) return
         click("d14-nav-MORE")
         val target = hasText("Cocina") and hasClickAction()
         expect(target)
         rule.onNode(target).performScrollTo().performClick()
         expect(hasTestTag("cocina-m3"))
+        awaitForeground("kitchen-destination")
     }
     private fun read() {
-        rule.activityRule.scenario.onActivity { assertTrue(it.hasWindowFocus()) }
+        awaitForeground("before-read")
         click("cocina-read")
         expect(text(verified))
     }
@@ -105,13 +133,15 @@ class S4KitchenM4AProductAndroidTest {
         click("cocina-read"); click("d14-nav-CHAT"); openKitchen(); hidden()
         read()
         shell("cmd statusbar expand-notifications")
-        rule.waitUntil(45_000) { count(text(verified)) == 0 }
-        shell("cmd statusbar collapse")
-        rule.waitUntil(45_000) {
-            var focused = false
-            rule.activityRule.scenario.onActivity { focused = it.hasWindowFocus() }
-            focused
-        }
+        try {
+            rule.waitUntil(12_000) {
+                var lost = false
+                rule.activityRule.scenario.onActivity { lost = !it.hasWindowFocus() }
+                lost
+            }
+            rule.waitUntil(12_000) { count(text(verified)) == 0 }
+        } finally { shell("cmd statusbar collapse") }
+        awaitForeground("after-notifications")
         hidden(); read()
         rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
