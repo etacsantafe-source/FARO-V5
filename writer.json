@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M4A_CI_ISOLATION",
   "token_hash": "4ec8716782bb4ae6d5779d33336ab4c0dfd3092b00d12029d84e0bb22258a87f",
-  "target_head": "3ac4d51d656838a022e6d86583ebace3f50c10b0",
+  "target_head": "4f9b804e368209c89386ad47e069f54ab0218174",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4466,
-  "timestamp": 1797868433
+  "epoch": 4467,
+  "timestamp": 1797868449
 }
