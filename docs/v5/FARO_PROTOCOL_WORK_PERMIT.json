@@ -1,16 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV",
-  "reviewed_head": "1fc679054b7a8329b08de60740d909f2eac8b52b",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
+  "reviewed_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4AProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_IDENTITY_FINAL_EXACT3_20261220.md",
-          "blob_sha": "f8343c45d694e45c45af0a9b48cc835bfe01ba99",
+          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
+          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
           "marker": "## B1"
         }
       ]
@@ -19,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_IDENTITY_FINAL_EXACT3_20261220.md",
-          "blob_sha": "f8343c45d694e45c45af0a9b48cc835bfe01ba99",
+          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
+          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
           "marker": "## B2"
         }
       ]
@@ -29,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_IDENTITY_FINAL_EXACT3_20261220.md",
-          "blob_sha": "f8343c45d694e45c45af0a9b48cc835bfe01ba99",
+          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
+          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
           "marker": "## B3"
         }
       ]
@@ -39,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_IDENTITY_FINAL_EXACT3_20261220.md",
-          "blob_sha": "f8343c45d694e45c45af0a9b48cc835bfe01ba99",
+          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
+          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
           "marker": "## B4"
         }
       ]
@@ -49,14 +62,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_PREMIUM_M3_IDENTITY_FINAL_EXACT3_20261220.md",
-          "blob_sha": "f8343c45d694e45c45af0a9b48cc835bfe01ba99",
+          "path": "docs/v5/FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md",
+          "blob_sha": "bb0f5143d4d2649238b8319e157075f743cadf0f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "1c9127bc8ea360519ef51503255c993c270eb258",
@@ -71,16 +84,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-20: Autorizo S4_PRODUCT_FIRST_COCINA_PREMIUM_M3_DEV exact7, exclusivamente en las rutas de FARO_COCINA_PREMIUM_M3_EXACT7_NO_READY_20261220.md. Encadenar READY, materialización visual, pruebas y cierre M3. Respetar el boceto Premium aprobado y el sistema gráfico global. Mantener Finanzas e Inicio congelados.",
+  "authorization": "USER_EXPLICIT 2026-12-20: Autorizo S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV exact12, exclusivamente en las rutas de FARO_COCINA_M4A_READ_EXACT12_NO_READY_20261220.md. Encadenar READY, implementación, pruebas y cierre M4A. Mantener Finanzas, Inicio y el diseño visual aprobado de Cocina congelados.",
   "unit_scoped_restrictions": [
-    "EXACT7_PRODUCTFIRST_DEV_UI_NAV_ONLY",
-    "FIXTURE_INSTRUMENTATION_ONLY",
-    "NO_OWNER_GRANTS_NO_APPLY_NO_PERSISTENCE",
-    "PRESERVE_D14_AND_LEGACY_ORACLES",
+    "EXACT12_PRODUCTFIRST_DEV_AUTHENTIC_SYNTHETIC_READ_ONLY",
+    "NO_BUSINESS_APPLY_NO_CROSS_OWNER_NO_REAL_USER_DATA",
+    "PRESERVE_D14_M3_AND_LEGACY_ORACLES",
     "NO_HOME_FINANCE_MAIN_V4_4_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "pre_audit_head": "b4d0d22d2adf4902eabe521b3de11cb19a2efae3",
-  "pre_audit_guard_run_id": 50579590955,
-  "next": "Cocina M3 CLOSED_SCOPED_DEV human accepted with global final polish deferred. M4A READ_ONLY authenticated ProductFirst Kitchen data admission and field mapping; exact B1-B5 and authorization before READY. Finance/Home frozen.",
-  "red_fix_guard": 50679493472
+  "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
+  "pre_audit_guard_run_id": 50705562522,
+  "next": "Cocina M4A exact12 READY: verify guard then B6, no M4B; Finance/Home and visual baseline frozen."
 }
