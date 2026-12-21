@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M4A_PREFLIGHT_READY",
   "token_hash": "b821d81304c9c5a3f57b76e46bb763d99b4e738e1c5e7013c3ce4811605456fa",
-  "target_head": "c304b9fc61cd80d23a6cbe515aa00c500dbac0b1",
+  "target_head": "da3cf0b1f7efb1abf84e306f2da89e58260c1728",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4448,
-  "timestamp": 1797825137
+  "epoch": 4449,
+  "timestamp": 1797825144
 }
