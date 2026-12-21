@@ -1,0 +1,15 @@
+# Cocina M4A — recuperación de HOME del emulador antes de instrumentar, RED_FIX exact1
+21/12/2026. Base 41c4c2ecd60cf71481318ad86d12d38989d2a0f6, guard 50801097520 SUCCESS, writer RELEASED 4453. Misma unidad S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV; exact1 subconjunto literal del exact12 autorizado, no ruta adicional.
+## B7 — RED_FIX, no PASS
+Código d3cdf5282c612ae2469aaed2e48859b72ca6df47; run 50724304979 intento 2 job 156774731887 FAILURE. Artefacto original 17437988862 descargado, ZIP SHA256 4ec2b26a5750236877176c7f95b78ab68d45491a03937330d90c581d7e23f3f9: D14 3/7, n04 sin foco/resumed, n02/n05/n07 timeout. PNG nav-dark SHA256 7d8d7dd30d416fc66fc415251d4fcb515ac39c1bd8b60ae1aee945909b746149 inspeccionado visualmente: modal Android "Pixel Launcher isn't responding" sobre FARO. M3/K00/JVM/K01–K04 NOT_RUN intento 2. Intento 1 cancelado después de teardown del emulador, conserva 14/14 Android y 29 PNG originales (artefacto 17411615944), JVM/connected NOT_RUN. Intento previo 6a8111a conserva 120/120, pero no acredita lectura conectada. No reintento idéntico.
+## B1 — evidencia diferencial
+El carril D14 no exige hogar sano antes de instrumentación; el preflight conectado actual empieza en segundo emulador, nunca alcanzado por el intento 2. Patrón certificado en Finanzas D25, docs/v5/FARO_FINANCE_D25_JOURNEYS_LAUNCHER_RED_FIX_20261216.md, workflow faro-v5-finance-d25-connected-journeys-android.yml.
+## B2 — delta
+Reutilizar literalmente record_window_state/home_healthy/require_interactive_unlocked y su prueba sintética, en script generado por el único workflow M4A. Invocar antes de D14, M3 en cada escala, K00 y K01–04 en cada escala del segundo emulador. Conservar preflight real de FARO después de HOME en carril conectado.
+## B3 — límites
+Tres intentos como máximo por llamada, dos muestras consecutivas HOME resuelto y sano, boot/awake/keyguard/foco real, registrar originales. Force-stop exclusivamente de launcher conocido ante ANR confirmado; HOME explícito. No alterar assertions, ni suprimir ANR, ni modificar timeout de test, sistema gráfico/app, fixtures, datos o API35. K00 arranca tras detener FARO sin limpiar su raíz. Separar jobs/pipeline transversal es unidad posterior, no en este exact1. El teardown externo podría recurrir; no se declara corregido por este delta.
+## B4 — ruta literal
+- .github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml
+Preservar ambas variantes, pruebas anteriores, hashes, XML/PNG, identidad de binarios, fuentes, offline, guardia, STOP. READY separado, preflight exact1. No tocar Finanzas ni Inicio ni visual de Cocina.
+## B5 — aceptación
+Propuesta comprobada YAML parse, bash -n de pasos/scripts y helper generado; autoprueba real del clasificador copiado D25 8/8 local (HOME sano, componente expandido, rechazos ANR ventana/foco, foco ajeno, actividad no resumed, bloqueo, asleep). CI ejecutará misma autoprueba, conservará estados previos y posteriores en evidencia original, no declarará B7 PASS hasta verificar resultados originales completos K00/K01–04 y regresiones requeridas. Sin Android local, sin G15 físico, sin ampliar autorización.

@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-  "reviewed_head": "c304b9fc61cd80d23a6cbe515aa00c500dbac0b1",
+  "reviewed_head": "41c4c2ecd60cf71481318ad86d12d38989d2a0f6",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "5d8fdfd2394b880e968a6b9fbf2c33c287a9a91d",
+          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
+          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "5d8fdfd2394b880e968a6b9fbf2c33c287a9a91d",
+          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
+          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "5d8fdfd2394b880e968a6b9fbf2c33c287a9a91d",
+          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
+          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "5d8fdfd2394b880e968a6b9fbf2c33c287a9a91d",
+          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
+          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
           "marker": "## B4"
         }
       ]
@@ -49,24 +49,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "5d8fdfd2394b880e968a6b9fbf2c33c287a9a91d",
+          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
+          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "NOT_RUN_RED_FIX",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "6a8111aeb16c9f8545eabf4fd045e56b22798539",
+    "sha": "d3cdf5282c612ae2469aaed2e48859b72ca6df47",
     "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
     "result": "RED_FIX",
-    "scope": "COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_EXACT1",
+    "scope": "COCINA_M4A_LAUNCHER_HEALTH_EXACT1",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_RED_FIX_EXACT1_20261221.md",
-        "blob_sha": "5d8fdfd2394b880e968a6b9fbf2c33c287a9a91d",
+        "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
+        "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "WAIT_CI Cocina M4A focus source exact1: preserve 120 preceding cases, run K01-K04 both scales, validate preflight and original screenshots; no M4B.",
-  "red_fix_guard": 50723977747,
-  "pending_code_review": {
-    "sha": "d3cdf5282c612ae2469aaed2e48859b72ca6df47",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-    "scope": "COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_EXACT1",
-    "status": "WAIT_CI"
-  }
+  "next": "Guard D0 then READY exact1 launcher health; no M4B",
+  "red_fix_guard": 50723977747
 }
