@@ -80,7 +80,7 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "WAIT_CI Cocina M4A provider graph smoke actual Gradle + independent Android; preserve original 106 JVM evidence; no M4B",
+  "next": "WAIT_CI only connected-read same-SHA 50853503367 attempt2 job 156978592279; 120/120 original preserved; no M4B",
   "red_fix_guard": 50852797290,
   "pilot_authorization": "USER_EXPLICIT 2026-12-21: Sí, autorizo el piloto CI exact1 y encadenar READY, implementación, pruebas y cierre.",
   "pending_code_review": {
