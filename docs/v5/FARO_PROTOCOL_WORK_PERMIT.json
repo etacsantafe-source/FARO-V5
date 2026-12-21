@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
   "reviewed_head": "c304b9fc61cd80d23a6cbe515aa00c500dbac0b1",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +80,12 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "Cocina M4A preflight source RED_FIX exact1 READY; verify guard/preflight then B6; no M4B.",
-  "red_fix_guard": 50723977747
+  "next": "WAIT_CI Cocina M4A focus source exact1: preserve 120 preceding cases, run K01-K04 both scales, validate preflight and original screenshots; no M4B.",
+  "red_fix_guard": 50723977747,
+  "pending_code_review": {
+    "sha": "d3cdf5282c612ae2469aaed2e48859b72ca6df47",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
+    "scope": "COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_EXACT1",
+    "status": "WAIT_CI"
+  }
 }
