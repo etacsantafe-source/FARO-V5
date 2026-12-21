@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M3_CLOSE_M4_READ_ONLY",
   "token_hash": "ac8f9d96db7f41e7a0098027109ac6e79131fdc98cf8ea2c65a6436452825f55",
-  "target_head": "c31ce24b0d26ff09767b19cf0d8a2dc737ffa606",
+  "target_head": "074afa702d9f9b1cdd5ffdba35a2462dda003f16",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4430,
-  "timestamp": 1797815019
+  "epoch": 4431,
+  "timestamp": 1797815026
 }
