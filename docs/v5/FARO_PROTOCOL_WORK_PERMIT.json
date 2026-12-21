@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-  "reviewed_head": "9a43eb45f8b6351cf07f40bcdcb587f68a509cd9",
+  "reviewed_head": "41c4514fcbe9a98b29b04829cf8958db66c9e9f4",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_CI_PROVIDER_GRAPH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "eab0cb3647c05b9f3158d271aa6218d417d0d078",
+          "path": "docs/v5/FARO_COCINA_M4A_RECOVERY_HARNESS_EXACT1_20261221.md",
+          "blob_sha": "2815c5df91432ddf17527ac5068c11b1e0095a78",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_CI_PROVIDER_GRAPH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "eab0cb3647c05b9f3158d271aa6218d417d0d078",
+          "path": "docs/v5/FARO_COCINA_M4A_RECOVERY_HARNESS_EXACT1_20261221.md",
+          "blob_sha": "2815c5df91432ddf17527ac5068c11b1e0095a78",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_CI_PROVIDER_GRAPH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "eab0cb3647c05b9f3158d271aa6218d417d0d078",
+          "path": "docs/v5/FARO_COCINA_M4A_RECOVERY_HARNESS_EXACT1_20261221.md",
+          "blob_sha": "2815c5df91432ddf17527ac5068c11b1e0095a78",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_CI_PROVIDER_GRAPH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "eab0cb3647c05b9f3158d271aa6218d417d0d078",
+          "path": "docs/v5/FARO_COCINA_M4A_RECOVERY_HARNESS_EXACT1_20261221.md",
+          "blob_sha": "2815c5df91432ddf17527ac5068c11b1e0095a78",
           "marker": "## B4"
         }
       ]
@@ -49,24 +49,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_CI_PROVIDER_GRAPH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "eab0cb3647c05b9f3158d271aa6218d417d0d078",
+          "path": "docs/v5/FARO_COCINA_M4A_RECOVERY_HARNESS_EXACT1_20261221.md",
+          "blob_sha": "2815c5df91432ddf17527ac5068c11b1e0095a78",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "NOT_RUN_RED_FIX",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "18dc69b1166ab247f897c0d55c9bc7aab334e4f7",
+    "sha": "fb55f9eb49cc073a044d05159485d9a41d3a2565",
     "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
     "result": "RED_FIX",
     "scope": "COCINA_M4A_CI_ISOLATION_PILOT_EXACT1",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4A_CI_PROVIDER_GRAPH_RED_FIX_EXACT1_20261221.md",
-        "blob_sha": "eab0cb3647c05b9f3158d271aa6218d417d0d078",
+        "path": "docs/v5/FARO_COCINA_M4A_RECOVERY_HARNESS_EXACT1_20261221.md",
+        "blob_sha": "2815c5df91432ddf17527ac5068c11b1e0095a78",
         "marker": "## B7"
       }
     ]
@@ -80,13 +80,7 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "WAIT_CI only connected-read same-SHA 50853503367 attempt2 job 156978592279; 120/120 original preserved; no M4B",
+  "next": "Guard D0, READY exact1 pinned source recovery; preserve 120/120",
   "red_fix_guard": 50852797290,
-  "pilot_authorization": "USER_EXPLICIT 2026-12-21: Sí, autorizo el piloto CI exact1 y encadenar READY, implementación, pruebas y cierre.",
-  "pending_code_review": {
-    "sha": "fb55f9eb49cc073a044d05159485d9a41d3a2565",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-    "scope": "COCINA_M4A_CI_ISOLATION_PILOT_EXACT1",
-    "status": "WAIT_CI"
-  }
+  "pilot_authorization": "USER_EXPLICIT 2026-12-21: Sí, autorizo el piloto CI exact1 y encadenar READY, implementación, pruebas y cierre."
 }
