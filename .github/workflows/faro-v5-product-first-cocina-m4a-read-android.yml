@@ -36,7 +36,9 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV
           git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-          if jq -e --arg unit "$unit" '.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.scope=="COCINA_M4A_NATIVE_FOCUS_EXACT2"' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
+          if jq -e --arg unit "$unit" '.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.scope=="COCINA_M4A_PREFLIGHT_FOCUS_SOURCE_EXACT1"' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
+            jq -e --arg unit "$unit" --argjson exact '[".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+          elif jq -e --arg unit "$unit" '.last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.scope=="COCINA_M4A_NATIVE_FOCUS_EXACT2"' "$RUNNER_TEMP/d14-permit.json" >/dev/null; then
             jq -e --arg unit "$unit" --argjson exact '["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4AProductAndroidTest.kt",".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
           else
             jq -e --arg unit "$unit" --argjson exact '["v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt","v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/build.gradle.kts","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt","v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4AProductAndroidTest.kt",".github/workflows/faro-v5-product-first-cocina-m4a-read-android.yml"]' '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
@@ -382,6 +384,14 @@ jobs:
             test -n "$installed";
             adb exec-out cat "$installed" | sha256sum | cut -d" " -f1 > "$k/preflight-installed-sha256.txt";
             test "$(cat "$k/preflight-installed-sha256.txt")" = "$(cut -d" " -f1 "$e/app-sha256.txt")";
+            verified_foreground() {
+            f="$1";
+            component="ar[.]com[.]faro[.]alpha[.]productfirstdev/ar[.]com[.]faro[.]v5[.]app[.]FaroV5ProductFirstDevActivity";
+            [[ "$(grep -Ec "^[[:space:]]*mCurrentFocus=" "$f" || true)" = 1 ]] &&
+            [[ "$(grep -Ec "^[[:space:]]*mCurrentFocus=Window[{][^}]* $component[}][[:space:]]*$" "$f" || true)" = 1 ]] &&
+            [[ "$(grep -Ec "^[[:space:]]*topResumedActivity=" "$f" || true)" = 1 ]] &&
+            [[ "$(grep -Ec "^[[:space:]]*topResumedActivity=ActivityRecord[{][^}]* $component t[0-9]+[}][[:space:]]*$" "$f" || true)" = 1 ]];
+            };
             ready=0;
             for attempt in 1 2 3; do
             adb shell input keyevent KEYCODE_WAKEUP;
@@ -393,14 +403,13 @@ jobs:
             adb shell dumpsys window windows > "$k/preflight-window-$attempt.txt";
             adb shell dumpsys activity activities > "$k/preflight-activity-$attempt.txt";
             adb logcat -d -b crash > "$k/preflight-crash-$attempt.txt" || true;
-            if grep -E "mCurrentFocus=.*(Application Not Responding|AppErrorDialog|Application Error|ANR|is not responding)" "$k/preflight-window-$attempt.txt" ||
+            if grep -E "mCurrentFocus=.*(Application Not Responding|AppErrorDialog|Application Error|ANR|is not responding)" "$k/preflight-window-$attempt.txt" "$k/preflight-activity-$attempt.txt" ||
             grep -F "Process: $pkg," "$k/preflight-crash-$attempt.txt"; then
             echo "BLOCKED_INFRA_OR_PRODUCT: visible crash/ANR before instrumentation" > "$k/preflight-status.txt";
             adb exec-out screencap -p > "$k/preflight-failure.png";
             exit 1;
             fi;
-            if grep -E "mCurrentFocus=.*ar[.]com[.]faro[.]alpha[.]productfirstdev/ar[.]com[.]faro[.]v5[.]app[.]FaroV5ProductFirstDevActivity" "$k/preflight-window-$attempt.txt" &&
-            grep -E "(topResumedActivity|mResumedActivity|ResumedActivity).*ar[.]com[.]faro[.]alpha[.]productfirstdev" "$k/preflight-activity-$attempt.txt"; then ready=1; break; fi;
+            if verified_foreground "$k/preflight-activity-$attempt.txt"; then ready=1; break; fi;
             sleep 2;
             done;
             if [[ "$ready" -eq 1 ]]; then break; fi;
