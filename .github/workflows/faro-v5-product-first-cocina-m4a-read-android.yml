@@ -64,6 +64,41 @@ jobs:
       - name: Identify immutable producer attempt
         id: identity
         run: echo "suffix=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - name: Prove retained skipped producer provider using real Gradle wrapper
+        run: |
+          set -euo pipefail
+          probe="$RUNNER_TEMP/faro-provider-smoke"
+          mkdir -p "$probe/prebuilt"
+          printf 'original\n' > "$probe/prebuilt/original.txt"
+          printf "rootProject.name = 'faro-provider-smoke'\n" > "$probe/settings.gradle"
+          cat > "$probe/build.gradle" <<'FARO_PROVIDER'
+          abstract class ProbeProducer extends DefaultTask {
+              @OutputDirectory abstract DirectoryProperty getDestinationDirectory()
+              @TaskAction void generate() {
+                  throw new GradleException('FARO producer action must never execute')
+              }
+          }
+          def producer = tasks.register('producer', ProbeProducer) {
+              destinationDirectory.set(layout.projectDirectory.dir('prebuilt'))
+          }
+          tasks.register('consumer') {
+              def input = producer.flatMap { it.destinationDirectory }
+              inputs.dir(input)
+              doLast {
+                  def original = input.get().file('original.txt').asFile
+                  if (original.text != 'original\n') throw new GradleException('FARO original provider bytes missing')
+                  println('FARO_PROVIDER_SMOKE_PASS')
+              }
+          }
+          gradle.taskGraph.whenReady { graph ->
+              if (!graph.allTasks.any { it.path == ':producer' }) throw new GradleException('producer not in graph')
+              graph.allTasks.find { it.path == ':producer' }.onlyIf('original bytes') { false }
+          }
+          FARO_PROVIDER
+          (cd v5; ./gradlew -p "$probe" --offline --console=plain --no-daemon --no-configuration-cache consumer) > d14-evidence/provider-smoke.log 2>&1 || { cat d14-evidence/provider-smoke.log; exit 1; }
+          cat d14-evidence/provider-smoke.log
+          grep -Fx '> Task :producer SKIPPED' d14-evidence/provider-smoke.log
+          grep -Fx 'FARO_PROVIDER_SMOKE_PASS' d14-evidence/provider-smoke.log
       - name: Build exact ProductFirst and test APKs
         run: |
           set -euo pipefail
@@ -346,6 +381,28 @@ jobs:
       - name: Prepare APK-only AGP instrumentation wrapper with fail-closed task graph
         run: |
           set -euo pipefail
+          cat > "$RUNNER_TEMP/faro-prebuilt-graph.init.gradle" <<'FARO_GRAPH'
+          gradle.taskGraph.whenReady { graph ->
+              if (gradle.parent != null) return
+              def root = gradle.rootProject
+              if (root.name != 'faro-v5' || root.projectDir.canonicalFile != new File(System.getenv('GITHUB_WORKSPACE'), 'v5').canonicalFile) {
+                  throw new GradleException('FARO prebuilt root mismatch')
+              }
+              def target = ':app:connectedProductFirstDevAndroidTest'
+              def paths = graph.allTasks.collect { it.path }
+              if (paths.count { it == target } != 1 ||
+                  !paths.contains(':app:packageProductFirstDev') ||
+                  !paths.contains(':app:packageProductFirstDevAndroidTest')) {
+                  throw new GradleException('FARO required provider tasks missing')
+              }
+              graph.allTasks.each { task ->
+                  if (task.path != target) {
+                      task.onlyIf('FARO original APK producer retained but actions forbidden') { false }
+                  }
+              }
+              println('FARO_PREBUILT_GRAPH_OK ' + paths.size() + ' nodes')
+          }
+          FARO_GRAPH
           cat > "$RUNNER_TEMP/faro-prebuilt-connected.sh" <<'FARO_PREBUILT'
           set -euo pipefail
           root="$GITHUB_WORKSPACE"
@@ -361,23 +418,43 @@ jobs:
           ./gradlew --offline --console=plain "${args[@]}" --dry-run > "$log" 2>&1 || { cat "$log"; exit 1; }
           mapfile -t tasks < <(sed -nE 's/^(:[^[:space:]]+) SKIPPED$/\1/p' "$log")
           printf '%s\n' "${tasks[@]}" | grep -Fx "$target"
-          exclusions=()
-          for task in "${tasks[@]}"; do
-            if [[ "$task" != "$target" ]]; then exclusions+=(-x "$task"); fi
-          done
-          ./gradlew --offline --console=plain "${args[@]}" "${exclusions[@]}" --dry-run > "$log.excluded" 2>&1 || { cat "$log.excluded"; exit 1; }
-          mapfile -t remaining < <(sed -nE 's/^(:[^[:space:]]+) SKIPPED$/\1/p' "$log.excluded")
-          test "${#remaining[@]}" = 1
-          test "${remaining[0]}" = "$target"
-          cat "$log.excluded"
+          # Keep provider nodes present but forbid execution of producer actions.
+          grep -Fx ':app:packageProductFirstDev' < <(printf '%s\n' "${tasks[@]}")
+          grep -Fx ':app:packageProductFirstDevAndroidTest' < <(printf '%s\n' "${tasks[@]}")
+          init="$RUNNER_TEMP/faro-prebuilt-graph.init.gradle"
+          test -s "$init"
+          ./gradlew --offline --console=plain "${args[@]}" -I "$init" --dry-run > "$log.retained" 2>&1 || { cat "$log.retained"; exit 1; }
+          mapfile -t retained < <(sed -nE 's/^(:[^[:space:]]+) SKIPPED$/\1/p' "$log.retained")
+          diff -u <(printf '%s\n' "${tasks[@]}" | sort) <(printf '%s\n' "${retained[@]}" | sort)
+          grep -F 'FARO_PREBUILT_GRAPH_OK' "$log.retained"
+          cat "$log.retained"
           result=0
-          ./gradlew --offline --console=plain "${args[@]}" "${exclusions[@]}" > "$log.actual" 2>&1 || result=$?
+          ./gradlew --offline --console=plain "${args[@]}" -I "$init" > "$log.actual" 2>&1 || result=$?
           cat "$log.actual"
           (cd "$root"; sha256sum -c "$manifest")
           if [[ "$result" != 0 ]]; then exit "$result"; fi
-          mapfile -t actual < <(sed -nE 's/^> Task (:[^[:space:]]+).*$/\1/p' "$log.actual")
-          printf '%s\n' "${actual[@]}" | grep -Fx "$target"
-          for task in "${actual[@]}"; do test "$task" = "$target"; done
+          python3 - "$log.actual" "$target" <<'PYGRAPH'
+          import re, sys
+          from pathlib import Path
+          log=Path(sys.argv[1]).read_text()
+          target=sys.argv[2]
+          assert "FARO_PREBUILT_GRAPH_OK" in log
+          rows=re.findall(r"^> Task (:[^\s]+)(?: +([^\n]+))?$",log,re.M)
+          assert rows, "no task evidence"
+          observed={path: status.strip() for path,status in rows}
+          assert observed.get(target)=="" and target in observed, "connected not executed"
+          for name in (":app:packageProductFirstDev",":app:packageProductFirstDevAndroidTest"):
+              assert observed.get(name)=="SKIPPED", (name,observed.get(name))
+          for path,status in rows:
+              status=status.strip()
+              if path==target:
+                  assert status=="", (path,status)
+              elif path.startswith((":spec-build-logic:",":build-logic:")):
+                  assert status in ("UP-TO-DATE","FROM-CACHE","NO-SOURCE","SKIPPED"), (path,status)
+              else:
+                  assert status=="SKIPPED", (path,status)
+          print("FARO_PREBUILT_TASKS_ONLY_CONNECTED_PASS")
+          PYGRAPH
           # Verify actual installed app and instrumentation APK bytes, not only local files.
           cd "$root"
           while read -r expected apk; do
@@ -816,6 +893,28 @@ jobs:
       - name: Prepare APK-only AGP instrumentation wrapper with fail-closed task graph
         run: |
           set -euo pipefail
+          cat > "$RUNNER_TEMP/faro-prebuilt-graph.init.gradle" <<'FARO_GRAPH'
+          gradle.taskGraph.whenReady { graph ->
+              if (gradle.parent != null) return
+              def root = gradle.rootProject
+              if (root.name != 'faro-v5' || root.projectDir.canonicalFile != new File(System.getenv('GITHUB_WORKSPACE'), 'v5').canonicalFile) {
+                  throw new GradleException('FARO prebuilt root mismatch')
+              }
+              def target = ':app:connectedProductFirstDevAndroidTest'
+              def paths = graph.allTasks.collect { it.path }
+              if (paths.count { it == target } != 1 ||
+                  !paths.contains(':app:packageProductFirstDev') ||
+                  !paths.contains(':app:packageProductFirstDevAndroidTest')) {
+                  throw new GradleException('FARO required provider tasks missing')
+              }
+              graph.allTasks.each { task ->
+                  if (task.path != target) {
+                      task.onlyIf('FARO original APK producer retained but actions forbidden') { false }
+                  }
+              }
+              println('FARO_PREBUILT_GRAPH_OK ' + paths.size() + ' nodes')
+          }
+          FARO_GRAPH
           cat > "$RUNNER_TEMP/faro-prebuilt-connected.sh" <<'FARO_PREBUILT'
           set -euo pipefail
           root="$GITHUB_WORKSPACE"
@@ -831,23 +930,43 @@ jobs:
           ./gradlew --offline --console=plain "${args[@]}" --dry-run > "$log" 2>&1 || { cat "$log"; exit 1; }
           mapfile -t tasks < <(sed -nE 's/^(:[^[:space:]]+) SKIPPED$/\1/p' "$log")
           printf '%s\n' "${tasks[@]}" | grep -Fx "$target"
-          exclusions=()
-          for task in "${tasks[@]}"; do
-            if [[ "$task" != "$target" ]]; then exclusions+=(-x "$task"); fi
-          done
-          ./gradlew --offline --console=plain "${args[@]}" "${exclusions[@]}" --dry-run > "$log.excluded" 2>&1 || { cat "$log.excluded"; exit 1; }
-          mapfile -t remaining < <(sed -nE 's/^(:[^[:space:]]+) SKIPPED$/\1/p' "$log.excluded")
-          test "${#remaining[@]}" = 1
-          test "${remaining[0]}" = "$target"
-          cat "$log.excluded"
+          # Keep provider nodes present but forbid execution of producer actions.
+          grep -Fx ':app:packageProductFirstDev' < <(printf '%s\n' "${tasks[@]}")
+          grep -Fx ':app:packageProductFirstDevAndroidTest' < <(printf '%s\n' "${tasks[@]}")
+          init="$RUNNER_TEMP/faro-prebuilt-graph.init.gradle"
+          test -s "$init"
+          ./gradlew --offline --console=plain "${args[@]}" -I "$init" --dry-run > "$log.retained" 2>&1 || { cat "$log.retained"; exit 1; }
+          mapfile -t retained < <(sed -nE 's/^(:[^[:space:]]+) SKIPPED$/\1/p' "$log.retained")
+          diff -u <(printf '%s\n' "${tasks[@]}" | sort) <(printf '%s\n' "${retained[@]}" | sort)
+          grep -F 'FARO_PREBUILT_GRAPH_OK' "$log.retained"
+          cat "$log.retained"
           result=0
-          ./gradlew --offline --console=plain "${args[@]}" "${exclusions[@]}" > "$log.actual" 2>&1 || result=$?
+          ./gradlew --offline --console=plain "${args[@]}" -I "$init" > "$log.actual" 2>&1 || result=$?
           cat "$log.actual"
           (cd "$root"; sha256sum -c "$manifest")
           if [[ "$result" != 0 ]]; then exit "$result"; fi
-          mapfile -t actual < <(sed -nE 's/^> Task (:[^[:space:]]+).*$/\1/p' "$log.actual")
-          printf '%s\n' "${actual[@]}" | grep -Fx "$target"
-          for task in "${actual[@]}"; do test "$task" = "$target"; done
+          python3 - "$log.actual" "$target" <<'PYGRAPH'
+          import re, sys
+          from pathlib import Path
+          log=Path(sys.argv[1]).read_text()
+          target=sys.argv[2]
+          assert "FARO_PREBUILT_GRAPH_OK" in log
+          rows=re.findall(r"^> Task (:[^\s]+)(?: +([^\n]+))?$",log,re.M)
+          assert rows, "no task evidence"
+          observed={path: status.strip() for path,status in rows}
+          assert observed.get(target)=="" and target in observed, "connected not executed"
+          for name in (":app:packageProductFirstDev",":app:packageProductFirstDevAndroidTest"):
+              assert observed.get(name)=="SKIPPED", (name,observed.get(name))
+          for path,status in rows:
+              status=status.strip()
+              if path==target:
+                  assert status=="", (path,status)
+              elif path.startswith((":spec-build-logic:",":build-logic:")):
+                  assert status in ("UP-TO-DATE","FROM-CACHE","NO-SOURCE","SKIPPED"), (path,status)
+              else:
+                  assert status=="SKIPPED", (path,status)
+          print("FARO_PREBUILT_TASKS_ONLY_CONNECTED_PASS")
+          PYGRAPH
           # Verify actual installed app and instrumentation APK bytes, not only local files.
           cd "$root"
           while read -r expected apk; do
