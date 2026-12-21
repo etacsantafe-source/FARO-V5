@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M4A_TEARDOWN_RECOVERY",
   "token_hash": "09f11a2f3d9af49d565152d2af8993abd573d12f9d1b6a9c036755421938d186",
-  "target_head": "75b801852d181a0a85b7cd9b8facb6dac29a3b33",
+  "target_head": "41c4c2ecd60cf71481318ad86d12d38989d2a0f6",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4452,
-  "timestamp": 1797856241
+  "epoch": 4453,
+  "timestamp": 1797856248
 }
