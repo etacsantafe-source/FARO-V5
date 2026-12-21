@@ -80,7 +80,7 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "Cocina M4A CLOSED_SCOPED_DEV; M4B acciones Review READ_ONLY exact preaudit with isolated CI baseline, new authorization before READY; M3/Finance/Home frozen.",
+  "next": "Await explicit authorization S4_PRODUCT_FIRST_COCINA_M4B_RECIPE_MENU_DEV exact12 docs/v5/FARO_COCINA_M4B_RECIPE_MENU_EXACT12_NO_READY_20261221.md, separate READY after documentary guard then implementation/CI/B7; M4B2 preparation/Undo and M4C pending; M3/Finance/Home frozen.",
   "red_fix_guard": 50861260848,
   "pilot_authorization": "USER_EXPLICIT 2026-12-21: Sí, autorizo el piloto CI exact1 y encadenar READY, implementación, pruebas y cierre."
 }
