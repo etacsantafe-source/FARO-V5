@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-  "reviewed_head": "b9efd62f4910e1a22aba2e3f96e45a978f15f757",
+  "reviewed_head": "1b3aaba1a4a7be3fe9998a217f1f003dd3ca7543",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
+          "path": "docs/v5/FARO_COCINA_M4A_CI_ISOLATION_PILOT_EXACT1_20261221.md",
+          "blob_sha": "8f1b3bc6779389600ceddf5885f3046daa4fa4e6",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
+          "path": "docs/v5/FARO_COCINA_M4A_CI_ISOLATION_PILOT_EXACT1_20261221.md",
+          "blob_sha": "8f1b3bc6779389600ceddf5885f3046daa4fa4e6",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
+          "path": "docs/v5/FARO_COCINA_M4A_CI_ISOLATION_PILOT_EXACT1_20261221.md",
+          "blob_sha": "8f1b3bc6779389600ceddf5885f3046daa4fa4e6",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
+          "path": "docs/v5/FARO_COCINA_M4A_CI_ISOLATION_PILOT_EXACT1_20261221.md",
+          "blob_sha": "8f1b3bc6779389600ceddf5885f3046daa4fa4e6",
           "marker": "## B4"
         }
       ]
@@ -49,24 +49,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
+          "path": "docs/v5/FARO_COCINA_M4A_CI_ISOLATION_PILOT_EXACT1_20261221.md",
+          "blob_sha": "8f1b3bc6779389600ceddf5885f3046daa4fa4e6",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "NOT_RUN_RED_FIX",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "d3cdf5282c612ae2469aaed2e48859b72ca6df47",
+    "sha": "359ca7a4c489671b8157a892531cb670a7cae1b5",
     "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
     "result": "RED_FIX",
-    "scope": "COCINA_M4A_LAUNCHER_HEALTH_EXACT1",
+    "scope": "COCINA_M4A_CI_ISOLATION_PILOT_EXACT1",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4A_LAUNCHER_HEALTH_RED_FIX_EXACT1_20261221.md",
-        "blob_sha": "321f9c0e8e528d30baeef0ec08258813ee8fd281",
+        "path": "docs/v5/FARO_COCINA_M4A_CI_ISOLATION_PILOT_EXACT1_20261221.md",
+        "blob_sha": "8f1b3bc6779389600ceddf5885f3046daa4fa4e6",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,7 @@
   ],
   "pre_audit_head": "0ff8484a03e00bd3297d81bd1e964ff95c82d4f5",
   "pre_audit_guard_run_id": 50705562522,
-  "next": "WAIT_CI exact1 Cocina M4A launcher health; original XML/PNG, JVM and connected K01-K04 both scales, no M4B",
+  "next": "Guard D0 then READY exact1 CI isolation authorized pilot; no M4B",
   "red_fix_guard": 50821496709,
-  "pending_code_review": {
-    "sha": "359ca7a4c489671b8157a892531cb670a7cae1b5",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4A_READ_DEV",
-    "scope": "COCINA_M4A_LAUNCHER_HEALTH_EXACT1",
-    "status": "WAIT_CI"
-  }
+  "pilot_authorization": "USER_EXPLICIT 2026-12-21: Sí, autorizo el piloto CI exact1 y encadenar READY, implementación, pruebas y cierre."
 }
