@@ -82,5 +82,5 @@
   ],
   "pre_audit_head": "cb51d7023b025c758b4a2d5e689acdca2ad6bc27",
   "pre_audit_guard_run_id": 51035610205,
-  "next": "M4C abastecimiento READ_ONLY preaudit; exact new authorization and READY required. M5/M6 OPEN. No repeat M4B2B."
+  "next": "Await explicit authorization S4_PRODUCT_FIRST_COCINA_M4C1_SUPPLY_FORECAST_DEV exact6 docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md; verify documentary guard then separate READY. M4C2 handoff SmartCompra OPEN; M5/M6 OPEN."
 }
