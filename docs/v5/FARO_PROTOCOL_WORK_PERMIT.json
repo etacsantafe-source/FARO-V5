@@ -81,7 +81,7 @@
   ],
   "pre_audit_head": "06e445f64c67f2f0cb3257ce6723e5076ca2be3b",
   "pre_audit_guard_run_id": 50866141069,
-  "next": "WAIT_CI pinned M4A 200% recovery only: original executable caa879287ede85ac15720abc2a824d7a5e2fb6a5 producer 17477326278; harness 476d371f5ecd62dc06b1ee3b2415bb76e45d2c8a CI 50945865574; verify original XML/PNG, dual APK proof and guard before B7. No product change.",
+  "next": "Recovery M4A200 original APK provenance PASS 4/4; Cocina directed 154/154. B7 integral STOP: reconcile historical W02-E/W03-G Radar timeouts, W05 Android impact/preflight and A4 stale XML oracle. No repeat Cocina; no new functional permissions.",
   "red_fix_guard": 50922312470,
   "pending_code_review": {
     "sha": "476d371f5ecd62dc06b1ee3b2415bb76e45d2c8a",
