@@ -55,18 +55,18 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED_RED_FIX",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "IMPLEMENTED",
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "ce9a5e7679e375684016abdc30bb85b95e3a0cc8",
+    "sha": "39b4c44542433ec015999c6b4161fe84d88166ed",
     "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV",
-    "result": "RED_FIX",
-    "scope": "COCINA_M4B2A_PREPARATION_UNDO_EXACT7_ANDROID_OBSERVER",
+    "result": "PASS",
+    "scope": "COCINA_M4B2A_PREPARATION_UNDO_EXACT7_PLUS_TEST_ONLY_RED_FIX_EXACT2_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4B2A_ANDROID_ORACLE_RED_FIX_EXACT2_20261222.md",
-        "blob_sha": "b30326acf1f5ed93146f2963df2a5d6992d18159",
+        "path": "docs/v5/FARO_COCINA_M4B2A_B7_PASS_SCOPED_DEV_20261222.md",
+        "blob_sha": "197dc0fcf59a75fee295a6b9305d6c00db56ff58",
         "marker": "## B7"
       }
     ]
@@ -81,13 +81,7 @@
   ],
   "pre_audit_head": "df64090fbe5750d03cdf0c90fc2137e1226af2cb",
   "pre_audit_guard_run_id": 50950225828,
-  "next": "WAIT_CI RED_FIX exact2 source 39b4c44542433ec015999c6b4161fe84d88166ed guard 50964739733 CI 50964739639. Verify positive producer/new app and test hashes, 100% p01–03 and 200% b01–03+p01–03, originals XML/PNG; retain 133 prior results, no double counts; final B7 pending. Historical HTTP429 retry success, prior four legacy incidents OPEN. No new permission.",
+  "next": "M4B2A CLOSED_SCOPED_DEV 142/142; M4B2B leftovers preaudit READ_ONLY, new authorization/READY; M4C/M5/M6 OPEN; four historical incidents OPEN and dedicated M5 evidence pending.",
   "red_fix_guard": 50963748370,
-  "red_fix_authorization": "DERIVED_NARROW_SUBSET_OF_USER_EXPLICIT_EXACT7_CHAIN_20261221; ONLY SAME_UNIT_TEST_AND_WORKFLOW; no expansion.",
-  "pending_code_review": {
-    "sha": "39b4c44542433ec015999c6b4161fe84d88166ed",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV",
-    "scope": "COCINA_M4B2A_ANDROID_ORACLE_RED_FIX_EXACT2",
-    "status": "WAIT_CI"
-  }
+  "red_fix_authorization": "DERIVED_NARROW_SUBSET_OF_USER_EXPLICIT_EXACT7_CHAIN_20261221; ONLY SAME_UNIT_TEST_AND_WORKFLOW; no expansion."
 }
