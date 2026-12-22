@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
   "reviewed_head": "cb51d7023b025c758b4a2d5e689acdca2ad6bc27",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4b2-prepared-food-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,5 +82,11 @@
   ],
   "pre_audit_head": "cb51d7023b025c758b4a2d5e689acdca2ad6bc27",
   "pre_audit_guard_run_id": 51035610205,
-  "next": "Verify exact3 READY guard then implement same-unit RED_FIX and run isolated full CI."
+  "next": "WAIT_CI e69ab6dfd14040a5b371622efaf881fbcf0d27ee verify isolated CI/guard by exact source SHA and original XML/APK/PNG before B7.",
+  "pending_code_review": {
+    "sha": "e69ab6dfd14040a5b371622efaf881fbcf0d27ee",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
+    "scope": "COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3",
+    "status": "WAIT_CI"
+  }
 }

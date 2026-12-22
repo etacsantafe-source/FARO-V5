@@ -1,0 +1,9 @@
+# Cocina M4B2B aprobación PENDING RED_FIX exact3 — B6 WAIT_CI
+Misma unidad S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV. RED_FIX original f3a52602de682862312a15abfa203064f8ae58eb, CI 51033307288 24/29 maintenance, 5 FAIL, restantes NOT_RUN. Preauditoría cb51d7023b025c758b4a2d5e689acdca2ad6bc27 guard 51035610205 SUCCESS. READY 3d52bb45c0ead532cdde0dcf1fe3a876ee585167 guard 51035977619 SUCCESS. Código e69ab6dfd14040a5b371622efaf881fbcf0d27ee árbol fd73aa4a6553c562f4b1c59894b7f521647cef7e idéntico al candidato local. Tres rutas exactas:
+- v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt
+- v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt
+- .github/workflows/faro-v5-product-first-cocina-m4b2-prepared-food-android.yml
+
+## B6
+Se corrige intento de load() sobre PENDING. Workspace no cambia: snapshot seleccionado verifica sello y fingerprint; se reconstruye plan exacto desde gesto tipado, descriptor, payload, revisión/epoch y para Undo receipt original autenticado; se coteja fingerprint y se revalida canApply antes de la decisión canónica. Load de Apply conserva sus precondiciones. Tests amplían negativas de grant distinto mismo operation ID, receipt-only y stale PENDING; no cambian oráculos nominales. CI preserva normal exact12, marcador explícito exact3 y mismos 160 JVM + 31 Android previstos, sin supresión. 
+Preflight completo local PASS, diff exact3 no whitespace PASS, candidato gate rango READY→código PASS, 23 scripts bash y 10 Python sintaxis, YAML y selección literal READY exact3 verificadas para 3 jobs. No SDK/Gradle local, compilación y pruebas NOT_RUN local. Código y CI pendientes de confirmación remota; no afirmar B7. No Finanzas/Inicio/diseño/núcleo/G15/producción. Mantener incidentes históricos/M5.
