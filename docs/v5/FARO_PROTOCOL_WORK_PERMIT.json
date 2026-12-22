@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "f3a52602de682862312a15abfa203064f8ae58eb",
+    "sha": "e69ab6dfd14040a5b371622efaf881fbcf0d27ee",
     "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
-    "result": "RED_FIX",
-    "scope": "COCINA_M4B2B_APPROVAL_PENDING_EXACT3_SAME_UNIT",
+    "result": "PASS",
+    "scope": "COCINA_M4B2B_PREPARED_FOOD_EXACT12_PLUS_APPROVAL_RED_FIX_EXACT3_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
-        "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
+        "path": "docs/v5/FARO_COCINA_M4B2B_B7_PASS_SCOPED_DEV_20261222.md",
+        "blob_sha": "288d0899c5d3e9f4f4096f815be775c4ada65bb1",
         "marker": "## B7"
       }
     ]
@@ -82,11 +82,5 @@
   ],
   "pre_audit_head": "cb51d7023b025c758b4a2d5e689acdca2ad6bc27",
   "pre_audit_guard_run_id": 51035610205,
-  "next": "WAIT_CI e69ab6dfd14040a5b371622efaf881fbcf0d27ee verify isolated CI/guard by exact source SHA and original XML/APK/PNG before B7.",
-  "pending_code_review": {
-    "sha": "e69ab6dfd14040a5b371622efaf881fbcf0d27ee",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
-    "scope": "COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3",
-    "status": "WAIT_CI"
-  }
+  "next": "M4C abastecimiento READ_ONLY preaudit; exact new authorization and READY required. M5/M6 OPEN. No repeat M4B2B."
 }
