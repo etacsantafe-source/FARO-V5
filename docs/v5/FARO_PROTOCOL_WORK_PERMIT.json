@@ -1,9 +1,11 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B_RECIPE_MENU_DEV",
-  "reviewed_head": "6fcbdd8b3ae488dea326db04fb647c43403588b3",
-  "paths": [],
+  "reviewed_head": "275f42565e35e699863a4f5a49d33fa045a6601b",
+  "paths": [
+    ".github/workflows/faro-v5-product-first-cocina-m4b-recipe-menu-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,7 +57,7 @@
         }
       ]
     },
-    "B6": "NOT_RUN_RED_FIX",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,6 +83,6 @@
   ],
   "pre_audit_head": "06e445f64c67f2f0cb3257ce6723e5076ca2be3b",
   "pre_audit_guard_run_id": 50866141069,
-  "next": "RED_FIX exact1 pending documentary guard, separate READY under original exact12 scope; pinned producer positive artifact 17477326278, exclusively M4A 200% 4 cases, no new code until READY. M4B2/M4C blocked.",
-  "red_fix_guard": 50889328118
+  "next": "Implement exact1 pinned recovery M4A 200% under M4B1; publish WAIT_CI",
+  "red_fix_guard": 50922312470
 }
