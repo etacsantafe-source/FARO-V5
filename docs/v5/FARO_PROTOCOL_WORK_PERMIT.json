@@ -81,7 +81,7 @@
   ],
   "pre_audit_head": "df64090fbe5750d03cdf0c90fc2137e1226af2cb",
   "pre_audit_guard_run_id": 50950225828,
-  "next": "M4B2A CLOSED_SCOPED_DEV 142/142; M4B2B leftovers preaudit READ_ONLY, new authorization/READY; M4C/M5/M6 OPEN; four historical incidents OPEN and dedicated M5 evidence pending.",
+  "next": "Await explicit authorization S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV exact12 docs/v5/FARO_COCINA_M4B2B_PREPARED_FOOD_EXACT12_NO_READY_20261222.md, separate READY after documentary guard then implementation/CI/B7. M4B2A remains certified; M4C/M5/M6 OPEN; Finance/Home/design frozen.",
   "red_fix_guard": 50963748370,
   "red_fix_authorization": "DERIVED_NARROW_SUBSET_OF_USER_EXPLICIT_EXACT7_CHAIN_20261221; ONLY SAME_UNIT_TEST_AND_WORKFLOW; no expansion."
 }
