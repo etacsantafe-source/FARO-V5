@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA.M4B2B.IMPLEMENTATION",
   "token_hash": "62c9ce32cc97665831074a8fd87db3c52abe1d05e619198be48785be4197bc9e",
-  "target_head": "acc100e6053966fc200db4d9a0e17af0d890de5c",
+  "target_head": "eb71949fca3431c0f8cde6c37505d301983bb794",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4520,
-  "timestamp": 1797934960
+  "epoch": 4521,
+  "timestamp": 1797935049
 }
