@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV",
   "reviewed_head": "02a2f88e75f933bf9c491275d90db0d1b7f7b9e0",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenReviewController.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenPreparationOperator.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4B2PreparationAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4b2-preparation-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -89,5 +81,11 @@
   ],
   "pre_audit_head": "df64090fbe5750d03cdf0c90fc2137e1226af2cb",
   "pre_audit_guard_run_id": 50950225828,
-  "next": "Verify READY documentary guard, run exact7 preflight, implement scoped R3, CI isolated and B7 close. Do not re-run certified unimpacted work."
+  "next": "WAIT_CI M4B2A exact7: verify source guard 50952717025 and isolated CI 50952717939 build/JVM and two Android lanes, original XML/PNG and dual APK provenance; inspect affected historical W05/maintenance outcomes. B7 pending. Leftovers M4B2B/M4C not authorized until closure. Freeze design, Home and Finance.",
+  "pending_code_review": {
+    "sha": "ce9a5e7679e375684016abdc30bb85b95e3a0cc8",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV",
+    "scope": "COCINA_M4B2A_PREPARATION_UNDO_EXACT7",
+    "status": "WAIT_CI"
+  }
 }
