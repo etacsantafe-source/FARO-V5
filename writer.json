@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA.M4C1.IMPLEMENTATION",
   "token_hash": "d3e7ad49a7cb4f8a4fb2628655e667138bf81ab4460c83dc2143f04855ebe480",
-  "target_head": "f292631af1ff798579562d7bd3d78518cbf4bea1",
+  "target_head": "db26f7911166aeb6c8a4e24aa04f900f8939a6bd",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4534,
-  "timestamp": 1797940566
+  "epoch": 4535,
+  "timestamp": 1797940584
 }
