@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.FARO.COCINA.M4C1.B7_ECONOMIC_DOCS",
   "token_hash": "3193c235cca367d634d1c88bf2873c9754ef72e9f5b2a890b533ebb1a266a80e",
-  "target_head": "32d3cbd9d3666ebd4dc0056de903741a7483a74d",
+  "target_head": "38f7a552fb494d912def42ce3c63e90170b163fb",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4542,
-  "timestamp": 1797956253
+  "epoch": 4543,
+  "timestamp": 1797956347
 }
