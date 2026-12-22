@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "476d371f5ecd62dc06b1ee3b2415bb76e45d2c8a",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B_RECIPE_MENU_DEV",
-    "result": "PASS",
-    "scope": "COCINA_M4B1_RECIPE_MENU_DEV_AND_PROVENANCE_RECOVERY_SCOPED",
+    "sha": "ce9a5e7679e375684016abdc30bb85b95e3a0cc8",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV",
+    "result": "RED_FIX",
+    "scope": "COCINA_M4B2A_PREPARATION_UNDO_EXACT7_ANDROID_OBSERVER",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4B1_B7_PASS_SCOPED_DEV_20261221.md",
-        "blob_sha": "74c71ffb361b8de6f214dc6818e25532c1f37c33",
+        "path": "docs/v5/FARO_COCINA_M4B2A_ANDROID_ORACLE_RED_FIX_EXACT2_20261222.md",
+        "blob_sha": "b30326acf1f5ed93146f2963df2a5d6992d18159",
         "marker": "## B7"
       }
     ]
@@ -81,11 +81,5 @@
   ],
   "pre_audit_head": "df64090fbe5750d03cdf0c90fc2137e1226af2cb",
   "pre_audit_guard_run_id": 50950225828,
-  "next": "WAIT_CI M4B2A exact7: verify source guard 50952717025 and isolated CI 50952717939 build/JVM and two Android lanes, original XML/PNG and dual APK provenance; inspect affected historical W05/maintenance outcomes. B7 pending. Leftovers M4B2B/M4C not authorized until closure. Freeze design, Home and Finance.",
-  "pending_code_review": {
-    "sha": "ce9a5e7679e375684016abdc30bb85b95e3a0cc8",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV",
-    "scope": "COCINA_M4B2A_PREPARATION_UNDO_EXACT7",
-    "status": "WAIT_CI"
-  }
+  "next": "RED_FIX exact2 subset of authorized exact7: after documentary SUCCESS separate READY, then test+workflow only. Preserve 133 passed originals, fix path observer and execute 9 remaining Android. B7 pending."
 }
