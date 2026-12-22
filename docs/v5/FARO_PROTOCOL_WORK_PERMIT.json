@@ -1,16 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B_RECIPE_MENU_DEV",
-  "reviewed_head": "275f42565e35e699863a4f5a49d33fa045a6601b",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV",
+  "reviewed_head": "02a2f88e75f933bf9c491275d90db0d1b7f7b9e0",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenReviewController.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevKitchenPreparationOperator.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4B2PreparationAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-cocina-m4b2-preparation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B_APK_PROVENANCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "a695cb3f7bfc3cf6b128a6bd9a7bf4146f16bdab",
+          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
+          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
           "marker": "## B1"
         }
       ]
@@ -19,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B_APK_PROVENANCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "a695cb3f7bfc3cf6b128a6bd9a7bf4146f16bdab",
+          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
+          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
           "marker": "## B2"
         }
       ]
@@ -29,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B_APK_PROVENANCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "a695cb3f7bfc3cf6b128a6bd9a7bf4146f16bdab",
+          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
+          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
           "marker": "## B3"
         }
       ]
@@ -39,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B_APK_PROVENANCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "a695cb3f7bfc3cf6b128a6bd9a7bf4146f16bdab",
+          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
+          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
           "marker": "## B4"
         }
       ]
@@ -49,14 +57,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B_APK_PROVENANCE_RED_FIX_EXACT1_20261221.md",
-          "blob_sha": "a695cb3f7bfc3cf6b128a6bd9a7bf4146f16bdab",
+          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
+          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "476d371f5ecd62dc06b1ee3b2415bb76e45d2c8a",
@@ -71,16 +79,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-21: Autorizo S4_PRODUCT_FIRST_COCINA_M4B_RECIPE_MENU_DEV exact12, exclusivamente en las rutas de FARO_COCINA_M4B_RECIPE_MENU_EXACT12_NO_READY_20261221.md. Encadenar READY, implementación, pruebas y cierre. Aplicar CI aislada y mantener congelados Finanzas, Inicio y el diseño aprobado de Cocina.",
+  "authorization": "USER_EXPLICIT 2026-12-21: Sí, autorizo exact7 y el encadenamiento completo. S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV, exclusivamente siete rutas de FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md; conectar preparación, lotes y deshacer por recibo; READY, implementación, CI aislada y cierre; Finanzas, Inicio y diseño Cocina congelados.",
   "unit_scoped_restrictions": [
-    "EXACT12_PRODUCTFIRST_DEV_SYNTHETIC_RECIPE_MENU_ONLY",
-    "SEPARATE_ROOT_AND_AUTHORITY_NO_M4A_WRITE_NO_REAL_USER_DATA",
-    "NO_PREPARATION_UNDO_CROSS_OWNER_OR_BUSINESS_PRODUCTION",
-    "PRESERVE_D14_M3_M4A_W05_ORACLES",
-    "NO_HOME_FINANCE_MAIN_V4_4_G15_W11_AUTO_NOCHE"
+    "EXACT7_PRODUCTFIRST_SYNTHETIC_MENU_ROOT_PREPARATION_AND_RECEIPT_UNDO_ONLY",
+    "PRESERVE_M4B1_MENU_RECIPE_AND_W05_DEFAULT_NO_AUTHORITY_BROADENING",
+    "RECEIPT_ONLY_RECONCILE_WITHOUT_NEW_APPLY",
+    "NO_LEFTOVER_OR_REAL_DATA_NO_HOME_FINANCE_DESIGN_MAIN_V4_4_G15_W11_AUTO_NOCHE",
+    "ISOLATED_CI_SAME_SOURCE_VERIFIED_APK_AND_IMPACT_REGRESSION"
   ],
-  "pre_audit_head": "06e445f64c67f2f0cb3257ce6723e5076ca2be3b",
-  "pre_audit_guard_run_id": 50866141069,
-  "next": "M4B1 CLOSED_SCOPED_DEV 154/154; four preexisting legacy failures separately OPEN, no new legacy PASS. M4B2A preparation/Undo preaudit NO READY, request exact7 authorization docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md; M4B2B leftovers/M4C later; M3/Finance/Home frozen.",
-  "red_fix_guard": 50922312470
+  "pre_audit_head": "df64090fbe5750d03cdf0c90fc2137e1226af2cb",
+  "pre_audit_guard_run_id": 50950225828,
+  "next": "Verify READY documentary guard, run exact7 preflight, implement scoped R3, CI isolated and B7 close. Do not re-run certified unimpacted work."
 }
