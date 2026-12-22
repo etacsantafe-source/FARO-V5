@@ -5040,6 +5040,150 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(before + 1, recipeCount(rig, "execution_receipt"))
     }
 
+    private fun <T> RecipeRig.prep(admission: Sql16DevKitchenPrepAdmission, action: (Sql16DevKitchenPreparationOperator) -> T): T =
+        p2CutoverOwner(image).use { owner ->
+            val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, selected, image.expectedSealSha256)
+            Sql16DevSyntheticEnrollment.verify(image.root, owner, expected, pin)
+            action(owner.bindKitchenPreparationDevOnly(expected.operation, selected, expected.seal, pin, admission))
+        }
+
+    private fun productPrepAdmission(target: Sql16DevPrepTarget, epoch: Long = 20L, readOnly: Boolean = false,
+        live: () -> Boolean = { true }, undo: Boolean = false) = Sql16DevKitchenPrepAdmission(
+        ConversationId(Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_CHAT),
+        Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_PRINCIPAL, epoch, live,
+        productTarget = target, receiptOnly = readOnly, mayUndoPreparation = { undo })
+
+    private fun RecipeRig.prepTarget(meal: Int = 0): Sql16DevPrepTarget = p2CutoverOwner(image).use { owner ->
+        owner.withPinnedKitchenPlanningReadDevOnly(f.ticket.operation, selected, image.expectedSealSha256, pin, { true }) { rows ->
+            val purchases = rows.stock.historical.historical.historical
+            val ledger = maxOf(purchases.receipts.revision, purchases.purchases.maxOfOrNull { it.revision } ?: 0L,
+                rows.stock.consumptions.maxOfOrNull { it.revision } ?: 0L,
+                rows.stock.historical.reservations.maxOfOrNull { it.revision } ?: 0L,
+                rows.stock.historical.historical.compensations.maxOfOrNull { it.revision } ?: 0L)
+            Sql16DevPrepTarget(HouseholdKitchenPreparationReview.OPERATION, "m4b-recipe", "m4b-plan-$meal", 1, 1, ledger)
+        }
+    }
+
+    private fun RecipeRig.productPrepIntent(t: Sql16DevPrepTarget, servings: Int = 2, epoch: Long = 20,
+        riceLot: String = "m4b-rice-lot", beansLot: String = "m4b-beans-lot") = HouseholdKitchenPreparationReview(
+        Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_PRINCIPAL, Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_CHAT,
+        HouseholdReviewGeneration(selected.generationId.value, selected.sequence), epoch,
+        HouseholdRecipeId(t.recipe), checkNotNull(t.recipeRevision), servings, t.selection, t.mealRevision, checkNotNull(t.ledgerRevision),
+        listOf(HouseholdPreparationAllocation(HouseholdRecipeStockItemRef("arroz"), HouseholdNeedQuantity(servings * 500L, HouseholdNeedUnit.UNIT),
+            HouseholdRecipeSourceRef(riceLot)),
+            HouseholdPreparationAllocation(HouseholdRecipeStockItemRef("porotos"), HouseholdNeedQuantity(servings * 1000L, HouseholdNeedUnit.UNIT),
+                HouseholdRecipeSourceRef(beansLot))))
+
+    @Test fun productKitchenPreparationExactTwoLotsAndIndependentUndoReceipt() {
+        val rig = productMenuRig("m4b2-two-lots")
+        val original = hardenP1OriginalSha256(rig.f.root)
+        val target = rig.prepTarget()
+        val grant = productPrepAdmission(target)
+        val before = recipeCount(rig, "execution_receipt")
+        val pending = checkNotNull(rig.prep(grant) { it.review(rig.productPrepIntent(target), "prep-two") })
+        assertEquals(Sql16DevRecipeMenuOutcome.Denied, rig.prep(grant) { it.confirm(pending) })
+        val approved = checkNotNull(rig.prep(grant) { it.approve(pending) })
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+        assertEquals(before, recipeCount(rig, "execution_receipt"))
+        val result = rig.prep(grant) { it.confirm(approved) } as Sql16DevRecipeMenuOutcome.Committed
+        val read = productPrepAdmission(target, 21, readOnly = true)
+        assertEquals(result, rig.prep(read) { it.checkProductReceipt(approved.receiptKey()) })
+        assertEquals(before + 1, recipeCount(rig, "execution_receipt"))
+        assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
+        assertNull(rig.prep(grant) { it.review(rig.productPrepIntent(target), "repeat-prep") })
+        assertNull(rig.prep(grant) { it.reviewUndo(result.receipt, target.recipe, "not-undo") })
+        val undoTarget = Sql16DevPrepTarget(HouseholdKitchenUndoReview.OPERATION, target.recipe, result.receipt)
+        val denied = productPrepAdmission(undoTarget, 22)
+        assertNull(rig.prep(denied) { it.reviewUndo(result.receipt, target.recipe, "no-grant") })
+        val undoGrant = productPrepAdmission(undoTarget, 23, undo = true)
+        assertNull(rig.prep(undoGrant) { it.reviewUndo("m4b-recipe", target.recipe, "not-origin") })
+        val undo = checkNotNull(rig.prep(undoGrant) { it.reviewUndo(result.receipt, target.recipe, "undo-two") })
+        val undoApproved = checkNotNull(rig.prep(undoGrant) { it.approve(undo) })
+        val returned = rig.prep(undoGrant) { it.confirm(undoApproved) } as Sql16DevRecipeMenuOutcome.Committed
+        val undoRead = productPrepAdmission(undoTarget, 24, readOnly = true, undo = true)
+        assertEquals(returned, rig.prep(undoRead) { it.checkProductReceipt(undoApproved.receiptKey()) })
+        assertNull(rig.prep(undoGrant) { it.reviewUndo(result.receipt, target.recipe, "duplicate-undo") })
+        val rows = p2CutoverOwner(rig.image).use { owner ->
+            owner.withPinnedKitchenPlanningReadDevOnly(rig.f.ticket.operation, rig.selected,
+                rig.image.expectedSealSha256, rig.pin, { true }) { it }
+        }
+        val returns = rows.stock.consumptions.filter { it.type == RealityHousehold15ConsumptionType.CONSUME_UNDO }
+        assertEquals(setOf("m4b-rice-lot", "m4b-beans-lot"), returns.map { it.sourceRef }.toSet())
+        assertEquals(2, returns.size)
+        assertEquals(before + 2, recipeCount(rig, "execution_receipt"))
+        assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun productKitchenPreparationRejectsForeignShortAndStaleSelection() {
+        val rig = productMenuRig("m4b2-deny")
+        val target = rig.prepTarget()
+        val grant = productPrepAdmission(target)
+        assertNull(rig.prep(grant) { it.review(rig.productPrepIntent(target, riceLot = "m4b-other-lot"), "foreign") })
+        val shortTarget = rig.prepTarget(1)
+        assertNull(rig.prep(productPrepAdmission(shortTarget)) {
+            it.review(rig.productPrepIntent(shortTarget, servings = 4), "short")
+        })
+        for (stale in listOf(target.copy(recipeRevision = 99), target.copy(mealRevision = 99),
+            target.copy(ledgerRevision = checkNotNull(target.ledgerRevision) + 1))) {
+            assertNull(rig.prep(productPrepAdmission(stale)) { it.review(rig.productPrepIntent(stale), "stale") })
+        }
+        assertNull(rig.prep(grant) { it.review(rig.productPrepIntent(shortTarget, servings = 4), "wrong-meal") })
+        val cancel = HouseholdKitchenLifecycleChange(HouseholdKitchenLifecycleAction.CANCEL_MEAL, target.selection, 1L)
+        val menuGrant = productMenuAdmission(Sql16DevMenuTarget(cancel.action.operationId, cancel.ref))
+        val menuPending = checkNotNull(rig.menu(menuGrant) { it.review(Sql16DevRecipeMenuIntent.Change(cancel), "cancel-before-prep") })
+        val menuApproved = checkNotNull(rig.menu(menuGrant) { it.approve(menuPending) })
+        assertTrue(rig.menu(menuGrant) { it.confirm(menuApproved) } is Sql16DevRecipeMenuOutcome.Committed)
+        assertNull(rig.prep(grant) { it.review(rig.productPrepIntent(target), "cancelled") })
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+    }
+
+    @Test fun productKitchenPreparationReceiptOnlyNeverAppliesUnconfirmedOrRevokedReview() {
+        val rig = productMenuRig("m4b2-no-replay")
+        val target = rig.prepTarget()
+        val life = java.util.concurrent.atomic.AtomicBoolean(true)
+        val grant = productPrepAdmission(target, live = life::get)
+        val intent = rig.productPrepIntent(target)
+        val pending = checkNotNull(rig.prep(grant) { it.review(intent, "no-replay") })
+        val approved = checkNotNull(rig.prep(grant) { it.approve(pending) })
+        life.set(false)
+        val read = productPrepAdmission(target, 21, readOnly = true)
+        val before = recipeCount(rig, "apply_attempt")
+        assertEquals(Sql16DevRecipeMenuOutcome.CheckRequired, rig.prep(read) { it.checkProductReceipt(approved.receiptKey()) })
+        assertEquals(Sql16DevRecipeMenuOutcome.Denied, rig.prep(read) { it.confirm(approved) })
+        assertEquals(Sql16DevRecipeMenuOutcome.Denied, rig.prep(read) {
+            it.checkProductReceipt(approved.receiptKey().copy(target = target.copy(selection = "m4b-plan-1")))
+        })
+        assertNull(rig.prep(read) { it.review(intent, "no-new") })
+        assertEquals(before, recipeCount(rig, "apply_attempt"))
+        assertEquals(0L, recipeCount(rig, "household_stock_consumption_event"))
+    }
+
+    @Test fun productKitchenPreparationRecoversAfterCommittedAcknowledgementFailure() {
+        val rig = productMenuRig("m4b2-recovery")
+        val target = rig.prepTarget()
+        val grant = productPrepAdmission(target)
+        val draft = checkNotNull(rig.prep(grant) { it.review(rig.productPrepIntent(target), "prep-recovery") })
+        val approved = checkNotNull(rig.prep(grant) { it.approve(draft) })
+        val before = recipeCount(rig, "execution_receipt")
+        val actor = Sql16DevRecipeActor(Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_PRINCIPAL,
+            20L, { 20L }, { true }, { false }, { op, ref -> op == target.operation && ref == target.recipe })
+        runCatching {
+            p2CutoverOwner(rig.image).use { owner ->
+                owner.withPinnedRecipeSaveDevOnly(rig.image, rig.f.ticket.operation, rig.selected, rig.pin, actor,
+                    afterRealityCommitFixture = { error("fixture acknowledgement interrupted") }) {
+                    it.apply(approved.snapshot.context())
+                }
+            }
+        }
+        assertEquals(before + 1, recipeCount(rig, "execution_receipt"))
+        val read = productPrepAdmission(target, 21, readOnly = true)
+        val recovered = rig.prep(read) { it.checkProductReceipt(approved.receiptKey()) }
+        assertTrue(recovered is Sql16DevRecipeMenuOutcome.Committed)
+        assertEquals(recovered, rig.prep(read) { it.checkProductReceipt(approved.receiptKey()) })
+        assertEquals(before + 1, recipeCount(rig, "execution_receipt"))
+        assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
+    }
+
     @Test fun productKitchenReadProfileOwnCustodyAndNoBusinessMutations() {
         val spec = Sql16DevSyntheticEnrollment
         val (f, pristine) = recipeImage("m4a-kitchen-owner", { seedProductKitchenRead(it) }, productKitchenEnrollment = true)

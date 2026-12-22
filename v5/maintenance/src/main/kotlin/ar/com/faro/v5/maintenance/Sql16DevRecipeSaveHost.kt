@@ -46,6 +46,7 @@ internal interface Sql16DevRecipeSaveHost {
     suspend fun reviews(chat: ConversationId): List<ConversationPlanReviewSnapshot>
     fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
     fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
+    suspend fun checkExactPrepReceipt(chat: ConversationId, key: Sql16DevPrepReceiptKey): ReviewedConversationApplyResult
     suspend fun checkExactMenuReceipt(chat: ConversationId, key: Sql16DevMenuReceiptKey): ReviewedConversationApplyResult
     suspend fun observeExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult
     suspend fun reconcileExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult
@@ -406,6 +407,36 @@ private class RecipeHost(
         val target = decoded.save?.recipe?.id?.value ?: decoded.lifecycle?.change?.ref ?: return denied()
         if (decoded.node.preparedOperation.contract.operationId != key.target.operation || target != key.target.ref)
             return denied()
+        if (closed != null) {
+            val receipt = closed.review.receipt ?: return ReviewedConversationApplyResult.RecoveryRequired
+            val attempt = reality.applyAttemptLookup.find(receipt.transactionId)
+            if (attempt == null || attempt.state != ApplyAttemptJournalState.COMMITTED ||
+                attempt.transactionId != receipt.transactionId || attempt.planFingerprint != key.fingerprint ||
+                reality.executionReceiptLookup.find(receipt.transactionId) != receipt ||
+                !selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch)
+                return ReviewedConversationApplyResult.RecoveryRequired
+            return ReviewedConversationApplyResult.Committed(receipt, closed.review)
+        }
+        if (snapshot.state != ConversationPlanReviewState.APPLYING &&
+            snapshot.state != ConversationPlanReviewState.RECOVERING_UNKNOWN)
+            return ReviewedConversationApplyResult.RecoveryRequired
+        return reconcile(context)
+    }
+
+    /** Recovery by exact canonical identity; never enter Apply even for COMMITTED. */
+    override suspend fun checkExactPrepReceipt(chat: ConversationId, key: Sql16DevPrepReceiptKey): ReviewedConversationApplyResult {
+        if (!selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch) return denied()
+        val snapshot = reviews(chat).singleOrNull {
+            it.reviewId == key.reviewId && it.planFingerprint == key.fingerprint
+        } ?: return ReviewedConversationApplyResult.RecoveryRequired
+        val context = snapshot.context()
+        val closed = if (snapshot.state == ConversationPlanReviewState.COMMITTED) workspace.loadCommitted(context) else null
+        val envelope = closed?.envelope() ?: workspace.load(context)?.envelope()
+            ?: return ReviewedConversationApplyResult.RecoveryRequired
+        val decoded = decode(context, envelope, exactEpoch = false) ?: return denied()
+        val matches = decoded.preparation?.let { key.target.matches(it) }
+            ?: decoded.undo?.let { key.target.matches(it) } ?: false
+        if (!matches || decoded.node.preparedOperation.contract.operationId != key.target.operation) return denied()
         if (closed != null) {
             val receipt = closed.review.receipt ?: return ReviewedConversationApplyResult.RecoveryRequired
             val attempt = reality.applyAttemptLookup.find(receipt.transactionId)

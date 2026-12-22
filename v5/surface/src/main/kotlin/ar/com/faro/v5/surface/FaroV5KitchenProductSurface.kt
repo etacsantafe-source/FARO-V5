@@ -102,6 +102,9 @@ data class FaroV5KitchenReviewState(
     val meals: List<FaroV5KitchenMealChoice> = emptyList(),
     val draft: String? = null, val approved: Boolean = false,
     val recovery: Boolean = false, val message: String = "",
+    val preparations: List<FaroV5KitchenPrepChoice> = emptyList(),
+    val preparationHistory: List<String> = emptyList(),
+    val preparationUndo: List<FaroV5KitchenPrepUndoChoice> = emptyList(),
 )
 
 interface FaroV5KitchenReviewPort {
@@ -111,6 +114,8 @@ interface FaroV5KitchenReviewPort {
     fun openProfile()
     fun closeProfile()
     fun submit(edit: FaroV5KitchenEdit)
+    fun submitPreparation(edit: FaroV5KitchenPrepDraft)
+    fun submitUndo(choice: FaroV5KitchenPrepUndoChoice)
     fun approve()
     fun confirm()
     fun discard()
@@ -231,6 +236,8 @@ private fun KitchenMenuEditor(s: FaroV5KitchenReviewState, port: FaroV5KitchenRe
     var servings by remember(s.snapshot, s.draft) { mutableStateOf("") }
     var ingredients by remember(s.snapshot, s.draft) { mutableStateOf("") }
     var date by remember(s.snapshot, s.draft) { mutableStateOf("") }
+    var preparation by remember(s.snapshot, s.draft) { mutableStateOf<FaroV5KitchenPrepChoice?>(null) }
+    var lots by remember(s.snapshot, s.draft) { mutableStateOf<List<String>>(emptyList()) }
     val enabled = !s.busy
     FaroV5ProductCard(Modifier.testTag("cocina-menu-editor"), dense = true) {
         FaroV5ProductSectionTitle("Recetas y jornadas")
@@ -250,6 +257,26 @@ private fun KitchenMenuEditor(s: FaroV5KitchenReviewState, port: FaroV5KitchenRe
                     Modifier.testTag("cocina-menu-discard"), enabled = enabled)
             }
             s.snapshot == null -> Text("No hay datos verificados.")
+            mode == "prepare" -> {
+                preparation?.let { choice ->
+                    Text(choice.label, style = MaterialTheme.typography.titleSmall)
+                    choice.needs.forEachIndexed { i, need ->
+                        val amount = java.math.BigDecimal.valueOf(need.thousandths, 3).stripTrailingZeros().toPlainString()
+                        Text("${need.item} · $amount ${need.unit}")
+                        val options = need.knownLots.filter { need.pinnedLot == null || it == need.pinnedLot }
+                        if (options.isEmpty()) Text("No hay lote propio verificado")
+                        options.forEachIndexed { j, lot ->
+                            FaroV5ProductDetailLink((if (lots.getOrNull(i) == lot) "Seleccionado: " else "Elegir lote: ") + lot,
+                                { lots = lots.toMutableList().also { it[i] = lot } },
+                                Modifier.testTag("cocina-prep-lot-$i-$j"), enabled = enabled)
+                        }
+                    }
+                    FaroV5ProductDetailLink("Revisar preparación", { port.submitPreparation(FaroV5KitchenPrepDraft(choice, lots)) },
+                        Modifier.testTag("cocina-prep-review"), enabled = enabled && lots.size == choice.needs.size &&
+                            choice.needs.indices.all { i -> lots[i] in choice.needs[i].knownLots &&
+                                (choice.needs[i].pinnedLot == null || lots[i] == choice.needs[i].pinnedLot) })
+                }
+            }
             mode == "save" -> {
                 OutlinedTextField(title, { title = it.take(160) }, label = { Text("Nombre de la receta") },
                     singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("cocina-menu-title"))
@@ -297,6 +324,26 @@ private fun KitchenMenuEditor(s: FaroV5KitchenReviewState, port: FaroV5KitchenRe
                     Text(m.label)
                     FaroV5ProductDetailLink("Cancelar jornada", { port.submit(FaroV5KitchenEdit.Cancel(m)) },
                         Modifier.testTag("cocina-menu-cancel-$index"), enabled = enabled)
+                }
+                HorizontalDivider()
+                FaroV5ProductSectionTitle("Preparar")
+                if (s.preparations.isEmpty()) Text("Sin jornadas disponibles para preparar.")
+                s.preparations.forEachIndexed { i, choice ->
+                    Text(choice.label)
+                    FaroV5ProductDetailLink("Seleccionar lotes", {
+                        preparation = choice
+                        lots = choice.needs.map { it.pinnedLot?.takeIf { lot -> lot in it.knownLots }.orEmpty() }
+                        mode = "prepare"
+                    }, Modifier.testTag("cocina-prep-select-$i"), enabled = enabled)
+                }
+                HorizontalDivider()
+                FaroV5ProductSectionTitle("Historial de preparación")
+                if (s.preparationHistory.isEmpty()) Text("Sin preparaciones confirmadas.")
+                s.preparationHistory.forEachIndexed { i, item -> Text(item, Modifier.testTag("cocina-prep-history-$i")) }
+                s.preparationUndo.forEachIndexed { i, choice ->
+                    Text(choice.label)
+                    FaroV5ProductDetailLink("Deshacer preparación", { port.submitUndo(choice) },
+                        Modifier.testTag("cocina-prep-undo-$i"), enabled = enabled)
                 }
             }
         }
