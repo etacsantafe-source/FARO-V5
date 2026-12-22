@@ -1,22 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
   "reviewed_head": "72011fb0ae2da290cbab18b2e4f53b9f9dbe1d5f",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenReviewController.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16PreparedFoodApplyPort.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPreparedFoodOperator.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4B2PreparedFoodAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4b2-prepared-food-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -68,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -95,5 +82,11 @@
   ],
   "pre_audit_head": "b982dbfaa9a7cc32789300eb99c58ab3c24c2cc0",
   "pre_audit_guard_run_id": 51029424482,
-  "next": "Verify READY guard, exact12 preflight and code/CI/B7; no scope expansion."
+  "next": "WAIT_CI f3a52602de682862312a15abfa203064f8ae58eb; isolated CI discover by exact SHA, guard discover by exact SHA; verify originals before B7. No expand scope.",
+  "pending_code_review": {
+    "sha": "f3a52602de682862312a15abfa203064f8ae58eb",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
+    "scope": "COCINA_M4B2B_PREPARED_FOOD_EXACT12",
+    "status": "WAIT_CI"
+  }
 }
