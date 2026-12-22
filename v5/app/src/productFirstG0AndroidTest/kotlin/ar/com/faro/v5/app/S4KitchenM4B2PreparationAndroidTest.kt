@@ -104,15 +104,62 @@ class S4KitchenM4B2PreparationAndroidTest {
     }
 
     private fun realityRows(): List<String> {
+        // The active MENU generation lives at generation-<SHA256 UTF-8 ID>,
+        // not at a directory named by its logical ID. Match the sealed fixture contract.
         val generation = ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_GENERATION
-        val file = root.walkTopDown().single { it.isFile && it.name == "reality.db" &&
-            generation in it.relativeTo(root).invariantSeparatorsPath.split('/') }
-        val db = android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null,
-            android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
-        return db.use {
-            it.rawQuery("SELECT event_type, source_ref, quantity_thousandths FROM household_stock_consumption_event ORDER BY revision", null).use { c ->
-                buildList { while (c.moveToNext()) add(c.getString(0) + ":" + c.getString(1) + ":" + c.getLong(2)) }
+        val hash = MessageDigest.getInstance("SHA-256")
+            .digest(generation.toByteArray(Charsets.UTF_8))
+            .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+        val selected = root.toPath().toRealPath().resolve("generations").resolve("generation-$hash")
+        val source = selected.resolve("reality.db")
+        val wal = selected.resolve("reality.db-wal")
+        val journal = selected.resolve("reality.db-journal")
+        val nofollow = java.nio.file.LinkOption.NOFOLLOW_LINKS
+        assertTrue("Authenticated MENU receipt required", java.nio.file.Files.isRegularFile(receipt.toPath(), nofollow))
+        assertTrue("Expected selected MENU Reality DB missing", java.nio.file.Files.isRegularFile(source, nofollow))
+        assertEquals(selected, selected.toRealPath())
+        assertEquals(source, source.toRealPath())
+        assertTrue("Unexpected rollback journal", java.nio.file.Files.notExists(journal, nofollow))
+        fun signature(): Map<String, Pair<Long, String>> = listOf(source, wal).mapNotNull { path ->
+            if (path == wal && java.nio.file.Files.notExists(path, nofollow)) return@mapNotNull null
+            assertTrue("Reality snapshot source is not a regular file", java.nio.file.Files.isRegularFile(path, nofollow))
+            val digest = MessageDigest.getInstance("SHA-256")
+            java.nio.file.Files.newInputStream(path, nofollow).use { input ->
+                val buffer = ByteArray(32 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                }
             }
+            path.fileName.toString() to (java.nio.file.Files.size(path) to
+                digest.digest().joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') })
+        }.toMap()
+        val before = signature()
+        val scratch = java.nio.file.Files.createTempDirectory(ctx.cacheDir.toPath(), "m4b2-observer-")
+        try {
+            for ((name, expected) in before) {
+                val copy = scratch.resolve(name)
+                java.nio.file.Files.copy(selected.resolve(name), copy)
+                assertEquals(expected.first, java.nio.file.Files.size(copy))
+                val copiedHash = MessageDigest.getInstance("SHA-256").digest(java.nio.file.Files.readAllBytes(copy))
+                    .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+                assertEquals(expected.second, copiedHash)
+            }
+            assertEquals("Selected Reality changed while copying", before, signature())
+            // Opening SQLite may create its own sidecars. Read only the private temporary copy,
+            // including a WAL when present, never open or create sidecars in the authenticated root.
+            val db = android.database.sqlite.SQLiteDatabase.openDatabase(scratch.resolve("reality.db").toString(), null,
+                android.database.sqlite.SQLiteDatabase.OPEN_READONLY)
+            val rows = db.use {
+                it.rawQuery("SELECT event_type, source_ref, quantity_thousandths FROM household_stock_consumption_event ORDER BY revision", null).use { c ->
+                    buildList { while (c.moveToNext()) add(c.getString(0) + ":" + c.getString(1) + ":" + c.getLong(2)) }
+                }
+            }
+            assertEquals("Observer changed source Reality bytes", before, signature())
+            return rows
+        } finally {
+            check(scratch.toFile().deleteRecursively()) { "Temporary test observer cleanup failed" }
         }
     }
 
