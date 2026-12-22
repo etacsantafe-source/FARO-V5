@@ -356,7 +356,15 @@ internal fun KitchenProductRead.presentation(): FaroV5KitchenProductPreview {
     val firstDay = plan.menus.firstOrNull()?.day
     val next = plan.menus.filter { it.day == firstDay }
     val date = firstDay?.let { LocalDate.ofEpochDay(it).toString() }
+    val measured = prepared.filter { (it.remainingThousandths ?: 0L) > 0L }
+    val items = measured.map { row ->
+        FaroV5KitchenPreviewRow(row.title, "Existencia medida · Conservación sin dato",
+            quantity(checkNotNull(row.remainingThousandths), checkNotNull(row.unit).name))
+    }
     return FaroV5KitchenProductPreview(
+        readyCount = measured.size,
+        readyItems = items,
+        suggestions = items,
         nextDay = date ?: "Sin planes",
         nextCount = next.size,
         attention = plan.ingredients.filter { it.missing > 0 || it.requiresLotValidation }.map {

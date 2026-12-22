@@ -29,6 +29,8 @@ internal class Sql16DevRecipeActor(
     val confirmationMs: () -> Long = System::currentTimeMillis,
     val afterBatchLineFixture: (Int) -> Unit = {},
     val mayMeasureLeftover: (String) -> Boolean = { false },
+    val productFoodTarget: Sql16DevFoodTarget? = null,
+    val productFoodReceiptOnly: Boolean = false,
 ) {
     init { require(principal.isNotBlank() && epoch > 0L) }
 }
@@ -40,12 +42,14 @@ internal interface Sql16DevRecipeSaveHost {
     suspend fun submitBoundPreparationUndo(
         source: ConversationPlanReviewContext, expectedRecipe: String, requestId: String,
     ): ConversationPlanReviewSnapshot?
+    suspend fun submitBoundFoodUndo(source: ConversationPlanReviewContext, target: Sql16DevFoodTarget, requestId: String): ConversationPlanReviewSnapshot?
     suspend fun submitPreparation(chat: ConversationId, requestId: String, review: HouseholdKitchenPreparationReview): ConversationPlanReviewSnapshot?
     suspend fun submitPreparedFood(chat: ConversationId, requestId: String, review: HouseholdPreparedFoodReview): ConversationPlanReviewSnapshot?
     suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot?
     suspend fun reviews(chat: ConversationId): List<ConversationPlanReviewSnapshot>
     fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
     fun reconcile(context: ConversationPlanReviewContext): ReviewedConversationApplyResult
+    suspend fun checkExactFoodReceipt(chat: ConversationId, key: Sql16DevFoodReceiptKey): ReviewedConversationApplyResult
     suspend fun checkExactPrepReceipt(chat: ConversationId, key: Sql16DevPrepReceiptKey): ReviewedConversationApplyResult
     suspend fun checkExactMenuReceipt(chat: ConversationId, key: Sql16DevMenuReceiptKey): ReviewedConversationApplyResult
     suspend fun observeExactRecipeReceipt(chat: ConversationId, recipe: HouseholdRecipeId): ReviewedConversationApplyResult
@@ -181,7 +185,8 @@ private class RecipeHost(
         }
     }
 
-    private data class Origin(val operation: OperationId, val ref: String, val digest: String, val receipt: ExecutionReceipt)
+    private data class Origin(val operation: OperationId, val ref: String, val digest: String, val receipt: ExecutionReceipt,
+        val food: HouseholdPreparedFoodReview?)
 
     private fun origin(context: ConversationPlanReviewContext): Origin? {
         if (!owns(context)) return null
@@ -196,26 +201,40 @@ private class RecipeHost(
         val attempt = reality.applyAttemptLookup.find(r.transactionId) ?: return null
         if (attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != r.planFingerprint ||
             reality.executionReceiptLookup.find(r.transactionId) != r) return null
-        return Origin(operation, ref, HouseholdKitchenUndoReview.sourceDigest(prepared.payload), r)
+        return Origin(operation, ref, HouseholdKitchenUndoReview.sourceDigest(prepared.payload), r, checked.food)
     }
 
     private fun verifiedUndo(review: HouseholdKitchenUndoReview): Boolean {
         val source = origin(review.source) ?: return false
         return source.operation == review.originalOperation && source.ref == review.target &&
-            source.digest == review.sourcePayloadSha256 && source.receipt == review.receipt
+            source.digest == review.sourcePayloadSha256 && source.receipt == review.receipt &&
+            (actor.productFoodTarget?.let { target ->
+                source.food?.let { target.matchesOrigin(it, source.receipt.transactionId.value) } == true
+            } ?: true)
     }
 
     override suspend fun submitBoundPreparationUndo(
         source: ConversationPlanReviewContext, expectedRecipe: String, requestId: String,
     ): ConversationPlanReviewSnapshot? {
         val o = origin(source) ?: return null
-        if (o.operation != HouseholdKitchenPreparationReview.OPERATION || o.ref != expectedRecipe) return null
+        if (o.operation != HouseholdKitchenPreparationReview.OPERATION || o.ref != expectedRecipe || o.food != null) return null
+        return submitUndo(source, requestId)
+    }
+
+    override suspend fun submitBoundFoodUndo(
+        source: ConversationPlanReviewContext, target: Sql16DevFoodTarget, requestId: String,
+    ): ConversationPlanReviewSnapshot? {
+        if (actor.productFoodReceiptOnly || actor.productFoodTarget != target) return null
+        val o = origin(source) ?: return null
+        if (o.food?.let { target.matchesOrigin(it, o.receipt.transactionId.value) } != true) return null
         return submitUndo(source, requestId)
     }
 
     override suspend fun submitUndo(source: ConversationPlanReviewContext, requestId: String): ConversationPlanReviewSnapshot? {
         val o = origin(source) ?: return null
-        if (!actor.mayChange(HouseholdKitchenUndoReview.OPERATION, o.ref) ||
+        if (actor.productFoodReceiptOnly || actor.productFoodTarget?.let { target ->
+                o.food?.let { target.matchesOrigin(it, o.receipt.transactionId.value) } != true
+            } == true || !actor.mayChange(HouseholdKitchenUndoReview.OPERATION, o.ref) ||
             requestId.length !in 1..128 || requestId.any { it <= ' ' || it.code == 127 }) return null
         val descriptor = descriptor(HouseholdKitchenUndoReview.OPERATION) ?: return null
         val review = HouseholdKitchenUndoReview(actor.principal, generation, actor.epoch, source,
@@ -229,7 +248,7 @@ private class RecipeHost(
         chat: ConversationId, requestId: String, review: HouseholdKitchenPreparationReview,
     ): ConversationPlanReviewSnapshot? {
         val operation = HouseholdKitchenPreparationReview.OPERATION
-        if (!selected(chat) || review.principal != actor.principal || review.chat != chat.value ||
+        if (actor.productFoodTarget != null || !selected(chat) || review.principal != actor.principal || review.chat != chat.value ||
             review.generation != generation || review.epoch != actor.epoch ||
             requestId.length !in 1..128 || requestId.any { it <= ' ' || it.code == 127 } ||
             !actor.mayChange(operation, review.recipe.value)) return null
@@ -240,14 +259,15 @@ private class RecipeHost(
     }
 
     private fun foodAllowed(r: HouseholdPreparedFoodReview): Boolean =
-        if (r.action == HouseholdPreparedFoodAction.CONFIRM_LEFTOVER)
-            actor.mayMeasureLeftover(r.prepRef)
-        else actor.mayChange(r.action.operation, r.prepRef)
+        actor.productFoodTarget?.matchesFood(r) != false &&
+            (if (r.action == HouseholdPreparedFoodAction.CONFIRM_LEFTOVER)
+                actor.mayMeasureLeftover(r.prepRef)
+            else actor.mayChange(r.action.operation, r.prepRef))
 
     override suspend fun submitPreparedFood(
         chat: ConversationId, requestId: String, review: HouseholdPreparedFoodReview,
     ): ConversationPlanReviewSnapshot? {
-        if (!selected(chat) || review.principal != actor.principal || review.chat != chat.value ||
+        if (actor.productFoodReceiptOnly || !selected(chat) || review.principal != actor.principal || review.chat != chat.value ||
             review.generation != generation || review.epoch != actor.epoch ||
             requestId.length !in 1..128 || requestId.any { it <= ' ' || it.code == 127 } ||
             !foodAllowed(review)) return null
@@ -284,7 +304,13 @@ private class RecipeHost(
     }
 
     override suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot? {
-        if (!owns(context)) return null
+        if (actor.productFoodReceiptOnly || !owns(context)) return null
+        if (actor.productFoodTarget != null) {
+            val loaded = workspace.load(context) ?: return null
+            if (loaded.review.state != ConversationPlanReviewState.PENDING) return null
+            val decoded = decode(context, loaded.envelope(), exactEpoch = true) ?: return null
+            if (!canApply(decoded)) return null
+        }
         return (workspace.decide(ConversationPlanReviewIntent.Approve(context),
             IdempotencyKey("approve:" + context.reviewId)) as? ConversationReviewDecision.Saved)?.review
     }
@@ -327,7 +353,7 @@ private class RecipeHost(
             val r = HouseholdKitchenPreparationReview.decode(prepared.payload) ?: return null
             if (r.principal != actor.principal || r.chat != context.conversationId.value || r.generation != generation ||
                 (exactEpoch && r.epoch != actor.epoch) ||
-                (enforceGrant && !actor.mayChange(operation, r.recipe.value))) return null
+                (enforceGrant && (actor.productFoodTarget != null || !actor.mayChange(operation, r.recipe.value)))) return null
             // Undo verifies a historical COMMITTED preparation without granting another preparation.
             // Every live preparation decoder still uses enforceGrant=true and rechecks the current grant.
             return Decoded(node, null, null, preparation = r)
@@ -370,7 +396,7 @@ private class RecipeHost(
     private fun denied() = ReviewedConversationApplyResult.Denied("recipe_save_not_admitted")
 
     override fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult {
-        if (!owns(context)) return denied()
+        if (actor.productFoodReceiptOnly || !owns(context)) return denied()
         workspace.loadCommitted(context)?.let { closed ->
             decode(context, closed.envelope(), exactEpoch = false) ?: return denied()
             val receipt = closed.review.receipt ?: return denied()
@@ -424,6 +450,39 @@ private class RecipeHost(
     }
 
     /** Recovery by exact canonical identity; never enter Apply even for COMMITTED. */
+    override suspend fun checkExactFoodReceipt(chat: ConversationId, key: Sql16DevFoodReceiptKey): ReviewedConversationApplyResult {
+        if (!actor.productFoodReceiptOnly || actor.productFoodTarget != key.target || !selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch) return denied()
+        val snapshot = reviews(chat).singleOrNull {
+            it.reviewId == key.reviewId && it.planFingerprint == key.fingerprint
+        } ?: return ReviewedConversationApplyResult.RecoveryRequired
+        val context = snapshot.context()
+        val closed = if (snapshot.state == ConversationPlanReviewState.COMMITTED) workspace.loadCommitted(context) else null
+        val envelope = closed?.envelope() ?: workspace.load(context)?.envelope()
+            ?: return ReviewedConversationApplyResult.RecoveryRequired
+        val decoded = decode(context, envelope, exactEpoch = false) ?: return denied()
+        val matches = decoded.food?.let { key.target.matchesFood(it) }
+            ?: decoded.undo?.let { undo ->
+                key.target.kind == Sql16DevFoodKind.UNDO && undo.target == key.target.prepRef &&
+                    undo.receipt.transactionId.value == key.target.originReceipt && verifiedUndo(undo)
+            } ?: false
+        if (!matches || decoded.node.preparedOperation.contract.operationId != key.target.operation) return denied()
+        if (closed != null) {
+            val receipt = closed.review.receipt ?: return ReviewedConversationApplyResult.RecoveryRequired
+            val attempt = reality.applyAttemptLookup.find(receipt.transactionId)
+            if (attempt == null || attempt.state != ApplyAttemptJournalState.COMMITTED ||
+                attempt.transactionId != receipt.transactionId || attempt.planFingerprint != key.fingerprint ||
+                reality.executionReceiptLookup.find(receipt.transactionId) != receipt ||
+                !selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch)
+                return ReviewedConversationApplyResult.RecoveryRequired
+            return ReviewedConversationApplyResult.Committed(receipt, closed.review)
+        }
+        if (snapshot.state != ConversationPlanReviewState.APPLYING &&
+            snapshot.state != ConversationPlanReviewState.RECOVERING_UNKNOWN)
+            return ReviewedConversationApplyResult.RecoveryRequired
+        return reconcile(context)
+    }
+
+    /** Recovery by exact canonical identity; never enter Apply even for COMMITTED. */
     override suspend fun checkExactPrepReceipt(chat: ConversationId, key: Sql16DevPrepReceiptKey): ReviewedConversationApplyResult {
         if (!selected(chat) || !actor.foreground() || actor.currentEpoch() != actor.epoch) return denied()
         val snapshot = reviews(chat).singleOrNull {
@@ -435,7 +494,7 @@ private class RecipeHost(
             ?: return ReviewedConversationApplyResult.RecoveryRequired
         val decoded = decode(context, envelope, exactEpoch = false) ?: return denied()
         val matches = decoded.preparation?.let { key.target.matches(it) }
-            ?: decoded.undo?.let { key.target.matches(it) } ?: false
+            ?: decoded.undo?.let { key.target.matches(it) && origin(it.source)?.food == null } ?: false
         if (!matches || decoded.node.preparedOperation.contract.operationId != key.target.operation) return denied()
         if (closed != null) {
             val receipt = closed.review.receipt ?: return ReviewedConversationApplyResult.RecoveryRequired

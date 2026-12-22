@@ -96,4 +96,58 @@ class FaroV5Household16KitchenPlanningReadTest {
         assertNull(projectKitchenProductRead(input.copy(kitchen = input.kitchen.copy(meals = listOf(meal))),
             "owner", pointer, 10L, 20_001L, 20_007L))
     }
+
+    @Test fun productPreparedProjectionUsesMeasuredLedgerAndNeverInfersPortions() {
+        val prep = KitchenPreparationRow("prep", "owner", KitchenPreparationChange.PREPARED,
+            recipe.eventRef, meal.eventRef, null, 9, "prep-receipt")
+        val other = prep.copy(eventRef = "other", principal = "alien")
+        val measured = KitchenPreparedFoodRow("lot", prep.eventRef, "owner", KitchenFoodChange.CONFIRM_LEFTOVER,
+            null, HouseholdNeedUnit.GRAM, 1500, 1, "measure-receipt")
+        val use = measured.copy(eventRef = "used", type = KitchenFoodChange.USE, originRef = "lot",
+            thousandths = 600, revision = 2, transactionRef = "use-receipt")
+        val undo = use.copy(eventRef = "undo", type = KitchenFoodChange.UNDO, originRef = "used",
+            revision = 3, transactionRef = "undo-receipt")
+        val foreign = measured.copy(eventRef = "alien-lot", principal = "alien", preparationEventRef = other.eventRef)
+        val rows = Household16KitchenBackupRows(listOf(recipe), listOf(line), listOf(meal),
+            preparations = listOf(prep, other))
+        fun read(food: List<KitchenPreparedFoodRow>) = checkNotNull(projectKitchenProductRead(
+            RealityHousehold16PlanningSnapshot(rows.copy(preparedFood = food), stock), "owner",
+            pointer, 10L, 20_001L, 20_007L)).prepared.single()
+        val unknown = read(listOf(foreign))
+        assertNull(unknown.remainingThousandths); assertNull(unknown.unit)
+        val first = read(listOf(measured, foreign))
+        assertEquals(1500L, first.remainingThousandths)
+        assertEquals("measure-receipt", first.undo?.receipt)
+        val second = read(listOf(use, foreign, measured))
+        assertEquals(900L, second.remainingThousandths)
+        assertEquals("use-receipt", second.undo?.receipt)
+        assertEquals(1500L, read(listOf(undo, use, measured)).remainingThousandths)
+        assertNull(read(listOf(undo, use, measured)).undo)
+        val measureUndo = measured.copy(eventRef = "undo-measure", revision = 2, type = KitchenFoodChange.UNDO,
+            originRef = measured.eventRef, transactionRef = "undo-measure-receipt")
+        assertNull(read(listOf(measured, measureUndo)).remainingThousandths)
+    }
+
+    @Test fun productPreparedProjectionRejectsInvalidRevisionAndUnitAndKeepsSeparateLots() {
+        val prep = KitchenPreparationRow("prep", "owner", KitchenPreparationChange.PREPARED,
+            recipe.eventRef, meal.eventRef, null, 2, "prep-receipt")
+        val another = prep.copy(eventRef = "prep2", transactionRef = "prep2-receipt")
+        val measured = KitchenPreparedFoodRow("lot", prep.eventRef, "owner", KitchenFoodChange.CONFIRM_LEFTOVER,
+            null, HouseholdNeedUnit.GRAM, 1500, 1, "measure-receipt")
+        val second = measured.copy(eventRef = "lot2", preparationEventRef = another.eventRef,
+            unit = HouseholdNeedUnit.LITER, thousandths = 2000, transactionRef = "other-measure")
+        val rows = Household16KitchenBackupRows(listOf(recipe), listOf(line), listOf(meal),
+            preparations = listOf(prep, another))
+        fun result(food: List<KitchenPreparedFoodRow>) = projectKitchenProductRead(
+            RealityHousehold16PlanningSnapshot(rows.copy(preparedFood = food), stock), "owner",
+            pointer, 10L, 20_001L, 20_007L)
+        assertEquals(setOf(HouseholdNeedUnit.GRAM to 1500L, HouseholdNeedUnit.LITER to 2000L),
+            checkNotNull(result(listOf(measured, second))).prepared.map { it.unit to it.remainingThousandths }.toSet())
+        assertNull(result(listOf(measured.copy(revision = 2))))
+        assertNull(result(listOf(measured.copy(thousandths = 0))))
+        val wrong = measured.copy(eventRef = "use", type = KitchenFoodChange.USE, originRef = "lot",
+            revision = 2, unit = HouseholdNeedUnit.LITER, thousandths = 1)
+        assertNull(result(listOf(measured, wrong)))
+        assertNull(result(listOf(measured, wrong.copy(unit = HouseholdNeedUnit.GRAM, thousandths = 1501))))
+    }
 }

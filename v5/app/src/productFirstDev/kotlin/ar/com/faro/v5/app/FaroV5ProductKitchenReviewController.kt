@@ -47,14 +47,18 @@ internal class FaroV5ProductKitchenReviewController(
     private data class Session(val ticket: Long, val end: Long) {
         var pending: Pending? = null
         var prepPending: PrepPending? = null
+        var foodPending: FoodPending? = null
     }
     private data class Pending(val admission: Sql16DevRecipeMenuAdmission, val review: Sql16DevRecipeMenuReview,
         val description: String, val edit: FaroV5KitchenEdit)
     private data class PrepPending(val admission: Sql16DevKitchenPrepAdmission, val review: Sql16DevKitchenPrepReview,
         val draft: FaroV5KitchenPrepDraft? = null, val undo: FaroV5KitchenPrepUndoChoice? = null)
+    private data class FoodPending(val admission: Sql16DevPreparedFoodAdmission, val review: Sql16DevPreparedFoodDraft,
+        val edit: FaroV5KitchenFoodEdit)
     private data class Snapshot(val preview: FaroV5KitchenProductPreview,
         val recipes: List<FaroV5KitchenRecipeChoice>, val meals: List<FaroV5KitchenMealChoice>,
-        val preparations: List<FaroV5KitchenPrepChoice>, val history: List<String>, val undo: List<FaroV5KitchenPrepUndoChoice>)
+        val preparations: List<FaroV5KitchenPrepChoice>, val history: List<String>, val undo: List<FaroV5KitchenPrepUndoChoice>,
+        val food: List<FaroV5KitchenFoodChoice>)
 
     override fun enter() { visible = true }
     override fun leave() { visible = false; revoke() }
@@ -144,12 +148,19 @@ internal class FaroV5ProductKitchenReviewController(
                         checkNotNull(originalRecipes.getValue(row.recipeEventRef).title) + " · " + row.servings +
                         " porciones · Recibo: " + row.transactionRef
                 } + preparations.filter { it.type == KitchenPreparationChange.UNDO }.map { "Recibo de compensación: " + it.transactionRef }
-                val undo = prepared.filter { it.eventRef !in undone }.map {
+                val foodHistory = rows.kitchen.preparedFood.filter { it.principal == spec.PRODUCT_KITCHEN_MENU_PRINCIPAL }
+                    .map { it.preparationEventRef }.toSet()
+                val undo = prepared.filter { it.eventRef !in undone && it.eventRef !in foodHistory }.map {
                     val recipe = originalRecipes.getValue(it.recipeEventRef)
                     FaroV5KitchenPrepUndoChoice(recipe.recipeRef, it.transactionRef,
                         checkNotNull(recipe.title) + " · " + it.servings + " porciones")
                 }
-                Snapshot(read.presentation(), recipes, meals, prepChoices, history, undo)
+                val food = read.prepared.map { row ->
+                    FaroV5KitchenFoodChoice(row.preparationRef, row.preparationReceipt, row.title, row.foodRevision,
+                        row.lotRef, row.unit?.name, row.remainingThousandths,
+                        row.undo?.let { FaroV5KitchenFoodUndo(it.receipt, it.measured, it.unit.name, it.thousandths, it.sourceRef) })
+                }
+                Snapshot(read.presentation(), recipes, meals, prepChoices, history, undo, food)
             }
         }
         return checkNotNull(result)
@@ -158,7 +169,7 @@ internal class FaroV5ProductKitchenReviewController(
     private fun presentation(s: Snapshot, message: String = "", recovery: Boolean = false) =
         FaroV5KitchenReviewState(open = true, snapshot = s.preview, recipes = s.recipes, meals = s.meals,
             message = message, recovery = recovery, preparations = s.preparations, preparationHistory = s.history,
-            preparationUndo = s.undo)
+            preparationUndo = s.undo, preparedFood = s.food)
 
     override fun openProfile() {
         check(Looper.myLooper() == Looper.getMainLooper())
@@ -194,6 +205,7 @@ internal class FaroV5ProductKitchenReviewController(
                     val uncertain = !Files.notExists(marker, NOFOLLOW_LINKS)
                     s.pending = null
                     s.prepPending = null
+                    s.foodPending = null
                     mutable.value.copy(busy = false, draft = null, approved = false, recovery = uncertain,
                         message = if (uncertain) "Resultado incierto. Sólo consultar recibo." else "No se verificó la operación.")
                 }
@@ -274,7 +286,7 @@ internal class FaroV5ProductKitchenReviewController(
     }
 
     override fun submit(edit: FaroV5KitchenEdit) = task { s ->
-        check(s.pending == null && s.prepPending == null && Files.notExists(marker, NOFOLLOW_LINKS))
+        check(s.pending == null && s.prepPending == null && s.foodPending == null && Files.notExists(marker, NOFOLLOW_LINKS))
         val view = snapshot(s)
         val command = command(edit, view)
         val admission = grant(s, command.target)
@@ -317,7 +329,7 @@ internal class FaroV5ProductKitchenReviewController(
     }
 
     override fun submitPreparation(edit: FaroV5KitchenPrepDraft) = task { s ->
-        check(s.pending == null && s.prepPending == null && Files.notExists(marker, NOFOLLOW_LINKS))
+        check(s.pending == null && s.prepPending == null && s.foodPending == null && Files.notExists(marker, NOFOLLOW_LINKS))
         val view = snapshot(s)
         val c = edit.menu
         check(c in view.preparations)
@@ -345,7 +357,7 @@ internal class FaroV5ProductKitchenReviewController(
     }
 
     override fun submitUndo(choice: FaroV5KitchenPrepUndoChoice) = task { s ->
-        check(s.pending == null && s.prepPending == null && Files.notExists(marker, NOFOLLOW_LINKS))
+        check(s.pending == null && s.prepPending == null && s.foodPending == null && Files.notExists(marker, NOFOLLOW_LINKS))
         val view = snapshot(s)
         check(choice in view.undo)
         val target = Sql16DevPrepTarget(HouseholdKitchenUndoReview.OPERATION, choice.recipeRef, choice.transactionRef)
@@ -358,12 +370,91 @@ internal class FaroV5ProductKitchenReviewController(
         }
     }
 
+    private fun foodGrant(s: Session, target: Sql16DevFoodTarget, receiptOnly: Boolean = false,
+        grantEpoch: Long = generateSequence { entropy.nextLong().ushr(1) }.first { it > 0 }) =
+        Sql16DevPreparedFoodAdmission(chat, spec.PRODUCT_KITCHEN_MENU_PRINCIPAL, grantEpoch,
+            { live(s) }, target, receiptOnly)
+
+    private fun <T> foodOperator(s: Session, admission: Sql16DevPreparedFoodAdmission,
+        call: (Sql16DevPreparedFoodOperator) -> T): T =
+        FaroV5ProductKitchenSyntheticRead.useMenu(app, { live(s) }) { expected, pin, owner ->
+            call(owner.bindPreparedFoodDevOnly(expected.operation, expected.pointer, expected.seal, pin, admission))
+        }
+
+    private fun foodAmount(raw: String): Int {
+        check(raw.length in 1..24 && Regex("[0-9]+([.,][0-9]{1,3})?").matches(raw))
+        return raw.replace(',', '.').toBigDecimal().movePointRight(3).intValueExact().also { check(it > 0) }
+    }
+
+    private fun foodTarget(edit: FaroV5KitchenFoodEdit, view: Snapshot): Sql16DevFoodTarget {
+        val c = edit.choice
+        check(c in view.food)
+        return when (edit) {
+            is FaroV5KitchenFoodEdit.Measure -> {
+                check(c.lotRef == null && c.remaining == null)
+                Sql16DevFoodTarget(Sql16DevFoodKind.MEASURE, c.prepRef, c.prepReceipt, c.revision,
+                    HouseholdNeedUnit.valueOf(edit.unit), foodAmount(edit.quantity))
+            }
+            is FaroV5KitchenFoodEdit.Use -> {
+                val qty = foodAmount(edit.quantity)
+                check(qty.toLong() <= checkNotNull(c.remaining))
+                Sql16DevFoodTarget(Sql16DevFoodKind.USE, c.prepRef, c.prepReceipt, c.revision,
+                    HouseholdNeedUnit.valueOf(checkNotNull(c.unit)), qty, checkNotNull(c.lotRef))
+            }
+            is FaroV5KitchenFoodEdit.Undo -> {
+                val origin = checkNotNull(c.undo)
+                Sql16DevFoodTarget(Sql16DevFoodKind.UNDO, c.prepRef, c.prepReceipt, c.revision,
+                    HouseholdNeedUnit.valueOf(origin.unit), origin.thousandths, origin.sourceRef, origin.receipt,
+                    if (origin.measured) HouseholdPreparedFoodAction.CONFIRM_LEFTOVER else HouseholdPreparedFoodAction.USE)
+            }
+        }
+    }
+
+    override fun submitFood(edit: FaroV5KitchenFoodEdit) = task { s ->
+        check(s.pending == null && s.prepPending == null && s.foodPending == null && Files.notExists(marker, NOFOLLOW_LINKS))
+        val view = snapshot(s)
+        val target = foodTarget(edit, view)
+        val grantEpoch = generateSequence { entropy.nextLong().ushr(1) }.first { it > 0 }
+        val admission = foodGrant(s, target, grantEpoch = grantEpoch)
+        val draft = if (target.kind == Sql16DevFoodKind.UNDO) {
+            foodOperator(s, admission) { it.reviewUndo("m4b2-food-undo:" + UUID.randomUUID()) }
+        } else FaroV5ProductKitchenSyntheticRead.useMenu(app, { live(s) }) { expected, pin, owner ->
+            val action = if (target.kind == Sql16DevFoodKind.MEASURE) HouseholdPreparedFoodAction.CONFIRM_LEFTOVER
+                else HouseholdPreparedFoodAction.USE
+            val intent = HouseholdPreparedFoodReview(action, spec.PRODUCT_KITCHEN_MENU_PRINCIPAL, chat.value,
+                HouseholdReviewGeneration(expected.pointer.generationId.value, expected.pointer.sequence),
+                grantEpoch, target.prepRef, target.prepReceipt, target.revision,
+                target.unit, target.thousandths, target.lotRef)
+            owner.bindPreparedFoodDevOnly(expected.operation, expected.pointer, expected.seal, pin, admission)
+                .review(intent, "m4b2-food:" + UUID.randomUUID())
+        }
+        if (draft == null) presentation(view, "Sobrante no admitido. Verificá cantidad, unidad y recibo.")
+        else {
+            s.foodPending = FoodPending(admission, draft, edit)
+            val verb = when (target.kind) {
+                Sql16DevFoodKind.MEASURE -> "Registrar sobrante medido"
+                Sql16DevFoodKind.USE -> "Usar preparado"
+                Sql16DevFoodKind.UNDO -> "Deshacer " + if (target.originAction == HouseholdPreparedFoodAction.USE) "uso" else "medición"
+            }
+            val qty = java.math.BigDecimal.valueOf(target.thousandths.toLong(), 3).stripTrailingZeros().toPlainString()
+            presentation(view).copy(draft = "$verb: ${edit.choice.title} · $qty ${target.unit.name}" +
+                "\nRecibo de origen: ${target.originReceipt ?: target.prepReceipt}\nNo modifica ingredientes.")
+        }
+    }
+
     private fun validatePreparation(p: PrepPending, view: Snapshot) {
         p.draft?.let { check(it.menu in view.preparations); allocation(it) }
         p.undo?.let { check(it in view.undo) }
     }
 
     override fun approve() = task { s ->
+        s.foodPending?.let { p ->
+            check(!p.review.approved && Files.notExists(marker, NOFOLLOW_LINKS))
+            check(foodTarget(p.edit, snapshot(s)) == p.review.receiptKey().target)
+            val approved = checkNotNull(foodOperator(s, p.admission) { it.approve(p.review) })
+            s.foodPending = p.copy(review = approved)
+            return@task mutable.value.copy(approved = true)
+        }
         s.prepPending?.let { p ->
             check(!p.review.approved && Files.notExists(marker, NOFOLLOW_LINKS))
             validatePreparation(p, snapshot(s))
@@ -383,10 +474,20 @@ internal class FaroV5ProductKitchenReviewController(
         check(Files.notExists(marker, NOFOLLOW_LINKS))
         s.pending = null
         s.prepPending = null
+        s.foodPending = null
         presentation(snapshot(s), "Revisión cerrada sin confirmar cambios.")
     }
 
     override fun confirm() = task { s ->
+        s.foodPending?.let { p ->
+            check(p.review.approved && live(s))
+            val key = p.review.receiptKey()
+            check(foodTarget(p.edit, snapshot(s)) == key.target && live(s))
+            writeFoodMarker(key)
+            val outcome = foodOperator(s, p.admission) { it.confirm(p.review) }
+            s.foodPending = null
+            return@task finish(s, outcome)
+        }
         s.prepPending?.let { p ->
             check(p.review.approved && live(s))
             validatePreparation(p, snapshot(s))
@@ -412,6 +513,13 @@ internal class FaroV5ProductKitchenReviewController(
         val outcome = if (lines.size == 4) {
             val key = Sql16DevMenuReceiptKey(Sql16DevMenuTarget(OperationId(lines[0]), lines[1]), lines[2], PlanFingerprint(lines[3]))
             operator(s, grant(s, key.target, receiptOnly = true)) { it.checkMenuReceipt(key) }
+        } else if (lines.size == 12 && lines[0] == "food-v1") {
+            val key = Sql16DevFoodReceiptKey(Sql16DevFoodTarget(Sql16DevFoodKind.valueOf(lines[1]),
+                lines[2], lines[3], lines[4].toLong(), HouseholdNeedUnit.valueOf(lines[5]), lines[6].toInt(),
+                lines[7].takeIf(String::isNotEmpty), lines[8].takeIf(String::isNotEmpty),
+                lines[9].takeIf(String::isNotEmpty)?.let { HouseholdPreparedFoodAction.valueOf(it) }),
+                lines[10], PlanFingerprint(lines[11]))
+            foodOperator(s, foodGrant(s, key.target, receiptOnly = true)) { it.checkReceipt(key) }
         } else {
             check(lines.size == 9 && lines[0] == "prep-v1")
             val key = Sql16DevPrepReceiptKey(Sql16DevPrepTarget(OperationId(lines[1]), lines[2], lines[3],
@@ -439,6 +547,11 @@ internal class FaroV5ProductKitchenReviewController(
         writeMarkerLines(listOf("prep-v1", operation.value, recipe, selection, recipeRevision?.toString().orEmpty(),
             mealRevision?.toString().orEmpty(), ledgerRevision?.toString().orEmpty(), key.reviewId, key.fingerprint.value))
     }
+    private fun writeFoodMarker(key: Sql16DevFoodReceiptKey) = with(key.target) {
+        writeMarkerLines(listOf("food-v1", kind.name, prepRef, prepReceipt, revision.toString(), unit.name,
+            thousandths.toString(), lotRef.orEmpty(), originReceipt.orEmpty(), originAction?.name.orEmpty(),
+            key.reviewId, key.fingerprint.value))
+    }
     private fun writeMarkerLines(lines: List<String>) {
         check(lines.none { it.contains('\r') || it.contains('\n') })
         val content = lines.joinToString("\n")
@@ -455,7 +568,8 @@ internal class FaroV5ProductKitchenReviewController(
         val data = Files.newInputStream(marker, READ, NOFOLLOW_LINKS).use { it.readNBytes(4097) }
         check(data.size in 1..4096)
         val lines = data.toString(Charsets.UTF_8).split('\n')
-        check(lines.size == 4 || (lines.size == 9 && lines[0] == "prep-v1"))
+        check(lines.size == 4 || (lines.size == 9 && lines[0] == "prep-v1") ||
+            (lines.size == 12 && lines[0] == "food-v1"))
         return lines
     }
     private fun syncParent() = FileChannel.open(marker.parent, READ, NOFOLLOW_LINKS).use { it.force(true) }

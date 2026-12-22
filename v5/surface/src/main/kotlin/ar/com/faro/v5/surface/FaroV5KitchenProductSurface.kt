@@ -94,6 +94,19 @@ interface FaroV5KitchenReadPort {
     fun consult()
 }
 
+/** Scalar choices from the same pinned read; these locators are never write authority. */
+data class FaroV5KitchenFoodUndo(val receipt: String, val measured: Boolean, val unit: String,
+    val thousandths: Int, val sourceRef: String?)
+data class FaroV5KitchenFoodChoice(val prepRef: String, val prepReceipt: String, val title: String,
+    val revision: Long, val lotRef: String?, val unit: String?, val remaining: Long?,
+    val undo: FaroV5KitchenFoodUndo?)
+sealed interface FaroV5KitchenFoodEdit {
+    val choice: FaroV5KitchenFoodChoice
+    data class Measure(override val choice: FaroV5KitchenFoodChoice, val unit: String, val quantity: String) : FaroV5KitchenFoodEdit
+    data class Use(override val choice: FaroV5KitchenFoodChoice, val quantity: String) : FaroV5KitchenFoodEdit
+    data class Undo(override val choice: FaroV5KitchenFoodChoice) : FaroV5KitchenFoodEdit
+}
+
 /** Separate M4B profile. No raw owner rows, authority tokens or Apply ports enter the surface. */
 data class FaroV5KitchenReviewState(
     val open: Boolean = false, val busy: Boolean = false,
@@ -105,6 +118,7 @@ data class FaroV5KitchenReviewState(
     val preparations: List<FaroV5KitchenPrepChoice> = emptyList(),
     val preparationHistory: List<String> = emptyList(),
     val preparationUndo: List<FaroV5KitchenPrepUndoChoice> = emptyList(),
+    val preparedFood: List<FaroV5KitchenFoodChoice> = emptyList(),
 )
 
 interface FaroV5KitchenReviewPort {
@@ -116,6 +130,7 @@ interface FaroV5KitchenReviewPort {
     fun submit(edit: FaroV5KitchenEdit)
     fun submitPreparation(edit: FaroV5KitchenPrepDraft)
     fun submitUndo(choice: FaroV5KitchenPrepUndoChoice)
+    fun submitFood(edit: FaroV5KitchenFoodEdit)
     fun approve()
     fun confirm()
     fun discard()
@@ -172,8 +187,8 @@ fun FaroV5KitchenProductSurface(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
-        if (reviewPort != null && !menuOpen && tab != 2) {
-            FaroV5ProductDetailLink("Gestionar recetas y jornadas DEV", {
+        if (reviewPort != null && !menuOpen) {
+            FaroV5ProductDetailLink(if (tab == 2) "Gestionar sobrantes DEV" else "Gestionar recetas y jornadas DEV", {
                 readPort?.leave(); readPort?.enter(); reviewPort.openProfile()
             }, Modifier.testTag("cocina-menu-open"), compact = true)
         }
@@ -203,7 +218,10 @@ fun FaroV5KitchenProductSurface(
                 } else when (tab) {
                     0 -> KitchenOverview(shown, open, connected)
                     1 -> KitchenPlanning(shown, open, connected)
-                    else -> KitchenInventory(shown, query, { query = it }, filter, { filter = it }, open, connected)
+                    else -> KitchenInventory(shown, query, { query = it }, filter, { filter = it }, open, connected,
+                        if (menuOpen && review != null && reviewPort != null) {
+                            { KitchenFoodEditor(review, reviewPort) }
+                        } else null)
                 }
             }
         }
@@ -340,6 +358,10 @@ private fun KitchenMenuEditor(s: FaroV5KitchenReviewState, port: FaroV5KitchenRe
                 FaroV5ProductSectionTitle("Historial de preparación")
                 if (s.preparationHistory.isEmpty()) Text("Sin preparaciones confirmadas.")
                 s.preparationHistory.forEachIndexed { i, item -> Text(item, Modifier.testTag("cocina-prep-history-$i")) }
+                s.preparedFood.filter { it.revision > 0 }.forEach {
+                    Text("${it.title} · Preparación con historial de sobrantes; no se puede deshacer la preparación.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
                 s.preparationUndo.forEachIndexed { i, choice ->
                     Text(choice.label)
                     FaroV5ProductDetailLink("Deshacer preparación", { port.submitUndo(choice) },
@@ -352,12 +374,95 @@ private fun KitchenMenuEditor(s: FaroV5KitchenReviewState, port: FaroV5KitchenRe
     }
 }
 
+private fun foodUnitLabel(unit: String): String = when (unit) {
+    "UNIT" -> "unid."
+    "PACKAGE" -> "paquetes"
+    "GRAM" -> "g"
+    "KILOGRAM" -> "kg"
+    "MILLILITER" -> "ml"
+    "LITER" -> "l"
+    else -> unit
+}
+private fun foodQuantity(value: Long?, unit: String?): String = if (value == null || unit == null) "Sin medición vigente"
+    else java.math.BigDecimal.valueOf(value, 3).stripTrailingZeros().toPlainString().replace('.', ',') + " " + foodUnitLabel(unit)
+
+@Composable
+private fun KitchenFoodEditor(s: FaroV5KitchenReviewState, port: FaroV5KitchenReviewPort) {
+    var selection by remember(s.snapshot, s.draft) { mutableStateOf<FaroV5KitchenFoodChoice?>(null) }
+    var measure by remember(s.snapshot, s.draft) { mutableStateOf(false) }
+    var amount by remember(s.snapshot, s.draft) { mutableStateOf("") }
+    var unit by remember(s.snapshot, s.draft) { mutableStateOf("") }
+    val selected = selection
+    val enabled = !s.busy
+    FaroV5ProductCard(Modifier.testTag("cocina-food-editor"), dense = true) {
+        FaroV5ProductSectionTitle("Sobrantes")
+        if (s.message.isNotBlank()) Text(s.message, Modifier.testTag("cocina-menu-message"))
+        if (s.busy) Text("Verificando…")
+        when {
+            s.recovery -> FaroV5ProductDetailLink("Consultar recibo", port::checkReceipt,
+                Modifier.testTag("cocina-menu-receipt"), enabled = enabled)
+            s.draft != null -> {
+                Text("Revisá el cambio", style = MaterialTheme.typography.titleMedium)
+                Text(s.draft, Modifier.testTag("cocina-menu-draft"))
+                if (s.approved) FaroV5ProductDetailLink("Confirmar cambio DEV", port::confirm,
+                    Modifier.testTag("cocina-menu-confirm"), enabled = enabled)
+                else FaroV5ProductDetailLink("Aprobar cambio", port::approve,
+                    Modifier.testTag("cocina-menu-approve"), enabled = enabled)
+                FaroV5ProductDetailLink("Cerrar revisión", port::discard,
+                    Modifier.testTag("cocina-menu-discard"), enabled = enabled)
+            }
+            s.snapshot == null -> Text("No hay datos verificados.")
+            selected != null -> {
+                Text(selected.title, style = MaterialTheme.typography.titleSmall)
+                if (measure) {
+                    Text("Unidad de la medición")
+                    listOf("UNIT", "GRAM", "KILOGRAM", "MILLILITER", "LITER", "PACKAGE").forEach { u ->
+                        FaroV5ProductDetailLink((if (unit == u) "Seleccionado: " else "Elegir: ") + foodUnitLabel(u),
+                            { unit = u }, Modifier.testTag("cocina-food-unit-$u"), enabled = enabled)
+                    }
+                } else Text("Disponible: " + foodQuantity(selected.remaining, selected.unit))
+                OutlinedTextField(amount, { amount = it.take(24) }, label = { Text("Cantidad medida") },
+                    singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("cocina-food-amount"))
+                val valid = Regex("[0-9]+([.,][0-9]{1,3})?").matches(amount) &&
+                    runCatching { amount.replace(',', '.').toBigDecimal().movePointRight(3).intValueExact() > 0 }.getOrDefault(false)
+                FaroV5ProductDetailLink(if (measure) "Revisar medición" else "Revisar uso", {
+                    port.submitFood(if (measure) FaroV5KitchenFoodEdit.Measure(selected, unit, amount)
+                        else FaroV5KitchenFoodEdit.Use(selected, amount))
+                    selection = null
+                }, Modifier.testTag("cocina-food-review"), enabled = enabled && valid && (!measure || unit.isNotEmpty()))
+                FaroV5ProductDetailLink("Volver", { selection = null; amount = ""; unit = "" }, enabled = enabled)
+            }
+            else -> {
+                if (s.preparedFood.isEmpty()) Text("Sin preparaciones confirmadas.")
+                s.preparedFood.forEachIndexed { i, row ->
+                    HorizontalDivider()
+                    Text(row.title)
+                    Text(foodQuantity(row.remaining, row.unit), Modifier.testTag("cocina-food-balance-$i"))
+                    if (row.lotRef == null && row.revision < Long.MAX_VALUE)
+                        FaroV5ProductDetailLink("Registrar sobrante medido", {
+                            measure = true; selection = row; amount = ""; unit = ""
+                        }, Modifier.testTag("cocina-food-measure-$i"), enabled = enabled)
+                    else if ((row.remaining ?: 0L) > 0L && row.revision < Long.MAX_VALUE)
+                        FaroV5ProductDetailLink("Usar preparado", {
+                            measure = false; selection = row; amount = ""; unit = row.unit.orEmpty()
+                        }, Modifier.testTag("cocina-food-use-$i"), enabled = enabled)
+                    row.undo?.let {
+                        FaroV5ProductDetailLink(if (it.measured) "Deshacer medición" else "Deshacer uso",
+                            { port.submitFood(FaroV5KitchenFoodEdit.Undo(row)) },
+                            Modifier.testTag("cocina-food-undo-$i"), enabled = enabled)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun KitchenOverview(p: FaroV5KitchenProductPreview?, open: (String, List<String>) -> Unit, connected: Boolean) {
     KitchenPair(
         left = { m ->
             KitchenMetric("Listo para comer", p?.readyPortions.display("porciones"),
-                p?.readyCount.display("preparaciones"), Icons.Outlined.List, m.testTag("cocina-ready-metric"))
+                p?.readyCount.display(if (connected) "preparaciones con saldo medido" else "preparaciones"), Icons.Outlined.List, m.testTag("cocina-ready-metric"))
         },
         right = { m ->
             KitchenMetric("Próxima jornada", p?.nextDay ?: Unknown,
@@ -444,6 +549,7 @@ private fun KitchenPlanning(p: FaroV5KitchenProductPreview?, open: (String, List
 private fun KitchenInventory(
     p: FaroV5KitchenProductPreview?, query: String, onQuery: (String) -> Unit,
     filter: Int, onFilter: (Int) -> Unit, open: (String, List<String>) -> Unit, connected: Boolean,
+    foodActions: (@Composable () -> Unit)? = null,
 ) {
     OutlinedTextField(query, { onQuery(it.take(120)) }, modifier = Modifier.fillMaxWidth().testTag("cocina-search"),
         label = { Text("Buscar alimentos o preparaciones") },
@@ -458,11 +564,12 @@ private fun KitchenInventory(
             { open("Listo para consumir", rowsText(rows, connected)) }, "cocina-ready-items") {
             KitchenPair(
                 left = { m -> Column(m) { KitchenValue(p?.readyPortions.display("porciones"), compact = true) } },
-                right = { m -> Column(m) { KitchenValue(p?.readyCount.display("preparaciones"), compact = true) } },
+                right = { m -> Column(m) { KitchenValue(p?.readyCount.display(if (connected) "medidas con saldo" else "preparaciones"), compact = true) } },
             )
             KitchenRows(rows, empty = if (query.isNotBlank()) "Sin coincidencias" else if (connected) "Sin elementos verificados" else "Sin elementos en la muestra", rowIcon = Icons.Outlined.CheckCircle)
         }
     }
+    foodActions?.invoke()
     if (filter == 0 && query.isBlank()) {
         KitchenCard("Espacios de almacenamiento", Icons.Outlined.List, "Ver espacios ›",
             { open("Espacios", p?.storage?.map(::spaceText)?.ifEmpty { listOf("Sin espacios en la muestra") } ?: listOf(NoSource)) },

@@ -4,6 +4,9 @@ import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.FileSql16DevRootLeaseOwner
 import ar.com.faro.v5.maintenance.MaintenanceOperationId
 import ar.com.faro.v5.owner.household.api.*
+import ar.com.faro.v5.store.reality.KitchenFoodChange
+import ar.com.faro.v5.store.reality.KitchenPreparationChange
+import ar.com.faro.v5.store.reality.projectHousehold16PreparedBalance
 import ar.com.faro.v5.store.reality.KitchenMealChange
 import ar.com.faro.v5.store.reality.KitchenRecipeChange
 import ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot
@@ -72,10 +75,22 @@ fun projectKitchenPlanning(
 
 data class KitchenProductRecipe(val title: String, val baseServings: Int)
 
+/** Only authenticated scalar locators/amounts escape the read projection, never a grant. */
+data class KitchenProductFoodUndo(
+    val receipt: String, val measured: Boolean, val unit: HouseholdNeedUnit, val thousandths: Int,
+    val sourceRef: String?,
+)
+data class KitchenProductPrepared(
+    val preparationRef: String, val preparationReceipt: String, val title: String,
+    val foodRevision: Long, val lotRef: String?, val unit: HouseholdNeedUnit?,
+    val remainingThousandths: Long?, val undo: KitchenProductFoodUndo?,
+)
+
 data class KitchenProductRead internal constructor(
     val plan: KitchenPlanningPreview.Verified,
     val recipes: List<KitchenProductRecipe>,
     val stock: List<FaroV5StockPosition>,
+    val prepared: List<KitchenProductPrepared> = emptyList(),
 )
 
 /** One verified snapshot and one stock projection; never return raw owner rows. */
@@ -94,7 +109,33 @@ fun projectKitchenProductRead(
             .filter { it.type == KitchenRecipeChange.SAVE }
             .map { KitchenProductRecipe(checkNotNull(it.title), checkNotNull(it.baseServings)) }
             .sortedBy { it.title }
-        KitchenProductRead(plan, recipes, stock.positions.toList())
+        val ownPreparations = rows.kitchen.preparations.filter { it.principal == principal }
+        val undone = ownPreparations.filter { it.type == KitchenPreparationChange.UNDO }.mapNotNull { it.originRef }.toSet()
+        val active = ownPreparations.filter { it.type == KitchenPreparationChange.PREPARED && it.eventRef !in undone }
+        val food = rows.kitchen.preparedFood.filter { it.principal == principal }.groupBy { it.preparationEventRef }
+        check(food.keys.all { key -> active.any { it.eventRef == key } })
+        val recipeByEvent = rows.kitchen.recipes.filter { it.principal == principal }.associateBy { it.eventRef }
+        val prepared = active.map { prep ->
+            val events = food[prep.eventRef].orEmpty().sortedBy { it.revision }
+            check(events.all { it.thousandths > 0 })
+            val balance = projectHousehold16PreparedBalance(events)
+            val lot = balance.lot
+            val last = events.lastOrNull()
+            val undo = last?.takeIf { row -> when (row.type) {
+                KitchenFoodChange.CONFIRM_LEFTOVER -> lot?.eventRef == row.eventRef &&
+                    balance.remaining == row.thousandths.toLong()
+                KitchenFoodChange.USE -> true
+                KitchenFoodChange.UNDO -> false
+            } }?.takeIf { it.revision < Long.MAX_VALUE }?.let { row ->
+                KitchenProductFoodUndo(row.transactionRef, row.type == KitchenFoodChange.CONFIRM_LEFTOVER,
+                    row.unit, row.thousandths, row.originRef)
+            }
+            KitchenProductPrepared(prep.eventRef, prep.transactionRef,
+                checkNotNull(recipeByEvent[prep.recipeEventRef]?.title),
+                last?.revision ?: 0L, lot?.eventRef, lot?.unit,
+                lot?.let { balance.remaining }, undo)
+        }.sortedBy { it.preparationRef }
+        KitchenProductRead(plan, recipes, stock.positions.toList(), prepared)
     } catch (_: RuntimeException) { null }
 }
 

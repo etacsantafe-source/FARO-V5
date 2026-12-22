@@ -5,10 +5,53 @@ import ar.com.faro.v5.kernel.contracts.CanonicalHashBuilder
 import ar.com.faro.v5.kernel.contracts.TransactionId
 import ar.com.faro.v5.owner.household.api.*
 
+/** Read-only projection of a single, revision-ordered prepared-food ledger.
+ * The writer and authenticated product presentation use the identical fold. */
+data class Household16PreparedBalance internal constructor(val lot: KitchenPreparedFoodRow?, val remaining: Long)
+
+fun projectHousehold16PreparedBalance(rows: List<KitchenPreparedFoodRow>): Household16PreparedBalance {
+    var lot: KitchenPreparedFoodRow? = null
+    var remaining = 0L
+    var revision = 0L
+    val uses = mutableMapOf<String, KitchenPreparedFoodRow>()
+    for (row in rows) {
+        check(row.revision == Math.addExact(revision, 1L))
+        revision = row.revision
+        val quantity = row.thousandths.toLong()
+        when (row.type) {
+            KitchenFoodChange.CONFIRM_LEFTOVER -> {
+                check(lot == null && row.originRef == null && uses.isEmpty())
+                lot = row
+                remaining = quantity
+            }
+            KitchenFoodChange.USE -> {
+                val active = checkNotNull(lot)
+                check(row.originRef == active.eventRef && row.unit == active.unit && remaining >= quantity)
+                remaining -= quantity
+                check(uses.put(row.eventRef, row) == null)
+            }
+            KitchenFoodChange.UNDO -> {
+                val active = checkNotNull(lot)
+                check(row.unit == active.unit)
+                if (row.originRef == active.eventRef) {
+                    check(uses.isEmpty() && remaining == active.thousandths.toLong() && remaining == quantity)
+                    lot = null
+                    remaining = 0
+                } else {
+                    val use = checkNotNull(uses.remove(checkNotNull(row.originRef)))
+                    check(use.thousandths == row.thousandths)
+                    remaining = Math.addExact(remaining, quantity)
+                    check(remaining <= active.thousandths)
+                }
+            }
+        }
+    }
+    return Household16PreparedBalance(lot, remaining)
+}
+
 /** Native prepared-food ledger. Does not invoke or update the inventory of ingredients. */
 internal class RealityHousehold16PreparedFoodApplyPort(private val db: SQLiteConnection) {
     private data class View(val prep: KitchenPreparationRow, val rows: List<KitchenPreparedFoodRow>)
-    private data class Balance(val lot: KitchenPreparedFoodRow?, val remaining: Long)
 
     private fun view(ref: String, principal: String): View? {
         val kitchen = RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(db)
@@ -20,50 +63,10 @@ internal class RealityHousehold16PreparedFoodApplyPort(private val db: SQLiteCon
             .sortedBy { it.revision })
     }
 
-    private fun balance(rows: List<KitchenPreparedFoodRow>): Balance {
-        var lot: KitchenPreparedFoodRow? = null
-        var remaining = 0L
-        var revision = 0L
-        val uses = mutableMapOf<String, KitchenPreparedFoodRow>()
-        for (row in rows) {
-            check(row.revision == Math.addExact(revision, 1L))
-            revision = row.revision
-            val quantity = row.thousandths.toLong()
-            when (row.type) {
-                KitchenFoodChange.CONFIRM_LEFTOVER -> {
-                    check(lot == null && row.originRef == null && uses.isEmpty())
-                    lot = row
-                    remaining = quantity
-                }
-                KitchenFoodChange.USE -> {
-                    val active = checkNotNull(lot)
-                    check(row.originRef == active.eventRef && row.unit == active.unit && remaining >= quantity)
-                    remaining -= quantity
-                    check(uses.put(row.eventRef, row) == null)
-                }
-                KitchenFoodChange.UNDO -> {
-                    val active = checkNotNull(lot)
-                    check(row.unit == active.unit)
-                    if (row.originRef == active.eventRef) {
-                        check(uses.isEmpty() && remaining == active.thousandths.toLong() && remaining == quantity)
-                        lot = null
-                        remaining = 0
-                    } else {
-                        val use = checkNotNull(uses.remove(checkNotNull(row.originRef)))
-                        check(use.thousandths == row.thousandths)
-                        remaining = Math.addExact(remaining, quantity)
-                        check(remaining <= active.thousandths)
-                    }
-                }
-            }
-        }
-        return Balance(lot, remaining)
-    }
-
     private fun resolve(r: HouseholdPreparedFoodReview): View? {
         val v = view(r.prepRef, r.principal) ?: return null
         if (v.prep.transactionRef != r.prepTransactionRef || (v.rows.lastOrNull()?.revision ?: 0L) != r.expectedRevision) return null
-        val b = balance(v.rows)
+        val b = projectHousehold16PreparedBalance(v.rows)
         return when (r.action) {
             HouseholdPreparedFoodAction.CONFIRM_LEFTOVER -> v.takeIf { b.lot == null }
             HouseholdPreparedFoodAction.USE -> v.takeIf {
@@ -89,7 +92,7 @@ internal class RealityHousehold16PreparedFoodApplyPort(private val db: SQLiteCon
         val v = view(undo.target, undo.principal) ?: return null
         val row = v.rows.lastOrNull() ?: return null
         if (row.transactionRef != undo.receipt.transactionId.value || row.revision == Long.MAX_VALUE) return null
-        val b = balance(v.rows)
+        val b = projectHousehold16PreparedBalance(v.rows)
         return when (row.type) {
             KitchenFoodChange.CONFIRM_LEFTOVER -> row.takeIf {
                 undo.originalOperation == HouseholdPreparedFoodAction.CONFIRM_LEFTOVER.operation &&
