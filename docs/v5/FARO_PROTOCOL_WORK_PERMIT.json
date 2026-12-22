@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B_RECIPE_MENU_DEV",
   "reviewed_head": "275f42565e35e699863a4f5a49d33fa045a6601b",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-cocina-m4b-recipe-menu-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,6 +81,12 @@
   ],
   "pre_audit_head": "06e445f64c67f2f0cb3257ce6723e5076ca2be3b",
   "pre_audit_guard_run_id": 50866141069,
-  "next": "Implement exact1 pinned recovery M4A 200% under M4B1; publish WAIT_CI",
-  "red_fix_guard": 50922312470
+  "next": "WAIT_CI pinned M4A 200% recovery only: original executable caa879287ede85ac15720abc2a824d7a5e2fb6a5 producer 17477326278; harness 476d371f5ecd62dc06b1ee3b2415bb76e45d2c8a CI 50945865574; verify original XML/PNG, dual APK proof and guard before B7. No product change.",
+  "red_fix_guard": 50922312470,
+  "pending_code_review": {
+    "sha": "476d371f5ecd62dc06b1ee3b2415bb76e45d2c8a",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B_RECIPE_MENU_DEV",
+    "scope": "COCINA_M4B_RECIPE_MENU_APK_PROVENANCE_RED_FIX_EXACT1",
+    "status": "WAIT_CI"
+  }
 }
