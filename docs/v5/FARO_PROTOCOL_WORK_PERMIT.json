@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C1_SUPPLY_FORECAST_DEV",
-  "reviewed_head": "23052640df292f545dfa06a45aac7941541f9d38",
-  "paths": [],
+  "reviewed_head": "36bda2ca831f9a4d3743dcdc70f969eb665f347c",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4CSupplyAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-cocina-m4c1-supply-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
-          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
+          "path": "docs/v5/FARO_COCINA_M4C1_ORACLE_NAV_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "4ce08b1820a865887d68c312a6ea92bb21dcfa7b",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
-          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
+          "path": "docs/v5/FARO_COCINA_M4C1_ORACLE_NAV_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "4ce08b1820a865887d68c312a6ea92bb21dcfa7b",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
-          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
+          "path": "docs/v5/FARO_COCINA_M4C1_ORACLE_NAV_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "4ce08b1820a865887d68c312a6ea92bb21dcfa7b",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
-          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
+          "path": "docs/v5/FARO_COCINA_M4C1_ORACLE_NAV_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "4ce08b1820a865887d68c312a6ea92bb21dcfa7b",
           "marker": "## B4"
         }
       ]
@@ -49,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
-          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
+          "path": "docs/v5/FARO_COCINA_M4C1_ORACLE_NAV_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "4ce08b1820a865887d68c312a6ea92bb21dcfa7b",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "e9298c3dbbe61c10a6b98bceb71e63ba7cd12fac",
@@ -79,7 +82,7 @@
     "CI_ISOLATED_BOUNDED_INFRA_PREPARATION_ONLY",
     "NO_FINANCE_HOME_DESIGN_G15_PRODUCTION"
   ],
-  "pre_audit_head": "23052640df292f545dfa06a45aac7941541f9d38",
-  "pre_audit_guard_run_id": 51049173716,
-  "next": "Guard RED_FIX audit then separate exact2 READY under original authorization."
+  "pre_audit_head": "36bda2ca831f9a4d3743dcdc70f969eb665f347c",
+  "pre_audit_guard_run_id": 51061077279,
+  "next": "Verify exact2 READY guard, implement recovery only, CI and B7"
 }
