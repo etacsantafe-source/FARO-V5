@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
-  "reviewed_head": "72011fb0ae2da290cbab18b2e4f53b9f9dbe1d5f",
-  "paths": [],
+  "reviewed_head": "cb51d7023b025c758b4a2d5e689acdca2ad6bc27",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-product-first-cocina-m4b2-prepared-food-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_PREPARED_FOOD_EXACT12_NO_READY_20261222.md",
-          "blob_sha": "048e97b54fdc0917e0708a7b634d42958ffacaba",
+          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
+          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_PREPARED_FOOD_EXACT12_NO_READY_20261222.md",
-          "blob_sha": "048e97b54fdc0917e0708a7b634d42958ffacaba",
+          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
+          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_PREPARED_FOOD_EXACT12_NO_READY_20261222.md",
-          "blob_sha": "048e97b54fdc0917e0708a7b634d42958ffacaba",
+          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
+          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_PREPARED_FOOD_EXACT12_NO_READY_20261222.md",
-          "blob_sha": "048e97b54fdc0917e0708a7b634d42958ffacaba",
+          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
+          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
           "marker": "## B4"
         }
       ]
@@ -49,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_PREPARED_FOOD_EXACT12_NO_READY_20261222.md",
-          "blob_sha": "048e97b54fdc0917e0708a7b634d42958ffacaba",
+          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
+          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "f3a52602de682862312a15abfa203064f8ae58eb",
@@ -80,7 +84,7 @@
     "NO_REAL_DATA_FINANCE_HOME_DESIGN_G15_PRODUCTION",
     "SAME_SOURCE_ISOLATED_CI_100_200"
   ],
-  "pre_audit_head": "b982dbfaa9a7cc32789300eb99c58ab3c24c2cc0",
-  "pre_audit_guard_run_id": 51029424482,
-  "next": "Guard RED_FIX audit then separate exact3 READY within original exact12 authorization."
+  "pre_audit_head": "cb51d7023b025c758b4a2d5e689acdca2ad6bc27",
+  "pre_audit_guard_run_id": 51035610205,
+  "next": "Verify exact3 READY guard then implement same-unit RED_FIX and run isolated full CI."
 }
