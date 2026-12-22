@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C1_SUPPLY_FORECAST_DEV",
   "reviewed_head": "36bda2ca831f9a4d3743dcdc70f969eb665f347c",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4CSupplyAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4c1-supply-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +81,11 @@
   ],
   "pre_audit_head": "36bda2ca831f9a4d3743dcdc70f969eb665f347c",
   "pre_audit_guard_run_id": 51061077279,
-  "next": "Verify exact2 READY guard, implement recovery only, CI and B7"
+  "next": "WAIT_CI d34a3ce493ccd948a83e0fdc798d0fc62c2668e4; verify isolated recovery CI and guard by exact SHA, original APK/XML/PNG for 3 pending cases and prior evidence; then B7. M4C2/M5/M6 OPEN.",
+  "pending_code_review": {
+    "sha": "d34a3ce493ccd948a83e0fdc798d0fc62c2668e4",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C1_SUPPLY_FORECAST_DEV",
+    "scope": "COCINA_M4C1_ORACLE_NAV_EXACT2_SAME_UNIT",
+    "status": "WAIT_CI"
+  }
 }
