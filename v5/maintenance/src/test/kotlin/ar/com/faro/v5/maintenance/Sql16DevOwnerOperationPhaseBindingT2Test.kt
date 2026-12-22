@@ -5224,6 +5224,19 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         })
         assertEquals(before, foodRows())
         assertEquals(Sql16DevRecipeMenuOutcome.Denied, productFood(grant) { it.confirm(pending) })
+        // Bypass the draft object's identity guard in the test, not the host's exact authority.
+        // A distinct grant with the same operation ID must not approve the sealed pending payload.
+        val wrong = target.copy(thousandths = if (target.thousandths == 1) 2 else target.thousandths - 1)
+        p2CutoverOwner(image).use { owner ->
+            owner.withPinnedRecipeSaveDevOnly(image, f.ticket.operation, selected, pin, foodGrant(wrong).actor()) { host ->
+                assertNull(recipeSynchronous { host.approve(pending.snapshot.context()) })
+            }
+            owner.withPinnedRecipeSaveDevOnly(image, f.ticket.operation, selected, pin,
+                foodGrant(target, recovery = true).actor()) { host ->
+                assertNull(recipeSynchronous { host.approve(pending.snapshot.context()) })
+            }
+        }
+        assertEquals(before, foodRows())
         val approved = checkNotNull(productFood(grant) { it.approve(pending) })
         assertEquals(before, foodRows())
         val receipt = productFood(grant) { it.confirm(approved) } as Sql16DevRecipeMenuOutcome.Committed
@@ -5270,7 +5283,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertNull(rig.productFood(foodGrant(measure)) { it.review(rig.foodIntent(measure).copy(prepTransactionRef = "wrong"), "wrong") })
         assertThrows(IllegalArgumentException::class.java) { measure.copy(thousandths = 0) }
         assertEquals(before, recipeCount(rig, "execution_receipt"))
+        val staleGrant = foodGrant(measure)
+        val stalePending = checkNotNull(rig.productFood(staleGrant) { it.review(rig.foodIntent(measure), "stale-pending") })
         rig.commitFood(measure, "measure")
+        assertNull(rig.productFood(staleGrant) { it.approve(stalePending) })
         val lot = rig.foodRows().kitchen.preparedFood.single()
         val use = measure.copy(kind = Sql16DevFoodKind.USE, revision = 1, lotRef = lot.eventRef, thousandths = 1000)
         for (wrong in listOf(use.copy(thousandths = 1501), use.copy(unit = HouseholdNeedUnit.LITER),

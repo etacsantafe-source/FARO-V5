@@ -284,11 +284,7 @@ private class RecipeHost(
     ): ConversationPlanReviewSnapshot? {
         val reviewId = prefix + CanonicalHashBuilder.domain("w05.recipe.review.v1")
             .string("chat", chat.value).string("request", requestId).sha256Hex()
-        val id = if (descriptor.operationId == op) "household-recipe-save" else "household-kitchen-mutation"
-        val node = ApplyPlanNode(PlanNodeId(id),
-            PreparedOperation(descriptor, payload, DependencyStampSet.empty(), IdempotencyKey(reviewId)),
-            emptySet())
-        val plan = PreparedPlan.of(node)
+        val plan = draftPlan(descriptor, payload, reviewId)
         val previous = workspace.reviews(chat).firstOrNull { it.reviewId == reviewId }
         if (previous != null) return previous.takeIf { it.planFingerprint == plan.planFingerprint && selected(chat) }
         if (!allowed()) return null
@@ -303,14 +299,57 @@ private class RecipeHost(
         return (saved as? WorkspacePlanReviewWriteResult.Saved)?.review
     }
 
+    private fun draftPlan(
+        descriptor: OperationContractDescriptor, payload: CanonicalPayload, reviewId: String,
+    ): PreparedPlan {
+        val id = if (descriptor.operationId == op) "household-recipe-save" else "household-kitchen-mutation"
+        return PreparedPlan.of(ApplyPlanNode(PlanNodeId(id),
+            PreparedOperation(descriptor, payload, DependencyStampSet.empty(), IdempotencyKey(reviewId)),
+            emptySet()))
+    }
+
+    /** Rebuild the exact expected payload from the independently admitted gesture, not UI text. */
+    private suspend fun expectedFoodApprovalPayload(
+        context: ConversationPlanReviewContext, target: Sql16DevFoodTarget,
+    ): CanonicalPayload? {
+        if (target.kind != Sql16DevFoodKind.UNDO) {
+            return runCatching {
+                HouseholdPreparedFoodReview(
+                    if (target.kind == Sql16DevFoodKind.MEASURE) HouseholdPreparedFoodAction.CONFIRM_LEFTOVER
+                    else HouseholdPreparedFoodAction.USE,
+                    actor.principal, context.conversationId.value, generation, actor.epoch,
+                    target.prepRef, target.prepReceipt, target.revision, target.unit,
+                    target.thousandths, target.lotRef,
+                ).payload
+            }.getOrNull()
+        }
+        val source = reviews(context.conversationId).singleOrNull {
+            it.state == ConversationPlanReviewState.COMMITTED &&
+                it.receipt?.transactionId?.value == target.originReceipt
+        }?.context() ?: return null
+        val o = origin(source) ?: return null
+        if (o.food?.let { target.matchesOrigin(it, o.receipt.transactionId.value) } != true) return null
+        return HouseholdKitchenUndoReview(actor.principal, generation, actor.epoch, source,
+            o.receipt, o.operation, o.ref, o.digest).payload
+    }
+
     override suspend fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot? {
         if (actor.productFoodReceiptOnly || !owns(context)) return null
-        if (actor.productFoodTarget != null) {
-            val loaded = workspace.load(context) ?: return null
-            if (loaded.review.state != ConversationPlanReviewState.PENDING) return null
-            val decoded = decode(context, loaded.envelope(), exactEpoch = true) ?: return null
+        actor.productFoodTarget?.let { target ->
+            // load() is deliberately APPROVED/APPLYING/RECOVERING_UNKNOWN only.
+            // Verify the sealed PENDING snapshot, then independently reconstruct its expected plan.
+            val pending = workspace.snapshotSelectedPlanReview(
+                context.conversationId, context.reviewId, workspace.snapshot().revision,
+            )?.second ?: return null
+            if (pending.context() != context || pending.state != ConversationPlanReviewState.PENDING) return null
+            val descriptor = descriptor(target.operation) ?: return null
+            val payload = expectedFoodApprovalPayload(context, target) ?: return null
+            val expected = draftPlan(descriptor, payload, context.reviewId)
+            if (expected.planFingerprint != pending.planFingerprint) return null
+            val decoded = decode(context, PreparedPlanEnvelopeCodec.encode(expected), exactEpoch = true) ?: return null
             if (!canApply(decoded)) return null
         }
+        // The canonical decision still atomically rechecks the context and PENDING state.
         return (workspace.decide(ConversationPlanReviewIntent.Approve(context),
             IdempotencyKey("approve:" + context.reviewId)) as? ConversationReviewDecision.Saved)?.review
     }
