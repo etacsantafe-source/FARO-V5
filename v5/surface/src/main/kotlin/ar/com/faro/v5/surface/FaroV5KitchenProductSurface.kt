@@ -77,6 +77,7 @@ data class FaroV5KitchenProductPreview(
     val preservation: List<FaroV5KitchenPreviewRow>? = null,
     val ingredientForecast: List<FaroV5KitchenPreviewRow>? = null,
     val calendarPlans: List<FaroV5KitchenPreviewRow>? = null,
+    val supplyRows: List<FaroV5KitchenPreviewRow>? = null,
 )
 
 /** Read state is separate from the illustrative fixture. It contains no owner or grant. */
@@ -207,14 +208,15 @@ fun FaroV5KitchenProductSurface(
                 .padding(bottom = FaroV5Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
                 val item = detail
-                if (menuOpen && review != null && reviewPort != null && tab != 2) {
-                    KitchenMenuEditor(review, reviewPort)
-                } else if (connected && item != null) {
+                if (connected && item != null) {
                     FaroV5ProductCard(Modifier.testTag("cocina-detail"), dense = true) {
                         FaroV5ProductSectionTitle(item.title)
                         item.lines.forEach { Text(it) }
                         FaroV5ProductDetailLink("Cerrar", { detail = null }, Modifier.testTag("cocina-close-detail"))
                     }
+                } else if (menuOpen && review != null && reviewPort != null && tab != 2) {
+                    KitchenMenuEditor(review, reviewPort)
+                    if (tab == 0 && connected) KitchenSupplyCard(shown, open, connected)
                 } else when (tab) {
                     0 -> KitchenOverview(shown, open, connected)
                     1 -> KitchenPlanning(shown, open, connected)
@@ -482,13 +484,22 @@ private fun KitchenOverview(p: FaroV5KitchenProductPreview?, open: (String, List
         "cocina-storage") {
         KitchenSpaces(p?.storage, compact = true)
     }
-    KitchenCard("Abastecimiento", Icons.Outlined.ShoppingCart, "SmartCompra ›",
-        { open("Abastecimiento", rowsText(p?.supply?.let { listOf(it) }) + "Conexión con SmartCompra pendiente.") },
-        "cocina-supply") {
+    KitchenSupplyCard(p, open, connected)
+    KitchenOverviewActions { open("Recetario", rowsText(p?.recipes, connected)) }
+}
+
+@Composable
+private fun KitchenSupplyCard(p: FaroV5KitchenProductPreview?, open: (String, List<String>) -> Unit, connected: Boolean) {
+    KitchenCard("Abastecimiento", Icons.Outlined.ShoppingCart, "SmartCompra ›", {
+        val rows = if (connected) p?.supplyRows else null
+        val lines = if (rows == null) rowsText(p?.supply?.let { listOf(it) })
+        else if (rows.isEmpty()) rowsText(p?.supply?.let { listOf(it) }, true)
+        else rows.flatMap { listOfNotNull(it.title, it.detail, it.trailing) } + "La recepción pendiente no es stock disponible."
+        open("Abastecimiento", lines + "Conexión con SmartCompra pendiente.")
+    }, "cocina-supply") {
         Text("Próxima compra sugerida", style = MaterialTheme.typography.titleSmall)
         KitchenRows(p?.supply?.let { listOf(it) }, rowIcon = Icons.Outlined.ShoppingCart)
     }
-    KitchenOverviewActions { open("Recetario", rowsText(p?.recipes, connected)) }
 }
 
 @Composable

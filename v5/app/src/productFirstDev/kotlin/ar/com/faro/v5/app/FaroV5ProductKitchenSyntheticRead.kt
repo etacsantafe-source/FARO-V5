@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.SystemClock
 import ar.com.faro.v5.generation.KitchenProductRead
 import ar.com.faro.v5.generation.projectKitchenProductRead
+import ar.com.faro.v5.generation.projectKitchenSupply
 import ar.com.faro.v5.surface.FaroV5KitchenProductPreview
 import ar.com.faro.v5.surface.FaroV5KitchenPreviewRow
 import ar.com.faro.v5.surface.FaroV5KitchenReadPort
@@ -361,7 +362,24 @@ internal fun KitchenProductRead.presentation(): FaroV5KitchenProductPreview {
         FaroV5KitchenPreviewRow(row.title, "Existencia medida · Conservación sin dato",
             quantity(checkNotNull(row.remainingThousandths), checkNotNull(row.unit).name))
     }
+    val supplyNeeds = projectKitchenSupply(plan)
+    val supplyRows = supplyNeeds.map { f ->
+        FaroV5KitchenPreviewRow(f.item.replaceFirstChar { c -> c.uppercase() },
+            "Necesario: ${quantity(f.required, f.unit.name)} · Disponible: ${quantity(f.available, f.unit.name)} · Faltan ahora: ${quantity(f.missingNow, f.unit.name)}",
+            "Pendiente de recepción: ${quantity(f.pendingReceipt, f.unit.name)} · Si se recibe: faltan ${quantity(f.missingIfReceived, f.unit.name)}" +
+                (if (f.requiresLotValidation) " · Requiere validar lote" else ""))
+    }
+    val supplySummary = if (supplyRows.isNotEmpty()) FaroV5KitchenPreviewRow(
+        if (supplyRows.size == 1) "1 renglón con faltante" else "${supplyRows.size} renglones con faltante",
+        "Según planificación e inventario verificados",
+        "Sugerencia · No es una compra",
+    ) else FaroV5KitchenPreviewRow(
+        if (plan.menus.isEmpty()) "Sin planes verificados" else "Sin faltantes cuantitativos",
+        "Según el corte verificado", null,
+    )
     return FaroV5KitchenProductPreview(
+        supply = supplySummary,
+        supplyRows = supplyRows,
         readyCount = measured.size,
         readyItems = items,
         suggestions = items,

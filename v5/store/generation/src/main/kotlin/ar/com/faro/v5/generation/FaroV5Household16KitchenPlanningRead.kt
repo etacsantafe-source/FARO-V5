@@ -19,6 +19,22 @@ data class KitchenIngredientForecast(
     val pendingReceipt: Long, val requiresLotValidation: Boolean,
 )
 
+/** A quantitative suggestion from the verified planning cut, never an order or receipt. */
+data class KitchenSupplyNeed(
+    val item: String, val unit: HouseholdNeedUnit,
+    val required: Long, val available: Long, val missingNow: Long,
+    val pendingReceipt: Long, val missingIfReceived: Long, val requiresLotValidation: Boolean,
+)
+
+/** Pending receipt remains outside current availability, even when it could cover the gap. */
+fun projectKitchenSupply(plan: KitchenPlanningPreview.Verified): List<KitchenSupplyNeed> =
+    plan.ingredients.filter { it.missing > 0L }.map { f ->
+        check(f.required >= 0L && f.available >= 0L && f.pendingReceipt >= 0L)
+        KitchenSupplyNeed(f.item, f.unit, f.required, f.available, f.missing, f.pendingReceipt,
+            if (f.pendingReceipt >= f.missing) 0L else f.missing - f.pendingReceipt,
+            f.requiresLotValidation)
+    }
+
 sealed interface KitchenPlanningPreview {
     data class Verified internal constructor(
         val pointer: ActiveGenerationPointer, val asOfMs: Long, val ledgerRevision: Long,

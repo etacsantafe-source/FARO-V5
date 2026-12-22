@@ -23,6 +23,59 @@ class FaroV5Household16KitchenPlanningReadTest {
         RealityHousehold13CompensationRows(RealityHousehold12PurchaseReceiptRows(listOf(purchase),
             RealityHousehold11ReceiptRows(1L, listOf(receipt))), emptyList()), listOf(reserve)), emptyList())
 
+    @Test fun supplyKeepsCurrentGapAndConditionalReceiptSeparate() {
+        fun forecast(missing: Long, pending: Long) = KitchenPlanningPreview.Verified(
+            pointer, 10L, 1L, listOf(KitchenMenuPreview("plan", 20_001L, "Arroz", 2)),
+            listOf(KitchenIngredientForecast("rice", HouseholdNeedUnit.UNIT, 6000, 6000 - missing,
+                missing, 0, pending, false)))
+        for ((pending, conditional) in listOf(0L to 3000L, 2000L to 1000L, 3000L to 0L, 9000L to 0L)) {
+            val need = projectKitchenSupply(forecast(3000, pending)).single()
+            assertEquals(3000L, need.missingNow)
+            assertEquals(3000L, need.available)
+            assertEquals(pending, need.pendingReceipt)
+            assertEquals(conditional, need.missingIfReceived)
+        }
+    }
+
+    @Test fun supplyVerifiedEmptyAndNoQuantitativeGapDoNotInventPurchases() {
+        val empty = KitchenPlanningPreview.Verified(pointer, 10L, 1L, emptyList(), emptyList())
+        assertTrue(projectKitchenSupply(empty).isEmpty())
+        val sufficient = empty.copy(menus = listOf(KitchenMenuPreview("plan", 20_001L, "Arroz", 2)),
+            ingredients = listOf(KitchenIngredientForecast("rice", HouseholdNeedUnit.UNIT,
+                2000, 5000, 0, 3000, 1000, true)))
+        assertTrue(projectKitchenSupply(sufficient).isEmpty())
+        assertTrue(sufficient.ingredients.single().requiresLotValidation) // independent alert remains
+    }
+
+    @Test fun supplyKeepsItemUnitAndLotValidationIndependent() {
+        val forecast = KitchenPlanningPreview.Verified(pointer, 10L, 1L,
+            listOf(KitchenMenuPreview("plan", 20_001L, "Arroz", 2)), listOf(
+                KitchenIngredientForecast("rice", HouseholdNeedUnit.GRAM, 1500, 0, 1500, 0, 0, true),
+                KitchenIngredientForecast("rice", HouseholdNeedUnit.UNIT, 3000, 1000, 2000, 0, 1000, false),
+                KitchenIngredientForecast("beans", HouseholdNeedUnit.UNIT, 1000, 0, 1000, 0, 0, false)))
+        val rows = projectKitchenSupply(forecast)
+        assertEquals(listOf("rice", "rice", "beans"), rows.map { it.item })
+        assertEquals(listOf(HouseholdNeedUnit.GRAM, HouseholdNeedUnit.UNIT, HouseholdNeedUnit.UNIT), rows.map { it.unit })
+        assertEquals(listOf(1500L, 1000L, 1000L), rows.map { it.missingIfReceived })
+        assertEquals(listOf(true, false, false), rows.map { it.requiresLotValidation })
+    }
+
+    @Test fun supplyRefreshAfterCancellationExcludesForeignPlanAndNeverChangesStock() {
+        val first = meal.copy(servings = 6)
+        val cancelled = first.copy(eventRef = "cancel", revision = 2, type = KitchenMealChange.CANCEL)
+        val alien = meal.copy(eventRef = "alien", mealRef = "foreign", principal = "alien", servings = 100)
+        fun verified(ms: Long, meals: List<KitchenMealRow>) = checkNotNull(projectKitchenProductRead(
+            RealityHousehold16PlanningSnapshot(Household16KitchenBackupRows(listOf(recipe), listOf(line), meals), stock),
+            "owner", pointer, ms, 20_001L, 20_007L))
+        val before = verified(10L, listOf(first, alien))
+        val after = verified(11L, listOf(first, cancelled, alien))
+        assertEquals(1000L, projectKitchenSupply(before.plan).single().missingNow)
+        assertTrue(projectKitchenSupply(after.plan).isEmpty())
+        assertEquals(before.stock, after.stock)
+        assertEquals(before.plan.ledgerRevision, after.plan.ledgerRevision)
+        assertEquals(pointer, after.plan.pointer)
+    }
+
     @Test fun dayWindowAggregatesServingsOncePreservingPendingAndReservedStock() {
         val dinner = meal.copy(eventRef = "plan-2", mealRef = "dinner", day = 20_002L, servings = 4)
         val cancelled = meal.copy(eventRef = "cancel", mealRef = "other", revision = 2L, type = KitchenMealChange.CANCEL)
