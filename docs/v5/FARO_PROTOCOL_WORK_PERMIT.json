@@ -1,16 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
-  "reviewed_head": "cb51d7023b025c758b4a2d5e689acdca2ad6bc27",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C1_SUPPLY_FORECAST_DEV",
+  "reviewed_head": "23052640df292f545dfa06a45aac7941541f9d38",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4CSupplyAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-cocina-m4c1-supply-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
-          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
+          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
+          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
           "marker": "## B1"
         }
       ]
@@ -19,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
-          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
+          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
+          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
           "marker": "## B2"
         }
       ]
@@ -29,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
-          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
+          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
+          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
           "marker": "## B3"
         }
       ]
@@ -39,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
-          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
+          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
+          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
           "marker": "## B4"
         }
       ]
@@ -49,14 +56,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
-          "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
+          "path": "docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md",
+          "blob_sha": "9b6305acef838f44bf6928413d98844d80e199ef",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "e69ab6dfd14040a5b371622efaf881fbcf0d27ee",
@@ -71,16 +78,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-22: Sí, autorizo exact12 y el encadenamiento completo. S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV exclusivamente doce rutas de FARO_COCINA_M4B2B_PREPARED_FOOD_EXACT12_NO_READY_20261222.md; conexión medir/usar/deshacer sobrantes por recibo e inventario, READY/implementación/CI aislada/cierre, Finanzas, Inicio y diseño congelados.",
+  "authorization": "USER_EXPLICIT 2026-12-22: Sí, autorizo exact6 y el encadenamiento completo. M4C1 selección de abastecimiento de faltantes reales, READY/implementación/CI aislada/cierre; Finanzas, Inicio y diseño congelados, sin handoff SmartCompra ni compra real.",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_MENU_SYNTHETIC_DEV_ONLY",
-    "EXACT_MEASURE_USE_UNDO_PAYLOAD_KIND_AND_RECEIPT",
-    "NO_DOUBLE_INGREDIENT_CONSUMPTION_NO_SCHEMA_OR_NEW_OWNER",
-    "RECEIPT_ONLY_NO_NEW_APPLY",
-    "NO_REAL_DATA_FINANCE_HOME_DESIGN_G15_PRODUCTION",
-    "SAME_SOURCE_ISOLATED_CI_100_200"
+    "PRODUCTFIRST_MENU_AND_READ_SYNTHETIC_DEV_ONLY",
+    "SAME_VERIFIED_CUT_NO_NEW_OWNER_GRANT_OR_STORAGE",
+    "NO_PURCHASE_RECEIPT_PAYMENT_NEED_OR_SMARTCOMPRA_HANDOFF",
+    "CI_ISOLATED_BOUNDED_INFRA_PREPARATION_ONLY",
+    "NO_FINANCE_HOME_DESIGN_G15_PRODUCTION"
   ],
-  "pre_audit_head": "cb51d7023b025c758b4a2d5e689acdca2ad6bc27",
-  "pre_audit_guard_run_id": 51035610205,
-  "next": "Await explicit authorization S4_PRODUCT_FIRST_COCINA_M4C1_SUPPLY_FORECAST_DEV exact6 docs/v5/FARO_COCINA_M4C1_SUPPLY_FORECAST_EXACT6_NO_READY_20261222.md; verify documentary guard then separate READY. M4C2 handoff SmartCompra OPEN; M5/M6 OPEN."
+  "pre_audit_head": "23052640df292f545dfa06a45aac7941541f9d38",
+  "pre_audit_guard_run_id": 51049173716,
+  "next": "Verify READY guard and exact6 preflight; implement CI and B7. M4C2/M5/M6 OPEN."
 }
