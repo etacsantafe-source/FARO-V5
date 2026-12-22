@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "ASSISTANT.FARO.COCINA_M4B1_RED_FIX_READY",
   "token_hash": "20c7350208d0a7bca2e5da7205be199a6b2574518af21a608c594e617a17180b",
-  "target_head": "275f42565e35e699863a4f5a49d33fa045a6601b",
+  "target_head": "8d4319365a5574b190e81b9f55e665f3abcf23cc",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4492,
-  "timestamp": 1797902905
+  "epoch": 4493,
+  "timestamp": 1797902906
 }
