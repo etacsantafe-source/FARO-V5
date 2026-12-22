@@ -3,6 +3,9 @@
 **LEER ANTES DE PROGRAMAR.** La IA piensa; FARO ejecuta. La autoridad vigente es el HEAD real de `etacsantafe-source/FARO-V5`, rama `work/s3-night-20261102`, más el puntero `docs/v5/FARO_CONTINUITY_POINTER.json`. No usar como estado actual C138 o snapshot de 2026-10-30. El repositorio V5 es PÚBLICO desde 2026-10-31; **no cambiar visibilidad** ni tocar `main` o V4.4.
 
 ## 2026-12-22 — Producción económica obligatoria (decisión humana)
+
+**Continuidad efectiva obligatoria:** no finalizar un turno tras meras consultas, diagnósticos o informes si quedan operaciones autorizadas, seguras y ejecutables. Encadenarlas hasta cierre verificable o bloqueo real; no exigir «Continuamos» rutinariamente. Si hay STOP, CI pendiente sin trabajo independiente, falta de permiso o límite técnico real, identificarlo con evidencia y próximo paso. No eludir guardias, READY ni writer CAS.
+
 **Aplicar la sección homónima de `docs/v5/FARO_PRODUCT_MATERIALIZATION_M1_M6_V1_20261214.md` en cada turno, incluso si quedan pocos créditos.** Instant por defecto; escalamiento sólo imprescindible y con autorización humana. Encadenar paquetes autorizados; utilizar CI/scripts existentes, no repetir certificados, agrupar y reducir trámites, no sondear CI repetitivamente; ante dos rojos por la misma causa STOP de reintentos y diagnóstico antes de CI. No crear infraestructura ni servicios pagos. Seguridad, controles, guardia y writer CAS intactos, ningún permiso ampliado; Finanzas, Inicio y diseño aprobado congelados. La recomendación al inicio y cierre se conserva; no declarar que se cambió el nivel. Esta decisión prevalece sobre la guía de escalamiento orientativa anterior, no sobre restricciones ni STOP.
 
 ## 2026-12-19 — FARO Design System V1 obligatorio (decisión humana)

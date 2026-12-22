@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 4543
+    "epoch": 4545
   },
   "automation": {
     "activation_authorized": false,
@@ -848,7 +848,7 @@
     "status": "completed",
     "conclusion": "success"
   },
-  "last_writer_epoch_observed": 4541,
+  "last_writer_epoch_observed": 4543,
   "protocol_guard": {
     "status": "A1C3_CODE_GUARD_SUCCESS_B7_CHECKPOINT_GUARD_BY_SHA",
     "guard_workflow": ".github/workflows/faro-v5-protocol-guard.yml",
@@ -16130,8 +16130,9 @@
     "default_intelligence": "Instant",
     "escalation": "ONLY_NECESSARY_WITH_USER_AUTHORIZATION",
     "no_new_ready": true,
-    "writer_release_epoch_expected": 4543,
+    "writer_release_epoch_expected": 4545,
     "guard": "VERIFY_CHECKPOINT_AFTER_PUBLICATION",
-    "next": "M4C2 handoff SmartCompra READ_ONLY: preauditoría diferencial y autorización/READY propios antes de código. M5/M6 OPEN. No repetir M4C1. Producción económica obligatoria, Instant por defecto."
+    "next": "M4C2 handoff SmartCompra READ_ONLY: preauditoría diferencial y autorización/READY propios antes de código. M5/M6 OPEN. No repetir M4C1. Producción económica obligatoria, Instant por defecto.",
+    "continuity_effective": "MANDATORY_NO_QUERY_ONLY_END_WHEN_AUTHORIZED_EXECUTABLE_WORK_REMAINS"
   }
 }
