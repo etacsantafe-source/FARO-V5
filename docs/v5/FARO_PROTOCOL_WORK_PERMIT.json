@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV",
-  "reviewed_head": "02a2f88e75f933bf9c491275d90db0d1b7f7b9e0",
-  "paths": [],
+  "reviewed_head": "99c7781fad7cccc7f5e1e8849a379d42723f6e66",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4B2PreparationAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-cocina-m4b2-preparation-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
-          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
+          "path": "docs/v5/FARO_COCINA_M4B2A_ANDROID_ORACLE_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "b30326acf1f5ed93146f2963df2a5d6992d18159",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
-          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
+          "path": "docs/v5/FARO_COCINA_M4B2A_ANDROID_ORACLE_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "b30326acf1f5ed93146f2963df2a5d6992d18159",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
-          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
+          "path": "docs/v5/FARO_COCINA_M4B2A_ANDROID_ORACLE_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "b30326acf1f5ed93146f2963df2a5d6992d18159",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
-          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
+          "path": "docs/v5/FARO_COCINA_M4B2A_ANDROID_ORACLE_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "b30326acf1f5ed93146f2963df2a5d6992d18159",
           "marker": "## B4"
         }
       ]
@@ -49,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4B2_PREPARATION_UNDO_EXACT7_NO_READY_20261221.md",
-          "blob_sha": "a2b00245aa0153d9537793489c18c2894f50377f",
+          "path": "docs/v5/FARO_COCINA_M4B2A_ANDROID_ORACLE_RED_FIX_EXACT2_20261222.md",
+          "blob_sha": "b30326acf1f5ed93146f2963df2a5d6992d18159",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ce9a5e7679e375684016abdc30bb85b95e3a0cc8",
@@ -81,5 +84,7 @@
   ],
   "pre_audit_head": "df64090fbe5750d03cdf0c90fc2137e1226af2cb",
   "pre_audit_guard_run_id": 50950225828,
-  "next": "RED_FIX exact2 subset of authorized exact7: after documentary SUCCESS separate READY, then test+workflow only. Preserve 133 passed originals, fix path observer and execute 9 remaining Android. B7 pending."
+  "next": "RED_FIX READY exact2; wait READY guard then preflight, test observer and CI separated per scale only. Preserve 133 verified cases and original B7 pending.",
+  "red_fix_guard": 50963748370,
+  "red_fix_authorization": "DERIVED_NARROW_SUBSET_OF_USER_EXPLICIT_EXACT7_CHAIN_20261221; ONLY SAME_UNIT_TEST_AND_WORKFLOW; no expansion."
 }
