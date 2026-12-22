@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.COCINA.M4B2B.RED_FIX_IMPLEMENTATION",
-  "token_hash": "08e2dbe4e12e1c1133495fb8d9191566a721a27cdcde44c68d837371f2de8a0b",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.COCINA.M4B2B.B7",
+  "token_hash": "96e535f42254da23c163dccb9beb05eaee900224905c6b815e896f08e7f2fcc5",
   "target_head": "cf2a6b594bb392332e87302e009df515bfa66024",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4527,
-  "timestamp": 1797936076
+  "epoch": 4528,
+  "timestamp": 1797939559
 }
