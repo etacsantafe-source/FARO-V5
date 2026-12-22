@@ -1,16 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C1_SUPPLY_FORECAST_DEV",
   "reviewed_head": "23052640df292f545dfa06a45aac7941541f9d38",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4CSupplyAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4c1-supply-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -62,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +81,11 @@
   ],
   "pre_audit_head": "23052640df292f545dfa06a45aac7941541f9d38",
   "pre_audit_guard_run_id": 51049173716,
-  "next": "Verify READY guard and exact6 preflight; implement CI and B7. M4C2/M5/M6 OPEN."
+  "next": "WAIT_CI e9298c3dbbe61c10a6b98bceb71e63ba7cd12fac verify isolated CI by exact SHA and originals before B7. M4C2/M5/M6 OPEN.",
+  "pending_code_review": {
+    "sha": "e9298c3dbbe61c10a6b98bceb71e63ba7cd12fac",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C1_SUPPLY_FORECAST_DEV",
+    "scope": "COCINA_M4C1_SUPPLY_FORECAST_EXACT6",
+    "status": "WAIT_CI"
+  }
 }
