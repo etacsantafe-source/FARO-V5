@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "39b4c44542433ec015999c6b4161fe84d88166ed",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2A_PREPARATION_UNDO_DEV",
-    "result": "PASS",
-    "scope": "COCINA_M4B2A_PREPARATION_UNDO_EXACT7_PLUS_TEST_ONLY_RED_FIX_EXACT2_SCOPED_DEV",
+    "sha": "f3a52602de682862312a15abfa203064f8ae58eb",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
+    "result": "RED_FIX",
+    "scope": "COCINA_M4B2B_APPROVAL_PENDING_EXACT3_SAME_UNIT",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4B2A_B7_PASS_SCOPED_DEV_20261222.md",
-        "blob_sha": "197dc0fcf59a75fee295a6b9305d6c00db56ff58",
+        "path": "docs/v5/FARO_COCINA_M4B2B_APPROVAL_RED_FIX_EXACT3_20261222.md",
+        "blob_sha": "caa789bf068dac89fe7b0cf1aab24a50eb8943b9",
         "marker": "## B7"
       }
     ]
@@ -82,11 +82,5 @@
   ],
   "pre_audit_head": "b982dbfaa9a7cc32789300eb99c58ab3c24c2cc0",
   "pre_audit_guard_run_id": 51029424482,
-  "next": "WAIT_CI f3a52602de682862312a15abfa203064f8ae58eb; isolated CI discover by exact SHA, guard discover by exact SHA; verify originals before B7. No expand scope.",
-  "pending_code_review": {
-    "sha": "f3a52602de682862312a15abfa203064f8ae58eb",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4B2B_PREPARED_FOOD_DEV",
-    "scope": "COCINA_M4B2B_PREPARED_FOOD_EXACT12",
-    "status": "WAIT_CI"
-  }
+  "next": "Guard RED_FIX audit then separate exact3 READY within original exact12 authorization."
 }
