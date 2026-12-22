@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "ASSISTANT.FARO.COCINA_M4B1_IMPACT_CLOSE",
-  "token_hash": "b389d76ca5cc975567345740dbb4f5a313b6c12f56630f36f1dd29bc7a7730f3",
+  "status": "HELD",
+  "owner": "ASSISTANT.FARO.COCINA.M4B2A.READY",
+  "token_hash": "9a7aaafe45a9218a3cb6ac7d727bc88914e970f47b2ec428ec16ca0d0d7a35c6",
   "target_head": "02a2f88e75f933bf9c491275d90db0d1b7f7b9e0",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4499,
-  "timestamp": 1797904975
+  "epoch": 4500,
+  "timestamp": 1797905256
 }
