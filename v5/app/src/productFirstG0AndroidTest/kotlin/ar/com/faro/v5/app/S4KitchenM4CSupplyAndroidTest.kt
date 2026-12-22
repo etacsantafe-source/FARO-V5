@@ -214,6 +214,8 @@ class S4KitchenM4CSupplyAndroidTest {
     @Test fun s01ReadSupplyUsesVerifiedCutAndRevokesOnNavigationAndRecreation() {
         val expected = requireNotNull(InstrumentationRegistry.getArguments().getString("expectedFont")).toFloat()
         try {
+            awaitForeground("initial")
+            expect(hasTestTag("d14-navigation"))
             for ((mode, theme) in listOf("yes" to "dark", "no" to "light")) {
                 shell("cmd uimode night $mode")
                 rule.waitUntil(45_000) {
@@ -225,6 +227,21 @@ class S4KitchenM4CSupplyAndroidTest {
                     }
                     ok
                 }
+                awaitForeground("theme-$theme")
+                rule.activityRule.scenario.recreate()
+                awaitForeground("theme-$theme-recreated")
+                rule.activityRule.scenario.onActivity {
+                    assertEquals(expected, it.resources.configuration.fontScale, 0.01f)
+                    assertEquals(if (mode == "yes") Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO,
+                        it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+                }
+                try {
+                    expect(hasTestTag("d14-navigation"))
+                } catch (failure: Throwable) {
+                    runCatching { capture("failure-navigation-$theme") }
+                    android.util.Log.e("FaroM4CSupplyDev", "Navigation absent after theme $theme", failure)
+                    throw failure
+                }
                 openKitchen(); click("cocina-tab-0"); consultRead(); shortage()
                 capture("supply-$theme")
                 click("d14-nav-CHAT"); openKitchen(); hidden()
@@ -233,6 +250,7 @@ class S4KitchenM4CSupplyAndroidTest {
             }
             consultRead(); shortage()
             rule.activityRule.scenario.recreate()
+            awaitForeground("recreation")
             openKitchen(); hidden()
             assertEquals(0, count(hasTestTag("cocina-detail")))
         } finally { shell("cmd uimode night no") }
