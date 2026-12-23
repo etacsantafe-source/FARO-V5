@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "7fa2bda24e79a274cb9bb841b5abc59d6a054c7c",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_DEV",
-    "result": "PASS",
-    "scope": "M4B2A_EXACT8_SQL16_PURCHASE_RECEIVE_DEV",
+    "sha": "aa501cf4499982eaf505b860925b70191e0e5407",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
+    "result": "RED_FIX",
+    "scope": "M4B2B_REOPEN_EXACT2_TEST_CI",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_B7_20261223.md",
-        "blob_sha": "0b7cd88de1fcd278ff987a25659b3f1c79b6cf15",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
+        "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
         "marker": "## B7"
       }
     ]
@@ -80,11 +80,5 @@
   ],
   "pre_audit_head": "9ed55e9d4ad06e2c934b22197bea3474743891ff",
   "pre_audit_guard_run_id": 51307002971,
-  "next": "WAIT_CI aa501cf4499982eaf505b860925b70191e0e5407; SmartCompra M4B2B exact11, B7 pendiente 8 JVM y 19 Android originales, APK dual/PNG. RED_FIX scope si evidencia roja. Después M4B3 Undo y M4C según dependencias.",
-  "pending_code_review": {
-    "sha": "aa501cf4499982eaf505b860925b70191e0e5407",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
-    "scope": "M4B2B_EXACT11_PRODUCT_ANDROID_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "RED_FIX exact2 test/CI; verificar guardia D0 SUCCESS, READY separado, preflight, B6 y CI write 100/200. Conservar 8 JVM + 12 Android previos sin cambios productivos."
 }
