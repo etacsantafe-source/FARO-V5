@@ -269,6 +269,22 @@ class S4KitchenM4C2SmartCompraAndroidTest {
                     ok
                 }
                 awaitForeground("theme-$theme")
+                // Explicit theme recreation and native foreground barrier used by the
+                // certified M4C1 oracle. Never click while ProductFirst is remounting.
+                rule.activityRule.scenario.recreate()
+                awaitForeground("theme-$theme-recreated")
+                rule.activityRule.scenario.onActivity {
+                    assertEquals(font, it.resources.configuration.fontScale, 0.01f)
+                    assertEquals(if (mode == "yes") Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO,
+                        it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+                }
+                try {
+                    expect(hasTestTag("d14-navigation"))
+                } catch (failure: Throwable) {
+                    runCatching { capture("handoff-theme-navigation-failure-$theme") }
+                    runCatching { android.util.Log.e("FaroM4C2HandoffDev", rule.onRoot().printToString()) }
+                    throw failure
+                }
                 openKitchen(); consultRead()
                 val before = readHashes()
                 assertTrue(before.isNotEmpty())
