@@ -191,20 +191,37 @@ class S4SmartCompraM4B2BWriteAndroidTest {
 
     @Test fun w05RevokedCommitFenceAndMissingLocatorFailClosed() {
         val live = java.util.concurrent.atomic.AtomicBoolean(true)
+        // A recreated window can have native foreground while the callback cache is stale.
+        val nativeFocus = java.util.concurrent.atomic.AtomicBoolean(false)
+        val cachedFocus = java.util.concurrent.atomic.AtomicBoolean(false)
+        val gestureSamples = java.util.concurrent.atomic.AtomicInteger()
         val commits = java.util.concurrent.atomic.AtomicInteger()
         val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
         var controller: FaroV5ProductSmartCompraWriteController? = null
         try {
             rule.activityRule.scenario.onActivity { activity ->
-                controller = FaroV5ProductSmartCompraWriteController(activity, executor, { live.get() },
-                    { live.get() }, ar.com.faro.v5.kernel.contracts.ProductChatCommitFence { commit ->
+                controller = FaroV5ProductSmartCompraWriteController(activity, executor, {
+                    gestureSamples.incrementAndGet()
+                    cachedFocus.set(nativeFocus.get())
+                    live.get() && nativeFocus.get()
+                }, { live.get() && cachedFocus.get() },
+                    ar.com.faro.v5.kernel.contracts.ProductChatCommitFence { commit ->
                         // submit, approve, BeginApply, then the physical Reality COMMIT.
                         if (commits.incrementAndGet() == 4) { live.set(false); error("DEV injected native fence revocation") }
                         check(live.get()); commit()
                     })
                 FaroV5SurfaceHost.install(activity, s4NavigationMode = true, productSmartCompraWritePort = controller)
             }
+            open()
+            // A genuine denied gesture must not provision or publish a session.
+            click("smartcompra-write-open")
+            assertTrue(gestureSamples.get() > 0)
+            assertEquals(0, count(hasTestTag("smartcompra-write-profile")))
+            assertFalse(writeRoot.exists()); assertFalse(marker.exists())
+            // The next independent gesture refreshes focus before hostLive checks it.
+            assertFalse(cachedFocus.get()); nativeFocus.set(true)
             openWrite(); approvedWithoutBlock(); val before = facts()
+            assertTrue(cachedFocus.get())
             writeTab(1); fill("smartcompra-write-item", "revocation"); fill("smartcompra-write-amount", "5")
             click("smartcompra-write-submit"); expect(hasTestTag("smartcompra-write-review"))
             click("smartcompra-write-confirm")

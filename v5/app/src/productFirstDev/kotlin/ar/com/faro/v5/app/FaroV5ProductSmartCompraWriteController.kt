@@ -167,7 +167,20 @@ internal class FaroV5ProductSmartCompraWriteController(
     }
     override fun openProfile() {
         check(Looper.myLooper() == Looper.getMainLooper())
-        if (!visible || !hostLive() || !foregroundGesture() || session != null) return
+        if (!visible || session != null) {
+            android.util.Log.i("FaroSmartCompraWrite", "open denied: inactive destination or existing session")
+            return
+        }
+        // Activity can obtain native focus before its cached callback is published.
+        // Sample the explicit gesture first; all ticket and lifecycle checks remain mandatory.
+        if (!foregroundGesture()) {
+            android.util.Log.i("FaroSmartCompraWrite", "open denied: native foreground")
+            return
+        }
+        if (!hostLive()) {
+            android.util.Log.i("FaroSmartCompraWrite", "open denied: host ticket or lifecycle")
+            return
+        }
         val s = Session(nextEpoch(), SystemClock.elapsedRealtime() + 180_000L)
         synchronized(lock) { if (!visible) return; session = s }
         mutable.value = FaroV5SmartCompraWriteState(open = true, busy = true)
