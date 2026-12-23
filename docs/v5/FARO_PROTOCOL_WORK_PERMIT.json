@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
-  "reviewed_head": "ab13ff552dab62f2ac8b6f95c6b4c6ef60eb7c8c",
+  "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B3_RECEIPT_UNDO_DEV",
+  "reviewed_head": "010d3d6cc4b0d8d0b9e09005982861f283ebcf3e",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_EVIDENCE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "89ae62faa02538e9c60f9df1dc273b5c31e42baf",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_EXACT10_NO_READY_20261223.md",
+          "blob_sha": "07ded66b41a7e8012f9d533a1e4d61ba47efbf1a",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_EVIDENCE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "89ae62faa02538e9c60f9df1dc273b5c31e42baf",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_EXACT10_NO_READY_20261223.md",
+          "blob_sha": "07ded66b41a7e8012f9d533a1e4d61ba47efbf1a",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_EVIDENCE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "89ae62faa02538e9c60f9df1dc273b5c31e42baf",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_EXACT10_NO_READY_20261223.md",
+          "blob_sha": "07ded66b41a7e8012f9d533a1e4d61ba47efbf1a",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_EVIDENCE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "89ae62faa02538e9c60f9df1dc273b5c31e42baf",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_EXACT10_NO_READY_20261223.md",
+          "blob_sha": "07ded66b41a7e8012f9d533a1e4d61ba47efbf1a",
           "marker": "## B4"
         }
       ]
@@ -49,42 +49,35 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_EVIDENCE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "89ae62faa02538e9c60f9df1dc273b5c31e42baf",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_EXACT10_NO_READY_20261223.md",
+          "blob_sha": "07ded66b41a7e8012f9d533a1e4d61ba47efbf1a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "NOT_RUN",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "06ddf93f6a1120efc4a7f83a1b7a0ada1b0adc36",
+    "sha": "55b9e8edb4efda9b3ae979492734a789fa6d327f",
     "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
-    "result": "RED_FIX",
-    "scope": "M4B2B_EVIDENCE_EXACT2",
+    "result": "PASS",
+    "scope": "M4B2B_PRODUCT_ANDROID_DEV_27_OF_27_DIFFERENTIAL",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_EVIDENCE_RED_FIX_EXACT2_20261223.md",
-        "blob_sha": "89ae62faa02538e9c60f9df1dc273b5c31e42baf",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_B7_20261223.md",
+        "blob_sha": "d1824730c0097650eb2316ffaf8069c8e6ad5ab6",
         "marker": "## B7"
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B2B exact11 y encadenamiento (Sentinel_3aa5a999e1448191a3ce0cc493277d81); RED_FIX subset exact2, no new paths",
+  "authorization": "PENDING_USER_EXACT10_M4B3; candidate only, no READY",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_ISOLATED_SMARTCOMPRA_WRITE_PROFILE",
-    "EXACT_CANONICAL_N036_N035_RECEIPT_RECOVERY",
-    "NO_REAL_DATA_PAYMENTS_UNDO_G15_PRODUCTION",
+    "SMARTCOMPRA_DEV_ONLY_N016_RECEIPT_UNDO",
+    "ONLY_ORIGINAL_COMMITTED_RECEIVE",
+    "NO_REAL_DATA_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "pre_audit_head": "ab13ff552dab62f2ac8b6f95c6b4c6ef60eb7c8c",
-  "next": "WAIT_CI 55b9e8edb4efda9b3ae979492734a789fa6d327f evidence RED_FIX exact2; CI 51389211853 directed w04/w05 100%, w01/w02 200%; reuse 23 unaffected positives, verify 27/27 total before B7 then M4B3 Undo.",
-  "pre_audit_guard_run_id": 51388330058,
-  "pending_code_review": {
-    "sha": "55b9e8edb4efda9b3ae979492734a789fa6d327f",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
-    "scope": "M4B2B_EVIDENCE_EXACT2",
-    "status": "WAIT_CI"
-  }
+  "pre_audit_head": "010d3d6cc4b0d8d0b9e09005982861f283ebcf3e",
+  "next": "M4B2B B7 PASS 27/27; M4B3 Undo exact10 preaudited NO_READY. Explicit authorization and guard SUCCESS then READY/preflight/B6. M4C and M5/M6 pending."
 }
