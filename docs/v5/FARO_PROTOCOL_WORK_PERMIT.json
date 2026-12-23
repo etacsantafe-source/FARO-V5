@@ -1,20 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B3_RECEIPT_UNDO_DEV",
   "reviewed_head": "ea69a7ac7e26d95278496c23c28b224eba97bfa7",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevSmartCompraWriteAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold12StockReceiveApplyPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold13CompensationApplyPort.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSmartCompraHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraWriteController.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4b3-undo-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -66,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -90,6 +79,12 @@
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
   "pre_audit_head": "ea69a7ac7e26d95278496c23c28b224eba97bfa7",
-  "next": "M4B3 Undo exact10 READY; verificar guardia, preflight, B6, CI Android/JVM y B7. M4C y M5/M6 pendientes.",
-  "pre_audit_guard_run_id": 51395153454
+  "next": "M4B3 Undo WAIT_CI 042b93267551cec0c190a74645bdcb873706dcee; verificar CI por SHA (18 JVM y 12 Android previstos) y originales. M4C comparación y M5/M6 pendientes.",
+  "pre_audit_guard_run_id": 51395153454,
+  "pending_code_review": {
+    "sha": "042b93267551cec0c190a74645bdcb873706dcee",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B3_RECEIPT_UNDO_DEV",
+    "scope": "M4B3_RECEIPT_UNDO_EXACT10",
+    "status": "WAIT_CI"
+  }
 }
