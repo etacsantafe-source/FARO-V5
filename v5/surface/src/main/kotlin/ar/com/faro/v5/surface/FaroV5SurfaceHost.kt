@@ -137,6 +137,8 @@ object FaroV5SurfaceHost {
         productKitchenReadPort: FaroV5KitchenReadPort? = null,
         productKitchenReviewPort: FaroV5KitchenReviewPort? = null,
         productSmartCompraSupplyPort: FaroV5SmartCompraSupplyPort? = null,
+        // Explicit instrumentation-only presentation sample; ordinary host supplies null.
+        productSmartCompraPreview: FaroV5SmartCompraProductPreview? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -250,6 +252,13 @@ object FaroV5SurfaceHost {
                             productSmartCompraSupplyPort != null && selectedSupply.value != null) {
                             FaroV5PresentationTheme(productVisual = true) {
                                 FaroV5SmartCompraSupplySurface(productSmartCompraSupplyPort)
+                            }
+                        } else if (destination == FaroV5ShellDestination.SMART_COMPRA && s4NavigationMode &&
+                            activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                            currentDestination == FaroV5ShellDestination.SMART_COMPRA &&
+                            selectedSupply.value == null && stockReadState == null && syntheticKitchenViewFactory == null) {
+                            FaroV5PresentationTheme(productVisual = true) {
+                                FaroV5SmartCompraProductSurface(productSmartCompraPreview)
                             }
                         } else if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
                             if (kitchenReadState == null) {
