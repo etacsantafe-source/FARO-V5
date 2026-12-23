@@ -1,9 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
-  "reviewed_head": "ea7f538997333b8fe1d1f23718868706379aab54",
-  "paths": [],
+  "reviewed_head": "fecfcc3000827c4e2aae3e586880f5699672f288",
+  "paths": [
+    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/SealedCommercialEvidence2SnapshotReader.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraRead.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4CComparisonAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -71,13 +83,14 @@
       }
     ]
   },
-  "pre_audit_head": "ea7f538997333b8fe1d1f23718868706379aab54",
-  "authorization": "PENDING_EXPLICIT_EXACT11_SYNTHETIC_COMMERCIAL_ROOT",
+  "pre_audit_head": "fecfcc3000827c4e2aae3e586880f5699672f288",
+  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4C exact11 y raíz DEV sintética (Sentinel_61af5dc048b0819194921eba36a74a77, respuesta a Sentinel_cf66b0b17d508191bcb71aee866ef96f)",
   "unit_scoped_restrictions": [
     "SMARTCOMPRA_SYNTHETIC_HISTORICAL_COMPARISON_READ_ONLY",
     "NO_ROOT_CROSSOVER_OR_DATA_REAL",
     "NO_APPLY_MONEY_STOCK_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "next": "SmartCompra M4C exact11 D0 preaudited, needs explicit human authorization for independent synthetic commercial root and exact11, guard SUCCESS before READY; M4B3 B7 PASS, M5/M6 OPEN."
+  "next": "M4C exact11 READY autorizado; verificar guardia, preflight, B6 y CI; raíz DEV comercial separada.",
+  "pre_audit_guard_run_id": 51456698171
 }
