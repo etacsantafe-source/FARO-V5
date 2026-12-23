@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.FARO.COCINA.M5.B6",
   "token_hash": "1fe829d84e1412c0ab435d1ee4a7b35714dec850f643ea425afa8739fb7d9935",
-  "target_head": "6c73d83be1c0d1a11f0a1ba32da58bcec49e0548",
+  "target_head": "c8eca6f9c4ae4ba2e757bcccca055ed04b1b8055",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4572,
-  "timestamp": 1797991064
+  "epoch": 4573,
+  "timestamp": 1797991181
 }
