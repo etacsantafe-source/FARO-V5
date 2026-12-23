@@ -1,21 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
   "reviewed_head": "9ed55e9d4ad06e2c934b22197bea3474743891ff",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSmartCompraHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraWriteController.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -67,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -92,5 +80,11 @@
   ],
   "pre_audit_head": "9ed55e9d4ad06e2c934b22197bea3474743891ff",
   "pre_audit_guard_run_id": 51307002971,
-  "next": "SmartCompra M4B2B exact11 READY: guardia READY, preflight, B6/CI/B7. Android ProductFirst synthetic write root separado; no Undo ni pagos."
+  "next": "WAIT_CI aa501cf4499982eaf505b860925b70191e0e5407; SmartCompra M4B2B exact11, B7 pendiente 8 JVM y 19 Android originales, APK dual/PNG. RED_FIX scope si evidencia roja. Después M4B3 Undo y M4C según dependencias.",
+  "pending_code_review": {
+    "sha": "aa501cf4499982eaf505b860925b70191e0e5407",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
+    "scope": "M4B2B_EXACT11_PRODUCT_ANDROID_DEV",
+    "status": "WAIT_CI"
+  }
 }
