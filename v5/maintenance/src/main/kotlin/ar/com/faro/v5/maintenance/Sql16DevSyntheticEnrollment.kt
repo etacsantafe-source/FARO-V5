@@ -96,6 +96,21 @@ object Sql16DevSyntheticEnrollment {
         return rows.takeIf { current() && it.map(Deadline::revision).distinct().size == 1 }
     }
 
+    // Independent SmartCompra technical profile; enrollment is NOT approval or a grant.
+    const val PRODUCT_SMARTCOMPRA_ROOT = "faro-p2-sql16-productfirst-smartcompra-write-v1"
+    const val PRODUCT_SMARTCOMPRA_OPERATION = "smartcompra-m4b2-original"
+    const val PRODUCT_SMARTCOMPRA_GENERATION = "smartcompra-m4b2-sql16"
+    const val PRODUCT_SMARTCOMPRA_SEQUENCE = 32L
+    const val PRODUCT_SMARTCOMPRA_PRINCIPAL = "smartcompra-m4b2-demo"
+    const val PRODUCT_SMARTCOMPRA_CHAT = "smartcompra-m4b2-demo-chat"
+
+    fun requireProductSmartCompraIdentity(root: Path, expected: Expected) {
+        check(root.fileName.toString() == PRODUCT_SMARTCOMPRA_ROOT &&
+            expected.operation.value == PRODUCT_SMARTCOMPRA_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_SMARTCOMPRA_GENERATION &&
+            expected.pointer.sequence == PRODUCT_SMARTCOMPRA_SEQUENCE)
+    }
+
     // Kitchen has its own technical read-only enrollment, separate from every previous profile.
     const val PRODUCT_KITCHEN_ROOT = "faro-p2-sql16-productfirst-kitchen-read-v1"
     const val PRODUCT_KITCHEN_OPERATION = "cocina-m4a-kitchen-original"

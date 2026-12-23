@@ -2174,6 +2174,13 @@ class ConversationWorkspaceStore private constructor(
         ): ConversationWorkspaceStore = ConversationWorkspaceStore(fileName, BundledSQLiteDriver(),
             {}, true, verifier, gate, requireBoundDevOwner)
 
+        /** Only SmartCompra's pinned SQL16 DEV owner supplies this fence. */
+        fun openSql16SmartCompraDevExisting(
+            fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBoundDevOwner: () -> Unit,
+        ): ConversationWorkspaceStore = ConversationWorkspaceStore(fileName, BundledSQLiteDriver(),
+            {}, true, verifier, gate, requireBoundDevOwner)
+
         fun openExistingWithPlanVerifier(
             fileName: String,
             verifier: PreparedPlanEnvelopeVerificationPort,

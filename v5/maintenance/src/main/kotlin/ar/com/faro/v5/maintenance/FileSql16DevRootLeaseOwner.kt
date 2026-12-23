@@ -1491,6 +1491,25 @@ class FileSql16DevRootLeaseOwner private constructor(
             operation, expected, expectedPinSha256, admission)
     }
 
+    internal fun <T> withPinnedSmartCompraDevOnly(
+        expected: Sql16DevSyntheticEnrollment.Expected, pin: String,
+        grant: Sql16DevSmartCompraGrant,
+        afterCommit: () -> Unit = {},
+        block: (Sql16DevSmartCompraHost) -> T,
+    ): T {
+        Sql16DevSyntheticEnrollment.requireProductSmartCompraIdentity(canonicalRoot, expected)
+        check(grant.isCurrent())
+        Sql16DevSyntheticEnrollment.verify(canonicalRoot, this, expected, pin)
+        val image = Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal)
+        return withPinnedHouseholdCustody(image, expected.operation, expected.pointer, pin, grant::isCurrent) {
+                target, requireFresh, _, quarantine ->
+            val physical = rootLease.issueW06RealityWitness(
+                gate, expected.pointer.generationId.value, expected.pointer.sequence, pin, requireFresh,
+            )
+            useSql16DevSmartCompraHost(target, gate, physical, grant, requireFresh, quarantine, afterCommit, block)
+        }
+    }
+
     internal fun <T> withPinnedRecipeSaveDevOnly(
         image: Sql16DevBootstrapImage.Result,
         operation: MaintenanceOperationId,

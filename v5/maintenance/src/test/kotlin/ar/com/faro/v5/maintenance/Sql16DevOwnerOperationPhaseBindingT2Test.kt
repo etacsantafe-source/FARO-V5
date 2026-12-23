@@ -81,8 +81,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
+        productSmartCompraEnrollment: Boolean = false,
     ): Fixture {
-        check(listOf(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment).count { it } <= 1)
+        check(listOf(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment).count { it } <= 1)
         val root = Files.createTempDirectory(sandbox, "existing-")
         val bootstrap = Files.createDirectory(root.resolve("bootstrap"))
         Files.createDirectory(bootstrap.resolve("active"))
@@ -97,6 +98,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productTransferEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_OPERATION
             productAccountEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_ACCOUNT_OPERATION
             productFinanceWriteEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_OPERATION
+            productSmartCompraEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_OPERATION
             productKitchenMenuEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_OPERATION
             productKitchenEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_OPERATION
             productDashboardEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_OPERATION
@@ -113,6 +115,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productTransferEnrollment -> "p004d3-product-transfer-sql15"
             productAccountEnrollment -> "p004d1b-product-account-sql15"
             productFinanceWriteEnrollment -> "p004c1-product-finance-write-sql15"
+            productSmartCompraEnrollment -> "smartcompra-m4b2-sql15"
             productKitchenMenuEnrollment -> "cocina-m4b-kitchen-sql15"
             productKitchenEnrollment -> "cocina-m4a-kitchen-sql15"
             productDashboardEnrollment -> "d25-dashboard-sql15"
@@ -129,6 +132,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productTransferEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_GENERATION
             productAccountEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_ACCOUNT_GENERATION
             productFinanceWriteEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_GENERATION
+            productSmartCompraEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_GENERATION
             productKitchenMenuEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_GENERATION
             productKitchenEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_GENERATION
             productDashboardEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_DASHBOARD_GENERATION
@@ -1552,9 +1556,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
+        productSmartCompraEnrollment: Boolean = false,
     ): Fixture = fixture(reviewEnrollment = reviewEnrollment, productObjectiveEnrollment = productObjectiveEnrollment,
         productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
-        productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment).also {
+        productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment, productSmartCompraEnrollment = productSmartCompraEnrollment).also {
         writeSelected(it, it.ticket.origin)
         b3c3c1bOriginalSql14Ticket(it)
     }
@@ -1761,6 +1766,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
+        productSmartCompraEnrollment: Boolean = false,
     ) {
         RealityStore(file.toString(), planningStage8 = true).use { db ->
             if (planningDemo) seedSyntheticPlanningDemo(db)
@@ -1860,14 +1866,15 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
-    ): Fixture = validG2EpochFixture(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment).also { f ->
+        productSmartCompraEnrollment: Boolean = false,
+    ): Fixture = validG2EpochFixture(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment).also { f ->
         val source = g3Generation(f, f.ticket.source)
         val target = g3Generation(f, f.ticket.target)
         for (dir in listOf(source, target))
             GenerationStoreFiles.WORKSPACE_V2.forEach { Files.delete(dir.resolve(it)) }
         val sourceReality = source.resolve(GenerationStoreFiles.REALITY)
         val targetReality = target.resolve(GenerationStoreFiles.REALITY)
-        g3NativeFifteen(sourceReality, planningDemo, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment)
+        g3NativeFifteen(sourceReality, planningDemo, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment)
         Files.copy(sourceReality, targetReality)
         ar.com.faro.v5.store.reality.RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(targetReality) {}
         for (dir in listOf(source, target)) for (name in GenerationStoreFiles.WORKSPACE_V2) {
@@ -4465,13 +4472,14 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productTransferEnrollment: Boolean = false,
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
+        productSmartCompraEnrollment: Boolean = false,
     ): Pair<Fixture, Sql16DevBootstrapImage.Result> {
-        val f = g3NativeFixture(planningDemo, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment)
+        val f = g3NativeFixture(planningDemo, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment)
         val target = g3Generation(f, f.ticket.target)
         val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
         Files.delete(workspace) // fixture probe only, before authentication
         ar.com.faro.v5.workspace.ConversationWorkspaceStore(workspace.toString()).use {
-            if (!productFinanceWriteEnrollment && !productAccountEnrollment && !productExpenseEnrollment && !productIncomeEnrollment && !productTransferEnrollment) check(recipeSynchronous { it.createAndSelect(if (productKitchenMenuEnrollment) ConversationId(Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_CHAT) else RECIPE_CHAT, 1L, IdempotencyKey("recipe-fixture-chat")) }
+            if (!productFinanceWriteEnrollment && !productAccountEnrollment && !productExpenseEnrollment && !productIncomeEnrollment && !productTransferEnrollment) check(recipeSynchronous { it.createAndSelect(if (productSmartCompraEnrollment) ConversationId(Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_CHAT) else if (productKitchenMenuEnrollment) ConversationId(Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_CHAT) else RECIPE_CHAT, 1L, IdempotencyKey("recipe-fixture-chat")) }
                 is ConversationSelectionResult.Saved)
         }
         seed(target.resolve(GenerationStoreFiles.REALITY))
@@ -6641,6 +6649,213 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
     }
 
+    private fun smartRig(label: String, seed: (Path) -> Unit = {}): RecipeRig {
+        val (f, pristine) = recipeImage(label, seed, productSmartCompraEnrollment = true)
+        val root = Files.move(pristine.root, pristine.root.resolveSibling(Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_ROOT))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val selected = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, selected, image.expectedSealSha256)
+        val pin = p2CutoverOwner(image).use { Sql16DevSyntheticEnrollment.enrollFresh(root, it, expected) }
+        return RecipeRig(f, image, selected, pin)
+    }
+
+    private fun <T> RecipeRig.smart(grant: Sql16DevSmartCompraGrant,
+        after: () -> Unit = {}, block: (Sql16DevSmartCompraHost) -> T): T =
+        p2CutoverOwner(image).use { it.withPinnedSmartCompraDevOnly(
+            Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, selected, image.expectedSealSha256), pin, grant, after, block) }
+
+    private fun Sql16DevSmartCompraHost.confirmSmart(): ReviewedConversationApplyResult.Committed {
+        val draft = checkNotNull(submit())
+        val approved = checkNotNull(approve(draft.context()))
+        return apply(approved.context()) as ReviewedConversationApplyResult.Committed
+    }
+
+    private fun smartScalar(rig: RecipeRig, statement: String): Long =
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(
+            rig.target.resolve(GenerationStoreFiles.REALITY).toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW,
+        ).use { db -> db.prepare(statement).use { check(it.step()); it.getLong(0) } }
+
+    @Test fun smartT01T02T03PurchasePartialReceiveAndUniqueRealReceipts() {
+        val rig = smartRig("smart-purchase-receive")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        val initialReceipts = smartScalar(rig, "SELECT count(*) FROM execution_receipt")
+        val finance = smartScalar(rig, "SELECT count(*) FROM finance_account")
+        val purchase = smartPurchase()
+        val committed = rig.smart(smartGrant("purchase", purchase)) { host ->
+            val draft = checkNotNull(host.submit())
+            assertEquals(draft, host.submit())
+            val approved = checkNotNull(host.approve(draft.context()))
+            val result = host.apply(approved.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(result, host.apply(result.review.context()))
+            result
+        }
+        assertEquals(1L, smartScalar(rig, "SELECT count(*) FROM household_confirmed_purchase"))
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_stock_receipt"))
+        val received = rig.smart(smartGrant("first-receive", smartReceive(3000, 0, "first-receipt"))) { it.confirmSmart() }
+        assertTrue(received.receipt != committed.receipt)
+        assertEquals(3000L, smartScalar(rig, "SELECT sum(quantity_thousandths) FROM household_stock_receipt"))
+        rig.smart(smartGrant("second-receive", smartReceive(2000, 1, "second-receipt"))) { it.confirmSmart() }
+        assertEquals(5000L, smartScalar(rig, "SELECT sum(quantity_thousandths) FROM household_stock_receipt"))
+        assertEquals(2L, smartScalar(rig, "SELECT count(*) FROM household_stock_receipt"))
+        assertEquals(initialReceipts + 3L, smartScalar(rig, "SELECT count(*) FROM execution_receipt"))
+        rig.smart(smartGrant("purchase", purchase, epoch = 12L, receiptOnly = true)) {
+            assertNull(it.submit()); assertTrue(it.apply(committed.review.context()) is ReviewedConversationApplyResult.Denied)
+            assertEquals(committed, it.recover())
+        }
+        assertEquals(finance, smartScalar(rig, "SELECT count(*) FROM finance_account"))
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM reality_outbox"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun smartT04RejectMissingExcessWrongUnitStaleAndForeign() {
+        val rig = smartRig("smart-negatives")
+        rig.smart(smartGrant("missing", smartReceive(1000, 0, "missing"))) { assertNull(it.submit()) }
+        rig.smart(smartGrant("purchase", smartPurchase())) { it.confirmSmart() }
+        for ((i, wrong) in listOf(
+            smartReceive(6000, 0, "excess"),
+            smartReceive(1000, 0, "wrong-unit", unit = HouseholdNeedUnit.GRAM),
+            smartReceive(1000, 1, "stale"),
+            smartReceive(1000, 0, "wrong-product", item = "beans"),
+        ).withIndex()) rig.smart(smartGrant("bad-$i", wrong)) { assertNull(it.submit()) }
+        assertThrows(IllegalArgumentException::class.java) {
+            smartGrant("foreign", Sql16DevSmartCompraCommand.Purchase(smartPurchase().review.copy(principal = "other")))
+        }
+        assertThrows(IllegalArgumentException::class.java) { smartGrant("epoch", smartPurchase(), epoch = 12L) }
+        assertThrows(IllegalArgumentException::class.java) {
+            Sql16DevSmartCompraGrant(ConversationId("other-chat"), "bad-chat", smartPurchase(), 11L,
+                { 11L }, { true }, false, ProductChatCommitFence { it() })
+        }
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_stock_receipt"))
+    }
+
+    @Test fun smartT05RevocationAtFinalCommitRollsBackAndNeverReplays() {
+        val rig = smartRig("smart-revoked")
+        val live = AtomicBoolean(true)
+        var applying = false
+        var commits = 0
+        val before = smartScalar(rig, "SELECT count(*) FROM execution_receipt")
+        val grant = smartGrant("purchase", smartPurchase(), live = { live.get() },
+            fence = ProductChatCommitFence { action ->
+                if (applying && ++commits == 2) { live.set(false); error("revoked before Reality COMMIT") }
+                action()
+            })
+        assertThrows(IllegalStateException::class.java) {
+            rig.smart(grant) { host ->
+                val approved = checkNotNull(host.approve(checkNotNull(host.submit()).context()))
+                applying = true
+                host.apply(approved.context())
+            }
+        }
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_confirmed_purchase"))
+        assertEquals(before, smartScalar(rig, "SELECT count(*) FROM execution_receipt"))
+        rig.smart(smartGrant("purchase", smartPurchase(), epoch = 12L, receiptOnly = true)) {
+            assertTrue(it.recover() !is ReviewedConversationApplyResult.Committed)
+        }
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_confirmed_purchase"))
+    }
+
+    @Test fun smartT06CrashBeforeAndAfterCommitReconcilesOnlyOriginalReceipt() {
+        for (before in listOf(true,false)) {
+            val rig = smartRig("smart-crash-$before")
+            val original = hardenP1OriginalSha256(rig.f.root)
+            val receipts = smartScalar(rig, "SELECT count(*) FROM execution_receipt")
+            val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+            val paths = (generateSequence(javaClass.classLoader) { it.parent }
+                .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
+                .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
+                listOf(FaroSql16DevCutoverChild::class.java, FileSql16DevRootLeaseOwner::class.java, kotlin.Unit::class.java,
+                    SingleProcessMaterialWriteGate::class.java, androidx.sqlite.SQLiteConnection::class.java,
+                    androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
+                    ar.com.faro.v5.kernel.runtime.PreparedPlan::class.java,
+                    ReviewedConversationApplyResult::class.java,
+                    ar.com.faro.v5.workspace.ConversationWorkspaceStore::class.java,
+                    RealityStore::class.java, HouseholdManualPurchaseReview::class.java).map {
+                    Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
+                }).distinct()
+            val classpath = System.getProperty("faro.maintenance.test.runtimeClasspath").orEmpty()
+                .split(java.io.File.pathSeparator).filter { it.isNotBlank() }
+            val child = ProcessBuilder(javaBin.toString(), "-cp", (classpath + paths).distinct().joinToString(java.io.File.pathSeparator),
+                FaroSql16DevCutoverChild::class.java.name, rig.image.root.toString(), rig.image.expectedSealSha256,
+                rig.f.ticket.operation.value, if (before) "SMART_CRASH_BEFORE" else "SMART_CRASH_AFTER", rig.pin)
+                .redirectErrorStream(true).start()
+            g4ProcessOutput(child, if (before) 86 else 87)
+            val expected = if (before) 0L else 1L
+            assertEquals(expected, smartScalar(rig, "SELECT count(*) FROM household_confirmed_purchase"))
+            assertEquals(receipts + expected, smartScalar(rig, "SELECT count(*) FROM execution_receipt"))
+            rig.smart(smartGrant("purchase", smartPurchase(), epoch = 12L, receiptOnly = true)) {
+                val result = it.recover()
+                if (before) assertTrue(result !is ReviewedConversationApplyResult.Committed)
+                else {
+                    assertTrue(result is ReviewedConversationApplyResult.Committed)
+                    assertEquals(result, it.recover())
+                }
+            }
+            assertEquals(receipts + expected, smartScalar(rig, "SELECT count(*) FROM execution_receipt"))
+            assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+        }
+    }
+
+    @Test fun smartT07ForeignRootAndWrongPinCannotMount() {
+        val kitchen = recipeRig("smart-foreign-root")
+        assertThrows(IllegalStateException::class.java) {
+            kitchen.smart(smartGrant("purchase", smartPurchase())) { error("foreign root mounted") }
+        }
+        val rig = smartRig("smart-wrong-pin")
+        assertThrows(IllegalStateException::class.java) {
+            rig.copy(pin = "0".repeat(64)).smart(smartGrant("purchase", smartPurchase())) { error("wrong pin mounted") }
+        }
+        rig.smart(smartGrant("purchase", smartPurchase())) {
+            val child = ProcessBuilder("python3", "-c", """
+                import errno, fcntl, sys
+                with open(sys.argv[1], 'r+b') as handle:
+                    try:
+                        fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except OSError as e:
+                        if e.errno in (errno.EACCES, errno.EAGAIN): sys.exit(17)
+                        raise
+            """.trimIndent(), rig.image.root.resolve("finance9-dev-root.lock").toString()).redirectErrorStream(true).start()
+            try {
+                assertTrue(child.waitFor(10, java.util.concurrent.TimeUnit.SECONDS))
+                assertEquals(17, child.exitValue(), child.inputStream.bufferedReader().readText())
+            } finally { child.destroyForcibly() }
+        }
+        // Replacement is limited to this disposable test root; the pinned inode must reject it.
+        val reality = rig.target.resolve(GenerationStoreFiles.REALITY)
+        val previous = Files.move(reality, reality.resolveSibling("reality-old-test.db"))
+        Files.copy(previous, reality)
+        assertThrows(IllegalStateException::class.java) {
+            rig.smart(smartGrant("purchase", smartPurchase())) { error("replaced file mounted") }
+        }
+    }
+
+    @Test fun smartT04SeededPurchaseWithoutCanonicalReceiptCannotAuthorizeReception() {
+        val rig = smartRig("smart-seeded-no-review") { file ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+                db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('smart-purchase-1','rice',5000,'UNIT','smartcompra-m4b2-demo',1,'MANUAL_EXPLICIT',1)")
+            }
+        }
+        rig.smart(smartGrant("receive", smartReceive(3000, 0, "seeded-receipt"))) { assertNull(it.submit()) }
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_stock_receipt"))
+    }
+
+    @Test fun smartT08RejectUnsupportedConsumptionHistory() {
+        val rig = smartRig("smart-higher-ledger") { file ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+                db.execSQL("PRAGMA foreign_keys=ON")
+                db.execSQL("INSERT INTO household_confirmed_purchase VALUES ('purchase','item',10000,'UNIT','human',1,'MANUAL_EXPLICIT',1)")
+                db.execSQL("INSERT INTO household_stock_receipt VALUES ('r7','i7','purchase','item',7000,'UNIT',0,20,1)")
+                db.execSQL("UPDATE household_stock_receipt_state SET revision=1")
+                db.execSQL("INSERT INTO household_stock_consumption_event VALUES ('consume','consume-key','CONSUME','consume','item','UNIT',1000,'human','purchase',NULL,50,60,2)")
+            }
+        }
+        assertThrows(IllegalStateException::class.java) {
+            rig.smart(smartGrant("purchase", smartPurchase())) { error("unsupported ledger mounted") }
+        }
+        assertEquals(1L, smartScalar(rig, "SELECT count(*) FROM household_stock_consumption_event"))
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_confirmed_purchase WHERE purchase_ref='smart-purchase-1'"))
+    }
+
     @Test fun a3RecipeSaveCommitsCreateEditAndRetriesSameReceiptWithoutSideEffects() {
         val rig = recipeRig("a3-recipe-save")
         val originals = hardenP1OriginalSha256(rig.f.root)
@@ -7600,6 +7815,31 @@ private fun testRecipe(revision: Long = 0L) =
         listOf(HouseholdRecipeIngredient(HouseholdRecipeStockItemRef("rice"),
             HouseholdNeedQuantity(1000L, HouseholdNeedUnit.UNIT))), revision)
 
+private fun smartPurchase() = Sql16DevSmartCompraCommand.Purchase(HouseholdManualPurchaseReview(
+    Sql16DevSmartCompraWriteAdmission.GENERATION, Sql16DevSmartCompraWriteAdmission.PRINCIPAL,
+    "11", "smart-purchase-1", "rice", HouseholdNeedQuantity(5000L, HouseholdNeedUnit.UNIT)))
+
+private fun smartReceive(quantity: Long, ledger: Long, intent: String,
+    unit: HouseholdNeedUnit = HouseholdNeedUnit.UNIT, item: String = "rice") =
+    Sql16DevSmartCompraCommand.Receive(HouseholdStockReceiveReview(HouseholdStockReceiveDevRequest(
+        HouseholdStockReceiveReview.OPERATION, HouseholdStockReceiveDevContext(Sql16DevSmartCompraWriteAdmission.PRINCIPAL,
+            11L, Sql16DevSmartCompraWriteAdmission.GENERATION, true, true), item, "smart-purchase-1", 1L, intent,
+        HouseholdNeedQuantity(quantity, unit)), ledger))
+
+private fun smartPurchaseReviewId() = "smartcompra:" + CanonicalHashBuilder.domain("faro.smartcompra.review.v1")
+    .string("principal", Sql16DevSmartCompraWriteAdmission.PRINCIPAL)
+    .string("chat", Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_CHAT)
+    .string("generation", Sql16DevSmartCompraWriteAdmission.GENERATION.id)
+    .string("sequence", Sql16DevSmartCompraWriteAdmission.GENERATION.sequence.toString())
+    .string("request", "purchase").string("source", "").sha256Hex()
+
+private fun smartGrant(request: String, command: Sql16DevSmartCompraCommand, epoch: Long = 11L,
+    receiptOnly: Boolean = false, live: () -> Boolean = { true },
+    fence: ProductChatCommitFence = ProductChatCommitFence { it() }) =
+    Sql16DevSmartCompraGrant(ConversationId(Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_CHAT), request,
+        command, epoch, { epoch }, live, receiptOnly, fence, { 100L },
+        if (command is Sql16DevSmartCompraCommand.Receive) smartPurchaseReviewId() else null)
+
 private fun <T> recipeSynchronous(block: suspend () -> T): T {
     var result: Result<T>? = null
     block.startCoroutine(object : kotlin.coroutines.Continuation<T> {
@@ -7693,6 +7933,24 @@ internal object FaroSql16DevCutoverChild {
                     val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
                     val outcome = host.apply(approved.context(), command)
                     error("W06 child did not reach requested transaction edge: " + outcome)
+                }
+                return
+            }
+            if (args.getOrNull(3) == "SMART_CRASH_BEFORE" || args.getOrNull(3) == "SMART_CRASH_AFTER") {
+                val before = args[3] == "SMART_CRASH_BEFORE"
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                var applying = false
+                var commits = 0
+                val grant = smartGrant("purchase", smartPurchase(), fence = ProductChatCommitFence { action ->
+                    if (applying && ++commits == 2 && before) Runtime.getRuntime().halt(86)
+                    action()
+                })
+                owner.withPinnedSmartCompraDevOnly(Sql16DevSyntheticEnrollment.Expected(operation, pointer, image.expectedSealSha256),
+                    args[4], grant, afterCommit = { if (!before) Runtime.getRuntime().halt(87) }) { host ->
+                    val approval = checkNotNull(host.approve(checkNotNull(host.submit()).context()))
+                    applying = true
+                    host.apply(approval.context())
+                    error("SmartCompra child did not hit durability edge")
                 }
                 return
             }

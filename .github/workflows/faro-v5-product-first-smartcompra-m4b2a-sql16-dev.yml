@@ -1,0 +1,95 @@
+name: FARO V5 SmartCompra M4B2A isolated SQL16 DEV
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - .github/workflows/faro-v5-product-first-smartcompra-m4b2a-sql16-dev.yml
+permissions:
+  contents: read
+jobs:
+  smartcompra-sql16:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact READY and retain source
+        shell: bash
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_DEV
+          git show HEAD^:$permit > /tmp/smart-permit.json
+          exact='["v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt","v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevSmartCompraWriteAdmission.kt","v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSmartCompraHost.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",".github/workflows/faro-v5-product-first-smartcompra-m4b2a-sql16-dev.yml"]'
+          jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' /tmp/smart-permit.json
+          git diff --name-only --no-renames HEAD^ HEAD | sort > /tmp/smart-paths
+          diff -u <(jq -r '.paths[]' /tmp/smart-permit.json | sort) /tmp/smart-paths
+          args=()
+          while IFS= read -r p; do args+=(--path "$p"); done < /tmp/smart-paths
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+          mkdir -p smart-evidence
+          git rev-parse HEAD > smart-evidence/source-sha.txt
+          test "$(cat smart-evidence/source-sha.txt)" = "$GITHUB_SHA"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prove purchase receipt, recovery, scope and affected regressions
+        working-directory: v5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cls=ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :maintenance:test \
+            --tests "$cls.smartT*" \
+            --tests "$cls.a3SessionReadsKitchenWhileSameRootLockExcludesOtherProcess" \
+            --tests "$cls.a3SessionClosesNativePartialOpenBeforeOwnerReleases" \
+            --tests "$cls.a3RecipeSaveCommitsCreateEditAndRetriesSameReceiptWithoutSideEffects" \
+            --tests "$cls.w06WitnessUsesThePinnedRealityOfTheAuthenticFiveStoreRoot" \
+            --tests "$cls.w06FinalGateRejectsReentrantHouseholdRevocation" \
+            --tests "$cls.productExactIncomeRecoversOriginalCommit" \
+            --tests "$cls.productExactIncomeRevocationRollsBackBeforeCommit" 2>&1 | tee ../smart-evidence/gradle.log
+      - name: Verify all original XML cases
+        run: |
+          python3 - <<'PYXML'
+          import hashlib
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          xml=Path("v5/maintenance/build/test-results/test/TEST-ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test.xml")
+          root=ET.parse(xml).getroot()
+          expected={
+              "smartT01T02T03PurchasePartialReceiveAndUniqueRealReceipts",
+              "smartT04RejectMissingExcessWrongUnitStaleAndForeign",
+              "smartT04SeededPurchaseWithoutCanonicalReceiptCannotAuthorizeReception",
+              "smartT05RevocationAtFinalCommitRollsBackAndNeverReplays",
+              "smartT06CrashBeforeAndAfterCommitReconcilesOnlyOriginalReceipt",
+              "smartT07ForeignRootAndWrongPinCannotMount",
+              "smartT08RejectUnsupportedConsumptionHistory",
+              "a3SessionReadsKitchenWhileSameRootLockExcludesOtherProcess",
+              "a3SessionClosesNativePartialOpenBeforeOwnerReleases",
+              "a3RecipeSaveCommitsCreateEditAndRetriesSameReceiptWithoutSideEffects",
+              "w06WitnessUsesThePinnedRealityOfTheAuthenticFiveStoreRoot",
+              "w06FinalGateRejectsReentrantHouseholdRevocation",
+              "productExactIncomeRecoversOriginalCommit",
+              "productExactIncomeRevocationRollsBackBeforeCommit",
+          }
+          cases=root.findall("testcase")
+          assert len(cases)==len(expected) and {c.get("name").removesuffix("()") for c in cases}==expected
+          assert tuple(int(root.get(k)) for k in ("tests","failures","errors","skipped"))==(len(expected),0,0,0)
+          Path("smart-evidence/xml-sha256.txt").write_text(hashlib.sha256(xml.read_bytes()).hexdigest()+"  "+str(xml)+"\n")
+          PYXML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-smartcompra-m4b2a-originals-${{ github.run_attempt }}-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            smart-evidence/
+            v5/maintenance/build/test-results/test/TEST-*.xml
