@@ -1376,7 +1376,16 @@ class FileSql16DevRootLeaseOwner private constructor(
         currentNeed: () -> Sql16DevCommerceReadTicket.Need?,
         currentProduct: () -> Sql16DevCommerceReadTicket.Product?,
         now: () -> Long = System::currentTimeMillis,
-        comparisonAsOf: Long? = null,
+    ): Sql16DevSelectedCommerceRead? =
+        observePinnedCommerceInternalDevOnly(need, product, currentNeed, currentProduct, now, null)
+
+    private fun observePinnedCommerceInternalDevOnly(
+        need: Sql16DevCommerceReadTicket.Need,
+        product: Sql16DevCommerceReadTicket.Product,
+        currentNeed: () -> Sql16DevCommerceReadTicket.Need?,
+        currentProduct: () -> Sql16DevCommerceReadTicket.Product?,
+        now: () -> Long,
+        comparisonAsOf: Long?,
     ): Sql16DevSelectedCommerceRead? {
         val ctx = need.context
         if (ctx !== product.context) return null
@@ -1420,7 +1429,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         }
         if (!admitted()) return@withQuiescedMaterialWrites null
         val result = queries.map {
-            observePinnedSelectedCommerceDevOnly(it.need, it.product, it.currentNeed, it.currentProduct, now, asOf)
+            observePinnedCommerceInternalDevOnly(it.need, it.product, it.currentNeed, it.currentProduct, now, asOf)
                 ?: return@withQuiescedMaterialWrites null
         }
         assertFilesystemLeaseLiveDevOnly()
