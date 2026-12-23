@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.FARO.SMARTCOMPRA.M4B2B.FOCUS.B6",
   "token_hash": "dcedad947011438be0679bbc65f5301b7f5e7947ef462f9a7491266aa5fda046",
-  "target_head": "fd51b0533d8c3b5f8fe08829d44ac655319848d1",
+  "target_head": "83af4414e42ef588714f6ff76fa0f2f098b983f5",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4624,
-  "timestamp": 1798030029
+  "epoch": 4625,
+  "timestamp": 1798030223
 }
