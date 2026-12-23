@@ -42,9 +42,9 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"]''
+        exact=''["v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"]''
 
-        red=''be02b3b214d7f6d2426a91e9a27238b69d3f42ce''
+        red=''8f61b5a16f45711eeb308f4c7887d1c19a3e9adb''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" --arg red "$red" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit
         and .last_code_review.sha==$red'' "$RUNNER_TEMP/d14-permit.json"
@@ -304,9 +304,9 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"]''
+        exact=''["v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"]''
 
-        red=''be02b3b214d7f6d2426a91e9a27238b69d3f42ce''
+        red=''8f61b5a16f45711eeb308f4c7887d1c19a3e9adb''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" --arg red "$red" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit
         and .last_code_review.sha==$red'' "$RUNNER_TEMP/d14-permit.json"
