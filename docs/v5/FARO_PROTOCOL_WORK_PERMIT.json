@@ -58,8 +58,8 @@
         }
       ]
     },
-    "B6": "NOT_STARTED",
-    "B7": "PENDING"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "5eeecd48237fa1d374233e90d08228981cad66b4",
@@ -83,5 +83,5 @@
   ],
   "pre_audit_head": "7acdacb356de336a07411de4d942b35bf5a3934a",
   "pre_audit_guard_run_id": 51221690151,
-  "next": "Verify M5 exact2 READY guard and preflight, B6 tests/workflow only, writer RELEASED before isolated CI."
+  "next": "M5 exact2 READY stage enum corrected (no scope change); verify guard and preflight before B6."
 }
