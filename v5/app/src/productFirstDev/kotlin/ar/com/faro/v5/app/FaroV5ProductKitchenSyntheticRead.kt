@@ -7,6 +7,7 @@ import android.os.Looper
 import android.os.Handler
 import android.os.SystemClock
 import ar.com.faro.v5.generation.KitchenProductRead
+import ar.com.faro.v5.generation.projectSmartCompraHistory
 import ar.com.faro.v5.generation.projectKitchenProductRead
 import ar.com.faro.v5.generation.projectKitchenSupply
 import ar.com.faro.v5.surface.FaroV5KitchenProductPreview
@@ -170,8 +171,10 @@ internal object FaroV5ProductKitchenSyntheticRead {
                 val cut = System.currentTimeMillis()
                 val day = Instant.ofEpochMilli(cut).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
                 owner.withPinnedKitchenPlanningReadDevOnly(expected.operation, expected.pointer, expected.seal, pin, live) { rows ->
-                    checkNotNull(projectKitchenProductRead(rows, Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_PRINCIPAL,
-                        expected.pointer, cut, day, day + 6L)).smartCompraProjection()
+                    val principal = Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_PRINCIPAL
+                    val history = checkNotNull(projectSmartCompraHistory(rows, principal, expected.pointer, cut))
+                    checkNotNull(projectKitchenProductRead(rows, principal,
+                        expected.pointer, cut, day, day + 6L)).smartCompraProjection(history)
                 }
             }
         }.getOrNull()?.takeIf { live() }

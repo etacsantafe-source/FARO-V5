@@ -155,6 +155,54 @@ fun projectKitchenProductRead(
     } catch (_: RuntimeException) { null }
 }
 
+/** Inert, principal-scoped history, from the same authenticated SQL16 cut as the stock view. */
+data class SmartCompraPurchaseHistory(
+    val ref: String, val item: String, val unit: String, val purchased: Long,
+    val received: Long, val pending: Long, val confirmedAtMs: Long,
+    val events: List<FaroV5StockHistoryEntry>,
+)
+data class SmartCompraHistory(
+    val asOfMs: Long, val purchases: List<SmartCompraPurchaseHistory>,
+    val movements: List<FaroV5StockHistoryEntry>,
+)
+
+/** A pure projection; caller must authenticate the root and authorize the principal independently.
+ * Receipt event IDs here identify stock receipts, not AtomicApply execution receipts.
+ */
+fun projectSmartCompraHistory(
+    rows: RealityHousehold16PlanningSnapshot, principal: String, pointer: ActiveGenerationPointer, ms: Long,
+): SmartCompraHistory? {
+    val verified = FaroV5Household15StockPositionProjection.fromVerifiedHistory(rows.stock, principal, pointer, ms)
+        as? FaroV5StockReadResult.Verified ?: return null
+    return try {
+        val physical = rows.stock.historical.historical
+        val purchases = physical.historical
+        val movements = verified.history.sortedByDescending { it.revision }
+        val byId = movements.associateBy { it.eventId }
+        val receipts = purchases.receipts.receipts.groupBy { it.purchaseRef }
+        val reversals = physical.compensations.groupBy { it.purchaseRef }
+        val own = purchases.purchases.filter { it.confirmedBy == principal }
+            .sortedWith(compareByDescending<ar.com.faro.v5.store.reality.RealityHousehold12PurchaseRow> { it.confirmedAtMs }
+                .thenByDescending { it.revision }.thenBy { it.purchaseRef })
+            .map { purchase ->
+                val events = (receipts[purchase.purchaseRef].orEmpty().map {
+                    checkNotNull(byId[it.receiptId]).also { event -> check(event.type == FaroV5StockEventType.RECEIPT) }
+                } + reversals[purchase.purchaseRef].orEmpty().map {
+                    checkNotNull(byId[it.compensationId]).also { event -> check(event.type == FaroV5StockEventType.RECEIPT_UNDO) }
+                }).sortedByDescending { it.revision }
+                val net = events.fold(0L) { total, event ->
+                    if (event.type == FaroV5StockEventType.RECEIPT) Math.addExact(total, event.quantityThousandths)
+                    else Math.subtractExact(total, event.quantityThousandths)
+                }
+                val bought = purchase.quantityThousandths.toLong()
+                check(net in 0L..bought)
+                SmartCompraPurchaseHistory(purchase.purchaseRef, purchase.stockItemRef, purchase.unit,
+                    bought, net, bought - net, purchase.confirmedAtMs, events)
+            }
+        SmartCompraHistory(ms, own, movements)
+    } catch (_: RuntimeException) { null }
+}
+
 private fun projectKitchenPlanningWithStock(
     rows: RealityHousehold16PlanningSnapshot, principal: String, pointer: ActiveGenerationPointer,
     ms: Long, from: Long, to: Long, stock: FaroV5StockReadResult.Verified,

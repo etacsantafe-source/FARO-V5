@@ -5,6 +5,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import ar.com.faro.v5.generation.KitchenProductRead
+import ar.com.faro.v5.generation.SmartCompraHistory
+import ar.com.faro.v5.generation.FaroV5StockHistoryEntry
+import ar.com.faro.v5.surface.FaroV5SmartCompraPurchaseRow
+import ar.com.faro.v5.surface.FaroV5SmartCompraMovement
 import ar.com.faro.v5.generation.projectKitchenSupply
 import ar.com.faro.v5.surface.FaroV5SmartCompraReadPort
 import ar.com.faro.v5.surface.FaroV5SmartCompraReadSnapshot
@@ -22,7 +26,12 @@ import java.util.concurrent.atomic.AtomicLong
 /** Narrow immutable presentation of the already verified Household planning cut.
  * No raw rows, authority, recipes, business receipts or root handles escape.
  */
-internal fun KitchenProductRead.smartCompraProjection(): FaroV5SmartCompraReadSnapshot {
+private fun FaroV5StockHistoryEntry.toSmartCompraMovement() = FaroV5SmartCompraMovement(
+    eventId, originEventId, stockItemRef, unit, type.name, quantityThousandths,
+    Instant.ofEpochMilli(recordedAtMs).toString(), revision,
+)
+internal fun KitchenProductRead.smartCompraProjection(history: SmartCompraHistory): FaroV5SmartCompraReadSnapshot {
+    check(history.asOfMs == plan.asOfMs)
     val positions = stock.map {
         FaroV5SmartCompraStockRow(it.stockItemRef, it.unit, it.physicalThousandths,
             it.reservedThousandths, it.availableThousandths, it.pendingReceiptThousandths)
@@ -40,7 +49,11 @@ internal fun KitchenProductRead.smartCompraProjection(): FaroV5SmartCompraReadSn
         it.available >= 0 && it.required > it.available && it.required - it.available == it.missingNow &&
         it.pending >= 0 && it.missingAfterReceipt == (it.missingNow - it.pending.coerceAtMost(it.missingNow)) })
     return FaroV5SmartCompraReadSnapshot(Instant.ofEpochMilli(plan.asOfMs).toString(),
-        positions.toList(), needs.toList())
+        positions.toList(), needs.toList(),
+        history.purchases.map { FaroV5SmartCompraPurchaseRow(it.ref, it.item, it.unit, it.purchased,
+            it.received, it.pending, Instant.ofEpochMilli(it.confirmedAtMs).toString(),
+            it.events.map { event -> event.toSmartCompraMovement() }) },
+        history.movements.map { it.toSmartCompraMovement() })
 }
 
 /** Independent SmartCompra destination gesture. Technical enrollment is not a grant. */

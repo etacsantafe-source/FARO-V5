@@ -203,4 +203,62 @@ class FaroV5Household16KitchenPlanningReadTest {
         assertNull(result(listOf(measured, wrong)))
         assertNull(result(listOf(measured, wrong.copy(unit = HouseholdNeedUnit.GRAM, thousandths = 1501))))
     }
+    private fun historyInput(purchases: List<RealityHousehold12PurchaseRow>,
+        receipts: List<RealityHousehold11ReceiptRow>, reversals: List<RealityHousehold13CompensationRow> = emptyList()
+    ): RealityHousehold16PlanningSnapshot {
+        val revision = (receipts.map { it.revision } + reversals.map { it.revision }).maxOrNull() ?: 0L
+        return RealityHousehold16PlanningSnapshot(Household16KitchenBackupRows(emptyList(), emptyList(), emptyList()),
+            RealityHousehold15ConsumptionRows(RealityHousehold14ReservationRows(
+                RealityHousehold13CompensationRows(RealityHousehold12PurchaseReceiptRows(purchases,
+                    RealityHousehold11ReceiptRows(revision, receipts)), reversals), emptyList()), emptyList()))
+    }
+
+    @Test fun historyH01PartialAndSeparatePurchaseAndUnit() {
+        val second = purchase.copy(purchaseRef = "p2", quantityThousandths = 5000, revision = 2L)
+        val grams = purchase.copy(purchaseRef = "p3", unit = "GRAM", revision = 3L)
+        val result = checkNotNull(projectSmartCompraHistory(historyInput(listOf(purchase, second, grams),
+            listOf(receipt, receipt.copy(receiptId = "r2", intentKey = "i-r2", purchaseRef = "p2",
+                quantityThousandths = 2000, revision = 2L))), "owner", pointer, 10L))
+        val byRef = result.purchases.associateBy { it.ref }
+        assertEquals(3000L, byRef.getValue("p1").pending)
+        assertEquals(3000L, byRef.getValue("p2").pending)
+        assertEquals("GRAM", byRef.getValue("p3").unit)
+        assertEquals(10000L, byRef.getValue("p3").pending)
+        assertEquals(listOf("r2", "r1"), result.movements.map { it.eventId })
+    }
+
+    @Test fun historyH02ReceiptReversalRestoresPending() {
+        val undo = RealityHousehold13CompensationRow("u1","i-u1","r1","p1",7000,"UNIT","owner",3L,2L)
+        val view = checkNotNull(projectSmartCompraHistory(historyInput(listOf(purchase), listOf(receipt), listOf(undo)),
+            "owner", pointer, 10L))
+        assertEquals(0L, view.purchases.single().received)
+        assertEquals(10000L, view.purchases.single().pending)
+        assertEquals(FaroV5StockEventType.RECEIPT_UNDO, view.movements.first().type)
+        assertEquals("r1", view.movements.first().originEventId)
+        assertEquals(listOf("u1", "r1"), view.purchases.single().events.map { it.eventId })
+    }
+
+    @Test fun historyH03NoForeignRowsAndConfirmedEmpty() {
+        val alien = purchase.copy(purchaseRef = "alien", confirmedBy = "other", revision = 2L)
+        val foreign = receipt.copy(receiptId = "r2", intentKey = "i-r2", purchaseRef = "alien", revision = 2L)
+        val input = historyInput(listOf(purchase, alien), listOf(receipt, foreign))
+        val view = checkNotNull(projectSmartCompraHistory(input, "owner", pointer, 10L))
+        assertEquals(listOf("p1"), view.purchases.map { it.ref })
+        assertEquals(listOf("r1"), view.movements.map { it.eventId })
+        val empty = checkNotNull(projectSmartCompraHistory(input, "absent", pointer, 10L))
+        assertTrue(empty.purchases.isEmpty() && empty.movements.isEmpty())
+        assertNull(projectSmartCompraHistory(input, "", pointer, 10L))
+    }
+
+    @Test fun historyH04InvalidLedgerFailsClosed() {
+        val undo = RealityHousehold13CompensationRow("u1","i-u1","r1","p1",7000,"UNIT","other",3L,2L)
+        for (bad in listOf(
+            historyInput(listOf(purchase), listOf(receipt.copy(purchaseRef = "missing"))),
+            historyInput(listOf(purchase), listOf(receipt, receipt)),
+            historyInput(listOf(purchase), listOf(receipt.copy(quantityThousandths = 10001))),
+            historyInput(listOf(purchase), listOf(receipt.copy(recordedAtMs = 11L))),
+            historyInput(listOf(purchase), listOf(receipt), listOf(undo)),
+        )) assertNull(projectSmartCompraHistory(bad, "owner", pointer, 10L))
+    }
+
 }

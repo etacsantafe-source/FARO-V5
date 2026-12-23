@@ -50,8 +50,17 @@ data class FaroV5SmartCompraNeedRow(
     val item: String, val unit: String, val required: Long, val available: Long, val missingNow: Long,
     val pending: Long, val missingAfterReceipt: Long, val requiresLotValidation: Boolean,
 )
+data class FaroV5SmartCompraMovement(
+    val ref: String, val origin: String?, val item: String, val unit: String, val type: String,
+    val quantity: Long, val atUtc: String, val revision: Long,
+)
+data class FaroV5SmartCompraPurchaseRow(
+    val ref: String, val item: String, val unit: String, val bought: Long, val received: Long,
+    val pending: Long, val atUtc: String, val events: List<FaroV5SmartCompraMovement>,
+)
 data class FaroV5SmartCompraReadSnapshot(
     val cutUtc: String, val stock: List<FaroV5SmartCompraStockRow>, val needs: List<FaroV5SmartCompraNeedRow>,
+    val purchases: List<FaroV5SmartCompraPurchaseRow>, val movements: List<FaroV5SmartCompraMovement>,
 )
 sealed interface FaroV5SmartCompraReadState {
     data object Inactive : FaroV5SmartCompraReadState
@@ -265,6 +274,23 @@ private fun needDetail(row: FaroV5SmartCompraNeedRow) =
         "Si se recibe, faltan: ${stockQuantity(row.missingAfterReceipt, row.unit)}" +
         if (row.requiresLotValidation) " · Validación por lote pendiente" else ""
 
+private fun purchaseAmounts(row: FaroV5SmartCompraPurchaseRow) =
+    "Comprado: ${stockQuantity(row.bought, row.unit)} · Recibido neto: ${stockQuantity(row.received, row.unit)} · Pendiente: ${stockQuantity(row.pending, row.unit)}"
+private fun movementText(row: FaroV5SmartCompraMovement): String {
+    val label = when (row.type) {
+        "RECEIPT" -> "Recepción"; "RECEIPT_UNDO" -> "Reversa de recepción"
+        "RESERVE" -> "Reserva"; "RELEASE" -> "Liberación de reserva"
+        "CONSUME" -> "Consumo"; "CONSUME_UNDO" -> "Reversa de consumo"
+        else -> "Evento no reconocido"
+    }
+    return "$label: ${stockQuantity(row.quantity, row.unit)} · ${row.atUtc} · Evento ${row.ref}" +
+        (row.origin?.let { " · Origen $it" } ?: "")
+}
+private fun purchaseDetail(row: FaroV5SmartCompraPurchaseRow) =
+    "Compra ${row.ref} · ${row.atUtc}\n${purchaseAmounts(row)}\n" +
+        (if (row.events.isEmpty()) "Sin recepciones verificadas" else row.events.joinToString("\n", transform = ::movementText)) +
+        "\nDatos sintéticos de inventario, no recibo de Apply"
+
 /** Same B layout and primitives, no sample field is used for an authenticated read. */
 @Composable
 private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: FaroV5SmartCompraReadPort) {
@@ -279,7 +305,7 @@ private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: 
     val needs = snapshot.needs
     val needCount = if (needs.size == 1) "1 renglón con faltante" else "${needs.size} renglones con faltante"
     val available = stock.count { it.available > 0L }
-    val pending = stock.filter { it.pending > 0L }
+    val pending = snapshot.purchases.filter { it.pending > 0L }
     val needKeys = needs.map { it.item to it.unit }.toSet()
     Column(Modifier.fillMaxSize().testTag("smartcompra-m3").verticalScroll(scroll).padding(FaroV5Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
@@ -313,15 +339,21 @@ private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: 
                         if (needs.isNotEmpty()) FaroV5ProductIndicatorTone.PREVENTIVE else null) {
                         tab = 1; detail = null
                     }
-                    SmartCompraRow("Pendientes de recepción", "${pending.size} renglones con cantidad pendiente",
+                    SmartCompraRow("Pendientes de recepción", "${pending.size} compras con cantidad pendiente",
                         "smartcompra-receipts", if (pending.isNotEmpty()) FaroV5ProductIndicatorTone.PREVENTIVE else null) {
-                        detail = "Cantidades pendientes" to if (pending.isEmpty()) "Sin cantidades pendientes verificadas"
-                            else pending.joinToString("\n") { "${stockTitle(it.item)}: ${stockQuantity(it.pending, it.unit)}" }
+                        detail = "Cantidades pendientes por compra" to if (pending.isEmpty()) "Sin cantidades pendientes verificadas"
+                            else pending.joinToString("\n") { "${stockTitle(it.item)} · ${it.ref}: ${stockQuantity(it.pending, it.unit)}" }
                     }
                     FaroV5ProductSectionTitle("Actividad reciente")
-                    SmartCompraRow("Compras registradas", "Historial no conectado", "smartcompra-activity",
-                        FaroV5ProductIndicatorTone.UNAVAILABLE) {
-                        detail = "Historial de compras" to "Sin historial autenticado en esta consulta."
+                    SmartCompraRow("Compras registradas", "${snapshot.purchases.size} compras verificadas", "smartcompra-activity", null) {
+                        detail = "Historial de compras" to if (snapshot.purchases.isEmpty()) "Sin compras verificadas"
+                            else snapshot.purchases.joinToString("\n\n", transform = ::purchaseDetail)
+                    }
+                    snapshot.purchases.take(3).forEach { row ->
+                        SmartCompraRow(stockTitle(row.item), purchaseAmounts(row), "smartcompra-purchase-${row.ref}",
+                            if (row.pending > 0) FaroV5ProductIndicatorTone.PREVENTIVE else null) {
+                            detail = stockTitle(row.item) to purchaseDetail(row)
+                        }
                     }
                 }
                 1 -> {
@@ -371,10 +403,12 @@ private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: 
                     rows.forEach { row ->
                         SmartCompraRow(stockTitle(row.item), stockDetail(row), "smartcompra-stock-${row.item}-${row.unit}",
                             if ((row.item to row.unit) in needKeys) FaroV5ProductIndicatorTone.PREVENTIVE else null) {
-                            detail = stockTitle(row.item) to stockDetail(row)
+                            val movements = snapshot.movements.filter { it.item == row.item && it.unit == row.unit }
+                            detail = stockTitle(row.item) to (stockDetail(row) + "\nHistorial de movimientos\n" +
+                                if (movements.isEmpty()) "Sin movimientos verificados" else movements.joinToString("\n", transform = ::movementText))
                         }
                     }
-                    Text("Historial de lotes y movimientos no conectado")
+                    Text("Movimientos verificados por producto y unidad", Modifier.testTag("smartcompra-m4b-history"))
                 }
             }
         }
