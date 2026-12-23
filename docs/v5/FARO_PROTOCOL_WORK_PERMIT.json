@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
-  "reviewed_head": "83af4414e42ef588714f6ff76fa0f2f098b983f5",
-  "paths": [],
+  "reviewed_head": "ab13ff552dab62f2ac8b6f95c6b4c6ef60eb7c8c",
+  "paths": [
+    ".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "06ddf93f6a1120efc4a7f83a1b7a0ada1b0adc36",
@@ -78,6 +81,7 @@
     "NO_REAL_DATA_PAYMENTS_UNDO_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "pre_audit_head": "83af4414e42ef588714f6ff76fa0f2f098b983f5",
-  "next": "D0 RED_FIX evidence exact2: guard SUCCESS, READY separately, B6 test-only, CI w04/w05 100 and w01/w02 200. Reuse 23 unaffected positive XML; B7 pending."
+  "pre_audit_head": "ab13ff552dab62f2ac8b6f95c6b4c6ef60eb7c8c",
+  "next": "READY exact2 SmartCompra M4B2B evidence RED_FIX, test/workflow only after guard; B6 then CI w04/w05 100 and w01/w02 200, then B7.",
+  "pre_audit_guard_run_id": 51388330058
 }
