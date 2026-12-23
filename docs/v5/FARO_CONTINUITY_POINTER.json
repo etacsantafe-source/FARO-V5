@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 4559
+    "epoch": 4561
   },
   "automation": {
     "activation_authorized": false,
@@ -16288,5 +16288,6 @@
     "authorization": "USER_EXPLICIT 2026-12-22 ART: Autorizo M4C2 en las 7 rutas (respuesta a preauditoría exact7, READY, implementación, CI y B7).",
     "writer_release_epoch_expected": 4559,
     "next": "Verify exact2 guard and preflight, B6 h01 theme lifecycle only, CI affected 100% case."
-  }
+  },
+  "faro_cocina_m4c2_theme_ready_marker_fix": {"status":"READY_MARKER_CORRECTED_NO_SCOPE_CHANGE","base":"e43722a72dd22a52b592fd291f6da7640b7fa7ac","failed_guard":51216748149,"fix":"B3 references exact existing combined B2/B3 heading; unchanged blob, routes, and authorization","writer_release_epoch_expected":4561}
 }
