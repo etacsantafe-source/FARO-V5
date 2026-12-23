@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
   "reviewed_head": "dc821b0aeb8653aa1fb854792f734710d44d7e9c",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4C2SmartCompraAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4c2-smartcompra-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,5 +81,11 @@
   ],
   "pre_audit_head": "dc821b0aeb8653aa1fb854792f734710d44d7e9c",
   "pre_audit_guard_run_id": 51212087207,
-  "next": "Verify RED_FIX READY guard, exact3 preflight, B6 and isolated CI for seven missing cases."
+  "next": "WAIT_CI 99b9247b81ce0740def4d30ea452e07eb910937f; verify seven affected cases with original XML and APK/PNG, retained 123/130 evidence, source/closure guards, then B7 or specific RED_FIX.",
+  "pending_code_review": {
+    "sha": "99b9247b81ce0740def4d30ea452e07eb910937f",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
+    "scope": "M4C2_NAV_THEME_EXACT3_SAME_UNIT",
+    "status": "WAIT_CI"
+  }
 }
