@@ -38,7 +38,7 @@ class S4SmartCompraM4B2BWriteAndroidTest {
             it.relativeTo(directory).path to MessageDigest.getInstance("SHA-256").digest(it.readBytes()).toList()
         }
     private fun assertNoMenu() { assertFalse(menuRoot.exists()) }
-    private fun openWrite() {
+    private fun openWriteGesture() {
         open()
         // navigate() updates the title before its asynchronous modal drawer close.
         // A click through the still-present scrim does not constitute an operation gesture.
@@ -51,6 +51,9 @@ class S4SmartCompraM4B2BWriteAndroidTest {
         awaitForeground()
         tagged("smartcompra-write-open").performScrollTo().assertIsDisplayed()
         click("smartcompra-write-open")
+    }
+    private fun openWrite() {
+        openWriteGesture()
         expect(hasTestTag("smartcompra-write-profile"))
         rule.waitUntil(60_000) { count(hasTestTag("smartcompra-write-busy")) == 0 &&
             count(hasTestTag("smartcompra-write-message")) > 0 }
@@ -62,7 +65,23 @@ class S4SmartCompraM4B2BWriteAndroidTest {
     private fun fill(tag: String, value: String) {
         val n = tagged(tag); n.performScrollTo(); n.performTextClearance(); n.performTextInput(value); hideIme()
     }
-    private fun writeTab(i: Int) { click("smartcompra-write-tab-$i") }
+    private fun writeTab(i: Int) { click("smartcompra-write-tab-$i"); rule.waitForIdle() }
+    private fun showInventoryQuantities(physical: String, pending: String) {
+        writeTab(2)
+        expectedText(physical); expectedText(pending)
+        // A semantic node may exist outside the viewport, especially at 200%.
+        // The screenshots must show the actual different quantities, not just the heading.
+        rule.onNodeWithText(physical).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(pending).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(physical).assertIsDisplayed()
+    }
+    private fun awaitOrdinaryHostBeforeReplacement() {
+        // The Activity asynchronously opens Workspace and installs its normal host.
+        // Wait for that installation, never provision or open a write session here.
+        open()
+        tagged("smartcompra-write-open").assertExists()
+        assertFalse(writeRoot.exists()); assertFalse(marker.exists()); assertNoMenu()
+    }
     private data class Facts(val purchases: Long, val received: Long, val receiptIds: List<String>)
     private fun facts(): Facts {
         val generation = ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_GENERATION
@@ -111,7 +130,7 @@ class S4SmartCompraM4B2BWriteAndroidTest {
         assertEquals(initial.receiptIds.size + 1, purchased.receiptIds.size)
         val purchaseReceipt = (purchased.receiptIds - initial.receiptIds.toSet()).single()
         expectedText("Recibo: $purchaseReceipt")
-        writeTab(2); expectedText("Físico: 0 unid."); expectedText("Pendiente: 5 unid.")
+        showInventoryQuantities("Físico: 0 unid.", "Pendiente: 5 unid.")
         capture("purchase")
         val receive = hasText("Registrar recepción ›") and hasClickAction()
         rule.onNode(receive).performScrollTo().performClick()
@@ -126,7 +145,7 @@ class S4SmartCompraM4B2BWriteAndroidTest {
         val receiveReceipt = (received.receiptIds - purchased.receiptIds.toSet()).single()
         assertNotEquals(purchaseReceipt, receiveReceipt)
         expectedText("Recibo: $receiveReceipt")
-        writeTab(2); expectedText("Físico: 3 unid."); expectedText("Pendiente: 2 unid.")
+        showInventoryQuantities("Físico: 3 unid.", "Pendiente: 2 unid.")
         capture("received")
         assertEquals(readHashes, hashes(root)); assertNoMenu(); assertTrue(marker.isFile)
         output().resolve("phase-a-process.txt").writeText(android.os.Process.myPid().toString() + ":" + android.os.SystemClock.elapsedRealtime())
@@ -145,7 +164,7 @@ class S4SmartCompraM4B2BWriteAndroidTest {
         oldIds.forEach { expectedText("Recibo: $it") }
         val f = facts(); assertEquals(5000L, f.purchases); assertEquals(3000L, f.received)
         assertTrue(f.receiptIds.containsAll(oldIds))
-        writeTab(2); expectedText("Físico: 3 unid."); expectedText("Pendiente: 2 unid.")
+        showInventoryQuantities("Físico: 3 unid.", "Pendiente: 2 unid.")
         capture("recover-$theme")
         click("d14-nav-CHAT"); expect(title("FARO")); open()
         assertEquals(0, count(hasTestTag("smartcompra-write-profile")))
@@ -182,6 +201,7 @@ class S4SmartCompraM4B2BWriteAndroidTest {
     }
 
     @Test fun w04MissingPortNoWriteProfile() {
+        awaitOrdinaryHostBeforeReplacement()
         rule.activityRule.scenario.onActivity { FaroV5SurfaceHost.install(it, s4NavigationMode = true) }
         awaitForeground(); open(); assertEnvironment()
         assertEquals(0, count(hasTestTag("smartcompra-write-open")))
@@ -199,6 +219,7 @@ class S4SmartCompraM4B2BWriteAndroidTest {
         val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
         var controller: FaroV5ProductSmartCompraWriteController? = null
         try {
+            awaitOrdinaryHostBeforeReplacement()
             rule.activityRule.scenario.onActivity { activity ->
                 controller = FaroV5ProductSmartCompraWriteController(activity, executor, {
                     gestureSamples.incrementAndGet()
@@ -212,9 +233,8 @@ class S4SmartCompraM4B2BWriteAndroidTest {
                     })
                 FaroV5SurfaceHost.install(activity, s4NavigationMode = true, productSmartCompraWritePort = controller)
             }
-            open()
             // A genuine denied gesture must not provision or publish a session.
-            click("smartcompra-write-open")
+            openWriteGesture()
             assertTrue(gestureSamples.get() > 0)
             assertEquals(0, count(hasTestTag("smartcompra-write-profile")))
             assertFalse(writeRoot.exists()); assertFalse(marker.exists())
