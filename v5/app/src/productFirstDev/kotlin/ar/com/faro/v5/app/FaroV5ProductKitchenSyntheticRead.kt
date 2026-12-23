@@ -154,6 +154,29 @@ internal object FaroV5ProductKitchenSyntheticRead {
         }.getOrNull()?.takeIf { live() && clearOfUnknown() }
     }
 
+    /** SmartCompra's own foreground read, using only the certified immutable READ image.
+     * Technical enrollment is shared; consent, fence and returned projection are NOT shared.
+     */
+    @Synchronized
+    fun readSmartCompra(context: Context, live: () -> Boolean): ar.com.faro.v5.surface.FaroV5SmartCompraReadSnapshot? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context) || !live()) return null
+        val app = context.applicationContext
+        return runCatching {
+            setup(app, live, Profile.READ) {}
+            authenticated(app, live, Profile.READ) { root, expected, pin, owner ->
+                Sql16DevSyntheticEnrollment.requireProductKitchenIdentity(root, expected)
+                Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
+                val cut = System.currentTimeMillis()
+                val day = Instant.ofEpochMilli(cut).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
+                owner.withPinnedKitchenPlanningReadDevOnly(expected.operation, expected.pointer, expected.seal, pin, live) { rows ->
+                    checkNotNull(projectKitchenProductRead(rows, Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_PRINCIPAL,
+                        expected.pointer, cut, day, day + 6L)).smartCompraProjection()
+                }
+            }
+        }.getOrNull()?.takeIf { live() }
+    }
+
     fun menuIsOffered(context: Context): Boolean = isolated(context) &&
         runCatching { manifest(context, Profile.MENU); true }.getOrDefault(false)
 

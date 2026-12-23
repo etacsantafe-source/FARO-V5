@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.StateFlow
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -41,11 +42,44 @@ data class FaroV5SmartCompraProductPreview(
     val inventory: List<FaroV5SmartCompraSampleRow> = emptyList(),
 )
 
+/** Read-only product projection. Evidence provenance is distinct from presentation samples. */
+data class FaroV5SmartCompraStockRow(
+    val item: String, val unit: String, val physical: Long, val reserved: Long, val available: Long, val pending: Long,
+)
+data class FaroV5SmartCompraNeedRow(
+    val item: String, val unit: String, val required: Long, val available: Long, val missingNow: Long,
+    val pending: Long, val missingAfterReceipt: Long, val requiresLotValidation: Boolean,
+)
+data class FaroV5SmartCompraReadSnapshot(
+    val cutUtc: String, val stock: List<FaroV5SmartCompraStockRow>, val needs: List<FaroV5SmartCompraNeedRow>,
+)
+sealed interface FaroV5SmartCompraReadState {
+    data object Inactive : FaroV5SmartCompraReadState
+    data object Idle : FaroV5SmartCompraReadState
+    data object Loading : FaroV5SmartCompraReadState
+    data object Unavailable : FaroV5SmartCompraReadState
+    data class Ready(val snapshot: FaroV5SmartCompraReadSnapshot) : FaroV5SmartCompraReadState
+}
+interface FaroV5SmartCompraReadPort {
+    val state: StateFlow<FaroV5SmartCompraReadState>
+    fun enter()
+    fun leave()
+    fun consult()
+}
+
 private fun pesos(value: Long): String = "$ " + NumberFormat.getIntegerInstance(Locale("es", "AR")).format(value)
 private fun countText(value: Int?): String = value?.takeIf { it >= 0 }?.let { "$it productos" } ?: "No disponible"
 
 @Composable
-fun FaroV5SmartCompraProductSurface(preview: FaroV5SmartCompraProductPreview? = null) {
+fun FaroV5SmartCompraProductSurface(preview: FaroV5SmartCompraProductPreview? = null,
+    readPort: FaroV5SmartCompraReadPort? = null) {
+    // Explicit test samples cannot trigger an authenticated read or replace a denied read.
+    val port = if (preview == null) readPort else null
+    val readState = if (port != null) port.state.collectAsState().value else null
+    if (readState is FaroV5SmartCompraReadState.Ready && port != null) {
+        SmartCompraConnected(readState.snapshot, port)
+        return
+    }
     var tab by remember(preview) { mutableIntStateOf(0) }
     var detail by remember(preview) { mutableStateOf<Pair<String, String>?>(null) }
     var query by remember(preview) { mutableStateOf("") }
@@ -80,6 +114,17 @@ fun FaroV5SmartCompraProductSurface(preview: FaroV5SmartCompraProductPreview? = 
         Text(if (preview == null) "Conexión pendiente · No hay datos de SmartCompra disponibles."
             else "Vista de prueba · Datos sintéticos. No representan tus compras.",
             modifier = Modifier.testTag("smartcompra-source"), style = MaterialTheme.typography.bodySmall)
+        if (port != null) {
+            when (readState) {
+                FaroV5SmartCompraReadState.Loading -> Text("Consultando fuente DEV…", Modifier.testTag("smartcompra-m4a-loading"))
+                FaroV5SmartCompraReadState.Unavailable -> Text("Fuente DEV no disponible o no autenticada",
+                    Modifier.testTag("smartcompra-m4a-unavailable"))
+                else -> Unit
+            }
+            if (readState != FaroV5SmartCompraReadState.Loading)
+                FaroV5ProductDetailLink("Consultar SmartCompra DEV ›", port::consult,
+                    Modifier.testTag("smartcompra-m4a-consult"))
+        }
         Column(Modifier.fillMaxWidth().testTag("smartcompra-panel-$tab"),
             verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
             when (tab) {
@@ -200,6 +245,139 @@ fun FaroV5SmartCompraProductSurface(preview: FaroV5SmartCompraProductPreview? = 
         AlertDialog(onDismissRequest = { detail = null },
             title = { Text(title) }, text = { Text(message, Modifier.testTag("smartcompra-detail")) },
             confirmButton = { FaroV5ProductDetailLink("Cerrar", { detail = null }, Modifier.testTag("smartcompra-detail-close")) })
+    }
+}
+
+private fun stockQuantity(n: Long, unit: String): String {
+    val v = java.math.BigDecimal.valueOf(n, 3).stripTrailingZeros().toPlainString().replace('.', ',')
+    return "$v ${when (unit) {
+        "UNIT" -> "unid."; "PACKAGE" -> "paquetes"; "GRAM" -> "g"; "KILOGRAM" -> "kg"
+        "MILLILITER" -> "ml"; "LITER" -> "L"; else -> unit
+    }}"
+}
+private fun stockTitle(item: String) = item.replaceFirstChar { it.uppercase() }
+private fun stockDetail(row: FaroV5SmartCompraStockRow) =
+    "Disponible: ${stockQuantity(row.available, row.unit)} · Físico: ${stockQuantity(row.physical, row.unit)} · " +
+        "Reservado: ${stockQuantity(row.reserved, row.unit)} · Pendiente de recepción: ${stockQuantity(row.pending, row.unit)}"
+private fun needDetail(row: FaroV5SmartCompraNeedRow) =
+    "Necesario: ${stockQuantity(row.required, row.unit)} · Disponible: ${stockQuantity(row.available, row.unit)} · " +
+        "Faltan: ${stockQuantity(row.missingNow, row.unit)} · Pendiente: ${stockQuantity(row.pending, row.unit)} · " +
+        "Si se recibe, faltan: ${stockQuantity(row.missingAfterReceipt, row.unit)}" +
+        if (row.requiresLotValidation) " · Validación por lote pendiente" else ""
+
+/** Same B layout and primitives, no sample field is used for an authenticated read. */
+@Composable
+private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: FaroV5SmartCompraReadPort) {
+    var tab by remember(snapshot) { mutableIntStateOf(0) }
+    var filter by remember(snapshot) { mutableIntStateOf(0) }
+    var query by remember(snapshot) { mutableStateOf("") }
+    var detail by remember(snapshot) { mutableStateOf<Pair<String, String>?>(null) }
+    val scroll = rememberScrollState()
+    LaunchedEffect(tab) { scroll.scrollTo(0) }
+    LaunchedEffect(detail) { if (detail != null) scroll.scrollTo(0) }
+    val stock = snapshot.stock
+    val needs = snapshot.needs
+    val needCount = if (needs.size == 1) "1 renglón con faltante" else "${needs.size} renglones con faltante"
+    val available = stock.count { it.available > 0L }
+    val pending = stock.filter { it.pending > 0L }
+    val needKeys = needs.map { it.item to it.unit }.toSet()
+    Column(Modifier.fillMaxSize().testTag("smartcompra-m3").verticalScroll(scroll).padding(FaroV5Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+        FaroV5ProductTabs(listOf("Resumen", "Compras", "Inventario"), tab, { tab = it; detail = null },
+            tagPrefix = "smartcompra-tab")
+        Text("Lectura DEV verificada · Datos sintéticos", Modifier.testTag("smartcompra-m4a-connected"),
+            style = MaterialTheme.typography.bodySmall)
+        Text("Corte UTC: ${snapshot.cutUtc}", Modifier.testTag("smartcompra-m4a-cut"),
+            style = MaterialTheme.typography.bodySmall)
+        FaroV5ProductDetailLink("Actualizar consulta ›", port::consult, Modifier.testTag("smartcompra-m4a-refresh"))
+        // Inline detail keeps native window focus and disappears atomically with the snapshot.
+        detail?.let { (title, body) ->
+            FaroV5ProductCard(Modifier.testTag("smartcompra-m4a-detail")) {
+                FaroV5ProductSectionTitle(title)
+                Text(body, Modifier.testTag("smartcompra-m4a-detail-body"))
+                FaroV5ProductDetailLink("Cerrar", { detail = null }, Modifier.testTag("smartcompra-m4a-close"))
+            }
+        }
+        Column(Modifier.fillMaxWidth().testTag("smartcompra-panel-$tab"),
+            verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+            when (tab) {
+                0 -> {
+                    FaroV5ProductCard(Modifier.testTag("smartcompra-next"), featured = true) {
+                        SmartCompraHero("Tu próxima compra", needCount, basket = true)
+                        Text("Previsión de 7 días · No es una orden de compra")
+                        Text("Estimación sin datos verificados", Modifier.testTag("smartcompra-estimate"))
+                        FaroV5ProductDetailLink("Abrir lista ›", { tab = 1; detail = null }, Modifier.testTag("smartcompra-list-open"))
+                    }
+                    FaroV5ProductSectionTitle("Hoy necesita atención")
+                    SmartCompraRow("Faltantes del plan", if (needs.size == 1) "1 renglón" else "${needs.size} renglones", "smartcompra-alert-missing",
+                        if (needs.isNotEmpty()) FaroV5ProductIndicatorTone.PREVENTIVE else null) {
+                        tab = 1; detail = null
+                    }
+                    SmartCompraRow("Pendientes de recepción", "${pending.size} renglones con cantidad pendiente",
+                        "smartcompra-receipts", if (pending.isNotEmpty()) FaroV5ProductIndicatorTone.PREVENTIVE else null) {
+                        detail = "Cantidades pendientes" to if (pending.isEmpty()) "Sin cantidades pendientes verificadas"
+                            else pending.joinToString("\n") { "${stockTitle(it.item)}: ${stockQuantity(it.pending, it.unit)}" }
+                    }
+                    FaroV5ProductSectionTitle("Actividad reciente")
+                    SmartCompraRow("Compras registradas", "Historial no conectado", "smartcompra-activity",
+                        FaroV5ProductIndicatorTone.UNAVAILABLE) {
+                        detail = "Historial de compras" to "Sin historial autenticado en esta consulta."
+                    }
+                }
+                1 -> {
+                    FaroV5ProductCard(Modifier.testTag("smartcompra-shopping"), featured = true) {
+                        SmartCompraHero("Lista inteligente", needCount, basket = false)
+                        Text("Sugerencias de abastecimiento del plan; no crean compras.")
+                    }
+                    if (needs.isEmpty()) Text("Sin faltantes confirmados en la ventana consultada")
+                    needs.forEach { row ->
+                        SmartCompraRow(stockTitle(row.item), needDetail(row), "smartcompra-need-${row.item}-${row.unit}",
+                            FaroV5ProductIndicatorTone.PREVENTIVE) {
+                            detail = stockTitle(row.item) to needDetail(row)
+                        }
+                    }
+                    FaroV5ProductSectionTitle("Comparar precios")
+                    Text("Precios comparables no disponibles", Modifier.testTag("smartcompra-comparison-unknown"))
+                    Text("Review y Apply no conectados", Modifier.testTag("smartcompra-m4a-no-apply"))
+                }
+                else -> {
+                    FaroV5ProductCard(Modifier.testTag("smartcompra-stock"), featured = true) {
+                        FaroV5ProductSectionTitle("Tu inventario")
+                        Text("${stock.size} renglones de producto y unidad", Modifier.testTag("smartcompra-stock-coverage"))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.medium)) {
+                            FaroV5ProductRing(if (stock.isNotEmpty()) available.toFloat() / stock.size else null,
+                                Modifier.size(if (LocalDensity.current.fontScale >= 1.5f) 70.dp else 98.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("$available con disponible")
+                                Text("${stock.size - available} sin disponible")
+                            }
+                        }
+                    }
+                    FaroV5ProductSectionTitle("Productos")
+                    OutlinedTextField(query, { query = it; detail = null }, Modifier.fillMaxWidth().testTag("smartcompra-search"),
+                        label = { Text("Buscar producto") }, singleLine = true)
+                    FaroV5ProductTabs(listOf("Todos", "Falta para plan", "Sin disponible"), filter,
+                        { filter = it; detail = null }, tagPrefix = "smartcompra-filter")
+                    val rows = stock.filter {
+                        it.item.contains(query.trim(), ignoreCase = true) && when (filter) {
+                            1 -> (it.item to it.unit) in needKeys
+                            2 -> it.available == 0L
+                            else -> true
+                        }
+                    }
+                    if (stock.isEmpty()) Text("Inventario vacío confirmado")
+                    else if (rows.isEmpty()) Text("Sin coincidencias en el inventario consultado")
+                    rows.forEach { row ->
+                        SmartCompraRow(stockTitle(row.item), stockDetail(row), "smartcompra-stock-${row.item}-${row.unit}",
+                            if ((row.item to row.unit) in needKeys) FaroV5ProductIndicatorTone.PREVENTIVE else null) {
+                            detail = stockTitle(row.item) to stockDetail(row)
+                        }
+                    }
+                    Text("Historial de lotes y movimientos no conectado")
+                }
+            }
+        }
     }
 }
 
