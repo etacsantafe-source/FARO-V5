@@ -1,21 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
   "reviewed_head": "fecfcc3000827c4e2aae3e586880f5699672f288",
-  "paths": [
-    "v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/SealedCommercialEvidence2SnapshotReader.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraRead.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4CComparisonAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -67,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -91,6 +79,12 @@
     "NO_APPLY_MONEY_STOCK_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "next": "M4C exact11 READY autorizado; verificar guardia, preflight, B6 y CI; raíz DEV comercial separada.",
-  "pre_audit_guard_run_id": 51456698171
+  "next": "M4C B6 exact11 publicado 37abccc621ea5395d9613210362be0c85003dd16; CI51458996529 WAIT_CI, 3 JVM y 8 Android previstos, B7 pendiente; M5/M6 OPEN.",
+  "pre_audit_guard_run_id": 51456698171,
+  "pending_code_review": {
+    "sha": "37abccc621ea5395d9613210362be0c85003dd16",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
+    "scope": "M4C_HISTORICAL_COMPARISON_DEV",
+    "status": "WAIT_CI"
+  }
 }
