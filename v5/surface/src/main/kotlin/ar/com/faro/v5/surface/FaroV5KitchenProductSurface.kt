@@ -158,6 +158,7 @@ fun FaroV5KitchenProductSurface(
     modifier: Modifier = Modifier,
     readPort: FaroV5KitchenReadPort? = null,
     reviewPort: FaroV5KitchenReviewPort? = null,
+    onOpenSmartCompraSupply: ((FaroV5SupplyProfile) -> Boolean)? = null,
 ) {
     val read = readPort?.state?.collectAsState()?.value
     val review = reviewPort?.state?.collectAsState()?.value
@@ -212,6 +213,15 @@ fun FaroV5KitchenProductSurface(
                     FaroV5ProductCard(Modifier.testTag("cocina-detail"), dense = true) {
                         FaroV5ProductSectionTitle(item.title)
                         item.lines.forEach { Text(it) }
+                        val canHandoff = item.title == "Abastecimiento" && connected &&
+                            onOpenSmartCompraSupply != null &&
+                            (!menuOpen || (review != null && !review.busy && review.draft == null && !review.approved && !review.recovery))
+                        if (canHandoff) {
+                            val profile = if (menuOpen) FaroV5SupplyProfile.MENU else FaroV5SupplyProfile.READ
+                            FaroV5ProductDetailLink("Abrir en SmartCompra", {
+                                if (onOpenSmartCompraSupply?.invoke(profile) == true) detail = null
+                            }, Modifier.testTag("cocina-open-smartcompra-supply"))
+                        }
                         FaroV5ProductDetailLink("Cerrar", { detail = null }, Modifier.testTag("cocina-close-detail"))
                     }
                 } else if (menuOpen && review != null && reviewPort != null && tab != 2) {
@@ -495,7 +505,7 @@ private fun KitchenSupplyCard(p: FaroV5KitchenProductPreview?, open: (String, Li
         val lines = if (rows == null) rowsText(p?.supply?.let { listOf(it) })
         else if (rows.isEmpty()) rowsText(p?.supply?.let { listOf(it) }, true)
         else rows.flatMap { listOfNotNull(it.title, it.detail, it.trailing) } + "La recepción pendiente no es stock disponible."
-        open("Abastecimiento", lines + "Conexión con SmartCompra pendiente.")
+        open("Abastecimiento", lines + "Sugerencia de abastecimiento. No ejecuta compras.")
     }, "cocina-supply") {
         Text("Próxima compra sugerida", style = MaterialTheme.typography.titleSmall)
         KitchenRows(p?.supply?.let { listOf(it) }, rowIcon = Icons.Outlined.ShoppingCart)

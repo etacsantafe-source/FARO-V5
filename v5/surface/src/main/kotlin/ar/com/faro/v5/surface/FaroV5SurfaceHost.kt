@@ -136,6 +136,7 @@ object FaroV5SurfaceHost {
         productKitchenPreview: FaroV5KitchenProductPreview? = null,
         productKitchenReadPort: FaroV5KitchenReadPort? = null,
         productKitchenReviewPort: FaroV5KitchenReviewPort? = null,
+        productSmartCompraSupplyPort: FaroV5SmartCompraSupplyPort? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -153,6 +154,34 @@ object FaroV5SurfaceHost {
                 )
                 val selectedMatter = remember { mutableStateOf<FaroV5ExactMatterRadarMount?>(null) }
                 val currentDestination = backStack.toList().lastOrNull()
+                val selectedSupply = remember { mutableStateOf<FaroV5SupplyProfile?>(null) }
+                DisposableEffect(productSmartCompraSupplyPort, currentDestination, selectedSupply.value) {
+                    val profile = selectedSupply.value
+                    if (currentDestination == FaroV5ShellDestination.SMART_COMPRA && profile != null) {
+                        productSmartCompraSupplyPort?.enter(profile)
+                        onDispose {
+                            productSmartCompraSupplyPort?.leave()
+                            selectedSupply.value = null
+                        }
+                    } else onDispose { }
+                }
+                val openSupply: ((FaroV5SupplyProfile) -> Boolean)? = productSmartCompraSupplyPort?.let {
+                    { profile ->
+                        val review = productKitchenReviewPort?.state?.value
+                        val correctSource = when (profile) {
+                            FaroV5SupplyProfile.READ -> review?.open != true && productKitchenReadPort?.state?.value is FaroV5KitchenReadState.Ready
+                            FaroV5SupplyProfile.MENU -> review != null && review.open && review.snapshot != null &&
+                                !review.busy && review.draft == null && !review.approved && !review.recovery
+                        }
+                        if (!correctSource || backStack.toList().lastOrNull() != FaroV5ShellDestination.COCINA ||
+                            !activity.hasWindowFocus()) false
+                        else {
+                            selectedSupply.value = profile
+                            backStack.add(FaroV5ShellDestination.SMART_COMPRA)
+                            true
+                        }
+                    }
+                }
                 DisposableEffect(productKitchenReadPort, productKitchenReviewPort, currentDestination) {
                     val active = currentDestination == FaroV5ShellDestination.COCINA
                     if (active) productKitchenReadPort?.enter() else productKitchenReadPort?.leave()
@@ -212,7 +241,10 @@ object FaroV5SurfaceHost {
                     destinationContent = { destination ->
                         if (destination == FaroV5ShellDestination.COCINA && LocalFaroV5ProductVisual.current) {
                             FaroV5KitchenProductSurface(preview = productKitchenPreview, readPort = productKitchenReadPort,
-                                reviewPort = productKitchenReviewPort)
+                                reviewPort = productKitchenReviewPort, onOpenSmartCompraSupply = openSupply)
+                        } else if (destination == FaroV5ShellDestination.SMART_COMPRA && LocalFaroV5ProductVisual.current &&
+                            productSmartCompraSupplyPort != null && selectedSupply.value != null) {
+                            FaroV5SmartCompraSupplySurface(productSmartCompraSupplyPort)
                         } else if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
                             if (kitchenReadState == null) {
                                 FaroV5StockReadSurface(stockReadState.collectAsState().value)

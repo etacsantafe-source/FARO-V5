@@ -13,6 +13,9 @@ import ar.com.faro.v5.surface.FaroV5KitchenProductPreview
 import ar.com.faro.v5.surface.FaroV5KitchenPreviewRow
 import ar.com.faro.v5.surface.FaroV5KitchenReadPort
 import ar.com.faro.v5.surface.FaroV5KitchenReadState
+import ar.com.faro.v5.surface.FaroV5SupplyProfile
+import ar.com.faro.v5.surface.FaroV5SmartCompraSupplyPort
+import ar.com.faro.v5.surface.FaroV5SmartCompraSupplyState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
@@ -115,6 +118,41 @@ internal object FaroV5ProductKitchenSyntheticRead {
                 Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
             }
         }.isSuccess && live()
+
+    /** Independent destination gesture. Never provisions a root, reuses a Review, or exports authority. */
+    @Synchronized
+    fun readSupply(context: Context, selected: FaroV5SupplyProfile, live: () -> Boolean): FaroV5SmartCompraSupplyState.Ready? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context) || !live()) return null
+        val app = context.applicationContext
+        val profile = when (selected) {
+            FaroV5SupplyProfile.READ -> Profile.READ
+            FaroV5SupplyProfile.MENU -> Profile.MENU
+        }
+        fun clearOfUnknown(): Boolean = profile != Profile.MENU ||
+            Files.notExists(app.noBackupFilesDir.toPath().resolve("faro-m4b-menu-confirmation-v1.ref"), NOFOLLOW_LINKS)
+        if (!clearOfUnknown()) return null
+        return runCatching {
+            authenticated(app, { live() && clearOfUnknown() }, profile) { root, expected, pin, owner ->
+                profile.requireIdentity(root, expected)
+                Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
+                val cut = System.currentTimeMillis()
+                val day = Instant.ofEpochMilli(cut).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
+                val principal = if (profile == Profile.READ) Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_PRINCIPAL
+                    else Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_PRINCIPAL
+                owner.withPinnedKitchenPlanningReadDevOnly(expected.operation, expected.pointer, expected.seal, pin,
+                    { live() && clearOfUnknown() }) { rows ->
+                    val read = checkNotNull(projectKitchenProductRead(rows, principal, expected.pointer, cut, day, day + 6L))
+                    val preview = read.presentation()
+                    FaroV5SmartCompraSupplyState.Ready(
+                        rows = checkNotNull(preview.supplyRows),
+                        summary = checkNotNull(preview.supply).title,
+                        cut = Instant.ofEpochMilli(read.plan.asOfMs).toString(),
+                    )
+                }
+            }
+        }.getOrNull()?.takeIf { live() && clearOfUnknown() }
+    }
 
     fun menuIsOffered(context: Context): Boolean = isolated(context) &&
         runCatching { manifest(context, Profile.MENU); true }.getOrDefault(false)
@@ -340,6 +378,52 @@ internal class FaroV5ProductKitchenReadController(
                         if (!live() || !foregroundGesture()) revoke()
                         else mutable.value = result?.let { FaroV5KitchenReadState.Ready(it) }
                             ?: FaroV5KitchenReadState.Unavailable
+                    }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) { revoke() }
+    }
+}
+
+/** The only state crossing the destination is a narrow, freshly verified projection. */
+internal class FaroV5ProductSmartCompraSupplyController(
+    private val context: Context,
+    private val executor: Executor,
+    private val foregroundGesture: () -> Boolean,
+    private val hostLive: () -> Boolean,
+) : FaroV5SmartCompraSupplyPort {
+    private val main = Handler(Looper.getMainLooper())
+    private val epoch = AtomicLong(0)
+    @Volatile private var selected: FaroV5SupplyProfile? = null
+    private val mutable = MutableStateFlow<FaroV5SmartCompraSupplyState>(FaroV5SmartCompraSupplyState.Inactive)
+    override val state: StateFlow<FaroV5SmartCompraSupplyState> = mutable
+    override fun enter(profile: FaroV5SupplyProfile) {
+        revoke()
+        selected = profile
+        mutable.value = FaroV5SmartCompraSupplyState.Idle
+    }
+    override fun leave() = revoke()
+    fun revoke() {
+        epoch.incrementAndGet()
+        selected = null
+        mutable.value = FaroV5SmartCompraSupplyState.Inactive
+    }
+    override fun consult() {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        val profile = selected ?: return
+        if (!foregroundGesture() || !hostLive()) { revoke(); return }
+        val ticket = epoch.incrementAndGet()
+        val end = SystemClock.elapsedRealtime() + 30_000L
+        fun live() = selected == profile && epoch.get() == ticket && hostLive() && SystemClock.elapsedRealtime() < end
+        mutable.value = FaroV5SmartCompraSupplyState.Loading
+        main.postDelayed({ if (epoch.get() == ticket) revoke() }, 30_000L)
+        try {
+            executor.execute {
+                val result = runCatching { FaroV5ProductKitchenSyntheticRead.readSupply(context, profile, ::live) }.getOrNull()
+                main.post {
+                    if (epoch.get() == ticket) {
+                        if (!live() || !foregroundGesture()) revoke()
+                        else mutable.value = result ?: FaroV5SmartCompraSupplyState.Unavailable
                     }
                 }
             }
