@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.FARO.COCINA.M4C2.THEME_READY_MARKER_FIX",
   "token_hash": "d29e4bd3512abc6b3507fb72dfe483a01e252e8b739fe455a9c625df8ba3a63c",
-  "target_head": "e43722a72dd22a52b592fd291f6da7640b7fa7ac",
+  "target_head": "5084b978db7b6781997b35806a8dbf0bba4d2450",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4560,
-  "timestamp": 1797988708
+  "epoch": 4561,
+  "timestamp": 1797988766
 }
