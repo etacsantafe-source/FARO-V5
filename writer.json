@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.FARO.SMARTCOMPRA.M4C.INTEGRITY_RED_D0",
   "token_hash": "aabae1ce25c307d4ff10c1cecc411204c2a0f6544532e7c20ad3c53e35070a3d",
-  "target_head": "b6b7d60b9b49df3e96d3c10208228c6301dbdcc2",
+  "target_head": "abf64ee5376c6224663c754a262e911c75de9cfc",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4654,
-  "timestamp": 1798067240
+  "epoch": 4655,
+  "timestamp": 1798067292
 }
