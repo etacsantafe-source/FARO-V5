@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 4649
+    "epoch": 4651
   },
   "automation": {
     "activation_authorized": false,
@@ -17178,5 +17178,12 @@
     "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4C exact11 y raíz DEV sintética (Sentinel_61af5dc048b0819194921eba36a74a77, respuesta a Sentinel_cf66b0b17d508191bcb71aee866ef96f)",
     "writer_release_epoch_expected": 4649,
     "next": "M4C exact11 READY autorizado; verificar guardia, preflight, B6 y CI; raíz DEV comercial separada."
+  },
+  "faro_smartcompra_m4c_ready_metadata_fix": {
+    "status": "READY_AUTHORIZED_METADATA_CORRECTED",
+    "prior": "b82d214d3a2fa4f747f15d956243aa8baff8145a",
+    "prior_guard": 51457589116,
+    "reason": "B6/B7 stage flags left as NOT_RUN in READY; restore required READY_TO_IMPLEMENT/PENDING_FINAL_AUDIT, no scope change",
+    "writer_release_epoch_expected": 4651
   }
 }
