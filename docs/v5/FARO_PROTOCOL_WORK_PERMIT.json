@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "99b9247b81ce0740def4d30ea452e07eb910937f",
+    "sha": "5eeecd48237fa1d374233e90d08228981cad66b4",
     "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
-    "result": "RED_FIX",
-    "scope": "M4C2_THEME_RECREATE_EXACT2_SAME_UNIT",
+    "result": "PASS",
+    "scope": "M4C2_EXACT7_PLUS_RED_FIX_EXACT3_EXACT2_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4C2_THEME_RECREATE_RED_FIX_EXACT2_20261223.md",
-        "blob_sha": "e414d0a69d0b25ca25e60a72c84e21ed2c2b014c",
+        "path": "docs/v5/FARO_COCINA_M4C2_B7_PASS_SCOPED_DEV_20261223.md",
+        "blob_sha": "4f03f0c6c8acf8a59e02c67f18a844bc307788b4",
         "marker": "## B7"
       }
     ]
@@ -81,11 +81,5 @@
   ],
   "pre_audit_head": "7f98181118fff2beab9d1d2e51fbf7cc281b3b08",
   "pre_audit_guard_run_id": 51216339215,
-  "next": "WAIT_CI 5eeecd48237fa1d374233e90d08228981cad66b4; verify single h01 font100 from original XML, PNG, pair, guard; retain 129/130, B7 if all verified.",
-  "pending_code_review": {
-    "sha": "5eeecd48237fa1d374233e90d08228981cad66b4",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
-    "scope": "M4C2_THEME_RECREATE_EXACT2_SAME_UNIT",
-    "status": "WAIT_CI"
-  }
+  "next": "Cocina M4 CLOSED_SCOPED_DEV; M5/M6 READ_ONLY diferencial: proceso post-COMMIT, expiración y foco preparación, matriz y regresiones históricas; nuevo permiso exacto antes de código. SmartCompra producto integral pendiente."
 }
