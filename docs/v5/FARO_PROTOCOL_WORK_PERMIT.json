@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4A_AUTHENTIC_READ_DEV",
   "reviewed_head": "1b44011c2287d383cd4ad2febacca0d48d8c30cf",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraRead.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4AReadAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4a-read-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +80,11 @@
   ],
   "pre_audit_head": "1b44011c2287d383cd4ad2febacca0d48d8c30cf",
   "pre_audit_guard_run_id": 51237385977,
-  "next": "SmartCompra M4A exact7 READY; verificar guardia READY y preflight, B6 sólo rutas autorizadas, CI Android dirigida, B7. No compras ni permisos transferidos."
+  "next": "WAIT_CI ee3db66263effb96977325c824986bbc4f2ea7dc; SmartCompra M4A exact7: verificar CI dirigida 9 originales Android, APK dual, 2 escalas, PNG, guardias antes B7; RED_FIX sólo alcance. No M4B sin autorización.",
+  "pending_code_review": {
+    "sha": "ee3db66263effb96977325c824986bbc4f2ea7dc",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4A_AUTHENTIC_READ_DEV",
+    "scope": "M4A_EXACT7_AUTHENTIC_READ_DEV",
+    "status": "WAIT_CI"
+  }
 }
