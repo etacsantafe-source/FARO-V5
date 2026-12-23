@@ -1,16 +1,28 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_DEV",
-  "reviewed_head": "97e55f7102e11dfb19e269efd81c8bee3b2f70fc",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
+  "reviewed_head": "9ed55e9d4ad06e2c934b22197bea3474743891ff",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSmartCompraHost.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraWriteController.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_EXACT8_NO_READY_20261223.md",
-          "blob_sha": "d40f1def8747c04d5b50760c4c8ee27aa3a95705",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
           "marker": "## B1"
         }
       ]
@@ -19,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_EXACT8_NO_READY_20261223.md",
-          "blob_sha": "d40f1def8747c04d5b50760c4c8ee27aa3a95705",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
           "marker": "## B2"
         }
       ]
@@ -29,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_EXACT8_NO_READY_20261223.md",
-          "blob_sha": "d40f1def8747c04d5b50760c4c8ee27aa3a95705",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
           "marker": "## B3"
         }
       ]
@@ -39,8 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_EXACT8_NO_READY_20261223.md",
-          "blob_sha": "d40f1def8747c04d5b50760c4c8ee27aa3a95705",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
           "marker": "## B4"
         }
       ]
@@ -49,14 +61,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_EXACT8_NO_READY_20261223.md",
-          "blob_sha": "d40f1def8747c04d5b50760c4c8ee27aa3a95705",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "7fa2bda24e79a274cb9bb841b5abc59d6a054c7c",
@@ -71,14 +83,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B2A exact8 y encadenamiento (Sentinel_b9b0acea3ee4819198b2ee648f6770ad, respuesta a Sentinel_d15380d6e34081919d2a44124de0dc5f)",
+  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B2B exact11 y encadenamiento (Sentinel_3aa5a999e1448191a3ce0cc493277d81, respuesta a Sentinel_4f71b2d781f88191bd1aa5293476f14b)",
   "unit_scoped_restrictions": [
-    "SQL16_DEV_ISOLATED_EXACT_PURCHASE_RECEIVE_ONLY",
-    "INDEPENDENT_ROOT_PRINCIPAL_CHAT",
-    "NO_FINANCE_KITCHEN_REAL_DATA_OR_PAYMENT",
-    "NO_G15_PRODUCTION_AUTO_NOCHE"
+    "PRODUCTFIRST_DEV_ISOLATED_SMARTCOMPRA_WRITE_PROFILE",
+    "EXACT_CANONICAL_N036_N035_RECEIPT_RECOVERY",
+    "NO_REAL_DATA_PAYMENTS_UNDO_G15_PRODUCTION",
+    "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "pre_audit_head": "97e55f7102e11dfb19e269efd81c8bee3b2f70fc",
-  "pre_audit_guard_run_id": 51295992283,
-  "next": "SmartCompra M4B2A B7 PASS 14/14; M4B2B Product Android exact11 NO READY: autorización explícita scope, guardia combinada SUCCESS, READY separado y preflight. Root write propio; Undo M4B3 y comparación M4C pendientes."
+  "pre_audit_head": "9ed55e9d4ad06e2c934b22197bea3474743891ff",
+  "pre_audit_guard_run_id": 51307002971,
+  "next": "SmartCompra M4B2B exact11 READY: guardia READY, preflight, B6/CI/B7. Android ProductFirst synthetic write root separado; no Undo ni pagos."
 }
