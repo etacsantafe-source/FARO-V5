@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "6b7003a1a4d256c8622cbab9964486a9b234bc3f",
+    "sha": "99b9247b81ce0740def4d30ea452e07eb910937f",
     "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
     "result": "RED_FIX",
-    "scope": "M4C2_NAV_THEME_EXACT3_SAME_UNIT",
+    "scope": "M4C2_THEME_RECREATE_EXACT2_SAME_UNIT",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4C2_NAV_THEME_RED_FIX_EXACT3_20261223.md",
-        "blob_sha": "bc5558f8fd7fbd6f4be1ccc7bbd73967e01995fc",
+        "path": "docs/v5/FARO_COCINA_M4C2_THEME_RECREATE_RED_FIX_EXACT2_20261223.md",
+        "blob_sha": "e414d0a69d0b25ca25e60a72c84e21ed2c2b014c",
         "marker": "## B7"
       }
     ]
@@ -81,11 +81,5 @@
   ],
   "pre_audit_head": "dc821b0aeb8653aa1fb854792f734710d44d7e9c",
   "pre_audit_guard_run_id": 51212087207,
-  "next": "WAIT_CI 99b9247b81ce0740def4d30ea452e07eb910937f; verify seven affected cases with original XML and APK/PNG, retained 123/130 evidence, source/closure guards, then B7 or specific RED_FIX.",
-  "pending_code_review": {
-    "sha": "99b9247b81ce0740def4d30ea452e07eb910937f",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
-    "scope": "M4C2_NAV_THEME_EXACT3_SAME_UNIT",
-    "status": "WAIT_CI"
-  }
+  "next": "M4C2 second RED_FIX exact2 h01 theme recreation preaudited; guard then separate READY within authorized exact7."
 }
