@@ -1,16 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4A_AUTHENTIC_READ_DEV",
-  "reviewed_head": "1b44011c2287d383cd4ad2febacca0d48d8c30cf",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B1_HISTORY_DEV",
+  "reviewed_head": "d11c6a6d0b6ee1861c9d11c53586caf5841f16bd",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraRead.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4BHistoryAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-smartcompra-m4b-history-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4A_AUTHENTIC_READ_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "21202f103a3445934553c9b830df6a3c0587965a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B1_HISTORY_EXACT7_NO_READY_20261223.md",
+          "blob_sha": "39ea145c0c8ec6cbc83345fb7728f50789831112",
           "marker": "## B1"
         }
       ]
@@ -19,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4A_AUTHENTIC_READ_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "21202f103a3445934553c9b830df6a3c0587965a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B1_HISTORY_EXACT7_NO_READY_20261223.md",
+          "blob_sha": "39ea145c0c8ec6cbc83345fb7728f50789831112",
           "marker": "## B2"
         }
       ]
@@ -29,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4A_AUTHENTIC_READ_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "21202f103a3445934553c9b830df6a3c0587965a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B1_HISTORY_EXACT7_NO_READY_20261223.md",
+          "blob_sha": "39ea145c0c8ec6cbc83345fb7728f50789831112",
           "marker": "## B3"
         }
       ]
@@ -39,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4A_AUTHENTIC_READ_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "21202f103a3445934553c9b830df6a3c0587965a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B1_HISTORY_EXACT7_NO_READY_20261223.md",
+          "blob_sha": "39ea145c0c8ec6cbc83345fb7728f50789831112",
           "marker": "## B4"
         }
       ]
@@ -49,14 +57,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4A_AUTHENTIC_READ_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "21202f103a3445934553c9b830df6a3c0587965a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B1_HISTORY_EXACT7_NO_READY_20261223.md",
+          "blob_sha": "39ea145c0c8ec6cbc83345fb7728f50789831112",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ee3db66263effb96977325c824986bbc4f2ea7dc",
@@ -71,14 +79,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4A exact7 y encadenamiento (Sentinel_eaa5d12e5dcc8191b6cfd4ed677030a5, respuesta a Sentinel_4940620f92ec8191bc6f5294d18cde8a)",
+  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B1 exact7 y encadenamiento (Sentinel_dd1405679dc08191a78597aeb2a215f9, respuesta a Sentinel_841e85c854a881918bbfd753c20ec4d8)",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_AUTHENTIC_READ_ONLY",
-    "OWN_SMARTCOMPRA_FOREGROUND_GESTURE_NO_GRANT_INHERITANCE",
-    "READ_PROFILE_ONLY_NO_MENU_NO_REAL_DATA_NO_APPLY",
+    "NO_EXECUTION_RECEIPT_FROM_FIXTURE",
+    "NO_OWNER_OR_WRITE_AUTHORITY",
     "NO_MOTORS_FINANCE_HOME_KITCHEN_BEHAVIOR_G15_PRODUCTION"
   ],
-  "pre_audit_head": "1b44011c2287d383cd4ad2febacca0d48d8c30cf",
-  "pre_audit_guard_run_id": 51237385977,
-  "next": "SmartCompra M4A B7 PASS Scoped DEV 9/9; M4B READ_ONLY: compras/recepciones, Review, Apply, recibos y Undo sobre contratos SQL16 auténticos, raíz de escritura sintética independiente. Preauditar delta y autorizar rutas exactas; Inicio/Finanzas/Cocina congelados."
+  "pre_audit_head": "d11c6a6d0b6ee1861c9d11c53586caf5841f16bd",
+  "pre_audit_guard_run_id": 51242340186,
+  "next": "SmartCompra M4B1 exact7 READY: guardia READY y preflight, B6/CI originales/B7. Sólo lectura histórica sintética, no Apply."
 }
