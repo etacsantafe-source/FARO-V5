@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B3_RECEIPT_UNDO_DEV",
   "reviewed_head": "7accb6365371006b193465e562f7b69c8cfb1b49",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-smartcompra-m4b3-undo-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,6 +79,12 @@
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
   "pre_audit_head": "7accb6365371006b193465e562f7b69c8cfb1b49",
-  "next": "READY exact1 M4B3 RED_FIX CI oracle; tras guardia y preflight, corregir verificador y ejecutar 18 JVM + 12 Android.",
-  "pre_audit_guard_run_id": 51440478110
+  "next": "M4B3 CI oracle RED_FIX WAIT_CI 43ced548465f64324dad6bb205165ff92e8cb91e, CI 51441239750; verificar 18 JVM + 12 Android originales y guardia, luego B7; M4C/M5/M6 pendientes.",
+  "pre_audit_guard_run_id": 51440478110,
+  "pending_code_review": {
+    "sha": "43ced548465f64324dad6bb205165ff92e8cb91e",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B3_RECEIPT_UNDO_DEV",
+    "scope": "M4B3_CI_ORACLE_EXACT1",
+    "status": "WAIT_CI"
+  }
 }
