@@ -1376,6 +1376,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         currentNeed: () -> Sql16DevCommerceReadTicket.Need?,
         currentProduct: () -> Sql16DevCommerceReadTicket.Product?,
         now: () -> Long = System::currentTimeMillis,
+        comparisonAsOf: Long? = null,
     ): Sql16DevSelectedCommerceRead? {
         val ctx = need.context
         if (ctx !== product.context) return null
@@ -1399,10 +1400,36 @@ class FileSql16DevRootLeaseOwner private constructor(
             ) { target, requireFresh, requireAdmission, quarantine ->
                 useSql16DevPinnedSelectedCommerce(
                     target, gate, requireFresh, requireAdmission, quarantine, need, product,
-                    ::householdCurrent, ::evidenceCurrent,
+                    ::householdCurrent, ::evidenceCurrent, comparisonAsOf,
                 )
             }
         }?.takeIf { admitted() }
+    }
+
+    /** A bounded selected basket in a single authenticated root, under one quiescence window. */
+    internal fun observePinnedProductCommerceDevOnly(
+        queries: List<Sql16DevRadarCommerceQuery>, asOf: Long,
+        now: () -> Long = System::currentTimeMillis,
+    ): List<Sql16DevSelectedCommerceRead>? = gate.withQuiescedMaterialWrites {
+        if (queries.size !in 1..2 || queries.map { it.need.id }.distinct().size != queries.size ||
+            queries.map { it.product.key }.distinct().size != queries.size) return@withQuiescedMaterialWrites null
+        val context = queries.first().need.context
+        fun admitted() = queries.all {
+            it.need.context === context && it.product.context === context &&
+                it.need.admitted(it.currentNeed(), now()) && it.product.admitted(it.currentProduct(), now())
+        }
+        if (!admitted()) return@withQuiescedMaterialWrites null
+        val result = queries.map {
+            observePinnedSelectedCommerceDevOnly(it.need, it.product, it.currentNeed, it.currentProduct, now, asOf)
+                ?: return@withQuiescedMaterialWrites null
+        }
+        assertFilesystemLeaseLiveDevOnly()
+        if (FileSql16DevTypedCoreRecordsReader(canonicalRoot).readPointerFull() != context.pointer ||
+            result.map { it.householdRevision }.distinct().size != 1 ||
+            result.map { it.evidence.sourceWatermark }.distinct().size != 1 ||
+            result.any { it.pointer != context.pointer || it.comparison == null } || !admitted())
+            return@withQuiescedMaterialWrites null
+        result
     }
 
     /**

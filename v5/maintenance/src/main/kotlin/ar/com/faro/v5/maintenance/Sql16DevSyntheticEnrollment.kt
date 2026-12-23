@@ -111,6 +111,48 @@ object Sql16DevSyntheticEnrollment {
             expected.pointer.sequence == PRODUCT_SMARTCOMPRA_SEQUENCE)
     }
 
+    // An independent synthetic historical basket; no authority outside these two selections.
+    const val PRODUCT_COMMERCE_ROOT = "faro-p2-sql16-productfirst-smartcompra-commerce-v1"
+    const val PRODUCT_COMMERCE_OPERATION = "smartcompra-m4c-original"
+    const val PRODUCT_COMMERCE_GENERATION = "smartcompra-m4c-sql16"
+    const val PRODUCT_COMMERCE_SEQUENCE = 32L
+
+    fun requireProductCommerceIdentity(root: Path, expected: Expected) {
+        check(root.fileName.toString() == PRODUCT_COMMERCE_ROOT &&
+            expected.operation.value == PRODUCT_COMMERCE_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_COMMERCE_GENERATION &&
+            expected.pointer.sequence == PRODUCT_COMMERCE_SEQUENCE)
+    }
+
+    data class ProductCommerceLine(
+        val need: ar.com.faro.v5.owner.household.api.HouseholdNeed,
+        val revision: Long,
+        val historical: ar.com.faro.v5.evidence.CommercialTypedPriceComparisonResult,
+    )
+
+    /** Two distinct explicit owner decisions, bound to the same pre-authenticated technical root/session. */
+    fun readProductCommerce(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        need: ReadScope?, product: ReadScope?, selected: List<String>, asOf: Long,
+    ): List<ProductCommerceLine>? {
+        if (need == null || product == null || need === product ||
+            need.technicalPrincipal != product.technicalPrincipal || need.sessionEpoch != product.sessionEpoch ||
+            selected.size !in 1..2 || selected.distinct().size != selected.size ||
+            selected.any { it !in listOf("arroz", "porotos") } || !need.live() || !product.live()) return null
+        requireProductCommerceIdentity(root, expected)
+        verify(root, owner, expected, pin)
+        val context = Sql16DevCommerceReadContext(expected.operation, expected.pointer, expected.seal, pin,
+            need.technicalPrincipal, need.sessionEpoch, asOf, Math.addExact(asOf, 30_000L))
+        val queries = selected.map { item ->
+            val n = Sql16DevCommerceReadTicket.Need(context, HouseholdNeedId("m4c-need-$item"))
+            val p = Sql16DevCommerceReadTicket.Product(context, CommercialProductKey("m4c-product-$item"))
+            Sql16DevRadarCommerceQuery(n, p, { n.takeIf { need.live() } }, { p.takeIf { product.live() } })
+        }
+        val result = owner.observePinnedProductCommerceDevOnly(queries, asOf) ?: return null
+        if (!need.live() || !product.live() || FileActiveGenerationPointer(root).read() != expected.pointer) return null
+        return result.map { ProductCommerceLine(it.need, it.householdRevision, checkNotNull(it.comparison)) }
+    }
+
     // Kitchen has its own technical read-only enrollment, separate from every previous profile.
     const val PRODUCT_KITCHEN_ROOT = "faro-p2-sql16-productfirst-kitchen-read-v1"
     const val PRODUCT_KITCHEN_OPERATION = "cocina-m4a-kitchen-original"

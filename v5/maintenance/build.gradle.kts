@@ -172,3 +172,11 @@ tasks.register<JavaExec>("exportProductSmartCompraEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductSmartCompraEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_SMARTCOMPRA_DEV_ASSETS").get()) }
 }
+
+// Standalone synthetic historical comparison enrollment, no runtime grant.
+tasks.register<JavaExec>("exportProductCommerceEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductCommerceEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_COMMERCE_DEV_ASSETS").get()) }
+}

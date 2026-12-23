@@ -69,11 +69,27 @@ sealed interface FaroV5SmartCompraReadState {
     data object Unavailable : FaroV5SmartCompraReadState
     data class Ready(val snapshot: FaroV5SmartCompraReadSnapshot) : FaroV5SmartCompraReadState
 }
+data class FaroV5HistoricalBasketRow(
+    val merchant: String, val totalMinor: Long, val covered: Int, val locality: String,
+    val currency: String, val payment: String, val sources: List<String>,
+)
+data class FaroV5CommerceState(
+    val selected: List<String> = listOf("arroz", "porotos"),
+    val needConfirmed: Boolean = false, val evidenceConfirmed: Boolean = false,
+    val loading: Boolean = false, val unavailable: Boolean = false,
+    val products: List<String> = emptyList(), val rows: List<FaroV5HistoricalBasketRow> = emptyList(),
+    val watermark: String? = null, val asOfUtc: String? = null,
+)
 interface FaroV5SmartCompraReadPort {
     val state: StateFlow<FaroV5SmartCompraReadState>
     fun enter()
     fun leave()
     fun consult()
+    val commerceState: StateFlow<FaroV5CommerceState>? get() = null
+    fun selectCommerce(items: List<String>) {}
+    fun confirmCommerceNeed() {}
+    fun confirmCommerceEvidence() {}
+    fun clearCommerce() {}
 }
 
 data class FaroV5SmartCompraWritePurchase(
@@ -331,6 +347,58 @@ private fun purchaseDetail(row: FaroV5SmartCompraPurchaseRow) =
 
 /** Same B layout and primitives, no sample field is used for an authenticated read. */
 @Composable
+private fun SmartCompraHistoricalComparison(port: FaroV5SmartCompraReadPort) {
+    val state = port.commerceState?.collectAsState()?.value
+    if (state == null) {
+        Text("Precios comparables no disponibles", Modifier.testTag("smartcompra-comparison-unknown"))
+        return
+    }
+    if (state.rows.isEmpty()) Text("Precios comparables no disponibles", Modifier.testTag("smartcompra-comparison-unknown"))
+    Text("Canasta histórica sintética DEV independiente · No son ofertas actuales ni la lista de Cocina.",
+        style = MaterialTheme.typography.bodySmall)
+    listOf("arroz", "porotos").forEach { item ->
+        val chosen = item in state.selected
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = chosen, onCheckedChange = { on ->
+                val next = if (on) (state.selected + item).distinct() else state.selected - item
+                port.selectCommerce(next)
+            }, modifier = Modifier.testTag("smartcompra-commerce-select-$item"))
+            Text(if (item == "arroz") "Arroz" else "Porotos")
+        }
+    }
+    FaroV5ProductDetailLink(if (state.needConfirmed) "Necesidades autorizadas" else "Autorizar necesidades DEV",
+        port::confirmCommerceNeed, Modifier.testTag("smartcompra-commerce-need"))
+    FaroV5ProductDetailLink(if (state.evidenceConfirmed) "Precios autorizados" else "Autorizar precios históricos DEV",
+        port::confirmCommerceEvidence, Modifier.testTag("smartcompra-commerce-evidence"))
+    if (state.loading) Text("Verificando fuentes…")
+    if (state.unavailable) Text("Fuente comercial no disponible o no autenticada",
+        Modifier.testTag("smartcompra-commerce-denied"))
+    if (state.watermark != null) {
+        Text("Corte UTC: ${state.asOfUtc} · Fuente verificada ${state.watermark.take(12)}",
+            Modifier.testTag("smartcompra-commerce-source"), style = MaterialTheme.typography.bodySmall)
+        state.products.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        val comparable = state.rows.filter { it.covered == state.selected.size }
+        for ((_, peers) in comparable.groupBy { Triple(it.currency, it.locality, it.payment) }) {
+            val max = peers.maxOf { it.totalMinor }
+            for (row in peers.sortedBy { it.totalMinor }) {
+                Text("${row.merchant} · ${row.currency} ${java.math.BigDecimal.valueOf(row.totalMinor, 2).toPlainString()}",
+                    Modifier.testTag("smartcompra-commerce-total-${row.merchant}"))
+                Text("${row.covered}/${state.selected.size} renglones · ${row.locality} · ${row.payment}",
+                    style = MaterialTheme.typography.bodySmall)
+                if (peers.size > 1 && max > 0L) SmartCompraBar(row.totalMinor.toFloat() / max)
+                row.sources.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+        state.rows.filter { it.covered < state.selected.size }.forEach { row ->
+            Text("${row.merchant}: cobertura parcial ${row.covered}/${state.selected.size}; sin total de canasta",
+                Modifier.testTag("smartcompra-commerce-partial"))
+        }
+        if (comparable.isEmpty()) Text("Sin canasta completa comparable")
+        FaroV5ProductDetailLink("Cerrar consulta", port::clearCommerce, Modifier.testTag("smartcompra-commerce-close"))
+    }
+}
+
+@Composable
 private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: FaroV5SmartCompraReadPort,
     openWrite: (() -> Unit)? = null) {
     var tab by remember(snapshot) { mutableIntStateOf(0) }
@@ -338,7 +406,10 @@ private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: 
     var query by remember(snapshot) { mutableStateOf("") }
     var detail by remember(snapshot) { mutableStateOf<Pair<String, String>?>(null) }
     val scroll = rememberScrollState()
-    LaunchedEffect(tab) { scroll.scrollTo(0) }
+    LaunchedEffect(tab) {
+        scroll.scrollTo(0)
+        if (tab != 1) port.clearCommerce()
+    }
     LaunchedEffect(detail) { if (detail != null) scroll.scrollTo(0) }
     val stock = snapshot.stock
     val needs = snapshot.needs
@@ -410,7 +481,7 @@ private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: 
                         }
                     }
                     FaroV5ProductSectionTitle("Comparar precios")
-                    Text("Precios comparables no disponibles", Modifier.testTag("smartcompra-comparison-unknown"))
+                    SmartCompraHistoricalComparison(port)
                     Text("Review y Apply no conectados", Modifier.testTag("smartcompra-m4a-no-apply"))
                 }
                 else -> {

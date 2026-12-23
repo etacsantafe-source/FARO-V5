@@ -177,6 +177,7 @@ internal data class Sql16DevSelectedCommerceRead(
     val householdRevision: Long,
     val need: HouseholdNeed,
     val evidence: CommercialEvidenceStagedTypedPortabilitySnapshot,
+    val comparison: ar.com.faro.v5.evidence.CommercialTypedPriceComparisonResult? = null,
 )
 
 internal fun <T> useSql16DevPinnedHouseholdStores(
@@ -237,6 +238,7 @@ internal fun useSql16DevPinnedSelectedCommerce(
     productTicket: Sql16DevCommerceReadTicket.Product,
     householdCurrent: () -> Boolean,
     evidenceCurrent: () -> Boolean,
+    comparisonAsOf: Long? = null,
 ): Sql16DevSelectedCommerceRead? =
     useSql16DevPinnedReadStores(directory, gate, requireFresh, requireAdmission, quarantine) { reality, evidenceDb, live ->
         val ctx = needTicket.context
@@ -286,8 +288,19 @@ internal fun useSql16DevPinnedSelectedCommerce(
                 val evidence = selectedEvidence() ?: return@useSql16DevPinnedReadStores null
                 if (need != issuedNeed || evidence != issuedEvidence || !admitted())
                     return@useSql16DevPinnedReadStores null
+                val comparison = comparisonAsOf?.let { cut ->
+                    live()
+                    val projected = SealedCommercialEvidence2SnapshotReader.comparePinnedActiveForTrustedOwner(
+                        evidenceDb, productTicket.key, cut, 7L * 24 * 60 * 60 * 1000,
+                        { admitted() },
+                    ) ?: return@useSql16DevPinnedReadStores null
+                    if (projected.sourceWatermark != evidence.sourceWatermark || !admitted())
+                        return@useSql16DevPinnedReadStores null
+                    projected
+                }
                 live()
-                Sql16DevSelectedCommerceRead(ctx.pointer, need.revision, need.needs.single(), evidence)
+                if (!admitted()) return@useSql16DevPinnedReadStores null
+                Sql16DevSelectedCommerceRead(ctx.pointer, need.revision, need.needs.single(), evidence, comparison)
             }
         }
     }

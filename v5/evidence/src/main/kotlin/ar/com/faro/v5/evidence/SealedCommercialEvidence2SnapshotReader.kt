@@ -72,6 +72,23 @@ object SealedCommercialEvidence2SnapshotReader {
         return projected?.takeIf { admitted() }
     }
 
+    /** Compare the full verified Evidence2 cut inside custody; never re-hash a filtered view. */
+    fun comparePinnedActiveForTrustedOwner(
+        connection: SQLiteConnection, selected: CommercialProductKey, asOf: Long,
+        maxAge: Long, admitted: () -> Boolean,
+    ): CommercialTypedPriceComparisonResult? {
+        if (!admitted()) return null
+        check(connection.prepare("PRAGMA query_only").use { it.step() && it.getLong(0) == 1L })
+        connection.execSQL("BEGIN DEFERRED TRANSACTION")
+        val projected = try {
+            val full = EvidencePortabilityProjection.commercialStagedTyped(readVerifiedEvidence2(connection))
+            CommercialTypedPriceComparison.project(full, selected, asOf, maxAge)
+        } finally {
+            connection.execSQL("ROLLBACK TRANSACTION")
+        }
+        return projected.takeIf { admitted() }
+    }
+
     private fun readVerifiedEvidence2(db: SQLiteConnection): CommercialEvidenceStagedTypedBackupSnapshot {
         check(db.prepare("PRAGMA user_version").use {
             it.step() && it.getLong(0) == 2L && !it.step()

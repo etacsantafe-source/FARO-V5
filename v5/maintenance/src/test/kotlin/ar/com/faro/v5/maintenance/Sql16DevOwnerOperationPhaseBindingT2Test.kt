@@ -82,8 +82,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
         productSmartCompraEnrollment: Boolean = false,
+        productCommerceEnrollment: Boolean = false,
     ): Fixture {
-        check(listOf(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment).count { it } <= 1)
+        check(listOf(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment, productCommerceEnrollment).count { it } <= 1)
         val root = Files.createTempDirectory(sandbox, "existing-")
         val bootstrap = Files.createDirectory(root.resolve("bootstrap"))
         Files.createDirectory(bootstrap.resolve("active"))
@@ -98,6 +99,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productTransferEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_OPERATION
             productAccountEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_ACCOUNT_OPERATION
             productFinanceWriteEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_OPERATION
+            productCommerceEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_COMMERCE_OPERATION
             productSmartCompraEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_OPERATION
             productKitchenMenuEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_OPERATION
             productKitchenEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_OPERATION
@@ -115,6 +117,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productTransferEnrollment -> "p004d3-product-transfer-sql15"
             productAccountEnrollment -> "p004d1b-product-account-sql15"
             productFinanceWriteEnrollment -> "p004c1-product-finance-write-sql15"
+            productCommerceEnrollment -> "smartcompra-m4c-sql15"
             productSmartCompraEnrollment -> "smartcompra-m4b2-sql15"
             productKitchenMenuEnrollment -> "cocina-m4b-kitchen-sql15"
             productKitchenEnrollment -> "cocina-m4a-kitchen-sql15"
@@ -132,6 +135,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productTransferEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_TRANSFER_GENERATION
             productAccountEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_ACCOUNT_GENERATION
             productFinanceWriteEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_FINANCE_WRITE_GENERATION
+            productCommerceEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_COMMERCE_GENERATION
             productSmartCompraEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_GENERATION
             productKitchenMenuEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_GENERATION
             productKitchenEnrollment -> Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_GENERATION
@@ -1557,9 +1561,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
         productSmartCompraEnrollment: Boolean = false,
+        productCommerceEnrollment: Boolean = false,
     ): Fixture = fixture(reviewEnrollment = reviewEnrollment, productObjectiveEnrollment = productObjectiveEnrollment,
         productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
-        productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment, productSmartCompraEnrollment = productSmartCompraEnrollment).also {
+        productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment, productSmartCompraEnrollment = productSmartCompraEnrollment, productCommerceEnrollment = productCommerceEnrollment).also {
         writeSelected(it, it.ticket.origin)
         b3c3c1bOriginalSql14Ticket(it)
     }
@@ -1767,6 +1772,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
         productSmartCompraEnrollment: Boolean = false,
+        productCommerceEnrollment: Boolean = false,
     ) {
         RealityStore(file.toString(), planningStage8 = true).use { db ->
             if (planningDemo) seedSyntheticPlanningDemo(db)
@@ -1867,14 +1873,15 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
         productSmartCompraEnrollment: Boolean = false,
-    ): Fixture = validG2EpochFixture(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment).also { f ->
+        productCommerceEnrollment: Boolean = false,
+    ): Fixture = validG2EpochFixture(reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment, productCommerceEnrollment).also { f ->
         val source = g3Generation(f, f.ticket.source)
         val target = g3Generation(f, f.ticket.target)
         for (dir in listOf(source, target))
             GenerationStoreFiles.WORKSPACE_V2.forEach { Files.delete(dir.resolve(it)) }
         val sourceReality = source.resolve(GenerationStoreFiles.REALITY)
         val targetReality = target.resolve(GenerationStoreFiles.REALITY)
-        g3NativeFifteen(sourceReality, planningDemo, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment)
+        g3NativeFifteen(sourceReality, planningDemo, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment, productCommerceEnrollment)
         Files.copy(sourceReality, targetReality)
         ar.com.faro.v5.store.reality.RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(targetReality) {}
         for (dir in listOf(source, target)) for (name in GenerationStoreFiles.WORKSPACE_V2) {
@@ -4473,8 +4480,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productDashboardEnrollment: Boolean = false,
         productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false,
         productSmartCompraEnrollment: Boolean = false,
+        productCommerceEnrollment: Boolean = false,
     ): Pair<Fixture, Sql16DevBootstrapImage.Result> {
-        val f = g3NativeFixture(planningDemo, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment)
+        val f = g3NativeFixture(planningDemo, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment, productCommerceEnrollment)
         val target = g3Generation(f, f.ticket.target)
         val workspace = target.resolve(GenerationStoreFiles.WORKSPACE)
         Files.delete(workspace) // fixture probe only, before authentication
@@ -4863,6 +4871,85 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     internal fun exportProductKitchenMenuEnrollment(assets: Path) = exportKitchenAndroidImage(
         assets, "faro-product-kitchen-menu-enrollment", principal = null, productKitchenMenuEnrollment = true,
     ) { seedProductKitchenRead(it, menu = true) }
+
+    internal fun exportProductCommerceEnrollment(assets: Path) = exportKitchenAndroidImage(
+        assets, "faro-product-commerce-enrollment", principal = null, productCommerceEnrollment = true,
+    ) { seedProductCommerce(it) }
+
+    private fun seedProductCommerce(file: Path) {
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL("INSERT INTO household_need VALUES ('m4c-need-arroz','Arroz',2000,'UNIT','NORMAL','OPEN',1,NULL)")
+            db.execSQL("INSERT INTO household_need VALUES ('m4c-need-porotos','Porotos',3000,'UNIT','NORMAL','OPEN',2,NULL)")
+            db.execSQL("INSERT INTO household_need VALUES ('m4c-need-ajeno','NO MOSTRAR',1000,'UNIT','NORMAL','OPEN',3,NULL)")
+            db.execSQL("UPDATE household_need_state SET revision=3 WHERE singleton_id=1")
+        }
+        val evidence = file.resolveSibling(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
+        Files.delete(evidence)
+        val now = System.currentTimeMillis()
+        val terms = CommercialEvidenceTypedTerms(
+            localityKind = CommercialLocalityKind.KNOWN, localityCode = "AR-SF",
+            validFromEpochMillis = now - 60_000L, validUntilEpochMillis = now + 7L*24*60*60*1000,
+            presentationQuantityThousandths = 1000L, presentationUnit = CommercialPresentationUnit.UNIT,
+            packCount = 1, paymentMethod = CommercialPaymentMethod.CASH,
+            eligibility = CommercialEligibility.GENERAL, promotionKind = CommercialPromotionKind.NONE,
+        )
+        CommercialEvidenceStore(evidence.toString(), clock = { now }, stagedTypedTermsV2 = true).use { store ->
+            var i = 0
+            fun add(product: String, merchant: String, amount: Long, currency: String = "ARS",
+                supplied: CommercialEvidenceTypedTerms = terms, observed: Long = now) {
+                val id = "m4c-fixture-${++i}"
+                assertTrue(store.recordWithTypedTerms(
+                    CommercialPriceObservation(CommercialProductKey("m4c-product-$product"),
+                        CommercialMerchant(merchant), CommercialCurrencyCode(currency), amount,
+                        CommercialEvidenceSourceKind.MANUAL, "manual:synthetic:$id", observed),
+                    supplied, IdempotencyKey(id), PayloadFingerprint("m4c-fixture-fingerprint-$i"),
+                ) is CommercialEvidenceRecordOutcome.Committed)
+            }
+            add("arroz", "Comercio A DEV", 100_000L)
+            add("arroz", "Comercio B DEV", 120_000L)
+            add("porotos", "Comercio A DEV", 150_000L)
+            add("porotos", "Comercio B DEV", 140_000L)
+            add("arroz", "Comercio C DEV", 130_000L)
+            add("arroz", "No comparable moneda DEV", 1L, "USD")
+            add("porotos", "No comparable vencido DEV", 1L, supplied=terms.copy(validFromEpochMillis=now-100_000L, validUntilEpochMillis=now-1L), observed=now-50_000L)
+            add("ajeno", "NO MOSTRAR", 1L)
+        }
+    }
+
+    @Test fun commerceM4cAuthenticComparisonAndIndependentScopes() {
+        val (f, pristine) = recipeImage("m4c-compare", { seedProductCommerce(it) }, productCommerceEnrollment = true)
+        val root = Files.move(pristine.root, pristine.root.resolveSibling(Sql16DevSyntheticEnrollment.PRODUCT_COMMERCE_ROOT))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation,
+            ActiveGenerationPointer(32L, f.ticket.target), image.expectedSealSha256)
+        p2CutoverOwner(image).use { o ->
+            val pin = Sql16DevSyntheticEnrollment.enrollFresh(root, o, expected)
+            var needLive = true; var productLive = true
+            val n = Sql16DevSyntheticEnrollment.ReadScope("a".repeat(64), "m4c-test") { needLive }
+            val p = Sql16DevSyntheticEnrollment.ReadScope("a".repeat(64), "m4c-test") { productLive }
+            fun read(a: Sql16DevSyntheticEnrollment.ReadScope? = n, b: Sql16DevSyntheticEnrollment.ReadScope? = p,
+                selected: List<String> = listOf("arroz", "porotos")) =
+                Sql16DevSyntheticEnrollment.readProductCommerce(root, o, expected, pin, a, b, selected, System.currentTimeMillis())
+            assertNull(read(b=null)); assertNull(read(a=null)); assertNull(read(b=n)); assertNull(read(selected=listOf("ajeno")))
+            val rows = checkNotNull(read())
+            assertEquals(2, rows.size)
+            assertEquals(1, rows.map { it.historical.sourceWatermark }.distinct().size)
+            assertTrue(rows.all { line -> line.historical.history.all { it.item.observation.productKey == line.historical.productKey.value } })
+            assertEquals(100_000L, rows[0].historical.groups.single { it.key.currencyCode == "ARS" }.lowestObserved?.item?.observation?.amountMinor)
+            assertEquals(140_000L, rows[1].historical.groups.single { it.key.currencyCode == "ARS" }.lowestObserved?.item?.observation?.amountMinor)
+            assertTrue(rows[1].historical.history.any { it.comparisonStatus.name == "OUTSIDE_VALIDITY" })
+            assertNull(read(b=Sql16DevSyntheticEnrollment.ReadScope("b".repeat(64), "m4c-test") { true }))
+            assertNull(read(b=Sql16DevSyntheticEnrollment.ReadScope("a".repeat(64), "foreign-epoch") { true }))
+            productLive=false; assertNull(read())
+            productLive=true; needLive=false; assertNull(read())
+            needLive=true
+            assertThrows(Exception::class.java) {
+                Sql16DevSyntheticEnrollment.readProductCommerce(root, o, expected, "b".repeat(64), n, p, listOf("arroz"), System.currentTimeMillis())
+            }
+            Sql16DevSyntheticEnrollment.verify(root, o, expected, pin)
+        }
+    }
 
     private fun seedProductKitchenRead(file: Path, menu: Boolean = false) {
         val principal = if (menu) Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_PRINCIPAL
@@ -6559,9 +6646,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productIncomeEnrollment: Boolean = false,
         productMatterEnrollment: Boolean = false,
         productObligationEnrollment: Boolean = false,
-        productTransferEnrollment: Boolean = false, productDashboardEnrollment: Boolean = false, productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false, productSmartCompraEnrollment: Boolean = false, seed: (Path) -> Unit,
+        productTransferEnrollment: Boolean = false, productDashboardEnrollment: Boolean = false, productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false, productSmartCompraEnrollment: Boolean = false,
+        productCommerceEnrollment: Boolean = false, seed: (Path) -> Unit,
     ) {
-        check(listOf(syntheticEnrollment, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment)
+        check(listOf(syntheticEnrollment, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment, productCommerceEnrollment)
             .count { it } <= 1)
         val (f, image) = recipeImage(name, { file ->
             seed(file)
@@ -6569,7 +6657,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }, planningDemo = syntheticEnrollment, reviewEnrollment = reviewEnrollment,
             productObjectiveEnrollment = productObjectiveEnrollment,
             productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
-            productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment, productSmartCompraEnrollment = productSmartCompraEnrollment)
+            productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment, productSmartCompraEnrollment = productSmartCompraEnrollment, productCommerceEnrollment = productCommerceEnrollment)
         Files.createDirectories(assets)
         val zip = assets.resolve("$name.zip")
         java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
@@ -6588,7 +6676,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             setProperty("operation", f.ticket.operation.value)
             setProperty("seal", image.expectedSealSha256)
             if (principal != null) setProperty("principal", principal)
-            if (productSmartCompraEnrollment || productKitchenMenuEnrollment || productKitchenEnrollment || productDashboardEnrollment || syntheticEnrollment || reviewEnrollment || productObjectiveEnrollment || productFinanceEnrollment || productFinanceWriteEnrollment || productAccountEnrollment || productExpenseEnrollment || productIncomeEnrollment || productMatterEnrollment || productObligationEnrollment || productTransferEnrollment) {
+            if (productCommerceEnrollment || productSmartCompraEnrollment || productKitchenMenuEnrollment || productKitchenEnrollment || productDashboardEnrollment || syntheticEnrollment || reviewEnrollment || productObjectiveEnrollment || productFinanceEnrollment || productFinanceWriteEnrollment || productAccountEnrollment || productExpenseEnrollment || productIncomeEnrollment || productMatterEnrollment || productObligationEnrollment || productTransferEnrollment) {
                 check(principal == null)
                 setProperty("purpose", when {
                     productExpenseEnrollment -> "FARO_PRODUCT_EXPENSE_ENROLLMENT_V1"
@@ -6596,6 +6684,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                     productTransferEnrollment -> "FARO_PRODUCT_TRANSFER_ENROLLMENT_V1"
                     productAccountEnrollment -> "FARO_PRODUCT_ACCOUNT_ENROLLMENT_V1"
                     productFinanceWriteEnrollment -> "FARO_PRODUCT_FINANCE_WRITE_ENROLLMENT_V1"
+                    productCommerceEnrollment -> "FARO_PRODUCT_COMMERCE_ENROLLMENT_V1"
                     productSmartCompraEnrollment -> "FARO_PRODUCT_SMARTCOMPRA_ENROLLMENT_V1"
                     productKitchenMenuEnrollment -> "FARO_PRODUCT_KITCHEN_MENU_ENROLLMENT_V1"
                     productKitchenEnrollment -> "FARO_PRODUCT_KITCHEN_ENROLLMENT_V1"
@@ -8491,6 +8580,21 @@ internal object FaroProductSmartCompraEnrollmentExport {
             Files.walk(sandbox).use { tree ->
                 tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
             }
+        }
+    }
+}
+
+internal object FaroProductCommerceEnrollmentExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-product-commerce-build-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportProductCommerceEnrollment(Path.of(args[0]))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree -> tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) } }
         }
     }
 }

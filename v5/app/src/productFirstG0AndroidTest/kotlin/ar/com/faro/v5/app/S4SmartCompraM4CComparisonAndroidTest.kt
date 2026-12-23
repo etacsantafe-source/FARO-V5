@@ -1,0 +1,173 @@
+package ar.com.faro.v5.app
+
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
+import android.view.WindowInsets
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import ar.com.faro.v5.surface.*
+import java.io.File
+import java.security.MessageDigest
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class S4SmartCompraM4CComparisonAndroidTest {
+    @get:Rule val rule = createAndroidComposeRule<FaroV5ProductFirstDevActivity>()
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val ctx get() = instrumentation.targetContext
+    private val root get() = File(ctx.noBackupFilesDir, FaroV5ProductKitchenSyntheticRead.ROOT)
+    private val receipt get() = File(ctx.noBackupFilesDir, FaroV5ProductKitchenSyntheticRead.RECORD)
+    private val menuRoot get() = File(ctx.noBackupFilesDir, ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_ROOT)
+
+    private val commerceRoot get() = File(ctx.noBackupFilesDir, ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.PRODUCT_COMMERCE_ROOT)
+    private val marker get() = File(ctx.noBackupFilesDir,"faro-smartcompra-commerce-v1.receipt")
+    private fun openComparison() {
+        open(); assertEnvironment()
+        click("smartcompra-m4a-consult"); expect(hasTestTag("smartcompra-m4a-connected"))
+        select(1)
+        expect(hasTestTag("smartcompra-comparison-unknown"))
+    }
+    private fun permitBoth() {
+        click("smartcompra-commerce-need")
+        click("smartcompra-commerce-evidence")
+        expect(hasTestTag("smartcompra-commerce-source"))
+    }
+    @Test fun c01AuthenticComparableBasketThemes() = themes("c01") { theme ->
+        openComparison()
+        if (theme == "dark") assertFalse(commerceRoot.exists())
+        permitBoth()
+        assertTrue(commerceRoot.isDirectory && marker.isFile)
+        assertTrue(root.isDirectory && receipt.isFile)
+        expectedText("Comercio A DEV · ARS 6500.00")
+        expectedText("Comercio B DEV · ARS 6600.00")
+        expect(hasTestTag("smartcompra-commerce-partial"))
+        assertEquals(0,count(hasText("NO MOSTRAR",substring=true)))
+        inspect("smartcompra-commerce-total-Comercio A DEV")
+        capture("comparison-$theme")
+    }
+    @Test fun c02SeparateConsentAndSelectionRevocation() {
+        openComparison()
+        click("smartcompra-commerce-evidence")
+        assertFalse(commerceRoot.exists())
+        assertEquals(0,count(hasTestTag("smartcompra-commerce-source")))
+        click("smartcompra-commerce-need")
+        expect(hasTestTag("smartcompra-commerce-source"))
+        click("smartcompra-commerce-select-porotos")
+        assertEquals(0,count(hasTestTag("smartcompra-commerce-source")))
+        click("smartcompra-commerce-need")
+        assertEquals(0,count(hasTestTag("smartcompra-commerce-source")))
+        click("smartcompra-commerce-evidence")
+        expect(hasTestTag("smartcompra-commerce-source"))
+        expectedText("Comercio A DEV · ARS 2000.00")
+        inspect("smartcompra-commerce-total-Comercio A DEV")
+        capture("selection")
+        select(2); select(1)
+        assertEquals(0,count(hasTestTag("smartcompra-commerce-source")))
+        assertEquals(0,count(hasText("Comercio A DEV · ARS 2000.00")))
+        click("d14-nav-CHAT")
+        openComparison()
+        assertEquals(0,count(hasTestTag("smartcompra-commerce-source")))
+    }
+    @Test fun c03MissingReceiptFailsClosed() {
+        openComparison(); permitBoth()
+        click("smartcompra-commerce-close")
+        assertTrue(marker.delete())
+        click("smartcompra-commerce-need"); click("smartcompra-commerce-evidence")
+        expect(hasTestTag("smartcompra-commerce-denied"))
+        assertEquals(0,count(hasTestTag("smartcompra-commerce-source")))
+        assertFalse(marker.exists()); assertTrue(commerceRoot.exists()); assertTrue(receipt.exists())
+        inspect("smartcompra-commerce-denied"); capture("denied")
+    }
+
+    private fun title(value: String) = hasTestTag("ux01-title") and hasText(value)
+    private fun count(m: SemanticsMatcher) = runCatching { rule.onAllNodes(m).fetchSemanticsNodes().size }.getOrDefault(0)
+    private fun expect(m: SemanticsMatcher) = rule.waitUntil(45_000) { count(m) > 0 }
+    private fun expectedText(value: String, partial: Boolean = false) = expect(hasText(value, substring = partial))
+    private fun tagged(tag: String): SemanticsNodeInteraction { expect(hasTestTag(tag)); return rule.onNodeWithTag(tag) }
+    private fun inspect(tag: String) { tagged(tag).performScrollTo().assertIsDisplayed() }
+    private fun click(tag: String) { val node = tagged(tag); runCatching { node.performScrollTo() }; node.performClick(); rule.waitForIdle() }
+    private fun select(i: Int) { click("smartcompra-tab-$i"); tagged("smartcompra-tab-$i").assertIsSelected(); expect(hasTestTag("smartcompra-panel-$i")) }
+    private fun tabs() {
+        for (i in 0..2) { inspect("smartcompra-tab-$i"); tagged("smartcompra-tab-$i").assertHeightIsAtLeast(48.dp) }
+        tagged("smartcompra-tab-0").assertIsSelected()
+    }
+    private fun open() {
+        awaitForeground()
+        if (count(title("SmartCompra")) == 0) {
+            click("d14-nav-MORE"); val target = hasText("SmartCompra") and hasClickAction()
+            expect(target); rule.onNode(target).performScrollTo().performClick()
+        }
+        expect(title("SmartCompra")); expect(hasTestTag("smartcompra-m3"))
+        tagged("d14-nav-MORE").assertIsSelected()
+    }
+    private fun awaitForeground() {
+        expect(hasTestTag("d14-navigation"))
+        rule.waitUntil(45_000) {
+            var ready = false
+            rule.activityRule.scenario.onActivity { ready = it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && it.hasWindowFocus() }
+            ready
+        }
+        rule.waitForIdle()
+    }
+    private fun assertEnvironment() = rule.activityRule.scenario.onActivity {
+        assertEquals(35, android.os.Build.VERSION.SDK_INT)
+        assertEquals(requireNotNull(InstrumentationRegistry.getArguments().getString("expectedFont")).toFloat(), it.resources.configuration.fontScale, 0.01f)
+        assertEquals("ar.com.faro.alpha.productfirstdev", it.packageName)
+        assertEquals(PackageManager.PERMISSION_DENIED, it.checkSelfPermission("android.permission.INTERNET"))
+    }
+    private fun themes(case: String, run: (String) -> Unit) {
+        var stage = "initial"
+        try {
+            awaitForeground()
+            for ((mode, theme) in listOf("yes" to "dark", "no" to "light")) {
+                stage = theme; shell("cmd uimode night $mode")
+                val expected = if (mode == "yes") Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+                rule.waitUntil(45_000) {
+                    var ok = false
+                    rule.activityRule.scenario.onActivity { ok = (it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == expected }
+                    ok
+                }
+                awaitForeground(); rule.activityRule.scenario.recreate(); awaitForeground()
+                rule.activityRule.scenario.onActivity { assertEquals(expected, it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) }
+                run(theme)
+            }
+        } catch (failure: Throwable) {
+            runCatching { capture("failure-$case-$stage") }
+            runCatching { android.util.Log.e("FaroSmartCompraM4C", rule.onRoot().printToString()) }
+            throw failure
+        } finally { shell("cmd uimode night no") }
+    }
+    private fun hideIme() {
+        rule.activityRule.scenario.onActivity { a ->
+            a.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(a.window.decorView.windowToken, 0)
+        }
+        rule.waitUntil(20_000) {
+            var hidden = false
+            rule.activityRule.scenario.onActivity { hidden = it.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) != true }
+            hidden
+        }
+    }
+    private fun capture(name: String) {
+        rule.waitForIdle()
+        val frames = java.util.concurrent.CountDownLatch(1)
+        rule.runOnIdle { val choreographer = android.view.Choreographer.getInstance()
+            choreographer.postFrameCallback { choreographer.postFrameCallback { frames.countDown() } } }
+        assertTrue(frames.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        instrumentation.waitForIdleSync()
+        val bmp = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val f = File(ctx.filesDir, "smartcompra-m4c").apply { mkdirs() }.resolve("$name.png")
+        try { f.outputStream().use { assertTrue(bmp.compress(Bitmap.CompressFormat.PNG, 100, it)) } } finally { bmp.recycle() }
+    }
+    private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(
+        instrumentation.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText() }
+}

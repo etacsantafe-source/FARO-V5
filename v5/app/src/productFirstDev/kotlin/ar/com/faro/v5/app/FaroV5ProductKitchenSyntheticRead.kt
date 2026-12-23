@@ -66,12 +66,16 @@ internal object FaroV5ProductKitchenSyntheticRead {
             "faro-product-kitchen-menu-enrollment", "FARO_PRODUCT_KITCHEN_MENU_ENROLLMENT_V1"),
         SMART(Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_ROOT, "faro-smartcompra-write-enrollment-v1.receipt",
             "faro-smartcompra-write-enrollment-v1.lock", "faro.product.smartcompra.write.enrollment.v1",
-            "faro-product-smartcompra-enrollment", "FARO_PRODUCT_SMARTCOMPRA_ENROLLMENT_V1");
+            "faro-product-smartcompra-enrollment", "FARO_PRODUCT_SMARTCOMPRA_ENROLLMENT_V1"),
+        COMMERCE(Sql16DevSyntheticEnrollment.PRODUCT_COMMERCE_ROOT, "faro-smartcompra-commerce-v1.receipt",
+            "faro-smartcompra-commerce-v1.lock", "faro.product.smartcompra.commerce.v1",
+            "faro-product-commerce-enrollment", "FARO_PRODUCT_COMMERCE_ENROLLMENT_V1");
 
         fun requireIdentity(root: Path, expected: Sql16DevSyntheticEnrollment.Expected) = when (this) {
             READ -> Sql16DevSyntheticEnrollment.requireProductKitchenIdentity(root, expected)
             MENU -> Sql16DevSyntheticEnrollment.requireProductKitchenMenuIdentity(root, expected)
             SMART -> Sql16DevSyntheticEnrollment.requireProductSmartCompraIdentity(root, expected)
+            COMMERCE -> Sql16DevSyntheticEnrollment.requireProductCommerceIdentity(root, expected)
         }
     }
     private const val MAX_ZIP = 16 * 1024 * 1024
@@ -157,6 +161,29 @@ internal object FaroV5ProductKitchenSyntheticRead {
                 }
             }
         }.getOrNull()?.takeIf { live() && clearOfUnknown() }
+    }
+
+    fun commerceIsOffered(context: Context): Boolean = isolated(context) &&
+        runCatching { manifest(context, Profile.COMMERCE); true }.getOrDefault(false)
+
+    @Synchronized
+    fun readCommerce(context: Context, selected: List<String>, session: String,
+        needLive: () -> Boolean, evidenceLive: () -> Boolean,
+    ): List<Sql16DevSyntheticEnrollment.ProductCommerceLine>? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        fun live() = needLive() && evidenceLive()
+        if (!isolated(context) || !live()) return null
+        val app = context.applicationContext
+        return runCatching {
+            setup(app, ::live, Profile.COMMERCE) {}
+            authenticated(app, ::live, Profile.COMMERCE) { root, expected, pin, owner ->
+                val principal = sha(("m4c:technical:" + pin).toByteArray(Charsets.UTF_8))
+                val h = Sql16DevSyntheticEnrollment.ReadScope(principal, session, needLive)
+                val e = Sql16DevSyntheticEnrollment.ReadScope(principal, session, evidenceLive)
+                Sql16DevSyntheticEnrollment.readProductCommerce(root, owner, expected, pin, h, e, selected,
+                    System.currentTimeMillis())
+            }
+        }.getOrNull()?.takeIf { live() }
     }
 
     /** SmartCompra's own foreground read, using only the certified immutable READ image.
