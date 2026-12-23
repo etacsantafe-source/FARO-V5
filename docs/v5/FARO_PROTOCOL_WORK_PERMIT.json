@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
   "reviewed_head": "ab13ff552dab62f2ac8b6f95c6b4c6ef60eb7c8c",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +79,12 @@
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
   "pre_audit_head": "ab13ff552dab62f2ac8b6f95c6b4c6ef60eb7c8c",
-  "next": "READY exact2 SmartCompra M4B2B evidence RED_FIX, test/workflow only after guard; B6 then CI w04/w05 100 and w01/w02 200, then B7.",
-  "pre_audit_guard_run_id": 51388330058
+  "next": "WAIT_CI 55b9e8edb4efda9b3ae979492734a789fa6d327f evidence RED_FIX exact2; CI 51389211853 directed w04/w05 100%, w01/w02 200%; reuse 23 unaffected positives, verify 27/27 total before B7 then M4B3 Undo.",
+  "pre_audit_guard_run_id": 51388330058,
+  "pending_code_review": {
+    "sha": "55b9e8edb4efda9b3ae979492734a789fa6d327f",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
+    "scope": "M4B2B_EVIDENCE_EXACT2",
+    "status": "WAIT_CI"
+  }
 }
