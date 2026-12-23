@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "DOT.FARO.COCINA.M4C2.B6",
-  "token_hash": "17e5cefed6139f12c33fdf55e32928d82b52a64ed21eebf707974316601f9aed",
+  "status": "HELD",
+  "owner": "DOT.FARO.COCINA.M4C2.RED_FIX_D0",
+  "token_hash": "ab08ea623e8d96b4d7183886341b5181bd705f64b804651426662c859ed764f6",
   "target_head": "62e2997c3d5359ea9ce822e25a3fb514b4cbeeae",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4549,
-  "timestamp": 1797985464
+  "epoch": 4550,
+  "timestamp": 1797986883
 }
