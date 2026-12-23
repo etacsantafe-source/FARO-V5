@@ -4872,11 +4872,18 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assets, "faro-product-kitchen-menu-enrollment", principal = null, productKitchenMenuEnrollment = true,
     ) { seedProductKitchenRead(it, menu = true) }
 
-    internal fun exportProductCommerceEnrollment(assets: Path) = exportKitchenAndroidImage(
-        assets, "faro-product-commerce-enrollment", principal = null, productCommerceEnrollment = true,
-    ) { seedProductCommerce(it) }
+    internal fun exportProductCommerceEnrollment(assets: Path) {
+        lateinit var watermark: String
+        exportKitchenAndroidImage(assets, "faro-product-commerce-enrollment", principal = null,
+            productCommerceEnrollment = true) { watermark = seedProductCommerce(it) }
+        check(watermark.matches(Regex("[0-9a-f]{64}")))
+        val output = assets.resolve("faro-product-commerce-enrollment.properties")
+        val properties = java.util.Properties().apply { Files.newInputStream(output).use { load(it) } }
+        properties.setProperty("commerceWatermark", watermark)
+        Files.newOutputStream(output).use { properties.store(it, "Independent sealed synthetic commerce manifest") }
+    }
 
-    private fun seedProductCommerce(file: Path) {
+    private fun seedProductCommerce(file: Path): String {
         androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
             db.execSQL("PRAGMA foreign_keys=ON")
             db.execSQL("INSERT INTO household_need VALUES ('m4c-need-arroz','Arroz',2000,'UNIT','NORMAL','OPEN',1,NULL)")
@@ -4894,7 +4901,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             packCount = 1, paymentMethod = CommercialPaymentMethod.CASH,
             eligibility = CommercialEligibility.GENERAL, promotionKind = CommercialPromotionKind.NONE,
         )
-        CommercialEvidenceStore(evidence.toString(), clock = { now }, stagedTypedTermsV2 = true).use { store ->
+        return CommercialEvidenceStore(evidence.toString(), clock = { now }, stagedTypedTermsV2 = true).use { store ->
             var i = 0
             fun add(product: String, merchant: String, amount: Long, currency: String = "ARS",
                 supplied: CommercialEvidenceTypedTerms = terms, observed: Long = now) {
@@ -4914,11 +4921,13 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             add("arroz", "No comparable moneda DEV", 1L, "USD")
             add("porotos", "No comparable vencido DEV", 1L, supplied=terms.copy(validFromEpochMillis=now-100_000L, validUntilEpochMillis=now-1L), observed=now-50_000L)
             add("ajeno", "NO MOSTRAR", 1L)
+            store.stagedTypedPortability.snapshot().sourceWatermark
         }
     }
 
     @Test fun commerceM4cAuthenticComparisonAndIndependentScopes() {
-        val (f, pristine) = recipeImage("m4c-compare", { seedProductCommerce(it) }, productCommerceEnrollment = true)
+        lateinit var watermark: String
+        val (f, pristine) = recipeImage("m4c-compare", { watermark = seedProductCommerce(it) }, productCommerceEnrollment = true)
         val root = Files.move(pristine.root, pristine.root.resolveSibling(Sql16DevSyntheticEnrollment.PRODUCT_COMMERCE_ROOT))
         val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
         val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation,
@@ -4930,7 +4939,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             val p = Sql16DevSyntheticEnrollment.ReadScope("a".repeat(64), "m4c-test") { productLive }
             fun read(a: Sql16DevSyntheticEnrollment.ReadScope? = n, b: Sql16DevSyntheticEnrollment.ReadScope? = p,
                 selected: List<String> = listOf("arroz", "porotos")) =
-                Sql16DevSyntheticEnrollment.readProductCommerce(root, o, expected, pin, a, b, selected, System.currentTimeMillis())
+                Sql16DevSyntheticEnrollment.readProductCommerce(root, o, expected, pin, a, b, selected, System.currentTimeMillis(), watermark)
             assertNull(read(b=null)); assertNull(read(a=null)); assertNull(read(b=n)); assertNull(read(selected=listOf("ajeno")))
             val rows = checkNotNull(read())
             assertEquals(2, rows.size)
@@ -4945,10 +4954,48 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             productLive=true; needLive=false; assertNull(read())
             needLive=true
             assertThrows(Exception::class.java) {
-                Sql16DevSyntheticEnrollment.readProductCommerce(root, o, expected, "b".repeat(64), n, p, listOf("arroz"), System.currentTimeMillis())
+                Sql16DevSyntheticEnrollment.readProductCommerce(root, o, expected, "b".repeat(64), n, p, listOf("arroz"), System.currentTimeMillis(), watermark)
             }
             Sql16DevSyntheticEnrollment.verify(root, o, expected, pin)
         }
+    }
+
+    @Test fun commerceM4cRejectsInPlaceContentAndNeedTampering() {
+        lateinit var watermark: String
+        val (f, pristine) = recipeImage("m4c-rewrite", { watermark = seedProductCommerce(it) }, productCommerceEnrollment = true)
+        val root = Files.move(pristine.root, pristine.root.resolveSibling(Sql16DevSyntheticEnrollment.PRODUCT_COMMERCE_ROOT))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation,
+            ActiveGenerationPointer(32L, f.ticket.target), image.expectedSealSha256)
+        val pin = p2CutoverOwner(image).use { Sql16DevSyntheticEnrollment.enrollFresh(root,it,expected) }
+        fun read(expectedWatermark: String = watermark) = p2CutoverOwner(image).use { o ->
+            val n = Sql16DevSyntheticEnrollment.ReadScope("a".repeat(64), "m4c-tamper") { true }
+            val p = Sql16DevSyntheticEnrollment.ReadScope("a".repeat(64), "m4c-tamper") { true }
+            Sql16DevSyntheticEnrollment.readProductCommerce(root,o,expected,pin,n,p,listOf("arroz","porotos"),
+                System.currentTimeMillis(),expectedWatermark)
+        }
+        assertNotNull(read())
+        assertNull(read("b".repeat(64)))
+        val target = root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(expected.pointer.generationId))
+        val realityFile = target.resolve(GenerationStoreFiles.REALITY)
+        val evidenceFile = target.resolve(GenerationStoreFiles.COMMERCIAL_EVIDENCE)
+        fun inode(file: Path) = Files.readAttributes(file,"unix:dev,ino")
+        val realInode = inode(realityFile)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(realityFile.toString()).use { db ->
+            db.execSQL("UPDATE household_need SET quantity_thousandths=3000 WHERE need_id='m4c-need-arroz'")
+        }
+        assertEquals(realInode,inode(realityFile))
+        assertNull(read())
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(realityFile.toString()).use { db ->
+            db.execSQL("UPDATE household_need SET quantity_thousandths=2000 WHERE need_id='m4c-need-arroz'")
+        }
+        assertNotNull(read())
+        val evInode = inode(evidenceFile)
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(evidenceFile.toString()).use { db ->
+            db.execSQL("UPDATE commercial_evidence SET amount_minor=amount_minor+100 WHERE product_key='m4c-product-arroz'")
+        }
+        assertEquals(evInode,inode(evidenceFile))
+        assertNull(read())
     }
 
     private fun seedProductKitchenRead(file: Path, menu: Boolean = false) {

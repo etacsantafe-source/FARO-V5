@@ -84,7 +84,8 @@ internal object FaroV5ProductKitchenSyntheticRead {
     private val gate = SingleProcessMaterialWriteGate()
     private val directoryMode = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
 
-    private class Manifest(val expected: Sql16DevSyntheticEnrollment.Expected, val bundle: String, val digest: String)
+    private class Manifest(val expected: Sql16DevSyntheticEnrollment.Expected, val bundle: String, val digest: String,
+        val commerceWatermark: String? = null)
 
     fun isOffered(context: Context): Boolean = isolated(context) &&
         runCatching { context.assets.open("${Profile.READ.asset}.properties").use { it.read() } >= 0 }.getOrDefault(false)
@@ -181,7 +182,7 @@ internal object FaroV5ProductKitchenSyntheticRead {
                 val h = Sql16DevSyntheticEnrollment.ReadScope(principal, session, needLive)
                 val e = Sql16DevSyntheticEnrollment.ReadScope(principal, session, evidenceLive)
                 Sql16DevSyntheticEnrollment.readProductCommerce(root, owner, expected, pin, h, e, selected,
-                    System.currentTimeMillis())
+                    System.currentTimeMillis(), checkNotNull(manifest(app, Profile.COMMERCE).commerceWatermark))
             }
         }.getOrNull()?.takeIf { live() }
     }
@@ -410,7 +411,10 @@ internal object FaroV5ProductKitchenSyntheticRead {
         val raw = context.assets.open("${profile.asset}.properties").use { it.readNBytes(8193) }
         check(raw.size in 1..8192)
         val m = Properties().apply { raw.inputStream().use { load(it) } }
-        check(m.stringPropertyNames() == setOf("purpose", "operation", "target", "sequence", "seal", "bundle"))
+        val fields = setOf("purpose", "operation", "target", "sequence", "seal", "bundle")
+        check(m.stringPropertyNames() == if (profile == Profile.COMMERCE) fields + "commerceWatermark" else fields)
+        val watermark = if (profile == Profile.COMMERCE)
+            checkNotNull(m.getProperty("commerceWatermark")).also { check(HEX.matches(it)) } else null
         check(m.getProperty("purpose") == profile.purpose)
         val expected = Sql16DevSyntheticEnrollment.Expected(
             MaintenanceOperationId(checkNotNull(m.getProperty("operation"))),
@@ -421,7 +425,7 @@ internal object FaroV5ProductKitchenSyntheticRead {
         profile.requireIdentity(context.noBackupFilesDir.toPath().resolve(profile.root), expected)
         val bundle = checkNotNull(m.getProperty("bundle"))
         check(HEX.matches(bundle))
-        return Manifest(expected, bundle, sha(raw))
+        return Manifest(expected, bundle, sha(raw), watermark)
     }
 
     private fun verifyReceipt(path: Path, manifest: Manifest, key: SecretKey, profile: Profile): String {

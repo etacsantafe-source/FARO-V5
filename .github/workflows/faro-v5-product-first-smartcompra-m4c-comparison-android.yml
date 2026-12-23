@@ -42,10 +42,16 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/SealedCommercialEvidence2SnapshotReader.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/maintenance/build.gradle.kts","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraRead.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4CComparisonAndroidTest.kt",".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"]''
+        exact=''["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"]''
 
-        jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="43ced548465f64324dad6bb205165ff92e8cb91e"''
-        "$RUNNER_TEMP/d14-permit.json"
+        red=''37abccc621ea5395d9613210362be0c85003dd16''
+
+        jq -e --arg unit "$unit" --argjson exact "$exact" --arg red "$red" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit
+        and .last_code_review.sha==$red'' "$RUNNER_TEMP/d14-permit.json"
+
+        git merge-base --is-ancestor "$red" HEAD
+
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames "$red" HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         mode=SMARTCOMPRA_M4C_COMPARISON_DIRECTED
 
@@ -155,7 +161,7 @@ jobs:
         \ }}\" fixture :maintenance:test --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.commerceM4c*' --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.w09CommerceSelectsExactSql16NeedAndKeepsFullEvidenceWatermark'\
         \ --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.w09CommerceRequiresBothIndependentOwnerDecisions'\nmkdir -p supply-ci-recovery\nmv ci-pilot-evidence supply-ci-recovery/smartcompra-comparison-jvm\n\
         python3 - <<'PYJVM'\nfrom pathlib import Path\nfrom xml.etree import ElementTree as ET\ncls='ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test'\nf=list(Path('v5/maintenance/build/test-results/test').glob('TEST-'+cls+'.xml'))\n\
-        assert len(f)==1\nroot=ET.parse(f[0]).getroot()\nnames={'commerceM4cAuthenticComparisonAndIndependentScopes()','w09CommerceSelectsExactSql16NeedAndKeepsFullEvidenceWatermark()','w09CommerceRequiresBothIndependentOwnerDecisions()'}\n\
+        assert len(f)==1\nroot=ET.parse(f[0]).getroot()\nnames={'commerceM4cAuthenticComparisonAndIndependentScopes()','commerceM4cRejectsInPlaceContentAndNeedTampering()','w09CommerceSelectsExactSql16NeedAndKeepsFullEvidenceWatermark()','w09CommerceRequiresBothIndependentOwnerDecisions()'}\n\
         cases=list(root.iter('testcase'))\nassert root.get('name')==cls and root.get('tests')==str(len(names)) and all(root.get(k)=='0' for k in ('failures','errors','skipped'))\nassert len(cases)==len(names)\
         \ and {x.get('name') for x in cases}==names and all(x.get('classname')==cls and all(x.find(k) is None for k in ('failure','error','skipped')) for x in cases)\nPYJVM\nexport FARO_PRODUCT_KITCHEN_DEV_ASSETS=\"\
         $GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets\"\nexport FARO_PRODUCT_KITCHEN_MENU_DEV_ASSETS=\"$FARO_PRODUCT_KITCHEN_DEV_ASSETS\"\nprintf '%s\\n' \"$FARO_SMARTCOMPRA_SCOPE\" > m4a-evidence/recovery-mode.txt\n\
@@ -298,10 +304,16 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/evidence/src/main/kotlin/ar/com/faro/v5/evidence/SealedCommercialEvidence2SnapshotReader.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPinnedHouseholdSession.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/maintenance/build.gradle.kts","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraRead.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4CComparisonAndroidTest.kt",".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"]''
+        exact=''["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"]''
 
-        jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="43ced548465f64324dad6bb205165ff92e8cb91e"''
-        "$RUNNER_TEMP/d14-permit.json"
+        red=''37abccc621ea5395d9613210362be0c85003dd16''
+
+        jq -e --arg unit "$unit" --argjson exact "$exact" --arg red "$red" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit
+        and .last_code_review.sha==$red'' "$RUNNER_TEMP/d14-permit.json"
+
+        git merge-base --is-ancestor "$red" HEAD
+
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames "$red" HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         mode=SMARTCOMPRA_M4C_COMPARISON_DIRECTED
 

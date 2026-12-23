@@ -134,11 +134,13 @@ object Sql16DevSyntheticEnrollment {
     fun readProductCommerce(
         root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
         need: ReadScope?, product: ReadScope?, selected: List<String>, asOf: Long,
+        expectedWatermark: String,
     ): List<ProductCommerceLine>? {
         if (need == null || product == null || need === product ||
             need.technicalPrincipal != product.technicalPrincipal || need.sessionEpoch != product.sessionEpoch ||
             selected.size !in 1..2 || selected.distinct().size != selected.size ||
             selected.any { it !in listOf("arroz", "porotos") } || !need.live() || !product.live()) return null
+        require(HEX.matches(expectedWatermark))
         requireProductCommerceIdentity(root, expected)
         verify(root, owner, expected, pin)
         val context = Sql16DevCommerceReadContext(expected.operation, expected.pointer, expected.seal, pin,
@@ -150,6 +152,22 @@ object Sql16DevSyntheticEnrollment {
         }
         val result = owner.observePinnedProductCommerceDevOnly(queries, asOf) ?: return null
         if (!need.live() || !product.live() || FileActiveGenerationPointer(root).read() != expected.pointer) return null
+        // The material pin permits in-place writes by design in other profiles.
+        // This read-only fixture must also match its independently built content identity.
+        if (result.size != selected.size || result.any { it.evidence.sourceWatermark != expectedWatermark ||
+                it.comparison?.sourceWatermark != expectedWatermark }) return null
+        for ((item, line) in selected.zip(result)) {
+            val n = line.need
+            val rice = item == "arroz"
+            if (line.householdRevision != 3L || n.id.value != "m4c-need-$item" ||
+                n.name.value != (if (rice) "Arroz" else "Porotos") ||
+                n.quantity.thousandths != (if (rice) 2000L else 3000L) ||
+                n.quantity.unit != ar.com.faro.v5.owner.household.api.HouseholdNeedUnit.UNIT ||
+                n.status != ar.com.faro.v5.owner.household.api.HouseholdNeedStatus.OPEN ||
+                n.priority != ar.com.faro.v5.owner.household.api.HouseholdNeedPriority.NORMAL ||
+                n.revision != (if (rice) 1L else 2L) || n.dueDate != null) return null
+        }
+        if (!need.live() || !product.live()) return null
         return result.map { ProductCommerceLine(it.need, it.householdRevision, checkNotNull(it.comparison)) }
     }
 
