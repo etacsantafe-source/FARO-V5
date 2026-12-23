@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M3_B_VISUAL_DEV",
   "reviewed_head": "7bb8069b6fdd367397dfe9dd28c18eaf31f60ca3",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m3-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +79,11 @@
   ],
   "pre_audit_head": "7bb8069b6fdd367397dfe9dd28c18eaf31f60ca3",
   "pre_audit_guard_run_id": 51230645934,
-  "next": "SmartCompra M3 propuesta B READY exact4; verificar guardia READY, preflight y B6 visual, CI aislada y B7. Sin motores ni permisos de datos."
+  "next": "WAIT_CI 24bd857fb04e262e9758e43bd983a65b4f09bf6c; verificar source guard y XML originales de M3 visual 3 casos × 100/200 + h01 impacto contextual, capturas, APK app/test. B7 pendiente; no repetir motores. RED_FIX sólo exact4.",
+  "pending_code_review": {
+    "sha": "24bd857fb04e262e9758e43bd983a65b4f09bf6c",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M3_B_VISUAL_DEV",
+    "scope": "M3_B_EXACT4_VISUAL_ONLY",
+    "status": "WAIT_CI"
+  }
 }
