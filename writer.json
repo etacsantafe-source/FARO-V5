@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "DOT.FARO.COCINA.M4C2.PREAUDIT_D0",
-  "token_hash": "2701355a65c619eb06ef75a4ff73dfbef38a71675d7cccc465cb61d1158bd558",
+  "status": "HELD",
+  "owner": "DOT.FARO.COCINA.M4C2.READY",
+  "token_hash": "bbc0e99b9f5dc6b23eb0d518976da4b88469b3584598d3dd1bea485f7e032ce0",
   "target_head": "8930b9b0eed096c30fb2e2b0bcaa5d46f21b3291",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4545,
-  "timestamp": 1797984977
+  "epoch": 4546,
+  "timestamp": 1797985057
 }
