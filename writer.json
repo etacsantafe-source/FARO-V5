@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT.FARO.SMARTCOMPRA.M4C.JUNIT_READY",
+  "token_hash": "f7b842af8bc59b12ee5208c381305d7edb8befa49844daf46460b9d1e1239047",
   "target_head": "938bcfe85d67f4b92923bc2ac1051b1864eff490",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4667,
-  "timestamp": 1798068696
+  "epoch": 4668,
+  "timestamp": 1798068720
 }
