@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
-  "reviewed_head": "abf64ee5376c6224663c754a262e911c75de9cfc",
+  "reviewed_head": "e8789ab55c0edac64f03a0760e34a86d89b51ef0",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_CONTENT_PIN_RED_FIX_EXACT4_20261223.md",
-          "blob_sha": "49d3fed0bddec1a37e20b6004c0463c10b50b23a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_W09_SIGNATURE_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "3a81906a529218a81cfbaaeacf9ed4368966b663",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_CONTENT_PIN_RED_FIX_EXACT4_20261223.md",
-          "blob_sha": "49d3fed0bddec1a37e20b6004c0463c10b50b23a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_W09_SIGNATURE_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "3a81906a529218a81cfbaaeacf9ed4368966b663",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_CONTENT_PIN_RED_FIX_EXACT4_20261223.md",
-          "blob_sha": "49d3fed0bddec1a37e20b6004c0463c10b50b23a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_W09_SIGNATURE_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "3a81906a529218a81cfbaaeacf9ed4368966b663",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_CONTENT_PIN_RED_FIX_EXACT4_20261223.md",
-          "blob_sha": "49d3fed0bddec1a37e20b6004c0463c10b50b23a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_W09_SIGNATURE_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "3a81906a529218a81cfbaaeacf9ed4368966b663",
           "marker": "## B4"
         }
       ]
@@ -49,42 +49,35 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_CONTENT_PIN_RED_FIX_EXACT4_20261223.md",
-          "blob_sha": "49d3fed0bddec1a37e20b6004c0463c10b50b23a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_W09_SIGNATURE_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "3a81906a529218a81cfbaaeacf9ed4368966b663",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "NOT_RUN",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "37abccc621ea5395d9613210362be0c85003dd16",
+    "sha": "be02b3b214d7f6d2426a91e9a27238b69d3f42ce",
     "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
     "result": "RED_FIX",
-    "scope": "M4C_CONTENT_PIN_EXACT4",
+    "scope": "M4C_W09_SIGNATURE_EXACT2",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M4C_CONTENT_PIN_RED_FIX_EXACT4_20261223.md",
-        "blob_sha": "49d3fed0bddec1a37e20b6004c0463c10b50b23a",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M4C_W09_SIGNATURE_RED_FIX_EXACT2_20261223.md",
+        "blob_sha": "3a81906a529218a81cfbaaeacf9ed4368966b663",
         "marker": "## B7"
       }
     ]
   },
-  "pre_audit_head": "abf64ee5376c6224663c754a262e911c75de9cfc",
-  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4C exact11 y raíz DEV sintética (Sentinel_61af5dc048b0819194921eba36a74a77, respuesta a Sentinel_cf66b0b17d508191bcb71aee866ef96f); RED_FIX exact4 subset, no new routes",
+  "pre_audit_head": "e8789ab55c0edac64f03a0760e34a86d89b51ef0",
+  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4C exact11 y raíz DEV sintética (Sentinel_61af5dc048b0819194921eba36a74a77, respuesta a Sentinel_cf66b0b17d508191bcb71aee866ef96f); RED_FIX exact4 subset, no new routes; RED_FIX exact2 subset, no new routes",
   "unit_scoped_restrictions": [
     "SMARTCOMPRA_SYNTHETIC_HISTORICAL_COMPARISON_READ_ONLY",
     "NO_ROOT_CROSSOVER_OR_DATA_REAL",
     "NO_APPLY_MONEY_STOCK_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "next": "M4C content pin RED_FIX B6 be02b3b214d7f6d2426a91e9a27238b69d3f42ce, CI51460986059 WAIT_CI 4 JVM + 8 Android previstos; B7 pendiente. M5/M6 OPEN.",
-  "pre_audit_guard_run_id": 51460262128,
-  "pending_code_review": {
-    "sha": "be02b3b214d7f6d2426a91e9a27238b69d3f42ce",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
-    "scope": "M4C_CONTENT_PIN_EXACT4",
-    "status": "WAIT_CI"
-  }
+  "next": "M4C compatibility W09 RED_FIX exact2 D0, guardia luego READY separado y CI; B7 pendiente."
 }
