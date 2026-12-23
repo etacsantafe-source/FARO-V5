@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
-  "reviewed_head": "7f98181118fff2beab9d1d2e51fbf7cc281b3b08",
-  "paths": [],
+  "status": "READY",
+  "unit_id": "S4_PRODUCT_FIRST_COCINA_M5_INTEGRATED_RECOVERY_DEV",
+  "reviewed_head": "7acdacb356de336a07411de4d942b35bf5a3934a",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM5IntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-cocina-m5-integrated-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_THEME_RECREATE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "e414d0a69d0b25ca25e60a72c84e21ed2c2b014c",
+          "path": "docs/v5/FARO_COCINA_M5_INTEGRATED_RECOVERY_EXACT2_NO_READY_20261223.md",
+          "blob_sha": "bfa324f58326037b9ff02f3528d266fd7992710a",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_THEME_RECREATE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "e414d0a69d0b25ca25e60a72c84e21ed2c2b014c",
+          "path": "docs/v5/FARO_COCINA_M5_INTEGRATED_RECOVERY_EXACT2_NO_READY_20261223.md",
+          "blob_sha": "bfa324f58326037b9ff02f3528d266fd7992710a",
           "marker": "## B2"
         }
       ]
@@ -29,9 +32,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_THEME_RECREATE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "e414d0a69d0b25ca25e60a72c84e21ed2c2b014c",
-          "marker": "## B2/B3 (diferencial)"
+          "path": "docs/v5/FARO_COCINA_M5_INTEGRATED_RECOVERY_EXACT2_NO_READY_20261223.md",
+          "blob_sha": "bfa324f58326037b9ff02f3528d266fd7992710a",
+          "marker": "## B3"
         }
       ]
     },
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_THEME_RECREATE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "e414d0a69d0b25ca25e60a72c84e21ed2c2b014c",
+          "path": "docs/v5/FARO_COCINA_M5_INTEGRATED_RECOVERY_EXACT2_NO_READY_20261223.md",
+          "blob_sha": "bfa324f58326037b9ff02f3528d266fd7992710a",
           "marker": "## B4"
         }
       ]
@@ -49,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_THEME_RECREATE_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "e414d0a69d0b25ca25e60a72c84e21ed2c2b014c",
+          "path": "docs/v5/FARO_COCINA_M5_INTEGRATED_RECOVERY_EXACT2_NO_READY_20261223.md",
+          "blob_sha": "bfa324f58326037b9ff02f3528d266fd7992710a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "NOT_STARTED",
+    "B7": "PENDING"
   },
   "last_code_review": {
     "sha": "5eeecd48237fa1d374233e90d08228981cad66b4",
@@ -71,15 +74,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-22 ART: Autorizo M4C2 en las 7 rutas (respuesta a preauditoría exact7, READY, implementación, CI y B7).",
+  "authorization": "USER_EXPLICIT 2026-12-22 ART: Autorizo M5 exact2 y encadenamiento completo (dos rutas B4, READY, CI, RED_FIX dentro de ellas y M5/M6 si demostrado).",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_SYNTHETIC_DEV_ONLY",
-    "KITCHEN_READ_MENU_PROFILE_INDEPENDENT_DESTINATION_GESTURE",
-    "NO_NEW_OWNER_GRANT_OR_STORAGE",
-    "NO_PURCHASE_RECEIPT_PAYMENT_STOCK_MUTATION",
-    "NO_FINANCE_HOME_DESIGN_G15_PRODUCTION"
+    "PRODUCTFIRST_SYNTHETIC_DEV_TEST_ONLY",
+    "NO_PRODUCT_CHANGE",
+    "NO_REAL_DATA_OR_RECEIPT_FABRICATION",
+    "NO_FINANCE_HOME_G15_PRODUCTION"
   ],
-  "pre_audit_head": "7f98181118fff2beab9d1d2e51fbf7cc281b3b08",
-  "pre_audit_guard_run_id": 51216339215,
-  "next": "Cocina M4 CLOSED_SCOPED_DEV; M5/M6 READ_ONLY diferencial: proceso post-COMMIT, expiración y foco preparación, matriz y regresiones históricas; nuevo permiso exacto antes de código. SmartCompra producto integral pendiente."
+  "pre_audit_head": "7acdacb356de336a07411de4d942b35bf5a3934a",
+  "pre_audit_guard_run_id": 51221690151,
+  "next": "Verify M5 exact2 READY guard and preflight, B6 tests/workflow only, writer RELEASED before isolated CI."
 }
