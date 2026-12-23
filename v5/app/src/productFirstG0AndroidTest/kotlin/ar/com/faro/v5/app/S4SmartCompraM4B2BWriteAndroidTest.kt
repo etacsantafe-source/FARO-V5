@@ -39,7 +39,18 @@ class S4SmartCompraM4B2BWriteAndroidTest {
         }
     private fun assertNoMenu() { assertFalse(menuRoot.exists()) }
     private fun openWrite() {
-        awaitForeground(); open(); click("smartcompra-write-open")
+        open()
+        // navigate() updates the title before its asynchronous modal drawer close.
+        // A click through the still-present scrim does not constitute an operation gesture.
+        val drawerDestination = hasText("SmartCompra") and hasClickAction()
+        rule.waitUntil(20_000) {
+            rule.onAllNodes(drawerDestination).fetchSemanticsNodes().all {
+                it.boundsInRoot.right <= 0f || it.boundsInRoot.width <= 0f
+            }
+        }
+        awaitForeground()
+        tagged("smartcompra-write-open").performScrollTo().assertIsDisplayed()
+        click("smartcompra-write-open")
         expect(hasTestTag("smartcompra-write-profile"))
         rule.waitUntil(60_000) { count(hasTestTag("smartcompra-write-busy")) == 0 &&
             count(hasTestTag("smartcompra-write-message")) > 0 }

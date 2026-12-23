@@ -26,19 +26,32 @@ jobs:
     timeout-minutes: 60
     outputs:
       suffix: ${{ steps.identity.outputs.suffix }}
+      matrix: ${{ steps.scope.outputs.matrix }}
     steps:
     - uses: actions/checkout@v4
       with:
         persist-credentials: false
         fetch-depth: 0
     - name: Verify scoped use of exact READY
+      id: scope
       run: |
         set -euo pipefail
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
         exact='["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSmartCompraHost.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/maintenance/build.gradle.kts","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraWriteController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+        fix='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml"]'
+        if jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"; then
+          mode=SMARTCOMPRA_M4B2B_WRITE_DIRECTED_JVM
+          matrix='{"include":[{"scale":"1.0","group":"read"},{"scale":"2.0","group":"read"},{"scale":"1.0","group":"regression"},{"scale":"1.0","group":"history"},{"scale":"2.0","group":"history"},{"scale":"1.0","group":"write"},{"scale":"2.0","group":"write"},{"scale":"1.0","group":"handoff"}]}'
+        else
+          jq -e --arg unit "$unit" --argjson fix "$fix" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($fix|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="aa501cf4499982eaf505b860925b70191e0e5407" and .last_code_review.unit_id==$unit' "$RUNNER_TEMP/d14-permit.json"
+          git diff --quiet aa501cf4499982eaf505b860925b70191e0e5407 HEAD -- v5 ':!v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt' scripts/v5
+          mode=SMARTCOMPRA_M4B2B_WRITE_RED_FIX_REUSED_JVM
+          matrix='{"include":[{"scale":"1.0","group":"write"},{"scale":"2.0","group":"write"}]}'
+        fi
+        echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
+        echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
         diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) "$RUNNER_TEMP/d14-paths"
         set --
@@ -165,9 +178,10 @@ jobs:
       run: |
         set -euo pipefail
         mkdir -p m4a-evidence
-        python3 scripts/v5/faro-ci-resilience-pilot.py build "${{ steps.cache-audit.outputs.status }}" fixture :maintenance:test --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.smartT*' --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.smartProductFacadeBlocksUnresolvedAndMissingLocator'
-        mkdir -p supply-ci-recovery
-        mv ci-pilot-evidence supply-ci-recovery/smartcompra-jvm
+        if [[ "$FARO_SMARTCOMPRA_SCOPE" == SMARTCOMPRA_M4B2B_WRITE_DIRECTED_JVM ]]; then
+          python3 scripts/v5/faro-ci-resilience-pilot.py build "${{ steps.cache-audit.outputs.status }}" fixture :maintenance:test --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.smartT*' --tests '*Sql16DevOwnerOperationPhaseBindingT2Test.smartProductFacadeBlocksUnresolvedAndMissingLocator'
+          mkdir -p supply-ci-recovery
+          mv ci-pilot-evidence supply-ci-recovery/smartcompra-jvm
         python3 - <<'PYJVM'
         import pathlib,xml.etree.ElementTree as ET
         files=list(pathlib.Path('v5/maintenance/build/test-results/test').glob('TEST-*.xml'))
@@ -176,9 +190,12 @@ jobs:
         assert root.get('tests')=='8' and all(root.get(k)=='0' for k in ('failures','errors','skipped'))
         assert len({t.get('name') for t in root.iter('testcase')})==8
         PYJVM
+        else
+          printf '%s\n' 'Original 8 JVM PASS: 51310106267 artifact 17654395672; production tree unchanged' > m4a-evidence/reused-jvm.txt
+        fi
         export FARO_PRODUCT_KITCHEN_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
         export FARO_PRODUCT_KITCHEN_MENU_DEV_ASSETS="$FARO_PRODUCT_KITCHEN_DEV_ASSETS"
-        printf '%s\n' 'SMARTCOMPRA_M4B2B_WRITE_DIRECTED_JVM' > m4a-evidence/recovery-mode.txt
+        printf '%s\n' "$FARO_SMARTCOMPRA_SCOPE" > m4a-evidence/recovery-mode.txt
         python3 scripts/v5/faro-ci-resilience-pilot.py build "${{ steps.cache-audit.outputs.status }}" fixture :maintenance:exportProductKitchenMenuEnrollment
         mkdir -p supply-ci-recovery
         mv ci-pilot-evidence "supply-ci-recovery/menu-fixture"
@@ -355,7 +372,18 @@ jobs:
         unit=S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
         exact='["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSmartCompraHost.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/maintenance/build.gradle.kts","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraWriteController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+        fix='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml"]'
+        if jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"; then
+          mode=SMARTCOMPRA_M4B2B_WRITE_DIRECTED_JVM
+          matrix='{"include":[{"scale":"1.0","group":"read"},{"scale":"2.0","group":"read"},{"scale":"1.0","group":"regression"},{"scale":"1.0","group":"history"},{"scale":"2.0","group":"history"},{"scale":"1.0","group":"write"},{"scale":"2.0","group":"write"},{"scale":"1.0","group":"handoff"}]}'
+        else
+          jq -e --arg unit "$unit" --argjson fix "$fix" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($fix|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="aa501cf4499982eaf505b860925b70191e0e5407" and .last_code_review.unit_id==$unit' "$RUNNER_TEMP/d14-permit.json"
+          git diff --quiet aa501cf4499982eaf505b860925b70191e0e5407 HEAD -- v5 ':!v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt' scripts/v5
+          mode=SMARTCOMPRA_M4B2B_WRITE_RED_FIX_REUSED_JVM
+          matrix='{"include":[{"scale":"1.0","group":"write"},{"scale":"2.0","group":"write"}]}'
+        fi
+        echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
+        echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
         diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) "$RUNNER_TEMP/d14-paths"
         set --
@@ -821,7 +849,7 @@ jobs:
         handoff = {"k01": ("h01ReadDestinationFreshGestureAndRevocationThemes", ["handoff-dark","handoff-light"])}
         expected = {("read","1.0"):read,("read","2.0"):{"a01":read["a01"]},("regression","1.0"):visual,("history","1.0"):history,("history","2.0"):{"h01":history["h01"]},
             ("write","1.0"):writes,("write","2.0"):{k:writes[k] for k in ("w01","w02")},("handoff","1.0"):handoff}[group,scale]
-        assert (e/"recovery-mode.txt").read_text().strip() == "SMARTCOMPRA_M4B2B_WRITE_DIRECTED_JVM"
+        assert (e/"recovery-mode.txt").read_text().strip() == os.environ["FARO_SMARTCOMPRA_SCOPE"]
         assert (e/"executable-source-sha.txt").read_text().strip() == (e/"source-sha.txt").read_text().strip() == os.environ["GITHUB_SHA"]
         pair = {}
         for line in (e/"apk-pair-sha256.txt").read_text().splitlines():
@@ -892,24 +920,7 @@ jobs:
           v5/app/build/outputs/androidTest-results/**/TEST-*.xml
     strategy:
       fail-fast: false
-      matrix:
-        include:
-        - scale: '1.0'
-          group: read
-        - scale: '2.0'
-          group: read
-        - scale: '1.0'
-          group: regression
-        - scale: '1.0'
-          group: history
-        - scale: '2.0'
-          group: history
-        - scale: '1.0'
-          group: write
-        - scale: '2.0'
-          group: write
-        - scale: '1.0'
-          group: handoff
+      matrix: ${{ fromJSON(needs.build-and-jvm.outputs.matrix) }}
     env:
       FARO_COCINA_SCALE: ${{ matrix.scale }}
       FARO_COCINA_GROUP: ${{ matrix.group }}
