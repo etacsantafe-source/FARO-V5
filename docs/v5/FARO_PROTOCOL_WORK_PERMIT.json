@@ -80,5 +80,5 @@
   ],
   "pre_audit_head": "7acdacb356de336a07411de4d942b35bf5a3934a",
   "pre_audit_guard_run_id": 51221690151,
-  "next": "SmartCompra propuesta B aprobada y original conservado; M3 READ_ONLY preauditoría de materialización visual ProductFirst, confirmar rutas exactas, guardia y autorización antes de READY; M4 reutilizar motores W05/W06/W07; Inicio/Cocina/Finanzas congelados."
+  "next": "SmartCompra M3 B exact4 preaudit; guard documental y autorización humana exact4, luego READY separado y guard/preflight antes de B6. No modificar M4 ni motores."
 }
