@@ -1,16 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
-  "reviewed_head": "8930b9b0eed096c30fb2e2b0bcaa5d46f21b3291",
-  "paths": [],
+  "reviewed_head": "dc821b0aeb8653aa1fb854792f734710d44d7e9c",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4C2SmartCompraAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-cocina-m4c2-smartcompra-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_SMARTCOMPRA_HANDOFF_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "a9a8d5ce05d1ffd1410c28daa73c3341e44544f3",
+          "path": "docs/v5/FARO_COCINA_M4C2_NAV_THEME_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "bc5558f8fd7fbd6f4be1ccc7bbd73967e01995fc",
           "marker": "## B1"
         }
       ]
@@ -19,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_SMARTCOMPRA_HANDOFF_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "a9a8d5ce05d1ffd1410c28daa73c3341e44544f3",
+          "path": "docs/v5/FARO_COCINA_M4C2_NAV_THEME_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "bc5558f8fd7fbd6f4be1ccc7bbd73967e01995fc",
           "marker": "## B2"
         }
       ]
@@ -29,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_SMARTCOMPRA_HANDOFF_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "a9a8d5ce05d1ffd1410c28daa73c3341e44544f3",
+          "path": "docs/v5/FARO_COCINA_M4C2_NAV_THEME_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "bc5558f8fd7fbd6f4be1ccc7bbd73967e01995fc",
           "marker": "## B3"
         }
       ]
@@ -39,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_SMARTCOMPRA_HANDOFF_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "a9a8d5ce05d1ffd1410c28daa73c3341e44544f3",
+          "path": "docs/v5/FARO_COCINA_M4C2_NAV_THEME_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "bc5558f8fd7fbd6f4be1ccc7bbd73967e01995fc",
           "marker": "## B4"
         }
       ]
@@ -49,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_COCINA_M4C2_SMARTCOMPRA_HANDOFF_EXACT7_NO_READY_20261223.md",
-          "blob_sha": "a9a8d5ce05d1ffd1410c28daa73c3341e44544f3",
+          "path": "docs/v5/FARO_COCINA_M4C2_NAV_THEME_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "bc5558f8fd7fbd6f4be1ccc7bbd73967e01995fc",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "6b7003a1a4d256c8622cbab9964486a9b234bc3f",
@@ -79,7 +83,7 @@
     "NO_PURCHASE_RECEIPT_PAYMENT_STOCK_MUTATION",
     "NO_FINANCE_HOME_DESIGN_G15_PRODUCTION"
   ],
-  "pre_audit_head": "8930b9b0eed096c30fb2e2b0bcaa5d46f21b3291",
-  "pre_audit_guard_run_id": 51206337957,
-  "next": "RED_FIX M4C2 exact3 preaudited; guard then separate READY within explicit exact7; no repeat prior PASS without impact."
+  "pre_audit_head": "dc821b0aeb8653aa1fb854792f734710d44d7e9c",
+  "pre_audit_guard_run_id": 51212087207,
+  "next": "Verify RED_FIX READY guard, exact3 preflight, B6 and isolated CI for seven missing cases."
 }
