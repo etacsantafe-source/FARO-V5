@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
   "reviewed_head": "ca09387360de60bff3403d47f4bcfe7f4ad677d2",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,5 +80,11 @@
   ],
   "pre_audit_head": "ca09387360de60bff3403d47f4bcfe7f4ad677d2",
   "pre_audit_guard_run_id": 51314916376,
-  "next": "READY RED_FIX exact2: preflight, corregir sincronización drawer/foreground de w02 y CI write 100/200; conservar evidencia anterior."
+  "next": "WAIT_CI 9954e7cd45aac6f0dcae781df33e4a6d21c96c18 RED_FIX exact2; 7 Android write originales, recuperar 8 JVM y 12 Android originales del B6 anterior 51310106267; B7 pendiente. M4B3 después de PASS.",
+  "pending_code_review": {
+    "sha": "9954e7cd45aac6f0dcae781df33e4a6d21c96c18",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
+    "scope": "M4B2B_REOPEN_RED_FIX_EXACT2_TEST_CI",
+    "status": "WAIT_CI"
+  }
 }

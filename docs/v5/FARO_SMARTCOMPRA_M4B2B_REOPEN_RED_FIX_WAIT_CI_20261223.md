@@ -1,0 +1,6 @@
+# SmartCompra M4B2B RED_FIX B6 — WAIT_CI
+Fuente 9954e7cd45aac6f0dcae781df33e4a6d21c96c18, tree d45604e9911718c1d07a6de96af94dd4a0c18ce0; READY 0266c0af29093ec74b6c9e5fe1e2f50954e9a4c8 guardia 51315475151 SUCCESS; preaudit ca09387360de60bff3403d47f4bcfe7f4ad677d2 guardia 51314916376 SUCCESS.
+## B6
+Exact2 test/workflow: esperar drawer fuera de bounds y foreground tras navegación, verificar botón visible antes del único gesto. No se cambió app ni motores. CI sólo write 100/200, 7 casos; w01 reproduce datos para w02; w03–w05 pendientes. Verificador conserva exact11 original y exige exact2 RED_FIX, identidad de B6 rojo y árbol productivo intacto; recupera 8 JVM y 12 Android anteriores certificados por originales (no PASS global). Local preflight PASS, diff exact2, diff-check, YAML 17 pasos bash/11 heredocs válidos, gate acotado PASS y tree local igual remoto. Commit local 07ea632bc4dfdaba58351b6a3cc185ebafdec137. Sin SDK local; Android CI pendiente.
+## B7
+PENDING_FINAL_AUDIT. No certificar hasta comprobar nuevos XML originales, BIN/APK hashes, capturas, force-stop y ausencia de duplicados, y guardia. Permiso consumido BLOCKED. Writer liberar 4619. Si el mismo fallo reaparece STOP diagnóstico, no reintentos ciegos. 
