@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B3_RECEIPT_UNDO_DEV",
-  "reviewed_head": "7accb6365371006b193465e562f7b69c8cfb1b49",
+  "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
+  "reviewed_head": "ea7f538997333b8fe1d1f23718868706379aab54",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_CI_ORACLE_RED_FIX_EXACT1_20261223.md",
-          "blob_sha": "f06b478eb8918fb4a0b5c91e0d9ede81ab93f8e7",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "405ef7b43984f775cd754311bc4e4db360f91296",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_CI_ORACLE_RED_FIX_EXACT1_20261223.md",
-          "blob_sha": "f06b478eb8918fb4a0b5c91e0d9ede81ab93f8e7",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "405ef7b43984f775cd754311bc4e4db360f91296",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_CI_ORACLE_RED_FIX_EXACT1_20261223.md",
-          "blob_sha": "f06b478eb8918fb4a0b5c91e0d9ede81ab93f8e7",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "405ef7b43984f775cd754311bc4e4db360f91296",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_CI_ORACLE_RED_FIX_EXACT1_20261223.md",
-          "blob_sha": "f06b478eb8918fb4a0b5c91e0d9ede81ab93f8e7",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "405ef7b43984f775cd754311bc4e4db360f91296",
           "marker": "## B4"
         }
       ]
@@ -49,14 +49,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_CI_ORACLE_RED_FIX_EXACT1_20261223.md",
-          "blob_sha": "f06b478eb8918fb4a0b5c91e0d9ede81ab93f8e7",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_EXACT11_NO_READY_20261223.md",
+          "blob_sha": "405ef7b43984f775cd754311bc4e4db360f91296",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "NOT_RUN",
+    "B7": "NOT_RUN"
   },
   "last_code_review": {
     "sha": "43ced548465f64324dad6bb205165ff92e8cb91e",
@@ -71,14 +71,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B3 exact10 y encadenamiento (Sentinel_cfefcb220264819187389050c514b37b, respuesta a Sentinel_3af69ad8e530819196db6be41dda5eca); RED_FIX subset exact1, no new routes",
+  "pre_audit_head": "ea7f538997333b8fe1d1f23718868706379aab54",
+  "authorization": "PENDING_EXPLICIT_EXACT11_SYNTHETIC_COMMERCIAL_ROOT",
   "unit_scoped_restrictions": [
-    "SMARTCOMPRA_DEV_ONLY_N016_RECEIPT_UNDO",
-    "ONLY_ORIGINAL_COMMITTED_RECEIVE",
-    "NO_REAL_DATA_PAYMENTS_G15_PRODUCTION",
+    "SMARTCOMPRA_SYNTHETIC_HISTORICAL_COMPARISON_READ_ONLY",
+    "NO_ROOT_CROSSOVER_OR_DATA_REAL",
+    "NO_APPLY_MONEY_STOCK_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "pre_audit_head": "7accb6365371006b193465e562f7b69c8cfb1b49",
-  "next": "SmartCompra M4B3 B7 PASS DEV 30/30; M4C comparación histórica: preauditoría diferencial READ_ONLY, fuente y rutas exactas con autorización propia; M5/M6 OPEN.",
-  "pre_audit_guard_run_id": 51440478110
+  "next": "SmartCompra M4C exact11 D0 preaudited, needs explicit human authorization for independent synthetic commercial root and exact11, guard SUCCESS before READY; M4B3 B7 PASS, M5/M6 OPEN."
 }
