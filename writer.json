@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "DOT.FARO.COCINA.M4C1.B7_ECONOMIC_DOCS",
-  "token_hash": "3193c235cca367d634d1c88bf2873c9754ef72e9f5b2a890b533ebb1a266a80e",
-  "target_head": "38f7a552fb494d912def42ce3c63e90170b163fb",
+  "status": "HELD",
+  "owner": "DOT.FARO.COCINA.M4C2.PREAUDIT_D0",
+  "token_hash": "2701355a65c619eb06ef75a4ff73dfbef38a71675d7cccc465cb61d1158bd558",
+  "target_head": "14a9fcafd3a04b60b93c759770ed541b733564a6",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4543,
-  "timestamp": 1797956347
+  "epoch": 4544,
+  "timestamp": 1797984857
 }
