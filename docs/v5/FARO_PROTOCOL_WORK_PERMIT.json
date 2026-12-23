@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "ebd60a11b3ca612d90dc047aa946047c5f287ffc",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M5_INTEGRATED_RECOVERY_DEV",
+    "sha": "24bd857fb04e262e9758e43bd983a65b4f09bf6c",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M3_B_VISUAL_DEV",
     "result": "PASS",
-    "scope": "M5_EXACT2_TEST_ONLY_AND_M6_SCOPE_DEV",
+    "scope": "M3_B_EXACT4_VISUAL_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M5_B7_M6_SCOPED_DEV_20261223.md",
-        "blob_sha": "13ba540874a6cc4b1b1da70b939d46765d071dc6",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M3_B_VISUAL_B7_20261223.md",
+        "blob_sha": "0fd067d26d1d5acbebd0911a2601df9bd2f9c720",
         "marker": "## B7"
       }
     ]
@@ -79,11 +79,5 @@
   ],
   "pre_audit_head": "7bb8069b6fdd367397dfe9dd28c18eaf31f60ca3",
   "pre_audit_guard_run_id": 51230645934,
-  "next": "WAIT_CI 24bd857fb04e262e9758e43bd983a65b4f09bf6c; verificar source guard y XML originales de M3 visual 3 casos × 100/200 + h01 impacto contextual, capturas, APK app/test. B7 pendiente; no repetir motores. RED_FIX sólo exact4.",
-  "pending_code_review": {
-    "sha": "24bd857fb04e262e9758e43bd983a65b4f09bf6c",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M3_B_VISUAL_DEV",
-    "scope": "M3_B_EXACT4_VISUAL_ONLY",
-    "status": "WAIT_CI"
-  }
+  "next": "SmartCompra M3 B B7 PASS visual 7/7, M4 READ_ONLY: conexión autorizada SQL16 Household y contratos existentes; definir rutas exactas, guardia y permiso propio. Inicio/Finanzas/Cocina congelados."
 }
