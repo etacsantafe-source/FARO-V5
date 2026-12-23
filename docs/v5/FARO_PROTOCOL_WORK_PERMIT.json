@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
   "reviewed_head": "7f98181118fff2beab9d1d2e51fbf7cc281b3b08",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4C2SmartCompraAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4c2-smartcompra-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +81,11 @@
   ],
   "pre_audit_head": "7f98181118fff2beab9d1d2e51fbf7cc281b3b08",
   "pre_audit_guard_run_id": 51216339215,
-  "next": "Verify exact2 guard and preflight, B6 h01 theme lifecycle only, CI affected 100% case."
+  "next": "WAIT_CI 5eeecd48237fa1d374233e90d08228981cad66b4; verify single h01 font100 from original XML, PNG, pair, guard; retain 129/130, B7 if all verified.",
+  "pending_code_review": {
+    "sha": "5eeecd48237fa1d374233e90d08228981cad66b4",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
+    "scope": "M4C2_THEME_RECREATE_EXACT2_SAME_UNIT",
+    "status": "WAIT_CI"
+  }
 }
