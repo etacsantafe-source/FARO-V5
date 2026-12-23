@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "5eeecd48237fa1d374233e90d08228981cad66b4",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
+    "sha": "ebd60a11b3ca612d90dc047aa946047c5f287ffc",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M5_INTEGRATED_RECOVERY_DEV",
     "result": "PASS",
-    "scope": "M4C2_EXACT7_PLUS_RED_FIX_EXACT3_EXACT2_SCOPED_DEV",
+    "scope": "M5_EXACT2_TEST_ONLY_AND_M6_SCOPE_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4C2_B7_PASS_SCOPED_DEV_20261223.md",
-        "blob_sha": "4f03f0c6c8acf8a59e02c67f18a844bc307788b4",
+        "path": "docs/v5/FARO_COCINA_M5_B7_M6_SCOPED_DEV_20261223.md",
+        "blob_sha": "13ba540874a6cc4b1b1da70b939d46765d071dc6",
         "marker": "## B7"
       }
     ]
@@ -80,11 +80,5 @@
   ],
   "pre_audit_head": "7acdacb356de336a07411de4d942b35bf5a3934a",
   "pre_audit_guard_run_id": 51221690151,
-  "next": "WAIT_CI ebd60a11b3ca612d90dc047aa946047c5f287ffc; verify five new original Android M5 cases including process recovery, expiration, focus; retain all certified M4; B7 and M6 only proven scope.",
-  "pending_code_review": {
-    "sha": "ebd60a11b3ca612d90dc047aa946047c5f287ffc",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M5_INTEGRATED_RECOVERY_DEV",
-    "scope": "M5_EXACT2_TEST_ONLY",
-    "status": "WAIT_CI"
-  }
+  "next": "Cocina M5 B7 5/5 y M6 CLOSED_SCOPED_DEV (guardia de este checkpoint a verificar); SmartCompra M1/M2 READ_ONLY, recuperar decisiones, aprobar diseño y reutilizar W05/W06/W07; sin permiso de código nuevo. Inicio congelado."
 }
