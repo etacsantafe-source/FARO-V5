@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
-  "reviewed_head": "51c93921c4887e7d370bf5756bc9cc2c00c41294",
-  "paths": [],
+  "reviewed_head": "938bcfe85d67f4b92923bc2ac1051b1864eff490",
+  "paths": [
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "8f61b5a16f45711eeb308f4c7887d1c19a3e9adb",
@@ -71,7 +74,7 @@
       }
     ]
   },
-  "pre_audit_head": "51c93921c4887e7d370bf5756bc9cc2c00c41294",
+  "pre_audit_head": "938bcfe85d67f4b92923bc2ac1051b1864eff490",
   "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4C exact11 y raíz DEV sintética (Sentinel_61af5dc048b0819194921eba36a74a77, respuesta a Sentinel_cf66b0b17d508191bcb71aee866ef96f); RED_FIX exact4 subset, no new routes; RED_FIX exact2 subset, no new routes; RED_FIX exact2 JUnit subset",
   "unit_scoped_restrictions": [
     "SMARTCOMPRA_SYNTHETIC_HISTORICAL_COMPARISON_READ_ONLY",
@@ -79,5 +82,6 @@
     "NO_APPLY_MONEY_STOCK_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "next": "M4C JUnit import RED_FIX exact2 D0; guardia y READY separado, luego CI. B7 pendiente."
+  "next": "Implementar RED_FIX exact2 JUnit import; CI dirigida M4C, B7 pendiente.",
+  "pre_audit_guard_run_id": 51463742033
 }
