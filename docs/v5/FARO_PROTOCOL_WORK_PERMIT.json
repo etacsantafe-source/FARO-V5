@@ -1,16 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
-  "reviewed_head": "9ed55e9d4ad06e2c934b22197bea3474743891ff",
-  "paths": [],
+  "reviewed_head": "ca09387360de60bff3403d47f4bcfe7f4ad677d2",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
-          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
           "marker": "## B1"
         }
       ]
@@ -19,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
-          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
           "marker": "## B2"
         }
       ]
@@ -29,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
-          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
           "marker": "## B3"
         }
       ]
@@ -39,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
-          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
           "marker": "## B4"
         }
       ]
@@ -49,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_EXACT11_NO_READY_20261223.md",
-          "blob_sha": "a27ecc6d49b88c987651bd5a2c3cd601ad96b6f0",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "aa501cf4499982eaf505b860925b70191e0e5407",
@@ -71,14 +74,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B2B exact11 y encadenamiento (Sentinel_3aa5a999e1448191a3ce0cc493277d81, respuesta a Sentinel_4f71b2d781f88191bd1aa5293476f14b)",
+  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B2B exact11 y encadenamiento (Sentinel_3aa5a999e1448191a3ce0cc493277d81, respuesta a Sentinel_4f71b2d781f88191bd1aa5293476f14b); RED_FIX subset exact2 within same original exact11 authorization, no new product paths",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ISOLATED_SMARTCOMPRA_WRITE_PROFILE",
     "EXACT_CANONICAL_N036_N035_RECEIPT_RECOVERY",
     "NO_REAL_DATA_PAYMENTS_UNDO_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "pre_audit_head": "9ed55e9d4ad06e2c934b22197bea3474743891ff",
-  "pre_audit_guard_run_id": 51307002971,
-  "next": "RED_FIX exact2 test/CI; verificar guardia D0 SUCCESS, READY separado, preflight, B6 y CI write 100/200. Conservar 8 JVM + 12 Android previos sin cambios productivos."
+  "pre_audit_head": "ca09387360de60bff3403d47f4bcfe7f4ad677d2",
+  "pre_audit_guard_run_id": 51314916376,
+  "next": "READY RED_FIX exact2: preflight, corregir sincronización drawer/foreground de w02 y CI write 100/200; conservar evidencia anterior."
 }
