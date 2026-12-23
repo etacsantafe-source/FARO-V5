@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "d34a3ce493ccd948a83e0fdc798d0fc62c2668e4",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C1_SUPPLY_FORECAST_DEV",
-    "result": "PASS",
-    "scope": "COCINA_M4C1_SUPPLY_EXACT6_PLUS_ORACLE_NAV_RED_FIX_EXACT2_SCOPED_DEV",
+    "sha": "6b7003a1a4d256c8622cbab9964486a9b234bc3f",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
+    "result": "RED_FIX",
+    "scope": "M4C2_NAV_THEME_EXACT3_SAME_UNIT",
     "evidence": [
       {
-        "path": "docs/v5/FARO_COCINA_M4C1_B7_PASS_SCOPED_DEV_20261222.md",
-        "blob_sha": "a8091bfa1cf7b0afb80743ca6113cb8e8c8c04a7",
+        "path": "docs/v5/FARO_COCINA_M4C2_NAV_THEME_RED_FIX_EXACT3_20261223.md",
+        "blob_sha": "bc5558f8fd7fbd6f4be1ccc7bbd73967e01995fc",
         "marker": "## B7"
       }
     ]
@@ -81,11 +81,5 @@
   ],
   "pre_audit_head": "8930b9b0eed096c30fb2e2b0bcaa5d46f21b3291",
   "pre_audit_guard_run_id": 51206337957,
-  "next": "WAIT_CI 6b7003a1a4d256c8622cbab9964486a9b234bc3f; verify original directed JVM/Android XML, PNG, APK pair and code guard before B7; RED_FIX only if evidence.",
-  "pending_code_review": {
-    "sha": "6b7003a1a4d256c8622cbab9964486a9b234bc3f",
-    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
-    "scope": "COCINA_M4C2_SMARTCOMPRA_HANDOFF_EXACT7_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "RED_FIX M4C2 exact3 preaudited; guard then separate READY within explicit exact7; no repeat prior PASS without impact."
 }
