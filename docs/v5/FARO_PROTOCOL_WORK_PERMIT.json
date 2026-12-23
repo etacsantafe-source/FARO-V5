@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
   "reviewed_head": "00c82689dcb4a74e61d57a70d20426d794117c56",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraWriteController.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4b2b-write-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,6 +79,12 @@
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
   "pre_audit_head": "00c82689dcb4a74e61d57a70d20426d794117c56",
-  "next": "M4B2B focus RED_FIX READY exact3, verify guard, preflight and implement single gesture focus refresh; 7 Android write cases then B7.",
-  "pre_audit_guard_run_id": 51334593308
+  "next": "WAIT_CI 06ddf93f6a1120efc4a7f83a1b7a0ada1b0adc36 focus RED_FIX exact3; 7 Android write cases 100/200, reuse 8 JVM and 12 unaffected Android from 51310106267; B7 pending; then M4B3 Undo.",
+  "pre_audit_guard_run_id": 51334593308,
+  "pending_code_review": {
+    "sha": "06ddf93f6a1120efc4a7f83a1b7a0ada1b0adc36",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
+    "scope": "M4B2B_FOCUS_EXACT3",
+    "status": "WAIT_CI"
+  }
 }
