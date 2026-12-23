@@ -1,18 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_DEV",
   "reviewed_head": "97e55f7102e11dfb19e269efd81c8bee3b2f70fc",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevSmartCompraWriteAdmission.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSmartCompraHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4b2a-sql16-dev.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -64,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -89,5 +80,11 @@
   ],
   "pre_audit_head": "97e55f7102e11dfb19e269efd81c8bee3b2f70fc",
   "pre_audit_guard_run_id": 51295992283,
-  "next": "SmartCompra M4B2A exact8 READY: guardia READY y preflight, B6/CI originales/B7. Nuevo host SQL16 DEV aislado, N036/N035, no pagos ni stock real."
+  "next": "WAIT_CI 7fa2bda24e79a274cb9bb841b5abc59d6a054c7c; SmartCompra M4B2A exact8: B7 pendiente 14 JVM originales (7 nuevos, 7 regresión), SQL16 DEV. RED_FIX sólo scope. M4B2B Android READ_ONLY hasta cierre y permiso propio.",
+  "pending_code_review": {
+    "sha": "7fa2bda24e79a274cb9bb841b5abc59d6a054c7c",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2A_SQL16_PURCHASE_RECEIVE_DEV",
+    "scope": "M4B2A_EXACT8_SQL16_PURCHASE_RECEIVE_DEV",
+    "status": "WAIT_CI"
+  }
 }
