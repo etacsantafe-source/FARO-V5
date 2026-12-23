@@ -1,14 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
   "reviewed_head": "abf64ee5376c6224663c754a262e911c75de9cfc",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -60,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +79,12 @@
     "NO_APPLY_MONEY_STOCK_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "next": "M4C content pin RED_FIX READY exact4; guardia, preflight y CI dirigida.",
-  "pre_audit_guard_run_id": 51460262128
+  "next": "M4C content pin RED_FIX B6 be02b3b214d7f6d2426a91e9a27238b69d3f42ce, CI51460986059 WAIT_CI 4 JVM + 8 Android previstos; B7 pendiente. M5/M6 OPEN.",
+  "pre_audit_guard_run_id": 51460262128,
+  "pending_code_review": {
+    "sha": "be02b3b214d7f6d2426a91e9a27238b69d3f42ce",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
+    "scope": "M4C_CONTENT_PIN_EXACT4",
+    "status": "WAIT_CI"
+  }
 }
