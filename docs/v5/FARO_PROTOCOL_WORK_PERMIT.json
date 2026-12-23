@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
   "reviewed_head": "8930b9b0eed096c30fb2e2b0bcaa5d46f21b3291",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5KitchenProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraSupplySurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4KitchenM4C2SmartCompraAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-cocina-m4c2-smartcompra-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -89,5 +81,11 @@
   ],
   "pre_audit_head": "8930b9b0eed096c30fb2e2b0bcaa5d46f21b3291",
   "pre_audit_guard_run_id": 51206337957,
-  "next": "Verify READY guard then exact7 preflight; implement isolated authenticated read-only SmartCompra suggestion and B7."
+  "next": "WAIT_CI 6b7003a1a4d256c8622cbab9964486a9b234bc3f; verify original directed JVM/Android XML, PNG, APK pair and code guard before B7; RED_FIX only if evidence.",
+  "pending_code_review": {
+    "sha": "6b7003a1a4d256c8622cbab9964486a9b234bc3f",
+    "unit_id": "S4_PRODUCT_FIRST_COCINA_M4C2_SMARTCOMPRA_HANDOFF_DEV",
+    "scope": "COCINA_M4C2_SMARTCOMPRA_HANDOFF_EXACT7_DEV",
+    "status": "WAIT_CI"
+  }
 }
