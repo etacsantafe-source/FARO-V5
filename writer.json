@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": "DOT.FARO.COCINA.M5.B7.M6",
-  "token_hash": "cf3ea299dca383e7113bedeafd40353c616a0518d09dbaadb80257282a0b3b63",
+  "status": "HELD",
+  "owner": "DOT.FARO.SMARTCOMPRA.M1.M2",
+  "token_hash": "3d255fb4d66a384e8e4328e0a0606c02426c9a3589aa8a68104abb369e626538",
   "target_head": "5632e66cdf1095f5014bc8f3f0d1f711318d4f65",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4575,
-  "timestamp": 1797992770
+  "epoch": 4576,
+  "timestamp": 1797993393
 }
