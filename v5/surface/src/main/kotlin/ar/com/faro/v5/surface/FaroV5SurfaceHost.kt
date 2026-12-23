@@ -242,9 +242,15 @@ object FaroV5SurfaceHost {
                         if (destination == FaroV5ShellDestination.COCINA && LocalFaroV5ProductVisual.current) {
                             FaroV5KitchenProductSurface(preview = productKitchenPreview, readPort = productKitchenReadPort,
                                 reviewPort = productKitchenReviewPort, onOpenSmartCompraSupply = openSupply)
-                        } else if (destination == FaroV5ShellDestination.SMART_COMPRA && LocalFaroV5ProductVisual.current &&
+                        // NavEntry wraps legacy destinations in FaroV5Theme, resetting the visual local.
+                        // Gate by the actual ProductFirst host and contextual navigation, not that nested local.
+                        } else if (destination == FaroV5ShellDestination.SMART_COMPRA && s4NavigationMode &&
+                            activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                            currentDestination == FaroV5ShellDestination.SMART_COMPRA &&
                             productSmartCompraSupplyPort != null && selectedSupply.value != null) {
-                            FaroV5SmartCompraSupplySurface(productSmartCompraSupplyPort)
+                            FaroV5PresentationTheme(productVisual = true) {
+                                FaroV5SmartCompraSupplySurface(productSmartCompraSupplyPort)
+                            }
                         } else if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
                             if (kitchenReadState == null) {
                                 FaroV5StockReadSurface(stockReadState.collectAsState().value)

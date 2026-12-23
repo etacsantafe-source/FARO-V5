@@ -200,10 +200,17 @@ class S4KitchenM4C2SmartCompraAndroidTest {
         .associate { it.relativeTo(readRoot).path to MessageDigest.getInstance("SHA-256").digest(it.readBytes()).toList() }
     private fun handoff() {
         showSupply()
+        awaitForeground("before-handoff")
         click("cocina-open-smartcompra-supply")
-        expect(hasTestTag("smartcompra-cocina-supply"))
-        expect(hasTestTag("smartcompra-supply-consult"))
-        assertEquals(0, count(text("Faltan ahora:", true)))
+        try {
+            expect(hasTestTag("smartcompra-cocina-supply"))
+            expect(hasTestTag("smartcompra-supply-consult"))
+            assertEquals(0, count(text("Faltan ahora:", true)))
+        } catch (failure: Throwable) {
+            runCatching { capture("handoff-navigation-failure") }
+            runCatching { android.util.Log.e("FaroM4C2HandoffDev", rule.onRoot().printToString()) }
+            throw failure
+        }
     }
     private fun destinationConsult() {
         awaitForeground("destination-consult")
