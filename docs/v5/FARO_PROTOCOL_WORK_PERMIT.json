@@ -1,9 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B3_RECEIPT_UNDO_DEV",
-  "reviewed_head": "010d3d6cc4b0d8d0b9e09005982861f283ebcf3e",
-  "paths": [],
+  "reviewed_head": "ea69a7ac7e26d95278496c23c28b224eba97bfa7",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevSmartCompraWriteAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold12StockReceiveApplyPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold13CompensationApplyPort.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSmartCompraHost.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraWriteController.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4B2BWriteAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-smartcompra-m4b3-undo-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,7 +66,7 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -71,13 +82,14 @@
       }
     ]
   },
-  "authorization": "PENDING_USER_EXACT10_M4B3; candidate only, no READY",
+  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B3 exact10 y encadenamiento (Sentinel_cfefcb220264819187389050c514b37b, respuesta a Sentinel_3af69ad8e530819196db6be41dda5eca)",
   "unit_scoped_restrictions": [
     "SMARTCOMPRA_DEV_ONLY_N016_RECEIPT_UNDO",
     "ONLY_ORIGINAL_COMMITTED_RECEIVE",
     "NO_REAL_DATA_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "pre_audit_head": "010d3d6cc4b0d8d0b9e09005982861f283ebcf3e",
-  "next": "M4B2B B7 PASS 27/27; M4B3 Undo exact10 preaudited NO_READY. Explicit authorization and guard SUCCESS then READY/preflight/B6. M4C and M5/M6 pending."
+  "pre_audit_head": "ea69a7ac7e26d95278496c23c28b224eba97bfa7",
+  "next": "M4B3 Undo exact10 READY; verificar guardia, preflight, B6, CI Android/JVM y B7. M4C y M5/M6 pendientes.",
+  "pre_audit_guard_run_id": 51395153454
 }
