@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
-  "reviewed_head": "ca09387360de60bff3403d47f4bcfe7f4ad677d2",
+  "reviewed_head": "9fcfc2d55826df5a5be2997989424a4b2d5ee554",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_FOCUS_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "80eeebac28709db8028667b2acc1ccd44695134f",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_FOCUS_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "80eeebac28709db8028667b2acc1ccd44695134f",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_FOCUS_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "80eeebac28709db8028667b2acc1ccd44695134f",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_FOCUS_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "80eeebac28709db8028667b2acc1ccd44695134f",
           "marker": "## B4"
         }
       ]
@@ -49,42 +49,35 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_FOCUS_RED_FIX_EXACT3_20261223.md",
+          "blob_sha": "80eeebac28709db8028667b2acc1ccd44695134f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "PENDING",
+    "B7": "PENDING"
   },
   "last_code_review": {
-    "sha": "aa501cf4499982eaf505b860925b70191e0e5407",
+    "sha": "9954e7cd45aac6f0dcae781df33e4a6d21c96c18",
     "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
     "result": "RED_FIX",
-    "scope": "M4B2B_REOPEN_EXACT2_TEST_CI",
+    "scope": "M4B2B_FOCUS_EXACT3",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_REOPEN_RED_FIX_EXACT2_20261223.md",
-        "blob_sha": "347128f1fc78b45808d90ab4a8dcb69df32a8a7a",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M4B2B_FOCUS_RED_FIX_EXACT3_20261223.md",
+        "blob_sha": "80eeebac28709db8028667b2acc1ccd44695134f",
         "marker": "## B7"
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B2B exact11 y encadenamiento (Sentinel_3aa5a999e1448191a3ce0cc493277d81, respuesta a Sentinel_4f71b2d781f88191bd1aa5293476f14b); RED_FIX subset exact2 within same original exact11 authorization, no new product paths",
+  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M4B2B exact11 y encadenamiento (Sentinel_3aa5a999e1448191a3ce0cc493277d81); RED_FIX subset exact3, no new paths",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_ISOLATED_SMARTCOMPRA_WRITE_PROFILE",
     "EXACT_CANONICAL_N036_N035_RECEIPT_RECOVERY",
     "NO_REAL_DATA_PAYMENTS_UNDO_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "pre_audit_head": "ca09387360de60bff3403d47f4bcfe7f4ad677d2",
-  "pre_audit_guard_run_id": 51314916376,
-  "next": "WAIT_CI 9954e7cd45aac6f0dcae781df33e4a6d21c96c18 RED_FIX exact2; 7 Android write originales, recuperar 8 JVM y 12 Android originales del B6 anterior 51310106267; B7 pendiente. M4B3 después de PASS.",
-  "pending_code_review": {
-    "sha": "9954e7cd45aac6f0dcae781df33e4a6d21c96c18",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B2B_PRODUCT_ANDROID_DEV",
-    "scope": "M4B2B_REOPEN_RED_FIX_EXACT2_TEST_CI",
-    "status": "WAIT_CI"
-  }
+  "pre_audit_head": "9fcfc2d55826df5a5be2997989424a4b2d5ee554",
+  "next": "M4B2B focus RED_FIX exact3 D0 published; guard then READY exact3, B6 and 7 Android write CI, no replay. Prior B7 RED_FIX, no PASS."
 }
