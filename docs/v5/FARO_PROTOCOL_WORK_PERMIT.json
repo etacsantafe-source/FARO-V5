@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "ee3db66263effb96977325c824986bbc4f2ea7dc",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4A_AUTHENTIC_READ_DEV",
+    "sha": "f32b609bc6d4c7ad8ee56298ee641408c51b50cf",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B1_HISTORY_DEV",
     "result": "PASS",
-    "scope": "M4A_EXACT7_AUTHENTIC_READ_DEV",
+    "scope": "M4B1_EXACT7_AUTHENTIC_HISTORY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M4A_AUTHENTIC_READ_B7_20261223.md",
-        "blob_sha": "61c11b392e50f5af5481b28de93a1ddd61c70a42",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M4B1_HISTORY_B7_20261223.md",
+        "blob_sha": "20c7d8a8a978d12d5fc23c471140caba28594723",
         "marker": "## B7"
       }
     ]
@@ -80,11 +80,5 @@
   ],
   "pre_audit_head": "d11c6a6d0b6ee1861c9d11c53586caf5841f16bd",
   "pre_audit_guard_run_id": 51242340186,
-  "next": "WAIT_CI f32b609bc6d4c7ad8ee56298ee641408c51b50cf; SmartCompra M4B1 exact7: B7 pendiente originales CI 4 JVM + 11 Android (3 nuevos, 8 regresión), APK dual y PNG. M4B2 escritura SQL16 sólo READ_ONLY hasta nueva autorización.",
-  "pending_code_review": {
-    "sha": "f32b609bc6d4c7ad8ee56298ee641408c51b50cf",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B1_HISTORY_DEV",
-    "scope": "M4B1_EXACT7_AUTHENTIC_HISTORY_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "SmartCompra M4B1 B7 PASS 4 JVM + 11 Android; M4B2 READ_ONLY: admisión SQL16 compra/recepción, Review Apply recibos y Undo auténticos sobre raíz sintética separada; definir alcance R3 exacto, READY independiente. Inicio/Finanzas/Cocina congelados."
 }
