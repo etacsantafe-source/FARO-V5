@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "042b93267551cec0c190a74645bdcb873706dcee",
+    "sha": "43ced548465f64324dad6bb205165ff92e8cb91e",
     "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B3_RECEIPT_UNDO_DEV",
-    "result": "RED_FIX",
-    "scope": "M4B3_CI_ORACLE_EXACT1",
+    "result": "PASS",
+    "scope": "M4B3_RECEIPT_UNDO_DEV_SCOPED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_CI_ORACLE_RED_FIX_EXACT1_20261223.md",
-        "blob_sha": "f06b478eb8918fb4a0b5c91e0d9ede81ab93f8e7",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M4B3_UNDO_B7_20261223.md",
+        "blob_sha": "171077ab54de8bbd4c79324a457c92c2bb2f772d",
         "marker": "## B7"
       }
     ]
@@ -79,12 +79,6 @@
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
   "pre_audit_head": "7accb6365371006b193465e562f7b69c8cfb1b49",
-  "next": "M4B3 CI oracle RED_FIX WAIT_CI 43ced548465f64324dad6bb205165ff92e8cb91e, CI 51441239750; verificar 18 JVM + 12 Android originales y guardia, luego B7; M4C/M5/M6 pendientes.",
-  "pre_audit_guard_run_id": 51440478110,
-  "pending_code_review": {
-    "sha": "43ced548465f64324dad6bb205165ff92e8cb91e",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B3_RECEIPT_UNDO_DEV",
-    "scope": "M4B3_CI_ORACLE_EXACT1",
-    "status": "WAIT_CI"
-  }
+  "next": "SmartCompra M4B3 B7 PASS DEV 30/30; M4C comparación histórica: preauditoría diferencial READ_ONLY, fuente y rutas exactas con autorización propia; M5/M6 OPEN.",
+  "pre_audit_guard_run_id": 51440478110
 }
