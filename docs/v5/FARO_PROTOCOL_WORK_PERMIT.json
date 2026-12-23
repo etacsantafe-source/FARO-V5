@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
   "reviewed_head": "938bcfe85d67f4b92923bc2ac1051b1864eff490",
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +79,12 @@
     "NO_APPLY_MONEY_STOCK_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "next": "Implementar RED_FIX exact2 JUnit import; CI dirigida M4C, B7 pendiente.",
-  "pre_audit_guard_run_id": 51463742033
+  "next": "M4C JUnit import RED_FIX B6 13f36fd952a699ce8b4038e74476e0ab1b7d61d6; CI51464733617 WAIT_CI 4 JVM + 8 Android previstos; B7 pendiente. M5/M6 OPEN.",
+  "pre_audit_guard_run_id": 51463742033,
+  "pending_code_review": {
+    "sha": "13f36fd952a699ce8b4038e74476e0ab1b7d61d6",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
+    "scope": "M4C_JUNIT_IMPORT_EXACT2",
+    "status": "WAIT_CI"
+  }
 }
