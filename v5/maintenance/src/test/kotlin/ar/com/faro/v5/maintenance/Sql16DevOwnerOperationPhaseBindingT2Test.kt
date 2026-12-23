@@ -6885,6 +6885,143 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_confirmed_purchase WHERE purchase_ref='smart-purchase-1'"))
     }
 
+    private fun RecipeRig.committedSmartReceive(): Pair<Sql16DevSmartCompraCommand.Receive, ReviewedConversationApplyResult.Committed> {
+        smart(smartGrant("purchase", smartPurchase())) { it.confirmSmart() }
+        val command = smartReceive(3000, 0, "source-receipt")
+        val result = smart(smartGrant("receive", command)) { it.confirmSmart() }
+        return command to result
+    }
+
+    @Test fun smartT09UndoOriginalReceiptAndRereceiveNetWithoutDuplication() {
+        val rig = smartRig("smart-undo-net")
+        val originals = hardenP1OriginalSha256(rig.f.root)
+        val finance = smartScalar(rig, "SELECT count(*) FROM finance_account")
+        val initial = smartScalar(rig, "SELECT count(*) FROM execution_receipt")
+        val (receive, source) = rig.committedSmartReceive()
+        val undo = smartUndo(source, receive)
+        val reversed = rig.smart(smartGrant(undo.undoIntentKey, undo)) { host ->
+            val draft = checkNotNull(host.submit())
+            assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_stock_compensation"))
+            assertTrue(host.apply(draft.context()) is ReviewedConversationApplyResult.Denied)
+            val approved = checkNotNull(host.approve(draft.context()))
+            val result = host.apply(approved.context()) as ReviewedConversationApplyResult.Committed
+            assertEquals(result, host.apply(result.review.context()))
+            result
+        }
+        assertTrue(reversed.receipt != source.receipt)
+        assertEquals(3000L, smartScalar(rig, "SELECT sum(quantity_thousandths) FROM household_stock_receipt"))
+        assertEquals(3000L, smartScalar(rig, "SELECT sum(quantity_thousandths) FROM household_stock_compensation"))
+        assertEquals(2L, smartScalar(rig, "SELECT revision FROM household_stock_receipt_state"))
+        assertEquals(initial + 3L, smartScalar(rig, "SELECT count(*) FROM execution_receipt"))
+        rig.smart(smartGrant("receive", receive, epoch = 12L, receiptOnly = true)) {
+            assertEquals(source, it.recover())
+        }
+        rig.smart(smartGrant(undo.undoIntentKey, undo, epoch = 12L, receiptOnly = true)) {
+            assertNull(it.submit()); assertEquals(reversed, it.recover()); assertEquals(reversed, it.recover())
+        }
+        val duplicate = smartUndo(source, receive, "undo-duplicate", 2L)
+        rig.smart(smartGrant(duplicate.undoIntentKey, duplicate)) { assertNull(it.submit()) }
+        rig.smart(smartGrant("too-many", smartReceive(6000, 2, "too-many"))) { assertNull(it.submit()) }
+        rig.smart(smartGrant("rereceive", smartReceive(5000, 2, "rereceipt"))) { it.confirmSmart() }
+        assertEquals(8000L, smartScalar(rig, "SELECT sum(quantity_thousandths) FROM household_stock_receipt"))
+        assertEquals(3000L, smartScalar(rig, "SELECT sum(quantity_thousandths) FROM household_stock_compensation"))
+        assertEquals(3L, smartScalar(rig, "SELECT revision FROM household_stock_receipt_state"))
+        assertEquals(initial + 4L, smartScalar(rig, "SELECT count(*) FROM execution_receipt"))
+        assertEquals(finance, smartScalar(rig, "SELECT count(*) FROM finance_account"))
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM reality_outbox"))
+        assertEquals(originals, hardenP1OriginalSha256(rig.f.root))
+    }
+
+    @Test fun smartT10UndoRejectForgedOriginAndStaleLedger() {
+        val rig = smartRig("smart-undo-adversarial")
+        val (receive, source) = rig.committedSmartReceive()
+        val valid = smartUndo(source, receive)
+        val forged = valid.copy(intent = valid.intent.copy(sourceReceipt = source.receipt.copy(receiptId = ReceiptId("forged"))),
+            undoIntentKey = "forged-undo")
+        val stale = valid.copy(ledgerRevision = 2L, undoIntentKey = "stale-undo")
+        for (bad in listOf(forged, stale)) rig.smart(smartGrant(bad.undoIntentKey, bad)) { assertNull(it.submit()) }
+        assertThrows(IllegalArgumentException::class.java) {
+            valid.copy(intent = valid.intent.copy(targetObjectId = "wrong-receipt"))
+        }
+        assertThrows(IllegalArgumentException::class.java) { smartGrant(valid.undoIntentKey, valid, epoch = 12L) }
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_stock_compensation"))
+        val draft = rig.smart(smartGrant(valid.undoIntentKey, valid)) { checkNotNull(it.submit()) }
+        rig.smart(smartGrant("another-receive", smartReceive(1000, 1, "another"))) { it.confirmSmart() }
+        rig.smart(smartGrant(valid.undoIntentKey, valid)) { assertNull(it.approve(draft.context())) }
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_stock_compensation"))
+    }
+
+    @Test fun smartT11UndoFenceRevokedBeforeCommitNeverReplays() {
+        val rig = smartRig("smart-undo-revocation")
+        val (receive, source) = rig.committedSmartReceive()
+        val undo = smartUndo(source, receive)
+        val initial = smartScalar(rig, "SELECT count(*) FROM execution_receipt")
+        val live = AtomicBoolean(true)
+        var applying = false
+        var commits = 0
+        val grant = smartGrant(undo.undoIntentKey, undo, live = { live.get() }, fence = ProductChatCommitFence { action ->
+            if (applying && ++commits == 2) { live.set(false); error("undo revoked at COMMIT") }
+            action()
+        })
+        assertThrows(IllegalStateException::class.java) {
+            rig.smart(grant) { host ->
+                val approved = checkNotNull(host.approve(checkNotNull(host.submit()).context()))
+                applying = true
+                host.apply(approved.context())
+            }
+        }
+        assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_stock_compensation"))
+        assertEquals(initial, smartScalar(rig, "SELECT count(*) FROM execution_receipt"))
+        rig.smart(smartGrant(undo.undoIntentKey, undo, epoch = 12L, receiptOnly = true)) {
+            assertTrue(it.recover() !is ReviewedConversationApplyResult.Committed)
+        }
+        assertEquals(3000L, smartScalar(rig, "SELECT sum(quantity_thousandths) FROM household_stock_receipt"))
+    }
+
+    @Test fun smartT12UndoRealCrashesBeforeAndAfterCommit() {
+        for (before in listOf(true, false)) {
+            val rig = smartRig("smart-undo-crash-$before")
+            val (receive, source) = rig.committedSmartReceive()
+            val undo = smartUndo(source, receive, "undo-crash")
+            val initial = smartScalar(rig, "SELECT count(*) FROM execution_receipt")
+            val original = hardenP1OriginalSha256(rig.f.root)
+            val javaBin = Path.of(System.getProperty("java.home"), "bin", "java")
+            val paths = (generateSequence(javaClass.classLoader) { it.parent }
+                .filterIsInstance<java.net.URLClassLoader>().flatMap { it.getURLs().asSequence() }
+                .filter { it.protocol == "file" }.map { Path.of(it.toURI()).toString() }.toList() +
+                listOf(FaroSql16DevCutoverChild::class.java, FileSql16DevRootLeaseOwner::class.java, kotlin.Unit::class.java,
+                    SingleProcessMaterialWriteGate::class.java, androidx.sqlite.SQLiteConnection::class.java,
+                    androidx.sqlite.driver.bundled.BundledSQLiteDriver::class.java,
+                    ar.com.faro.v5.kernel.runtime.PreparedPlan::class.java,
+                    ReviewedConversationApplyResult::class.java,
+                    ar.com.faro.v5.workspace.ConversationWorkspaceStore::class.java,
+                    RealityStore::class.java, HouseholdManualPurchaseReview::class.java).map {
+                    Path.of(it.protectionDomain.codeSource.location.toURI()).toString()
+                }).distinct()
+            val classpath = System.getProperty("faro.maintenance.test.runtimeClasspath").orEmpty()
+                .split(java.io.File.pathSeparator).filter { it.isNotBlank() }
+            val child = ProcessBuilder(javaBin.toString(), "-cp", (classpath + paths).distinct().joinToString(java.io.File.pathSeparator),
+                FaroSql16DevCutoverChild::class.java.name, rig.image.root.toString(), rig.image.expectedSealSha256,
+                rig.f.ticket.operation.value, if (before) "SMART_UNDO_CRASH_BEFORE" else "SMART_UNDO_CRASH_AFTER", rig.pin,
+                java.util.Base64.getEncoder().encodeToString(undo.payload.copyBytes()))
+                .redirectErrorStream(true).start()
+            g4ProcessOutput(child, if (before) 86 else 87)
+            val count = if (before) 0L else 1L
+            assertEquals(count, smartScalar(rig, "SELECT count(*) FROM household_stock_compensation"))
+            assertEquals(initial + count, smartScalar(rig, "SELECT count(*) FROM execution_receipt"))
+            rig.smart(smartGrant(undo.undoIntentKey, undo, epoch = 12L, receiptOnly = true)) {
+                val result = it.recover()
+                if (before) assertTrue(result !is ReviewedConversationApplyResult.Committed)
+                else {
+                    assertTrue(result is ReviewedConversationApplyResult.Committed)
+                    assertEquals(result, it.recover())
+                }
+            }
+            assertEquals(initial + count, smartScalar(rig, "SELECT count(*) FROM execution_receipt"))
+            assertEquals(original, hardenP1OriginalSha256(rig.f.root))
+        }
+    }
+
     @Test fun a3RecipeSaveCommitsCreateEditAndRetriesSameReceiptWithoutSideEffects() {
         val rig = recipeRig("a3-recipe-save")
         val originals = hardenP1OriginalSha256(rig.f.root)
@@ -7867,7 +8004,16 @@ private fun smartGrant(request: String, command: Sql16DevSmartCompraCommand, epo
     fence: ProductChatCommitFence = ProductChatCommitFence { it() }) =
     Sql16DevSmartCompraGrant(ConversationId(Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_CHAT), request,
         command, epoch, { epoch }, live, receiptOnly, fence, { 100L },
-        if (command is Sql16DevSmartCompraCommand.Receive) smartPurchaseReviewId() else null)
+        when (command) {
+            is Sql16DevSmartCompraCommand.Receive -> smartPurchaseReviewId()
+            is Sql16DevSmartCompraCommand.Undo -> command.intent.sourceReview.reviewId
+            is Sql16DevSmartCompraCommand.Purchase -> null
+        })
+
+private fun smartUndo(source: ReviewedConversationApplyResult.Committed, command: Sql16DevSmartCompraCommand.Receive,
+    key: String = "undo-receipt", revision: Long = 1L) = Sql16DevSmartCompraCommand.Undo(
+    UndoExecuteIntent(source.review.context(), source.receipt, HouseholdStockReceiveReview.OPERATION,
+        command.review.request.intentKey, command.payload, 100L), key, revision, 11L)
 
 private fun <T> recipeSynchronous(block: suspend () -> T): T {
     var result: Result<T>? = null
@@ -7962,6 +8108,26 @@ internal object FaroSql16DevCutoverChild {
                     val approved = checkNotNull(recipeSynchronous { host.approve(pending.context(), command) })
                     val outcome = host.apply(approved.context(), command)
                     error("W06 child did not reach requested transaction edge: " + outcome)
+                }
+                return
+            }
+            if (args.getOrNull(3) in setOf("SMART_UNDO_CRASH_BEFORE", "SMART_UNDO_CRASH_AFTER")) {
+                val before = args[3] == "SMART_UNDO_CRASH_BEFORE"
+                val pointer = checkNotNull(FileSql16DevTypedCoreRecordsReader(image.root).readPointerFull())
+                val payload = CanonicalPayload.fromEncoded(UndoExecutePayload.FORMAT_ID, java.util.Base64.getDecoder().decode(args[5]))
+                val command = Sql16DevSmartCompraCommand.Undo(checkNotNull(UndoExecutePayload.decode(payload)), "undo-crash", 1L, 11L)
+                var applying = false
+                var commits = 0
+                val grant = smartGrant(command.undoIntentKey, command, fence = ProductChatCommitFence { action ->
+                    if (applying && ++commits == 2 && before) Runtime.getRuntime().halt(86)
+                    action()
+                })
+                owner.withPinnedSmartCompraDevOnly(Sql16DevSyntheticEnrollment.Expected(operation, pointer, image.expectedSealSha256),
+                    args[4], grant, afterCommit = { if (!before) Runtime.getRuntime().halt(87) }) { host ->
+                    val approval = checkNotNull(host.approve(checkNotNull(host.submit()).context()))
+                    applying = true
+                    host.apply(approval.context())
+                    error("SmartCompra Undo child did not hit durability edge")
                 }
                 return
             }

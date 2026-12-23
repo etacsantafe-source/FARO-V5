@@ -41,14 +41,22 @@ internal class RealityHousehold13CompensationSqlWriter(
     private val db: SQLiteConnection,
     private val principal: String,
     private val generation: HouseholdReviewGeneration,
+    private val exactSmartCompra16: Boolean = false,
 ) {
+    private fun capture(): RealityHousehold13CompensationRows =
+        if (exactSmartCompra16) {
+            check(principal == Sql16DevSmartCompraWriteAdmission.PRINCIPAL &&
+                generation == Sql16DevSmartCompraWriteAdmission.GENERATION)
+            RealityHousehold13CompensationRowsPort.captureHistoryOnSixteen(db)
+        } else RealityHousehold13CompensationRowsPort.captureConnection(db)
+
     private fun valid(value: String): Boolean =
         value.length in 1..128 && value.none { it.isWhitespace() || it.isISOControl() } &&
             value.toByteArray(Charsets.UTF_8).toString(Charsets.UTF_8) == value
 
     fun position(receiptId: String): RealityHousehold13CompensationCandidate? {
         if (!valid(receiptId) || !valid(principal)) return null
-        val rows = RealityHousehold13CompensationRowsPort.captureConnection(db)
+        val rows = capture()
         if (rows.compensations.any { it.receiptId == receiptId }) return null
         val source = rows.historical.receipts.receipts.singleOrNull { it.receiptId == receiptId } ?: return null
         val purchase = rows.historical.purchases.singleOrNull { it.purchaseRef == source.purchaseRef } ?: return null
@@ -77,7 +85,7 @@ internal class RealityHousehold13CompensationSqlWriter(
             candidate.quantityThousandths != request.quantityThousandths || candidate.unit != request.unit ||
             candidate.ledgerRevision != request.expectedLedgerRevision || request.recordedAtMs < candidate.receivedAtMs
         ) return false
-        val before = RealityHousehold13CompensationRowsPort.captureConnection(db)
+        val before = capture()
         if (before.historical.receipts.receipts.any {
                 it.receiptId == request.compensationId || it.intentKey == request.intentKey
             } || before.compensations.any {
@@ -111,7 +119,7 @@ internal class RealityHousehold13CompensationSqlWriter(
             it.bindLong(9, row.revision)
             it.step()
         }
-        val after = RealityHousehold13CompensationRowsPort.captureConnection(db)
+        val after = capture()
         check(after.compensations.size == before.compensations.size + 1 &&
             row in after.compensations && after.historical.receipts.revision == next &&
             after.historical.receipts.receipts == before.historical.receipts.receipts &&

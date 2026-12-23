@@ -26,15 +26,27 @@ internal class RealityHousehold12StockReceiveRows(
     private val db: SQLiteConnection,
     private val principal: String,
     private val generation: HouseholdReviewGeneration,
+    private val exactSmartCompra16: Boolean = false,
 ) {
     private val purchases = RealityHousehold12PurchaseRowsWriter(db)
 
-    fun position(purchaseRef: String): RealityHousehold12StockReceiptPosition? =
-        position(purchaseRef, Household11ReceiptRowsSql.readRows(db))
+    private fun compensationHistory(): RealityHousehold13CompensationRows? =
+        if (exactSmartCompra16) {
+            check(principal == Sql16DevSmartCompraWriteAdmission.PRINCIPAL &&
+                generation == Sql16DevSmartCompraWriteAdmission.GENERATION)
+            RealityHousehold13CompensationRowsPort.captureHistoryOnSixteen(db)
+        } else null
+
+    fun position(purchaseRef: String): RealityHousehold12StockReceiptPosition? {
+        val history = compensationHistory()
+        return position(purchaseRef, history?.historical?.receipts ?: Household11ReceiptRowsSql.readRows(db),
+            history?.compensations.orEmpty())
+    }
 
     private fun position(
         purchaseRef: String,
         ledger: RealityHousehold11ReceiptRows,
+        compensations: List<RealityHousehold13CompensationRow>,
     ): RealityHousehold12StockReceiptPosition? {
         val row = purchases.find(purchaseRef)?.takeIf {
             it.confirmedBy == principal && it.provenance == HouseholdManualPurchaseReview.PROVENANCE
@@ -42,7 +54,8 @@ internal class RealityHousehold12StockReceiveRows(
         val purchased = HouseholdNeedQuantity(row.quantityThousandths.toLong(), HouseholdNeedUnit.valueOf(row.unit))
         val matching = ledger.receipts.filter { it.purchaseRef == purchaseRef }
         check(matching.all { it.stockItemRef == row.stockItemRef && it.unit == row.unit })
-        val received = matching.sumOf { it.quantityThousandths.toLong() }
+        val received = Math.subtractExact(matching.sumOf { it.quantityThousandths.toLong() },
+            compensations.filter { it.purchaseRef == purchaseRef }.sumOf { it.quantityThousandths.toLong() })
         check(received in 0L..purchased.thousandths)
         val purchase = ConfirmedStockPurchaseLine(
             principal, generation, row.stockItemRef, row.purchaseRef, row.revision, purchased, received,
@@ -54,10 +67,13 @@ internal class RealityHousehold12StockReceiveRows(
         val request = review.request
         if (request.context.principal != principal || request.context.activePointer != generation ||
             day !in DAYS || atMs < 0) return false
-        val ledger = Household11ReceiptRowsSql.readRows(db)
+        val history = compensationHistory()
+        val ledger = history?.historical?.receipts ?: Household11ReceiptRowsSql.readRows(db)
+        val compensations = history?.compensations.orEmpty()
         if (ledger.revision != review.ledgerRevision || ledger.revision == Long.MAX_VALUE ||
-            ledger.receipts.any { it.intentKey == request.intentKey || it.receiptId == request.intentKey }) return false
-        val purchase = position(request.purchaseReference, ledger)?.purchase ?: return false
+            ledger.receipts.any { it.intentKey == request.intentKey || it.receiptId == request.intentKey } ||
+            compensations.any { it.intentKey == request.intentKey || it.compensationId == request.intentKey }) return false
+        val purchase = position(request.purchaseReference, ledger, compensations)?.purchase ?: return false
         if (purchase.revision != request.purchaseRevision || purchase.stockItem != request.stockItem) return false
         val preview = HouseholdStockReceiptPreview.calculate(HouseholdStockReceiptInput(
             purchase.purchaseReference, purchase.purchased, purchase.receivedThousandths, request.quantity,
@@ -90,6 +106,7 @@ internal class RealityHousehold12StockReceiveRows(
             it.bindLong(9, row.revision)
             it.step()
         }
+        if (exactSmartCompra16) checkNotNull(compensationHistory())
         return true
     }
 

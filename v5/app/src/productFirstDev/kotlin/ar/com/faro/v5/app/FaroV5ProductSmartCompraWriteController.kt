@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import ar.com.faro.v5.generation.projectSmartCompraHistory
+import ar.com.faro.v5.generation.FaroV5StockEventType
 import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.owner.household.api.*
@@ -42,29 +43,46 @@ internal class FaroV5ProductSmartCompraWriteController(
         var purchases: List<FaroV5SmartCompraWritePurchase> = emptyList()
         var ledgerRevision: Long = 0L
         var provenSources: Map<String, String> = emptyMap()
+        var undoOrigins: Map<String, UndoOrigin> = emptyMap()
     }
+    private data class UndoOrigin(val review: ConversationPlanReviewSnapshot, val receipt: ExecutionReceipt,
+        val command: Sql16DevSmartCompraCommand.Receive)
     private data class Locator(val request: String, val command: Sql16DevSmartCompraCommand,
         val sourceReview: String?, val reviewId: String) {
         fun bytes(): ByteArray = ByteArrayOutputStream().also { bytes ->
             DataOutputStream(bytes).use { out ->
-                out.writeUTF("FARO_SMARTCOMPRA_LOCATOR_V1")
+                out.writeUTF(if (command is Sql16DevSmartCompraCommand.Undo) "FARO_SMARTCOMPRA_LOCATOR_V2"
+                    else "FARO_SMARTCOMPRA_LOCATOR_V1")
                 out.writeUTF(request); out.writeUTF(sourceReview.orEmpty()); out.writeUTF(reviewId)
+                if (command is Sql16DevSmartCompraCommand.Undo) {
+                    out.writeLong(command.epoch); out.writeLong(command.ledgerRevision)
+                }
                 out.writeUTF(command.payload.formatId)
                 val payload = command.payload.copyBytes()
                 out.writeInt(payload.size); out.write(payload)
             }
-        }.toByteArray()
+        }.toByteArray().also { check(it.size in 1..8192) }
         companion object {
             fun decode(bytes: ByteArray): Locator = DataInputStream(bytes.inputStream()).use { input ->
-                check(input.readUTF() == "FARO_SMARTCOMPRA_LOCATOR_V1")
+                val version = input.readUTF()
+                check(version in setOf("FARO_SMARTCOMPRA_LOCATOR_V1", "FARO_SMARTCOMPRA_LOCATOR_V2"))
                 val request = input.readUTF(); val source = input.readUTF().ifEmpty { null }; val review = input.readUTF()
+                val v2 = version == "FARO_SMARTCOMPRA_LOCATOR_V2"
+                val epoch = if (v2) input.readLong() else 0L
+                val revision = if (v2) input.readLong() else 0L
                 val format = input.readUTF(); val size = input.readInt()
-                check(size in 1..4096 && review.matches(Regex("smartcompra:[a-f0-9]{64}")))
+                check(size in 1..(if (v2) 7000 else 4096) && review.matches(Regex("smartcompra:[a-f0-9]{64}")))
                 val payload = CanonicalPayload.fromEncoded(format, input.readNBytes(size).also { check(it.size == size) })
                 check(input.read() == -1)
-                val purchase = HouseholdManualPurchaseReview.decode(payload)
-                val command = if (purchase != null) Sql16DevSmartCompraCommand.Purchase(purchase)
+                val command = if (v2) {
+                    val intent = checkNotNull(UndoExecutePayload.decode(payload))
+                    check(intent.sourceReview.reviewId == source)
+                    Sql16DevSmartCompraCommand.Undo(intent, request, revision, epoch)
+                } else {
+                    val purchase = HouseholdManualPurchaseReview.decode(payload)
+                    if (purchase != null) Sql16DevSmartCompraCommand.Purchase(purchase)
                     else Sql16DevSmartCompraCommand.Receive(checkNotNull(HouseholdStockReceiveReview.decode(payload)))
+                }
                 Locator(request, command, source, review).also { check(it.bytes().contentEquals(bytes)) }
             }
         }
@@ -126,6 +144,8 @@ internal class FaroV5ProductSmartCompraWriteController(
         val proven = linkedSetOf<String>()
         val sources = mutableMapOf<String, String>()
         val receipts = ArrayList<FaroV5SmartCompraWriteReceipt>()
+        val origins = mutableMapOf<String, UndoOrigin>()
+        val reversed = mutableSetOf<String>()
         for (locator in locators) {
             fresh(s)
             val outcome = owner.productSmartCompraActionDevOnly(expected, pin, grant(s, locator, true),
@@ -140,8 +160,21 @@ internal class FaroV5ProductSmartCompraWriteController(
                     check(sources.put(command.review.purchaseRef, locator.reviewId) == null)
                     receipts.add(FaroV5SmartCompraWriteReceipt(receipt.receiptId.value, "Compra", command.review.purchaseRef))
                 }
-                is Sql16DevSmartCompraCommand.Receive -> receipts.add(FaroV5SmartCompraWriteReceipt(
-                    receipt.receiptId.value, "Recepción", command.review.request.purchaseReference))
+                is Sql16DevSmartCompraCommand.Receive -> {
+                    val original = UndoOrigin(checkNotNull(outcome.review), receipt, command)
+                    check(origins.put(receipt.receiptId.value, original) == null)
+                    receipts.add(FaroV5SmartCompraWriteReceipt(receipt.receiptId.value, "Recepción",
+                        command.review.request.purchaseReference, canUndo = true))
+                }
+                is Sql16DevSmartCompraCommand.Undo -> {
+                    val originalId = command.intent.sourceReceipt.receiptId.value
+                    val original = checkNotNull(origins[originalId])
+                    check(original.receipt == command.intent.sourceReceipt &&
+                        original.review.context() == command.intent.sourceReview && original.command.review == command.source &&
+                        reversed.add(originalId))
+                    receipts.add(FaroV5SmartCompraWriteReceipt(receipt.receiptId.value, "Deshacer recepción",
+                        command.source.request.purchaseReference, originalReceiptId = originalId))
+                }
             }
         }
         if (owner.productSmartCompraBlockedDevOnly(expected, pin, proven) { live(s) })
@@ -152,16 +185,37 @@ internal class FaroV5ProductSmartCompraWriteController(
                 expected.pointer, System.currentTimeMillis()))
             val ledger = rows.stock.historical.historical.historical.receipts.revision
             check(history.purchases.map { it.ref }.toSet() == sources.keys)
+            val receiveCommands = locators.mapNotNull { it.command as? Sql16DevSmartCompraCommand.Receive }
+            val undoCommands = locators.mapNotNull { it.command as? Sql16DevSmartCompraCommand.Undo }
+            val allIds = receiveCommands.map { it.review.request.intentKey } + undoCommands.map { it.undoIntentKey }
+            check(allIds.distinct().size == allIds.size && history.movements.map { it.eventId }.toSet() == allIds.toSet())
             for (row in history.purchases) {
-                val received = locators.mapNotNull { it.command as? Sql16DevSmartCompraCommand.Receive }
-                    .filter { it.review.request.purchaseReference == row.ref }.sumOf { it.review.request.quantity.thousandths }
-                check(received == row.received)
+                val received = receiveCommands.filter { it.review.request.purchaseReference == row.ref }
+                val undone = undoCommands.filter { it.source.request.purchaseReference == row.ref }
+                val expectedIds = received.map { it.review.request.intentKey } + undone.map { it.undoIntentKey }
+                check(row.events.size == expectedIds.size && row.events.map { it.eventId }.toSet() == expectedIds.toSet())
+                received.forEach { c ->
+                    val e = row.events.single { it.eventId == c.review.request.intentKey }
+                    check(e.type == FaroV5StockEventType.RECEIPT && e.quantityThousandths == c.review.request.quantity.thousandths &&
+                        e.stockItemRef == c.review.request.stockItem && e.unit == c.review.request.quantity.unit.name)
+                }
+                undone.forEach { c ->
+                    val e = row.events.single { it.eventId == c.undoIntentKey }
+                    check(e.type == FaroV5StockEventType.RECEIPT_UNDO && e.originEventId == c.intent.targetObjectId &&
+                        e.quantityThousandths == c.source.request.quantity.thousandths &&
+                        e.stockItemRef == c.source.request.stockItem && e.unit == c.source.request.quantity.unit.name)
+                }
+                val net = Math.subtractExact(received.sumOf { it.review.request.quantity.thousandths },
+                    undone.sumOf { it.source.request.quantity.thousandths })
+                check(net == row.received)
             }
             s.ledgerRevision = ledger
             history.purchases.map { FaroV5SmartCompraWritePurchase(it.ref, it.item, it.unit, it.purchased, it.received, it.pending) }
         }
         s.purchases = purchases; s.provenSources = sources.toMap(); s.pending = null
-        return FaroV5SmartCompraWriteState(open = true, purchases = purchases, receipts = receipts.toList(),
+        s.undoOrigins = origins.filterKeys { it !in reversed }
+        val displayedReceipts = receipts.map { if (it.id in reversed) it.copy(canUndo = false, reversed = true) else it }
+        return FaroV5SmartCompraWriteState(open = true, purchases = purchases, receipts = displayedReceipts,
             blocked = locators.size >= 32, message = if (locators.size >= 32) "Límite DEV verificado; no se crearán nuevas operaciones"
                 else if (receipts.isEmpty()) "Sin operaciones registradas en esta raíz" else "Recibos verificados")
     }
@@ -223,6 +277,18 @@ internal class FaroV5ProductSmartCompraWriteController(
             row.item, ref, 1L, intent, qty)
         submit(s, intent, Sql16DevSmartCompraCommand.Receive(HouseholdStockReceiveReview(request, s.ledgerRevision)), source)
     }
+    override fun undo(receiptId: String) {
+        val s = usable() ?: return
+        val original = s.undoOrigins[receiptId] ?: return
+        val key = "su-" + UUID.randomUUID()
+        val intent = UndoExecuteIntent(original.review.context(), original.receipt, HouseholdStockReceiveReview.OPERATION,
+            original.command.review.request.intentKey, original.command.payload, System.currentTimeMillis())
+        val command = Sql16DevSmartCompraCommand.Undo(intent, key, s.ledgerRevision, s.epoch)
+        if (command.payload.size > 7000) {
+            mutable.value = mutable.value.copy(message = "Recibo fuera del límite de recuperación DEV."); return
+        }
+        submit(s, key, command, original.review.reviewId)
+    }
     private fun submit(s: Session, request: String, command: Sql16DevSmartCompraCommand, source: String?) {
         if (s.pending != null || mutable.value.review != null) return
         val previous = mutable.value
@@ -232,6 +298,8 @@ internal class FaroV5ProductSmartCompraWriteController(
                 check(existing.size < 32)
                 // submit does not grant Apply; a temporary locator supplies the exact immutable command.
                 val candidate = Locator(request, command, source, "")
+                // Check the encoded durable bound before creating a canonical Review.
+                candidate.copy(reviewId = "smartcompra:" + "0".repeat(64)).bytes()
                 val result = owner.productSmartCompraActionDevOnly(expected, pin, grant(s, candidate, false),
                     Sql16DevSmartCompraGesture.SUBMIT)
                 val review = result.review

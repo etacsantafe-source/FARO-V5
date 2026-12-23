@@ -1633,17 +1633,65 @@ class RealityStore(
         }
     }
 
-    // SQL16 standalone root permits only the exact purchase or receipt. Legacy SQL12
-    // calculations are valid here only without higher-ledger effects.
-    private fun smartCompraLedger(): RealityHousehold12PurchaseReceiptRows {
+    // SQL16 standalone root permits only exact purchase, receipt or receipt compensation.
+    // Validate the full chronological history; reservations and consumption remain excluded.
+    private fun smartCompraHistory(): RealityHousehold13CompensationRows {
         val owner = checkNotNull(smartCompraSql16Dev)
         owner.checkLive()
         val rows = RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection)
-        check(rows.consumptions.isEmpty() && rows.historical.reservations.isEmpty() &&
-            rows.historical.historical.compensations.isEmpty()) { "SmartCompra root has unsupported stock effects" }
+        check(rows.consumptions.isEmpty() && rows.historical.reservations.isEmpty()) {
+            "SmartCompra root has unsupported stock effects"
+        }
+        val history = rows.historical.historical
+        val purchases = history.historical.purchases.associateBy { it.purchaseRef }
+        val receipts = history.historical.receipts.receipts
+        check(purchases.values.all { it.confirmedBy == owner.command.principal })
+        check(receipts.all { row ->
+            row.receiptId == row.intentKey && purchases[row.purchaseRef]?.let {
+                it.stockItemRef == row.stockItemRef && it.unit == row.unit
+            } == true
+        })
+        check(history.compensations.all { it.compensationId == it.intentKey })
+        val ids = receipts.map { it.receiptId } + history.compensations.map { it.compensationId }
+        check(ids.distinct().size == ids.size)
         owner.checkLive()
-        return rows.historical.historical.historical
+        return history
     }
+
+    private fun smartCompraLedger() = smartCompraHistory().historical
+
+    private fun smartUndoWriter(command: Sql16DevSmartCompraCommand.Undo) =
+        RealityHousehold13CompensationSqlWriter(connection, command.principal, command.generation, exactSmartCompra16 = true)
+
+    private fun smartReceiptEffect(ledger: RealityHousehold12PurchaseReceiptRows,
+        review: HouseholdStockReceiveReview): Boolean {
+        val request = review.request
+        val source = ledger.purchases.singleOrNull { it.purchaseRef == request.purchaseReference }
+        return source != null && source.confirmedBy == request.context.principal && source.revision == request.purchaseRevision &&
+            ledger.receipts.receipts.singleOrNull { it.intentKey == request.intentKey }?.let {
+                it.receiptId == request.intentKey && it.purchaseRef == request.purchaseReference &&
+                it.stockItemRef == request.stockItem && it.unit == request.quantity.unit.name &&
+                it.quantityThousandths.toLong() == request.quantity.thousandths &&
+                it.revision == Math.addExact(review.ledgerRevision, 1L)
+            } == true
+    }
+
+    /** Historical N-035 evidence only; does not grant Undo and remains true after a valid reversal. */
+    fun smartCompraUndoSourceMatches(): Boolean = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val owner = checkNotNull(smartCompraSql16Dev)
+        val command = owner.command as? Sql16DevSmartCompraCommand.Undo ?: return@synchronized false
+        smartReceiptEffect(smartCompraLedger(), command.source)
+    } }
+
+    /** Exact root and exact command; live position is not a permission to mutate. */
+    fun smartCompraUndoPosition(): RealityHousehold13CompensationCandidate? = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val owner = checkNotNull(smartCompraSql16Dev)
+        val command = owner.command as? Sql16DevSmartCompraCommand.Undo ?: return@synchronized null
+        if (!smartReceiptEffect(smartCompraLedger(), command.source)) return@synchronized null
+        smartUndoWriter(command).position(command.intent.targetObjectId)
+    } }
 
     fun smartCompraSourceMatches(purchase: HouseholdManualPurchaseReview): Boolean = withMaterialAdmission { synchronized(lock) {
         checkOpen()
@@ -1663,20 +1711,32 @@ class RealityStore(
         checkOpen()
         val owner = checkNotNull(smartCompraSql16Dev)
         if (!owner.writable) return@synchronized false
-        val ledger = smartCompraLedger()
+        val history = smartCompraHistory()
+        val ledger = history.historical
         when (val command = owner.command) {
             is Sql16DevSmartCompraCommand.Purchase ->
                 ledger.purchases.none { it.purchaseRef == command.review.purchaseRef }
             is Sql16DevSmartCompraCommand.Receive -> {
                 val review = command.review
                 val request = review.request
-                val position = RealityHousehold12StockReceiveRows(connection, command.principal, command.generation)
+                val position = RealityHousehold12StockReceiveRows(connection, command.principal, command.generation, exactSmartCompra16 = true)
                     .position(request.purchaseReference) ?: return@synchronized false
                 val line = position.purchase
                 position.ledgerRevision == review.ledgerRevision && line.revision == request.purchaseRevision &&
                     line.stockItem == request.stockItem && line.purchased.unit == request.quantity.unit &&
                     request.quantity.thousandths in 1L..position.pendingThousandths &&
-                    ledger.receipts.receipts.none { it.intentKey == request.intentKey || it.receiptId == request.intentKey }
+                    ledger.receipts.receipts.none { it.intentKey == request.intentKey || it.receiptId == request.intentKey } &&
+                    history.compensations.none { it.intentKey == request.intentKey || it.compensationId == request.intentKey }
+            }
+            is Sql16DevSmartCompraCommand.Undo -> {
+                val pos = smartCompraUndoPosition() ?: return@synchronized false
+                val request = command.source.request
+                pos.ledgerRevision == command.ledgerRevision && pos.receiptId == command.intent.targetObjectId &&
+                    pos.purchaseRef == request.purchaseReference && pos.stockItemRef == request.stockItem &&
+                    pos.quantityThousandths.toLong() == request.quantity.thousandths && pos.unit == request.quantity.unit.name &&
+                    command.intent.cancelledAtEpochMillis >= pos.receivedAtMs &&
+                    ledger.receipts.receipts.none { it.intentKey == command.undoIntentKey || it.receiptId == command.undoIntentKey } &&
+                    history.compensations.none { it.intentKey == command.undoIntentKey || it.compensationId == command.undoIntentKey }
             }
         }
     } }
@@ -1692,9 +1752,17 @@ class RealityStore(
             is Sql16DevSmartCompraCommand.Purchase ->
                 RealityHousehold12PurchaseRowsWriter(connection).insert(command.review, atMs)
             is Sql16DevSmartCompraCommand.Receive ->
-                RealityHousehold12StockReceiveRows(connection, command.principal, command.generation)
+                RealityHousehold12StockReceiveRows(connection, command.principal, command.generation, exactSmartCompra16 = true)
                     .receive(command.review, java.time.Instant.ofEpochMilli(atMs).atZone(java.time.ZoneOffset.UTC)
                         .toLocalDate().toEpochDay(), atMs)
+            is Sql16DevSmartCompraCommand.Undo -> {
+                if (atMs < command.intent.cancelledAtEpochMillis) return@synchronized false
+                val request = command.source.request
+                smartUndoWriter(command).compensate(RealityHousehold13CompensationRequest(
+                    command.generation, command.intent.targetObjectId, request.purchaseReference,
+                    command.undoIntentKey, command.undoIntentKey, request.quantity.thousandths.toInt(),
+                    request.quantity.unit.name, command.ledgerRevision, command.intent.cancelledAtEpochMillis))
+            }
         }
         if (applied) {
             check(smartCompraEffectMatches())
@@ -1707,22 +1775,23 @@ class RealityStore(
     fun smartCompraEffectMatches(): Boolean = withMaterialAdmission { synchronized(lock) {
         checkOpen()
         val owner = checkNotNull(smartCompraSql16Dev)
-        val ledger = smartCompraLedger()
+        val history = smartCompraHistory()
+        val ledger = history.historical
         when (val command = owner.command) {
             is Sql16DevSmartCompraCommand.Purchase -> ledger.purchases.singleOrNull { it.purchaseRef == command.review.purchaseRef }
                 ?.let { it.confirmedBy == command.principal && it.stockItemRef == command.review.itemRef &&
                     it.unit == command.review.quantity.unit.name && it.quantityThousandths.toLong() == command.review.quantity.thousandths &&
                     it.provenance == HouseholdManualPurchaseReview.PROVENANCE && it.revision == 1L } == true
-            is Sql16DevSmartCompraCommand.Receive -> {
-                val review = command.review
-                val request = review.request
-                val source = ledger.purchases.singleOrNull { it.purchaseRef == request.purchaseReference }
-                source != null && source.confirmedBy == command.principal && source.revision == request.purchaseRevision &&
-                    ledger.receipts.receipts.singleOrNull { it.intentKey == request.intentKey }?.let {
-                        it.receiptId == request.intentKey && it.purchaseRef == request.purchaseReference &&
-                        it.stockItemRef == request.stockItem && it.unit == request.quantity.unit.name &&
-                        it.quantityThousandths.toLong() == request.quantity.thousandths &&
-                        it.revision == Math.addExact(review.ledgerRevision, 1L)
+            is Sql16DevSmartCompraCommand.Receive -> smartReceiptEffect(ledger, command.review)
+            is Sql16DevSmartCompraCommand.Undo -> {
+                val request = command.source.request
+                smartReceiptEffect(ledger, command.source) &&
+                    history.compensations.singleOrNull { it.intentKey == command.undoIntentKey }?.let {
+                        it.compensationId == command.undoIntentKey && it.receiptId == command.intent.targetObjectId &&
+                        it.purchaseRef == request.purchaseReference && it.principal == command.principal &&
+                        it.unit == request.quantity.unit.name && it.quantityThousandths.toLong() == request.quantity.thousandths &&
+                        it.revision == Math.addExact(command.ledgerRevision, 1L) &&
+                        it.recordedAtMs == command.intent.cancelledAtEpochMillis
                     } == true
             }
         }

@@ -79,7 +79,8 @@ interface FaroV5SmartCompraReadPort {
 data class FaroV5SmartCompraWritePurchase(
     val ref: String, val item: String, val unit: String, val bought: Long, val received: Long, val pending: Long,
 )
-data class FaroV5SmartCompraWriteReceipt(val id: String, val kind: String, val purchaseRef: String)
+data class FaroV5SmartCompraWriteReceipt(val id: String, val kind: String, val purchaseRef: String,
+    val canUndo: Boolean = false, val reversed: Boolean = false, val originalReceiptId: String? = null)
 data class FaroV5SmartCompraWriteState(
     val open: Boolean = false, val busy: Boolean = false, val blocked: Boolean = false,
     val purchases: List<FaroV5SmartCompraWritePurchase> = emptyList(),
@@ -94,6 +95,7 @@ interface FaroV5SmartCompraWritePort {
     fun closeProfile()
     fun purchase(item: String, amount: String, unit: String)
     fun receive(ref: String, amount: String)
+    fun undo(receiptId: String)
     fun confirm()
 }
 
@@ -541,6 +543,10 @@ private fun SmartCompraWriteSurface(state: FaroV5SmartCompraWriteState, port: Fa
                 FaroV5ProductCard(Modifier.testTag("smartcompra-write-receipt-$index")) {
                     Text(receipt.kind + " · " + receipt.purchaseRef)
                     Text("Recibo: " + receipt.id, Modifier.testTag("smartcompra-write-receipt-id-$index"))
+                    if (receipt.reversed) Text("Recepción revertida", Modifier.testTag("smartcompra-write-reversed-$index"))
+                    receipt.originalReceiptId?.let { Text("Recibo original: $it") }
+                    if (receipt.canUndo && enabled) FaroV5ProductDetailLink("Deshacer recepción", { port.undo(receipt.id) },
+                        Modifier.testTag("smartcompra-write-undo-$index"))
                 }
             }
         }

@@ -19,6 +19,21 @@ sealed interface Sql16DevSmartCompraCommand {
         override val principal get() = review.principal
         override val epoch get() = review.hostEpoch.toLongOrNull() ?: 0L
     }
+    /** N-016 only for a real original N-035; the host still authenticates the origin. */
+    data class Undo(val intent: UndoExecuteIntent, val undoIntentKey: String,
+        val ledgerRevision: Long, override val epoch: Long) : Sql16DevSmartCompraCommand {
+        val source = requireNotNull(HouseholdStockReceiveReview.decode(intent.originalCreatePayload))
+        init {
+            require(intent.sourceOperationId == HouseholdStockReceiveReview.OPERATION &&
+                intent.targetObjectId == source.request.intentKey &&
+                undoIntentKey.length in 1..128 && undoIntentKey.none { it.isWhitespace() || it.isISOControl() } &&
+                undoIntentKey != intent.targetObjectId && ledgerRevision > 0 && epoch > 0)
+        }
+        override val operation get() = OperationId("undo.execute")
+        override val payload get() = UndoExecutePayload.payload(intent)
+        override val generation get() = source.request.context.activePointer
+        override val principal get() = source.request.context.principal
+    }
     data class Receive(val review: HouseholdStockReceiveReview) : Sql16DevSmartCompraCommand {
         override val operation get() = HouseholdStockReceiveReview.OPERATION
         override val payload get() = review.payload
@@ -26,6 +41,8 @@ sealed interface Sql16DevSmartCompraCommand {
         override val principal get() = review.request.context.principal
         override val epoch get() = review.request.context.hostEpoch
     }
+    fun exactIdempotencyKey(reviewId: String): IdempotencyKey = IdempotencyKey(
+        if (this is Undo) "$reviewId:rev:$ledgerRevision:epoch:$epoch" else reviewId)
 }
 
 /** A leased physical witness is not human approval. Receipt-only never opens a writable Reality. */
@@ -42,9 +59,13 @@ class Sql16DevSmartCompraWriteAdmission(
     internal val writable get() = fence != null
     init {
         require(command.principal == PRINCIPAL && command.generation == GENERATION && command.epoch > 0)
-        require(contract.operationId == command.operation && contract.capabilityId == CapabilityId(
-            if (command is Sql16DevSmartCompraCommand.Purchase) "N-036" else "N-035"))
-        require(contract.canonicalExecutor == ExecutorId("household") &&
+        require(contract.operationId == command.operation && contract.capabilityId == CapabilityId(when (command) {
+            is Sql16DevSmartCompraCommand.Purchase -> "N-036"
+            is Sql16DevSmartCompraCommand.Receive -> "N-035"
+            is Sql16DevSmartCompraCommand.Undo -> "N-016"
+        }))
+        require(contract.canonicalExecutor == ExecutorId(
+            if (command is Sql16DevSmartCompraCommand.Undo) "undo-coordinator" else "household") &&
             contract.executionProfile == ExecutionProfile.REALITY_MUTATION && contract.exposure == ContractExposure.BINDABLE)
         require(reviewId.matches(Regex("smartcompra:[a-f0-9]{64}")))
     }
@@ -62,7 +83,7 @@ class Sql16DevSmartCompraWriteAdmission(
         val op = node.preparedOperation
         check(node.nodeId == PlanNodeId("smartcompra-exact") && node.dependsOn.isEmpty() &&
             op.contract == contract && op.payload == command.payload && op.dependencyStamps == DependencyStampSet.empty() &&
-            op.idempotencyKey == IdempotencyKey(reviewId))
+            op.idempotencyKey == command.exactIdempotencyKey(reviewId))
     }
     internal fun commit(action: () -> Unit) {
         checkLive()

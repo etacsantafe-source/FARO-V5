@@ -10,6 +10,7 @@ import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
 import ar.com.faro.v5.kernel.runtime.PreparedPlan
 import ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec
 import ar.com.faro.v5.store.reality.*
+import ar.com.faro.v5.owner.household.api.*
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest
 import ar.com.faro.v5.workspace.WorkspacePlanReviewTransitionRequest
@@ -28,7 +29,7 @@ class Sql16DevSmartCompraGrant(
     val receiptOnly: Boolean,
     val fence: ProductChatCommitFence,
     val nowMs: () -> Long = System::currentTimeMillis,
-    val sourcePurchaseReviewId: String? = null,
+    val sourceReviewId: String? = null,
 ) {
     init {
         require(chat.value == Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_CHAT)
@@ -36,9 +37,13 @@ class Sql16DevSmartCompraGrant(
         require(command.generation == Sql16DevSmartCompraWriteAdmission.GENERATION &&
             command.principal == Sql16DevSmartCompraWriteAdmission.PRINCIPAL && epoch > 0L)
         require(command.epoch > 0L && (receiptOnly || command.epoch == epoch))
-        require(if (command is Sql16DevSmartCompraCommand.Receive)
-            sourcePurchaseReviewId?.matches(Regex("smartcompra:[a-f0-9]{64}")) == true
-            else sourcePurchaseReviewId == null)
+        require(when (command) {
+            is Sql16DevSmartCompraCommand.Purchase -> sourceReviewId == null
+            is Sql16DevSmartCompraCommand.Receive -> sourceReviewId?.matches(Regex("smartcompra:[a-f0-9]{64}")) == true
+            is Sql16DevSmartCompraCommand.Undo -> sourceReviewId == command.intent.sourceReview.reviewId &&
+                command.intent.sourceReview.conversationId == chat && requestId == command.undoIntentKey &&
+                sourceReviewId?.matches(Regex("smartcompra:[a-f0-9]{64}")) == true
+        })
     }
     fun isCurrent() = currentEpoch() == epoch && foreground()
 }
@@ -124,7 +129,7 @@ internal fun <T> useSql16DevSmartCompraHost(
         val reviewId = "smartcompra:" + CanonicalHashBuilder.domain("faro.smartcompra.review.v1")
             .string("principal", grant.command.principal).string("chat", grant.chat.value)
             .string("generation", grant.command.generation.id).string("sequence", grant.command.generation.sequence.toString())
-            .string("request", grant.requestId).string("source", grant.sourcePurchaseReviewId.orEmpty()).sha256Hex()
+            .string("request", grant.requestId).string("source", grant.sourceReviewId.orEmpty()).sha256Hex()
         val admission = Sql16DevSmartCompraWriteAdmission(physical, gate, grant.command, contract, reviewId,
             ::requireHost, quarantine, if (grant.receiptOnly) null else fence)
         val workspace = retain { ConversationWorkspaceStore.openSql16SmartCompraDevExisting(
@@ -159,7 +164,7 @@ private class ExactSmartCompraHost(
     private val afterCommit: () -> Unit,
 ) : Sql16DevSmartCompraHost {
     private val exact = ApplyPlanNode(PlanNodeId("smartcompra-exact"),
-        PreparedOperation(contract, grant.command.payload, DependencyStampSet.empty(), IdempotencyKey(reviewId)), emptySet())
+        PreparedOperation(contract, grant.command.payload, DependencyStampSet.empty(), grant.command.exactIdempotencyKey(reviewId)), emptySet())
     private val plan = PreparedPlan.of(exact)
     private val envelope = PreparedPlanEnvelopeCodec.encode(plan)
     private fun denied() = ReviewedConversationApplyResult.Denied("smartcompra_exact_admission")
@@ -174,9 +179,66 @@ private class ExactSmartCompraHost(
         if (row.second?.planFingerprint?.let { it != plan.planFingerprint } == true) return null
         return revision to row.second
     }
+    private fun undoOrigin(intent: UndoExecuteIntent): HouseholdStockUndoCommittedOrigin? {
+        requireHost()
+        val command = grant.command as? Sql16DevSmartCompraCommand.Undo ?: return null
+        if (intent != command.intent || !selected()) return null
+        val source = workspace.snapshotSelectedPlanReview(grant.chat, intent.sourceReview.reviewId,
+            workspace.snapshot().revision)?.second ?: return null
+        if (source.state != ConversationPlanReviewState.COMMITTED || source.context() != intent.sourceReview ||
+            source.receipt != intent.sourceReceipt) return null
+        val closed = workspace.loadCommitted(source.context()) ?: return null
+        val node = runCatching { PreparedPlanEnvelopeCodec.decode(closed.envelope()).applyPlan.nodesInTopologicalOrder().single() }
+            .getOrNull() ?: return null
+        val op = node.preparedOperation
+        if (node.nodeId != PlanNodeId("smartcompra-exact") || node.dependsOn.isNotEmpty() ||
+            op.contract != catalog.current(HouseholdStockReceiveReview.OPERATION) ||
+            op.idempotencyKey != IdempotencyKey(source.reviewId) ||
+            op.payload != intent.originalCreatePayload || op.payload != command.source.payload) return null
+        val receipt = intent.sourceReceipt
+        val attempt = reality.applyAttemptLookup.find(receipt.transactionId) ?: return null
+        if (attempt.state != ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint != source.planFingerprint ||
+            receipt.planFingerprint != source.planFingerprint ||
+            reality.executionReceiptLookup.find(receipt.transactionId) != receipt ||
+            !reality.smartCompraUndoSourceMatches()) return null
+        return HouseholdStockUndoCommittedOrigin(source.context(), receipt, command.source)
+    }
+
+    private fun undoReady(command: Sql16DevSmartCompraCommand.Undo): Boolean {
+        if (grant.receiptOnly) return false
+        fun currentContext(): HouseholdStockReceiveDevContext? =
+            if (grant.isCurrent()) HouseholdStockReceiveDevContext(command.principal, command.epoch,
+                command.generation, isolatedDev = true, foreground = true) else null
+        val context = currentContext() ?: return false
+        val admission = HouseholdStockUndoDevAdmission(catalog, ::currentContext,
+            TrustedStockUndoCommittedOriginPort(::undoOrigin),
+            TrustedStockUndoPositionPort { id ->
+                if (id != command.intent.targetObjectId) null else reality.smartCompraUndoPosition()?.let { row ->
+                    HouseholdStockUndoCurrentPosition(row.generation, row.principal, row.receiptId,
+                        row.purchaseRef, row.stockItemRef, HouseholdNeedQuantity(row.quantityThousandths.toLong(),
+                            HouseholdNeedUnit.valueOf(row.unit)), row.ledgerRevision, row.netReceivedThousandths, row.receivedAtMs)
+                }
+            },
+            HouseholdStockUndoDevConsentPort { request ->
+                !grant.receiptOnly && grant.isCurrent() && request.intent == command.intent &&
+                    request.undoIntentKey == command.undoIntentKey && request.expectedLedgerRevision == command.ledgerRevision
+            })
+        return admission.review(HouseholdStockUndoDevRequest(context, command.intent,
+            command.undoIntentKey, command.ledgerRevision)) is HouseholdStockUndoDevDecision.ReviewOnly
+    }
+
+    /** New Undo must revalidate provenance and current position. Recovery checks immutable origin only. */
+    private fun readyForApply(): Boolean {
+        val command = grant.command
+        return (if (command is Sql16DevSmartCompraCommand.Undo) undoReady(command) else sourceProven()) &&
+            reality.canApplyExactSmartCompraDevOnly()
+    }
+
     private fun sourceProven(): Boolean {
+        if (grant.command is Sql16DevSmartCompraCommand.Undo)
+            return undoOrigin(grant.command.intent) != null
         val receive = grant.command as? Sql16DevSmartCompraCommand.Receive ?: return true
-        val sourceId = checkNotNull(grant.sourcePurchaseReviewId)
+        val sourceId = checkNotNull(grant.sourceReviewId)
         val source = workspace.snapshotSelectedPlanReview(grant.chat, sourceId, workspace.snapshot().revision)?.second
             ?: return false
         if (source.state != ConversationPlanReviewState.COMMITTED) return false
@@ -203,7 +265,7 @@ private class ExactSmartCompraHost(
         val before = workspace.snapshot()
         val (token, previous) = workspace.snapshotSelectedPlanReview(grant.chat, reviewId, before.revision) ?: return null
         if (previous != null) return previous.takeIf { it.planFingerprint == plan.planFingerprint }
-        if (!sourceProven() || !reality.canApplyExactSmartCompraDevOnly()) return null
+        if (!readyForApply()) return null
         val text = when (val c = grant.command) {
             is Sql16DevSmartCompraCommand.Purchase -> "Registrar compra DEV de " +
                 java.math.BigDecimal.valueOf(c.review.quantity.thousandths, 3).stripTrailingZeros().toPlainString() + " " + c.review.quantity.unit.name + " de " + c.review.itemRef +
@@ -211,6 +273,10 @@ private class ExactSmartCompraHost(
             is Sql16DevSmartCompraCommand.Receive -> "Registrar recepción DEV de " +
                 java.math.BigDecimal.valueOf(c.review.request.quantity.thousandths, 3).stripTrailingZeros().toPlainString() + " " + c.review.request.quantity.unit.name +
                 " · " + c.review.request.stockItem + " · " + c.review.request.purchaseReference
+            is Sql16DevSmartCompraCommand.Undo -> "Deshacer recepción DEV de " +
+                java.math.BigDecimal.valueOf(c.source.request.quantity.thousandths, 3).stripTrailingZeros().toPlainString() +
+                " " + c.source.request.quantity.unit.name + " de " + c.source.request.stockItem +
+                " · Recibo original: " + c.intent.sourceReceipt.receiptId.value + " · Resta stock recibido; no cancela compra ni paga"
         }
         val saved = workspace.createPlanReviewForSelected(WorkspacePlanReviewCreateRequest(
             grant.chat, reviewId, token, before.revision, plan.planFingerprint, text,
@@ -221,7 +287,7 @@ private class ExactSmartCompraHost(
         if (grant.receiptOnly || smartCompraHasBlockingReview(workspace, reviewId)) return null
         val (revision, candidate) = current() ?: return null
         if (candidate == null || candidate.context() != context || candidate.state != ConversationPlanReviewState.PENDING ||
-            !sourceProven() || !reality.canApplyExactSmartCompraDevOnly()) return null
+            !readyForApply()) return null
         return (workspace.transitionPlanReviewForSelected(WorkspacePlanReviewTransitionRequest(
             ConversationPlanReviewIntent.Approve(context), IdempotencyKey("approve:$reviewId")), revision, fence)
             as? WorkspacePlanReviewWriteResult.Saved)?.review
@@ -232,7 +298,7 @@ private class ExactSmartCompraHost(
         if (row == null || row.context() != context) return denied()
         if (row.state != ConversationPlanReviewState.APPROVED) return recover()
         if (workspace.load(context)?.envelope()?.contentEquals(envelope) != true ||
-            !sourceProven() || !reality.canApplyExactSmartCompraDevOnly()) return denied()
+            !readyForApply()) return denied()
         return try { coordinator(context).apply(context) } catch (_: IllegalStateException) {
             ReviewedConversationApplyResult.RecoveryRequired
         }
@@ -275,7 +341,7 @@ private class ExactSmartCompraHost(
         }
         val binding = object : OperationBindingPort, OperationRevalidationPort {
             override val operationId = exact.preparedOperation.contract.operationId
-            override val descriptor = OperationBindingDescriptor(operationId, ExecutorId("household"), ExecutionProfile.REALITY_MUTATION)
+            override val descriptor = OperationBindingDescriptor(operationId, exact.preparedOperation.contract.canonicalExecutor, ExecutionProfile.REALITY_MUTATION)
             override fun revalidate(preparedOperation: PreparedOperation): OperationRevalidationResult {
                 requireHost()
                 return if (!grant.receiptOnly && preparedOperation == exact.preparedOperation &&
@@ -311,7 +377,7 @@ private class ExactSmartCompraHost(
             reality.applyAttemptLookup, reality.executionReceiptLookup) { applying, identity ->
             requireHost()
             val loaded = workspace.load(applying.context())
-            val ok = !grant.receiptOnly && selected() && sourceProven() && applying.state == ConversationPlanReviewState.APPLYING &&
+            val ok = !grant.receiptOnly && selected() && readyForApply() && applying.state == ConversationPlanReviewState.APPLYING &&
                 applying.reviewId == reviewId && applying.planFingerprint == plan.planFingerprint &&
                 applying.transactionId == identity.transactionId && loaded?.review == applying &&
                 loaded.envelope().contentEquals(envelope)

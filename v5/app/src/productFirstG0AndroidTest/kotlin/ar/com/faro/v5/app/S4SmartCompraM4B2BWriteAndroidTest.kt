@@ -82,7 +82,7 @@ class S4SmartCompraM4B2BWriteAndroidTest {
         tagged("smartcompra-write-open").assertExists()
         assertFalse(writeRoot.exists()); assertFalse(marker.exists()); assertNoMenu()
     }
-    private data class Facts(val purchases: Long, val received: Long, val receiptIds: List<String>)
+    private data class Facts(val purchases: Long, val received: Long, val receiptIds: List<String>, val compensated: Long)
     private fun facts(): Facts {
         val generation = ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_GENERATION
         val id = MessageDigest.getInstance("SHA-256").digest(generation.toByteArray(Charsets.UTF_8))
@@ -106,7 +106,8 @@ class S4SmartCompraM4B2BWriteAndroidTest {
                 }
                 assertEquals(0L, q("SELECT count(*) FROM reality_outbox"))
                 Facts(q("SELECT COALESCE(sum(quantity_thousandths),0) FROM household_confirmed_purchase"),
-                    q("SELECT COALESCE(sum(quantity_thousandths),0) FROM household_stock_receipt"), ids)
+                    q("SELECT COALESCE(sum(quantity_thousandths),0) FROM household_stock_receipt"), ids,
+                    q("SELECT COALESCE(sum(quantity_thousandths),0) FROM household_stock_compensation"))
             }.also { assertEquals(before, signature()) }
         } finally { scratch.toFile().deleteRecursively() }
     }
@@ -259,6 +260,99 @@ class S4SmartCompraM4B2BWriteAndroidTest {
             rule.activityRule.scenario.onActivity { controller?.revoke() }
             executor.shutdownNow()
         }
+    }
+
+    @Test fun u01UndoOriginalReceiptWithExplicitReview() {
+        open(); assertEnvironment()
+        assertFalse(writeRoot.exists()); assertFalse(marker.exists())
+        click("smartcompra-m4a-consult"); expect(hasTestTag("smartcompra-m4a-connected"))
+        val readBefore = hashes(root)
+        openWrite(); approvedWithoutBlock()
+        val initial = facts()
+        writeTab(1); fill("smartcompra-write-item", "arroz-undo"); fill("smartcompra-write-amount", "5")
+        click("smartcompra-write-submit"); expect(hasTestTag("smartcompra-write-review"))
+        click("smartcompra-write-confirm"); expect(hasTestTag("smartcompra-write-receipt-0"))
+        val purchaseIds = facts().receiptIds
+        writeTab(2)
+        rule.onNode(hasText("Registrar recepción ›") and hasClickAction()).performScrollTo().performClick()
+        fill("smartcompra-write-receive-amount", "3"); click("smartcompra-write-receive-submit")
+        expect(hasTestTag("smartcompra-write-review")); click("smartcompra-write-confirm")
+        expect(hasTestTag("smartcompra-write-receipt-1")); approvedWithoutBlock()
+        val received = facts()
+        assertEquals(5000L, received.purchases); assertEquals(3000L, received.received)
+        assertEquals(0L, received.compensated)
+        val sourceReceipt = (received.receiptIds - purchaseIds.toSet()).single()
+        expectedText("Recibo: $sourceReceipt")
+        click("smartcompra-write-undo-0"); expect(hasTestTag("smartcompra-write-review"))
+        expectedText("Deshacer recepción DEV de 3", true)
+        expectedText(sourceReceipt, true)
+        assertEquals(received, facts())
+        inspect("smartcompra-write-review"); capture("undo-review")
+        click("smartcompra-write-confirm")
+        runCatching { rule.onNodeWithTag("smartcompra-write-confirm").performClick() }
+        expect(hasTestTag("smartcompra-write-receipt-2")); approvedWithoutBlock()
+        val undo = facts()
+        assertEquals(5000L, undo.purchases); assertEquals(3000L, undo.received); assertEquals(3000L, undo.compensated)
+        assertEquals(initial.receiptIds.size + 3, undo.receiptIds.size)
+        assertTrue(undo.receiptIds.containsAll(received.receiptIds))
+        assertEquals(0, count(hasTestTag("smartcompra-write-undo-0")))
+        assertEquals(0, count(hasTestTag("smartcompra-write-undo-1")))
+        expectedText("Recepción revertida")
+        showInventoryQuantities("Físico: 0 unid.", "Pendiente: 5 unid."); capture("undo-inventory")
+        inspect("smartcompra-write-receipt-0"); capture("undo-receipt")
+        assertEquals(readBefore, hashes(root)); assertNoMenu()
+        output().resolve("phase-a-process.txt").writeText(android.os.Process.myPid().toString() + ":" + android.os.SystemClock.elapsedRealtime())
+        output().resolve("phase-a-receipts.txt").writeText((undo.receiptIds - initial.receiptIds.toSet()).joinToString("\n"))
+    }
+
+    @Test fun u02UndoRelaunchAndRereceive() {
+        assertTrue(marker.isFile)
+        val phaseA = output().resolve("phase-a-process.txt").readText()
+        assertNotEquals(phaseA.substringBefore(":"), android.os.Process.myPid().toString())
+        val ids = output().resolve("phase-a-receipts.txt").readLines()
+        assertEquals(3, ids.distinct().size)
+        val readBefore = hashes(root)
+        themes("u02") { theme ->
+            openWrite(); approvedWithoutBlock(); expect(hasTestTag("smartcompra-write-receipt-2"))
+            ids.forEach { expectedText("Recibo: $it") }
+            expectedText("Recepción revertida")
+            assertEquals(0, count(hasTestTag("smartcompra-write-undo-0")))
+            assertEquals(0, count(hasTestTag("smartcompra-write-undo-1")))
+            val f = facts(); assertEquals(5000L, f.purchases); assertEquals(3000L, f.received); assertEquals(3000L, f.compensated)
+            assertTrue(f.receiptIds.containsAll(ids))
+            showInventoryQuantities("Físico: 0 unid.", "Pendiente: 5 unid.")
+            capture("undo-recover-$theme")
+            click("d14-nav-CHAT"); expect(title("FARO")); open()
+            assertEquals(0, count(hasTestTag("smartcompra-write-profile")))
+            assertEquals(f, facts())
+        }
+        openWrite(); approvedWithoutBlock(); val beforeRereceive = facts(); writeTab(2)
+        rule.onNode(hasText("Registrar recepción ›") and hasClickAction()).performScrollTo().performClick()
+        fill("smartcompra-write-receive-amount", "5"); click("smartcompra-write-receive-submit")
+        expect(hasTestTag("smartcompra-write-review")); click("smartcompra-write-confirm")
+        expect(hasTestTag("smartcompra-write-receipt-3")); approvedWithoutBlock()
+        val after = facts()
+        assertEquals(8000L, after.received); assertEquals(3000L, after.compensated); assertEquals(5000L, after.purchases)
+        assertTrue(after.receiptIds.containsAll(ids))
+        assertEquals(1, (after.receiptIds - beforeRereceive.receiptIds.toSet()).size)
+        showInventoryQuantities("Físico: 5 unid.", "Pendiente: 0 unid."); capture("rereceive")
+        assertEquals(readBefore, hashes(root)); assertNoMenu()
+        output().resolve("phase-b-process.txt").writeText(android.os.Process.myPid().toString())
+    }
+
+    @Test fun u03UndoNavigationAndMissingLocatorFailClosed() {
+        val readBefore = hashes(root)
+        openWrite(); approvedWithoutBlock(); val before = facts()
+        assertEquals(8000L, before.received); assertEquals(3000L, before.compensated)
+        click("smartcompra-write-undo-0"); expect(hasTestTag("smartcompra-write-review"))
+        click("d14-nav-CHAT"); expect(title("FARO")); openWrite(); approvedWithoutBlock()
+        assertEquals(0, count(hasTestTag("smartcompra-write-review"))); assertEquals(before, facts())
+        click("smartcompra-write-close")
+        assertTrue(marker.delete())
+        openWrite(); expect(hasTestTag("smartcompra-write-blocked"))
+        assertEquals(0, count(hasTestTag("smartcompra-write-undo-0")))
+        assertEquals(before, facts()); assertFalse(marker.exists())
+        assertEquals(readBefore, hashes(root)); assertNoMenu(); capture("undo-locator-blocked")
     }
 
     private fun title(value: String) = hasTestTag("ux01-title") and hasText(value)
