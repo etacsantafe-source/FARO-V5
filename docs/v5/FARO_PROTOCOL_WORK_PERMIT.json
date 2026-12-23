@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
   "reviewed_head": "a8d6ab71c73c9b511d342256011445002de26656",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4c-comparison-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +79,12 @@
     "NO_APPLY_MONEY_STOCK_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "next": "M4C compatibility RED_FIX READY exact2; guardia y preflight antes de B6.",
-  "pre_audit_guard_run_id": 51462165287
+  "next": "M4C W09 signature RED_FIX B6 8f61b5a16f45711eeb308f4c7887d1c19a3e9adb; CI51462756147 WAIT_CI 4 JVM + 8 Android previstos; B7 pendiente. M5/M6 OPEN.",
+  "pre_audit_guard_run_id": 51462165287,
+  "pending_code_review": {
+    "sha": "8f61b5a16f45711eeb308f4c7887d1c19a3e9adb",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
+    "scope": "M4C_W09_SIGNATURE_EXACT2",
+    "status": "WAIT_CI"
+  }
 }
