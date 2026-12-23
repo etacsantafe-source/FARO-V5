@@ -140,6 +140,7 @@ object FaroV5SurfaceHost {
         // Explicit instrumentation-only presentation sample; ordinary host supplies null.
         productSmartCompraPreview: FaroV5SmartCompraProductPreview? = null,
         productSmartCompraReadPort: FaroV5SmartCompraReadPort? = null,
+        productSmartCompraWritePort: FaroV5SmartCompraWritePort? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -168,13 +169,14 @@ object FaroV5SurfaceHost {
                         }
                     } else onDispose { }
                 }
-                DisposableEffect(productSmartCompraReadPort, currentDestination, selectedSupply.value) {
+                DisposableEffect(productSmartCompraReadPort, productSmartCompraWritePort, currentDestination, selectedSupply.value) {
                     val direct = s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
                         currentDestination == FaroV5ShellDestination.SMART_COMPRA && selectedSupply.value == null &&
                         stockReadState == null && syntheticKitchenViewFactory == null && productSmartCompraPreview == null
                     if (direct) {
                         productSmartCompraReadPort?.enter()
-                        onDispose { productSmartCompraReadPort?.leave() }
+                        productSmartCompraWritePort?.enter()
+                        onDispose { productSmartCompraReadPort?.leave(); productSmartCompraWritePort?.leave() }
                     } else onDispose { }
                 }
                 val openSupply: ((FaroV5SupplyProfile) -> Boolean)? = productSmartCompraSupplyPort?.let {
@@ -268,7 +270,7 @@ object FaroV5SurfaceHost {
                             currentDestination == FaroV5ShellDestination.SMART_COMPRA &&
                             selectedSupply.value == null && stockReadState == null && syntheticKitchenViewFactory == null) {
                             FaroV5PresentationTheme(productVisual = true) {
-                                FaroV5SmartCompraProductSurface(productSmartCompraPreview, productSmartCompraReadPort)
+                                FaroV5SmartCompraProductSurface(productSmartCompraPreview, productSmartCompraReadPort, productSmartCompraWritePort)
                             }
                         } else if (destination == FaroV5ShellDestination.SMART_COMPRA && stockReadState != null) {
                             if (kitchenReadState == null) {

@@ -63,11 +63,15 @@ internal object FaroV5ProductKitchenSyntheticRead {
             "faro-product-kitchen-enrollment", "FARO_PRODUCT_KITCHEN_ENROLLMENT_V1"),
         MENU(Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_MENU_ROOT, "faro-m4b-kitchen-enrollment-v1.receipt",
             "faro-m4b-kitchen-enrollment-v1.lock", "faro.product.m4b.kitchen.enrollment.v1",
-            "faro-product-kitchen-menu-enrollment", "FARO_PRODUCT_KITCHEN_MENU_ENROLLMENT_V1");
+            "faro-product-kitchen-menu-enrollment", "FARO_PRODUCT_KITCHEN_MENU_ENROLLMENT_V1"),
+        SMART(Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_ROOT, "faro-smartcompra-write-enrollment-v1.receipt",
+            "faro-smartcompra-write-enrollment-v1.lock", "faro.product.smartcompra.write.enrollment.v1",
+            "faro-product-smartcompra-enrollment", "FARO_PRODUCT_SMARTCOMPRA_ENROLLMENT_V1");
 
         fun requireIdentity(root: Path, expected: Sql16DevSyntheticEnrollment.Expected) = when (this) {
             READ -> Sql16DevSyntheticEnrollment.requireProductKitchenIdentity(root, expected)
             MENU -> Sql16DevSyntheticEnrollment.requireProductKitchenMenuIdentity(root, expected)
+            SMART -> Sql16DevSyntheticEnrollment.requireProductSmartCompraIdentity(root, expected)
         }
     }
     private const val MAX_ZIP = 16 * 1024 * 1024
@@ -194,6 +198,90 @@ internal object FaroV5ProductKitchenSyntheticRead {
             Profile.MENU.requireIdentity(root, expected)
             Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
             block(expected, pin, owner)
+        }
+    }
+
+    fun smartCompraIsOffered(context: Context): Boolean = isolated(context) &&
+        runCatching { manifest(context, Profile.SMART); true }.getOrDefault(false)
+
+    @Synchronized
+    fun <T> useSmartCompra(context: Context, live: () -> Boolean, enroll: Boolean = false,
+        block: (Sql16DevSyntheticEnrollment.Expected, String, FileSql16DevRootLeaseOwner, SmartCompraVault) -> T,
+    ): T {
+        check(isolated(context) && live() && Looper.myLooper() != Looper.getMainLooper())
+        val app = context.applicationContext
+        if (enroll) setup(app, live, Profile.SMART) {}
+        return authenticated(app, live, Profile.SMART) { root, expected, pin, owner ->
+            Profile.SMART.requireIdentity(root, expected)
+            Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
+            val manifest = manifest(app, Profile.SMART)
+            val key = checkNotNull(KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                .getKey(Profile.SMART.key, null) as? SecretKey)
+            val vault = SmartCompraVault(app.noBackupFilesDir.toPath().toRealPath(), key, manifest.digest, pin, live)
+            try { block(expected, pin, owner, vault) } finally { vault.close() }
+        }
+    }
+
+    /** Bounded authenticated locators, not approvals or Reality receipts. Held under profile lock. */
+    internal class SmartCompraVault internal constructor(
+        private val parent: Path, private val key: SecretKey, private val manifest: String,
+        private val pin: String, private val live: () -> Boolean,
+    ) {
+        private val path = parent.resolve("faro-smartcompra-write-locators-v1.bin")
+        private val thread = Thread.currentThread()
+        private var open = true
+        private fun requireLive() = check(open && live() && Thread.currentThread() === thread)
+        internal fun close() { open = false }
+        private fun hmac(data: ByteArray): ByteArray = Mac.getInstance("HmacSHA256").run {
+            init(key)
+            update(("FARO_SMARTCOMPRA_LOCATORS_V1\n" + manifest + "\n" + pin + "\n").toByteArray(Charsets.US_ASCII))
+            doFinal(data)
+        }
+        internal fun read(): List<ByteArray> {
+            requireLive()
+            if (Files.notExists(path, NOFOLLOW_LINKS)) return emptyList()
+            check(Files.isRegularFile(path, NOFOLLOW_LINKS) &&
+                (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+            val bytes = Files.newInputStream(path, READ, NOFOLLOW_LINKS).use { it.readNBytes(262145) }
+            check(bytes.size in 36..262144)
+            val data = bytes.copyOfRange(0, bytes.size - 32)
+            check(MessageDigest.isEqual(hmac(data), bytes.copyOfRange(data.size, bytes.size)))
+            return java.io.DataInputStream(data.inputStream()).use { input ->
+                val count = input.readInt()
+                check(count in 1..32)
+                List(count) {
+                    val size = input.readInt()
+                    check(size in 1..8192)
+                    input.readNBytes(size).also { check(it.size == size) }
+                }.also { check(input.read() == -1); requireLive() }
+            }
+        }
+        internal fun append(record: ByteArray) {
+            requireLive()
+            check(record.size in 1..8192)
+            val previous = read()
+            check(previous.size < 32 && previous.none { it.contentEquals(record) })
+            val data = java.io.ByteArrayOutputStream().also { output ->
+                java.io.DataOutputStream(output).use { stream ->
+                    stream.writeInt(previous.size + 1)
+                    (previous + listOf(record.copyOf())).forEach { stream.writeInt(it.size); stream.write(it) }
+                }
+            }.toByteArray()
+            val signed = data + hmac(data)
+            check(signed.size <= 262144)
+            val tmp = Files.createTempFile(parent, ".smart-locator-", ".tmp")
+            try {
+                FileChannel.open(tmp, WRITE, NOFOLLOW_LINKS).use { out ->
+                    val buffer = ByteBuffer.wrap(signed)
+                    while (buffer.hasRemaining()) check(out.write(buffer) > 0)
+                    out.force(true)
+                }
+                requireLive()
+                Files.move(tmp, path, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                sync(parent)
+                check(read().last().contentEquals(record))
+            } finally { Files.deleteIfExists(tmp) }
         }
     }
 

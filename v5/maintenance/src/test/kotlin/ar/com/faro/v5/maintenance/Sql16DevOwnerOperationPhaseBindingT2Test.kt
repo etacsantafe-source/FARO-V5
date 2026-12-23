@@ -4856,6 +4856,10 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
     ) { seedProductKitchenRead(it) }
 
     /** Build-authored data only; no runtime business writes or owner grants. */
+    internal fun exportProductSmartCompraEnrollment(assets: Path) = exportKitchenAndroidImage(
+        assets, "faro-product-smartcompra-enrollment", principal = null, productSmartCompraEnrollment = true,
+    ) {}
+
     internal fun exportProductKitchenMenuEnrollment(assets: Path) = exportKitchenAndroidImage(
         assets, "faro-product-kitchen-menu-enrollment", principal = null, productKitchenMenuEnrollment = true,
     ) { seedProductKitchenRead(it, menu = true) }
@@ -6555,9 +6559,9 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         productIncomeEnrollment: Boolean = false,
         productMatterEnrollment: Boolean = false,
         productObligationEnrollment: Boolean = false,
-        productTransferEnrollment: Boolean = false, productDashboardEnrollment: Boolean = false, productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false, seed: (Path) -> Unit,
+        productTransferEnrollment: Boolean = false, productDashboardEnrollment: Boolean = false, productKitchenEnrollment: Boolean = false, productKitchenMenuEnrollment: Boolean = false, productSmartCompraEnrollment: Boolean = false, seed: (Path) -> Unit,
     ) {
-        check(listOf(syntheticEnrollment, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment)
+        check(listOf(syntheticEnrollment, reviewEnrollment, productObjectiveEnrollment, productFinanceEnrollment, productFinanceWriteEnrollment, productAccountEnrollment, productExpenseEnrollment, productIncomeEnrollment, productMatterEnrollment, productObligationEnrollment, productTransferEnrollment, productDashboardEnrollment, productKitchenEnrollment, productKitchenMenuEnrollment, productSmartCompraEnrollment)
             .count { it } <= 1)
         val (f, image) = recipeImage(name, { file ->
             seed(file)
@@ -6565,7 +6569,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }, planningDemo = syntheticEnrollment, reviewEnrollment = reviewEnrollment,
             productObjectiveEnrollment = productObjectiveEnrollment,
             productFinanceEnrollment = productFinanceEnrollment, productFinanceWriteEnrollment = productFinanceWriteEnrollment, productAccountEnrollment = productAccountEnrollment, productExpenseEnrollment = productExpenseEnrollment,
-            productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment)
+            productIncomeEnrollment = productIncomeEnrollment, productMatterEnrollment = productMatterEnrollment, productObligationEnrollment = productObligationEnrollment, productTransferEnrollment = productTransferEnrollment, productDashboardEnrollment = productDashboardEnrollment, productKitchenEnrollment = productKitchenEnrollment, productKitchenMenuEnrollment = productKitchenMenuEnrollment, productSmartCompraEnrollment = productSmartCompraEnrollment)
         Files.createDirectories(assets)
         val zip = assets.resolve("$name.zip")
         java.util.zip.ZipOutputStream(Files.newOutputStream(zip)).use { out ->
@@ -6584,7 +6588,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
             setProperty("operation", f.ticket.operation.value)
             setProperty("seal", image.expectedSealSha256)
             if (principal != null) setProperty("principal", principal)
-            if (productKitchenMenuEnrollment || productKitchenEnrollment || productDashboardEnrollment || syntheticEnrollment || reviewEnrollment || productObjectiveEnrollment || productFinanceEnrollment || productFinanceWriteEnrollment || productAccountEnrollment || productExpenseEnrollment || productIncomeEnrollment || productMatterEnrollment || productObligationEnrollment || productTransferEnrollment) {
+            if (productSmartCompraEnrollment || productKitchenMenuEnrollment || productKitchenEnrollment || productDashboardEnrollment || syntheticEnrollment || reviewEnrollment || productObjectiveEnrollment || productFinanceEnrollment || productFinanceWriteEnrollment || productAccountEnrollment || productExpenseEnrollment || productIncomeEnrollment || productMatterEnrollment || productObligationEnrollment || productTransferEnrollment) {
                 check(principal == null)
                 setProperty("purpose", when {
                     productExpenseEnrollment -> "FARO_PRODUCT_EXPENSE_ENROLLMENT_V1"
@@ -6592,6 +6596,7 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                     productTransferEnrollment -> "FARO_PRODUCT_TRANSFER_ENROLLMENT_V1"
                     productAccountEnrollment -> "FARO_PRODUCT_ACCOUNT_ENROLLMENT_V1"
                     productFinanceWriteEnrollment -> "FARO_PRODUCT_FINANCE_WRITE_ENROLLMENT_V1"
+                    productSmartCompraEnrollment -> "FARO_PRODUCT_SMARTCOMPRA_ENROLLMENT_V1"
                     productKitchenMenuEnrollment -> "FARO_PRODUCT_KITCHEN_MENU_ENROLLMENT_V1"
                     productKitchenEnrollment -> "FARO_PRODUCT_KITCHEN_ENROLLMENT_V1"
                     productDashboardEnrollment -> "FARO_PRODUCT_FINANCE_DASHBOARD_ENROLLMENT_V1"
@@ -6837,6 +6842,30 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         }
         rig.smart(smartGrant("receive", smartReceive(3000, 0, "seeded-receipt"))) { assertNull(it.submit()) }
         assertEquals(0L, smartScalar(rig, "SELECT count(*) FROM household_stock_receipt"))
+    }
+
+    @Test fun smartProductFacadeBlocksUnresolvedAndMissingLocator() {
+        val rig = smartRig("smart-product-facade")
+        val expected = Sql16DevSyntheticEnrollment.Expected(rig.f.ticket.operation, rig.selected, rig.image.expectedSealSha256)
+        val purchase = smartPurchase()
+        rig.smart(smartGrant("purchase", purchase), after = { error("lost acknowledgement") }) { host ->
+            val approved = checkNotNull(host.approve(checkNotNull(host.submit()).context()))
+            assertTrue(host.apply(approved.context()) !is ReviewedConversationApplyResult.Committed)
+        }
+        p2CutoverOwner(rig.image).use { owner ->
+            assertTrue(owner.productSmartCompraBlockedDevOnly(expected, rig.pin, emptySet(), { true }))
+            val other = Sql16DevSmartCompraCommand.Purchase(purchase.review.copy(purchaseRef = "other-purchase"))
+            val rejected = owner.productSmartCompraActionDevOnly(expected, rig.pin, smartGrant("other", other),
+                Sql16DevSmartCompraGesture.SUBMIT)
+            assertEquals(Sql16DevSmartCompraStatus.DENIED, rejected.status)
+            val recovered = owner.productSmartCompraActionDevOnly(expected, rig.pin,
+                smartGrant("purchase", purchase, epoch = 12L, receiptOnly = true), Sql16DevSmartCompraGesture.RECOVER)
+            assertEquals(Sql16DevSmartCompraStatus.COMMITTED, recovered.status)
+            assertTrue(recovered.receipt != null)
+            assertTrue(owner.productSmartCompraBlockedDevOnly(expected, rig.pin, emptySet(), { true }))
+            assertFalse(owner.productSmartCompraBlockedDevOnly(expected, rig.pin, setOf(checkNotNull(recovered.review).reviewId), { true }))
+        }
+        assertEquals(1L, smartScalar(rig, "SELECT count(*) FROM household_confirmed_purchase"))
     }
 
     @Test fun smartT08RejectUnsupportedConsumptionHistory() {
@@ -8274,6 +8303,23 @@ internal object FaroProductKitchenMenuEnrollmentExport {
             Sql16DevOwnerOperationPhaseBindingT2Test().apply {
                 this.sandbox = sandbox
                 exportProductKitchenMenuEnrollment(Path.of(args[0]))
+            }
+        } finally {
+            Files.walk(sandbox).use { tree ->
+                tree.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
+            }
+        }
+    }
+}
+
+internal object FaroProductSmartCompraEnrollmentExport {
+    @JvmStatic fun main(args: Array<String>) {
+        require(args.size == 1)
+        val sandbox = Files.createTempDirectory("faro-product-kitchen-menu-build-")
+        try {
+            Sql16DevOwnerOperationPhaseBindingT2Test().apply {
+                this.sandbox = sandbox
+                exportProductSmartCompraEnrollment(Path.of(args[0]))
             }
         } finally {
             Files.walk(sandbox).use { tree ->

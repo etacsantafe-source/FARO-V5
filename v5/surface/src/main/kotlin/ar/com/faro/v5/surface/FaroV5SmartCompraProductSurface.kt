@@ -76,17 +76,51 @@ interface FaroV5SmartCompraReadPort {
     fun consult()
 }
 
+data class FaroV5SmartCompraWritePurchase(
+    val ref: String, val item: String, val unit: String, val bought: Long, val received: Long, val pending: Long,
+)
+data class FaroV5SmartCompraWriteReceipt(val id: String, val kind: String, val purchaseRef: String)
+data class FaroV5SmartCompraWriteState(
+    val open: Boolean = false, val busy: Boolean = false, val blocked: Boolean = false,
+    val purchases: List<FaroV5SmartCompraWritePurchase> = emptyList(),
+    val receipts: List<FaroV5SmartCompraWriteReceipt> = emptyList(),
+    val review: String? = null, val message: String = "",
+)
+interface FaroV5SmartCompraWritePort {
+    val state: StateFlow<FaroV5SmartCompraWriteState>
+    fun enter()
+    fun leave()
+    fun openProfile()
+    fun closeProfile()
+    fun purchase(item: String, amount: String, unit: String)
+    fun receive(ref: String, amount: String)
+    fun confirm()
+}
+
 private fun pesos(value: Long): String = "$ " + NumberFormat.getIntegerInstance(Locale("es", "AR")).format(value)
 private fun countText(value: Int?): String = value?.takeIf { it >= 0 }?.let { "$it productos" } ?: "No disponible"
 
 @Composable
 fun FaroV5SmartCompraProductSurface(preview: FaroV5SmartCompraProductPreview? = null,
-    readPort: FaroV5SmartCompraReadPort? = null) {
+    readPort: FaroV5SmartCompraReadPort? = null, writePort: FaroV5SmartCompraWritePort? = null) {
+    val mutation = if (preview == null) writePort else null
+    val writeState = mutation?.state?.collectAsState()?.value
+    LaunchedEffect(mutation, writeState?.open) {
+        if (mutation != null) {
+            if (writeState?.open == true) readPort?.leave()
+            else readPort?.enter()
+        }
+    }
+    if (writeState?.open == true && mutation != null) {
+        SmartCompraWriteSurface(writeState, mutation)
+        return
+    }
+    val openWrite: (() -> Unit)? = mutation?.let { { it.openProfile() } }
     // Explicit test samples cannot trigger an authenticated read or replace a denied read.
     val port = if (preview == null) readPort else null
     val readState = if (port != null) port.state.collectAsState().value else null
     if (readState is FaroV5SmartCompraReadState.Ready && port != null) {
-        SmartCompraConnected(readState.snapshot, port)
+        SmartCompraConnected(readState.snapshot, port, openWrite)
         return
     }
     var tab by remember(preview) { mutableIntStateOf(0) }
@@ -134,6 +168,8 @@ fun FaroV5SmartCompraProductSurface(preview: FaroV5SmartCompraProductPreview? = 
                 FaroV5ProductDetailLink("Consultar SmartCompra DEV ›", port::consult,
                     Modifier.testTag("smartcompra-m4a-consult"))
         }
+        if (openWrite != null) FaroV5ProductDetailLink("Operaciones DEV ›", openWrite,
+            Modifier.testTag("smartcompra-write-open"))
         Column(Modifier.fillMaxWidth().testTag("smartcompra-panel-$tab"),
             verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
             when (tab) {
@@ -293,7 +329,8 @@ private fun purchaseDetail(row: FaroV5SmartCompraPurchaseRow) =
 
 /** Same B layout and primitives, no sample field is used for an authenticated read. */
 @Composable
-private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: FaroV5SmartCompraReadPort) {
+private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: FaroV5SmartCompraReadPort,
+    openWrite: (() -> Unit)? = null) {
     var tab by remember(snapshot) { mutableIntStateOf(0) }
     var filter by remember(snapshot) { mutableIntStateOf(0) }
     var query by remember(snapshot) { mutableStateOf("") }
@@ -316,6 +353,8 @@ private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: 
         Text("Corte UTC: ${snapshot.cutUtc}", Modifier.testTag("smartcompra-m4a-cut"),
             style = MaterialTheme.typography.bodySmall)
         FaroV5ProductDetailLink("Actualizar consulta ›", port::consult, Modifier.testTag("smartcompra-m4a-refresh"))
+        if (openWrite != null) FaroV5ProductDetailLink("Operaciones DEV ›", openWrite,
+            Modifier.testTag("smartcompra-write-open"))
         // Inline detail keeps native window focus and disappears atomically with the snapshot.
         detail?.let { (title, body) ->
             FaroV5ProductCard(Modifier.testTag("smartcompra-m4a-detail")) {
@@ -409,6 +448,99 @@ private fun SmartCompraConnected(snapshot: FaroV5SmartCompraReadSnapshot, port: 
                         }
                     }
                     Text("Movimientos verificados por producto y unidad", Modifier.testTag("smartcompra-m4b-history"))
+                }
+            }
+        }
+    }
+}
+
+/** The DEV writer is a separate, explicitly labelled view, never merged with the immutable READ projection. */
+@Composable
+private fun SmartCompraWriteSurface(state: FaroV5SmartCompraWriteState, port: FaroV5SmartCompraWritePort) {
+    var tab by remember { mutableIntStateOf(1) }
+    var item by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var unitIndex by remember { mutableIntStateOf(0) }
+    var receiveRef by remember { mutableStateOf<String?>(null) }
+    var receiveAmount by remember { mutableStateOf("") }
+    val units = listOf("UNIT", "PACKAGE", "KILOGRAM", "GRAM", "LITER", "MILLILITER")
+    val scroll = rememberScrollState()
+    val enabled = !state.busy && !state.blocked && state.review == null
+    LaunchedEffect(tab, state.review) { scroll.scrollTo(0) }
+    LaunchedEffect(state.receipts.size) {
+        if (state.receipts.isNotEmpty()) { item = ""; amount = ""; receiveAmount = ""; receiveRef = null }
+    }
+    Column(Modifier.fillMaxSize().testTag("smartcompra-write-profile").verticalScroll(scroll).padding(FaroV5Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+        Text("Operaciones DEV aisladas", Modifier.testTag("smartcompra-write-label"), style = MaterialTheme.typography.titleLarge)
+        Text("Datos sintéticos · Inventario separado · Sin pagos ni stock real")
+        FaroV5ProductDetailLink("Volver a lectura ›", port::closeProfile, Modifier.testTag("smartcompra-write-close"))
+        FaroV5ProductTabs(listOf("Resumen", "Compras", "Inventario"), tab, { tab = it }, tagPrefix = "smartcompra-write-tab")
+        if (state.busy) Text("Verificando…", Modifier.testTag("smartcompra-write-busy"))
+        if (state.message.isNotBlank()) Text(state.message, Modifier.testTag("smartcompra-write-message"),
+            color = if (state.blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        if (state.blocked) Text("Escritura bloqueada. No se repetirán operaciones.", Modifier.testTag("smartcompra-write-blocked"))
+        state.review?.let { review ->
+            FaroV5ProductCard(Modifier.testTag("smartcompra-write-review"), featured = true) {
+                FaroV5ProductSectionTitle("Revisá antes de confirmar")
+                Text(review)
+                FaroV5ProductDetailLink("Confirmar operación DEV", port::confirm, Modifier.testTag("smartcompra-write-confirm"),
+                    enabled = !state.busy && !state.blocked)
+            }
+        }
+        when (tab) {
+            0 -> {
+                FaroV5ProductCard(featured = true) {
+                    Text("Compras registradas: ${state.purchases.size}", Modifier.testTag("smartcompra-write-count"))
+                    Text("Recibos verificados: ${state.receipts.size}")
+                }
+                FaroV5ProductDetailLink("Registrar compra ›", { tab = 1 })
+            }
+            1 -> {
+                FaroV5ProductSectionTitle("Registrar compra")
+                OutlinedTextField(item, { item = it }, Modifier.fillMaxWidth().testTag("smartcompra-write-item"),
+                    label = { Text("Producto sintético") }, enabled = enabled, singleLine = true)
+                OutlinedTextField(amount, { amount = it }, Modifier.fillMaxWidth().testTag("smartcompra-write-amount"),
+                    label = { Text("Cantidad") }, enabled = enabled, singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                Text("Unidad")
+                FaroV5ProductTabs(listOf("Unid.", "Paquete", "kg"), if (unitIndex < 3) unitIndex else -1,
+                    { if (enabled) unitIndex = it }, tagPrefix = "smartcompra-write-unit")
+                FaroV5ProductTabs(listOf("g", "L", "ml"), if (unitIndex >= 3) unitIndex - 3 else -1,
+                    { if (enabled) unitIndex = it + 3 }, tagPrefix = "smartcompra-write-unit-more")
+                FaroV5ProductDetailLink("Revisar compra", { port.purchase(item, amount, units[unitIndex]) },
+                    Modifier.testTag("smartcompra-write-submit"), enabled = enabled && item.isNotBlank() && amount.isNotBlank())
+            }
+            else -> {
+                FaroV5ProductSectionTitle("Inventario de operaciones DEV")
+                if (state.purchases.isEmpty() && !state.blocked && !state.busy) Text("Sin compras confirmadas")
+                state.purchases.forEach { row ->
+                    FaroV5ProductCard(Modifier.testTag("smartcompra-write-purchase-${row.ref}")) {
+                        Text(stockTitle(row.item), style = MaterialTheme.typography.titleMedium)
+                        Text("Comprado: ${stockQuantity(row.bought, row.unit)}")
+                        Text("Físico: ${stockQuantity(row.received, row.unit)}")
+                        Text("Pendiente: ${stockQuantity(row.pending, row.unit)}")
+                        if (row.pending > 0 && enabled)
+                            FaroV5ProductDetailLink("Registrar recepción ›", { receiveRef = row.ref; receiveAmount = "" },
+                                Modifier.testTag("smartcompra-write-receive-${row.ref}"))
+                        if (receiveRef == row.ref && enabled) {
+                            OutlinedTextField(receiveAmount, { receiveAmount = it },
+                                Modifier.fillMaxWidth().testTag("smartcompra-write-receive-amount"),
+                                label = { Text("Cantidad a recibir (${row.unit})") }, singleLine = true,
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                            FaroV5ProductDetailLink("Revisar recepción", { port.receive(row.ref, receiveAmount) },
+                                Modifier.testTag("smartcompra-write-receive-submit"), enabled = receiveAmount.isNotBlank())
+                        }
+                    }
+                }
+            }
+        }
+        if (state.receipts.isNotEmpty()) {
+            FaroV5ProductSectionTitle("Recibos COMMITTED verificados")
+            state.receipts.asReversed().forEachIndexed { index, receipt ->
+                FaroV5ProductCard(Modifier.testTag("smartcompra-write-receipt-$index")) {
+                    Text(receipt.kind + " · " + receipt.purchaseRef)
+                    Text("Recibo: " + receipt.id, Modifier.testTag("smartcompra-write-receipt-id-$index"))
                 }
             }
         }

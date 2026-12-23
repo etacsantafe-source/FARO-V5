@@ -164,3 +164,11 @@ tasks.register<JavaExec>("exportProductKitchenMenuEnrollment") {
     mainClass.set("ar.com.faro.v5.maintenance.FaroProductKitchenMenuEnrollmentExport")
     doFirst { args(providers.environmentVariable("FARO_PRODUCT_KITCHEN_MENU_DEV_ASSETS").get()) }
 }
+
+// Independent synthetic-only SmartCompra write-root fixture; no grants from export.
+tasks.register<JavaExec>("exportProductSmartCompraEnrollment") {
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.getByName("test").runtimeClasspath
+    mainClass.set("ar.com.faro.v5.maintenance.FaroProductSmartCompraEnrollmentExport")
+    doFirst { args(providers.environmentVariable("FARO_PRODUCT_SMARTCOMPRA_DEV_ASSETS").get()) }
+}

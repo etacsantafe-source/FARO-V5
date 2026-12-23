@@ -15,9 +15,10 @@ import ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest
 import ar.com.faro.v5.workspace.WorkspacePlanReviewTransitionRequest
 import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
 import java.nio.file.Path
+import kotlin.coroutines.startCoroutine
 
 /** Internal trusted owner grant; a previously approved review alone cannot mint one. */
-internal class Sql16DevSmartCompraGrant(
+class Sql16DevSmartCompraGrant(
     val chat: ConversationId,
     val requestId: String,
     val command: Sql16DevSmartCompraCommand,
@@ -40,6 +41,37 @@ internal class Sql16DevSmartCompraGrant(
             else sourcePurchaseReviewId == null)
     }
     fun isCurrent() = currentEpoch() == epoch && foreground()
+}
+
+/** Only this narrow action/result is exposed to the trusted ProductFirst composition. */
+enum class Sql16DevSmartCompraGesture { SUBMIT, APPROVE, APPLY, RECOVER }
+enum class Sql16DevSmartCompraStatus { REVIEW, APPROVED, COMMITTED, DENIED, UNKNOWN }
+data class Sql16DevSmartCompraResult(
+    val status: Sql16DevSmartCompraStatus,
+    val review: ConversationPlanReviewSnapshot? = null,
+    val receipt: ExecutionReceipt? = null,
+)
+
+internal fun smartCompraCanonicalReviews(workspace: ConversationWorkspaceStore): List<ConversationPlanReviewSnapshot> {
+    var result: Result<List<ConversationPlanReviewSnapshot>>? = null
+    val read: suspend () -> List<ConversationPlanReviewSnapshot> = {
+        workspace.reviews(ConversationId(Sql16DevSyntheticEnrollment.PRODUCT_SMARTCOMPRA_CHAT))
+    }
+    read.startCoroutine(object : kotlin.coroutines.Continuation<List<ConversationPlanReviewSnapshot>> {
+        override val context = kotlin.coroutines.EmptyCoroutineContext
+        override fun resumeWith(value: Result<List<ConversationPlanReviewSnapshot>>) { result = value }
+    })
+    return checkNotNull(result) { "SmartCompra Workspace read suspended" }.getOrThrow()
+}
+
+internal fun smartCompraHasBlockingReview(workspace: ConversationWorkspaceStore, except: String? = null,
+    provenCommitted: Set<String>? = null): Boolean {
+    val rows = smartCompraCanonicalReviews(workspace)
+    return rows.size >= 128 || rows.any {
+        it.reviewId != except && (it.state in setOf(ConversationPlanReviewState.APPROVED,
+            ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN) ||
+            (provenCommitted != null && it.state == ConversationPlanReviewState.COMMITTED && it.reviewId !in provenCommitted))
+    }
 }
 
 internal interface Sql16DevSmartCompraHost {
@@ -167,17 +199,17 @@ private class ExactSmartCompraHost(
     }
 
     override fun submit(): ConversationPlanReviewSnapshot? {
-        if (grant.receiptOnly || !selected()) return null
+        if (grant.receiptOnly || !selected() || smartCompraHasBlockingReview(workspace, reviewId)) return null
         val before = workspace.snapshot()
         val (token, previous) = workspace.snapshotSelectedPlanReview(grant.chat, reviewId, before.revision) ?: return null
         if (previous != null) return previous.takeIf { it.planFingerprint == plan.planFingerprint }
         if (!sourceProven() || !reality.canApplyExactSmartCompraDevOnly()) return null
         val text = when (val c = grant.command) {
             is Sql16DevSmartCompraCommand.Purchase -> "Registrar compra DEV de " +
-                c.review.quantity.thousandths + " milésimas " + c.review.quantity.unit.name + " de " + c.review.itemRef +
+                java.math.BigDecimal.valueOf(c.review.quantity.thousandths, 3).stripTrailingZeros().toPlainString() + " " + c.review.quantity.unit.name + " de " + c.review.itemRef +
                 " · " + c.review.purchaseRef + " · No aumenta stock ni registra pago"
             is Sql16DevSmartCompraCommand.Receive -> "Registrar recepción DEV de " +
-                c.review.request.quantity.thousandths + " milésimas " + c.review.request.quantity.unit.name +
+                java.math.BigDecimal.valueOf(c.review.request.quantity.thousandths, 3).stripTrailingZeros().toPlainString() + " " + c.review.request.quantity.unit.name +
                 " · " + c.review.request.stockItem + " · " + c.review.request.purchaseReference
         }
         val saved = workspace.createPlanReviewForSelected(WorkspacePlanReviewCreateRequest(
@@ -186,7 +218,7 @@ private class ExactSmartCompraHost(
         return (saved as? WorkspacePlanReviewWriteResult.Saved)?.review
     }
     override fun approve(context: ConversationPlanReviewContext): ConversationPlanReviewSnapshot? {
-        if (grant.receiptOnly) return null
+        if (grant.receiptOnly || smartCompraHasBlockingReview(workspace, reviewId)) return null
         val (revision, candidate) = current() ?: return null
         if (candidate == null || candidate.context() != context || candidate.state != ConversationPlanReviewState.PENDING ||
             !sourceProven() || !reality.canApplyExactSmartCompraDevOnly()) return null
@@ -195,7 +227,7 @@ private class ExactSmartCompraHost(
             as? WorkspacePlanReviewWriteResult.Saved)?.review
     }
     override fun apply(context: ConversationPlanReviewContext): ReviewedConversationApplyResult {
-        if (grant.receiptOnly) return denied()
+        if (grant.receiptOnly || smartCompraHasBlockingReview(workspace, reviewId)) return denied()
         val (_, row) = current() ?: return denied()
         if (row == null || row.context() != context) return denied()
         if (row.state != ConversationPlanReviewState.APPROVED) return recover()

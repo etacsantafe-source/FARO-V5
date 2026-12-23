@@ -1491,6 +1491,59 @@ class FileSql16DevRootLeaseOwner private constructor(
             operation, expected, expectedPinSha256, admission)
     }
 
+    /** Public ProductFirst facade: no arbitrary host, database, or grant is returned. */
+    fun productSmartCompraActionDevOnly(
+        expected: Sql16DevSyntheticEnrollment.Expected, pin: String, grant: Sql16DevSmartCompraGrant,
+        gesture: Sql16DevSmartCompraGesture,
+        context: ar.com.faro.v5.kernel.contracts.ConversationPlanReviewContext? = null,
+    ): Sql16DevSmartCompraResult {
+        if ((gesture == Sql16DevSmartCompraGesture.RECOVER) != grant.receiptOnly)
+            return Sql16DevSmartCompraResult(Sql16DevSmartCompraStatus.DENIED)
+        return withPinnedSmartCompraDevOnly(expected, pin, grant) { host ->
+            when (gesture) {
+                Sql16DevSmartCompraGesture.SUBMIT -> host.submit()?.let {
+                    Sql16DevSmartCompraResult(Sql16DevSmartCompraStatus.REVIEW, it)
+                } ?: Sql16DevSmartCompraResult(Sql16DevSmartCompraStatus.DENIED)
+                Sql16DevSmartCompraGesture.APPROVE -> context?.let(host::approve)?.let {
+                    Sql16DevSmartCompraResult(Sql16DevSmartCompraStatus.APPROVED, it)
+                } ?: Sql16DevSmartCompraResult(Sql16DevSmartCompraStatus.DENIED)
+                Sql16DevSmartCompraGesture.APPLY, Sql16DevSmartCompraGesture.RECOVER -> {
+                    val outcome = if (gesture == Sql16DevSmartCompraGesture.RECOVER) host.recover()
+                        else context?.let(host::apply)
+                    when (outcome) {
+                        is ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.Committed ->
+                            Sql16DevSmartCompraResult(Sql16DevSmartCompraStatus.COMMITTED, outcome.review, outcome.receipt)
+                        ar.com.faro.v5.kernel.apply.ReviewedConversationApplyResult.RecoveryRequired ->
+                            Sql16DevSmartCompraResult(Sql16DevSmartCompraStatus.UNKNOWN)
+                        else -> Sql16DevSmartCompraResult(Sql16DevSmartCompraStatus.DENIED)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Compare locator receipts already proven by receipt-only recovery to canonical Workspace.
+     * Missing, stale, truncated, or uncertain journal cannot enable a fresh write.
+     */
+    fun productSmartCompraBlockedDevOnly(expected: Sql16DevSyntheticEnrollment.Expected, pin: String,
+        provenCommitted: Set<String>, live: () -> Boolean): Boolean {
+        Sql16DevSyntheticEnrollment.requireProductSmartCompraIdentity(canonicalRoot, expected)
+        Sql16DevSyntheticEnrollment.verify(canonicalRoot, this, expected, pin)
+        check(provenCommitted.size <= 32 && live())
+        return withPinnedHouseholdCustody(Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal),
+            expected.operation, expected.pointer, pin, live) { target, requireFresh, _, quarantine ->
+            val workspace = ar.com.faro.v5.workspace.ConversationWorkspaceStore.openSql16SmartCompraDevExisting(
+                target.resolve(GenerationStoreFiles.WORKSPACE).toString(),
+                ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier, gate, requireFresh)
+            var primary: Throwable? = null
+            try {
+                requireFresh()
+                smartCompraHasBlockingReview(workspace, provenCommitted = provenCommitted).also { requireFresh() }
+            } catch (failure: Throwable) { primary = failure; throw failure }
+            finally { closePinnedHouseholdStoresDevOnly(listOf(workspace), primary, quarantine) }
+        }
+    }
+
     internal fun <T> withPinnedSmartCompraDevOnly(
         expected: Sql16DevSyntheticEnrollment.Expected, pin: String,
         grant: Sql16DevSmartCompraGrant,
