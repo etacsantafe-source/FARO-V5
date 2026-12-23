@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
+  "status": "RELEASED",
   "owner": "DOT.FARO.SMARTCOMPRA.M4B1.B6",
   "token_hash": "e64fc6511bfe6f357d3476173a96c36446c9a64566a0b31d25c81c76ae0cec3b",
-  "target_head": "dc7301f87479739b23c81edb7b8ccb955f64077a",
+  "target_head": "7b823ce11059a0b2af59561b5c151804f962c3b8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4598,
-  "timestamp": 1798009990
+  "epoch": 4599,
+  "timestamp": 1798016756
 }
