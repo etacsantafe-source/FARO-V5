@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "24bd857fb04e262e9758e43bd983a65b4f09bf6c",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M3_B_VISUAL_DEV",
+    "sha": "ee3db66263effb96977325c824986bbc4f2ea7dc",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4A_AUTHENTIC_READ_DEV",
     "result": "PASS",
-    "scope": "M3_B_EXACT4_VISUAL_ONLY",
+    "scope": "M4A_EXACT7_AUTHENTIC_READ_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M3_B_VISUAL_B7_20261223.md",
-        "blob_sha": "0fd067d26d1d5acbebd0911a2601df9bd2f9c720",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M4A_AUTHENTIC_READ_B7_20261223.md",
+        "blob_sha": "61c11b392e50f5af5481b28de93a1ddd61c70a42",
         "marker": "## B7"
       }
     ]
@@ -80,11 +80,5 @@
   ],
   "pre_audit_head": "1b44011c2287d383cd4ad2febacca0d48d8c30cf",
   "pre_audit_guard_run_id": 51237385977,
-  "next": "WAIT_CI ee3db66263effb96977325c824986bbc4f2ea7dc; SmartCompra M4A exact7: verificar CI dirigida 9 originales Android, APK dual, 2 escalas, PNG, guardias antes B7; RED_FIX sólo alcance. No M4B sin autorización.",
-  "pending_code_review": {
-    "sha": "ee3db66263effb96977325c824986bbc4f2ea7dc",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4A_AUTHENTIC_READ_DEV",
-    "scope": "M4A_EXACT7_AUTHENTIC_READ_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "SmartCompra M4A B7 PASS Scoped DEV 9/9; M4B READ_ONLY: compras/recepciones, Review, Apply, recibos y Undo sobre contratos SQL16 auténticos, raíz de escritura sintética independiente. Preauditar delta y autorizar rutas exactas; Inicio/Finanzas/Cocina congelados."
 }
