@@ -1,17 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B1_HISTORY_DEV",
   "reviewed_head": "d11c6a6d0b6ee1861c9d11c53586caf5841f16bd",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningReadTest.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductSmartCompraRead.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SmartCompraProductSurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM4BHistoryAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m4b-history-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -63,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +80,11 @@
   ],
   "pre_audit_head": "d11c6a6d0b6ee1861c9d11c53586caf5841f16bd",
   "pre_audit_guard_run_id": 51242340186,
-  "next": "SmartCompra M4B1 exact7 READY: guardia READY y preflight, B6/CI originales/B7. Sólo lectura histórica sintética, no Apply."
+  "next": "WAIT_CI f32b609bc6d4c7ad8ee56298ee641408c51b50cf; SmartCompra M4B1 exact7: B7 pendiente originales CI 4 JVM + 11 Android (3 nuevos, 8 regresión), APK dual y PNG. M4B2 escritura SQL16 sólo READ_ONLY hasta nueva autorización.",
+  "pending_code_review": {
+    "sha": "f32b609bc6d4c7ad8ee56298ee641408c51b50cf",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4B1_HISTORY_DEV",
+    "scope": "M4B1_EXACT7_AUTHENTIC_HISTORY_DEV",
+    "status": "WAIT_CI"
+  }
 }
