@@ -3,15 +3,15 @@
   "status": "BLOCKED",
   "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
-  "reviewed_head": "9014fdacd7177062bccca979781f7182623fce5b",
-  "pre_audit_head": "9014fdacd7177062bccca979781f7182623fce5b",
+  "reviewed_head": "4095f7acc228d351908c1208730c6945b877cb8e",
+  "pre_audit_head": "4095f7acc228d351908c1208730c6945b877cb8e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
+          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
+          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
+          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
+          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
+          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "NOT_RUN",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "c6ffd848c27d4ba5005e52ebf986c3beead006c2",
+    "sha": "d463f9f6050db5ad58e7a7e4394d439c6d4e629a",
     "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
     "result": "RED_FIX",
     "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
-        "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
+        "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
+        "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
         "marker": "## B7"
       }
     ]
@@ -79,12 +79,5 @@
     "NO_PRODUCTIVE_OR_REAL_DATA",
     "HOME_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4B RED_FIX d463f9f6050db5ad58e7a7e4394d439c6d4e629a WAIT_CI B01 100%; preserve original B02 200% XML PASS and metadata failure.",
-  "pre_audit_guard_run_id": 51517460384,
-  "pending_code_review": {
-    "sha": "d463f9f6050db5ad58e7a7e4394d439c6d4e629a",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
-    "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Chat M4B RED_FIX2 exact2: real D25 Cargar movimiento route, visible native controls; rerun only B01."
 }
