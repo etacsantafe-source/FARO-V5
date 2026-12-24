@@ -221,6 +221,8 @@ sealed interface FaroV5MatterCreateState {
     data object Inactive : FaroV5MatterCreateState
     data object Idle : FaroV5MatterCreateState
     data object Busy : FaroV5MatterCreateState
+    data object NeedsChat : FaroV5MatterCreateState
+    data object ChatReady : FaroV5MatterCreateState
     data class Error(val message: String) : FaroV5MatterCreateState
     data class Review(val form: FaroV5MatterCreateForm, val status: String, val receipt: String?, val chat: String) :
         FaroV5MatterCreateState
@@ -230,6 +232,7 @@ interface FaroV5MatterCreatePort {
     fun enter()
     fun leave()
     fun open(form: FaroV5MatterCreateForm)
+    fun createReviewChat()
     fun consult()
     fun approve()
     fun discard()
@@ -259,6 +262,13 @@ private fun MatterCreatePanel(port: FaroV5MatterCreatePort) {
         enabled = state != FaroV5MatterCreateState.Busy)
     when (val value = state) {
         FaroV5MatterCreateState.Busy -> Text("Verificando operación…", Modifier.testTag("asuntos-create-busy"))
+        FaroV5MatterCreateState.NeedsChat -> FaroV5ProductCard(Modifier.testTag("asuntos-create-needs-chat")) {
+            Text("No hay un chat seleccionado para la Review. El formulario no se ha enviado.")
+            FaroV5ProductAction("Crear chat de revisión", port::createReviewChat,
+                Modifier.fillMaxWidth().testTag("asuntos-create-chat"), primary = true)
+        }
+        FaroV5MatterCreateState.ChatReady -> Text("Chat de revisión listo. Prepará la Review para continuar.",
+            Modifier.testTag("asuntos-create-chat-ready"))
         is FaroV5MatterCreateState.Error -> {
             Text(value.message, Modifier.testTag("asuntos-create-error"))
             FaroV5ProductAction("Recuperar resultado", port::recover, Modifier.fillMaxWidth().testTag("asuntos-create-recover"))
@@ -304,7 +314,7 @@ private fun MatterCreatePanel(port: FaroV5MatterCreatePort) {
                 focus.clearFocus()
                 keyboard?.hide()
                 port.open(submitted)
-            }, Modifier.fillMaxWidth().testTag("asuntos-create-submit"), primary = true, enabled = editable && title.isNotBlank())
+            }, Modifier.fillMaxWidth().testTag("asuntos-create-submit"), primary = true, enabled = editable && title.isNotBlank() && state != FaroV5MatterCreateState.NeedsChat)
         }
     }
 }

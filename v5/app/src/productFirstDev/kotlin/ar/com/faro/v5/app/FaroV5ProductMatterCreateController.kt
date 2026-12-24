@@ -4,7 +4,9 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState
+import ar.com.faro.v5.kernel.contracts.ConversationId
+import ar.com.faro.v5.kernel.contracts.ConversationSelectionResult
+import ar.com.faro.v5.kernel.contracts.IdempotencyKey
 import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
 import ar.com.faro.v5.maintenance.Sql16DevProductMatterCreateHost
 import ar.com.faro.v5.maintenance.Sql16DevProductMatterCreateHost.Gesture
@@ -57,6 +59,48 @@ internal class FaroV5ProductMatterCreateController(
         android.util.Log.d("FaroMatterM4B1", "Canonical form accepted; opening Review")
         run(Gesture.OPEN, parsed)
     }
+    override fun createReviewChat() {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        if (mutable.value != FaroV5MatterCreateState.NeedsChat || !visible.get() || !foregroundGesture() || !hostLive()) return
+        val ticket = synchronized(commitMonitor) { epoch.incrementAndGet() }
+        val started = SystemClock.elapsedRealtime()
+        fun live() = visible.get() && epoch.get() == ticket && hostLive() &&
+            SystemClock.elapsedRealtime() - started in 0L until 60_000L
+        val fence = ProductChatCommitFence { commit -> synchronized(commitMonitor) { check(live()); commit() } }
+        previous = null
+        mutable.value = FaroV5MatterCreateState.Busy
+        main.postDelayed({ if (epoch.get() == ticket) revoke() }, 60_000L)
+        try {
+            executor.execute {
+                val ready = runCatching {
+                    session.withExactProductMatterCreateWorkspace(fence, ::live) { owner, _, guarded, current ->
+                        val before = owner.snapshot().workspace
+                        if (before.activeConversationId != null) {
+                            return@withExactProductMatterCreateWorkspace before.conversations.any {
+                                it.id == before.activeConversationId && !it.archived && !it.hasPendingReview
+                            }
+                        }
+                        if (before.conversations.any { it.hasPendingReview } || !current())
+                            return@withExactProductMatterCreateWorkspace false
+                        // User pressed Crear chat de revisión; never create an automatic chat on startup or OPEN.
+                        val nonce = java.util.UUID.randomUUID().toString()
+                        val proposed = ConversationId("p0-chat-$nonce")
+                        val result = owner.createProductChat(proposed, System.currentTimeMillis(),
+                            IdempotencyKey("asuntos-m4b1-chat:$nonce"), guarded)
+                        result is ConversationSelectionResult.Saved && current() &&
+                            owner.snapshot().workspace.activeConversationId == proposed
+                    }
+                }.onFailure { android.util.Log.w("FaroMatterM4B1", "Chat creation denied: ${it.javaClass.simpleName}") }.getOrNull()
+                main.post {
+                    if (epoch.get() != ticket) return@post
+                    if (!live() || !foregroundGesture()) { revoke(); return@post }
+                    mutable.value = if (ready == true) FaroV5MatterCreateState.ChatReady
+                        else FaroV5MatterCreateState.Error("No se pudo seleccionar un chat de revisión. No se creó ningún asunto.")
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) { revoke() }
+    }
+
     override fun consult() = run(Gesture.OPEN)
     override fun approve() = run(Gesture.APPROVE)
     override fun discard() = run(Gesture.DISCARD)
@@ -85,6 +129,27 @@ internal class FaroV5ProductMatterCreateController(
         main.postDelayed({ if (epoch.get() == ticket) revoke() }, 60_000L)
         try {
             executor.execute {
+                if (action == Gesture.OPEN && form != null) {
+                    val selected = runCatching {
+                        session.withExactProductMatterCreateWorkspace(
+                            ProductChatCommitFence { error("Selection check is read-only") }, ::live,
+                        ) { owner, _, _, current ->
+                            val snapshot = owner.snapshot().workspace
+                            current() && snapshot.conversations.any { it.id == snapshot.activeConversationId && !it.archived }
+                        }
+                    }.getOrNull()
+                    if (selected != true) {
+                        android.util.Log.d("FaroMatterM4B1", "Selection before enrollment: ${if (selected == false) "EMPTY" else "UNAVAILABLE"}")
+                        main.post {
+                            if (epoch.get() != ticket) return@post
+                            if (!live() || !foregroundGesture()) { revoke(); return@post }
+                            previous = null
+                            mutable.value = if (selected == false) FaroV5MatterCreateState.NeedsChat
+                                else FaroV5MatterCreateState.Error("No se pudo comprobar el chat seleccionado.")
+                        }
+                        return@execute
+                    }
+                }
                 val result = runCatching {
                     FaroV5ProductMatterWriteEnrollment.action(context, session, action, form, prior, fence, ::live)
                 }.onFailure { android.util.Log.w("FaroMatterM4B1", "Asuntos action denied: ${it.javaClass.simpleName}") }.getOrNull()

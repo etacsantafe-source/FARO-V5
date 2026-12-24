@@ -55,6 +55,25 @@ class S4MatterM4B1CreateAndroidTest {
         touch(hasTestTag("asuntos-create-submit") and hasClickAction())
         try {
             rule.waitUntil(55_000) {
+                count(hasTestTag("asuntos-create-needs-chat")) > 0 ||
+                    count(hasTestTag("asuntos-create-status") and hasText("PENDING")) > 0 ||
+                    count(hasTestTag("asuntos-create-error")) > 0
+            }
+            if (count(hasTestTag("asuntos-create-needs-chat")) > 0) {
+                assertFalse("no provisioning without canonical chat", Files.exists(writeRoot))
+                assertEquals(0, count(hasTestTag("asuntos-create-review")))
+                touch(hasTestTag("asuntos-create-chat") and hasClickAction())
+                expect(hasTestTag("asuntos-create-chat-ready"))
+                assertFalse("chat gesture is not Review nor root provisioning", Files.exists(writeRoot))
+                assertEquals(0, count(hasTestTag("asuntos-create-review")))
+                assertEquals(0, count(hasTestTag("asuntos-create-chat")))
+                val created = workspaceSnapshot()
+                assertEquals(1, created.conversations.count { !it.archived })
+                assertNotNull(created.activeConversationId)
+                assertFalse(created.conversations.any { it.hasPendingReview })
+                touch(hasTestTag("asuntos-create-submit") and hasClickAction())
+            }
+            rule.waitUntil(55_000) {
                 count(hasTestTag("asuntos-create-status") and hasText("PENDING")) > 0 ||
                     count(hasTestTag("asuntos-create-error")) > 0
             }
@@ -70,6 +89,14 @@ class S4MatterM4B1CreateAndroidTest {
             throw failure
         }
     }
+    private fun workspaceSnapshot(): ar.com.faro.v5.kernel.contracts.ConversationWorkspaceSnapshot {
+        val field = FaroV5ProductFirstDevActivity::class.java.getDeclaredField("session").apply { isAccessible = true }
+        var session: FaroV5V2CoreDevAuthority.Session? = null
+        rule.activityRule.scenario.onActivity { session = field.get(it) as? FaroV5V2CoreDevAuthority.Session }
+        return kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+            checkNotNull(session).workspaceReadPort.readSnapshot()
+        }
+    }
     private fun commit() {
         click("asuntos-create-approve"); state("APPROVED")
         click("asuntos-create-apply"); state("COMMITTED")
@@ -79,6 +106,7 @@ class S4MatterM4B1CreateAndroidTest {
         androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
     @Test fun b01CreateReviewApplyAndOriginalReceipt() {
         environment(); open(); assertFalse(Files.exists(writeRoot))
+        assertNull("fresh launch must not create a chat", workspaceSnapshot().activeConversationId)
         denied(); consult()
         val before=materialHashes()
         prepare()
