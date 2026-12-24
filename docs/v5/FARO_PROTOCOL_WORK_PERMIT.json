@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "d463f9f6050db5ad58e7a7e4394d439c6d4e629a",
+    "sha": "c16a01b165e75d9cb366475f81f4bfef62001738",
     "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
-    "result": "RED_FIX",
-    "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED",
+    "result": "PASS",
+    "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
-        "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
+        "path": "docs/v5/FARO_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_B7_PASS_SCOPED_DEV_20261224.md",
+        "blob_sha": "055997979ad78d5ae3e6cd1e8293c6df570dbffc",
         "marker": "## B7"
       }
     ]
@@ -79,12 +79,6 @@
     "NO_PRODUCTIVE_OR_REAL_DATA",
     "HOME_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4B RED_FIX2 c16a01b165e75d9cb366475f81f4bfef62001738 WAIT_CI B01 100% D25 explicit visible route; B02 original XML retained.",
-  "pre_audit_guard_run_id": 51520208112,
-  "pending_code_review": {
-    "sha": "c16a01b165e75d9cb366475f81f4bfef62001738",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
-    "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Chat M4B B7 PASS scoped 2/2 originals; M4C exact3 NO READY (D09 recovery) next, D08 same-proposal edit contract explicitly deferred, M4D pending.",
+  "pre_audit_guard_run_id": 51520208112
 }
