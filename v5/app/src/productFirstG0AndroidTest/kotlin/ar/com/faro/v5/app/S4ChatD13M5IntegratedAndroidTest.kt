@@ -134,10 +134,30 @@ class S4ChatD13M5IntegratedAndroidTest {
 
         // The authenticated existing Finance dialog is reached via the real D25 page.
         hideIme()
-        click(menu)
-        val entry=hasText("Finanzas") and hasClickAction()
-        expect(entry);rule.onNode(entry).performScrollTo().performClick()
-        waitView{findViewWithTag<View>("p003a-finance")?.isShown==true}
+        rule.activityRule.scenario.onActivity {
+            assertTrue("Authenticated synthetic Finance fixture not offered",
+                FaroV5ProductFinanceSyntheticRead.isOffered(it.applicationContext))
+        }
+        val financeNav=hasTestTag("d14-nav-FINANZAS") and hasClickAction()
+        expect(financeNav)
+        rule.onNode(financeNav).assertIsDisplayed().performClick()
+        expect(hasTestTag("ux01-title") and hasText("Finanzas"))
+        rule.onNode(financeNav).assertIsSelected()
+        try {
+            rule.waitUntil(60_000) {
+                var mounted=false
+                rule.activityRule.scenario.onActivity {
+                    mounted=it.hasWindowFocus() && it.window.decorView.findViewWithTag<View>("p003a-finance")?.isShown==true
+                }
+                mounted
+            }
+        } catch (failure:Throwable) {
+            var diagnostic=""
+            rule.activityRule.scenario.onActivity {
+                diagnostic="offer=${FaroV5ProductFinanceSyntheticRead.isOffered(it.applicationContext)} focus=${it.hasWindowFocus()} lifecycle=${it.lifecycle.currentState} mount=${it.window.decorView.findViewWithTag<View>("p003a-finance")!=null}"
+            }
+            throw AssertionError("Native Finance not mounted after canonical D14 destination: $diagnostic",failure)
+        }
         press(label="Cargar movimiento")
         press(tag="p004d2-open")
         waitView{findViewWithTag<Button>("p004d2-approve")?.isShown==true}

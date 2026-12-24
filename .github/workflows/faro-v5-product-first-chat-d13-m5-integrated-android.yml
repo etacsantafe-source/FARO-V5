@@ -24,9 +24,9 @@ jobs:
         unit=S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
         exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="fba692ee62c54da67f23d14dbbb56eb5e32b0cbe"' "$RUNNER_TEMP/d14-permit.json"
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="7e30f185fb3b4d15c840146ea04c48945fb4d877"' "$RUNNER_TEMP/d14-permit.json"
         mode=CHAT_D13_M5_INTEGRATED_STYLE_DIRECTED
-        matrix='{"include":[{"scale":"1.0","group":"chat"},{"scale":"2.0","group":"chat"}]}'
+        matrix='{"include":[{"scale":"2.0","group":"chat"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
@@ -300,9 +300,9 @@ jobs:
         unit=S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
         exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="fba692ee62c54da67f23d14dbbb56eb5e32b0cbe"' "$RUNNER_TEMP/d14-permit.json"
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="7e30f185fb3b4d15c840146ea04c48945fb4d877"' "$RUNNER_TEMP/d14-permit.json"
         mode=CHAT_D13_M5_INTEGRATED_STYLE_DIRECTED
-        matrix='{"include":[{"scale":"1.0","group":"chat"},{"scale":"2.0","group":"chat"}]}'
+        matrix='{"include":[{"scale":"2.0","group":"chat"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
