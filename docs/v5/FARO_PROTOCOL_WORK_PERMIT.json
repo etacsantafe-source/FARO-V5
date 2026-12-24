@@ -1,19 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductMatterCreateHost.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterWriteEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterCreateController.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4B2MutationAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m4b2-mutation-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B2_MUTATION_UNDO_DEV",
   "reviewed_head": "69f17b9b1c6a2cdbf54a88151f72705737e390b9",
   "pre_audit_head": "69f17b9b1c6a2cdbf54a88151f72705737e390b9",
@@ -68,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -92,6 +80,12 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4B2 exact11 READY, B6 READY_TO_IMPLEMENT, B7 PENDING_FINAL_AUDIT; corrige metadatos de guardia 51627321924 (STOP B6 not prepared), sin código ni ampliación. Esperar guardia SUCCESS y preflight.",
-  "pre_audit_guard_run_id": 51625669754
+  "next": "Asuntos M4B2 exact11 B6 publicado 8afad756ec232037ad6481bc148625eea2a72afc WAIT_CI. 8 JVM (3 nuevas + 5 regresiones) y 7 Android API35. No PASS sin originales, writer RELEASED.",
+  "pre_audit_guard_run_id": 51625669754,
+  "pending_code_review": {
+    "sha": "8afad756ec232037ad6481bc148625eea2a72afc",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B2_MUTATION_UNDO_DEV",
+    "scope": "ASUNTOS_M4B2_MUTATION_UNDO_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
