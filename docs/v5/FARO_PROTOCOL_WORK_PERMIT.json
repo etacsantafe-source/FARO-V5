@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
   "reviewed_head": "6fc5669ec0e9ee298ccbebb1d84531b7b1cf83a7",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4AWorkspaceActivityAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-chat-d13-m4a-workspace-activity-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,6 +80,12 @@
     "HOME_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat M4A RED_FIX3 exact2 READY, sólo A01.",
-  "pre_audit_guard_run_id": 51510156023
+  "next": "Chat M4A RED_FIX3 B6 f485fd5b03115394aaaea10514e6b7a2c093e8ec WAIT_CI; sólo A01, siete PASS conservados.",
+  "pre_audit_guard_run_id": 51510156023,
+  "pending_code_review": {
+    "sha": "f485fd5b03115394aaaea10514e6b7a2c093e8ec",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
+    "scope": "CHAT_D13_M4A_WORKSPACE_ACTIVITY_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
