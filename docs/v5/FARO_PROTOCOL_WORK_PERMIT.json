@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM5IntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m5-integrated-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M5_INTEGRATED_DEV",
   "reviewed_head": "347dddf738b02443084d65612ed0afe0e2e70ffa",
   "pre_audit_head": "347dddf738b02443084d65612ed0afe0e2e70ffa",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,6 +80,12 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Asuntos M5 READY exact2; guard, preflight, Android integrated M5 and B7 M6.",
-  "pre_audit_guard_run_id": 51652130165
+  "next": "Asuntos M5 B6 exact2 published; validate CI 51668641437 and guard 51668640484, 4 Android original cases, then B7/M6; no functional permission.",
+  "pre_audit_guard_run_id": 51652130165,
+  "pending_code_review": {
+    "sha": "503fd61ac4d2d01fa77bf4182076540e4dd8745d",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M5_INTEGRATED_DEV",
+    "scope": "ASUNTOS_M5_INTEGRATED_SCOPED_DEV",
+    "status": "WAIT_CI"
+  }
 }
