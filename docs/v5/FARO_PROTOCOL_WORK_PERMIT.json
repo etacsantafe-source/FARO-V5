@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4CChatRadarAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m4c-chat-radar-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
   "reviewed_head": "f5166ea67dea905599f32763fa9605c020ab67de",
   "pre_audit_head": "f5166ea67dea905599f32763fa9605c020ab67de",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,6 +80,12 @@
     "NO_PRODUCTION_G15_W11",
     "INICIO_FROZEN"
   ],
-  "next": "Asuntos M4C RED_FIX3 exact2 READY; guard and preflight then isolated B6, CI.",
-  "pre_audit_guard_run_id": 51646988047
+  "next": "M4C RED_FIX3 exact2 caf24eaac743d443cfa9e64609898f76d2a1e8a7 WAIT_CI: c03 100/200, c04 200, c02 100/200; original c01 2 PASS preserved; explicit save gesture. Writer RELEASED.",
+  "pre_audit_guard_run_id": 51646988047,
+  "pending_code_review": {
+    "sha": "caf24eaac743d443cfa9e64609898f76d2a1e8a7",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
+    "scope": "ASUNTOS_M4C_EXPLICIT_DRAFT_RED_FIX3",
+    "status": "WAIT_CI"
+  }
 }
