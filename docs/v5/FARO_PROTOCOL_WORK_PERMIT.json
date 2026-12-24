@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "3ad4cab05f387aec1ebcd53a09322cbf08b2e037",
+    "sha": "25f4a1f5a3a0b324e65b9a309258bd4ee5468989",
     "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
-    "result": "RED_FIX",
-    "scope": "ASUNTOS_M4A_WAL_READ",
+    "result": "PASS",
+    "scope": "ASUNTOS_M4A_AUTHENTIC_READ_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
-        "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
+        "path": "docs/v5/FARO_ASUNTOS_M4A_B7_AUTHENTIC_READ_DEV_20261224.md",
+        "blob_sha": "bed04a449c2f2ce87327d4f6c95c01f3d3b46d8c",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M4A WAL RED_FIX B6 25f4a1f5a3a0b324e65b9a309258bd4ee5468989 WAIT_CI 2 JVM + 7 API35; B7 pending. BLOCKED permit consumed.",
-  "pre_audit_guard_run_id": 51599754714,
-  "pending_code_review": {
-    "sha": "25f4a1f5a3a0b324e65b9a309258bd4ee5468989",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
-    "scope": "ASUNTOS_M4A_WAL_READ_RED_FIX",
-    "status": "WAIT_CI"
-  }
+  "next": "Asuntos M4A B7 PASS 9/9 (CI 51600671285). M4B create/review/apply/receipt: prepare differential and independent synthetic root exact paths NO READY; M4C/M5/M6 pending.",
+  "pre_audit_guard_run_id": 51599754714
 }
