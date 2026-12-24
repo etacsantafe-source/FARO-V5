@@ -1,12 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-objectives-m3-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M3_VISUAL_DEV",
   "reviewed_head": "79edcdcb142818d9a63f1e8e36372ed5d558fb7e",
   "pre_audit_head": "79edcdcb142818d9a63f1e8e36372ed5d558fb7e",
@@ -61,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +79,12 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Objetivos M3 exact4 B6 after READY guard SUCCESS and preflight; CI original XML API35 100/200; no M4 implementation.",
-  "pre_audit_guard_run_id": 51680550422
+  "next": "Objetivos M3 B6 published, CI 51686538140 pending; verify original XML and APK/PNG before B7. No M4 READY.",
+  "pre_audit_guard_run_id": 51680550422,
+  "pending_code_review": {
+    "sha": "3dac91f87080ba36972719c8e001ba782d3aa3fd",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M3_VISUAL_DEV",
+    "scope": "OBJETIVOS_M3_VISUAL_DIRECTED_DEV",
+    "status": "WAIT_CI"
+  }
 }
