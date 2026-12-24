@@ -1,19 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterReadController.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4AProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m4a-read-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
   "reviewed_head": "e0fcbeb17841bf73b26ca69c5276b7112992e300",
   "pre_audit_head": "e0fcbeb17841bf73b26ca69c5276b7112992e300",
@@ -68,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -92,6 +80,12 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M4A authorized exact11 READY. Guard/preflight then B6 authentic scoped read and Android/JVM CI. M4B separate.",
-  "pre_audit_guard_run_id": 51596862074
+  "next": "Asuntos M4A B6 3ad4cab05f387aec1ebcd53a09322cbf08b2e037 WAIT_CI 2 JVM and 7 Android 100/200 original evidence; B7 pending. BLOCKED permission consumed. M4B/C separate.",
+  "pre_audit_guard_run_id": 51596862074,
+  "pending_code_review": {
+    "sha": "3ad4cab05f387aec1ebcd53a09322cbf08b2e037",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
+    "scope": "ASUNTOS_M4A_AUTHENTIC_READ_SCOPED_DEV",
+    "status": "WAIT_CI"
+  }
 }
