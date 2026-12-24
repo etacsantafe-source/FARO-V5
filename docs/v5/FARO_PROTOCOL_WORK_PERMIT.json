@@ -1,7 +1,9 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
   "reviewed_head": "7313f360eedc2032d0801173398283caeef3bb82",
   "pre_audit_head": "7313f360eedc2032d0801173398283caeef3bb82",
@@ -56,8 +58,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "NOT_RUN"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4",
@@ -72,7 +74,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_42fc2a9c30648191982697bb1de1e1e5 exact16 and independent synthetic DEV root after Sentinel_38cfa558eb888191a9713bbe18baae37",
+  "authorization": "USER_EXPLICIT exact16 Sentinel_42fc2a9c30648191982697bb1de1e1e5; same scope RED_FIX exact1 workflow subset",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_SINGLE_MATTER_CREATE",
     "INDEPENDENT_WRITE_ROOT_PRESERVE_P0C_READ",
@@ -80,5 +82,6 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "M4B1 CI scope RED_FIX exact1 preaudited; wait guard, READY then isolated workflow correction."
+  "next": "Asuntos M4B1 CI scope RED_FIX exact1 READY. Guard + preflight then fix workflow predicate.",
+  "pre_audit_guard_run_id": 51610532885
 }
