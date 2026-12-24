@@ -2,6 +2,13 @@ package ar.com.faro.v5.surface
 
 import android.net.Uri
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.imePadding
@@ -248,8 +255,15 @@ private fun FaroV5ActiveChatScreenSession(
 
     // Scaffold already applies navigation-bar padding to this destination.
     // Consume that inset before adding the remaining real keyboard inset.
-    Column(modifier = Modifier.fillMaxSize()
+    val productVisual = LocalFaroV5ProductVisual.current
+    BoxWithConstraints(Modifier.fillMaxSize()
         .consumeWindowInsets(WindowInsets.navigationBars).imePadding()) {
+    // Bound the two independently scrollable regions by the actual remaining
+    // viewport, including IME inset. Keep canonical Review/status in the same
+    // action region as the composer, instead of hiding them behind an editor dialog.
+    val controlsCap = if (maxHeight < 360.dp) maxHeight * 0.90f else maxHeight * 0.78f
+    val editorCap = (maxHeight * 0.46f).coerceIn(56.dp, 320.dp)
+    Column(Modifier.fillMaxSize()) {
         androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
             FaroV5ActiveChatTimeline(
                 activeConversationId = activeConversationId,
@@ -259,6 +273,7 @@ private fun FaroV5ActiveChatScreenSession(
                 bookmarkChatActions = bookmarkChatActions,
             )
         }
+        val controls: @Composable () -> Unit = {
         if (activeConversationId != null) androidx.compose.runtime.key(activeConversationId) {
             // ProductFirst only offers authorized Radar consultation from Inicio.
             // Do not mount the Chat placeholder; preserve existing receipts, expense
@@ -600,6 +615,7 @@ private fun FaroV5ActiveChatScreenSession(
                         }
                     },
                     saving = busy || uncertain || attachmentBusy || pendingTextAttachment != null,
+                    expandedMaxHeight = editorCap,
                 )
             }
             if (attachmentIngress != null) {
@@ -744,5 +760,16 @@ private fun FaroV5ActiveChatScreenSession(
                 Text(message!!, modifier = Modifier.padding(FaroV5Spacing.small))
             }
         }
+        }
+        if (productVisual) {
+            Column(Modifier.fillMaxWidth().heightIn(max = controlsCap)
+                .testTag("chat-d13-controls").verticalScroll(rememberScrollState())) {
+                controls()
+            }
+        } else {
+            // The legacy host retains its existing direct layout and controls.
+            controls()
+        }
+    }
     }
 }
