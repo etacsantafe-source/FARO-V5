@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_ASUNTOS_M4B1_READY",
+  "token_hash": "2ef17dcd441ea2fd1452a95aa005f40646d8611d645b98768705828941495258",
   "target_head": "28e716e3e7906a7b156cdfcb3afc45cce357e9b6",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4833,
-  "timestamp": 1798122315
+  "epoch": 4834,
+  "timestamp": 1798122705
 }
