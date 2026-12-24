@@ -5,6 +5,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import android.widget.Space
+import ar.com.faro.v5.kernel.contracts.ConversationId
+import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceSnapshot
 import ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment
 import ar.com.faro.v5.surface.FaroV5RadarBinding
 import ar.com.faro.v5.surface.FaroV5RadarCertainty
@@ -33,12 +35,16 @@ internal class FaroV5ProductMatterRadarControls(
     private val exact: String?,
     private val gesture: () -> Boolean,
     private val foreground: () -> Boolean,
+    private val chat: ConversationId? = null,
+    private val selectedWorkspace: (() -> ConversationWorkspaceSnapshot?)? = null,
 ) : FaroV5RadarNativeControls {
     private val active = AtomicReference<Query?>(null)
     private val allowed get() = Sql16DevSyntheticEnrollment.productMatterIds
+    init { require((chat == null) == (selectedWorkspace == null) && (chat == null || exact == null)) }
 
     override fun supports(context: FaroV5RadarContext): Boolean =
-        if (exact == null) context == FaroV5RadarContext.Home
+        if (chat != null) context == FaroV5RadarContext.Chat()
+        else if (exact == null) context == FaroV5RadarContext.Home
         else exact in allowed && context == FaroV5RadarContext.Matter(exact)
 
     // Both Home and exact Matter need the presentation's regular authenticity check.
@@ -62,19 +68,34 @@ internal class FaroV5ProductMatterRadarControls(
         private val day = LocalDate.now(clock)
         private val stamp = UUID.randomUUID().toString()
         private val start = SystemClock.elapsedRealtime()
+        private val workspaceAnchor = AtomicReference<ConversationWorkspaceSnapshot?>(null)
+        private fun selected(): Boolean {
+            if (chat == null) return true
+            val anchor = workspaceAnchor.get() ?: return false
+            val now = selectedWorkspace?.invoke() ?: return false
+            return now == anchor && now.activeConversationId == chat &&
+                now.conversations.any { it.id == chat && !it.archived }
+        }
         override val live: StateFlow<Boolean> get() = state
         private fun admitted() = state.value && active.get() === this && foreground() &&
             LocalDate.now(clock) == day && SystemClock.elapsedRealtime() - start in 0L until 60_000L
         override fun revalidateDisplayed(): Boolean =
-            admitted() && FaroV5ProductMatterSyntheticEnrollment.isStillVerified(app, ::admitted)
+            admitted() && selected() && FaroV5ProductMatterSyntheticEnrollment.isStillVerified(app, ::admitted) &&
+                admitted() && selected()
 
         override fun read(): FaroV5RadarResult? {
+            if (chat != null) {
+                if (!admitted()) return null
+                val anchor = selectedWorkspace?.invoke() ?: return null
+                if (anchor.activeConversationId != chat || anchor.conversations.none { it.id == chat && !it.archived }) return null
+                if (!workspaceAnchor.compareAndSet(null, anchor) || !selected()) return null
+            }
             val binding = FaroV5RadarBinding(Duration.ofMinutes(1),
-                { wanted -> stamp.takeIf { wanted == context && admitted() } },
+                { wanted -> stamp.takeIf { wanted == context && admitted() && selected() } },
             ) {
                 val rows = FaroV5ProductMatterSyntheticEnrollment.read(app, ids, ::admitted)
                     ?: return@FaroV5RadarBinding null
-                if (!admitted()) return@FaroV5RadarBinding null
+                if (!admitted() || !selected()) return@FaroV5RadarBinding null
                 val observed = clock.instant()
                 val facts = rows.flatMap { row ->
                     val due = row.due?.let { Instant.ofEpochMilli(it).atZone(clock.zone).toLocalDate() }
@@ -84,7 +105,7 @@ internal class FaroV5ProductMatterRadarControls(
                         factKey = "p0c-matter:${row.id}",
                         canonicalEvidenceRef = "matter:${row.id}:snapshot:${row.revision}",
                         rule = if (past) "Vencimiento pendiente" else "Seguimiento del Asunto",
-                        explanation = (if (exact != null) "Asunto seleccionado: " else "Asunto vencido: ") + row.title,
+                        explanation = (if (exact != null) "Asunto seleccionado: " else if (chat != null && !past) "Asunto que vence hoy: " else "Asunto vencido: ") + row.title,
                         eventAt = Instant.ofEpochMilli(row.updatedAtMillis),
                         validUntil = day.plusDays(1).atStartOfDay(clock.zone).toInstant(),
                         certainty = FaroV5RadarCertainty.OBSERVED,
@@ -101,7 +122,7 @@ internal class FaroV5ProductMatterRadarControls(
                 FaroV5RadarSourceSnapshot(observed, true, facts)
             }
             val result = FaroV5RadarReadCoordinator(mapOf(FaroV5RadarSource.W03_MATTERS to binding), clock).read(context)
-            return result.takeIf { admitted() }
+            return (if (chat != null) result.copy(findings = result.findings.take(4)) else result).takeIf { admitted() && selected() }
         }
 
         override fun close() {

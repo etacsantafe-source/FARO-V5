@@ -1,0 +1,173 @@
+package ar.com.faro.v5.app
+
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class S4MatterM4CChatRadarAndroidTest {
+    @get:Rule val rule = createAndroidComposeRule<FaroV5ProductFirstDevActivity>()
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val ctx get() = instrumentation.targetContext
+    private val base get() = ctx.noBackupFilesDir.toPath()
+    private val root get() = base.resolve(FaroV5ProductMatterSyntheticEnrollment.ROOT)
+    private val writeRoot get() = base.resolve(FaroV5ProductMatterWriteEnrollment.ROOT)
+    private val menu = hasContentDescription("Abrir menú") and hasClickAction()
+    private val create = hasContentDescription("Crear una conversación nueva") and hasClickAction()
+    private val query = hasText("Consultar Asuntos en Chat") and hasClickAction()
+    private val home = (hasText("Consultar Asuntos en Inicio") or hasContentDescription("Consultar Asuntos en Inicio")) and hasClickAction()
+    private val first = "Asunto vencido: Asunto demo 1"
+    private val all = hasText("Asunto vencido: Asunto demo ", substring = true)
+    private fun count(m: SemanticsMatcher) = runCatching { rule.onAllNodes(m).fetchSemanticsNodes().size }.getOrDefault(0)
+    private fun expect(m: SemanticsMatcher) = rule.waitUntil(55_000) { count(m) > 0 }
+    private fun absent() = rule.waitUntil(15_000) { count(all) == 0 }
+    private fun touch(m: SemanticsMatcher, scroll: Boolean = true) {
+        expect(m)
+        rule.activityRule.scenario.onActivity { assertTrue("real foreground needed", it.hasWindowFocus()) }
+        val node = rule.onNode(m)
+        if (scroll) node.performScrollTo()
+        node.performTouchInput { click() }
+        rule.waitForIdle()
+    }
+    private fun navigate(tag: String) = touch(hasTestTag(tag) and hasClickAction(), false)
+    private fun foreground() {
+        expect(hasTestTag("d14-navigation"))
+        rule.waitUntil(45_000) {
+            var live = false
+            rule.activityRule.scenario.onActivity { live = it.hasWindowFocus() && it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }
+            live
+        }
+    }
+    private fun environment() {
+        foreground()
+        rule.activityRule.scenario.onActivity {
+            assertEquals(35, android.os.Build.VERSION.SDK_INT)
+            assertEquals("ar.com.faro.alpha.productfirstdev", it.packageName)
+            assertEquals(requireNotNull(InstrumentationRegistry.getArguments().getString("expectedFont")).toFloat(),
+                it.resources.configuration.fontScale,0.01f)
+            assertEquals(PackageManager.PERMISSION_DENIED,it.checkSelfPermission("android.permission.INTERNET"))
+        }
+    }
+    private fun session(): FaroV5V2CoreDevAuthority.Session {
+        val field = FaroV5ProductFirstDevActivity::class.java.getDeclaredField("session").apply { isAccessible = true }
+        var result: FaroV5V2CoreDevAuthority.Session? = null
+        rule.activityRule.scenario.onActivity { result = field.get(it) as? FaroV5V2CoreDevAuthority.Session }
+        return checkNotNull(result)
+    }
+    private fun selected(): ar.com.faro.v5.kernel.contracts.ConversationWorkspaceSnapshot {
+        val s = session()
+        return kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { s.workspaceReadPort.readSnapshot() }
+    }
+    private fun messages(): Int {
+        val s = session()
+        return kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+            val id = checkNotNull(s.workspaceReadPort.readSnapshot().activeConversationId)
+            checkNotNull(s.timelineReadPort.readTimeline(id)).messages.size
+        }
+    }
+    private fun newChat() {
+        val before = selected().activeConversationId
+        touch(menu,false); touch(create,false)
+        rule.waitUntil(55_000) { runCatching { selected().activeConversationId.let { it != null && it != before } }.getOrDefault(false) }
+        expect(query)
+    }
+    private fun openChat() {
+        navigate("d14-nav-CHAT")
+        if (selected().activeConversationId == null) newChat() else expect(query)
+    }
+    private fun ranked() {
+        expect(hasText(first))
+        val visible = rule.onAllNodes(all).fetchSemanticsNodes().map {
+            it.config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+        }
+        assertEquals((1..4).map { "Asunto vencido: Asunto demo $it" }, visible)
+        expect(hasText("Cobertura parcial · 1 de 6 fuentes vigentes"))
+        expect(hasText("matter:p0c-matter-1:snapshot:",substring=true))
+        expect(hasText("Atención prioritaria",substring=true))
+        assertEquals(0,count(hasText("Abrir Asunto demo 1")))
+    }
+    private fun hashes(root: Path): Map<String,List<Byte>> =
+        if (!Files.isDirectory(root)) emptyMap() else Files.walk(root).use { tree ->
+            tree.filter { Files.isRegularFile(it) && (it.fileName.toString().endsWith(".db") ||
+                it.fileName.toString().endsWith("-wal") || it.fileName.toString().endsWith("-shm")) }
+                .toList().associate { root.relativize(it).toString() to MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(it)).toList() }
+        }
+    private fun capture(name:String) {
+        rule.waitForIdle()
+        val frames=java.util.concurrent.CountDownLatch(1)
+        rule.runOnIdle { val c=android.view.Choreographer.getInstance();c.postFrameCallback{c.postFrameCallback{frames.countDown()}} }
+        assertTrue(frames.await(5,java.util.concurrent.TimeUnit.SECONDS)); instrumentation.waitForIdleSync()
+        val bmp=requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val file=File(ctx.filesDir,"asuntos-m4c").apply{mkdirs()}.resolve("$name.png")
+        try { file.outputStream().use { assertTrue(bmp.compress(Bitmap.CompressFormat.PNG,100,it)) } } finally { bmp.recycle() }
+    }
+
+    @Test fun c01ExplicitChatRanksFourNoMutation() {
+        environment()
+        assertNull(selected().activeConversationId)
+        assertEquals(0,count(query)); absent()
+        navigate("d14-nav-INICIO"); touch(home)
+        expect(hasText(first))
+        val readBefore=hashes(root)
+        assertTrue(readBefore.size >= 5)
+        assertFalse(Files.exists(writeRoot))
+        openChat(); absent()
+        val messageCount=messages()
+        rule.onNode(query).performScrollTo(); capture("c01-no-query")
+        touch(query); ranked(); rule.onNodeWithText(first).performScrollTo(); capture("c01-ranked")
+        assertEquals(messageCount,messages()); assertEquals(readBefore,hashes(root)); assertFalse(Files.exists(writeRoot))
+        rule.onNode(hasText("matter:p0c-matter-4:snapshot:",substring=true)).performScrollTo(); capture("c01-trace")
+        touch(hasText("Cerrar consulta") and hasClickAction()); absent()
+    }
+
+    @Test fun c02SelectionRecreateAndNavigationRevoke() {
+        environment(); openChat(); val original=selected().activeConversationId
+        touch(query); ranked()
+        newChat(); assertNotEquals(original,selected().activeConversationId); absent()
+        touch(query); ranked()
+        navigate("d14-nav-INICIO"); absent()
+        navigate("d14-nav-CHAT"); expect(query); absent()
+        touch(query); ranked()
+        rule.activityRule.scenario.recreate(); foreground(); navigate("d14-nav-CHAT")
+        expect(query); absent(); touch(query); ranked()
+        assertFalse(Files.exists(writeRoot))
+    }
+
+    @Test fun c03TamperedOriginRevokesAndDenies() {
+        environment(); openChat(); touch(query); ranked()
+        val witness=base.resolve(FaroV5ProductMatterSyntheticEnrollment.RECORD)
+        val authentic=Files.readAllBytes(witness)
+        try {
+            Files.write(witness,"invalid synthetic witness".toByteArray())
+            absent()
+            touch(query)
+            expect(hasText("Cobertura no disponible",substring=true) or hasText("Radar no disponible"))
+            assertEquals(0,count(all)); assertFalse(Files.exists(writeRoot))
+        } finally { Files.write(witness,authentic) }
+    }
+
+    @Test fun c04HomeAndExactMatterIndependentAfterChat() {
+        environment(); openChat(); touch(query); ranked(); val before=hashes(root)
+        navigate("d14-nav-INICIO"); absent(); touch(home); expect(hasText(first))
+        touch(hasText("Abrir Asunto demo 1") and hasClickAction())
+        expect(hasText("Consultar Radar de este asunto") and hasClickAction())
+        assertEquals(0,count(hasText("Asunto seleccionado: Asunto demo 1")))
+        touch(hasText("Consultar Radar de este asunto") and hasClickAction())
+        expect(hasText("Asunto seleccionado: Asunto demo 1"))
+        navigate("d14-nav-CHAT"); expect(query); absent()
+        assertEquals(0,count(hasText("Asunto seleccionado: Asunto demo 1")))
+        assertEquals(before,hashes(root)); assertFalse(Files.exists(writeRoot))
+    }
+}

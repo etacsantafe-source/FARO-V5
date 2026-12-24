@@ -275,12 +275,11 @@ private fun FaroV5ActiveChatScreenSession(
         }
         val controls: @Composable () -> Unit = {
         if (activeConversationId != null) androidx.compose.runtime.key(activeConversationId) {
-            // ProductFirst only offers authorized Radar consultation from Inicio.
-            // Do not mount the Chat placeholder; preserve existing receipts, expense
-            // entry, native notices, canonical Review and uncertainty unchanged.
+            // ProductFirst mounts only the selected Chat's separate W03 contextual port.
+            // Preserve existing receipts, expense entry, canonical Review and uncertainty.
             if (!LocalFaroV5ProductVisual.current) {
                 FaroV5RadarPanel(inChat = true)
-            }
+            } else FaroV5ProductMatterChatRadar(activeConversationId)
             FaroV5DevRecipeReceiptPeek(FaroV5ShellDestination.CHAT, activeConversationId)
             FaroV5ProductExpenseChatStart(activeConversationId)
         }

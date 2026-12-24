@@ -133,6 +133,7 @@ internal fun FaroV5RadarPanel(
     inChat: Boolean,
     exactMatter: FaroV5ExactMatterRadarMount? = null,
     homeHeading: (@Composable () -> Unit)? = null,
+    productMatterChat: Boolean = false,
 ) {
     val factory = if (exactMatter != null) exactMatter.factory else LocalFaroV5RadarPortFactory.current
     val native = remember(factory, exactMatter?.id) { factory?.invoke() }
@@ -253,6 +254,7 @@ internal fun FaroV5RadarPanel(
     val matterQuery = if (!inChat && exactMatter == null) LocalProductMatterHomeQuery.current else null
     val primaryLabel = when {
         exactMatter != null -> "Consultar Radar de este asunto"
+        productMatterChat -> "Consultar Asuntos en Chat"
         inChat -> "Consultar Radar en Chat"
         port.homeOnlyDisclosure() -> "Consultar Objetivos en Inicio"
         else -> "Consultar Radar en Inicio"
@@ -316,7 +318,9 @@ internal fun FaroV5RadarPanel(
         // Keep the authorized disclosure inside the current Chat composition.
         Text("Radar contextual", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Column(Modifier.fillMaxWidth().heightIn(max = 176.dp).verticalScroll(rememberScrollState())) {
-            FaroV5RadarResults(visible, finished, showTrace = true)
+            if (productMatterChat) Text("Asuntos DEV · copia de lectura (6 registros); otras fuentes y raíz de escritura no consultadas.",
+                style = MaterialTheme.typography.labelMedium)
+            FaroV5RadarResults(visible, finished, showTrace = true, showMatterPriority = productMatterChat)
         }
         TextButton(onClick = { clear() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cerrar consulta") }
     } else {
@@ -358,6 +362,7 @@ private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, sho
     openMatter: ((String) -> Unit)? = null,
     compactHome: Boolean = false,
     compactHeader: (@Composable (Boolean, Boolean, () -> Unit) -> Unit)? = null,
+    showMatterPriority: Boolean = false,
 ) {
     if (value == null) {
         Text(if (finished) "Radar no disponible" else "Consultando fuentes locales…")
@@ -393,6 +398,14 @@ private fun FaroV5RadarResults(value: FaroV5RadarResult?, finished: Boolean, sho
             FaroV5HomeFindingCard(index, it, showTrace, openMatter)
         } else Column(Modifier.fillMaxWidth()) {
             Text(it.fact.explanation, style = MaterialTheme.typography.bodyLarge)
+            if (showMatterPriority && it.source == FaroV5RadarSource.W03_MATTERS) {
+                val urgent = it.fact.priority == FaroV5RadarPriority.URGENT
+                val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
+                val accent = if (urgent) (if (dark) Color(0xFFFB923C) else Color(0xFFA23D00))
+                    else (if (dark) Color(0xFFFACC45) else Color(0xFF866100))
+                Text(if (urgent) "● Atención prioritaria" else "● Atención preventiva", color = accent,
+                    style = MaterialTheme.typography.labelMedium)
+            }
             if (showTrace) Text(faroV5RadarTraceText(it))
             val id = it.fact.matterId
             if (openMatter != null && it.source == FaroV5RadarSource.W03_MATTERS && id != null) {
