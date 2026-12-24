@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT.FARO.CHAT.M3A.RED_FIX2_D0",
+  "token_hash": "2fc146d469feb0d5b57c93e0a63b1317e2fd9ab7c0fd6b7f8ecf577ee04a7c28",
   "target_head": "4ebdb76820f2c7b0145fd2f1246a123e281d3db3",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4699,
-  "timestamp": 1798076661
+  "epoch": 4700,
+  "timestamp": 1798077647
 }
