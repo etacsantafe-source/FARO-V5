@@ -1,17 +1,21 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
-  "reviewed_head": "c0f17ac83392a6cdf52be8ce1417a8c375577d97",
-  "pre_audit_head": "c0f17ac83392a6cdf52be8ce1417a8c375577d97",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt",
+    "scripts/v5/test_product_first_chat_d13_m4c_uncertain_android.py",
+    ".github/workflows/faro-v5-product-first-chat-d13-m4c-uncertain-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4C_UNCERTAIN_CHAT_DEV",
+  "reviewed_head": "d42a8faef04568fb9cad05175d0e54c5a7590a1f",
+  "pre_audit_head": "d42a8faef04568fb9cad05175d0e54c5a7590a1f",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
-          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
+          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
+          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
           "marker": "## B1"
         }
       ]
@@ -20,8 +24,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
-          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
+          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
+          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
           "marker": "## B2"
         }
       ]
@@ -30,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
-          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
+          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
+          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
           "marker": "## B3"
         }
       ]
@@ -40,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
-          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
+          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
+          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
           "marker": "## B4"
         }
       ]
@@ -50,14 +54,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX2_EXACT2_20261224.md",
-          "blob_sha": "e1244e906c66a925b97c148cb54cedd31715c0b7",
+          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
+          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "c16a01b165e75d9cb366475f81f4bfef62001738",
@@ -72,13 +76,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-24 ART Autorizo Sentinel_401df7a13b948191b1c4eaca10645bba tras solicitud M4B exact4 Sentinel_011ba620584c8191b9ac1f1d91af9b45",
+  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_47bc5a4cecf08191ae5cd4a2e474b4d7 exact3 after Sentinel_0569426d49988191a3b4d21fb0da1f82",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_WORKSPACE_SELECTED_EXPENSE_REVIEW_ONLY",
-    "NO_NEW_APPLY_OR_FINANCE_GRANT",
+    "PRODUCTFIRST_EXISTING_WORKSPACE_PENDING_METADATA_ONLY",
+    "EXPLICIT_QUERY_AND_EXISTING_FINANCE_RECOVERY_NO_NEW_APPLY",
+    "NO_NEW_OWNER_OR_ROOT",
     "NO_PRODUCTIVE_OR_REAL_DATA",
-    "HOME_OTHER_MODULES_FROZEN"
+    "HOME_FINANCE_OTHER_MODULES_FROZEN",
+    "D08_REVIEW_EDIT_CONTRACT_SEPARATE"
   ],
-  "next": "Chat M4B B7 PASS scoped 2/2 originals; M4C exact3 NO READY (D09 recovery) next, D08 same-proposal edit contract explicitly deferred, M4D pending.",
-  "pre_audit_guard_run_id": 51520208112
+  "next": "Chat M4C D09 READY exact3; persistent selected-chat pending warning and real recovery crash differential.",
+  "pre_audit_guard_run_id": 51524752801
 }
