@@ -1,7 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductMatterCreateHost.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterWriteEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterCreateController.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4B1CreateAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
   "reviewed_head": "6f319e533865a0bee53f64d787f41d8db7eb9f94",
   "pre_audit_head": "6f319e533865a0bee53f64d787f41d8db7eb9f94",
@@ -56,8 +73,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "NOT_RUN"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "25f4a1f5a3a0b324e65b9a309258bd4ee5468989",
@@ -72,7 +89,7 @@
       }
     ]
   },
-  "authorization": "PENDING_USER_EXACT16_AND_SYNTHETIC_ROOT",
+  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_42fc2a9c30648191982697bb1de1e1e5 exact16 and independent synthetic DEV root after Sentinel_38cfa558eb888191a9713bbe18baae37",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_SINGLE_MATTER_CREATE",
     "INDEPENDENT_WRITE_ROOT_PRESERVE_P0C_READ",
@@ -80,5 +97,6 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4A B7 PASS 9/9; M4B1 exact16 NO READY: solicitar autorización segunda raíz sintética aislada y rutas literales de preaudit; M4B2/M4C/M5/M6 pendientes."
+  "next": "Asuntos M4B1 CREATE Review/Apply receipt exact16 READY. Guard and preflight then B6 and directed CI.",
+  "pre_audit_guard_run_id": 51604228263
 }
