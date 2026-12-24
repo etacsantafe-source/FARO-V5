@@ -1,10 +1,16 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-product-first-asuntos-m4a-read-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
-  "reviewed_head": "12be75af42c25e3fdecab593672fa19ee7e7f778",
-  "pre_audit_head": "12be75af42c25e3fdecab593672fa19ee7e7f778",
+  "reviewed_head": "85af312d467b702febbfedaa0cf7e3ac6928076e",
+  "pre_audit_head": "85af312d467b702febbfedaa0cf7e3ac6928076e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,7 +62,7 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -72,7 +78,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_bb16777d4d08819181ab350972558793 exact11 after Sentinel_b5336284f8ac81918b39bd8e02763cb3",
+  "authorization": "USER_EXPLICIT Asuntos M4A exact11 encadenamiento Sentinel_bb16777d4d08819181ab350972558793; RED_FIX exact5 subset",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_READ_ONLY",
     "P0C_EXISTING_AUTHENTIC_ROOT_AND_EXACT_SIX_SELECTORS",
@@ -80,5 +86,6 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M4A RED_FIX exact5 WAL read, original CI red logs preserved; guard then READY/preflight and directed CI."
+  "next": "Asuntos M4A RED_FIX exact5 READY: sealed temporary read snapshot; guard/preflight then directed JVM and Android, original XML.",
+  "pre_audit_guard_run_id": 51599754714
 }
