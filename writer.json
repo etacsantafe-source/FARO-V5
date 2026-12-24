@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT.FARO.CHAT.M3A.RED_FIX3_READY",
-  "token_hash": "866689153f91d64b9581991b9f7d45025dfbfb3aa39fff6a6a1e17621de483d1",
-  "target_head": "698ca700bdd9e2c1a12898ac1231c9707a07b13a",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "4bbe832cc17b37da2f7dbee56c1a5c9d905c28b6",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4712,
-  "timestamp": 1798079537
+  "epoch": 4713,
+  "timestamp": 1798079553
 }
