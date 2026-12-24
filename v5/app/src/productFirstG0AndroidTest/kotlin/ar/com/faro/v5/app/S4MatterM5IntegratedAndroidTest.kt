@@ -310,38 +310,64 @@ class S4MatterM5IntegratedAndroidTest {
         out.resolve("phase-$label-root-identities.txt").writeText(identity.joinToString("\n",postfix="\n"))
         out.resolve("phase-$label-facts.txt").writeText((listOf(f.title)+f.history+f.receiptIds+f.other).joinToString("\n",postfix="\n"))
     }
+    // Integrated path only. Establish main-thread draw completion before another
+    // semantics interrogation. Do not catch/suppress a runtime exception.
+    private fun stage(label: String) {
+        android.util.Log.i("FaroMatterM4B1","M5 stage: $label")
+    }
+    private fun settled(label: String) {
+        stage("$label settling")
+        rule.waitForIdle()
+        val frames=java.util.concurrent.CountDownLatch(1)
+        rule.activityRule.scenario.onActivity {
+            check(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
+            val c=android.view.Choreographer.getInstance()
+            c.postFrameCallback { c.postFrameCallback { frames.countDown() } }
+        }
+        check(frames.await(8,java.util.concurrent.TimeUnit.SECONDS))
+        instrumentation.waitForIdleSync()
+        stage("$label settled")
+    }
     private fun exactRadarFromHome() {
-        navigate("d14-nav-INICIO"); absent()
-        radarTouch(home); expect(hasText(first))
-        radarTouch((hasText("Abrir Asunto demo 1") or hasContentDescription("Abrir Asunto demo 1")) and hasClickAction())
+        stage("home navigation")
+        navigate("d14-nav-INICIO"); settled("home navigation"); absent()
+        stage("home query")
+        radarTouch(home); settled("home query"); expect(hasText(first))
+        stage("exact accessible Home open")
+        val exactOpen=(hasText("Abrir Asunto demo 1") or hasContentDescription("Abrir Asunto demo 1")) and hasClickAction()
+        expect(exactOpen)
+        rule.activityRule.scenario.onActivity { assertTrue(it.hasWindowFocus()) }
+        rule.onNode(exactOpen).performScrollTo().assertIsDisplayed().performClick()
+        settled("exact accessible Home open")
         expect(hasText("Consultar Radar de este asunto") and hasClickAction())
         assertEquals(0,count(coverage))
         assertEquals(0,count(hasText("Asunto seleccionado: Asunto demo 1")))
-        radarTouch(hasText("Consultar Radar de este asunto") and hasClickAction())
+        stage("exact matter query")
+        radarTouch(hasText("Consultar Radar de este asunto") and hasClickAction()); settled("exact matter query")
         expect(hasText("Asunto seleccionado: Asunto demo 1"))
         assertEquals(0,count(hasText("Asunto seleccionado: Asunto demo 2")))
     }
 
     @Test fun m01IntegratedCreateEditAndIndependentRead() {
-        environment(); assertFalse(Files.exists(writeRoot)); assertFalse(out.resolve("phase-a-process.txt").exists())
+        stage("m01 startup"); environment(); settled("startup"); assertFalse(Files.exists(writeRoot)); assertFalse(out.resolve("phase-a-process.txt").exists())
         exactRadarFromHome(); val identity = readIdentity()
-        openChat(); absent(); val chat = checkNotNull(selected().activeConversationId)
-        val priorMessages=messages(); radarTouch(query); ranked()
+        stage("independent Chat navigation"); openChat(); settled("Chat navigation"); absent(); val chat = checkNotNull(selected().activeConversationId)
+        val priorMessages=messages(); stage("Chat query"); radarTouch(query); settled("Chat query"); ranked()
         assertEquals(priorMessages,messages())
         rule.onNodeWithText(first).performScrollTo().assertIsDisplayed(); capture("m01-chat")
-        open(); denied(); consult(); val readBefore=materialHashes()
-        prepare(); assertEquals(chat,selected().activeConversationId); commit(); history(1)
+        stage("generic Asuntos navigation"); open(); settled("Asuntos navigation"); denied(); consult(); settled("generic Asuntos read"); val readBefore=materialHashes()
+        stage("create review"); prepare(); assertEquals(chat,selected().activeConversationId); stage("create Apply"); commit(); history(1)
         val firstId = ids(1).single()
         assertEquals("Recibo: $firstId",receipt())
         val f1=facts(); assertEquals(listOf(firstId),f1.receiptIds); assertEquals(listOf("CREATED"),f1.history)
-        edit(); click("asuntos-create-approve"); state("APPROVED")
+        stage("edit Review"); edit(); click("asuntos-create-approve"); state("APPROVED")
         tagged("asuntos-create-apply").performScrollTo().assertIsDisplayed(); capture("m01-approved")
-        navigate("d14-nav-CHAT"); absent(); assertEquals(0,count(hasTestTag("asuntos-create-apply")))
-        open(); denied(); assertEquals(0,count(hasTestTag("asuntos-create-apply")))
+        stage("approved departure"); navigate("d14-nav-CHAT"); settled("approved departure"); absent(); assertEquals(0,count(hasTestTag("asuntos-create-apply")))
+        stage("fresh Asuntos admission"); open(); settled("fresh Asuntos admission"); denied(); assertEquals(0,count(hasTestTag("asuntos-create-apply")))
         click("asuntos-create-consult")
         expect(hasTestTag("asuntos-create-status") and (hasText("APPROVED") or hasText("PENDING")))
         if(count(hasTestTag("asuntos-create-approve"))>0) { click("asuntos-create-approve"); state("APPROVED") }
-        click("asuntos-create-apply"); state("COMMITTED"); history(2)
+        stage("edit Apply"); click("asuntos-create-apply"); state("COMMITTED"); history(2)
         val second=ids(2); assertEquals(firstId,second.first()); assertEquals(2,second.distinct().size)
         tagged("asuntos-create-title").assertTextEquals("Asunto editado DEV")
         val f2=facts(); assertEquals(second.sorted(),f2.receiptIds); assertEquals("Asunto editado DEV",f2.title)
@@ -351,7 +377,7 @@ class S4MatterM5IntegratedAndroidTest {
         tagged("asuntos-create-receipt").performScrollTo().assertIsDisplayed(); capture("m01-committed")
         assertEquals(identity,readIdentity()); assertEquals(readBefore,materialHashes())
         assertEquals(chat,selected().activeConversationId)
-        persistFacts("a",second,identity,f2)
+        persistFacts("a",second,identity,f2); stage("m01 completed")
     }
 
     @Test fun m02ColdRestartSameOriginalReceipts() {
