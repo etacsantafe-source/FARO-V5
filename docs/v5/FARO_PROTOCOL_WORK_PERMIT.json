@@ -1,9 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
-  "reviewed_head": "b633504ca1bfc65746d38a00742875c3411bb3cb",
-  "paths": [],
+  "reviewed_head": "5db2694e6bf00981033c4afa2a3acfb8ed099f73",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActivitySurface.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4AWorkspaceActivityAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-chat-d13-m4a-workspace-activity-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +59,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "68cfcc6fee03d3cc48ea77540b90c04cc8a15133",
@@ -71,7 +75,7 @@
       }
     ]
   },
-  "pre_audit_head": "b633504ca1bfc65746d38a00742875c3411bb3cb",
+  "pre_audit_head": "5db2694e6bf00981033c4afa2a3acfb8ed099f73",
   "authorization": "USER_EXPLICIT 2026-12-24 ART Autorizo M4A exact9 y encadenamiento Sentinel_7ff7c1300d348191955776e6eb00cee7 respuesta Sentinel_c11d460557d081918470484887bcb6a9",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_WORKSPACE_ACTIVITY_ONLY",
@@ -80,5 +84,6 @@
     "HOME_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat M4A RED_FIX2 exact3 D0, guardia y READY."
+  "next": "Chat M4A RED_FIX2 exact3 READY.",
+  "pre_audit_guard_run_id": 51506746108
 }
