@@ -22,9 +22,12 @@ jobs:
         set -euo pipefail
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV
+        mkdir -p d14-evidence
+        git rev-parse HEAD > d14-evidence/source-sha.txt
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt","v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductMatterCreateHost.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/maintenance/build.gradle.kts","v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt","v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterWriteEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterCreateController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4B1CreateAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="3ad4cab05f387aec1ebcd53a09322cbf08b2e037"' "$RUNNER_TEMP/d14-permit.json"
+        jq '{status,unit_id,paths,last_code_review:{sha:.last_code_review.sha,result:.last_code_review.result}}' "$RUNNER_TEMP/d14-permit.json" > d14-evidence/scoped-permit.json
+        exact='[".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4"' "$RUNNER_TEMP/d14-permit.json"
         mode=ASUNTOS_M4B1_CREATE_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
@@ -330,9 +333,12 @@ jobs:
         set -euo pipefail
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV
+        mkdir -p d14-evidence
+        git rev-parse HEAD > d14-evidence/source-sha.txt
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt","v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductMatterCreateHost.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/maintenance/build.gradle.kts","v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt","v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterWriteEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterCreateController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4B1CreateAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="3ad4cab05f387aec1ebcd53a09322cbf08b2e037"' "$RUNNER_TEMP/d14-permit.json"
+        jq '{status,unit_id,paths,last_code_review:{sha:.last_code_review.sha,result:.last_code_review.result}}' "$RUNNER_TEMP/d14-permit.json" > d14-evidence/scoped-permit.json
+        exact='[".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4"' "$RUNNER_TEMP/d14-permit.json"
         mode=ASUNTOS_M4B1_CREATE_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
