@@ -1,0 +1,873 @@
+name: FARO V5 Asuntos M3 visual isolated DEV
+permissions:
+  contents: read
+env:
+  FARO_M4C1_RECOVERY: 'true'
+jobs:
+  build-and-jvm:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      suffix: ${{ steps.identity.outputs.suffix }}
+      matrix: ${{ steps.scope.outputs.matrix }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Verify scoped use of exact READY
+      id: scope
+      run: |
+        set -euo pipefail
+        permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+        unit=S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV
+        git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m3-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+        mode=ASUNTOS_M3_VISUAL_DIRECTED
+        matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
+        echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
+        echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+        git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
+        diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) "$RUNNER_TEMP/d14-paths"
+        set --
+        while IFS= read -r p; do set -- "$@" --path "$p"; done < "$RUNNER_TEMP/d14-paths"
+        python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "$@"
+        mkdir -p d14-evidence
+        git rev-parse HEAD > d14-evidence/source-sha.txt
+        test "$(cat d14-evidence/source-sha.txt)" = "$GITHUB_SHA"
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+    - name: Compute bounded Gradle cache identity
+      id: cache-key
+      env:
+        GRADLE_FINGERPRINT: ${{ hashFiles('v5/**/*.gradle.kts', 'v5/**/*.gradle', 'v5/**/gradle.properties', 'v5/gradle/**', 'v5/**/gradle.lockfile', 'v5/**/dependency-locks/**', 'v5/build-logic/src/**',
+          'v5/spec-build-logic/src/**') }}
+      run: |
+        set -euo pipefail
+        [[ "$GRADLE_FINGERPRINT" =~ ^[a-f0-9]{64}$ ]]
+        java_hash="$(java -version 2>&1 | sha256sum | cut -d' ' -f1)"
+        prefix="faro-ci-resilience-gradle-v1-$RUNNER_OS-$RUNNER_ARCH-$java_hash-$GRADLE_FINGERPRINT-"
+        {
+          echo "prefix=$prefix"
+          echo "key=$prefix$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "caches=$HOME/.gradle/caches"
+          echo "wrapper=$HOME/.gradle/wrapper"
+        } >> "$GITHUB_OUTPUT"
+    - name: Restore only compatible pilot Gradle cache
+      id: gradle-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ${{ steps.cache-key.outputs.caches }}
+          ${{ steps.cache-key.outputs.wrapper }}
+        key: ${{ steps.cache-key.outputs.key }}
+        restore-keys: |
+          ${{ steps.cache-key.outputs.prefix }}
+    - name: Verify and record cache provenance
+      id: cache-audit
+      env:
+        MATCHED_KEY: ${{ steps.gradle-cache.outputs.cache-matched-key }}
+        PRIMARY_KEY: ${{ steps.cache-key.outputs.key }}
+        EXPECTED_PREFIX: ${{ steps.cache-key.outputs.prefix }}
+      run: |
+        set -euo pipefail
+        mkdir -p ci-pilot-evidence
+        status="$(python3 scripts/v5/faro-ci-resilience-pilot.py cache "$MATCHED_KEY" "$EXPECTED_PREFIX")"
+        printf 'primary=%s\nmatched=%s\nstatus=%s\n' "$PRIMARY_KEY" "$MATCHED_KEY" "$status" > ci-pilot-evidence/cache-provenance.txt
+        printf 'status=%s\n' "$status" >> "$GITHUB_OUTPUT"
+    - name: Identify immutable producer attempt
+      id: identity
+      run: echo "suffix=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+    - name: Prove retained skipped producer provider using real Gradle wrapper
+      run: |
+        set -euo pipefail
+        probe="$RUNNER_TEMP/faro-provider-smoke"
+        mkdir -p "$probe/prebuilt"
+        printf 'original\n' > "$probe/prebuilt/original.txt"
+        printf "rootProject.name = 'faro-provider-smoke'\n" > "$probe/settings.gradle"
+        cat > "$probe/build.gradle" <<'FARO_PROVIDER'
+        abstract class ProbeProducer extends DefaultTask {
+            @OutputDirectory abstract DirectoryProperty getDestinationDirectory()
+            @TaskAction void generate() {
+                throw new GradleException('FARO producer action must never execute')
+            }
+        }
+        def producer = tasks.register('producer', ProbeProducer) {
+            destinationDirectory.set(layout.projectDirectory.dir('prebuilt'))
+        }
+        tasks.register('consumer') {
+            def input = producer.flatMap { it.destinationDirectory }
+            inputs.dir(input)
+            doLast {
+                def original = input.get().file('original.txt').asFile
+                if (original.text != 'original\n') throw new GradleException('FARO original provider bytes missing')
+                println('FARO_PROVIDER_SMOKE_PASS')
+            }
+        }
+        gradle.taskGraph.whenReady { graph ->
+            if (!graph.allTasks.any { it.path == ':producer' }) throw new GradleException('producer not in graph')
+            graph.allTasks.find { it.path == ':producer' }.onlyIf('original bytes') { false }
+        }
+        FARO_PROVIDER
+        (cd v5; ./gradlew -p "$probe" --offline --console=plain --no-daemon --no-configuration-cache consumer) > d14-evidence/provider-smoke.log 2>&1 || { cat d14-evidence/provider-smoke.log; exit 1; }
+        cat d14-evidence/provider-smoke.log
+        grep -Fx '> Task :producer SKIPPED' d14-evidence/provider-smoke.log
+        grep -Fx 'FARO_PROVIDER_SMOKE_PASS' d14-evidence/provider-smoke.log
+    - name: Prepare SDK, native transport and certified P0C fixtures
+      run: |
+        set -euo pipefail
+        sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+        test -x "$sdkmanager"
+        "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+        test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+        if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+        # Reuse the P0C-certified exclusively synthetic Matter and Objective fixtures and native transport.
+        bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+        for abi in x86_64 arm64-v8a; do
+          case "$abi" in
+            x86_64) triple=x86_64-linux-android ;;
+            arm64-v8a) triple=aarch64-linux-android ;;
+          esac
+          out="v5/app/src/productFirstDev/jniLibs/$abi"
+          mkdir -p "$out"
+          "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+          test -s "$out/libfaro_sql16_android_noreplace.so"
+        done
+        export FARO_PRODUCT_OBJECTIVE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+        export FARO_PRODUCT_MATTER_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+        python3 scripts/v5/faro-ci-resilience-pilot.py build "${{ steps.cache-audit.outputs.status }}" fixture :maintenance:exportProductObjectiveSyntheticEnrollment :maintenance:exportProductMatterEnrollment
+        mkdir -p supply-ci-recovery
+        mv ci-pilot-evidence "supply-ci-recovery/matter-fixture"
+        for n in objective matter; do
+         test -s "$FARO_PRODUCT_MATTER_DEV_ASSETS/faro-product-$n-enrollment.zip"
+         test -s "$FARO_PRODUCT_MATTER_DEV_ASSETS/faro-product-$n-enrollment.properties"
+        done
+    - name: Build one original ProductFirst APK pair; preserve attached DEV fixtures
+      run: |
+        set -euo pipefail
+        mkdir -p m4a-evidence
+        test "$FARO_SMARTCOMPRA_SCOPE" = ASUNTOS_M3_VISUAL_DIRECTED
+        echo "$FARO_SMARTCOMPRA_SCOPE" > m4a-evidence/recovery-mode.txt
+        export FARO_PRODUCT_OBJECTIVE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+        export FARO_PRODUCT_MATTER_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+        mkdir -p ci-pilot-evidence
+        printf "%s\n" "online_hydration=androidTest_classpath" > ci-pilot-evidence/hydration.txt
+        python3 scripts/v5/faro-ci-resilience-pilot.py build miss apk -PfaroProductFirstG0AndroidTest=true :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+        mkdir -p supply-ci-recovery
+        mv ci-pilot-evidence supply-ci-recovery/positive-apk
+        app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+        sha256sum "$app" > m4a-evidence/app-sha256.txt
+        cp d14-evidence/source-sha.txt m4a-evidence/
+        aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+        "$aapt" dump badging "$app" > m4a-evidence/package.txt
+        grep -F "package: name='ar.com.faro.alpha.productfirstdev'" m4a-evidence/package.txt
+        grep -F "launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'" m4a-evidence/package.txt
+        "$aapt" dump permissions "$app" > m4a-evidence/permissions.txt
+        if grep -F android.permission.INTERNET m4a-evidence/permissions.txt; then exit 1; fi
+        unzip -Z1 "$app" > m4a-evidence/apk-paths.txt
+        grep -Fx 'lib/x86_64/libfaro_sql16_android_noreplace.so' m4a-evidence/apk-paths.txt
+        python3 - "$app" <<'PYFIXTURE'
+        import hashlib,sys,zipfile,io
+        with zipfile.ZipFile(sys.argv[1]) as apk:
+            fields=[]
+            for name,purpose in [('objective','FARO_PRODUCT_OBJECTIVE_ENROLLMENT_V1'),('matter','FARO_PRODUCT_MATTER_ENROLLMENT_V1')]:
+                prefix='assets/faro-product-'+name+'-enrollment'
+                raw=apk.read(prefix+'.properties').decode('ascii')
+                props=dict(line.split('=',1) for line in raw.splitlines() if line and not line.startswith('#'))
+                assert props['purpose']==purpose
+                if name == 'matter':
+                    assert props['operation']=='p0c-product-matter-original' and props['target']=='p0c-product-matter-sql16' and props['sequence']=='32'
+                else:
+                    assert props['operation']=='p002b-product-objective-original' and props['target']=='p002b-product-objective-sql16' and int(props['sequence'])>0
+                b=apk.read(prefix+'.zip')
+                assert hashlib.sha256(b).hexdigest()==props['bundle']
+                with zipfile.ZipFile(io.BytesIO(b)) as z:
+                    assert hashlib.sha256(z.read('.sql16-bootstrap-image')).hexdigest()==props['seal']
+                fields.append(props)
+                open('m4a-evidence/'+name+'-enrollment.properties','w').write(raw)
+            for key in ('purpose','operation','target','seal','bundle'): assert fields[0][key]!=fields[1][key]
+            assert not any(n.startswith('assets/faro-w09-synthetic') or n.startswith('assets/faro-w10-synthetic') for n in apk.namelist())
+        PYFIXTURE
+    - name: Prepare original AGP UTP runtime for independent offline runners
+      run: |
+        set -euo pipefail
+        export FARO_PILOT_GRADLE_ROOT="$GITHUB_WORKSPACE/v5"
+        cat > "$RUNNER_TEMP/faro-pilot-utp.init.gradle" <<'FARO_UTP'
+        gradle.projectsEvaluated { g ->
+            if (g.parent != null) return
+            def root = g.rootProject
+            if (root.name != 'faro-v5' ||
+                root.projectDir.canonicalFile != new File(System.getenv('FARO_PILOT_GRADLE_ROOT')).canonicalFile) return
+            def app = root.findProject(':app')
+            if (app == null || !app.pluginManager.hasPlugin('com.android.application')) {
+                throw new GradleException('FARO pilot expected Android app missing')
+            }
+            app.tasks.register('faroResolveUtpRuntime') {
+                doLast {
+                    def configs = app.configurations.findAll {
+                        it.canBeResolved && it.name.startsWith('unified-test-platform-')
+                    }.sort { it.name }
+                    def required = 'unified-test-platform-android-test-plugin-result-listener-gradle'
+                    if (!configs.any { it.name == required }) throw new GradleException('Required UTP configuration absent')
+                    configs.each { cfg ->
+                        def files = cfg.resolve().sort { it.absolutePath }
+                        if (cfg.name == required &&
+                            (files.isEmpty() || !cfg.incoming.resolutionResult.allComponents.any {
+                                it.id.displayName == 'com.android.tools.utp:android-test-plugin-result-listener-gradle:32.3.1'
+                            })) throw new GradleException('Expected UTP listener missing')
+                        println('FARO_UTP_CONFIGURATION ' + cfg.name + ' ' + files.size())
+                        files.each { f ->
+                            if (!f.isFile()) throw new GradleException('UTP artifact is not a file')
+                            def md = java.security.MessageDigest.getInstance('SHA-256')
+                            f.withInputStream { stream ->
+                                byte[] buf = new byte[65536]
+                                int n
+                                while ((n = stream.read(buf)) > 0) md.update(buf, 0, n)
+                            }
+                            println('FARO_UTP_ARTIFACT ' + cfg.name + ' ' + f.name + ' ' + md.digest().encodeHex())
+                        }
+                    }
+                }
+            }
+        }
+        FARO_UTP
+        (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -PfaroProductFirstG0AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime) > m4a-evidence/utp-online.log 2>&1
+        (cd v5 && ./gradlew --offline --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -PfaroProductFirstG0AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime) > m4a-evidence/utp-offline.log 2>&1
+        grep '^FARO_UTP_' m4a-evidence/utp-online.log | sort > m4a-evidence/utp-prepared.txt
+        grep '^FARO_UTP_' m4a-evidence/utp-offline.log | sort > m4a-evidence/utp-verified.txt
+        diff -u m4a-evidence/utp-prepared.txt m4a-evidence/utp-verified.txt
+    - name: Save compatible verified producer dependency cache
+      uses: actions/cache/save@v4
+      with:
+        path: |-
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ steps.cache-key.outputs.key }}
+    - uses: actions/cache/save@v4
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: faro-asuntos-m3-utp-${{ steps.identity.outputs.suffix }}
+    - name: Seal positive original APKs and AGP outputs
+      run: |
+        set -euo pipefail
+        mkdir -p "sealed-positive"
+        app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+        mapfile -t tests < <(find v5/app/build/outputs/apk/androidTest -name '*.apk' -type f | sort)
+        test "${#tests[@]}" = 1
+        sha256sum "$app" "${tests[0]}" > "m4a-evidence/apk-pair-sha256.txt"
+        sha256sum -c "m4a-evidence/apk-pair-sha256.txt"
+        git rev-parse HEAD > "sealed-positive/source-sha.txt"
+        printf '%s\n' 'positive' > "sealed-positive/variant.txt"
+        cp "m4a-evidence/apk-pair-sha256.txt" "sealed-positive/"
+        # Preserve AGP output metadata and intermediates needed by connected, never regenerate APKs on runner.
+        tar -czf "sealed-positive/app-build.tar.gz" v5/app/build
+        cp -a "m4a-evidence" "sealed-positive/"
+        (cd "sealed-positive" && { sha256sum app-build.tar.gz apk-pair-sha256.txt source-sha.txt variant.txt; find m4a-evidence -type f -print0 | sort -z | xargs -0 sha256sum; } > manifest.sha256)
+    - uses: actions/upload-artifact@v4
+      with:
+        name: faro-asuntos-m3-positive-${{ steps.identity.outputs.suffix }}
+        path: sealed-positive/
+        if-no-files-found: error
+        compression-level: 0
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: faro-asuntos-m3-build-originals-${{ github.run_attempt }}
+        if-no-files-found: error
+        path: |
+          d14-evidence/
+          m4a-evidence/
+          supply-ci-recovery/
+          ci-pilot-evidence/
+  connected-preparation:
+    runs-on: ubuntu-latest
+    needs: build-and-jvm
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Verify scoped use of exact READY
+      run: |
+        set -euo pipefail
+        permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+        unit=S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV
+        git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m3-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+        mode=ASUNTOS_M3_VISUAL_DIRECTED
+        matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
+        echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
+        echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+        git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
+        diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) "$RUNNER_TEMP/d14-paths"
+        set --
+        while IFS= read -r p; do set -- "$@" --path "$p"; done < "$RUNNER_TEMP/d14-paths"
+        python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "$@"
+        mkdir -p d14-evidence
+        git rev-parse HEAD > d14-evidence/source-sha.txt
+        test "$(cat d14-evidence/source-sha.txt)" = "$GITHUB_SHA"
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+    - uses: actions/cache/restore@v4
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: faro-asuntos-m3-utp-${{ needs.build-and-jvm.outputs.suffix }}
+        fail-on-cache-miss: true
+    - uses: actions/download-artifact@v4
+      with:
+        name: faro-asuntos-m3-positive-${{ needs.build-and-jvm.outputs.suffix }}
+        path: sealed
+    - name: Verify producer source, variant, manifest, APKs and restore AGP output
+      run: |
+        set -euo pipefail
+        (cd sealed && sha256sum -c manifest.sha256)
+        test "$(cat sealed/source-sha.txt)" = "$GITHUB_SHA"
+        test "$(cat sealed/variant.txt)" = "positive"
+        tar -xzf sealed/app-build.tar.gz
+        if [[ "positive" == positive ]]; then e=m4a-evidence; else e=d14-evidence; fi
+        mkdir -p "$e"
+        cp -a "sealed/$e/." "$e/"
+        sha256sum -c sealed/apk-pair-sha256.txt
+        cmp sealed/apk-pair-sha256.txt "$e/apk-pair-sha256.txt"
+        test "$(cat "$e/source-sha.txt")" = "$GITHUB_SHA"
+        printf '%s
+        ' "$GITHUB_SHA" > "$e/executable-source-sha.txt"
+        sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+        test -x "$sdkmanager"
+        "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+        if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+        if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+
+        mv m4a-evidence m5-evidence
+    - name: Prepare dual APK provenance verifier and test fail closed cases
+      run: |
+        set -euo pipefail
+        cat > "$RUNNER_TEMP/faro-verify-original-apk.sh" <<'FARO_APK_VERIFY'
+        set -euo pipefail
+        package="$1"; local_apk="$2"; expected="$3"; evidence="$4"
+        mkdir -p "$evidence"
+        tmp="$(mktemp -d)"
+        trap 'rm -rf "$tmp"' EXIT
+        capture() {
+          local name="$1" limit="$2" rc=0
+          shift 2
+          timeout "$limit" "$@" </dev/null >"$evidence/$name.stdout" 2>"$evidence/$name.stderr" || rc=$?
+          printf '%s\n' "$rc" >"$evidence/$name.exit"
+          if [[ "$rc" != 0 ]]; then echo "BLOCKED_APK_COMMAND: $name rc=$rc ($package)" >&2; return 1; fi
+        }
+        fail() { printf '%s\n' "$1" >"$evidence/status.txt"; echo "BLOCKED_APK_PROVENANCE $package: $1" >&2; exit 1; }
+        printf '%s\n' "$package" > "$evidence/package.txt"
+        [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || fail invalid_expected
+        [[ -f "$local_apk" ]] || fail missing_local
+        local_hash="$(sha256sum "$local_apk" | cut -d' ' -f1)"
+        local_size="$(stat -c %s "$local_apk")"
+        printf '%s\n' "$expected" >"$evidence/expected.sha"
+        printf '%s\n' "$local_hash" >"$evidence/local.sha"
+        printf '%s\n' "$local_size" >"$evidence/local.size"
+        [[ "$local_hash" == "$expected" && "$local_size" =~ ^[1-9][0-9]*$ ]] || fail local_mismatch
+        capture path 30s adb shell pm path "$package" || fail path_command
+        mapfile -t rows < <(tr -d '\r' < "$evidence/path.stdout")
+        [[ "${#rows[@]}" == 1 ]] || fail nonunique_path
+        [[ "${rows[0]}" =~ ^package:/data/app/[a-zA-Z0-9._/+=~-]+/base\.apk$ ]] || fail invalid_path
+        installed="${rows[0]#package:}"
+        [[ "$installed" != *'/../'* && "$installed" != *'/./'* ]] || fail traversal_path
+        printf '%s\n' "$installed" >"$evidence/device.path"
+        capture device-stat 60s adb shell stat -c %s "$installed" || fail device_stat
+        remote_size="$(tr -d '\r' <"$evidence/device-stat.stdout")"
+        printf '%s\n' "$remote_size" >"$evidence/device.size"
+        [[ "$remote_size" =~ ^[1-9][0-9]*$ && "$remote_size" == "$local_size" ]] || fail device_size_mismatch
+        capture device-hash 90s adb shell sha256sum "$installed" || fail device_hash
+        mapfile -t digests < <(tr -d '\r' <"$evidence/device-hash.stdout")
+        [[ "${#digests[@]}" == 1 ]] || fail device_hash_format
+        read -r device_sha device_file <<<"${digests[0]}"
+        printf '%s\n' "$device_sha" >"$evidence/device.sha"
+        [[ "$device_sha" =~ ^[0-9a-f]{64}$ && "$device_file" == "$installed" ]] || fail device_hash_format
+        capture pull 180s adb pull "$installed" "$tmp/base.apk" || fail pull_command
+        [[ -f "$tmp/base.apk" ]] || fail pull_missing
+        pull_size="$(stat -c %s "$tmp/base.apk")"
+        pull_sha="$(sha256sum "$tmp/base.apk" | cut -d' ' -f1)"
+        printf '%s\n' "$pull_size" >"$evidence/pull.size"
+        printf '%s\n' "$pull_sha" >"$evidence/pull.sha"
+        [[ "$device_sha" == "$expected" && "$pull_sha" == "$expected" && "$pull_size" == "$local_size" ]] || fail device_or_transport_mismatch
+        printf '%s\n' PASS >"$evidence/status.txt"
+        printf 'FARO_INSTALLED_APK %s %s\n' "$package" "$expected"
+        FARO_APK_VERIFY
+        bash -n "$RUNNER_TEMP/faro-verify-original-apk.sh"
+        set -euo pipefail
+        case_dir="$RUNNER_TEMP/faro-apk-verifier-selftest"
+        mkdir -p "$case_dir/bin"
+        printf 'synthetic APK bytes for harness oracle\n' >"$case_dir/source.apk"
+        export MOCK_APK="$case_dir/source.apk"
+        export MOCK_PATH=/data/app/~~abc==/ar.com.faro.alpha.productfirstdev-xyz==/base.apk
+        cat > "$case_dir/bin/adb" <<'MOCK_ADB'
+        #!/usr/bin/env bash
+        set -euo pipefail
+        case "$1 $2 ${3:-}" in
+          'shell pm path')
+            if [[ "$MODE" == multi ]]; then printf 'package:%s\npackage:%s\n' "$MOCK_PATH" "$MOCK_PATH"; elif [[ "$MODE" == foreign ]]; then printf 'package:/sdcard/base.apk\n'; else printf 'package:%s\n' "$MOCK_PATH"; fi ;;
+          'shell stat -c')
+            if [[ "$MODE" == size ]]; then echo 1; else stat -c %s "$MOCK_APK"; fi ;;
+          'shell sha256sum '*)
+            if [[ "$MODE" == devicehash ]]; then printf '%064d  %s\n' 0 "$MOCK_PATH"; else printf '%s  %s\n' "$(sha256sum "$MOCK_APK" | cut -d' ' -f1)" "$MOCK_PATH"; fi ;;
+          'pull '*)
+            case "$MODE" in partial) head -c 3 "$MOCK_APK" >"$3";; wrongbytes) cp "$MOCK_APK" "$3"; printf X | dd of="$3" bs=1 seek=0 conv=notrunc status=none;; returncode) exit 42;; *) cp "$MOCK_APK" "$3";; esac ;;
+          *) exit 73 ;;
+        esac
+        MOCK_ADB
+        chmod +x "$case_dir/bin/adb"
+        expected="$(sha256sum "$MOCK_APK" | cut -d' ' -f1)"
+        export PATH="$case_dir/bin:$PATH"
+        MODE=good bash "$RUNNER_TEMP/faro-verify-original-apk.sh" ar.com.faro.alpha.productfirstdev "$MOCK_APK" "$expected" "$case_dir/good"
+        for mode in multi foreign size devicehash partial wrongbytes returncode; do
+          if MODE="$mode" bash "$RUNNER_TEMP/faro-verify-original-apk.sh" ar.com.faro.alpha.productfirstdev "$MOCK_APK" "$expected" "$case_dir/$mode"; then
+            echo "UNACCEPTABLE_PASS $mode"; exit 1
+          fi
+          test "$(cat "$case_dir/$mode/status.txt")" != PASS
+        done
+        echo FARO_APK_VERIFIER_SELFTEST_8_PASS
+    - name: Prepare APK-only AGP instrumentation wrapper with fail-closed task graph
+      run: |
+        set -euo pipefail
+        cat > "$RUNNER_TEMP/faro-prebuilt-graph.init.gradle" <<'FARO_GRAPH'
+        gradle.taskGraph.whenReady { graph ->
+            if (gradle.parent != null) return
+            def root = gradle.rootProject
+            if (root.name != 'faro-v5' || root.projectDir.canonicalFile != new File(System.getenv('GITHUB_WORKSPACE'), 'v5').canonicalFile) {
+                throw new GradleException('FARO prebuilt root mismatch')
+            }
+            def target = ':app:connectedProductFirstDevAndroidTest'
+            def paths = graph.allTasks.collect { it.path }
+            if (paths.count { it == target } != 1 ||
+                !paths.contains(':app:packageProductFirstDev') ||
+                !paths.contains(':app:packageProductFirstDevAndroidTest')) {
+                throw new GradleException('FARO required provider tasks missing')
+            }
+            graph.allTasks.each { task ->
+                if (task.path != target) {
+                    task.onlyIf('FARO original APK producer retained but actions forbidden') { false }
+                }
+            }
+            println('FARO_PREBUILT_GRAPH_OK ' + paths.size() + ' nodes')
+        }
+        FARO_GRAPH
+        cat > "$RUNNER_TEMP/faro-prebuilt-connected.sh" <<'FARO_PREBUILT'
+        set -euo pipefail
+        root="$GITHUB_WORKSPACE"
+        target=:app:connectedProductFirstDevAndroidTest
+        manifest="$root/sealed/apk-pair-sha256.txt"
+        (cd "$root"; sha256sum -c "$manifest")
+        cd "$root/v5"
+        args=("$@")
+        variant="$(cat "$root/sealed/variant.txt")"
+        case "$variant" in negative) evidence=d14-evidence ;; positive) evidence=m5-evidence ;; *) exit 1 ;; esac
+        mkdir -p "$root/$evidence"
+        log="$(mktemp "$root/$evidence/faro-task-graph.XXXXXX")"
+        ./gradlew --offline --console=plain "${args[@]}" --dry-run > "$log" 2>&1 || { cat "$log"; exit 1; }
+        mapfile -t tasks < <(sed -nE 's/^(:[^[:space:]]+) SKIPPED$/\1/p' "$log")
+        printf '%s\n' "${tasks[@]}" | grep -Fx "$target"
+        # Keep provider nodes present but forbid execution of producer actions.
+        grep -Fx ':app:packageProductFirstDev' < <(printf '%s\n' "${tasks[@]}")
+        grep -Fx ':app:packageProductFirstDevAndroidTest' < <(printf '%s\n' "${tasks[@]}")
+        init="$RUNNER_TEMP/faro-prebuilt-graph.init.gradle"
+        test -s "$init"
+        ./gradlew --offline --console=plain "${args[@]}" -I "$init" --dry-run > "$log.retained" 2>&1 || { cat "$log.retained"; exit 1; }
+        mapfile -t retained < <(sed -nE 's/^(:[^[:space:]]+) SKIPPED$/\1/p' "$log.retained")
+        diff -u <(printf '%s\n' "${tasks[@]}" | sort) <(printf '%s\n' "${retained[@]}" | sort)
+        grep -F 'FARO_PREBUILT_GRAPH_OK' "$log.retained"
+        cat "$log.retained"
+        app_pkg=ar.com.faro.alpha.productfirstdev
+        test_pkg=ar.com.faro.alpha.productfirstdev.test
+        app_apk=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+        test_apk=v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk
+        app_sha="$(awk -v path="$app_apk" '$2==path{print $1}' "$manifest")"
+        test_sha="$(awk -v path="$test_apk" '$2==path{print $1}' "$manifest")"
+        [[ "$app_sha" =~ ^[0-9a-f]{64}$ && "$test_sha" =~ ^[0-9a-f]{64}$ ]]
+        verify_installed() {
+          local package="$1" expected="$2" apk="$3" evidence="$4"
+          mkdir -p "$evidence"
+          timeout 90s adb wait-for-device </dev/null >"$evidence/wait.stdout" 2>"$evidence/wait.stderr" || { echo BLOCKED_ADB_WAIT >&2; return 1; }
+          timeout 20s adb get-state </dev/null | tee "$evidence/state.txt" | grep -Fx device >/dev/null
+          bash "$RUNNER_TEMP/faro-verify-original-apk.sh" "$package" "$root/$apk" "$expected" "$evidence"
+        }
+        # Install test runner only; never restart the already focus-verified FARO activity.
+        adb install -r -t "$root/$test_apk" </dev/null | tee "$log.test-install"
+        verify_installed "$test_pkg" "$test_sha" "$test_apk" "$log.pre-test" | tee "$log.preinstalled"
+        result=0
+        ./gradlew --offline --console=plain "${args[@]}" -I "$init" > "$log.actual" 2>&1 || result=$?
+        cat "$log.actual"
+        (cd "$root"; sha256sum -c "$manifest")
+        if [[ "$result" != 0 ]]; then exit "$result"; fi
+        python3 - "$log.actual" "$target" <<'PYGRAPH'
+        import re, sys
+        from pathlib import Path
+        log=Path(sys.argv[1]).read_text()
+        target=sys.argv[2]
+        assert "FARO_PREBUILT_GRAPH_OK" in log
+        rows=re.findall(r"^> Task (:[^\s]+)(?: +([^\n]+))?$",log,re.M)
+        assert rows, "no task evidence"
+        observed={path: status.strip() for path,status in rows}
+        assert observed.get(target)=="" and target in observed, "connected not executed"
+        for name in (":app:packageProductFirstDev",":app:packageProductFirstDevAndroidTest"):
+            assert observed.get(name)=="SKIPPED", (name,observed.get(name))
+        for path,status in rows:
+            status=status.strip()
+            if path==target:
+                assert status=="", (path,status)
+            elif path.startswith((":spec-build-logic:",":build-logic:")):
+                assert status in ("UP-TO-DATE","FROM-CACHE","NO-SOURCE","SKIPPED"), (path,status)
+            else:
+                assert status=="SKIPPED", (path,status)
+        print("FARO_PREBUILT_TASKS_ONLY_CONNECTED_PASS")
+        PYGRAPH
+        # Both original APKs must still be installed and byte-identical after UTP.
+        cd "$root"
+        verify_installed "$app_pkg" "$app_sha" "$app_apk" "$log.post-app" | tee -a "$log.installed"
+        verify_installed "$test_pkg" "$test_sha" "$test_apk" "$log.post-test" | tee -a "$log.installed"
+        FARO_PREBUILT
+        bash -n "$RUNNER_TEMP/faro-prebuilt-connected.sh"
+    - name: Prepare shared bounded HOME health preflight from certified D25
+      run: |
+        set -euo pipefail
+        cat > "$RUNNER_TEMP/faro-cocina-home-health.sh" <<'FARO_HOME_HEALTH'
+        record_window_state() {
+          local stem="$1";
+          timeout 20s adb shell dumpsys power > "$stem-power.txt" || return 1;
+          timeout 20s adb shell dumpsys window policy > "$stem-policy.txt" || return 1;
+          timeout 20s adb shell dumpsys window windows > "$stem-windows.txt" || return 1;
+          timeout 20s adb shell dumpsys activity activities > "$stem-activities.txt" || return 1;
+        };
+        # Require the resolved HOME component, not merely an awake display.
+        home_healthy() {
+          python3 - "$1" "$2" <<'PYHOME'
+        import re, sys
+        from pathlib import Path
+        stem, home = sys.argv[1:]
+        def content(kind):
+            return Path(stem + "-" + kind + ".txt").read_text(errors="replace")
+        def normalized(value):
+            package, sep, activity = value.partition("/")
+            if not sep:
+                return None
+            return package + "/" + (package + activity if activity.startswith(".") else activity)
+        def exact(key, data):
+            values = re.findall(r"^\s*" + re.escape(key) + r"=.*?\bu0 ([^}\s]+)", data, re.M)
+            return len(values) == 1 and normalized(values[0]) == normalized(home)
+        power, policy, windows, activities = (content(k) for k in ("power", "policy", "windows", "activities"))
+        healthy = (
+            bool(re.search(r"mWakefulness=Awake(?:\s|$)", power))
+            and bool(re.search(r"^\s*showing=false\s*$", policy, re.M))
+            and not re.search(r"^\s*showing=true\s*$", policy, re.M)
+            and not re.search(r"Application Not Responding|Application Error|ANR Dialog", windows + "\n" + activities, re.I)
+            and exact("mCurrentFocus", activities)
+            and exact("mFocusedApp", activities)
+            and exact("topResumedActivity", activities)
+        )
+        sys.exit(0 if healthy else 1)
+        PYHOME
+        };
+        known_home_candidate() {
+          grep -Eq '^[[:space:]]*com\.google\.android\.apps\.nexuslauncher/(\.NexusLauncherActivity|com\.google\.android\.apps\.nexuslauncher\.NexusLauncherActivity)[[:space:]]*$' "$1";
+        };
+        resolve_home() {
+          timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | sed '/^[[:space:]]*$/d' | tail -n 1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//';
+        };
+        require_interactive_unlocked() {
+          local stem="$1" home launcher attempt sample state rc setup_attempt;
+          local statusfile="$stem-health.txt";
+          timeout 15s adb shell svc power stayon true || return 1;
+          timeout 15s adb shell input keyevent KEYCODE_WAKEUP || return 1;
+          timeout 15s adb shell wm dismiss-keyguard || return 1;
+          test "$(timeout 15s adb get-state | tr -d '\r')" = device || return 1;
+          test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1 || return 1;
+          home="$(resolve_home)" || return 1;
+          printf 'resolved_home=%s\n' "$home" > "$statusfile";
+          # Only the known disposable Google APIs launcher is a recovery target.
+          if [[ "$home" == "com.google.android.googlesdksetup/.DefaultActivity" ]]; then
+            record_window_state "$stem-setup-before" || return 1;
+            for setup_attempt in 1 2 3; do
+              timeout 15s adb shell settings get global device_provisioned >> "$statusfile" || return 1;
+              timeout 15s adb shell settings --user 0 get secure user_setup_complete >> "$statusfile" || return 1;
+              timeout 15s adb shell settings put global device_provisioned 1 || return 1;
+              timeout 15s adb shell settings --user 0 put secure user_setup_complete 1 || return 1;
+              timeout 15s adb shell am force-stop --user 0 com.google.android.googlesdksetup || return 1;
+              timeout 20s adb shell cmd package query-activities --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME > "$stem-home-candidates-$setup_attempt.txt" || return 1;
+              if ! known_home_candidate "$stem-home-candidates-$setup_attempt.txt"; then
+                printf 'setup_attempt=%s candidate_not_confirmed\n' "$setup_attempt" >> "$statusfile"; sleep "$((setup_attempt * 2))"; continue;
+              fi;
+              test "$(timeout 15s adb shell settings get global device_provisioned | tr -d '\r')" = 1 || return 1;
+              test "$(timeout 15s adb shell settings --user 0 get secure user_setup_complete | tr -d '\r')" = 1 || return 1;
+              home="$(resolve_home)" || return 1;
+              if [[ "$home" == "com.google.android.googlesdksetup/.DefaultActivity" ]]; then
+                rc=0;
+                timeout 20s adb shell cmd package set-home-activity --user 0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || rc=$?;
+                printf 'setup_attempt=%s set_home_rc=%s\n' "$setup_attempt" "$rc" >> "$statusfile";
+                home="$(resolve_home)" || return 1;
+                if [[ "$home" == "com.google.android.googlesdksetup/.DefaultActivity" && "$setup_attempt" -ge 2 ]]; then
+                  # Fallback only for the known initial setup activity on the disposable API35 AVD.
+                  [[ "$(adb get-serialno)" =~ ^emulator-[0-9]+$ ]] || return 1;
+                  test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35 || return 1;
+                  # The original API35 runner denied shell component disable.
+                  # Do not override protected component state; retain bounded HOME recovery.
+                  printf 'setup_attempt=%s protected_setup_component_not_disabled\n' "$setup_attempt" >> "$statusfile";
+                  timeout 20s adb shell cmd package set-home-activity --user 0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || true;
+                fi;
+              fi;
+              timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n com.google.android.apps.nexuslauncher/.NexusLauncherActivity >> "$statusfile" 2>&1 || true;
+              sleep "$((setup_attempt * 2))";
+              record_window_state "$stem-setup-after-$setup_attempt" || return 1;
+              home="$(resolve_home)" || return 1;
+              printf 'setup_attempt=%s resolved_home=%s\n' "$setup_attempt" "$home" >> "$statusfile";
+              if [[ "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then break; fi;
+            done;
+          fi;
+          if [[ ! "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then
+            echo "BLOCKED_INFRA: unexpected HOME component $home" | tee -a "$statusfile" >&2; return 1;
+          fi;
+          launcher="$(printf '%s' "$home" | cut -d/ -f1)";
+          for attempt in 1 2 3; do
+            state="$stem-attempt-$attempt-pre";
+            record_window_state "$state" || return 1;
+            if ! home_healthy "$state" "$home"; then
+              printf 'attempt=%s unhealthy_before\n' "$attempt" >> "$statusfile";
+              if grep -Eiq 'Application Not Responding: com\.google\.android\.apps\.nexuslauncher' "$state-windows.txt" "$state-activities.txt"; then
+                # Never force-stop the application under test or arbitrary system packages.
+                timeout 20s adb shell am force-stop --user 0 "$launcher" >> "$statusfile" 2>&1 || return 1;
+              fi;
+              rc=0;
+              timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n "$home" >> "$statusfile" 2>&1 || rc=$?;
+              printf 'attempt=%s home_start_rc=%s\n' "$attempt" "$rc" >> "$statusfile";
+              sleep "$((attempt * 2))";
+            fi;
+            sample="$stem-attempt-$attempt-post1";
+            record_window_state "$sample" || return 1;
+            if home_healthy "$sample" "$home"; then
+              sleep 2;
+              sample="$stem-attempt-$attempt-post2";
+              record_window_state "$sample" || return 1;
+              if home_healthy "$sample" "$home"; then
+                printf 'FARO_EMULATOR_HOME_HEALTH_PASS attempt=%s samples=2\n' "$attempt" | tee -a "$statusfile";
+                return 0;
+              fi;
+            fi;
+            printf 'attempt=%s unhealthy_after\n' "$attempt" >> "$statusfile";
+          done;
+          echo "BLOCKED_INFRA: healthy HOME focus not confirmed before instrumentation" | tee -a "$statusfile" >&2;
+          return 1;
+        };
+        FARO_HOME_HEALTH
+        bash -n "$RUNNER_TEMP/faro-cocina-home-health.sh"
+        source "$RUNNER_TEMP/faro-cocina-home-health.sh"
+        probe="$RUNNER_TEMP/faro-home-health"
+        home=com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+        healthy_fixture() {
+          printf 'mWakefulness=Awake\n' > "$probe-power.txt"
+          printf 'showing=false\n' > "$probe-policy.txt"
+          printf 'Window #1 Window{123 u0 %s}:\n' "$home" > "$probe-windows.txt"
+          printf '  mCurrentFocus=Window{123 u0 %s}\n  mFocusedApp=ActivityRecord{123 u0 %s t7}\n  topResumedActivity=ActivityRecord{123 u0 %s t7}\n' "$home" "$home" "$home" > "$probe-activities.txt"
+        }
+        expect_unhealthy() {
+          if home_healthy "$probe" "$home"; then
+            echo "FARO_HOME_SELFTEST_FAIL: $1" >&2
+            exit 1
+          fi
+          printf 'PASS reject %s\n' "$1"
+        }
+        {
+          healthy_fixture
+          home_healthy "$probe" "$home"
+          echo 'PASS healthy HOME'
+          sed -i 's@/\.NexusLauncherActivity@/com.google.android.apps.nexuslauncher.NexusLauncherActivity@g' "$probe-activities.txt"
+          home_healthy "$probe" "$home"
+          echo 'PASS expanded component'
+          healthy_fixture
+          printf 'Window{123 u0 Application Not Responding: com.google.android.apps.nexuslauncher}\n' >> "$probe-windows.txt"
+          expect_unhealthy launcher_ANR
+          healthy_fixture
+          sed -i 's@^  mCurrentFocus=.*@  mCurrentFocus=Window{123 u0 Application Not Responding: com.google.android.apps.nexuslauncher}@' "$probe-activities.txt"
+          expect_unhealthy ANR_focus
+          healthy_fixture
+          sed -i 's@^  mCurrentFocus=.*@  mCurrentFocus=Window{123 u0 com.android.settings/.Settings}@' "$probe-activities.txt"
+          expect_unhealthy other_focus
+          healthy_fixture
+          sed -i '/topResumedActivity/d' "$probe-activities.txt"
+          expect_unhealthy missing_resumed
+          healthy_fixture
+          printf 'showing=true\n' >> "$probe-policy.txt"
+          expect_unhealthy locked
+          healthy_fixture
+          printf 'mWakefulness=Asleep\n' > "$probe-power.txt"
+          expect_unhealthy asleep
+          echo FARO_HOME_SELFTEST_PASS
+        } | tee d14-evidence/home-health-selftest.txt
+        printf '3 activities found:\n  Activity #1:\n    com.google.android.apps.nexuslauncher/.NexusLauncherActivity\n' > "$RUNNER_TEMP/home-candidate.txt"
+        known_home_candidate "$RUNNER_TEMP/home-candidate.txt"
+        printf '    com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity\r\n' > "$RUNNER_TEMP/home-candidate.txt"
+        known_home_candidate "$RUNNER_TEMP/home-candidate.txt"
+        for bad in 'com.google.android.googlesdksetup/.DefaultActivity' 'com.google.android.apps.nexuslauncher/.NexusLauncherActivityFake' 'prefix com.google.android.apps.nexuslauncher/.NexusLauncherActivity' ''; do
+          printf '%s\n' "$bad" > "$RUNNER_TEMP/home-candidate.txt"
+          if known_home_candidate "$RUNNER_TEMP/home-candidate.txt"; then exit 1; fi
+        done
+        echo FARO_HOME_CANDIDATE_PARSER_6_PASS | tee -a d14-evidence/home-health-selftest.txt
+    - name: Prepare exact Asuntos phase runner
+      run: "set -euo pipefail\ncat > \"$RUNNER_TEMP/faro-smartcompra-phases.sh\" <<'FARO_SMARTCOMPRA_PHASES'\nset -euo pipefail\n [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]]; source\
+        \ \"$RUNNER_TEMP/faro-cocina-home-health.sh\"; pkg=ar.com.faro.alpha.productfirstdev; e=\"$PWD/m5-evidence\"; adb shell svc power stayon true; adb shell input keyevent KEYCODE_WAKEUP;\
+        \ adb shell wm dismiss-keyguard; adb shell settings put global hide_error_dialogs 1; adb shell wm size 1080x2340; adb shell wm density 480; adb shell settings put secure show_ime_with_hard_keyboard\
+        \ 1; adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; \nscale=\"$FARO_COCINA_SCALE\"\ncase \"$FARO_COCINA_GROUP:$scale\"\
+        \ in\n  asuntos:1.0) phases=(m01 m02 m03) ;;\n  asuntos:2.0) phases=(m01 m02 m03 m04) ;;\n  *) exit 1 ;;\nesac\nfor phase in \"${phases[@]}\"; do\nk=\"$e/cocina-$scale/$phase\"\
+        ; mkdir -p \"$k\"; adb shell am force-stop \"$pkg\" || true\nif adb shell pm path \"$pkg\" | grep -q package:; then adb shell pm clear \"$pkg\"; fi\nadb shell cmd uimode night\
+        \ no; adb shell settings put system font_scale \"$scale\"; require_interactive_unlocked \"$k/home\" || exit 1; app=\"$PWD/v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk\"\
+        ; test \"$(adb shell getprop ro.build.version.sdk | tr -d \"\\r\")\" = 35; test \"$(adb shell getprop sys.boot_completed | tr -d \"\\r\")\" = 1; adb install -r -t \"$app\" >\
+        \ \"$k/preflight-install.txt\"; installed=\"$(adb shell pm path \"$pkg\" | tr -d \"\\r\" | sed -n \"s/^package://p\" | head -1)\"; test -n \"$installed\"; app_sha=\"$(cut -d\"\
+        \ \" -f1 \"$e/app-sha256.txt\")\"; test_pkg=\"$pkg.test\"; test_apk=\"$PWD/v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk\"; test_sha=\"\
+        $(grep -F \"  v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk\" \"$e/apk-pair-sha256.txt\" | cut -d\" \" -f1)\"; adb install -r -t \"\
+        $test_apk\" > \"$k/preflight-test-install.txt\"; bash \"$RUNNER_TEMP/faro-verify-original-apk.sh\" \"$pkg\" \"$app\" \"$app_sha\" \"$k/preflight-app\"; bash \"$RUNNER_TEMP/faro-verify-original-apk.sh\"\
+        \ \"$test_pkg\" \"$test_apk\" \"$test_sha\" \"$k/preflight-test\"; cp \"$k/preflight-app/device.sha\" \"$k/preflight-installed-sha256.txt\"; test \"$(cat \"$k/preflight-installed-sha256.txt\"\
+        )\" = \"$(cut -d\" \" -f1 \"$e/app-sha256.txt\")\"; verified_foreground() { f=\"$1\"; component=\"ar[.]com[.]faro[.]alpha[.]productfirstdev/ar[.]com[.]faro[.]v5[.]app[.]FaroV5ProductFirstDevActivity\"\
+        ; [[ \"$(grep -Ec \"^[[:space:]]*mCurrentFocus=\" \"$f\" || true)\" = 1 ]] && [[ \"$(grep -Ec \"^[[:space:]]*mCurrentFocus=Window[{][^}]* $component[}][[:space:]]*$\" \"$f\"\
+        \ || true)\" = 1 ]] && [[ \"$(grep -Ec \"^[[:space:]]*topResumedActivity=\" \"$f\" || true)\" = 1 ]] && [[ \"$(grep -Ec \"^[[:space:]]*topResumedActivity=ActivityRecord[{][^}]*\
+        \ $component t[0-9]+[}][[:space:]]*$\" \"$f\" || true)\" = 1 ]]; }; ready=0; for attempt in 1 2 3; do adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard;\
+        \ timeout 20s adb shell am start -W -n \"$pkg/ar.com.faro.v5.app.FaroV5ProductFirstDevActivity\" > \"$k/preflight-launch-$attempt.txt\"; if ! grep -q \"Status: ok\" \"$k/preflight-launch-$attempt.txt\"\
+        ; then echo \"BLOCKED_LAUNCH: Activity did not launch successfully\" > \"$k/preflight-status.txt\"; exit 1; fi; for poll in 1 2 3 4; do adb shell dumpsys window windows > \"\
+        $k/preflight-window-$attempt.txt\"; adb shell dumpsys activity activities > \"$k/preflight-activity-$attempt.txt\"; adb logcat -d -b crash > \"$k/preflight-crash-$attempt.txt\"\
+        \ || true; if grep -E \"mCurrentFocus=.*(Application Not Responding|AppErrorDialog|Application Error|ANR|is not responding)\" \"$k/preflight-window-$attempt.txt\" \"$k/preflight-activity-$attempt.txt\"\
+        \ || grep -F \"Process: $pkg,\" \"$k/preflight-crash-$attempt.txt\"; then echo \"BLOCKED_INFRA_OR_PRODUCT: visible crash/ANR before instrumentation\" > \"$k/preflight-status.txt\"\
+        ; adb exec-out screencap -p > \"$k/preflight-failure.png\"; exit 1; fi; if verified_foreground \"$k/preflight-activity-$attempt.txt\"; then ready=1; break; fi; sleep 2; done;\
+        \ if [[ \"$ready\" -eq 1 ]]; then break; fi; done; adb exec-out screencap -p > \"$k/preflight-final.png\"; if [[ \"$ready\" -ne 1 ]]; then echo \"BLOCKED_FOCUS: no verified foreground\
+        \ before instrumentation\" > \"$k/preflight-status.txt\"; exit 1; fi; echo \"PASS\" > \"$k/preflight-status.txt\"; adb shell getprop ro.build.version.sdk > \"$k/api.txt\"; adb\
+        \ shell settings get system font_scale > \"$k/font-scale.txt\"; adb shell settings get global airplane_mode_on > \"$k/airplane.txt\"; for off in 1 2 3; do\n    adb shell svc\
+        \ wifi disable\n    adb shell svc data disable\n    sleep 2\n    adb shell settings get global airplane_mode_on > \"$k/airplane.txt\"\n    adb shell settings get global wifi_on\
+        \ > \"$k/wifi.txt\"\n    if [[ \"$(tr -d '\\r' < \"$k/airplane.txt\")\" == 1 && \"$(tr -d '\\r' < \"$k/wifi.txt\")\" == 0 ]]; then break; fi\ndone\ntest \"$(tr -d '\\r' < \"\
+        $k/airplane.txt\")\" = 1\ntest \"$(tr -d '\\r' < \"$k/wifi.txt\")\" = 0\n \n\nclazz=ar.com.faro.v5.app.S4MatterM3ProductAndroidTest\ncapture_dir=asuntos-m3\ncase \"$phase\" in\n\
+        \ m01) cases=\"$clazz#t01OrdinaryHostUnavailableAndNavigation\" ;;\n m02) cases=\"$clazz#t02PriorityFiltersExactDetailAndThemes\" ;;\n m03) cases=\"$clazz#t03MissingAndUnknownAreNotZero\"\
+        \ ;;\n m04) cases=\"$clazz#t04ExactRadarRemainsSeparate\" ;;\n *) exit 1 ;;\nesac\nrm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev; set +e; (cd v5;\
+        \ bash \"$RUNNER_TEMP/faro-prebuilt-connected.sh\" --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process \"-Dorg.gradle.jvmargs=-Xmx4096m\
+        \ -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8\" -PfaroProductFirstG0AndroidTest=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=\"\
+        $cases\" -Pandroid.testInstrumentationRunnerArguments.expectedFont=\"$scale\" :app:connectedProductFirstDevAndroidTest); result=$?; set -e; if [[ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev\
+        \ ]]; then cp -a v5/app/build/outputs/androidTest-results/connected/productFirstDev \"$k/original-xml\"; fi; \n\nadb logcat -d -s FaroP004D4:V FaroP004D2:V AndroidRuntime:E ActivityManager:W\
+        \ WindowManager:W > \"$k/logcat.txt\" || true\nadb shell dumpsys window windows > \"$k/post-window.txt\" || true\nadb shell dumpsys activity activities > \"$k/post-activity.txt\"\
+        \ || true\nadb logcat -d -b crash > \"$k/post-crash.txt\" || true\ncase \"$phase\" in\n m01) names=(t01-unavailable-dark.png t01-unavailable-light.png) ;;\n m02) names=(t02-list-dark.png\
+        \ t02-list-light.png t02-list-tail-dark.png t02-list-tail-light.png t02-detail-dark.png t02-detail-light.png) ;;\n m03|m04) names=() ;;\nesac\nfor n in \"${names[@]}\"; do\n\
+        \ if adb shell run-as \"$pkg\" test -f \"files/$capture_dir/$n\"; then\n   adb exec-out run-as \"$pkg\" cat \"files/$capture_dir/$n\" > \"$k/$n\"\n fi\ndone\nif [[ \"$result\"\
+        \ -ne 0 ]]; then adb exec-out screencap -p > \"$k/post-failure.png\" || true; exit \"$result\"; fi\ntimeout 90s adb wait-for-device </dev/null > \"$k/post-adb-wait.txt\" 2>&1;\
+        \ timeout 20s adb get-state </dev/null | tee \"$k/post-adb-state.txt\" | grep -Fx device; bash \"$RUNNER_TEMP/faro-verify-original-apk.sh\" \"$pkg\" \"$app\" \"$app_sha\" \"\
+        $k/post-app\"; cp \"$k/post-app/device.sha\" \"$k/installed-sha256.txt\"; adb shell pm list packages \"$test_pkg\" > \"$k/post-test-packages.txt\"; if tr -d \"\\r\" < \"$k/post-test-packages.txt\"\
+        \ | grep -Fxq \"package:$test_pkg\"; then bash \"$RUNNER_TEMP/faro-verify-original-apk.sh\" \"$test_pkg\" \"$test_apk\" \"$test_sha\" \"$k/post-test\"; else echo FARO_TEST_APK_NOT_PRESENT_AFTER_UTP\
+        \ > \"$k/post-test-status.txt\"; exit 1; fi; sha256sum -c \"$e/apk-pair-sha256.txt\"; test \"$(cat \"$k/installed-sha256.txt\")\" = \"$(cut -d\" \" -f1 \"$e/app-sha256.txt\"\
+        )\"; \n\ntest \"$result\" -eq 0\n\ndone\n\nFARO_SMARTCOMPRA_PHASES\nbash -n \"$RUNNER_TEMP/faro-smartcompra-phases.sh\"\n"
+    - name: Run Asuntos visual and differential exact Radar on API35
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 35
+        target: google_apis
+        arch: x86_64
+        profile: pixel_5
+        disable-animations: true
+        emulator-boot-timeout: 600
+        script: bash "$RUNNER_TEMP/faro-smartcompra-phases.sh"
+    - name: Verify exact Asuntos XML, APK provenance and original PNG
+      run: |
+        set -euo pipefail
+        python3 - <<'PYCODE'
+        from pathlib import Path
+        from xml.etree import ElementTree as ET
+        import hashlib, struct, os
+        group, scale = os.environ["FARO_COCINA_GROUP"], os.environ["FARO_COCINA_SCALE"]
+        e = Path("m5-evidence")
+        composer={
+         "m01":("t01OrdinaryHostUnavailableAndNavigation",["t01-unavailable-dark","t01-unavailable-light"]),
+         "m02":("t02PriorityFiltersExactDetailAndThemes",["t02-list-dark","t02-list-light","t02-list-tail-dark","t02-list-tail-light","t02-detail-dark","t02-detail-light"]),
+         "m03":("t03MissingAndUnknownAreNotZero",[]),
+         "m04":("t04ExactRadarRemainsSeparate",[]),
+        }
+        assert group=="asuntos" and scale in ("1.0","2.0")
+        expected={k:composer[k] for k in (("m01","m02","m03") if scale=="1.0" else ("m01","m02","m03","m04"))}
+        assert (e/"recovery-mode.txt").read_text().strip() == os.environ["FARO_SMARTCOMPRA_SCOPE"]
+        assert (e/"executable-source-sha.txt").read_text().strip() == (e/"source-sha.txt").read_text().strip() == os.environ["GITHUB_SHA"]
+        pair = {}
+        for line in (e/"apk-pair-sha256.txt").read_text().splitlines():
+            digest, path = line.split()
+            assert path not in pair
+            pair[path] = digest
+        app_path = "v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk"
+        test_path = "v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk"
+        assert set(pair) == {app_path,test_path}
+        preinstalled = sorted(e.glob("faro-task-graph.*.preinstalled"))
+        installed = sorted(e.glob("faro-task-graph.*.installed"))
+        assert len(preinstalled) == len(installed) == len(expected)
+        for f in preinstalled:
+            assert f.read_text().strip() == "FARO_INSTALLED_APK ar.com.faro.alpha.productfirstdev.test " + pair[test_path], f
+        for f in installed:
+            assert "FARO_INSTALLED_APK ar.com.faro.alpha.productfirstdev " + pair[app_path] in f.read_text(), f
+        hashes = []
+        root = e/("cocina-"+scale)
+        assert {p.name for p in root.iterdir() if p.is_dir()} == set(expected)
+        for phase,(name,png_names) in expected.items():
+            k=root/phase
+            xml = list((k/"original-xml").rglob("TEST-*.xml"))
+            assert len(xml)==1, (phase, xml)
+            suite=ET.parse(xml[0]).getroot()
+            assert suite.attrib["tests"]=="1" and all(suite.attrib[q]=="0" for q in ("failures","errors","skipped"))
+            cases=list(suite.iter("testcase"))
+            assert len(cases)==1 and cases[0].get("name")==name and cases[0].get("classname")=="ar.com.faro.v5.app.S4MatterM3ProductAndroidTest"
+            assert all(cases[0].find(q) is None for q in ("failure","error","skipped"))
+            assert (k/"original-xml/test-result-exit-code.txt").read_text().strip()=="0"
+            assert (k/"preflight-status.txt").read_text().strip()=="PASS"
+            assert (k/"preflight-installed-sha256.txt").read_text().strip()==pair[app_path]
+            assert (k/"installed-sha256.txt").read_text().strip()==pair[app_path]
+            for key,value in (("api","35"),("font-scale",scale),("airplane","1"),("wifi","0")):
+                assert (k/(key+".txt")).read_text().strip()==value
+            for stage,digest in (("preflight-app",pair[app_path]),("preflight-test",pair[test_path]),("post-app",pair[app_path]),("post-test",pair[test_path])):
+                d=k/stage
+                assert (d/"status.txt").read_text().strip()=="PASS", d
+                for kind in ("local","device","pull"):
+                    assert (d/(kind+".sha")).read_text().strip()==digest,d
+                sizes=[(d/(kind+".size")).read_text().strip() for kind in ("local","device","pull")]
+                assert len(set(sizes))==1 and int(sizes[0])>0,d
+            for png_name in png_names:
+                f=k/(png_name+".png")
+                png=f.read_bytes()
+                assert png.startswith(bytes.fromhex("89504e470d0a1a0a")) and struct.unpack(">II",png[16:24])==(1080,2340), f
+                hashes.append((hashlib.sha256(png).hexdigest(),str(f)))
+        assert len(set(d for d,p in hashes))==len(hashes)
+        (e/"screenshot-sha256.txt").write_text("".join(f"{d}  {p}\n" for d,p in hashes))
+        PYCODE
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: faro-asuntos-m3-connected-${{ matrix.group }}-originals-${{ matrix.scale }}-${{ github.run_attempt }}
+        if-no-files-found: error
+        path: |
+          d14-evidence/
+          m5-evidence/
+          v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build-and-jvm.outputs.matrix) }}
+    env:
+      FARO_COCINA_SCALE: ${{ matrix.scale }}
+      FARO_COCINA_GROUP: ${{ matrix.group }}
+    name: connected ${{ matrix.group }} (${{ matrix.scale }})
+'on':
+  push:
+    branches:
+    - work/s3-night-20261102
+    paths:
+    - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt
+    - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt
+    - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt
+    - .github/workflows/faro-v5-product-first-asuntos-m3-android.yml

@@ -155,6 +155,8 @@ object FaroV5SurfaceHost {
         productBookmarkChatActionsFactory: ((() -> Boolean) -> FaroV5BookmarkChatActions)? = null,
         onProductBookmarkChatLeave: (() -> Unit)? = null,
         productBookmarksViewFactory: ((() -> Boolean, (FaroV5BookmarkSourceTarget, () -> Boolean) -> Unit) -> View)? = null,
+        // Explicit instrumentation-only visual fixture; ordinary ProductFirst supplies null.
+        productMatterPreview: FaroV5MatterProductPreview? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -410,6 +412,13 @@ object FaroV5SurfaceHost {
                                 },
                                 modifier = Modifier.fillMaxSize(),
                             )
+                        } else if (destination == FaroV5ShellDestination.ASUNTOS && s4NavigationMode &&
+                            activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                            currentDestination == FaroV5ShellDestination.ASUNTOS && selectedMatter.value == null &&
+                            exactMatterRadar == null && mattersViewFactory == null) {
+                            FaroV5PresentationTheme(productVisual = true) {
+                                FaroV5MatterProductSurface(productMatterPreview)
+                            }
                         } else {
                             FaroV5UnavailableDestination(destination)
                         }
