@@ -1,10 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV",
-  "reviewed_head": "c16e027320574d89c4847c87bbe37bf439935015",
-  "pre_audit_head": "c16e027320574d89c4847c87bbe37bf439935015",
+  "reviewed_head": "0f2bd0d14a0e1fb4a48277062d9c5fb8f048cee4",
+  "pre_audit_head": "0f2bd0d14a0e1fb4a48277062d9c5fb8f048cee4",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +59,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "fba692ee62c54da67f23d14dbbb56eb5e32b0cbe",
@@ -80,5 +83,6 @@
     "HOME_FINANCE_OTHER_MODULES_FROZEN",
     "D08_IA_SEPARATE"
   ],
-  "next": "Chat M5 RED_FIX exact2: existing Compose click gesture; 100/200 integrated test."
+  "next": "Chat M5 RED_FIX READY exact2: Compose test gesture import, both cases.",
+  "pre_audit_guard_run_id": 51537710017
 }
