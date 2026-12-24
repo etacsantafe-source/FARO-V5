@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_CHAT_M4B_RED_READY",
-  "token_hash": "a6cfdc03f6e1d9aead4c3bc7f867ddefff6ba3bae442c29719c896069bcc37a7",
-  "target_head": "9014fdacd7177062bccca979781f7182623fce5b",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "facb7a9df111d1810a326f1ce693dd5620bc3f83",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4752,
-  "timestamp": 1798090022
+  "epoch": 4753,
+  "timestamp": 1798090043
 }
