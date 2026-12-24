@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "7e30f185fb3b4d15c840146ea04c48945fb4d877",
+    "sha": "56cc95b37613e3528099d03e6766a814f818c1ac",
     "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV",
-    "result": "RED_FIX",
-    "scope": "CHAT_D13_M5_INTEGRATED_STYLE_DIRECTED",
+    "result": "PASS",
+    "scope": "CHAT_D13_M5_INTEGRATED_STYLE_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M5_RED_FIX2_EXACT2_20261224.md",
-        "blob_sha": "bbcb468840f07c3abebc228716f0d7b7202a0227",
+        "path": "docs/v5/FARO_CHAT_D13_M5_B7_M6_SCOPED_DEV_20261224.md",
+        "blob_sha": "2c25372e2d917f5b606c14961fb5fc4b204bf988",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
     "HOME_FINANCE_OTHER_MODULES_FROZEN",
     "D08_IA_SEPARATE"
   ],
-  "next": "Chat M5 RED_FIX2 56cc95b37613e3528099d03e6766a814f818c1ac WAIT_CI m02 200%, m01 original 100% retained; M6 pending.",
-  "pre_audit_guard_run_id": 51541821416,
-  "pending_code_review": {
-    "sha": "56cc95b37613e3528099d03e6766a814f818c1ac",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV",
-    "scope": "CHAT_D13_M5_INTEGRATED_STYLE_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Chat M6 CLOSED_SCOPED_DEV; D03 external IA and D08 immutable edit deferred, D10-D12 Inicio last, G15 NOT_RUN; next READ_ONLY remaining Objetivos/Asuntos/Agenda M1/M2 decision.",
+  "pre_audit_guard_run_id": 51541821416
 }
