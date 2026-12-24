@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-objetivos-m2-m3-d0",
-  "token_hash": "fa659968d728f746b94eaba2b110363ffe7cba4631e4d89ffa45a423010ae617",
-  "target_head": "21758e6bfc668ffd28cc70aa838f4c967f8c52ef",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "79edcdcb142818d9a63f1e8e36372ed5d558fb7e",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4926,
-  "timestamp": 1798152253
+  "epoch": 4927,
+  "timestamp": 1798152264
 }
