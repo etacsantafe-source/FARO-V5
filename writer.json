@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M5_RED_AUDIT",
-  "token_hash": "ac0eb642a2ff43b486116a9cfd38815c2c7f0af14419e47fd1f28f9033f94012",
-  "target_head": "3d505289a1febc1d923b80fe8459a4e6820257ba",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "c4af93ed06193d99fe0a2d6dcd33b0bc49bbac5d",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4908,
-  "timestamp": 1798148293
+  "epoch": 4909,
+  "timestamp": 1798148315
 }
