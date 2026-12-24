@@ -63,9 +63,14 @@ internal object FaroV5ProductMatterWriteEnrollment {
         check(Looper.myLooper() != Looper.getMainLooper())
         if (!isolated(context) || !live()) return null
         val app = context.applicationContext
-        if (action == Sql16DevProductMatterCreateHost.Gesture.OPEN && form != null) setup(app, live) { }
+        if (action == Sql16DevProductMatterCreateHost.Gesture.OPEN && form != null) setup(app, live) { stage ->
+            Log.d("FaroMatterM4B1", "Enrollment stage: $stage")
+        }
+        Log.d("FaroMatterM4B1", "Requesting canonical selected Workspace")
         return session.withExactProductMatterCreateWorkspace(fence, live) { workspace, identity, commitFence, current ->
+            Log.d("FaroMatterM4B1", "Canonical Workspace admitted")
             authenticated(app, current) { _, expected, pin, owner ->
+                Log.d("FaroMatterM4B1", "Independent Matter custody authenticated")
                 val parent = app.noBackupFilesDir.toPath().toRealPath()
                 val manifest = manifest(app)
                 val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -98,9 +103,11 @@ internal object FaroV5ProductMatterWriteEnrollment {
                     }
                     sync(parent)
                     check(current())
-                }, current, commitFence)
+                }, current, commitFence).also {
+                    Log.d("FaroMatterM4B1", "Pinned Matter result: ${it?.state?.name ?: "UNAVAILABLE"}")
+                }
             }
-        }
+        }.also { if (it == null) Log.w("FaroMatterM4B1", "No canonical Matter Review returned") }
     }
 
     private fun <T> authenticated(context: Context, live: () -> Boolean,

@@ -49,7 +49,12 @@ internal class FaroV5ProductMatterCreateController(
                     LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
                 })
         }.getOrNull()
-        if (parsed == null) { mutable.value = FaroV5MatterCreateState.Error("Completá título y fechas válidas (AAAA-MM-DD)."); return }
+        if (parsed == null) {
+            android.util.Log.w("FaroMatterM4B1", "Form rejected by canonical types")
+            mutable.value = FaroV5MatterCreateState.Error("Completá título y fechas válidas (AAAA-MM-DD).")
+            return
+        }
+        android.util.Log.d("FaroMatterM4B1", "Canonical form accepted; opening Review")
         run(Gesture.OPEN, parsed)
     }
     override fun consult() = run(Gesture.OPEN)
@@ -60,7 +65,11 @@ internal class FaroV5ProductMatterCreateController(
 
     private fun run(action: Gesture, form: MatterReviewForm? = null) {
         check(Looper.myLooper() == Looper.getMainLooper())
-        if (!visible.get() || !foregroundGesture() || !hostLive()) { revoke(); return }
+        if (!visible.get() || !foregroundGesture() || !hostLive()) {
+            android.util.Log.w("FaroMatterM4B1", "Gesture denied: destination/foreground/session not current")
+            revoke()
+            return
+        }
         if (mutable.value == FaroV5MatterCreateState.Busy) return
         val prior = previous
         if (action in setOf(Gesture.APPROVE, Gesture.DISCARD, Gesture.APPLY) && prior == null) return
@@ -71,6 +80,7 @@ internal class FaroV5ProductMatterCreateController(
         val fence = ProductChatCommitFence { commit ->
             synchronized(commitMonitor) { check(live()); commit() }
         }
+        android.util.Log.d("FaroMatterM4B1", "Gesture admitted: ${action.name}")
         mutable.value = FaroV5MatterCreateState.Busy
         main.postDelayed({ if (epoch.get() == ticket) revoke() }, 60_000L)
         try {
@@ -78,8 +88,12 @@ internal class FaroV5ProductMatterCreateController(
                 val result = runCatching {
                     FaroV5ProductMatterWriteEnrollment.action(context, session, action, form, prior, fence, ::live)
                 }.onFailure { android.util.Log.w("FaroMatterM4B1", "Asuntos action denied: ${it.javaClass.simpleName}") }.getOrNull()
+                android.util.Log.d("FaroMatterM4B1", "Owner result: ${result?.state?.name ?: "UNAVAILABLE"}")
                 main.post {
-                    if (epoch.get() != ticket) return@post
+                    if (epoch.get() != ticket) {
+                        android.util.Log.w("FaroMatterM4B1", "Result revoked before presentation")
+                        return@post
+                    }
                     if (!live() || !foregroundGesture()) { revoke(); return@post }
                     previous = result
                     val intent = result?.intent

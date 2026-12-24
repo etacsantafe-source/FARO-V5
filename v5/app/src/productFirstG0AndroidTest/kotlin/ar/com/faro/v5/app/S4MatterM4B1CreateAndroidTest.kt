@@ -30,14 +30,45 @@ class S4MatterM4B1CreateAndroidTest {
     private fun prepare() {
         click("asuntos-new")
         fun input(tag: String, value: String) {
-            tagged(tag).performScrollTo().performTextInput(value)
+            val node = tagged(tag).performScrollTo()
+            node.performClick()
+            node.performTextReplacement(value)
+            rule.waitForIdle()
+            assertEquals("canonical visible field $tag", value,
+                node.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
         }
         input("asuntos-create-input-title", "Asunto integracion DEV")
         input("asuntos-create-input-detail", "Prueba sintetica aislada")
         input("asuntos-create-input-review", "2027-01-03")
         input("asuntos-create-input-due", "2027-01-04")
-        click("asuntos-create-submit")
-        state("PENDING")
+        rule.activityRule.scenario.onActivity {
+            it.window.insetsController?.hide(android.view.WindowInsets.Type.ime())
+        }
+        rule.waitUntil(10_000) {
+            var ready = false
+            rule.activityRule.scenario.onActivity {
+                ready = it.hasWindowFocus() && it.window.decorView.rootWindowInsets
+                    ?.isVisible(android.view.WindowInsets.Type.ime()) == false
+            }
+            ready
+        }
+        touch(hasTestTag("asuntos-create-submit") and hasClickAction())
+        try {
+            rule.waitUntil(55_000) {
+                count(hasTestTag("asuntos-create-status") and hasText("PENDING")) > 0 ||
+                    count(hasTestTag("asuntos-create-error")) > 0
+            }
+            check(count(hasTestTag("asuntos-create-status") and hasText("PENDING")) > 0) { "PENDING not proven" }
+        } catch (failure: Throwable) {
+            runCatching { capture("b01-before-cleanup") }
+            val error = rule.onAllNodes(hasTestTag("asuntos-create-error")).fetchSemanticsNodes().firstOrNull()
+            android.util.Log.e("FaroMatterM4B1", "Submit diagnostic: error-present=${error != null}, " +
+                "busy=${count(hasTestTag("asuntos-create-busy"))}, review=${count(hasTestTag("asuntos-create-review"))}, " +
+                "root-created=${Files.exists(writeRoot)}")
+            if (error != null) throw AssertionError("Review denied: " +
+                error.config[androidx.compose.ui.semantics.SemanticsProperties.Text], failure)
+            throw failure
+        }
     }
     private fun commit() {
         click("asuntos-create-approve"); state("APPROVED")

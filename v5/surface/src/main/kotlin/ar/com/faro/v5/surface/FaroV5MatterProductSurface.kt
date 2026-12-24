@@ -13,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.StateFlow
 
@@ -235,10 +237,16 @@ interface FaroV5MatterCreatePort {
     fun recover()
 }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun MatterCreatePanel(port: FaroV5MatterCreatePort) {
     val state = port.state.collectAsState().value
-    var expanded by remember(state == FaroV5MatterCreateState.Inactive || state == FaroV5MatterCreateState.Idle) { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(state) {
+        if (state == FaroV5MatterCreateState.Inactive || state is FaroV5MatterCreateState.Review) expanded = false
+    }
     var title by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf("") }
     var priority by remember { mutableStateOf(FaroV5MatterSamplePriority.NORMAL) }
@@ -279,19 +287,24 @@ private fun MatterCreatePanel(port: FaroV5MatterCreatePort) {
         }
         else -> Unit
     }
-    if (expanded && state != FaroV5MatterCreateState.Busy && state !is FaroV5MatterCreateState.Review) {
+    if (expanded && state !is FaroV5MatterCreateState.Review) {
+        val editable = state != FaroV5MatterCreateState.Busy
         FaroV5ProductCard(Modifier.testTag("asuntos-create-form")) {
             Text("Nuevo asunto ficticio (DEV). No usar datos reales.")
-            OutlinedTextField(title, { title = it.take(160) }, label = { Text("Título") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-title"))
-            OutlinedTextField(detail, { detail = it.take(400) }, label = { Text("Detalle") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-detail"))
+            OutlinedTextField(title, { if (editable) title = it.take(160) }, enabled = editable, label = { Text("Título") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-title"))
+            OutlinedTextField(detail, { if (editable) detail = it.take(400) }, enabled = editable, label = { Text("Detalle") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-detail"))
             FaroV5ProductTabs(listOf("Baja", "Normal", "Alta"), listOf(FaroV5MatterSamplePriority.LOW,
                 FaroV5MatterSamplePriority.NORMAL, FaroV5MatterSamplePriority.HIGH).indexOf(priority),
-                { priority = listOf(FaroV5MatterSamplePriority.LOW, FaroV5MatterSamplePriority.NORMAL, FaroV5MatterSamplePriority.HIGH)[it] },
+                { if (editable) priority = listOf(FaroV5MatterSamplePriority.LOW, FaroV5MatterSamplePriority.NORMAL, FaroV5MatterSamplePriority.HIGH)[it] },
                 tagPrefix = "asuntos-create-priority-tab")
-            OutlinedTextField(review, { review = it.take(10) }, label = { Text("Revisión AAAA-MM-DD (opcional)") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-review"))
-            OutlinedTextField(due, { due = it.take(10) }, label = { Text("Vence AAAA-MM-DD (opcional)") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-due"))
-            FaroV5ProductAction("Preparar Review", { port.open(FaroV5MatterCreateForm(title, detail, priority, review, due)) },
-                Modifier.fillMaxWidth().testTag("asuntos-create-submit"), primary = true, enabled = title.isNotBlank())
+            OutlinedTextField(review, { if (editable) review = it.take(10) }, enabled = editable, label = { Text("Revisión AAAA-MM-DD (opcional)") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-review"))
+            OutlinedTextField(due, { if (editable) due = it.take(10) }, enabled = editable, label = { Text("Vence AAAA-MM-DD (opcional)") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-due"))
+            FaroV5ProductAction("Preparar Review", {
+                val submitted = FaroV5MatterCreateForm(title, detail, priority, review, due)
+                focus.clearFocus()
+                keyboard?.hide()
+                port.open(submitted)
+            }, Modifier.fillMaxWidth().testTag("asuntos-create-submit"), primary = true, enabled = editable && title.isNotBlank())
         }
     }
 }
