@@ -1,10 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV",
-  "reviewed_head": "62b2b7296ac0a5f934e831b326ad9a1f41271de5",
-  "pre_audit_head": "62b2b7296ac0a5f934e831b326ad9a1f41271de5",
+  "reviewed_head": "697cedcfe02e2ac9f49c6ce5833f6287c9d70e7e",
+  "pre_audit_head": "697cedcfe02e2ac9f49c6ce5833f6287c9d70e7e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -80,5 +83,6 @@
     "HOME_FINANCE_OTHER_MODULES_FROZEN",
     "D08_IA_SEPARATE"
   ],
-  "next": "Chat M5 RED_FIX 7e30f185fb3b4d15c840146ea04c48945fb4d877 WAIT_CI both integrated 100/200."
+  "next": "B6 RED_FIX2 exact2; m02 200 only, m01 verified original retained.",
+  "pre_audit_guard_run_id": 51541821416
 }
