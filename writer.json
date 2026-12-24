@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_ASUNTOS_M3_B7_M4A_PREAUDIT",
+  "token_hash": "1b09d9148ea29f665d320443db0b45bfca27f4658ca3c29293eb9a0fb12d1154",
   "target_head": "e024e0e75850953706d7a7c4469a706c969ec9bb",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4817,
-  "timestamp": 1798118514
+  "epoch": 4818,
+  "timestamp": 1798119637
 }
