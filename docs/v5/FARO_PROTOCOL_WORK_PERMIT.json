@@ -3,15 +3,15 @@
   "status": "BLOCKED",
   "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
-  "reviewed_head": "7313f360eedc2032d0801173398283caeef3bb82",
-  "pre_audit_head": "7313f360eedc2032d0801173398283caeef3bb82",
+  "reviewed_head": "fdcc76fa439b50bc4baa451e345fe8d070d28502",
+  "pre_audit_head": "fdcc76fa439b50bc4baa451e345fe8d070d28502",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_ANDROID_FORM_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "4aa5a25c9438eaf18813216cf2538812418aad86",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_ANDROID_FORM_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "4aa5a25c9438eaf18813216cf2538812418aad86",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_ANDROID_FORM_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "4aa5a25c9438eaf18813216cf2538812418aad86",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_ANDROID_FORM_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "4aa5a25c9438eaf18813216cf2538812418aad86",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_ANDROID_FORM_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "4aa5a25c9438eaf18813216cf2538812418aad86",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "NOT_RUN",
+    "B7": "NOT_RUN"
   },
   "last_code_review": {
-    "sha": "d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4",
+    "sha": "d375fc9f8071591293186fece322bbb28807c8f8",
     "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
     "result": "RED_FIX",
-    "scope": "ASUNTOS_M4B1_CI_SCOPE",
+    "scope": "ASUNTOS_M4B1_ANDROID_FORM",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
-        "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
+        "path": "docs/v5/FARO_ASUNTOS_M4B1_ANDROID_FORM_RED_FIX_EXACT5_20261224.md",
+        "blob_sha": "4aa5a25c9438eaf18813216cf2538812418aad86",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,5 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4B1 exact1 CI scope correction d375fc9f8071591293186fece322bbb28807c8f8 WAIT_CI 5 JVM + 7 API35. Kotlin identical to d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4.",
-  "pre_audit_guard_run_id": 51610532885,
-  "pending_code_review": {
-    "sha": "d375fc9f8071591293186fece322bbb28807c8f8",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
-    "scope": "ASUNTOS_M4B1_CREATE_CI_RED_FIX",
-    "status": "WAIT_CI"
-  }
+  "next": "Asuntos M4B1 Android form RED_FIX exact5 preaudited after 5 JVM PASS, Android b01 red on both scales. Await guard + READY then correction."
 }
