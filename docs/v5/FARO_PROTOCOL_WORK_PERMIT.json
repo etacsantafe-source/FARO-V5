@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
   "reviewed_head": "68bb2ada7ff2e46a75816d51aee36733eb1e1feb",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM5IntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m5-integrated-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +79,12 @@
     "NO_APP_OR_OWNER_CONTRACT_CHANGE",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "M5 PNG RED_FIX exact2 READY; implementar captura diferenciada, CI focus100/200.",
-  "pre_audit_guard_run_id": 51475255806
+  "next": "M5 PNG RED_FIX B6 d9628c616b4f597560852df8909fdbbe5e9be0ec CI51475919245 WAIT_CI; dos focus 100/200, conservar m01/m02 originales PASS; B7/M6 pendientes.",
+  "pre_audit_guard_run_id": 51475255806,
+  "pending_code_review": {
+    "sha": "d9628c616b4f597560852df8909fdbbe5e9be0ec",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
+    "scope": "M5_PNG_FOCUS_RED_FIX",
+    "status": "WAIT_CI"
+  }
 }
