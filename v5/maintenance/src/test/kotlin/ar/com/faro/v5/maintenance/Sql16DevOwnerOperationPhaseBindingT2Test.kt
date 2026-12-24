@@ -5592,6 +5592,33 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(answer,read())
         assertEquals(stores,hardenP1OriginalSha256(root).filterKeys { it.endsWith(".db") || it.endsWith("-wal") || it.endsWith("-shm") })
         assertEquals(original,hardenP1OriginalSha256(f.root))
+
+        // Repeat after the real bundled SQLite read-only opener used by P0C
+        // creates empty WAL / SHM. The product reader must not modify that pair.
+        val wal=target.resolveSibling(target.fileName.toString()+"-wal")
+        val shm=target.resolveSibling(target.fileName.toString()+"-shm")
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(target.toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY or androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW).use { db ->
+            db.prepare("SELECT count(*) FROM matter_record").use { check(it.step()); check(it.getLong(0)==7L) }
+            check(Files.isRegularFile(wal, NOFOLLOW_LINKS) && Files.size(wal)==0L && Files.isRegularFile(shm, NOFOLLOW_LINKS))
+            val auxiliary = hardenP1OriginalSha256(root)
+            assertEquals(answer,read())
+            assertEquals(auxiliary,hardenP1OriginalSha256(root))
+        }
+        // Explicitly reject material/unrecognized WAL instead of ignoring it.
+        val afterAux = hardenP1OriginalSha256(root)
+        val priorWal = if(Files.exists(wal,NOFOLLOW_LINKS)) Files.readAllBytes(wal) else null
+        try {
+            Files.write(wal,byteArrayOf(1,2,3,4))
+            denied { read() }
+        } finally {
+            if(priorWal==null) Files.deleteIfExists(wal) else Files.write(wal,priorWal)
+        }
+        assertEquals(answer,read())
+        assertEquals(afterAux,hardenP1OriginalSha256(root))
+        Files.list(root.parent).use { children ->
+            check(children.noneMatch { it.fileName.toString().startsWith(".faro-matter-observation-") })
+        }
     }
 
     @Test fun productMatterReadCleanupQuarantinesAndPreservesPrimary() {

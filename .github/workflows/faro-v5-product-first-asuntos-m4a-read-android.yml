@@ -23,8 +23,8 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterReadController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4AProductAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m4a-read-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",".github/workflows/faro-v5-product-first-asuntos-m4a-read-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="3ad4cab05f387aec1ebcd53a09322cbf08b2e037"' "$RUNNER_TEMP/d14-permit.json"
         mode=ASUNTOS_M4A_AUTHENTIC_READ_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
@@ -152,10 +152,15 @@ jobs:
         set -euo pipefail
         mkdir -p m4a-evidence/jvm-original
         cls=ar.com.faro.v5.maintenance.Sql16DevOwnerOperationPhaseBindingT2Test
-        (cd v5; ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" :maintenance:test --tests "$cls.productMatterDetailsReadProfileExactAndSealed" --tests "$cls.productMatterReadCleanupQuarantinesAndPreservesPrimary") 2>&1 | tee m4a-evidence/jvm-original/gradle.log
+        set +e
+        (cd v5; ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" :maintenance:test --info --tests "$cls.productMatterDetailsReadProfileExactAndSealed" --tests "$cls.productMatterReadCleanupQuarantinesAndPreservesPrimary") 2>&1 | tee m4a-evidence/jvm-original/gradle.log
+        status=${PIPESTATUS[0]}
+        set -e
         xml="v5/maintenance/build/test-results/test/TEST-$cls.xml"
+        if [[ -f "$xml" ]]; then cp "$xml" m4a-evidence/jvm-original/; fi
+        printf "%s\n" "$status" > m4a-evidence/jvm-original/exit-code.txt
+        test "$status" = 0
         test -s "$xml"
-        cp "$xml" m4a-evidence/jvm-original/
         python3 - "$xml" <<'PYJVM'
         from xml.etree import ElementTree as E
         import sys
@@ -322,8 +327,8 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterReadController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4AProductAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m4a-read-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",".github/workflows/faro-v5-product-first-asuntos-m4a-read-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="3ad4cab05f387aec1ebcd53a09322cbf08b2e037"' "$RUNNER_TEMP/d14-permit.json"
         mode=ASUNTOS_M4A_AUTHENTIC_READ_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"

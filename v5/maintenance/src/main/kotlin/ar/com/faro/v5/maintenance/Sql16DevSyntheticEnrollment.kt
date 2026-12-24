@@ -124,7 +124,9 @@ object Sql16DevSyntheticEnrollment {
      * write-enabled profiles. This read-only Matter profile additionally must
      * match the independently packaged seal for every selected store and sidecar.
      */
-    internal fun verifyProductMatterReadOnlyImage(root: Path, expected: Expected, directory: Path, current: () -> Unit) {
+    internal data class MatterReadSeal(val size: Long, val sha256: String, val auxiliary: Map<String,String>)
+
+    internal fun verifyProductMatterReadOnlyImage(root: Path, expected: Expected, directory: Path, current: () -> Unit): MatterReadSeal {
         current()
         check(root.fileName.toString() == PRODUCT_MATTER_ROOT && expected.operation.value == PRODUCT_MATTER_OPERATION &&
             expected.pointer.generationId.value == PRODUCT_MATTER_GENERATION && expected.pointer.sequence == PRODUCT_MATTER_SEQUENCE)
@@ -137,39 +139,61 @@ object Sql16DevSyntheticEnrollment {
             .filter { it.firstOrNull() == "F" && it.getOrNull(1)?.startsWith(prefix) == true }.toList()
         check(entries.all { it.size == 4 } && entries.map { it[1] }.distinct().size == entries.size)
         val map = entries.associateBy { it[1] }
+        fun stamp(file: Path) = Files.readAttributes(file, "unix:dev,ino,nlink,size,lastModifiedTime", NOFOLLOW_LINKS)
+        fun hashFile(file: Path, size: Long): Pair<String, Map<String,Any>> {
+            current()
+            val before = stamp(file)
+            check(size in 0..(64L * 1024 * 1024) && Files.isRegularFile(file, NOFOLLOW_LINKS) &&
+                file.toRealPath() == file && (before["nlink"] as Number).toLong() == 1L &&
+                (before["size"] as Number).toLong() == size)
+            val hash = MessageDigest.getInstance("SHA-256")
+            Files.newInputStream(file, READ, NOFOLLOW_LINKS).use { input ->
+                val buffer = ByteArray(8192)
+                var count = 0L
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    count += n
+                    check(count <= size)
+                    hash.update(buffer, 0, n)
+                }
+                check(count == size)
+            }
+            check(stamp(file) == before)
+            current()
+            return hex(hash.digest()) to before
+        }
+        val auxiliary = linkedMapOf<String,String>()
         for (main in GenerationStoreFiles.WORKSPACE_V2) {
-            for (suffix in listOf("", "-wal", "-shm", "-journal")) {
-                current()
-                val file = directory.resolve(main + suffix)
-                val row = map[prefix + main + suffix]
-                if (row == null) {
-                    check(suffix.isNotEmpty() && Files.notExists(file, NOFOLLOW_LINKS))
-                    continue
+            current()
+            val row = checkNotNull(map[prefix + main])
+            check(HEX.matches(row[3]) && row[2].toLong() > 0)
+            check(hashFile(directory.resolve(main),row[2].toLong()).first == row[3]) { "Read-only Matter image no longer sealed" }
+            // This exact P0C export is checkpointed main-only. Never discard a
+            // sealed or unsealed material WAL; a different profile needs its own contract.
+            check(listOf("-wal","-shm","-journal").none { map.containsKey(prefix + main + it) })
+            val wal = directory.resolve("$main-wal")
+            val shm = directory.resolve("$main-shm")
+            check(Files.notExists(directory.resolve("$main-journal"), NOFOLLOW_LINKS))
+            val walPresent = !Files.notExists(wal, NOFOLLOW_LINKS)
+            val shmPresent = !Files.notExists(shm, NOFOLLOW_LINKS)
+            if (walPresent || shmPresent) {
+                check(main == GenerationStoreFiles.REALITY && walPresent && shmPresent)
+                // Prior P0C Radar read may have created an empty WAL + SHM.
+                // No WAL material is ignored; preserve auxiliary identity and bytes.
+                val empty = hashFile(wal,0L)
+                check(empty.first == hex(MessageDigest.getInstance("SHA-256").digest(byteArrayOf())))
+                val shmSize = (stamp(shm)["size"] as Number).toLong()
+                check(shmSize in 1L..(4L * 1024 * 1024))
+                val shared = hashFile(shm,shmSize)
+                for ((name, pair) in listOf("wal" to empty,"shm" to shared)) {
+                    auxiliary[name] = pair.first + ":" + pair.second.toSortedMap().entries.joinToString("|")
                 }
-                check(suffix != "-journal" && HEX.matches(row[3]))
-                val size = row[2].toLong()
-                check(size in 0..(64L * 1024 * 1024) && (suffix.isNotEmpty() || size > 0L))
-                fun stamp() = Files.readAttributes(file, "unix:dev,ino,nlink,size,lastModifiedTime", NOFOLLOW_LINKS)
-                val before = stamp()
-                check(Files.isRegularFile(file, NOFOLLOW_LINKS) && file.toRealPath() == file &&
-                    (before["nlink"] as Number).toLong() == 1L && (before["size"] as Number).toLong() == size)
-                val hash = MessageDigest.getInstance("SHA-256")
-                Files.newInputStream(file, READ, NOFOLLOW_LINKS).use { input ->
-                    val buffer = ByteArray(8192)
-                    var count = 0L
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        count += n
-                        check(count <= size)
-                        hash.update(buffer, 0, n)
-                    }
-                    check(count == size)
-                }
-                check(stamp() == before && hex(hash.digest()) == row[3]) { "Read-only Matter image no longer sealed" }
             }
         }
+        val row = map.getValue(prefix + GenerationStoreFiles.REALITY)
         current()
+        return MatterReadSeal(row[2].toLong(),row[3],auxiliary)
     }
 
     // Independent SmartCompra technical profile; enrollment is NOT approval or a grant.

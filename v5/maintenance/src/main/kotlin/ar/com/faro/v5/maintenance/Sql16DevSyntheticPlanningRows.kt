@@ -3,10 +3,16 @@ package ar.com.faro.v5.maintenance
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_URI
 import androidx.sqlite.execSQL
 import androidx.sqlite.SQLiteConnection
 import ar.com.faro.v5.owner.matters.api.*
 import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.PosixFilePermissions
+import java.nio.file.StandardOpenOption.READ
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.StandardOpenOption.WRITE
+import java.security.MessageDigest
 import java.time.LocalDate
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -83,6 +89,42 @@ internal object Sql16DevSyntheticPlanningRows {
      * Never returns or reads the payload of the unselected Matter.
      */
     fun captureProductMatterDetails(
+        file: Path, scratchParent: Path, sealed: Sql16DevSyntheticEnrollment.MatterReadSeal,
+        selectors: List<String>, requireFresh: () -> Unit, requireAdmission: () -> Unit,
+        quarantine: (Throwable) -> Unit,
+    ): Sql16DevSyntheticEnrollment.ProductMatterSnapshot {
+        requireFresh()
+        check(selectors == Sql16DevSyntheticEnrollment.productMatterIds &&
+            sealed.size in 1L..(64L * 1024 * 1024) && plain(file) && file.toRealPath() == file &&
+            scratchParent.toRealPath() == scratchParent)
+        // Copy only the externally authenticated main bytes; never open SQLite on
+        // the original, never copy/ignore a non-empty WAL (caller verified it).
+        val bytes = Files.newInputStream(file, READ, NOFOLLOW_LINKS).use { it.readNBytes(sealed.size.toInt()+1) }
+        fun sha(data: ByteArray) = MessageDigest.getInstance("SHA-256").digest(data)
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
+        check(bytes.size.toLong() == sealed.size && sha(bytes) == sealed.sha256)
+        requireFresh()
+        val scratch = Files.createTempDirectory(scratchParent, ".faro-matter-observation-",
+            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
+        val copy = scratch.resolve("reality.db")
+        var primary: Throwable? = null
+        try {
+            check(scratch.toRealPath() == scratch)
+            Files.newOutputStream(copy, CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { it.write(bytes) }
+            check(plain(copy) && sha(Files.readAllBytes(copy)) == sealed.sha256)
+            return captureSealedMatterCopy(copy, selectors, requireFresh, requireAdmission, quarantine).also {
+                check(plain(copy) && sha(Files.readAllBytes(copy)) == sealed.sha256)
+            }
+        } catch (failure: Throwable) {
+            primary = failure
+            throw failure
+        } finally {
+            // Only the private per-observation copy; never a file in the source root.
+            closeProductMatterRead({ Files.deleteIfExists(copy) }, { Files.delete(scratch) }, primary, quarantine)
+        }
+    }
+
+    private fun captureSealedMatterCopy(
         file: Path, selectors: List<String>, requireFresh: () -> Unit, requireAdmission: () -> Unit,
         quarantine: (Throwable) -> Unit,
     ): Sql16DevSyntheticEnrollment.ProductMatterSnapshot {
@@ -103,7 +145,10 @@ internal object Sql16DevSyntheticPlanningRows {
         }
         val before = identities()
         requireAdmission()
-        val db = BundledSQLiteDriver().open(file.toString(), SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW)
+        // This is a disposable byte-verified copy of a checkpointed read-only
+        // profile, not an active DB. Immutable prevents SQLite auxiliary creation.
+        val db = BundledSQLiteDriver().open(file.toUri().toString() + "?mode=ro&immutable=1",
+            SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI)
         var began = false
         var primary: Throwable? = null
         try {

@@ -1206,10 +1206,11 @@ class FileSql16DevRootLeaseOwner private constructor(
             Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal), expected.operation, expected.pointer,
             pin, current,
         ) { directory, fresh, admitted, quarantine ->
-            Sql16DevSyntheticEnrollment.verifyProductMatterReadOnlyImage(canonicalRoot, expected, directory, admitted)
+            val sealed = Sql16DevSyntheticEnrollment.verifyProductMatterReadOnlyImage(canonicalRoot, expected, directory, admitted)
             Sql16DevSyntheticPlanningRows.captureProductMatterDetails(
-                directory.resolve(GenerationStoreFiles.REALITY), selectors, fresh, admitted, quarantine).also {
-                Sql16DevSyntheticEnrollment.verifyProductMatterReadOnlyImage(canonicalRoot, expected, directory, admitted)
+                directory.resolve(GenerationStoreFiles.REALITY), checkNotNull(canonicalRoot.parent), sealed,
+                selectors, fresh, admitted, quarantine).also {
+                check(Sql16DevSyntheticEnrollment.verifyProductMatterReadOnlyImage(canonicalRoot, expected, directory, admitted) == sealed)
             }
         }.takeIf { current() }
 
