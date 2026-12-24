@@ -2,16 +2,16 @@
   "schema": 1,
   "status": "BLOCKED",
   "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
-  "reviewed_head": "85af312d467b702febbfedaa0cf7e3ac6928076e",
-  "pre_audit_head": "85af312d467b702febbfedaa0cf7e3ac6928076e",
+  "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
+  "reviewed_head": "6f319e533865a0bee53f64d787f41d8db7eb9f94",
+  "pre_audit_head": "6f319e533865a0bee53f64d787f41d8db7eb9f94",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
-          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
+          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
-          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
+          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
-          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
+          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
-          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
+          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
           "marker": "## B4"
         }
       ]
@@ -50,14 +50,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
-          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
+          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "NOT_RUN",
+    "B7": "NOT_RUN"
   },
   "last_code_review": {
     "sha": "25f4a1f5a3a0b324e65b9a309258bd4ee5468989",
@@ -72,14 +72,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Asuntos M4A exact11 encadenamiento Sentinel_bb16777d4d08819181ab350972558793; RED_FIX exact5 subset",
+  "authorization": "PENDING_USER_EXACT16_AND_SYNTHETIC_ROOT",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_SYNTHETIC_READ_ONLY",
-    "P0C_EXISTING_AUTHENTIC_ROOT_AND_EXACT_SIX_SELECTORS",
-    "NO_WRITES_NO_GRANT_INHERITANCE_NO_REAL_DATA",
-    "HOME_AND_OTHER_MODULES_FROZEN",
-    "NO_G15_OR_PRODUCTION"
+    "PRODUCTFIRST_DEV_SYNTHETIC_SINGLE_MATTER_CREATE",
+    "INDEPENDENT_WRITE_ROOT_PRESERVE_P0C_READ",
+    "CANONICAL_WORKSPACE_REVIEW_FENCE_RECEIPT",
+    "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
+    "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4A B7 PASS 9/9 (CI 51600671285). M4B create/review/apply/receipt: prepare differential and independent synthetic root exact paths NO READY; M4C/M5/M6 pending.",
-  "pre_audit_guard_run_id": 51599754714
+  "next": "Asuntos M4A B7 PASS 9/9; M4B1 exact16 NO READY: solicitar autorización segunda raíz sintética aislada y rutas literales de preaudit; M4B2/M4C/M5/M6 pendientes."
 }
