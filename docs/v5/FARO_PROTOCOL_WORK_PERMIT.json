@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
-  "reviewed_head": "9475776520df0a23a83c82e39bbb35ac28990280",
-  "paths": [],
+  "reviewed_head": "68bb2ada7ff2e46a75816d51aee36733eb1e1feb",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM5IntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-smartcompra-m5-integrated-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "de846d974e730d283c5ac58f0c2b77d3eb9ca2af",
@@ -71,7 +74,7 @@
       }
     ]
   },
-  "pre_audit_head": "9475776520df0a23a83c82e39bbb35ac28990280",
+  "pre_audit_head": "68bb2ada7ff2e46a75816d51aee36733eb1e1feb",
   "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M5 exact2 y encadenamiento (Sentinel_5ccc080d49a4819184e2ca82022ce790, respuesta Sentinel_e712c3004bcc8191a18fc51b996f1a62); RED_FIX PNG exact2 same authorized routes",
   "unit_scoped_restrictions": [
     "SMARTCOMPRA_PRODUCTFIRST_INTEGRATED_TEST_AND_WORKFLOW_ONLY",
@@ -79,5 +82,6 @@
     "NO_APP_OR_OWNER_CONTRACT_CHANGE",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "M5 PNG RED_FIX exact2 D0; guardia y READY separado, CI focus100/200; preservar m01/m02 originales."
+  "next": "M5 PNG RED_FIX exact2 READY; implementar captura diferenciada, CI focus100/200.",
+  "pre_audit_guard_run_id": 51475255806
 }
