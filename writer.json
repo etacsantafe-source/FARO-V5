@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M4B1_PREAUDIT",
-  "token_hash": "b6a0c337c26d57f21cde2dcba35f3be22b1dee1bd446712e2eb0fb410c20aaa1",
-  "target_head": "6f319e533865a0bee53f64d787f41d8db7eb9f94",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "28e716e3e7906a7b156cdfcb3afc45cce357e9b6",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4832,
-  "timestamp": 1798122292
+  "epoch": 4833,
+  "timestamp": 1798122315
 }
