@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_ASUNTOS_M4B1_EMPTY_WORKSPACE_B6",
+  "token_hash": "7a8477cc30f13029aad9966755a6beff2cc687847e0fe33461339040b175749f",
   "target_head": "b524c3e4c97bbbbaed1843bc25f8918b8acc75c3",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4855,
-  "timestamp": 1798128258
+  "epoch": 4856,
+  "timestamp": 1798128466
 }
