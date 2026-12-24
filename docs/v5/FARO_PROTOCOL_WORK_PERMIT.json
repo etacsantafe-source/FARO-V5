@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "bf5ad34cbc5ea7c9dc0c34e4f940e5e556182fcb",
+    "sha": "38ce52be571444e7f80023c7d14db22a48e6ca06",
     "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
     "result": "RED_FIX",
-    "scope": "ASUNTOS_M4C_EMPTY_CHAT_ORACLE",
+    "scope": "ASUNTOS_M4C_DRAWER_VISIBILITY_ORACLE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ASUNTOS_M4C_EMPTY_CHAT_ORACLE_RED_FIX_EXACT2_20261224.md",
-        "blob_sha": "e335a5c336e52899539ee64a501621f676911d6c",
+        "path": "docs/v5/FARO_ASUNTOS_M4C_DRAWER_ORACLE_RED_FIX2_EXACT2_20261224.md",
+        "blob_sha": "7a1a2f13086982a3a4f9f3bf884ec41d888eb92e",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
     "NO_PRODUCTION_G15_W11",
     "INICIO_FROZEN"
   ],
-  "next": "Asuntos M4C RED_FIX exact2 published 38ce52be571444e7f80023c7d14db22a48e6ca06 WAIT_CI 5 Android (c02/c03 100/200 c04 200); c01 original 2 PASS retained; app byte sources unchanged. Writer RELEASED.",
-  "pre_audit_guard_run_id": 51638478431,
-  "pending_code_review": {
-    "sha": "38ce52be571444e7f80023c7d14db22a48e6ca06",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
-    "scope": "ASUNTOS_M4C_EMPTY_CHAT_ORACLE_RED_FIX",
-    "status": "WAIT_CI"
-  }
+  "next": "M4C RED_FIX2 exact2; separar drawer visible vs compuesto de revocación real. c01 original 2 PASS; 5 restantes. Guard READY preflight.",
+  "pre_audit_guard_run_id": 51638478431
 }
