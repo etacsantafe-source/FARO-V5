@@ -3,15 +3,15 @@
   "status": "BLOCKED",
   "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
-  "reviewed_head": "6f319e533865a0bee53f64d787f41d8db7eb9f94",
-  "pre_audit_head": "6f319e533865a0bee53f64d787f41d8db7eb9f94",
+  "reviewed_head": "7313f360eedc2032d0801173398283caeef3bb82",
+  "pre_audit_head": "7313f360eedc2032d0801173398283caeef3bb82",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
-          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
-          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
-          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
-          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B1_CREATE_REVIEW_EXACT16_NO_READY_20261224.md",
-          "blob_sha": "f6bb699922b89765bd3efc9d0d2c0e0823c5146c",
+          "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "NOT_RUN",
+    "B7": "NOT_RUN"
   },
   "last_code_review": {
-    "sha": "25f4a1f5a3a0b324e65b9a309258bd4ee5468989",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
-    "result": "PASS",
-    "scope": "ASUNTOS_M4A_AUTHENTIC_READ_SCOPED_DEV",
+    "sha": "d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
+    "result": "RED_FIX",
+    "scope": "ASUNTOS_M4B1_CI_SCOPE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ASUNTOS_M4A_B7_AUTHENTIC_READ_DEV_20261224.md",
-        "blob_sha": "bed04a449c2f2ce87327d4f6c95c01f3d3b46d8c",
+        "path": "docs/v5/FARO_ASUNTOS_M4B1_CI_SCOPE_RED_FIX_EXACT1_20261224.md",
+        "blob_sha": "afad5cda7bb7d2c76ec572810d089d74fa10b5a8",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,5 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4B1 B6 d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4 exact16 published, WAIT_CI 5 JVM (4 new, 1 W10 regression) + 7 API35. B7 pending.",
-  "pre_audit_guard_run_id": 51604228263,
-  "pending_code_review": {
-    "sha": "d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
-    "scope": "ASUNTOS_M4B1_CREATE_REVIEW_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "M4B1 CI scope RED_FIX exact1 preaudited; wait guard, READY then isolated workflow correction."
 }
