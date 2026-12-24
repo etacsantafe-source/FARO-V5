@@ -135,7 +135,35 @@ class S4MatterM4CChatRadarAndroidTest {
     @Test fun c02SelectionRecreateAndNavigationRevoke() {
         environment(); openChat(); val original=selected().activeConversationId
         touch(query); ranked()
+        // P0 intentionally reuses a truly empty active Chat. The same-ID gesture
+        // must still revoke the query instead of preserving its old admission.
+        touch(menu,false); touch(create,false)
+        rule.waitUntil(45_000) { count(create) == 0 && count(query) > 0 && count(all) == 0 }
+        assertEquals(original,selected().activeConversationId)
+        touch(query); ranked()
+        rule.onNodeWithText(first).performScrollTo(); capture("c02-reused")
+        // A persisted user draft makes that Chat ineligible for empty reuse.
+        val originalId=checkNotNull(original)
+        val draftText="Borrador sintético M4C sin enviar"
+        val editor=hasTestTag("chat-d13-composer-editor") and hasSetTextAction()
+        val input=rule.onNode(editor).performScrollTo()
+        input.performTouchInput { click() }
+        input.performTextReplacement(draftText); rule.waitForIdle()
+        fun savedDraft(): String? {
+            val s=session()
+            return kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { s.composerPort.read(originalId)?.text }
+        }
+        rule.waitUntil(45_000) { runCatching { savedDraft()==draftText }.getOrDefault(false) }
+        rule.activityRule.scenario.onActivity { it.window.insetsController?.hide(android.view.WindowInsets.Type.ime()) }
+        rule.waitUntil(10_000) {
+            var ready=false
+            rule.activityRule.scenario.onActivity { ready=it.hasWindowFocus() && it.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime())==false }
+            ready
+        }
+        touch(query); ranked()
         newChat(); assertNotEquals(original,selected().activeConversationId); absent()
+        assertEquals(draftText,savedDraft())
+        rule.onNode(query).performScrollTo(); capture("c02-switched")
         touch(query); ranked()
         navigate("d14-nav-INICIO"); absent()
         navigate("d14-nav-CHAT"); expect(query); absent()
