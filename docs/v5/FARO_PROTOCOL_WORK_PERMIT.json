@@ -1,10 +1,15 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-asuntos-m3-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
-  "reviewed_head": "cb85c7a6a47c49631f80d053b796e61b0bc86587",
-  "pre_audit_head": "cb85c7a6a47c49631f80d053b796e61b0bc86587",
+  "reviewed_head": "253c08cbed5907e9240bd1cc13ffab39a616250f",
+  "pre_audit_head": "253c08cbed5907e9240bd1cc13ffab39a616250f",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,7 +61,7 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -72,7 +77,7 @@
       }
     ]
   },
-  "authorization": "M2_DESIGN_APPROVED_ONLY_20261224; M3 exact4 human approval pending",
+  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_70355d18ba748191abb81decbfd66f07 exact4 after Sentinel_77a9c9f9f168819181adf8a0404f70ac",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_PRESENTATION_ONLY",
     "NO_AUTHORITY_DATA_OR_OWNER_CHANGE",
@@ -80,5 +85,6 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M2 approved with priority semaphore; M3 visual exact4 prepared NO READY; after human exact4 authorization and guard, READY/preflight/B6/CI/B7. M4-M6 pending; Home frozen, G15 NOT_RUN."
+  "next": "Asuntos M3 authorized exact4. Await guard and exact preflight then B6, Android API35, B7. M4 separate.",
+  "pre_audit_guard_run_id": 51588607189
 }
