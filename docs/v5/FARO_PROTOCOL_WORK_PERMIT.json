@@ -1,9 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
-  "reviewed_head": "fbe4851ad02ee38a62b0859ffeb7c3129b8fbb4b",
-  "paths": [],
+  "reviewed_head": "eb3a9be4c2e43fd9d128e57168c463d10ce53574",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM5IntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-smartcompra-m5-integrated-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +58,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "PENDING"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "13f36fd952a699ce8b4038e74476e0ab1b7d61d6",
@@ -71,13 +74,14 @@
       }
     ]
   },
-  "pre_audit_head": "fbe4851ad02ee38a62b0859ffeb7c3129b8fbb4b",
-  "authorization": "PENDING_USER_EXPLICIT_EXACT2_M5 (no new code authority from M4C)",
+  "pre_audit_head": "eb3a9be4c2e43fd9d128e57168c463d10ce53574",
+  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M5 exact2 y encadenamiento (Sentinel_5ccc080d49a4819184e2ca82022ce790, respuesta Sentinel_e712c3004bcc8191a18fc51b996f1a62)",
   "unit_scoped_restrictions": [
     "SMARTCOMPRA_PRODUCTFIRST_INTEGRATED_TEST_AND_WORKFLOW_ONLY",
     "THREE_SYNTHETIC_ROOTS_INDEPENDENT",
     "NO_APP_OR_OWNER_CONTRACT_CHANGE",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "M5 SmartCompra audit exact2 NO_READY; requiere consentimiento rutas exactas y guardia SUCCESS, READY separado y CI aislada 4 Android nuevos; M6 abierto."
+  "next": "M5 exact2 READY; ejecutar B6 prueba integrada y CI 4 Android, M6 condicionado a B7.",
+  "pre_audit_guard_run_id": 51469570969
 }
