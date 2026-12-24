@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT.FARO.CHAT.M4A.B7_PASS",
-  "token_hash": "abad7e5f1d0bbdff1f0db7f79b1e49aadeb7b474067103116843b05690617299",
-  "target_head": "469707894a4665a796f3a09877ad0e2a7c4e6aa6",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "a41493c73c51d971826c2186a2f0794579c95d6a",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4742,
-  "timestamp": 1798088121
+  "epoch": 4743,
+  "timestamp": 1798088135
 }
