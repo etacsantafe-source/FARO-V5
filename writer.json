@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_CHAT_M4C_READY",
-  "token_hash": "dd3772f71edc4d5f9319cc2502c20d0e709e8d77ea8ee967e7fadc96bbc55ebe",
-  "target_head": "d42a8faef04568fb9cad05175d0e54c5a7590a1f",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "47e399e575010f5a3d3b9787c910b426e94644a2",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4764,
-  "timestamp": 1798093055
+  "epoch": 4765,
+  "timestamp": 1798093066
 }
