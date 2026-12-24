@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "f0fbd7eed7d67a79cf8fc9a6a6d03f38f5f56aa0",
+    "sha": "f485fd5b03115394aaaea10514e6b7a2c093e8ec",
     "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
-    "result": "RED_FIX",
-    "scope": "CHAT_D13_M4A_WORKSPACE_ACTIVITY_DIRECTED",
+    "result": "PASS",
+    "scope": "CHAT_D13_M4A_WORKSPACE_ACTIVITY_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX3_EXACT2_20261224.md",
-        "blob_sha": "38d5c7fb496f3d8c5dc11bc9483ac6d7699fd40f",
+        "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_B7_PASS_SCOPED_DEV_20261224.md",
+        "blob_sha": "573e0a08b6bbb9729d8a6214d62a1dd5cc480933",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
     "HOME_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat M4A RED_FIX3 B6 f485fd5b03115394aaaea10514e6b7a2c093e8ec WAIT_CI; sólo A01, siete PASS conservados.",
-  "pre_audit_guard_run_id": 51510156023,
-  "pending_code_review": {
-    "sha": "f485fd5b03115394aaaea10514e6b7a2c093e8ec",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
-    "scope": "CHAT_D13_M4A_WORKSPACE_ACTIVITY_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Chat M4A B7 PASS 8/8 originales, siguiente M4B contextual Review/recibos READ_ONLY/NO_READY.",
+  "pre_audit_guard_run_id": 51510156023
 }
