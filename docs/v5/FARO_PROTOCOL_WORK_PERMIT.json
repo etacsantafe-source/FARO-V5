@@ -1,10 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
-  "reviewed_head": "4095f7acc228d351908c1208730c6945b877cb8e",
-  "pre_audit_head": "4095f7acc228d351908c1208730c6945b877cb8e",
+  "reviewed_head": "c0f17ac83392a6cdf52be8ce1417a8c375577d97",
+  "pre_audit_head": "c0f17ac83392a6cdf52be8ce1417a8c375577d97",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +59,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "d463f9f6050db5ad58e7a7e4394d439c6d4e629a",
@@ -79,5 +82,6 @@
     "NO_PRODUCTIVE_OR_REAL_DATA",
     "HOME_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4B RED_FIX2 exact2: real D25 Cargar movimiento route, visible native controls; rerun only B01."
+  "next": "Chat M4B RED_FIX2 READY exact2, real D25 load path, B01 only.",
+  "pre_audit_guard_run_id": 51520208112
 }
