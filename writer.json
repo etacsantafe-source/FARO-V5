@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_ASUNTOS_M4B1_ANDROID_RED_FIX_PREAUDIT",
+  "token_hash": "05c266ced3ff45d056998934fb983d9cf964257aaefc9b577bfec30425a8a356",
   "target_head": "fdcc76fa439b50bc4baa451e345fe8d070d28502",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4845,
-  "timestamp": 1798125042
+  "epoch": 4846,
+  "timestamp": 1798126446
 }
