@@ -1,0 +1,251 @@
+name: FARO V5 Chat D13 M4C uncertain Apply ProductFirst DEV
+'on':
+  push:
+    branches:
+    - work/s3-night-20261102
+    paths:
+    - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt
+    - scripts/v5/test_product_first_chat_d13_m4c_uncertain_android.py
+    - .github/workflows/faro-v5-product-first-chat-d13-m4c-uncertain-android.yml
+permissions:
+  contents: read
+jobs:
+  build:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRODUCT_FIRST_CHAT_D13_M4C_UNCERTAIN_CHAT_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    outputs:
+      suffix: ${{ steps.identity.outputs.suffix }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact3 READY and unchanged certified fault sites
+      run: |
+        set -euo pipefail
+        p=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+        unit=S4_PRODUCT_FIRST_CHAT_D13_M4C_UNCERTAIN_CHAT_DEV
+        git show HEAD^:$p > "$RUNNER_TEMP/m4c-permit.json"
+        exact='["v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt","scripts/v5/test_product_first_chat_d13_m4c_uncertain_android.py",".github/workflows/faro-v5-product-first-chat-d13-m4c-uncertain-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="c16a01b165e75d9cb366475f81f4bfef62001738"' "$RUNNER_TEMP/m4c-permit.json"
+        diff -u <(git show HEAD^:$p | jq -r '.paths[]' | sort) <(git diff --no-renames --name-only HEAD^ HEAD | sort)
+        mapfile -t paths < <(git show HEAD^:$p | jq -er '.paths[]')
+        flags=()
+        for p in "${paths[@]}"; do flags+=(--path "$p"); done
+        python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${flags[@]}"
+        c=v5/kernel/apply/src/main/kotlin/ar/com/faro/v5/kernel/apply/ReviewedConversationApplyCoordinator.kt
+        sed -n '134p' "$c" | grep -F 'val execution = executor.execute(plan, observed.identity, resolved)'
+        sed -n '173p' "$c" | grep -F 'val committed = workspace.advance('
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+    - name: Compute bounded Gradle cache identity
+      id: cache-key
+      env:
+        GRADLE_FINGERPRINT: ${{ hashFiles('v5/**/*.gradle.kts', 'v5/**/*.gradle', 'v5/**/gradle.properties', 'v5/gradle/**', 'v5/**/gradle.lockfile',
+          'v5/**/dependency-locks/**', 'v5/build-logic/src/**', 'v5/spec-build-logic/src/**') }}
+      run: |
+        set -euo pipefail
+        [[ "$GRADLE_FINGERPRINT" =~ ^[a-f0-9]{64}$ ]]
+        java_hash="$(java -version 2>&1 | sha256sum | cut -d' ' -f1)"
+        prefix="faro-ci-resilience-gradle-v1-$RUNNER_OS-$RUNNER_ARCH-$java_hash-$GRADLE_FINGERPRINT-"
+        {
+          echo "prefix=$prefix"
+          echo "key=$prefix$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "caches=$HOME/.gradle/caches"
+          echo "wrapper=$HOME/.gradle/wrapper"
+        } >> "$GITHUB_OUTPUT"
+    - name: Restore only compatible pilot Gradle cache
+      id: gradle-cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ${{ steps.cache-key.outputs.caches }}
+          ${{ steps.cache-key.outputs.wrapper }}
+        key: ${{ steps.cache-key.outputs.key }}
+        restore-keys: |
+          ${{ steps.cache-key.outputs.prefix }}
+    - name: Verify and record cache provenance
+      id: cache-audit
+      env:
+        MATCHED_KEY: ${{ steps.gradle-cache.outputs.cache-matched-key }}
+        PRIMARY_KEY: ${{ steps.cache-key.outputs.key }}
+        EXPECTED_PREFIX: ${{ steps.cache-key.outputs.prefix }}
+      run: |
+        set -euo pipefail
+        mkdir -p ci-pilot-evidence
+        status="$(python3 scripts/v5/faro-ci-resilience-pilot.py cache "$MATCHED_KEY" "$EXPECTED_PREFIX")"
+        printf 'primary=%s\nmatched=%s\nstatus=%s\n' "$PRIMARY_KEY" "$MATCHED_KEY" "$status" > ci-pilot-evidence/cache-provenance.txt
+        printf 'status=%s\n' "$status" >> "$GITHUB_OUTPUT"
+    - name: Identify immutable producer attempt
+      id: identity
+      run: echo "suffix=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+    - name: Build exact ProductFirst DEV APK with authenticated read and D2 fixtures
+      run: |
+        set -euo pipefail
+        sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+        test -x "$sdkmanager"
+        "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+        if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+        clang="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+        mkdir -p v5/app/src/productFirstDev/jniLibs/x86_64
+        "$clang/x86_64-linux-android35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+          v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o v5/app/src/productFirstDev/jniLibs/x86_64/libfaro_sql16_android_noreplace.so
+        export FARO_PRODUCT_FINANCE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+        export FARO_PRODUCT_EXPENSE_DEV_ASSETS="$FARO_PRODUCT_FINANCE_DEV_ASSETS"
+        python3 scripts/v5/faro-ci-resilience-pilot.py build "${{ steps.cache-audit.outputs.status }}" fixture :maintenance:exportProductExpenseEnrollment :maintenance:exportProductFinanceSyntheticEnrollment
+        python3 scripts/v5/faro-ci-resilience-pilot.py build "${{ steps.cache-audit.outputs.status }}" apk :app:assembleProductFirstDev
+        mkdir -p p0d-evidence
+        git rev-parse HEAD > p0d-evidence/source-sha.txt
+        test "$(cat p0d-evidence/source-sha.txt)" = "$GITHUB_SHA"
+        app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
+        aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+        "$aapt" dump badging "$app" > p0d-evidence/package.txt
+        grep -F "package: name='ar.com.faro.alpha.productfirstdev'" p0d-evidence/package.txt
+        grep -F "launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'" p0d-evidence/package.txt
+        grep -Fx "application-debuggable" p0d-evidence/package.txt
+        "$aapt" dump permissions "$app" > p0d-evidence/permissions.txt
+        if grep -F android.permission.INTERNET p0d-evidence/permissions.txt; then exit 1; fi
+        python3 - "$app" > p0d-evidence/seed-identity.txt <<'PY'
+        from hashlib import sha256
+        from io import BytesIO
+        from sys import argv
+        from zipfile import ZipFile
+        with ZipFile(argv[1]) as z:
+            names = set(z.namelist())
+            assert not any(n.startswith(("assets/faro-w09-synthetic", "assets/faro-w10-synthetic")) for n in names)
+            assert {n for n in names if n.startswith("assets/faro-product-") and "-enrollment." in n} == {
+                f"assets/faro-product-{owner}-enrollment.{ext}"
+                for owner in ("finance", "expense") for ext in ("properties", "zip")
+            }
+            for owner, target in (("finance", "p003a-product-finance-sql16"), ("expense", "p004d2-product-expense-sql16")):
+                stem = f"assets/faro-product-{owner}-enrollment"
+                p = dict(row.split("=", 1) for row in z.read(stem+".properties").decode("ascii").splitlines()
+                         if row and not row.startswith("#"))
+                assert p["target"] == target
+                bundle = z.read(stem+".zip")
+                assert sha256(bundle).hexdigest() == p["bundle"]
+                with ZipFile(BytesIO(bundle)) as seed:
+                    assert sha256(seed.read(".sql16-bootstrap-image")).hexdigest() == p["seal"]
+                print(owner, p["target"], p["operation"], p["seal"])
+        PY
+        sha256sum "$app" > p0d-evidence/app-sha256.txt
+        mkdir -p sealed
+        cp "$app" sealed/app.apk
+        cp p0d-evidence/{source-sha.txt,package.txt,permissions.txt,seed-identity.txt} sealed/
+        printf '%s\n' productFirstDev > sealed/variant.txt
+        (cd sealed && sha256sum app.apk source-sha.txt package.txt permissions.txt seed-identity.txt variant.txt > manifest.sha256)
+    - uses: actions/cache/save@v4
+      if: success() && steps.gradle-cache.outputs.cache-hit != 'true'
+      with:
+        path: |
+          ${{ steps.cache-key.outputs.caches }}
+          ${{ steps.cache-key.outputs.wrapper }}
+        key: ${{ steps.cache-key.outputs.key }}
+    - uses: actions/upload-artifact@v4
+      with:
+        name: faro-chat-d13-m4c-apk-${{ steps.identity.outputs.suffix }}
+        path: sealed/
+        if-no-files-found: error
+        compression-level: 0
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: faro-chat-d13-m4c-build-${{ github.run_attempt }}
+        path: |-
+          p0d-evidence/
+          ci-pilot-evidence/
+        if-no-files-found: error
+  connected:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
+    - uses: actions/download-artifact@v4
+      with:
+        name: faro-chat-d13-m4c-apk-${{ needs.build.outputs.suffix }}
+        path: sealed
+    - name: Verify sealed producer and isolated test dependencies
+      run: |
+        set -euo pipefail
+        (cd sealed && sha256sum -c manifest.sha256)
+        test "$(cat sealed/source-sha.txt)" = "$GITHUB_SHA"
+        test "$(cat sealed/variant.txt)" = productFirstDev
+        mkdir -p p0d-evidence
+        cp sealed/{source-sha.txt,package.txt,permissions.txt,seed-identity.txt,variant.txt,manifest.sha256} p0d-evidence/
+        python3 -m venv "$RUNNER_TEMP/p0d-venv"
+        "$RUNNER_TEMP/p0d-venv/bin/pip" install pytest==8.3.5 pexpect==4.9.0
+        if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+    - name: Real D09 process cuts and Chat recovery, no instrumentation fixture authority
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 35
+        target: google_apis
+        arch: x86_64
+        profile: pixel_5
+        disable-animations: true
+        emulator-boot-timeout: 600
+        script: bash -euo pipefail -c ' [[ $(adb get-serialno) =~ ^emulator-[0-9]+$ ]]; test "$(adb shell getprop ro.build.version.sdk | tr -d
+          "\r")" = 35; export P0D_APK="$PWD/sealed/app.apk"; export P0D_EVIDENCE="$PWD/p0d-evidence"; trap "adb logcat -d -b crash > p0d-evidence/emulator-crash.txt;
+          adb logcat -d -s FaroP004D2:V > p0d-evidence/expense-log.txt" EXIT; adb shell svc power stayon true; adb shell input keyevent KEYCODE_WAKEUP;
+          adb shell wm dismiss-keyguard; adb shell settings put global hide_error_dialogs 1; adb shell am force-stop --user 0 com.google.android.apps.nexuslauncher;
+          adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher; adb shell settings put system font_scale 2.0; adb shell settings
+          put system accelerometer_rotation 0; adb shell settings put system user_rotation 0; adb shell cmd connectivity airplane-mode enable;
+          adb shell svc wifi disable; adb shell svc data disable; adb shell getprop ro.build.version.sdk > p0d-evidence/api.txt; adb shell settings
+          get system font_scale > p0d-evidence/font-scale.txt; adb shell settings get global airplane_mode_on > p0d-evidence/airplane.txt; adb
+          shell settings get global wifi_on > p0d-evidence/wifi.txt; (cd sealed && sha256sum -c manifest.sha256); "$RUNNER_TEMP/p0d-venv/bin/python"
+          -m pytest -v scripts/v5/test_product_first_chat_d13_m4c_uncertain_android.py --junitxml=p0d-evidence/original-m4c-junit.xml; '
+    - name: Verify original D09 results and APK identity
+      run: |
+        set -euo pipefail
+        python3 - <<'PYVERIFY'
+        from pathlib import Path
+        from hashlib import sha256
+        from xml.etree import ElementTree as E
+        import os, json
+        p=Path("p0d-evidence")
+        s=Path("sealed")
+        assert (s/"source-sha.txt").read_text().strip()==os.environ["GITHUB_SHA"]
+        apk=sha256((s/"app.apk").read_bytes()).hexdigest()
+        assert (p/"api.txt").read_text().strip()=="35"
+        assert (p/"font-scale.txt").read_text().strip()=="2.0"
+        assert (p/"airplane.txt").read_text().strip()=="1"
+        assert (p/"wifi.txt").read_text().strip()=="0"
+        cases=list(E.parse(p/"original-m4c-junit.xml").iter("testcase"))
+        assert {c.get("name") for c in cases}=={"test_m4c_prepared_chat_stays_closed","test_m4c_committed_chat_recovers_original_receipt"}
+        assert len(cases)==2 and not any(c.find(k) is not None for c in cases for k in ("failure","error","skipped"))
+        for state in ("PREPARED","COMMITTED"):
+            d=p/state
+            for stage in ("pre","post"):
+                assert (d/(stage+"-apk-sha256.txt")).read_text().strip()==apk
+                assert int((d/(stage+"-apk-size.txt")).read_text())==(s/"app.apk").stat().st_size
+            for n in ("cut-proof.txt","debugger.txt","before-cut-sqlite.json","after-process-death-sqlite.json","selected-after-restart-sqlite.json","after-chat-query-sqlite.json","after-finance-sqlite.json","after-ui-sqlite.json","result.txt","restored-chat-pending.png","restored-chat-unknown.png"):
+                assert (d/n).stat().st_size>0,(state,n)
+            a=json.loads((d/"selected-after-restart-sqlite.json").read_text())
+            b=json.loads((d/"after-chat-query-sqlite.json").read_text())
+            assert a==b
+            c=json.loads((d/"after-finance-sqlite.json").read_text())
+            e=json.loads((d/"after-ui-sqlite.json").read_text())
+            assert c==e
+            assert (d/"result.txt").read_text().startswith("PASS checkpoint="+state)
+            for f in d.glob("*.png"):
+                assert f.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a"))
+            assert (d/("chat-confirmed.png" if state=="COMMITTED" else "returned-chat-unknown.png")).stat().st_size>0
+        print("FARO_CHAT_M4C_ORIGINALS_PASS 2/2")
+        PYVERIFY
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: faro-chat-d13-m4c-original-recovery-${{ github.run_attempt }}
+        path: p0d-evidence/
+        if-no-files-found: error

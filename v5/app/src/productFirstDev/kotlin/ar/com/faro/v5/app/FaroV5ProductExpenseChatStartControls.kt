@@ -28,8 +28,11 @@ internal class FaroV5ProductExpenseChatStartControls(
 ) : LinearLayout(context) {
     private class Ticket
 
+    private data class SelectedStamp(val revision: Long, val pending: Boolean)
+
     private sealed interface Result {
         data class Rearm(val revision: Long) : Result
+        data object ExistingPending : Result
         data object Pending : Result
         data object OtherState : Result
     }
@@ -108,21 +111,31 @@ internal class FaroV5ProductExpenseChatStartControls(
         ongoing.set(ticket)
         render()
         work.launch {
-            val revision = withContext(Dispatchers.IO) {
+            val selected = withContext(Dispatchers.IO) {
                 runCatching {
                     // A read for the ephemeral view only: no asset enrollment and no Review.
                     session.withExactProductExpenseWorkspace(
                         ProductChatCommitFence { error("Chat stamp may not write") }, { live(ticket) },
                     ) { owner, _, _, _ ->
                         val snapshot = owner.snapshot()
-                        snapshot.revision.takeIf { snapshot.workspace.activeConversationId == chat &&
-                            snapshot.workspace.conversations.any { row -> row.id == chat && !row.archived } }
+                        if (snapshot.workspace.activeConversationId != chat) return@withExactProductExpenseWorkspace null
+                        val row = snapshot.workspace.conversations.singleOrNull { it.id == chat && !it.archived }
+                            ?: return@withExactProductExpenseWorkspace null
+                        SelectedStamp(snapshot.revision, row.hasPendingReview)
                     }
                 }.getOrNull()
             }
             if (!ongoing.compareAndSet(ticket, null)) return@launch
             if (visible() && hostLive()) {
-                stamp = revision
+                // The canonical pending flag is only generic Workspace metadata.
+                // No owner lookup, receipt inference or automatic recovery.
+                if (selected?.pending == true) {
+                    stamp = null
+                    started = true
+                    message = PENDING_NOTICE
+                } else {
+                    stamp = selected?.revision
+                }
                 render()
             }
         }
@@ -151,8 +164,11 @@ internal class FaroV5ProductExpenseChatStartControls(
                     session.withExactProductExpenseWorkspace(actionFence, { live(ticket) }) { owner, identity, fence, current ->
                         // The same canonical gate stays held through OPEN and Workspace's own CAS.
                         val snapshot = owner.snapshot()
-                        if (snapshot.workspace.activeConversationId != chat ||
-                            snapshot.workspace.conversations.none { it.id == chat && !it.archived }) return@withExactProductExpenseWorkspace null
+                        if (snapshot.workspace.activeConversationId != chat) return@withExactProductExpenseWorkspace null
+                        val row = snapshot.workspace.conversations.singleOrNull { it.id == chat && !it.archived }
+                            ?: return@withExactProductExpenseWorkspace null
+                        // A stale armed gesture cannot OPEN while a review is unresolved.
+                        if (row.hasPendingReview) return@withExactProductExpenseWorkspace Result.ExistingPending
                         if (snapshot.revision != expected) return@withExactProductExpenseWorkspace Result.Rearm(snapshot.revision)
                         val review = FaroV5ProductFinanceSyntheticRead.exactExpense(
                             app, owner, identity, Gesture.OPEN, null, fence, current,
@@ -170,6 +186,10 @@ internal class FaroV5ProductExpenseChatStartControls(
                 is Result.Rearm -> {
                     stamp = result.revision
                     message = "El chat cambió. Volvé a tocar para preparar la revisión."
+                }
+                Result.ExistingPending -> {
+                    started = true
+                    message = PENDING_NOTICE
                 }
                 Result.Pending -> {
                     started = true
@@ -210,6 +230,17 @@ internal class FaroV5ProductExpenseChatStartControls(
             }
             if (!ongoing.compareAndSet(ticket, null)) return@launch
             if (!visible() || !hostLive()) { revoke(); return@launch }
+            // An explicit observation may discover pending work after the stamp was armed.
+            // Keep OPEN closed until a fresh destination/session reads canonical metadata.
+            if (result == null || result.state in setOf(
+                    ConversationPlanReviewState.PENDING, ConversationPlanReviewState.APPROVED,
+                    ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN)) {
+                stamp = null
+                if (result != null) {
+                    started = true
+                    if (message.isEmpty()) message = PENDING_NOTICE
+                }
+            }
             readMessage = if (result == null) {
                 "Estado no disponible. No se consultó Finanzas."
             } else when (result.state) {
@@ -224,11 +255,16 @@ internal class FaroV5ProductExpenseChatStartControls(
                     "Recibo registrado en el Chat: ${checkNotNull(result.receiptId)}. Consultá Finanzas para verificarlo."
             }
             render()
+            if (result != null && result.state == null && !started && stamp == null) refresh()
         }
     }
 
     private fun visible() = isAttachedToWindow && isShown && destinationCurrent()
     private fun live(ticket: Ticket) = ongoing.get() === ticket && hostLive() && destinationCurrent()
+
+    private companion object {
+        const val PENDING_NOTICE = "Hay cambios pendientes en este Chat. Consultá su estado antes de iniciar otro gasto."
+    }
 
     private fun render() {
         prepare.isEnabled = stamp != null && ongoing.get() == null && !started
