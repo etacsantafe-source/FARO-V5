@@ -4,6 +4,7 @@ import android.content.Context
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import ar.com.faro.v5.surface.FaroV5ProductNativeStyle
 import ar.com.faro.v5.kernel.contracts.ConversationId
 import ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState
 import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
@@ -26,6 +27,7 @@ internal class FaroV5ProductExpenseChatStartControls(
     private val foregroundGesture: () -> Boolean,
     private val hostLive: () -> Boolean,
 ) : LinearLayout(context) {
+    private val style = FaroV5ProductNativeStyle(context)
     private class Ticket
 
     private data class SelectedStamp(val revision: Long, val pending: Boolean)
@@ -45,6 +47,9 @@ internal class FaroV5ProductExpenseChatStartControls(
     private var readMessage = ""
     private val status = TextView(context).apply {
         tag = "p004d4-chat-status"
+        setTextColor(style.ink)
+        textSize = 14f
+        setPadding(style.dp(12), style.dp(2), style.dp(12), style.dp(2))
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val prepare = Button(context).apply {
@@ -53,6 +58,7 @@ internal class FaroV5ProductExpenseChatStartControls(
         isAllCaps = false
         minHeight = (48 * resources.displayMetrics.density).toInt()
         isEnabled = false
+        style.button(this, primaryAction = true, symbol = "plus")
         setOnClickListener { start() }
     }
 
@@ -61,18 +67,25 @@ internal class FaroV5ProductExpenseChatStartControls(
         tag = "chat-m4b-expense-consult"
         isAllCaps = false
         minHeight = (48 * resources.displayMetrics.density).toInt()
+        style.button(this, symbol = null)
         setOnClickListener { consultStatus() }
     }
     private val readStatus = TextView(context).apply {
         tag = "chat-m4b-expense-status"
+        setTextColor(style.ink)
+        textSize = 14f
+        setPadding(style.dp(12), style.dp(2), style.dp(12), style.dp(2))
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
     }
 
     init {
         orientation = VERTICAL
-        addView(prepare)
+        setPadding(style.dp(12), style.dp(2), style.dp(12), style.dp(2))
+        addView(prepare, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(status)
-        addView(consult)
+        addView(consult, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+            topMargin = style.dp(4)
+        })
         addView(readStatus)
         render()
     }

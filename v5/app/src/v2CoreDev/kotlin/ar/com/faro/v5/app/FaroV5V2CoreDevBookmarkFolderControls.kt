@@ -19,9 +19,15 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
     private val inlineConfirmation: Boolean = false,
     private val actions: () -> FaroV5BookmarkFolderActionBinding?,
 ) : AutoCloseable {
+    private val productStyle = if (inlineConfirmation) ar.com.faro.v5.surface.FaroV5ProductNativeStyle(activity) else null
     val view = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-    private val status = TextView(activity)
+    private val status = TextView(activity).apply {
+        productStyle?.let { style ->
+            setTextColor(style.ink); textSize = 15f
+            setPadding(0, style.dp(4), 0, style.dp(6))
+        }
+    }
     private val sequence = AtomicLong(0)
     @Volatile private var sourceRequest: Pair<Long, FaroV5BookmarkHostPage>? = null
     private val inlinePanel = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -31,10 +37,39 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
     @Volatile private var closed = false
     private fun live() = !closed && foreground()
     private fun button(parent: LinearLayout, label: String, inlineAction: Boolean = false, action: () -> Unit) {
-        parent.addView(Button(activity).apply {
+        val control = Button(activity).apply {
             text = label
+            productStyle?.let { style ->
+                style.button(this, primaryAction = label == "Abrir fuente" || label == "Confirmar",
+                    symbol = if (label == "Crear carpeta") "plus" else null)
+            }
             setOnClickListener { if (live() && (!inlineActive || inlineAction)) action() }
+        }
+        val style = productStyle
+        if (style == null) parent.addView(control)
+        else parent.addView(control, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = style.dp(4)
         })
+    }
+    private fun textLabel(label: String, title: Boolean = false) = TextView(activity).apply {
+        text = label
+        productStyle?.let { style ->
+            setTextColor(if (title) style.ink else style.muted)
+            textSize = if (title) 16f else 14f
+            if (title) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setPadding(0, style.dp(3), 0, style.dp(3))
+        }
+    }
+    private fun card(parent: LinearLayout): LinearLayout {
+        val style = productStyle ?: return parent
+        return LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = style.cardSurface()
+            val p = style.dp(12); setPadding(p,p,p,p)
+            parent.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = style.dp(8)
+            })
+        }
     }
     private fun clearInline(cancel: Boolean) {
         val action = inlineCancel
@@ -62,26 +97,34 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
                 if (page == null || !reader.isPageCurrent(page)) { unavailable(); return@runOnUiThread }
                 status.text = if (page.items.isEmpty()) "Vacío" else "Referencias activas"
                 page.folders.forEach { folder ->
-                    rows.addView(TextView(activity).apply { text = "Carpeta: ${folder.name}" })
-                    button(rows, "Renombrar carpeta") { askName("Renombrar carpeta") { prepare(BookmarkMutation.FolderRename(folder.id, it)) } }
-                    button(rows, "Eliminar carpeta vacía") { prepare(BookmarkMutation.FolderDelete(folder.id)) }
+                    val group = card(rows)
+                    group.addView(textLabel("Carpeta: ${folder.name}", title = true))
+                    button(group, "Renombrar carpeta") { askName("Renombrar carpeta") { prepare(BookmarkMutation.FolderRename(folder.id, it)) } }
+                    button(group, "Eliminar carpeta vacía") { prepare(BookmarkMutation.FolderDelete(folder.id)) }
                 }
                 page.items.forEachIndexed { index, item ->
-                    rows.addView(TextView(activity).apply { text = "Referencia ${index + 1}" })
+                    val group = card(rows)
+                    group.addView(textLabel("Referencia ${index + 1}", title = true))
+                    if (productStyle != null) {
+                        val folderName = page.folders.singleOrNull { it.id == item.folderId }?.name
+                        val metadata = listOfNotNull(if (item.favorite) "Favorito" else null,
+                            if (item.folderId == null) "Sin carpeta" else folderName?.let { "Carpeta: $it" })
+                        if (metadata.isNotEmpty()) group.addView(textLabel(metadata.joinToString(" · ")))
+                    }
                     val sourceClick = FaroV5BookmarkSourceClick(page, item) {
                         live() && !inlineActive && dialog?.isShowing != true && sequence.get() == ticket && reader.isPageCurrent(page)
                     }
-                    button(rows, "Abrir fuente") {
+                    button(group, "Abrir fuente") {
                         if (sourceClick.consume()) {
                             sourceRequest = sequence.incrementAndGet() to page
                             rows.removeAllViews(); status.text = "Verificando fuente…"
                             onOpenSource(page, item)
                         }
                     }
-                    button(rows, if (item.favorite) "Quitar favorito" else "Marcar favorito") { prepare(BookmarkMutation.FavoriteSet(item.id, !item.favorite), item) }
-                    button(rows, "Quitar referencia") { prepare(BookmarkMutation.LifecycleSet(item.id, BookmarkLifecycle.REMOVED), item) }
-                    button(rows, "Mover a raíz") { prepare(BookmarkMutation.FolderAssign(item.id, null), item) }
-                    page.folders.forEach { folder -> button(rows, "Mover a «${folder.name}»") { prepare(BookmarkMutation.FolderAssign(item.id, folder.id), item) } }
+                    button(group, if (item.favorite) "Quitar favorito" else "Marcar favorito") { prepare(BookmarkMutation.FavoriteSet(item.id, !item.favorite), item) }
+                    button(group, "Quitar referencia") { prepare(BookmarkMutation.LifecycleSet(item.id, BookmarkLifecycle.REMOVED), item) }
+                    button(group, "Mover a raíz") { prepare(BookmarkMutation.FolderAssign(item.id, null), item) }
+                    page.folders.forEach { folder -> button(group, "Mover a «${folder.name}»") { prepare(BookmarkMutation.FolderAssign(item.id, folder.id), item) } }
                 }
                 if (page.hasMore) button(rows, "Siguiente") { loadActive(page.items.lastOrNull()?.id) }
             }
@@ -96,8 +139,9 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
                 if (page == null || !reader.isRecoveryCurrent(page)) { unavailable(); return@runOnUiThread }
                 status.text = if (page.items.isEmpty()) "Vacío" else "Referencias quitadas"
                 page.items.forEachIndexed { index, item ->
-                    rows.addView(TextView(activity).apply { text = "Referencia quitada ${index + 1}" })
-                    button(rows, "Restaurar") { prepare(BookmarkMutation.LifecycleSet(item.id, BookmarkLifecycle.ACTIVE)) }
+                    val group = card(rows)
+                    group.addView(textLabel("Referencia quitada ${index + 1}", title = true))
+                    button(group, "Restaurar") { prepare(BookmarkMutation.LifecycleSet(item.id, BookmarkLifecycle.ACTIVE)) }
                 }
                 if (page.hasMore) button(rows, "Siguiente") { loadRemoved(page.items.lastOrNull()?.id) }
             }
@@ -108,8 +152,14 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
         if (inlineConfirmation) {
             clearInline(true)
             inlineActive = true
-            inlinePanel.addView(TextView(activity).apply { text = title })
-            inlinePanel.addView(input.apply { hint = "Nombre de carpeta"; tag = "m4d-folder-name" })
+            inlinePanel.addView(textLabel(title, title = true))
+            inlinePanel.addView(input.apply {
+                hint = "Nombre de carpeta"; tag = "m4d-folder-name"
+                productStyle?.let { style ->
+                    setTextColor(style.ink); setHintTextColor(style.muted); background = style.shape(style.card)
+                    val p = style.dp(10); setPadding(p,p,p,p)
+                }
+            })
             button(inlinePanel, "Revisar", inlineAction = true) {
                 val name = input.text.toString()
                 clearInline(false)
@@ -138,7 +188,7 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
                     clearInline(true)
                     inlineActive = true
                     inlineCancel = { binding.cancel(review) }
-                    inlinePanel.addView(TextView(activity).apply { text = review.label })
+                    inlinePanel.addView(textLabel(review.label, title = true))
                     button(inlinePanel, "Cancelar", inlineAction = true) {
                         clearInline(true); status.text = "Cancelado. Volvé a consultar."
                     }

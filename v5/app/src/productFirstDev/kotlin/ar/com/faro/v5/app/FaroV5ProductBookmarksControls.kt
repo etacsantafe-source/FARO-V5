@@ -6,6 +6,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import ar.com.faro.v5.surface.FaroV5BookmarkSourceTarget
+import ar.com.faro.v5.surface.FaroV5ProductNativeStyle
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.runBlocking
@@ -21,6 +22,7 @@ internal class FaroV5ProductBookmarksControls(
     private val destinationCurrent: () -> Boolean,
     private val onSource: (FaroV5BookmarkSourceTarget, () -> Boolean) -> Unit,
 ) : ScrollView(activity) {
+    private val style = FaroV5ProductNativeStyle(activity)
     private val sequence = AtomicLong(0)
     @Volatile private var attached = false
     @Volatile private var visible = false
@@ -28,19 +30,22 @@ internal class FaroV5ProductBookmarksControls(
     private var controls: FaroV5V2CoreDevBookmarkFolderControls? = null
     private val contents = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
-        val padding = (16 * resources.displayMetrics.density).toInt()
+        val padding = style.dp(16)
         setPadding(padding,padding,padding,padding)
     }
     private val status = TextView(activity).apply {
         text = "No se consultaron Guardados."
         tag = "m4d-bookmarks-status"
+        setTextColor(style.muted)
+        textSize = 14f
+        setPadding(0, style.dp(8), 0, style.dp(8))
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val query = Button(activity).apply {
         text = "Consultar Guardados"
         tag = "m4d-query"
         isAllCaps = false
-        minHeight = (48 * resources.displayMetrics.density).toInt()
+        style.button(this, primaryAction = true)
         setOnClickListener { consult() }
     }
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -48,10 +53,17 @@ internal class FaroV5ProductBookmarksControls(
     init {
         tag = "m4d-bookmarks"
         isFillViewport = true
+        background = style.pageSurface()
         addView(contents)
-        contents.addView(TextView(activity).apply { text = "Guardados locales"; textSize = 22f })
-        contents.addView(TextView(activity).apply { text = "Referencias a mensajes. El contenido permanece en el Chat original." })
-        contents.addView(query)
+        contents.addView(TextView(activity).apply {
+            text = "Guardados locales"; textSize = 22f; setTextColor(style.ink)
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        })
+        contents.addView(TextView(activity).apply {
+            text = "Referencias a mensajes. El contenido permanece en el Chat original."
+            textSize = 14f; setTextColor(style.muted); setPadding(0, style.dp(4), 0, style.dp(10))
+        })
+        contents.addView(query, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         contents.addView(status)
         contents.addView(rows)
     }
