@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "c16a01b165e75d9cb366475f81f4bfef62001738",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
+    "sha": "9e893f8b41dbc0412183734a81b33b6f127215eb",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4C_UNCERTAIN_CHAT_DEV",
     "result": "PASS",
-    "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_SCOPED_DEV",
+    "scope": "CHAT_D13_M4C_UNCERTAIN_CHAT_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_B7_PASS_SCOPED_DEV_20261224.md",
-        "blob_sha": "055997979ad78d5ae3e6cd1e8293c6df570dbffc",
+        "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_B7_PASS_SCOPED_DEV_20261224.md",
+        "blob_sha": "65e6eef8412d02898eaca66330ab14a9054e26e4",
         "marker": "## B7"
       }
     ]
@@ -81,12 +81,6 @@
     "HOME_FINANCE_OTHER_MODULES_FROZEN",
     "D08_REVIEW_EDIT_CONTRACT_SEPARATE"
   ],
-  "next": "Chat M4C D09 B6 9e893f8b41dbc0412183734a81b33b6f127215eb WAIT_CI: real PREPARED and COMMITTED/ACK absent, restored Chat and original receipt.",
-  "pre_audit_guard_run_id": 51524752801,
-  "pending_code_review": {
-    "sha": "9e893f8b41dbc0412183734a81b33b6f127215eb",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4C_UNCERTAIN_CHAT_DEV",
-    "scope": "CHAT_D13_M4C_UNCERTAIN_CHAT_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Chat M4C D09 B7 PASS scoped 2/2 actual interruptions; M4D Guardados exact10 NO READY next; D08 same-proposal edit separate.",
+  "pre_audit_guard_run_id": 51524752801
 }
