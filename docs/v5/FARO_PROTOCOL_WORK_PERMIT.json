@@ -1,12 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterCreateController.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4B1CreateAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
   "reviewed_head": "2d9236c8bef9a7f5feb5c0c2466dd72aa672bd38",
   "pre_audit_head": "2d9236c8bef9a7f5feb5c0c2466dd72aa672bd38",
@@ -61,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,6 +80,12 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4B1 empty Workspace RED_FIX exact4 READY. Guard + preflight then explicit canonical Chat gesture.",
-  "pre_audit_guard_run_id": 51620011100
+  "next": "Asuntos M4B1 exact4 explicit canonical Chat RED_FIX 0e52088dddc3281bfc509a1557c20525b8cf7ebe WAIT_CI 5 JVM + 7 API35. Motor y Workspace intactos.",
+  "pre_audit_guard_run_id": 51620011100,
+  "pending_code_review": {
+    "sha": "0e52088dddc3281bfc509a1557c20525b8cf7ebe",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
+    "scope": "ASUNTOS_M4B1_EMPTY_WORKSPACE_RED_FIX",
+    "status": "WAIT_CI"
+  }
 }

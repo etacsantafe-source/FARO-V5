@@ -1,0 +1,3 @@
+# Asuntos M4B1 explicit canonical Chat correction WAIT_CI
+
+READY b524c3e4c97bbbbaed1843bc25f8918b8acc75c3 guard 51620861354 SUCCESS. Code 0e52088dddc3281bfc509a1557c20525b8cf7ebe exact4, local preflight and exact gate PASS. Precheck workspace selection before enrollment; on empty show explicit create chat action with canonical existing createProductChat and session/gesture fence, require new Review submit. No automatic create or Apply. Android b01/b02/b03 now check empty Workspace, no root until explicit Chat + Review. No changes to RealityStore, Matter host, admission, Workspace, enrollment, fixtures or startup. B7 pending 5 JVM + 7 Android. Writer release epoch 4857.
