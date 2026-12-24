@@ -1,10 +1,15 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
-  "reviewed_head": "a41493c73c51d971826c2186a2f0794579c95d6a",
-  "pre_audit_head": "a41493c73c51d971826c2186a2f0794579c95d6a",
+  "reviewed_head": "67c7b24ff500a100358379f881f042423d6bc34b",
+  "pre_audit_head": "67c7b24ff500a100358379f881f042423d6bc34b",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +61,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "NOT_RUN"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "f485fd5b03115394aaaea10514e6b7a2c093e8ec",
@@ -72,12 +77,13 @@
       }
     ]
   },
-  "authorization": "PENDING_HUMAN_EXACT4_NO_READY",
+  "authorization": "USER_EXPLICIT 2026-12-24 ART Autorizo Sentinel_401df7a13b948191b1c4eaca10645bba tras solicitud M4B exact4 Sentinel_011ba620584c8191b9ac1f1d91af9b45",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_WORKSPACE_SELECTED_EXPENSE_REVIEW_ONLY",
     "NO_NEW_APPLY_OR_FINANCE_GRANT",
     "NO_PRODUCTIVE_OR_REAL_DATA",
     "HOME_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4B estado contextual gasto/recibo Workspace exact4 B1–B5 NO_READY, autorización humana pendiente."
+  "next": "Chat M4B exact4 READY; estado contextual de revisión y referencia Workspace.",
+  "pre_audit_guard_run_id": 51513593124
 }
