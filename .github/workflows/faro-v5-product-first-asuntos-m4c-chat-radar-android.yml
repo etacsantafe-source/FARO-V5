@@ -26,8 +26,8 @@ jobs:
         git rev-parse HEAD > d14-evidence/source-sha.txt
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
         jq '{status,unit_id,paths,last_code_review:{sha:.last_code_review.sha,result:.last_code_review.result}}' "$RUNNER_TEMP/d14-permit.json" > d14-evidence/scoped-permit.json
-        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4CChatRadarAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m4c-chat-radar-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="38ce52be571444e7f80023c7d14db22a48e6ca06"' "$RUNNER_TEMP/d14-permit.json"
+        exact='[".github/workflows/faro-v5-product-first-asuntos-m4c-chat-radar-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="caf24eaac743d443cfa9e64609898f76d2a1e8a7"' "$RUNNER_TEMP/d14-permit.json"
         mode=ASUNTOS_M4C_CHAT_CONTEXT_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
@@ -313,8 +313,8 @@ jobs:
         git rev-parse HEAD > d14-evidence/source-sha.txt
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
         jq '{status,unit_id,paths,last_code_review:{sha:.last_code_review.sha,result:.last_code_review.result}}' "$RUNNER_TEMP/d14-permit.json" > d14-evidence/scoped-permit.json
-        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4CChatRadarAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m4c-chat-radar-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="38ce52be571444e7f80023c7d14db22a48e6ca06"' "$RUNNER_TEMP/d14-permit.json"
+        exact='[".github/workflows/faro-v5-product-first-asuntos-m4c-chat-radar-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="caf24eaac743d443cfa9e64609898f76d2a1e8a7"' "$RUNNER_TEMP/d14-permit.json"
         mode=ASUNTOS_M4C_CHAT_CONTEXT_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
