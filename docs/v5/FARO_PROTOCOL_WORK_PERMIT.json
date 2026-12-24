@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
-  "reviewed_head": "5db2694e6bf00981033c4afa2a3acfb8ed099f73",
+  "reviewed_head": "dda308624fa7697bd13c033a1fdebd922fcecf5f",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX2_EXACT3_20261224.md",
-          "blob_sha": "aaf1e8b668a8c99c863498f9b65ce08a5f716922",
+          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX3_EXACT2_20261224.md",
+          "blob_sha": "38d5c7fb496f3d8c5dc11bc9483ac6d7699fd40f",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX2_EXACT3_20261224.md",
-          "blob_sha": "aaf1e8b668a8c99c863498f9b65ce08a5f716922",
+          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX3_EXACT2_20261224.md",
+          "blob_sha": "38d5c7fb496f3d8c5dc11bc9483ac6d7699fd40f",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX2_EXACT3_20261224.md",
-          "blob_sha": "aaf1e8b668a8c99c863498f9b65ce08a5f716922",
+          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX3_EXACT2_20261224.md",
+          "blob_sha": "38d5c7fb496f3d8c5dc11bc9483ac6d7699fd40f",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX2_EXACT3_20261224.md",
-          "blob_sha": "aaf1e8b668a8c99c863498f9b65ce08a5f716922",
+          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX3_EXACT2_20261224.md",
+          "blob_sha": "38d5c7fb496f3d8c5dc11bc9483ac6d7699fd40f",
           "marker": "## B4"
         }
       ]
@@ -49,29 +49,29 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX2_EXACT3_20261224.md",
-          "blob_sha": "aaf1e8b668a8c99c863498f9b65ce08a5f716922",
+          "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX3_EXACT2_20261224.md",
+          "blob_sha": "38d5c7fb496f3d8c5dc11bc9483ac6d7699fd40f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "NOT_RUN",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "68cfcc6fee03d3cc48ea77540b90c04cc8a15133",
+    "sha": "f0fbd7eed7d67a79cf8fc9a6a6d03f38f5f56aa0",
     "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
     "result": "RED_FIX",
     "scope": "CHAT_D13_M4A_WORKSPACE_ACTIVITY_DIRECTED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX2_EXACT3_20261224.md",
-        "blob_sha": "aaf1e8b668a8c99c863498f9b65ce08a5f716922",
+        "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_RED_FIX3_EXACT2_20261224.md",
+        "blob_sha": "38d5c7fb496f3d8c5dc11bc9483ac6d7699fd40f",
         "marker": "## B7"
       }
     ]
   },
-  "pre_audit_head": "5db2694e6bf00981033c4afa2a3acfb8ed099f73",
+  "pre_audit_head": "dda308624fa7697bd13c033a1fdebd922fcecf5f",
   "authorization": "USER_EXPLICIT 2026-12-24 ART Autorizo M4A exact9 y encadenamiento Sentinel_7ff7c1300d348191955776e6eb00cee7 respuesta Sentinel_c11d460557d081918470484887bcb6a9",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_WORKSPACE_ACTIVITY_ONLY",
@@ -80,12 +80,5 @@
     "HOME_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat M4A RED_FIX2 B6 f0fbd7eed7d67a79cf8fc9a6a6d03f38f5f56aa0 WAIT_CI; dos Android y seis JVM pendientes.",
-  "pre_audit_guard_run_id": 51506746108,
-  "pending_code_review": {
-    "sha": "f0fbd7eed7d67a79cf8fc9a6a6d03f38f5f56aa0",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
-    "scope": "CHAT_D13_M4A_WORKSPACE_ACTIVITY_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Chat M4A RED_FIX3 exact2 D0, siete PASS conservados, sólo A01."
 }
