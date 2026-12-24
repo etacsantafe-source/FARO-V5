@@ -1,13 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBookmarksControls.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevBookmarkFolderControls.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV",
   "reviewed_head": "2c60b2f683e7fd5ec73e0445cdcef7b8f938db64",
   "pre_audit_head": "2c60b2f683e7fd5ec73e0445cdcef7b8f938db64",
@@ -62,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,6 +80,12 @@
     "HOME_FINANCE_OTHER_MODULES_FROZEN",
     "D08_IA_SEPARATE"
   ],
-  "next": "Chat M5 READY exact5; shared native style and integrated journeys 100/200.",
-  "pre_audit_guard_run_id": 51534749019
+  "next": "Chat M5 B6 fba692ee62c54da67f23d14dbbb56eb5e32b0cbe WAIT_CI: combined draft/Guardados/Activity/pending Finance 100/200 style verification.",
+  "pre_audit_guard_run_id": 51534749019,
+  "pending_code_review": {
+    "sha": "fba692ee62c54da67f23d14dbbb56eb5e32b0cbe",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV",
+    "scope": "CHAT_D13_M5_INTEGRATED_STYLE_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
