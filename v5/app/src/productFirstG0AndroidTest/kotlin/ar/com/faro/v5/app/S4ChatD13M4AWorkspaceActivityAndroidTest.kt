@@ -88,16 +88,42 @@ class S4ChatD13M4AWorkspaceActivityAndroidTest {
         }
     }
 
+    private fun activityA01() {
+        // IME can deliver an onShown after an earlier hide request. The shell
+        // intentionally removes bottom navigation during that transition.
+        // Require the real window, keyboard and target to be stable first.
+        open()
+        hideIme()
+        val more=hasTestTag("d14-nav-MORE")
+        var firstStable:Long?=null
+        rule.waitUntil(45_000) {
+            var nativeReady=false
+            rule.activityRule.scenario.onActivity {
+                nativeReady=it.hasWindowFocus() &&
+                    it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                    it.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime())==false
+            }
+            val visible=nativeReady && count(more)==1 &&
+                runCatching { rule.onNode(more).assertIsDisplayed();true }.getOrDefault(false)
+            if (!visible) firstStable=null
+            val now=android.os.SystemClock.elapsedRealtime()
+            if (visible && firstStable==null) firstStable=now
+            visible && now-requireNotNull(firstStable)>=700
+        }
+        rule.waitForIdle()
+        activity()
+    }
+
     @Test fun a01RealHistoryCoverageAndBoundedPage() {
         open(); assertEnvironment()
         val original=session()
-        activity(); inspect(denied); assertNull(read())
+        activityA01(); inspect(denied); assertNull(read())
         click(consult); inspect(hasText("No hay mensajes registrados en el Chat local. No se consultaron otros módulos."))
         assertTrue(requireNotNull(read()).entries.isEmpty()); capture("a01-empty")
         backToChat(); assertNull(read())
         val text="Mensaje auténtico privado "+UUID.randomUUID().toString()
         post(text)
-        activity(); inspect(denied); click(consult); inspect(userEvent)
+        activityA01(); inspect(denied); click(consult); inspect(userEvent)
         val one=requireNotNull(read())
         assertTrue(one.workspaceOnly); assertTrue(one.completeWithinSources); assertEquals(1,one.entries.size)
         assertEquals(FaroV5ActivityEventKind.WORKSPACE_USER_MESSAGE,one.entries.single().kind)
@@ -106,7 +132,7 @@ class S4ChatD13M4AWorkspaceActivityAndroidTest {
         assertEquals(0,count(hasText(text))); capture("a01-message")
         backToChat(); click(menu); click(newChat); drawerClosed(); open()
         addMessages(50)
-        activity(); inspect(denied); click(consult)
+        activityA01(); inspect(denied); click(consult)
         inspect(hasText("Actividad del Chat local. Cobertura parcial: hasta 50 mensajes; pueden existir más. No se consultaron otros módulos."))
         val page=requireNotNull(read())
         assertEquals(50,page.entries.size); assertFalse(page.completeWithinSources)
