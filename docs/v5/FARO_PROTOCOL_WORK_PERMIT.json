@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "de846d974e730d283c5ac58f0c2b77d3eb9ca2af",
+    "sha": "d9628c616b4f597560852df8909fdbbe5e9be0ec",
     "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
-    "result": "RED_FIX",
-    "scope": "M5_PNG_EXACT2",
+    "result": "PASS",
+    "scope": "SMARTCOMPRA_M5_M6_CLOSED_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
-        "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M5_B7_M6_SCOPED_DEV_20261223.md",
+        "blob_sha": "8b8abaf5347fdc3c9e5a49664cb864f4ec3bccce",
         "marker": "## B7"
       }
     ]
@@ -79,12 +79,6 @@
     "NO_APP_OR_OWNER_CONTRACT_CHANGE",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "M5 PNG RED_FIX B6 d9628c616b4f597560852df8909fdbbe5e9be0ec CI51475919245 WAIT_CI; dos focus 100/200, conservar m01/m02 originales PASS; B7/M6 pendientes.",
-  "pre_audit_guard_run_id": 51475255806,
-  "pending_code_review": {
-    "sha": "d9628c616b4f597560852df8909fdbbe5e9be0ec",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
-    "scope": "M5_PNG_FOCUS_RED_FIX",
-    "status": "WAIT_CI"
-  }
+  "next": "SmartCompra M5 B7 PASS 4/4 diferencial, M6 CLOSED_SCOPED_DEV condicionado a guardia final. Siguiente: recuperar decisiones de secciones restantes M1/M2 READ_ONLY (Objetivos/Asuntos), Inicio congelado.",
+  "pre_audit_guard_run_id": 51475255806
 }
