@@ -80,6 +80,6 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Asuntos M5 B7 4/4, M6 CLOSED_SCOPED_DEV; next Objetivos M1/M2 READ_ONLY and human design decision. Inicio frozen. No functional READY.",
+  "next": "Objetivos M2 approved and M3 exact4 audited; guard then separate READY then B6/Android API35 B7. Inicio frozen.",
   "pre_audit_guard_run_id": 51675344566
 }
