@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
   "reviewed_head": "7313f360eedc2032d0801173398283caeef3bb82",
   "pre_audit_head": "7313f360eedc2032d0801173398283caeef3bb82",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +80,12 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4B1 CI scope RED_FIX exact1 READY. Guard + preflight then fix workflow predicate.",
-  "pre_audit_guard_run_id": 51610532885
+  "next": "Asuntos M4B1 exact1 CI scope correction d375fc9f8071591293186fece322bbb28807c8f8 WAIT_CI 5 JVM + 7 API35. Kotlin identical to d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4.",
+  "pre_audit_guard_run_id": 51610532885,
+  "pending_code_review": {
+    "sha": "d375fc9f8071591293186fece322bbb28807c8f8",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
+    "scope": "ASUNTOS_M4B1_CREATE_CI_RED_FIX",
+    "status": "WAIT_CI"
+  }
 }
