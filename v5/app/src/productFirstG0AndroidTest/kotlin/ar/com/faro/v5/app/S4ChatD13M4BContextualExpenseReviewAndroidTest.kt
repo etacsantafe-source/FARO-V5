@@ -71,10 +71,22 @@ class S4ChatD13M4BContextualExpenseReviewAndroidTest {
         awaitView { text(statusTag)?.startsWith(expected)==true }
     }
     private fun navigate(key:String) {
-        val m=hasTestTag("d14-nav-$key")
-        expect(m);rule.onNode(m).assertIsDisplayed().performClick()
-        if(key=="FINANZAS")awaitView { hasWindowFocus() && findViewWithTag<View>("p003a-finance")!=null }
-        else openChat()
+        if (key=="FINANZAS") {
+            // Same real drawer route as the certified P0-04D4 journey.
+            expect(menu)
+            rule.onNode(menu).performClick()
+            val entry=hasText("Finanzas") and hasClickAction()
+            expect(entry)
+            rule.onNode(entry).performScrollTo().performClick()
+            rule.waitUntil(45_000) { count(hasText("Finanzas") and !hasClickAction())>0 }
+            awaitView { hasWindowFocus() && findViewWithTag<View>("p003a-finance")!=null }
+        } else {
+            require(key=="CHAT")
+            val m=hasTestTag("d14-nav-CHAT") and hasClickAction()
+            expect(m)
+            rule.onNode(m).assertIsDisplayed().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            openChat()
+        }
     }
     private fun marker() {
         val text="M4B marcador local "+UUID.randomUUID().toString().take(8)

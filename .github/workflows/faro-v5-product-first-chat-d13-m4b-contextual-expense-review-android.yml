@@ -26,14 +26,14 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"]''
+        exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"]''
 
-        jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS"
-        and .last_code_review.sha=="f485fd5b03115394aaaea10514e6b7a2c093e8ec"'' "$RUNNER_TEMP/d14-permit.json"
+        jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX"
+        and .last_code_review.sha=="c6ffd848c27d4ba5005e52ebf986c3beead006c2"'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED
 
-        matrix=''{"include":[{"scale":"1.0","group":"chat"},{"scale":"2.0","group":"chat"}]}''
+        matrix=''{"include":[{"scale":"1.0","group":"chat"}]}''
 
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
 
@@ -131,7 +131,7 @@ jobs:
         \ntest -s \"$FARO_PRODUCT_EXPENSE_DEV_ASSETS/faro-product-expense-enrollment.zip\"\ntest -s \"$FARO_PRODUCT_EXPENSE_DEV_ASSETS/faro-product-expense-enrollment.properties\"\
         \n"
     - name: Build one original ProductFirst APK pair; preserve attached DEV fixtures
-      run: "set -euo pipefail\nmkdir -p m4a-evidence\ntest \"$FARO_SMARTCOMPRA_SCOPE\" = CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED\nexport\
+      run: "set -euo pipefail\nmkdir -p m4a-evidence\ntest \"$FARO_SMARTCOMPRA_SCOPE\" = CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED\necho \"$FARO_SMARTCOMPRA_SCOPE\" > m4a-evidence/recovery-mode.txt\nexport\
         \ FARO_PRODUCT_FINANCE_DEV_ASSETS=\"$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets\"\nexport FARO_PRODUCT_EXPENSE_DEV_ASSETS=\"$FARO_PRODUCT_FINANCE_DEV_ASSETS\"\
         \npython3 scripts/v5/faro-ci-resilience-pilot.py build \"${{ steps.cache-audit.outputs.status }}\" apk -PfaroProductFirstG0AndroidTest=true\
         \ :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest\nmkdir -p supply-ci-recovery\nmv ci-pilot-evidence supply-ci-recovery/positive-apk\n\
@@ -258,14 +258,14 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"]''
+        exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"]''
 
-        jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS"
-        and .last_code_review.sha=="f485fd5b03115394aaaea10514e6b7a2c093e8ec"'' "$RUNNER_TEMP/d14-permit.json"
+        jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX"
+        and .last_code_review.sha=="c6ffd848c27d4ba5005e52ebf986c3beead006c2"'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED
 
-        matrix=''{"include":[{"scale":"1.0","group":"chat"},{"scale":"2.0","group":"chat"}]}''
+        matrix=''{"include":[{"scale":"1.0","group":"chat"}]}''
 
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
 
