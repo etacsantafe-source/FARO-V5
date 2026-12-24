@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M3A_COMPOSER_DEV",
   "reviewed_head": "a765f696311d3818222ed8c32b1a63cf2bee0bce",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5TextComposer.kt",
-    ".github/workflows/faro-v5-product-first-chat-d13-m3a-composer-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +79,12 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat D13 M3A RED_FIX exact2 READY; B6 luego CI aislada.",
-  "pre_audit_guard_run_id": 51484424905
+  "next": "Chat D13 M3A RED_FIX B6 46888b1082311678047d4f63cfec0e445c6cd968 WAIT_CI; 4 Android nuevos, B7 pendiente.",
+  "pre_audit_guard_run_id": 51484424905,
+  "pending_code_review": {
+    "sha": "46888b1082311678047d4f63cfec0e445c6cd968",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M3A_COMPOSER_DEV",
+    "scope": "CHAT_D13_M3A_COMPOSER_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
