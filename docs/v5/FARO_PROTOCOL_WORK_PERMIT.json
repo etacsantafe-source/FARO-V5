@@ -1,13 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
   "reviewed_head": "2b15c92f53ca1b368c044f57841f0980621db195",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    ".github/workflows/faro-v5-product-first-chat-d13-m4a-workspace-activity-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -59,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +80,12 @@
     "HOME_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat M4A RED_FIX exact3 READY.",
-  "pre_audit_guard_run_id": 51503508235
+  "next": "Chat M4A RED_FIX B6 68cfcc6fee03d3cc48ea77540b90c04cc8a15133 WAIT_CI; dos Android y seis JVM pendientes.",
+  "pre_audit_guard_run_id": 51503508235,
+  "pending_code_review": {
+    "sha": "68cfcc6fee03d3cc48ea77540b90c04cc8a15133",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
+    "scope": "CHAT_D13_M4A_WORKSPACE_ACTIVITY_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
