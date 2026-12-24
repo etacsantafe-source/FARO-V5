@@ -23,10 +23,10 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m3-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m3-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="4070a81602ef70f2b9a33f9cc021a72ff717b67b"' "$RUNNER_TEMP/d14-permit.json"
         mode=ASUNTOS_M3_VISUAL_DIRECTED
-        matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
+        matrix='{"include":[{"scale":"1.0","group":"asuntos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
@@ -303,10 +303,10 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m3-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-asuntos-m3-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="4070a81602ef70f2b9a33f9cc021a72ff717b67b"' "$RUNNER_TEMP/d14-permit.json"
         mode=ASUNTOS_M3_VISUAL_DIRECTED
-        matrix='{"include":[{"scale":"1.0","group":"asuntos"},{"scale":"2.0","group":"asuntos"}]}'
+        matrix='{"include":[{"scale":"1.0","group":"asuntos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"

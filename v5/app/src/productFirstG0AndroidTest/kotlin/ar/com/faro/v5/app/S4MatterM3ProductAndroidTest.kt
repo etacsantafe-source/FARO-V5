@@ -69,8 +69,21 @@ class S4MatterM3ProductAndroidTest {
         }
         tagged("asuntos-row-a").performScrollTo()
         capture("t02-list-$theme")
-        tagged("asuntos-row-c").performScrollTo()
-        capture("t02-list-tail-$theme")
+        // At 100%, all three pending rows can fit in a single viewport.
+        // Capture a genuinely different listing (including selected resolved row)
+        // instead of requiring a duplicate scroll screenshot to be different.
+        val font = requireNotNull(InstrumentationRegistry.getArguments().getString("expectedFont")).toFloat()
+        if (font < 1.5f) {
+            click("asuntos-tab-2")
+            tagged("asuntos-tab-2").assertIsSelected()
+            tagged("asuntos-row-d").performScrollTo().assertIsDisplayed()
+            capture("t02-list-tail-$theme")
+            click("asuntos-tab-0")
+            tagged("asuntos-tab-0").assertIsSelected()
+        } else {
+            tagged("asuntos-row-c").performScrollTo()
+            capture("t02-list-tail-$theme")
+        }
         click("asuntos-row-a")
         tagged("asuntos-detail-title").assertTextEquals("Reclamo de una compra")
         tagged("asuntos-detail-priority").assertTextEquals("Prioridad alta")
