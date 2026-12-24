@@ -1,17 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4D_BOOKMARKS_DEV",
-  "reviewed_head": "ab63d2050d0c798ad2172bb75dcd9873d380bbe6",
-  "pre_audit_head": "ab63d2050d0c798ad2172bb75dcd9873d380bbe6",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBookmarksControls.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevBookmarkFolderControls.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV",
+  "reviewed_head": "2c60b2f683e7fd5ec73e0445cdcef7b8f938db64",
+  "pre_audit_head": "2c60b2f683e7fd5ec73e0445cdcef7b8f938db64",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4D_RED_FIX_EXACT3_20261224.md",
-          "blob_sha": "70117bdf94b3f20cb25339615db5e62b7c3a1c4d",
+          "path": "docs/v5/FARO_CHAT_D13_M5_INTEGRATED_STYLE_EXACT5_NO_READY_20261224.md",
+          "blob_sha": "d1290c3cbc7b68052c8b67d1bc5761cfc2db9a22",
           "marker": "## B1"
         }
       ]
@@ -20,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4D_RED_FIX_EXACT3_20261224.md",
-          "blob_sha": "70117bdf94b3f20cb25339615db5e62b7c3a1c4d",
+          "path": "docs/v5/FARO_CHAT_D13_M5_INTEGRATED_STYLE_EXACT5_NO_READY_20261224.md",
+          "blob_sha": "d1290c3cbc7b68052c8b67d1bc5761cfc2db9a22",
           "marker": "## B2"
         }
       ]
@@ -30,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4D_RED_FIX_EXACT3_20261224.md",
-          "blob_sha": "70117bdf94b3f20cb25339615db5e62b7c3a1c4d",
+          "path": "docs/v5/FARO_CHAT_D13_M5_INTEGRATED_STYLE_EXACT5_NO_READY_20261224.md",
+          "blob_sha": "d1290c3cbc7b68052c8b67d1bc5761cfc2db9a22",
           "marker": "## B3"
         }
       ]
@@ -40,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4D_RED_FIX_EXACT3_20261224.md",
-          "blob_sha": "70117bdf94b3f20cb25339615db5e62b7c3a1c4d",
+          "path": "docs/v5/FARO_CHAT_D13_M5_INTEGRATED_STYLE_EXACT5_NO_READY_20261224.md",
+          "blob_sha": "d1290c3cbc7b68052c8b67d1bc5761cfc2db9a22",
           "marker": "## B4"
         }
       ]
@@ -50,14 +56,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4D_RED_FIX_EXACT3_20261224.md",
-          "blob_sha": "70117bdf94b3f20cb25339615db5e62b7c3a1c4d",
+          "path": "docs/v5/FARO_CHAT_D13_M5_INTEGRATED_STYLE_EXACT5_NO_READY_20261224.md",
+          "blob_sha": "d1290c3cbc7b68052c8b67d1bc5761cfc2db9a22",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "55ce2b73e22172a1017debaaa8c9b8c75ed87e84",
@@ -72,14 +78,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_584dd513d6b48191833ee2328e70079f exact10 after Sentinel_94527917e8fc8191a172b98aad3ce6e6",
+  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_3b55a65d51348191bcd71c12458bc454 exact5 after Sentinel_d3ed6a9fd74c8191858f39b342372b06",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_BOOKMARK_SPECIFIC_ADMISSION_ONLY",
-    "NO_GENERIC_ALLOWLIST_OR_OTHER_OWNER",
-    "EXPLICIT_FOREGROUND_INLINE_REVIEW",
+    "PRODUCTFIRST_NATIVE_STYLE_ONLY",
+    "NO_OWNER_CONTRACT_OR_PERMISSIONS_CHANGE",
     "NO_REAL_DATA_OR_NETWORK",
-    "HOME_FINANCE_OTHER_MODULES_FROZEN"
+    "HOME_FINANCE_OTHER_MODULES_FROZEN",
+    "D08_IA_SEPARATE"
   ],
-  "next": "Chat M4D B7 PASS scoped 2 Android +25 JVM originals; M5 integrated/visual exact5 NO READY; D08/IA separate.",
-  "pre_audit_guard_run_id": 51531433607
+  "next": "Chat M5 READY exact5; shared native style and integrated journeys 100/200.",
+  "pre_audit_guard_run_id": 51534749019
 }
