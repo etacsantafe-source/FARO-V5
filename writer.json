@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-objetivos-m3-b6",
+  "token_hash": "1923724ad21de5778249d87d7a1a4437eab1110c529d0d06a14dfb5e1d14c894",
   "target_head": "8fe2cd394cc48f2b707229c6a25b5f65aa452f13",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4929,
-  "timestamp": 1798154727
+  "epoch": 4930,
+  "timestamp": 1798154970
 }
