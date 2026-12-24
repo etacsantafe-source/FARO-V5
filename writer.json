@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_CHAT_M5_RED_D0",
+  "token_hash": "5de4bd1d1fec358e71e865006ac6e26f952ad432b363d5a5f76e3859b0ec7df4",
   "target_head": "c16e027320574d89c4847c87bbe37bf439935015",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4789,
-  "timestamp": 1798097307
+  "epoch": 4790,
+  "timestamp": 1798097881
 }
