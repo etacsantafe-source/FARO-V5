@@ -51,6 +51,7 @@ fun FaroV5TextComposer(
 ) {
     val candidate = ConversationDraftPolicy.sendCandidate(editor)
     val visual = LocalFaroV5ProductVisual.current
+    val actionHeight = if (visual) Modifier.heightIn(min = 48.dp) else Modifier
     // Visual disclosure only. The displayed text and all save/send decisions
     // stay with the single controlled Workspace editor.
     var expanded by remember(editor.persisted.conversationId, editor.persisted.authorityToken) {
@@ -95,7 +96,7 @@ fun FaroV5TextComposer(
             if (visual) {
                 FaroV5TextAction(
                     label = if (expanded) "Reducir editor" else "Ampliar editor",
-                    modifier = Modifier.testTag(if (expanded) "chat-d13-reduce-editor" else "chat-d13-expand-editor"),
+                    modifier = actionHeight.testTag(if (expanded) "chat-d13-reduce-editor" else "chat-d13-expand-editor"),
                     // Collapsing/expanding is not an authority gesture; keep enabled
                     // even while the editor is read-only after a conflict.
                     onClick = { expanded = !expanded },
@@ -110,11 +111,12 @@ fun FaroV5TextComposer(
             }
             if (visual && onSaveDraft != null && editor.hasUnsavedChanges && !editor.conflict &&
                 editor.text.isNotBlank() && !saving) {
-                FaroV5TextAction(label = "Guardar borrador", onClick = { onSaveDraft(editor) })
+                FaroV5TextAction(label = "Guardar borrador", modifier = actionHeight, onClick = { onSaveDraft(editor) })
             }
             if (editor.conflict && onReviewConflict != null) {
                 FaroV5TextAction(
                     label = "Revisar borrador",
+                    modifier = actionHeight,
                     onClick = onReviewConflict,
                 )
             }
@@ -129,6 +131,7 @@ fun FaroV5TextComposer(
             if (onSubmitEditor != null) {
                 FaroV5PrimaryAction(
                     label = "Enviar",
+                    modifier = actionHeight,
                     enabled = !editor.conflict && editor.text.isNotBlank() && !saving,
                     onClick = {
                         if (!editor.conflict && editor.text.isNotBlank() && !saving) {
@@ -141,6 +144,7 @@ fun FaroV5TextComposer(
             } else if (onSend != null) {
                 FaroV5PrimaryAction(
                     label = "Enviar",
+                    modifier = actionHeight,
                     enabled = candidate != null && !saving,
                     onClick = {
                         val currentCandidate = ConversationDraftPolicy.sendCandidate(editor)
