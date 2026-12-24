@@ -44,6 +44,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private var smartCompraRead: FaroV5ProductSmartCompraReadController? = null
     private var smartCompraWrite: FaroV5ProductSmartCompraWriteController? = null
     private var financeView: FaroV5ProductFinanceReadView? = null
+    private var activityRead: FaroV5ProductActivityReadController? = null
     private var expenseChatStart: FaroV5ProductExpenseChatStartControls? = null
     @Volatile private var topResumed = false
     @Volatile private var focused = false
@@ -193,6 +194,18 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                                     }
                                 },
                             ) else null
+                        activityRead?.revoke()
+                        activityRead = FaroV5ProductActivityReadController(
+                            opened,
+                            foregroundGesture = {
+                                focused = hasWindowFocus()
+                                focused && topResumed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                            },
+                            hostLive = {
+                                topResumed && focused && !destroyed && !quarantined &&
+                                    generation.get() == ticket
+                            },
+                        )
                         // Missing module ports stay unavailable; no owner access comes from Workspace.
                         FaroV5SurfaceHost.install(
                             activity = this,
@@ -206,6 +219,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             selectionPort = opened.selectionPort,
                             composerPort = opened.composerPort,
                             searchReadPort = opened.searchReadPort,
+                            productActivityReadPort = activityRead,
                             assistantRequestMode = FaroV5AssistantRequestMode.EXPLICIT_CONSULT,
                             reviewDisclosureMode = FaroV5ReviewDisclosureMode.EXPLICIT_OPEN,
                             s4NavigationMode = true,
@@ -287,6 +301,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             smartCompraRead?.revoke()
             smartCompraWrite?.revoke()
             expenseChatStart?.revoke()
+            activityRead?.revoke()
         } else expenseChatStart?.refresh()
     }
 
@@ -303,10 +318,13 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             smartCompraRead?.revoke()
             smartCompraWrite?.revoke()
             expenseChatStart?.revoke()
+            activityRead?.revoke()
         } else expenseChatStart?.refresh()
     }
 
     private fun revokeObjectiveRadar() {
+        activityRead?.revoke()
+        activityRead = null
         exactProductMatter?.revoke()
         exactProductMatter = null
         objectiveRadar?.revoke()

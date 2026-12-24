@@ -104,6 +104,7 @@ object FaroV5SurfaceHost {
         searchReadPort: FaroV5SearchReadPort? = null,
         avisosReadPort: FaroV5AvisosReadPort? = null,
         activityReadPort: FaroV5ActivityReadPort? = null,
+        productActivityReadPort: FaroV5ExplicitActivityReadPort? = null,
         bookmarkChatActions: FaroV5BookmarkChatActions? = null,
         bookmarkSourceTarget: FaroV5BookmarkSourceTarget? = null,
         assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
@@ -379,6 +380,7 @@ object FaroV5SurfaceHost {
                     searchReadPort = searchReadPort,
                     avisosReadPort = avisosReadPort,
                     activityReadPort = activityReadPort,
+                    productActivityReadPort = productActivityReadPort,
                     bookmarkSourceTarget = bookmarkSourceTarget,
                 )
                 }

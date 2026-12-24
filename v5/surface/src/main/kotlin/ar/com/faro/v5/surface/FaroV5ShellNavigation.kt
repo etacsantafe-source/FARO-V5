@@ -272,6 +272,7 @@ fun FaroV5ShellScaffold(
     searchReadPort: FaroV5SearchReadPort? = null,
     avisosReadPort: FaroV5AvisosReadPort? = null,
     activityReadPort: FaroV5ActivityReadPort? = null,
+    productActivityReadPort: FaroV5ExplicitActivityReadPort? = null,
     bookmarkSourceTarget: FaroV5BookmarkSourceTarget? = null,
     assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
     reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
@@ -296,6 +297,11 @@ fun FaroV5ShellScaffold(
         onDispose { lifecycle.removeObserver(observer) }
     }
     val currentDestination = backStack.last()
+    androidx.compose.runtime.DisposableEffect(currentDestination, productActivityReadPort) {
+        onDispose {
+            if (currentDestination == FaroV5ShellDestination.ACTIVIDAD) productActivityReadPort?.revoke()
+        }
+    }
     val currentRoot =
         backStack.firstOrNull()
             ?.takeIf { it.kind == FaroV5ShellDestinationKind.ROOT }
@@ -501,6 +507,7 @@ fun FaroV5ShellScaffold(
     }
 
     fun navigate(target: FaroV5ShellDestination) {
+        if (target != FaroV5ShellDestination.ACTIVIDAD) productActivityReadPort?.revoke()
         sourceTarget = null; sourceVerified = false; sourceUncertain = false
         if (target != FaroV5ShellDestination.CHAT) searchConfirmedTarget = null
         val next = faroV5NextShellStack(backStack, target, productVisual)
@@ -669,7 +676,7 @@ fun FaroV5ShellScaffold(
                             } else if (key == FaroV5ShellDestination.AVISOS) {
                                 FaroV5AvisosScreen(readPort = avisosReadPort)
                             } else if (key == FaroV5ShellDestination.ACTIVIDAD) {
-                                FaroV5ActivityScreen(readPort = activityReadPort)
+                                FaroV5ActivityScreen(readPort = if (productVisual) productActivityReadPort ?: activityReadPort else activityReadPort)
                             } else if (key == FaroV5ShellDestination.INICIO) {
                                 FaroV5HomeScreen(
                                     readPort = homeReadPort,

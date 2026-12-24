@@ -70,4 +70,16 @@ class FaroV5ActivitySurfaceContractTest {
             FaroV5ActivityPage(List(101) { commit.copy(opaqueId = "id-$it") }, false, false)
         }
     }
+    @Test fun workspaceOnlyCoverageNeverClaimsReceiptAbsence() {
+        val empty = FaroV5ActivityPage(emptyList(), true, false, workspaceOnly = true)
+        val partial = FaroV5ActivityPage(List(50) { message.copy(opaqueId = "message-$it") }, false, false, workspaceOnly = true)
+        assertTrue(FaroV5ActivitySurfacePolicy.message(empty).contains("No se consultaron otros módulos"))
+        assertTrue(FaroV5ActivitySurfacePolicy.message(partial).contains("hasta 50"))
+        assertTrue(FaroV5ActivitySurfacePolicy.summary(partial).contains("50 mensajes registrados"))
+        assertFalse(FaroV5ActivitySurfacePolicy.summary(empty).contains("aplicaciones confirmadas"))
+        assertFalse(empty.globallyComplete)
+        assertThrows(IllegalArgumentException::class.java) { FaroV5ActivityPage(listOf(commit), true, false, workspaceOnly = true) }
+        assertThrows(IllegalArgumentException::class.java) { FaroV5ActivityPage(emptyList(), true, true, workspaceOnly = true) }
+        assertThrows(IllegalArgumentException::class.java) { FaroV5ActivityPage(List(51) { message.copy(opaqueId = "message-$it") }, false, false, workspaceOnly = true) }
+    }
 }

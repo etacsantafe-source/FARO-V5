@@ -23,6 +23,8 @@ import ar.com.faro.v5.owner.finance.api.FinanceSnapshotReadApi
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
+import ar.com.faro.v5.workspace.WorkspaceHistoryPage
+import ar.com.faro.v5.workspace.WorkspaceHistoryQuery
 import ar.com.faro.v5.surface.FaroV5SearchReadPort
 import ar.com.faro.v5.surface.FaroV5AvisosReadPort
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -613,6 +615,22 @@ internal class FaroV5V2CoreDevAuthority(
 
         private fun previewOwnerCurrent() = productChatCommit != null && coreRootLease != null &&
             !financeOwnsGraph && available() && pointer.read() == openingPointer
+
+        /** Dedicated read projection, never a grant to Reality or a Workspace mutation. */
+        internal fun readProductWorkspaceActivity(live: () -> Boolean): WorkspaceHistoryPage? =
+            gate.withQuiescedMaterialWrites {
+                if (!previewOwnerCurrent() || !live()) return@withQuiescedMaterialWrites null
+                val owner = graph.workspace ?: return@withQuiescedMaterialWrites null
+                val page = owner.readHistoryPage(WorkspaceHistoryQuery(limit = 50))
+                page.takeIf { previewOwnerCurrent() && live() && owner.snapshot().revision == page.ownerRevision }
+            }
+
+        internal fun isProductWorkspaceActivityCurrent(revision: Long, live: () -> Boolean): Boolean =
+            gate.withQuiescedMaterialWrites {
+                if (!previewOwnerCurrent() || !live()) return@withQuiescedMaterialWrites false
+                val owner = graph.workspace ?: return@withQuiescedMaterialWrites false
+                owner.snapshot().revision == revision && previewOwnerCurrent() && live()
+            }
 
         private fun previewCommit(gesture: ProductChatCommitFence): ProductChatCommitFence =
             ProductChatCommitFence { commit ->

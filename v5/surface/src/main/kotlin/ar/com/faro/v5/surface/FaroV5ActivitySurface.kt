@@ -3,6 +3,7 @@ package ar.com.faro.v5.surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,18 +12,22 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
@@ -73,9 +78,11 @@ data class FaroV5ActivityPage(
     val entries: List<FaroV5ActivityEntry>,
     val completeWithinSources: Boolean,
     val hasUndatedLegacyReceipts: Boolean,
+    val workspaceOnly: Boolean = false,
 ) {
     init {
-        require(entries.size <= 100)
+        require(entries.size <= if (workspaceOnly) 50 else 100)
+        require(!workspaceOnly || (!hasUndatedLegacyReceipts && entries.all { it.source == FaroV5ActivitySource.WORKSPACE_MESSAGE }))
         require(entries.map { it.rowKey }.distinct().size == entries.size)
     }
 
@@ -90,8 +97,21 @@ interface FaroV5ActivityReadPort {
     suspend fun readActivity(): FaroV5ActivityPage?
 }
 
+/** ProductFirst only: explicit ephemeral read permission and observable revocation. */
+interface FaroV5ExplicitActivityReadPort : FaroV5ActivityReadPort {
+    val authorizationEpoch: StateFlow<Long>
+    fun requestRead()
+    fun revoke()
+}
+
 object FaroV5ActivitySurfacePolicy {
     @JvmStatic fun message(page: FaroV5ActivityPage): String = when {
+        page.workspaceOnly && page.entries.isEmpty() && page.completeWithinSources ->
+            "No hay mensajes registrados en el Chat local. No se consultaron otros módulos."
+        page.workspaceOnly && !page.completeWithinSources ->
+            "Actividad del Chat local. Cobertura parcial: hasta 50 mensajes; pueden existir más. No se consultaron otros módulos."
+        page.workspaceOnly ->
+            "Actividad del Chat local. Cobertura parcial de FARO. No se consultaron otros módulos."
         page.entries.isEmpty() && page.completeWithinSources ->
             "No hay actividad en las dos fuentes autorizadas. No incluye otras fuentes."
         page.entries.isEmpty() ->
@@ -122,6 +142,11 @@ object FaroV5ActivitySurfacePolicy {
 
     /** Only an explicitly requested summary of the CURRENT authorized page. */
     @JvmStatic fun summary(page: FaroV5ActivityPage): String {
+        if (page.workspaceOnly) {
+            val coverage = if (page.completeWithinSources) "Chat local; no toda FARO."
+                else "Página incompleta; pueden existir más mensajes."
+            return "Resumen local solicitado: ${page.entries.size} mensajes registrados. $coverage No se consultaron otros módulos."
+        }
         val receipts = page.entries.count {
             it.source == FaroV5ActivitySource.REALITY_COMMITTED_RECEIPT
         }
@@ -139,11 +164,15 @@ object FaroV5ActivitySurfacePolicy {
 private data class FaroV5ActivityReadState(
     val page: FaroV5ActivityPage?,
     val authorizationEpoch: Long,
+    val explicitEpoch: Long? = null,
 )
 
 /** Existing Activity drawer destination; never auto-mark-read or initiate Apply. */
 @Composable
 fun FaroV5ActivityScreen(readPort: FaroV5ActivityReadPort?) {
+    val explicit = readPort as? FaroV5ExplicitActivityReadPort
+    val currentEpoch = explicit?.authorizationEpoch?.collectAsState()?.value
+    DisposableEffect(explicit) { onDispose { explicit?.revoke() } }
     val state by produceState(
         initialValue = FaroV5ActivityReadState(null, 0L),
         key1 = readPort,
@@ -152,7 +181,8 @@ fun FaroV5ActivityScreen(readPort: FaroV5ActivityReadPort?) {
             var epoch = 0L
             readPort.invalidations.onStart { emit(Unit) }.collectLatest {
                 epoch += 1L
-                value = FaroV5ActivityReadState(null, epoch)
+                val readEpoch = explicit?.authorizationEpoch?.value
+                value = FaroV5ActivityReadState(null, epoch, readEpoch)
                 val page = try {
                     withContext(Dispatchers.IO) { readPort.readActivity() }
                 } catch (cancelled: CancellationException) {
@@ -160,12 +190,12 @@ fun FaroV5ActivityScreen(readPort: FaroV5ActivityReadPort?) {
                 } catch (_: Exception) {
                     null
                 }
-                value = FaroV5ActivityReadState(page, epoch)
+                value = FaroV5ActivityReadState(page.takeIf { readEpoch == explicit?.authorizationEpoch?.value }, epoch, readEpoch)
             }
         }
     }
 
-    val page = state.page
+    val page = state.page.takeIf { explicit == null || state.explicitEpoch == currentEpoch }
     var summaryRequested by remember(readPort, page, state.authorizationEpoch) {
         mutableStateOf(false)
     }
@@ -178,6 +208,9 @@ fun FaroV5ActivityScreen(readPort: FaroV5ActivityReadPort?) {
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
         )
+        if (explicit != null) {
+            FaroV5PrimaryAction(label = "Consultar actividad local", onClick = explicit::requestRead, modifier = Modifier.heightIn(min = 48.dp))
+        }
         if (page == null) {
             Text("Actividad no disponible. No se consultaron datos.")
         } else {
