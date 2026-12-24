@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m3-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
   "reviewed_head": "c53af91d1d16a0438b9635a6e695b7064884019a",
   "pre_audit_head": "c53af91d1d16a0438b9635a6e695b7064884019a",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,6 +80,12 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M3 RED_FIX exact2 READY. Correct 100% list-tail capture only; preserve all original checks; rerun 100% and close B7. 200% original 4/4 preserved.",
-  "pre_audit_guard_run_id": 51592872533
+  "next": "Asuntos M3 RED_FIX exact2 B6 78a57d9843a7f6623bacdf8aa8d468aa5237a3ae WAIT_CI 100 only; 200 original 4/4 success; app same. B7 pending. Permission consumed.",
+  "pre_audit_guard_run_id": 51592872533,
+  "pending_code_review": {
+    "sha": "78a57d9843a7f6623bacdf8aa8d468aa5237a3ae",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
+    "scope": "ASUNTOS_M3_VISUAL_100_CAPTURE_RED_FIX",
+    "status": "WAIT_CI"
+  }
 }
