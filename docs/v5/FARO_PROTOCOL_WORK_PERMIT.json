@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "8afad756ec232037ad6481bc148625eea2a72afc",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B2_MUTATION_UNDO_DEV",
-    "result": "PASS",
-    "scope": "ASUNTOS_M4B2_MUTATION_UNDO_SCOPED_DEV",
+    "sha": "bf5ad34cbc5ea7c9dc0c34e4f940e5e556182fcb",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
+    "result": "RED_FIX",
+    "scope": "ASUNTOS_M4C_EMPTY_CHAT_ORACLE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ASUNTOS_M4B2_MUTATION_UNDO_B7_PASS_20261224.md",
-        "blob_sha": "08340001958d552adf17951a8f7aa0d423b054b5",
+        "path": "docs/v5/FARO_ASUNTOS_M4C_EMPTY_CHAT_ORACLE_RED_FIX_EXACT2_20261224.md",
+        "blob_sha": "e335a5c336e52899539ee64a501621f676911d6c",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
     "NO_PRODUCTION_G15_W11",
     "INICIO_FROZEN"
   ],
-  "next": "Asuntos M4C B6 exact7 publicado bf5ad34cbc5ea7c9dc0c34e4f940e5e556182fcb WAIT_CI 7 Android API35, sin nuevos JVM por delta de UI/lector ya certificado. No PASS sin originales.",
-  "pre_audit_guard_run_id": 51633946857,
-  "pending_code_review": {
-    "sha": "bf5ad34cbc5ea7c9dc0c34e4f940e5e556182fcb",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
-    "scope": "ASUNTOS_M4C_CHAT_CONTEXT_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Asuntos M4C RED_FIX exact2 D0: c01 2/2 comprobado, c02 falla por reutilización legítima del Chat vacío, c03/c04 NOT_RUN; reconectar guardia READY y pruebas diferenciales, sin código app.",
+  "pre_audit_guard_run_id": 51633946857
 }
