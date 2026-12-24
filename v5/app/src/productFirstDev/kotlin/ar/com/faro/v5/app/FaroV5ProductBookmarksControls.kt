@@ -1,0 +1,144 @@
+package ar.com.faro.v5.app
+
+import android.app.Activity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import ar.com.faro.v5.surface.FaroV5BookmarkSourceTarget
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.runBlocking
+
+/** ProductFirst only. Mounting the destination is not a grant: the visible read
+ * button admits the existing owner bindings, and each mutation requires review. */
+internal class FaroV5ProductBookmarksControls(
+    private val activity: Activity,
+    private val session: FaroV5V2CoreDevAuthority.Session,
+    private val executor: Executor,
+    private val foregroundGesture: () -> Boolean,
+    private val hostLive: () -> Boolean,
+    private val destinationCurrent: () -> Boolean,
+    private val onSource: (FaroV5BookmarkSourceTarget, () -> Boolean) -> Unit,
+) : ScrollView(activity) {
+    private val sequence = AtomicLong(0)
+    @Volatile private var attached = false
+    @Volatile private var visible = false
+    private var reader: FaroV5BookmarkReadHostBinding? = null
+    private var controls: FaroV5V2CoreDevBookmarkFolderControls? = null
+    private val contents = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        val padding = (16 * resources.displayMetrics.density).toInt()
+        setPadding(padding,padding,padding,padding)
+    }
+    private val status = TextView(activity).apply {
+        text = "No se consultaron Guardados."
+        tag = "m4d-bookmarks-status"
+        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+    private val query = Button(activity).apply {
+        text = "Consultar Guardados"
+        tag = "m4d-query"
+        isAllCaps = false
+        minHeight = (48 * resources.displayMetrics.density).toInt()
+        setOnClickListener { consult() }
+    }
+    private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+
+    init {
+        tag = "m4d-bookmarks"
+        isFillViewport = true
+        addView(contents)
+        contents.addView(TextView(activity).apply { text = "Guardados locales"; textSize = 22f })
+        contents.addView(TextView(activity).apply { text = "Referencias a mensajes. El contenido permanece en el Chat original." })
+        contents.addView(query)
+        contents.addView(status)
+        contents.addView(rows)
+    }
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        attached = true
+        visible = isShown
+    }
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        visible = isVisible
+        if (!isVisible) revoke()
+    }
+    override fun onDetachedFromWindow() {
+        attached = false
+        visible = false
+        revoke()
+        super.onDetachedFromWindow()
+    }
+
+    private fun live(ticket: Long): Boolean = attached && visible && hostLive() &&
+        destinationCurrent() && sequence.get() == ticket
+
+    fun revoke() {
+        sequence.incrementAndGet()
+        controls?.close()
+        controls = null
+        reader?.let(session::revokeBookmarkReadingIfCurrent)
+        reader = null
+        rows.removeAllViews()
+        status.text = "No se consultaron Guardados."
+        query.isEnabled = true
+    }
+
+    private fun consult() {
+        if (!isShown || !foregroundGesture() || !hostLive() || !destinationCurrent()) return
+        revoke()
+        val ticket = sequence.incrementAndGet()
+        if (!live(ticket)) return
+        query.isEnabled = false
+        status.text = "Consultando referencias autorizadas…"
+        val current = { live(ticket) }
+        executor.execute {
+            val admitted = runCatching {
+                if (current()) session.openBookmarksAfterTrustedForegroundRequest(activity.application, current) else null
+            }.getOrNull()
+            activity.runOnUiThread {
+                if (!current()) {
+                    admitted?.let(session::revokeBookmarkReadingIfCurrent)
+                    return@runOnUiThread
+                }
+                query.isEnabled = true
+                if (admitted == null) {
+                    status.text = "Guardados no disponible. Volvé a consultar."
+                    return@runOnUiThread
+                }
+                reader = admitted
+                lateinit var mounted: FaroV5V2CoreDevBookmarkFolderControls
+                mounted = FaroV5V2CoreDevBookmarkFolderControls(
+                    activity, admitted, executor, current,
+                    onOpenSource = { page, item ->
+                        val sourceCurrent = { current() && mounted.isSourceRequestCurrent(page) }
+                        executor.execute {
+                            val nav = if (sourceCurrent())
+                                session.bookmarkSourceAfterTrustedForegroundRequest(activity.application, admitted, sourceCurrent) else null
+                            val target = runCatching { runBlocking { nav?.open(page,item) } }.getOrNull()
+                                ?.takeIf { nav?.isCurrent(it) == true }
+                            activity.runOnUiThread {
+                                if (!sourceCurrent()) { nav?.close(); return@runOnUiThread }
+                                val verified = {
+                                    sourceCurrent() && target != null && nav?.isCurrent(target) == true &&
+                                        session.isBookmarkReadCurrent(admitted,page,sourceCurrent)
+                                }
+                                if (target == null || !verified()) {
+                                    status.text = "No disponible. Volvé a consultar Guardados."
+                                    nav?.close()
+                                } else onSource(target, verified)
+                            }
+                        }
+                    },
+                    inlineConfirmation = true,
+                ) { session.openBookmarkFolderActionsAfterTrustedForegroundRequest(activity.application,current) }
+                controls = mounted
+                status.text = "Guardados autorizados para esta consulta."
+                rows.addView(mounted.view)
+                mounted.loadActive()
+            }
+        }
+    }
+}

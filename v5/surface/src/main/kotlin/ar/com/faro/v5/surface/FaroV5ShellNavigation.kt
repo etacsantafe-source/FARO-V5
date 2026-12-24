@@ -276,6 +276,7 @@ fun FaroV5ShellScaffold(
     assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
     reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
     s4NavigationMode: Boolean = false,
+    productBookmarkSourceRequest: FaroV5ProductBookmarkSourceRequest? = null,
 ) {
     require(backStack.isNotEmpty()) {
         "FARO shell navigation requires a presentation root."
@@ -285,11 +286,12 @@ fun FaroV5ShellScaffold(
     var sourceTarget by remember(workspaceReadPort, timelineReadPort) { mutableStateOf(bookmarkSourceTarget) }
     var sourceVerified by remember(workspaceReadPort, timelineReadPort) { mutableStateOf(false) }
     var sourceUncertain by remember(workspaceReadPort, timelineReadPort) { mutableStateOf(bookmarkSourceTarget != null) }
+    var pendingProductSource by remember(workspaceReadPort, timelineReadPort) { mutableStateOf<FaroV5ProductBookmarkSourceRequest?>(null) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     androidx.compose.runtime.DisposableEffect(lifecycle) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
-                sourceTarget = null; sourceVerified = false
+                sourceTarget = null; sourceVerified = false; pendingProductSource = null
             }
         }
         lifecycle.addObserver(observer)
@@ -315,6 +317,15 @@ fun FaroV5ShellScaffold(
     var selectionBusy by remember(selectionPort) { mutableStateOf(false) }
     var selectionUncertain by remember(selectionPort) { mutableStateOf(false) }
     var workspaceRefresh by remember(workspaceReadPort, selectionPort) { mutableStateOf(0L) }
+    LaunchedEffect(productBookmarkSourceRequest) {
+        val request = productBookmarkSourceRequest ?: return@LaunchedEffect
+        if (backStack.lastOrNull() != FaroV5ShellDestination.GUARDADOS || !request.current()) return@LaunchedEffect
+        pendingProductSource = request
+        sourceTarget = request.target
+        sourceVerified = false
+        sourceUncertain = true
+        workspaceRefresh++
+    }
     // Search adapter CONFIRMED only establishes that the canonical selection
     // write completed. It does not update the shell's cached Workspace projection.
     var searchSelectionAwaitingRead by remember(workspaceReadPort, searchReadPort) {
@@ -351,20 +362,27 @@ fun FaroV5ShellScaffold(
         }
         val requestedSource = sourceTarget
         if (requestedSource != null) {
+            val productRequest = pendingProductSource
             sourceVerified = false
             val selected = (workspaceReadState as? FaroV5WorkspaceReadState.Ready)?.projection?.activeConversationId
             val exact = try {
                 if (timelineReadPort == null || workspaceReadPort == null) false else withContext(Dispatchers.IO) {
                     val timeline = timelineReadPort.readTimeline(requestedSource.conversationId)
                     faroV5BookmarkSourceFocus(requestedSource, selected, timeline) != null &&
-                        workspaceReadPort.readSnapshot().activeConversationId == requestedSource.conversationId
+                        workspaceReadPort.readSnapshot().activeConversationId == requestedSource.conversationId &&
+                        (productRequest == null || productRequest.current())
                 }
             } catch (cancel: CancellationException) { throw cancel
             } catch (_: Exception) { false }
-            if (sourceTarget === requestedSource && exact) {
+            val productCurrent = productRequest == null ||
+                (pendingProductSource === productRequest && backStack.lastOrNull() == FaroV5ShellDestination.GUARDADOS &&
+                    productRequest.current())
+            if (sourceTarget === requestedSource && exact && productCurrent) {
+                pendingProductSource = null
                 sourceVerified = true; sourceUncertain = false
                 backStack.clear(); backStack.add(FaroV5ShellDestination.CHAT)
-            } else {
+            } else if (sourceTarget === requestedSource) {
+                pendingProductSource = null
                 sourceTarget = null; sourceUncertain = true
             }
         }
@@ -417,7 +435,7 @@ fun FaroV5ShellScaffold(
     fun selectChat(newChat: Boolean, id: ConversationId? = null) {
         if (selectionBusy || selectionUncertain || workspaceProjection == null ||
             selectionPort == null || (!newChat && id == null)) return
-        sourceTarget = null; sourceVerified = false; sourceUncertain = false
+        sourceTarget = null; sourceVerified = false; sourceUncertain = false; pendingProductSource = null
         searchConfirmedTarget = null
         selectionBusy = true
         scope.launch {
@@ -508,7 +526,7 @@ fun FaroV5ShellScaffold(
 
     fun navigate(target: FaroV5ShellDestination) {
         if (target != FaroV5ShellDestination.ACTIVIDAD) productActivityReadPort?.revoke()
-        sourceTarget = null; sourceVerified = false; sourceUncertain = false
+        sourceTarget = null; sourceVerified = false; sourceUncertain = false; pendingProductSource = null
         if (target != FaroV5ShellDestination.CHAT) searchConfirmedTarget = null
         val next = faroV5NextShellStack(backStack, target, productVisual)
         if (next != backStack.toList()) {
@@ -643,7 +661,7 @@ fun FaroV5ShellScaffold(
             NavDisplay(
                 backStack = backStack,
                 onBack = {
-                    sourceTarget = null; sourceVerified = false; sourceUncertain = false
+                    sourceTarget = null; sourceVerified = false; sourceUncertain = false; pendingProductSource = null
                     val next = faroV5BackShellStack(backStack)
                     if (next != backStack.toList()) {
                         backStack.clear()
@@ -664,7 +682,7 @@ fun FaroV5ShellScaffold(
                                         // Selection is committed by the Workspace owner in
                                         // SearchAdapter, but the shell still has the old
                                         // active ID. Invalidate that UI cache BEFORE read.
-                                        sourceTarget = null; sourceVerified = false; sourceUncertain = false
+                                        sourceTarget = null; sourceVerified = false; sourceUncertain = false; pendingProductSource = null
                                         if (!searchSelectionAwaitingRead) {
                                             searchConfirmedTarget = target
                                             workspaceReadState = FaroV5WorkspaceReadState.Loading

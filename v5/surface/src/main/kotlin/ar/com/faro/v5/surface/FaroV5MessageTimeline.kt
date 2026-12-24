@@ -125,8 +125,11 @@ fun FaroV5MessageTimeline(
                                 fontWeight = FontWeight.Medium,
                             )
                         }
+                        bookmarkChatActions?.takeIf { it.inlineConfirmation }?.let { actions ->
+                            FaroV5BookmarkActionSurface(timeline.conversationId, message.id, actions, inlineMode = true)
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
-                            bookmarkChatActions?.let { actions ->
+                            bookmarkChatActions?.takeUnless { it.inlineConfirmation }?.let { actions ->
                                 FaroV5BookmarkActionSurface(timeline.conversationId, message.id, actions)
                             }
                             if (onCopyText != null && message.text.isNotEmpty()) {

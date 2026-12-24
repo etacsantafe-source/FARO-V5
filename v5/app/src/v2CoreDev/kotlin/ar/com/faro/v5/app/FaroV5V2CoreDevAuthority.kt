@@ -1051,20 +1051,26 @@ internal class FaroV5V2CoreDevAuthority(
         }
 
 
-        /** Sole caller is the dedicated native Guardados click while this Activity is RESUMED. */
+        /** Only bookmark-specific admission may accept the isolated ProductFirst host.
+         * Never extend the generic V2Core DEV package policy. */
+        private fun bookmarkHostAllowed(application: Application): Boolean =
+            FaroV5V2CoreDevPackagePolicy.accepts(application.packageName) ||
+                (application.packageName == "ar.com.faro.alpha.productfirstdev" && previewOwnerCurrent())
+
+        /** Explicit native Guardados click while the exact host is foreground. */
         @Synchronized
         internal fun openBookmarksAfterTrustedForegroundRequest(
             application: Application,
             foreground: () -> Boolean,
         ): FaroV5BookmarkReadHostBinding? {
             if (!available() || bookmarkBinding != null ||
-                !FaroV5V2CoreDevPackagePolicy.accepts(application.packageName) ||
+                !bookmarkHostAllowed(application) ||
                 !runCatching { foreground() && pointer.read() == openingPointer }.getOrDefault(false)
             ) return null
             val workspace = graph.workspace ?: return null
             val epoch = UUID.randomUUID().toString()
             val hostReady: () -> Boolean = {
-                available() && runCatching {
+                available() && bookmarkHostAllowed(application) && runCatching {
                     foreground() && pointer.read() == openingPointer
                 }.getOrDefault(false)
             }
@@ -1126,8 +1132,8 @@ internal class FaroV5V2CoreDevAuthority(
             val epoch = bookmarkEpoch ?: return null
             val principal = access.technicalPrincipalOrNull() ?: return null
             val workspace = graph.workspace ?: return null
-            if (!FaroV5V2CoreDevPackagePolicy.accepts(application.packageName) || bookmarkBinding !== reader) return null
-            val ready = { available() && bookmarkBinding === reader && bookmarkEpoch == epoch &&
+            if (!bookmarkHostAllowed(application) || bookmarkBinding !== reader) return null
+            val ready = { available() && bookmarkHostAllowed(application) && bookmarkBinding === reader && bookmarkEpoch == epoch &&
                 foreground() && pointer.read() == openingPointer }
             if (!ready()) return null
             return FaroV5BookmarkSourceNavigationBinding(openingPointer, pointer, workspace, graph.auxiliary,
@@ -1140,11 +1146,11 @@ internal class FaroV5V2CoreDevAuthority(
             application: Application, foreground: () -> Boolean,
         ): FaroV5BookmarkFolderActionBinding? {
             revokeBookmarkFolderActionsOnPause()
-            if (!FaroV5V2CoreDevPackagePolicy.accepts(application.packageName) || !available() || !foreground() ||
+            if (!bookmarkHostAllowed(application) || !available() || !foreground() ||
                 pointer.read() != openingPointer) return null
             val workspace = graph.workspace ?: return null
             val epoch = UUID.randomUUID().toString()
-            val ready = { available() && foreground() && pointer.read() == openingPointer }
+            val ready = { available() && bookmarkHostAllowed(application) && foreground() && pointer.read() == openingPointer }
             val probe = FaroV5AndroidSandboxPrincipal(application.packageName, openingPointer, pointer,
                 epoch, { if (available()) epoch else null }, AndroidPlatformSandboxFactsReader(application))
             val reads = FaroV5LocalInstallReadAuthority(probe, pointer, ready, foreground)
@@ -1175,11 +1181,11 @@ internal class FaroV5V2CoreDevAuthority(
                 override suspend fun prepare(conversationId: ConversationId, messageId: ConversationMessageId,
                     action: ar.com.faro.v5.surface.FaroV5BookmarkChatAction): ar.com.faro.v5.surface.FaroV5BookmarkChatReview? {
                     revokeBookmarkReviewOnPause()
-                    if (!FaroV5V2CoreDevPackagePolicy.accepts(application.packageName) || !available() || !foreground() ||
+                    if (!bookmarkHostAllowed(application) || !available() || !foreground() ||
                         pointer.read() != openingPointer) return null
                     val workspace = graph.workspace ?: return null
                     val epoch = UUID.randomUUID().toString()
-                    val ready = { available() && foreground() && pointer.read() == openingPointer }
+                    val ready = { available() && bookmarkHostAllowed(application) && foreground() && pointer.read() == openingPointer }
                     val probe = FaroV5AndroidSandboxPrincipal(application.packageName, openingPointer, pointer,
                         epoch, { if (available()) epoch else null }, AndroidPlatformSandboxFactsReader(application))
                     val reads = FaroV5LocalInstallReadAuthority(probe, pointer, ready, foreground)
@@ -1219,6 +1225,11 @@ internal class FaroV5V2CoreDevAuthority(
         ): Boolean = available() && bookmarkBinding === binding &&
             runCatching { foreground() && pointer.read() == openingPointer }.getOrDefault(false) &&
             binding.isPageCurrent(page)
+
+        @Synchronized
+        internal fun revokeBookmarkReadingIfCurrent(binding: FaroV5BookmarkReadHostBinding) {
+            if (bookmarkBinding === binding) revokeBookmarkReadingOnPause()
+        }
 
         @Synchronized
         internal fun revokeBookmarkReadingOnPause() {

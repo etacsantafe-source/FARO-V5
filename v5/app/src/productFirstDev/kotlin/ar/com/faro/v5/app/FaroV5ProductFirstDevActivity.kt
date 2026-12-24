@@ -46,6 +46,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private var financeView: FaroV5ProductFinanceReadView? = null
     private var activityRead: FaroV5ProductActivityReadController? = null
     private var expenseChatStart: FaroV5ProductExpenseChatStartControls? = null
+    private var bookmarkControls: FaroV5ProductBookmarksControls? = null
+    private val bookmarkRevocations = kotlinx.coroutines.flow.MutableStateFlow(0L)
     @Volatile private var topResumed = false
     @Volatile private var focused = false
     @Volatile private var destroyed = false
@@ -214,6 +216,23 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             productSmartCompraSupplyPort = smartCompraSupply,
                             productSmartCompraReadPort = smartCompraRead,
                             productSmartCompraWritePort = smartCompraWrite,
+                            productBookmarkRevocations = bookmarkRevocations,
+                            productBookmarkChatActionsFactory = { current ->
+                                opened.bookmarkChatActions(application) { radarLive() && current() }
+                            },
+                            onProductBookmarkChatLeave = { opened.revokeBookmarkReviewOnPause() },
+                            productBookmarksViewFactory = { current, source ->
+                                bookmarkControls?.revoke()
+                                FaroV5ProductBookmarksControls(this, opened, executor,
+                                    foregroundGesture = {
+                                        focused = hasWindowFocus()
+                                        focused && topResumed
+                                    },
+                                    hostLive = { radarLive() },
+                                    destinationCurrent = current,
+                                    onSource = source,
+                                ).also { bookmarkControls = it }
+                            },
                             workspaceReadPort = opened.workspaceReadPort,
                             timelineReadPort = opened.timelineReadPort,
                             selectionPort = opened.selectionPort,
@@ -302,6 +321,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             smartCompraWrite?.revoke()
             expenseChatStart?.revoke()
             activityRead?.revoke()
+            revokeBookmarks()
         } else expenseChatStart?.refresh()
     }
 
@@ -319,10 +339,20 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             smartCompraWrite?.revoke()
             expenseChatStart?.revoke()
             activityRead?.revoke()
+            revokeBookmarks()
         } else expenseChatStart?.refresh()
     }
 
+    private fun revokeBookmarks() {
+        bookmarkControls?.revoke()
+        session?.revokeBookmarkReadingOnPause()
+        session?.revokeBookmarkReviewOnPause()
+        bookmarkRevocations.value = bookmarkRevocations.value + 1
+    }
+
     private fun revokeObjectiveRadar() {
+        revokeBookmarks()
+        bookmarkControls = null
         activityRead?.revoke()
         activityRead = null
         exactProductMatter?.revoke()

@@ -16,18 +16,32 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
     private val executor: Executor,
     private val foreground: () -> Boolean,
     private val onOpenSource: (FaroV5BookmarkHostPage, FaroV5BookmarkHostItem) -> Unit = { _, _ -> },
+    private val inlineConfirmation: Boolean = false,
     private val actions: () -> FaroV5BookmarkFolderActionBinding?,
 ) : AutoCloseable {
     val view = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val status = TextView(activity)
     private val sequence = AtomicLong(0)
-    private var sourceRequest: Pair<Long, FaroV5BookmarkHostPage>? = null
+    @Volatile private var sourceRequest: Pair<Long, FaroV5BookmarkHostPage>? = null
+    private val inlinePanel = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    @Volatile private var inlineActive = false
+    private var inlineCancel: (() -> Unit)? = null
     private var dialog: AlertDialog? = null
     @Volatile private var closed = false
     private fun live() = !closed && foreground()
-    private fun button(parent: LinearLayout, label: String, action: () -> Unit) {
-        parent.addView(Button(activity).apply { text = label; setOnClickListener { if (live()) action() } })
+    private fun button(parent: LinearLayout, label: String, inlineAction: Boolean = false, action: () -> Unit) {
+        parent.addView(Button(activity).apply {
+            text = label
+            setOnClickListener { if (live() && (!inlineActive || inlineAction)) action() }
+        })
+    }
+    private fun clearInline(cancel: Boolean) {
+        val action = inlineCancel
+        inlineCancel = null
+        inlineActive = false
+        inlinePanel.removeAllViews()
+        if (cancel) action?.invoke()
     }
     init {
         view.addView(status)
@@ -36,6 +50,7 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
         button(view, "Crear carpeta") { askName("Crear carpeta") { name ->
             prepare(BookmarkMutation.FolderCreate(BookmarkFolder(BookmarkFolderId(UUID.randomUUID().toString()), name)))
         } }
+        if (inlineConfirmation) view.addView(inlinePanel)
         view.addView(rows)
     }
     fun loadActive(cursor: BookmarkId? = null) {
@@ -54,7 +69,7 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
                 page.items.forEachIndexed { index, item ->
                     rows.addView(TextView(activity).apply { text = "Referencia ${index + 1}" })
                     val sourceClick = FaroV5BookmarkSourceClick(page, item) {
-                        live() && dialog?.isShowing != true && sequence.get() == ticket && reader.isPageCurrent(page)
+                        live() && !inlineActive && dialog?.isShowing != true && sequence.get() == ticket && reader.isPageCurrent(page)
                     }
                     button(rows, "Abrir fuente") {
                         if (sourceClick.consume()) {
@@ -90,6 +105,20 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
     }
     private fun askName(title: String, accept: (String) -> Unit) {
         val input = EditText(activity)
+        if (inlineConfirmation) {
+            clearInline(true)
+            inlineActive = true
+            inlinePanel.addView(TextView(activity).apply { text = title })
+            inlinePanel.addView(input.apply { hint = "Nombre de carpeta"; tag = "m4d-folder-name" })
+            button(inlinePanel, "Revisar", inlineAction = true) {
+                val name = input.text.toString()
+                clearInline(false)
+                if (live()) runCatching { BookmarkPolicy.requireFolderName(name); accept(name) }
+                    .onFailure { status.text = "Nombre inválido (1–80 caracteres, sin espacios en los extremos)" }
+            }
+            button(inlinePanel, "Cancelar", inlineAction = true) { clearInline(true) }
+            return
+        }
         dialog?.dismiss()
         dialog = AlertDialog.Builder(activity).setTitle(title).setView(input)
             .setNegativeButton("Cancelar", null).setPositiveButton("Revisar") { _, _ ->
@@ -105,6 +134,32 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
             activity.runOnUiThread {
                 if (!live() || sequence.get() != ticket) { binding?.close(); return@runOnUiThread }
                 if (binding == null || review == null || !binding.isCurrent(review)) { unavailable(); return@runOnUiThread }
+                if (inlineConfirmation) {
+                    clearInline(true)
+                    inlineActive = true
+                    inlineCancel = { binding.cancel(review) }
+                    inlinePanel.addView(TextView(activity).apply { text = review.label })
+                    button(inlinePanel, "Cancelar", inlineAction = true) {
+                        clearInline(true); status.text = "Cancelado. Volvé a consultar."
+                    }
+                    button(inlinePanel, "Confirmar", inlineAction = true) {
+                        clearInline(false)
+                        if (!live()) { binding.cancel(review); return@button }
+                        inlineActive = true
+                        status.text = "Confirmando…"
+                        executor.execute {
+                            val result = runCatching { runBlocking { binding.confirm(review) } }.getOrDefault("Resultado pendiente de verificar")
+                            activity.runOnUiThread {
+                                if (live() && sequence.get() == ticket) {
+                                    inlineActive = false
+                                    status.text = if (result == "Guardados actualizado" && !binding.isSuccessCurrent())
+                                        "Resultado pendiente de verificar" else result
+                                }
+                            }
+                        }
+                    }
+                    return@runOnUiThread
+                }
                 dialog?.dismiss()
                 dialog = AlertDialog.Builder(activity).setTitle("Confirmar Guardados").setMessage(review.label)
                     .setOnCancelListener { binding.cancel(review) }
@@ -125,10 +180,10 @@ internal class FaroV5V2CoreDevBookmarkFolderControls(
     }
     fun isSourceRequestCurrent(page: FaroV5BookmarkHostPage): Boolean {
         val request = sourceRequest ?: return false
-        return live() && dialog?.isShowing != true && request.first == sequence.get() && request.second === page && reader.isPageCurrent(page)
+        return live() && !inlineActive && dialog?.isShowing != true && request.first == sequence.get() && request.second === page && reader.isPageCurrent(page)
     }
     private fun unavailable() { rows.removeAllViews(); status.text = "No disponible. Volvé a abrir Guardados." }
-    override fun close() { closed = true; sequence.incrementAndGet(); dialog?.dismiss(); dialog = null; rows.removeAllViews(); status.text = "No disponible" }
+    override fun close() { closed = true; sequence.incrementAndGet(); clearInline(true); dialog?.dismiss(); dialog = null; rows.removeAllViews(); status.text = "No disponible" }
 }
 
 /** Object identity + one-shot consumption prevents forged rows and repeated button callbacks. */

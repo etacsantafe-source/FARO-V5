@@ -86,6 +86,12 @@ internal fun FaroV5ProductExpenseChatStart(chat: ConversationId) {
     )
 }
 
+/** Ephemeral delivery of a one-shot exact source; no saved state or new authority. */
+class FaroV5ProductBookmarkSourceRequest internal constructor(
+    internal val target: FaroV5BookmarkSourceTarget,
+    internal val current: () -> Boolean,
+)
+
 object FaroV5SurfaceHost {
     @JvmStatic
     @JvmOverloads
@@ -142,6 +148,10 @@ object FaroV5SurfaceHost {
         productSmartCompraPreview: FaroV5SmartCompraProductPreview? = null,
         productSmartCompraReadPort: FaroV5SmartCompraReadPort? = null,
         productSmartCompraWritePort: FaroV5SmartCompraWritePort? = null,
+        productBookmarkRevocations: StateFlow<Long>? = null,
+        productBookmarkChatActionsFactory: ((() -> Boolean) -> FaroV5BookmarkChatActions)? = null,
+        onProductBookmarkChatLeave: (() -> Unit)? = null,
+        productBookmarksViewFactory: ((() -> Boolean, (FaroV5BookmarkSourceTarget, () -> Boolean) -> Unit) -> View)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -159,6 +169,26 @@ object FaroV5SurfaceHost {
                 )
                 val selectedMatter = remember { mutableStateOf<FaroV5ExactMatterRadarMount?>(null) }
                 val currentDestination = backStack.toList().lastOrNull()
+                val productBookmarkEpoch = productBookmarkRevocations?.collectAsState()?.value ?: 0L
+                val bookmarkChatLifetime = remember(currentDestination, productBookmarkEpoch, productBookmarkChatActionsFactory) {
+                    AtomicBoolean(currentDestination == FaroV5ShellDestination.CHAT)
+                }
+                val productBookmarkActions = remember(bookmarkChatLifetime, productBookmarkChatActionsFactory) {
+                    if (!bookmarkChatLifetime.get()) null else productBookmarkChatActionsFactory?.invoke {
+                        bookmarkChatLifetime.get() && backStack.toList().lastOrNull() == FaroV5ShellDestination.CHAT
+                    }?.let { actions ->
+                        object : FaroV5BookmarkChatActions by actions {
+                            override val inlineConfirmation = true
+                        }
+                    }
+                }
+                DisposableEffect(bookmarkChatLifetime, productBookmarkActions) {
+                    onDispose {
+                        bookmarkChatLifetime.set(false)
+                        if (productBookmarkActions != null) onProductBookmarkChatLeave?.invoke()
+                    }
+                }
+                val productBookmarkRequest = remember { mutableStateOf<FaroV5ProductBookmarkSourceRequest?>(null) }
                 val selectedSupply = remember { mutableStateOf<FaroV5SupplyProfile?>(null) }
                 DisposableEffect(productSmartCompraSupplyPort, currentDestination, selectedSupply.value) {
                     val profile = selectedSupply.value
@@ -245,6 +275,7 @@ object FaroV5SurfaceHost {
                     }
                 }
                 CompositionLocalProvider(
+                    LocalFaroV5BookmarkChatActions provides (productBookmarkActions ?: bookmarkChatActions),
                     LocalFaroV5SyntheticReceiptMount provides receiptMount,
                     LocalProductExpenseChatStart provides expenseChatStartMount,
                     LocalProductMatterHomeQuery provides productMatterHomeQuery,
@@ -300,6 +331,20 @@ object FaroV5SurfaceHost {
                                     syntheticKitchenViewFactory {
                                         backStack.toList().lastOrNull() == FaroV5ShellDestination.SMART_COMPRA
                                     }
+                                }, modifier = Modifier.fillMaxSize())
+                            }
+                        } else if (destination == FaroV5ShellDestination.GUARDADOS && productBookmarksViewFactory != null) {
+                            if (backStack.toList().lastOrNull() == FaroV5ShellDestination.GUARDADOS) {
+                                AndroidView(factory = {
+                                    productBookmarksViewFactory(
+                                        { backStack.toList().lastOrNull() == FaroV5ShellDestination.GUARDADOS },
+                                        { target, current ->
+                                            if (backStack.toList().lastOrNull() == FaroV5ShellDestination.GUARDADOS &&
+                                                activity.hasWindowFocus() && current()) {
+                                                productBookmarkRequest.value = FaroV5ProductBookmarkSourceRequest(target, current)
+                                            }
+                                        },
+                                    )
                                 }, modifier = Modifier.fillMaxSize())
                             }
                         } else if (destination == FaroV5ShellDestination.FINANZAS && syntheticFinanceViewFactory != null) {
@@ -382,6 +427,7 @@ object FaroV5SurfaceHost {
                     activityReadPort = if (s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev")
                         productActivityReadPort ?: activityReadPort else activityReadPort,
                     bookmarkSourceTarget = bookmarkSourceTarget,
+                    productBookmarkSourceRequest = productBookmarkRequest.value,
                 )
                 }
             }
