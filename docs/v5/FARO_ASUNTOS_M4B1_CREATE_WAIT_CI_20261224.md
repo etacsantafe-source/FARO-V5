@@ -1,0 +1,3 @@
+# Asuntos M4B1 B6 exact16 WAIT_CI
+
+User authorization Sentinel_42fc2a9c30648191982697bb1de1e1e5. READY a24a4e1c82726c7f3ce1448facb33197e275ef37 guard 51605371152 SUCCESS, local preflight all16 and exact gate PASS. Code d266dbb30b820b3d7b2ef5aff56fc6d6ee43e3c4 tree 9496d857c0a6261646f3c13faa54c690e565659f. New independent synthetic write root, canonical Matter create Review/Apply receipt, no modification of P0C, explicit lifecycle/revocation, conditional physical witness and commit fence. Four new JVM scenarios plus W10 regression and seven API35 instrumented tests scheduled; original XML pending. Local static diff and YAML verification only; no local Android/Gradle runtime. No PASS claim. Writer release epoch 4837. Permit BLOCKED consumed, await CI on exact code SHA.
