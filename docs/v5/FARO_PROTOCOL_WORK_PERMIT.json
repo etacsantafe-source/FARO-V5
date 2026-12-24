@@ -1,19 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
   "reviewed_head": "a0916a31908214cb1e811d66c0f6c967826844b8",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductActivityReadController.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActivitySurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ActivitySurfaceContractTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4AWorkspaceActivityAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-chat-d13-m4a-workspace-activity-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -65,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -90,6 +80,12 @@
     "HOME_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat M4A Activity Workspace exact9 READY; B6 dirigido.",
-  "pre_audit_guard_run_id": 51496044364
+  "next": "Chat D13 M4A B6 11c61f78bdc43ef01f5119010142eb1d7748fe35 WAIT_CI; dos Android + seis JVM pendientes.",
+  "pre_audit_guard_run_id": 51496044364,
+  "pending_code_review": {
+    "sha": "11c61f78bdc43ef01f5119010142eb1d7748fe35",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
+    "scope": "CHAT_D13_M4A_WORKSPACE_ACTIVITY_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
