@@ -379,8 +379,8 @@ object FaroV5SurfaceHost {
                     homeReadPort = homeReadPort,
                     searchReadPort = searchReadPort,
                     avisosReadPort = avisosReadPort,
-                    activityReadPort = activityReadPort,
-                    productActivityReadPort = productActivityReadPort,
+                    activityReadPort = if (s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev")
+                        productActivityReadPort ?: activityReadPort else activityReadPort,
                     bookmarkSourceTarget = bookmarkSourceTarget,
                 )
                 }

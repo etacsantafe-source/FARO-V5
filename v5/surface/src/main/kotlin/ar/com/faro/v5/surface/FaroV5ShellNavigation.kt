@@ -272,7 +272,6 @@ fun FaroV5ShellScaffold(
     searchReadPort: FaroV5SearchReadPort? = null,
     avisosReadPort: FaroV5AvisosReadPort? = null,
     activityReadPort: FaroV5ActivityReadPort? = null,
-    productActivityReadPort: FaroV5ExplicitActivityReadPort? = null,
     bookmarkSourceTarget: FaroV5BookmarkSourceTarget? = null,
     assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
     reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
@@ -296,6 +295,7 @@ fun FaroV5ShellScaffold(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    val productActivityReadPort = activityReadPort as? FaroV5ExplicitActivityReadPort
     val currentDestination = backStack.last()
     androidx.compose.runtime.DisposableEffect(currentDestination, productActivityReadPort) {
         onDispose {
