@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "caf24eaac743d443cfa9e64609898f76d2a1e8a7",
+    "sha": "cabcbc5d300750d394627c9c6be751e0b0630749",
     "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
-    "result": "RED_FIX",
-    "scope": "ASUNTOS_M4C_CI_SCOPE_IDENTITY",
+    "result": "PASS",
+    "scope": "ASUNTOS_M4C_CHAT_CONTEXT_SCOPED_DEV_7_7",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ASUNTOS_M4C_CI_SCOPE_RED_FIX4_EXACT1_20261224.md",
-        "blob_sha": "3a4fe41f7291b77115162c799831f97907969849",
+        "path": "docs/v5/FARO_ASUNTOS_M4C_CHAT_CONTEXT_B7_PASS_20261224.md",
+        "blob_sha": "c17e7732ab2d5a086c805a35d542c7e21a457cf8",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
     "NO_PRODUCTION_G15_W11",
     "INICIO_FROZEN"
   ],
-  "next": "M4C RED_FIX4 exact1 cabcbc5d300750d394627c9c6be751e0b0630749 WAIT_CI; two scoped READY checks locally PASS, 12/12 negatives deny; c03 100/200, c04 200, c02 100/200; prior c01 2 PASS. Writer RELEASED.",
-  "pre_audit_guard_run_id": 51648125525,
-  "pending_code_review": {
-    "sha": "cabcbc5d300750d394627c9c6be751e0b0630749",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
-    "scope": "ASUNTOS_M4C_CI_SCOPE_RED_FIX4",
-    "status": "WAIT_CI"
-  }
+  "next": "Asuntos M4C B7 PASS 7/7; M5 integrated exact2 NO READY docs/v5/FARO_ASUNTOS_M5_INTEGRATED_EXACT2_NO_READY_20261224.md; human exact2 authorization then separate READY. Writer RELEASED.",
+  "pre_audit_guard_run_id": 51648125525
 }
