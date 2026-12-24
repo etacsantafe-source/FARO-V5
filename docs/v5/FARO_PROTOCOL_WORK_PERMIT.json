@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "90e7b7511c36e4c8851b1f42cf54aafe1d6eea11",
+    "sha": "55ce2b73e22172a1017debaaa8c9b8c75ed87e84",
     "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4D_BOOKMARKS_DEV",
-    "result": "RED_FIX",
-    "scope": "CHAT_D13_M4D_BOOKMARKS_DIRECTED",
+    "result": "PASS",
+    "scope": "CHAT_D13_M4D_BOOKMARKS_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M4D_RED_FIX_EXACT3_20261224.md",
-        "blob_sha": "70117bdf94b3f20cb25339615db5e62b7c3a1c4d",
+        "path": "docs/v5/FARO_CHAT_D13_M4D_BOOKMARKS_B7_PASS_SCOPED_DEV_20261224.md",
+        "blob_sha": "2553a197f46a8be9a23f94019656f306b4a37314",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
     "NO_REAL_DATA_OR_NETWORK",
     "HOME_FINANCE_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4D RED_FIX 55ce2b73e22172a1017debaaa8c9b8c75ed87e84 WAIT_CI 100/200 and impacted S3 Guardados.",
-  "pre_audit_guard_run_id": 51531433607,
-  "pending_code_review": {
-    "sha": "55ce2b73e22172a1017debaaa8c9b8c75ed87e84",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4D_BOOKMARKS_DEV",
-    "scope": "CHAT_D13_M4D_BOOKMARKS_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Chat M4D B7 PASS scoped 2 Android +25 JVM originals; M5 integrated/visual exact5 NO READY; D08/IA separate.",
+  "pre_audit_guard_run_id": 51531433607
 }
