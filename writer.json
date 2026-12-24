@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M4B1_EMPTY_WORKSPACE_PREAUDIT",
-  "token_hash": "4e81d71d27290c1eba03ac2fb8c6a61e122f81382e416adc7fba6b4fa069c773",
-  "target_head": "2d9236c8bef9a7f5feb5c0c2466dd72aa672bd38",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "0131193b9ab4ef839cc09062f8fc18e7de204a51",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4852,
-  "timestamp": 1798127941
+  "epoch": 4853,
+  "timestamp": 1798127960
 }
