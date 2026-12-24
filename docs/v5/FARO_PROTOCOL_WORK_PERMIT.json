@@ -1,11 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M3A_COMPOSER_DEV",
   "reviewed_head": "decd55fe0486d163a3efbe5f5b7a841a3edddaa4",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-chat-d13-m3a-composer-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -57,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,6 +79,12 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat M3A RED_FIX2 exact1 READY; restaurar preflight y CI dirigida.",
-  "pre_audit_guard_run_id": 51487577767
+  "next": "Chat D13 M3A RED_FIX2 B6 fe8318b4751f8d8225bc2ee3220e4ee1f2af0505 WAIT_CI; cuatro Android pendientes.",
+  "pre_audit_guard_run_id": 51487577767,
+  "pending_code_review": {
+    "sha": "fe8318b4751f8d8225bc2ee3220e4ee1f2af0505",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M3A_COMPOSER_DEV",
+    "scope": "CHAT_D13_M3A_COMPOSER_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
