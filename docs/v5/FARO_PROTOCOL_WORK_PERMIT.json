@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
   "reviewed_head": "9014fdacd7177062bccca979781f7182623fce5b",
   "pre_audit_head": "9014fdacd7177062bccca979781f7182623fce5b",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +79,12 @@
     "NO_PRODUCTIVE_OR_REAL_DATA",
     "HOME_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4B RED_FIX READY exact2, B01 only; no product changes.",
-  "pre_audit_guard_run_id": 51517460384
+  "next": "Chat M4B RED_FIX d463f9f6050db5ad58e7a7e4394d439c6d4e629a WAIT_CI B01 100%; preserve original B02 200% XML PASS and metadata failure.",
+  "pre_audit_guard_run_id": 51517460384,
+  "pending_code_review": {
+    "sha": "d463f9f6050db5ad58e7a7e4394d439c6d4e629a",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
+    "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
