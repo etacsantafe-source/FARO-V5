@@ -1,9 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
-  "reviewed_head": "3bfb4224795529bc30c3f22707f7a49f951a1833",
-  "paths": [],
+  "reviewed_head": "a0916a31908214cb1e811d66c0f6c967826844b8",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductActivityReadController.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActivitySurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ActivitySurfaceContractTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4AWorkspaceActivityAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-chat-d13-m4a-workspace-activity-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +65,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "NOT_RUN"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "0f0cb96bf496abc117998b76a1e446b01d7c28d9",
@@ -71,8 +81,8 @@
       }
     ]
   },
-  "pre_audit_head": "3bfb4224795529bc30c3f22707f7a49f951a1833",
-  "authorization": "PENDING_HUMAN_EXACT9_NO_READY",
+  "pre_audit_head": "a0916a31908214cb1e811d66c0f6c967826844b8",
+  "authorization": "USER_EXPLICIT 2026-12-24 ART Autorizo M4A exact9 y encadenamiento Sentinel_7ff7c1300d348191955776e6eb00cee7 respuesta Sentinel_c11d460557d081918470484887bcb6a9",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_WORKSPACE_ACTIVITY_ONLY",
     "NO_REALITY_OR_SQL16_GRANT",
@@ -80,5 +90,6 @@
     "HOME_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat M4A Actividad Workspace exact9 B1-B5 D0 NO_READY; requiere aprobación humana de rutas nuevas y guardia."
+  "next": "Chat M4A Activity Workspace exact9 READY; B6 dirigido.",
+  "pre_audit_guard_run_id": 51496044364
 }
