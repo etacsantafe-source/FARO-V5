@@ -2,16 +2,16 @@
   "schema": 1,
   "status": "BLOCKED",
   "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
-  "reviewed_head": "c53af91d1d16a0438b9635a6e695b7064884019a",
-  "pre_audit_head": "c53af91d1d16a0438b9635a6e695b7064884019a",
+  "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
+  "reviewed_head": "e024e0e75850953706d7a7c4469a706c969ec9bb",
+  "pre_audit_head": "e024e0e75850953706d7a7c4469a706c969ec9bb",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
           "marker": "## B4"
         }
       ]
@@ -50,42 +50,35 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "NOT_RUN",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "4070a81602ef70f2b9a33f9cc021a72ff717b67b",
+    "sha": "78a57d9843a7f6623bacdf8aa8d468aa5237a3ae",
     "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
-    "result": "RED_FIX",
-    "scope": "ASUNTOS_M3_VISUAL_PNG_ORACLE_100_ONLY",
+    "result": "PASS",
+    "scope": "ASUNTOS_M3_VISUAL_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
-        "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
+        "path": "docs/v5/FARO_ASUNTOS_M3_B7_VISUAL_DEV_20261224.md",
+        "blob_sha": "2d029c5382471d510efcfb731d3b3c115eff5cd8",
         "marker": "## B7"
       }
     ]
   },
-  "authorization": "USER_EXPLICIT M3 exact4 and encadenamiento Sentinel_70355d18ba748191abb81decbfd66f07; RED_FIX exact2 subset, no scope expansion",
+  "authorization": "M4A exact11 human authorization required; M3 consumed",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_PRESENTATION_ONLY",
-    "NO_AUTHORITY_DATA_OR_OWNER_CHANGE",
-    "NO_REAL_DATA_OR_NETWORK",
+    "PRODUCTFIRST_DEV_SYNTHETIC_READ_ONLY",
+    "P0C_EXISTING_AUTHENTIC_ROOT_AND_EXACT_SIX_SELECTORS",
+    "NO_WRITES_NO_GRANT_INHERITANCE_NO_REAL_DATA",
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M3 RED_FIX exact2 B6 78a57d9843a7f6623bacdf8aa8d468aa5237a3ae WAIT_CI 100 only; 200 original 4/4 success; app same. B7 pending. Permission consumed.",
-  "pre_audit_guard_run_id": 51592872533,
-  "pending_code_review": {
-    "sha": "78a57d9843a7f6623bacdf8aa8d468aa5237a3ae",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
-    "scope": "ASUNTOS_M3_VISUAL_100_CAPTURE_RED_FIX",
-    "status": "WAIT_CI"
-  }
+  "next": "Asuntos M3 B7 PASS visual scoped DEV 7/7; M4A exact11 read-only preaudited NO READY, human authorization/guard required. M4B/C/M5/M6 pending."
 }
