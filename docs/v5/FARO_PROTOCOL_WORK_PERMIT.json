@@ -1,17 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M5_INTEGRATED_DEV",
-  "reviewed_head": "913dfb38aa9bd36396ccf65211ee13812f11badb",
-  "pre_audit_head": "913dfb38aa9bd36396ccf65211ee13812f11badb",
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM3ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-objectives-m3-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M3_VISUAL_DEV",
+  "reviewed_head": "79edcdcb142818d9a63f1e8e36372ed5d558fb7e",
+  "pre_audit_head": "79edcdcb142818d9a63f1e8e36372ed5d558fb7e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
+          "path": "docs/v5/FARO_OBJETIVOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
+          "blob_sha": "e81b19ebae41f7f9107ae1f92cda563ab42325cc",
           "marker": "## B1"
         }
       ]
@@ -20,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
+          "path": "docs/v5/FARO_OBJETIVOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
+          "blob_sha": "e81b19ebae41f7f9107ae1f92cda563ab42325cc",
           "marker": "## B2"
         }
       ]
@@ -30,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
+          "path": "docs/v5/FARO_OBJETIVOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
+          "blob_sha": "e81b19ebae41f7f9107ae1f92cda563ab42325cc",
           "marker": "## B3"
         }
       ]
@@ -40,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
+          "path": "docs/v5/FARO_OBJETIVOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
+          "blob_sha": "e81b19ebae41f7f9107ae1f92cda563ab42325cc",
           "marker": "## B4"
         }
       ]
@@ -50,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
+          "path": "docs/v5/FARO_OBJETIVOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
+          "blob_sha": "e81b19ebae41f7f9107ae1f92cda563ab42325cc",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ee307999ed228fb14d1af57ecb727c0f1863de9d",
@@ -72,14 +77,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact2 Sentinel_5b889c5cda308191be2a088784a6c0d1; RED_FIX2 same unit same routes",
+  "authorization": "USER_EXPLICIT exact4 Sentinel_10c3fa42a18081918ab6647fe6dd9225",
   "unit_scoped_restrictions": [
-    "ASUNTOS_M5_TEST_CI_ONLY",
-    "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "NO_APP_CHANGE",
+    "PRODUCTFIRST_DEV_VISUAL_ONLY",
+    "INSTRUMENTATION_PREVIEW_NO_AUTHORITY",
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Objetivos M2 approved and M3 exact4 audited; guard then separate READY then B6/Android API35 B7. Inicio frozen.",
-  "pre_audit_guard_run_id": 51675344566
+  "next": "Objetivos M3 exact4 B6 after READY guard SUCCESS and preflight; CI original XML API35 100/200; no M4 implementation.",
+  "pre_audit_guard_run_id": 51680550422
 }
