@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "status": "BLOCKED",
-  "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
-  "reviewed_head": "68bb2ada7ff2e46a75816d51aee36733eb1e1feb",
+  "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M3A_COMPOSER_DEV",
+  "reviewed_head": "beb3e988cb547e2a798bf4ffc2280535b87bc703",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
+          "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_EXACT4_NO_READY_20261223.md",
+          "blob_sha": "6946c45397d8782a159fff8c0d67e2b4c21529c7",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
+          "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_EXACT4_NO_READY_20261223.md",
+          "blob_sha": "6946c45397d8782a159fff8c0d67e2b4c21529c7",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
+          "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_EXACT4_NO_READY_20261223.md",
+          "blob_sha": "6946c45397d8782a159fff8c0d67e2b4c21529c7",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
+          "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_EXACT4_NO_READY_20261223.md",
+          "blob_sha": "6946c45397d8782a159fff8c0d67e2b4c21529c7",
           "marker": "## B4"
         }
       ]
@@ -49,14 +49,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
-          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
+          "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_EXACT4_NO_READY_20261223.md",
+          "blob_sha": "6946c45397d8782a159fff8c0d67e2b4c21529c7",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "NOT_RUN",
+    "B7": "PENDING"
   },
   "last_code_review": {
     "sha": "d9628c616b4f597560852df8909fdbbe5e9be0ec",
@@ -71,14 +71,13 @@
       }
     ]
   },
-  "pre_audit_head": "68bb2ada7ff2e46a75816d51aee36733eb1e1feb",
-  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M5 exact2 y encadenamiento (Sentinel_5ccc080d49a4819184e2ca82022ce790, respuesta Sentinel_e712c3004bcc8191a18fc51b996f1a62); RED_FIX PNG exact2 same authorized routes",
+  "pre_audit_head": "beb3e988cb547e2a798bf4ffc2280535b87bc703",
+  "authorization": "PENDING_USER_EXPLICIT_CHAT_D13_M3A_EXACT4",
   "unit_scoped_restrictions": [
-    "SMARTCOMPRA_PRODUCTFIRST_INTEGRATED_TEST_AND_WORKFLOW_ONLY",
-    "THREE_SYNTHETIC_ROOTS_INDEPENDENT",
-    "NO_APP_OR_OWNER_CONTRACT_CHANGE",
-    "NO_G15_OR_PRODUCTION"
+    "CHAT_PRODUCTVISUAL_D05_D13_ONLY",
+    "NO_OWNER_OR_IA_APPLY_CHANGE",
+    "HOME_AND_OTHER_MODULES_FROZEN",
+    "NO_G15_PRODUCTION"
   ],
-  "next": "SmartCompra M5 B7 PASS 4/4 diferencial, M6 CLOSED_SCOPED_DEV condicionado a guardia final. Siguiente: recuperar decisiones de secciones restantes M1/M2 READ_ONLY (Objetivos/Asuntos), Inicio congelado.",
-  "pre_audit_guard_run_id": 51475255806
+  "next": "Chat D13 M1/M2 recuperados; M3A compositor adaptable exact4 NO_READY, guardia y autorización explícita nuevas rutas. Inicio congelado."
 }
