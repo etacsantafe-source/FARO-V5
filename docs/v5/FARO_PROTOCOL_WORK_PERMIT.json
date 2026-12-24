@@ -1,9 +1,11 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
+  "status": "READY",
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M3A_COMPOSER_DEV",
-  "reviewed_head": "4ebdb76820f2c7b0145fd2f1246a123e281d3db3",
-  "paths": [],
+  "reviewed_head": "decd55fe0486d163a3efbe5f5b7a841a3edddaa4",
+  "paths": [
+    ".github/workflows/faro-v5-product-first-chat-d13-m3a-composer-android.yml"
+  ],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -55,8 +57,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "46888b1082311678047d4f63cfec0e445c6cd968",
@@ -71,7 +73,7 @@
       }
     ]
   },
-  "pre_audit_head": "4ebdb76820f2c7b0145fd2f1246a123e281d3db3",
+  "pre_audit_head": "decd55fe0486d163a3efbe5f5b7a841a3edddaa4",
   "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo Chat M3A exact4 y encadenamiento (Sentinel_05e1cf1a5a448191b289b4e8697ac09f, respuesta Sentinel_555fead965808191b6b426bbf8d0a696)",
   "unit_scoped_restrictions": [
     "CHAT_PRODUCTVISUAL_D05_D13_ONLY",
@@ -79,5 +81,6 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat D13 M3A RED_FIX2 exact1 (app_sha unbound antes de Android), D0 guard y READY pendientes."
+  "next": "Chat M3A RED_FIX2 exact1 READY; restaurar preflight y CI dirigida.",
+  "pre_audit_guard_run_id": 51487577767
 }
