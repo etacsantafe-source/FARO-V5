@@ -12,7 +12,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_RED_FIX2_EXACT1_20261223.md",
-          "blob_sha": "/bin/bash: line 1: cd: /tmp/faro-chat: No such file or directory\n8402b0b3a663497d64da1aae102577aeaf3535ee",
+          "blob_sha": "8402b0b3a663497d64da1aae102577aeaf3535ee",
           "marker": "## B1"
         }
       ]
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_RED_FIX2_EXACT1_20261223.md",
-          "blob_sha": "/bin/bash: line 1: cd: /tmp/faro-chat: No such file or directory\n8402b0b3a663497d64da1aae102577aeaf3535ee",
+          "blob_sha": "8402b0b3a663497d64da1aae102577aeaf3535ee",
           "marker": "## B2"
         }
       ]
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_RED_FIX2_EXACT1_20261223.md",
-          "blob_sha": "/bin/bash: line 1: cd: /tmp/faro-chat: No such file or directory\n8402b0b3a663497d64da1aae102577aeaf3535ee",
+          "blob_sha": "8402b0b3a663497d64da1aae102577aeaf3535ee",
           "marker": "## B3"
         }
       ]
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_RED_FIX2_EXACT1_20261223.md",
-          "blob_sha": "/bin/bash: line 1: cd: /tmp/faro-chat: No such file or directory\n8402b0b3a663497d64da1aae102577aeaf3535ee",
+          "blob_sha": "8402b0b3a663497d64da1aae102577aeaf3535ee",
           "marker": "## B4"
         }
       ]
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_RED_FIX2_EXACT1_20261223.md",
-          "blob_sha": "/bin/bash: line 1: cd: /tmp/faro-chat: No such file or directory\n8402b0b3a663497d64da1aae102577aeaf3535ee",
+          "blob_sha": "8402b0b3a663497d64da1aae102577aeaf3535ee",
           "marker": "## B5"
         }
       ]
@@ -68,7 +68,7 @@
     "evidence": [
       {
         "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_RED_FIX2_EXACT1_20261223.md",
-        "blob_sha": "/bin/bash: line 1: cd: /tmp/faro-chat: No such file or directory\n8402b0b3a663497d64da1aae102577aeaf3535ee",
+        "blob_sha": "8402b0b3a663497d64da1aae102577aeaf3535ee",
         "marker": "## B7"
       }
     ]
