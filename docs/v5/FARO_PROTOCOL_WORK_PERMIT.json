@@ -1,12 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
   "reviewed_head": "67c7b24ff500a100358379f881f042423d6bc34b",
   "pre_audit_head": "67c7b24ff500a100358379f881f042423d6bc34b",
@@ -61,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +79,12 @@
     "NO_PRODUCTIVE_OR_REAL_DATA",
     "HOME_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4B exact4 READY; estado contextual de revisión y referencia Workspace.",
-  "pre_audit_guard_run_id": 51513593124
+  "next": "Chat M4B B6 c6ffd848c27d4ba5005e52ebf986c3beead006c2 WAIT_CI; dos Android pendientes.",
+  "pre_audit_guard_run_id": 51513593124,
+  "pending_code_review": {
+    "sha": "c6ffd848c27d4ba5005e52ebf986c3beead006c2",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
+    "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
