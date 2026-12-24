@@ -1,11 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt",
-    "scripts/v5/test_product_first_chat_d13_m4c_uncertain_android.py",
-    ".github/workflows/faro-v5-product-first-chat-d13-m4c-uncertain-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4C_UNCERTAIN_CHAT_DEV",
   "reviewed_head": "d42a8faef04568fb9cad05175d0e54c5a7590a1f",
   "pre_audit_head": "d42a8faef04568fb9cad05175d0e54c5a7590a1f",
@@ -60,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,6 +81,12 @@
     "HOME_FINANCE_OTHER_MODULES_FROZEN",
     "D08_REVIEW_EDIT_CONTRACT_SEPARATE"
   ],
-  "next": "Chat M4C D09 READY exact3; persistent selected-chat pending warning and real recovery crash differential.",
-  "pre_audit_guard_run_id": 51524752801
+  "next": "Chat M4C D09 B6 9e893f8b41dbc0412183734a81b33b6f127215eb WAIT_CI: real PREPARED and COMMITTED/ACK absent, restored Chat and original receipt.",
+  "pre_audit_guard_run_id": 51524752801,
+  "pending_code_review": {
+    "sha": "9e893f8b41dbc0412183734a81b33b6f127215eb",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4C_UNCERTAIN_CHAT_DEV",
+    "scope": "CHAT_D13_M4C_UNCERTAIN_CHAT_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
