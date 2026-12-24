@@ -141,7 +141,7 @@ class S4ChatD13M3AComposerAndroidTest {
             state=ConversationPlanReviewState.RECOVERING_UNKNOWN,transactionId=TransactionId("d13-unknown-transaction"))
         val rejected=ConversationPlanReviewSnapshot(id,"d13-rejected","synthetic-owner",0,
             PlanFingerprint("d13-rejected-fingerprint"),"Resultado rechazado sintético",
-            state=ConversationPlanReviewState.REJECTED)
+            state=ConversationPlanReviewState.REJECTED,transactionId=TransactionId("d13-rejected-transaction"))
         val review=object:ConversationReviewPort {
             override suspend fun reviews(conversationId:ConversationId)=
                 if(conversationId==id) listOf(pending,unknown,rejected) else emptyList()
