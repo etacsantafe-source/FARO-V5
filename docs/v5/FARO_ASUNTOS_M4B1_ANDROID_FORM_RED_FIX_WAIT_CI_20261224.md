@@ -1,0 +1,3 @@
+# Asuntos M4B1 Android form correction WAIT_CI
+
+READY 8dcf9e7828d4886981ae2787aef696770d75fa4b guard 51616210901 SUCCESS. Code 75245e4ae5277907bafba0e0e4b77a00ac62357e exact5, local preflight and exact gate PASS. UI retains draft during Busy, clears input focus and closes IME explicitly before submit; test verifies fields, IME hidden and real click, captures failure before cleanup; enrollment/controller log stages and null result without business data. No changes to RealityStore, Matter host, admission, Workspace, fixtures. B7 pending 5 JVM + 7 Android. No claim exact cause resolved before original CI. Writer release epoch 4851.

@@ -1,13 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterWriteEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterCreateController.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4B1CreateAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
   "reviewed_head": "fdcc76fa439b50bc4baa451e345fe8d070d28502",
   "pre_audit_head": "fdcc76fa439b50bc4baa451e345fe8d070d28502",
@@ -62,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,6 +80,12 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4B1 Android form RED_FIX exact5 READY. Guard + preflight then UI/diagnostics correction.",
-  "pre_audit_guard_run_id": 51615897804
+  "next": "Asuntos M4B1 exact5 Android form RED_FIX 75245e4ae5277907bafba0e0e4b77a00ac62357e WAIT_CI 5 JVM + 7 API35. Motor y Workspace intactos.",
+  "pre_audit_guard_run_id": 51615897804,
+  "pending_code_review": {
+    "sha": "75245e4ae5277907bafba0e0e4b77a00ac62357e",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
+    "scope": "ASUNTOS_M4B1_ANDROID_FORM_RED_FIX",
+    "status": "WAIT_CI"
+  }
 }
