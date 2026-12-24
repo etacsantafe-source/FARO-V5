@@ -1199,6 +1199,31 @@ class ConversationWorkspaceStore private constructor(
         return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
     }
 
+    fun advanceProductMatterCreate(
+        intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence,
+    ): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("asuntos-m4b1:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
+    fun productMatterCreateEnvelope(context: ConversationPlanReviewContext, expectedRevision: Long): ByteArray? =
+        synchronized(mutex) {
+            checkOpen()
+            if (!context.reviewId.matches(Regex("asuntos-m4b1:[a-f0-9]{64}")) ||
+                !matchesSelectedReview(readCurrent(), context.conversationId, expectedRevision)) return@synchronized null
+            val review = readPlanReviewInternal(context.reviewId) ?: return@synchronized null
+            if (review.context() != context) return@synchronized null
+            connection.prepare("SELECT envelope FROM workspace_plan_review WHERE review_id = ?").use { st ->
+                st.bindText(1, context.reviewId)
+                check(st.step())
+                val bytes = st.getBlob(0).copyOf()
+                check(planEnvelopeVerifier.verify(bytes.copyOf(), review.planFingerprint))
+                bytes
+            }
+        }
+
     fun advanceProductExpense(
         intent: ConversationPlanReviewIntent, key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,

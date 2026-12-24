@@ -39,6 +39,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private var objectiveRadar: FaroV5ProductObjectiveRadarPort? = null
     private var exactProductMatter: FaroV5ProductMatterRadarControls? = null
     private var matterRead: FaroV5ProductMatterReadController? = null
+    private var matterCreate: FaroV5ProductMatterCreateController? = null
     private var kitchenRead: FaroV5ProductKitchenReadController? = null
     private var kitchenReview: FaroV5ProductKitchenReviewController? = null
     private var smartCompraSupply: FaroV5ProductSmartCompraSupplyController? = null
@@ -143,6 +144,10 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             },
                             hostLive = ::radarLive,
                         ) else null
+                        matterCreate = if (FaroV5ProductMatterWriteEnrollment.isOffered(applicationContext))
+                            FaroV5ProductMatterCreateController(applicationContext, executor, opened, commitMonitor,
+                                { hasWindowFocus().also { focused = it } && topResumed &&
+                                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }, ::radarLive) else null
                         val matterHome = if (matterOffered) FaroV5ProductMatterRadarControls(applicationContext, null,
                             gesture = { hasWindowFocus().also { focused = it } && topResumed }, foreground = ::radarLive)
                         else null
@@ -253,6 +258,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             showRadarWithoutSources = true,
                             radarUiPort = objectiveRadar,
                             productMatterReadPort = matterRead,
+                            productMatterCreatePort = matterCreate,
                             productMatterHomeQuery = if (matterOffered) objectiveRadar?.let { it::beginMatters } else null,
                             productMatterMount = if (matterOffered) { id, current ->
                                 if (id !in ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.productMatterIds) null
@@ -323,6 +329,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             objectiveRadar?.revoke()
             exactProductMatter?.revoke()
             matterRead?.revoke()
+            matterCreate?.revoke()
             financeView?.revoke()
             kitchenRead?.revoke()
             kitchenReview?.revoke()
@@ -342,6 +349,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             objectiveRadar?.revoke()
             exactProductMatter?.revoke()
             matterRead?.revoke()
+            matterCreate?.revoke()
             financeView?.revoke()
             kitchenRead?.revoke()
             kitchenReview?.revoke()
@@ -370,6 +378,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         exactProductMatter = null
         matterRead?.leave()
         matterRead = null
+        matterCreate?.leave()
+        matterCreate = null
         objectiveRadar?.revoke()
         objectiveRadar = null
         financeView?.revoke()

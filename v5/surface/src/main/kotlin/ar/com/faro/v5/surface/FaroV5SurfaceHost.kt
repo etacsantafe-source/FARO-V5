@@ -158,6 +158,7 @@ object FaroV5SurfaceHost {
         // Explicit instrumentation-only visual fixture; ordinary ProductFirst supplies null.
         productMatterPreview: FaroV5MatterProductPreview? = null,
         productMatterReadPort: FaroV5MatterReadPort? = null,
+        productMatterCreatePort: FaroV5MatterCreatePort? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -175,13 +176,14 @@ object FaroV5SurfaceHost {
                 )
                 val selectedMatter = remember { mutableStateOf<FaroV5ExactMatterRadarMount?>(null) }
                 val currentDestination = backStack.toList().lastOrNull()
-                DisposableEffect(productMatterReadPort, currentDestination, selectedMatter.value) {
+                DisposableEffect(productMatterReadPort, productMatterCreatePort, currentDestination, selectedMatter.value) {
                     val generic = s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
                         currentDestination == FaroV5ShellDestination.ASUNTOS && selectedMatter.value == null &&
                         exactMatterRadar == null && mattersViewFactory == null && productMatterPreview == null
                     if (generic) {
                         productMatterReadPort?.enter()
-                        onDispose { productMatterReadPort?.leave() }
+                        productMatterCreatePort?.enter()
+                        onDispose { productMatterReadPort?.leave(); productMatterCreatePort?.leave() }
                     } else onDispose { }
                 }
                 val productBookmarkEpoch = productBookmarkRevocations?.collectAsState()?.value ?: 0L
@@ -427,7 +429,7 @@ object FaroV5SurfaceHost {
                             currentDestination == FaroV5ShellDestination.ASUNTOS && selectedMatter.value == null &&
                             exactMatterRadar == null && mattersViewFactory == null) {
                             FaroV5PresentationTheme(productVisual = true) {
-                                FaroV5MatterProductSurface(productMatterPreview, productMatterReadPort)
+                                FaroV5MatterProductSurface(productMatterPreview, productMatterReadPort, productMatterCreatePort)
                             }
                         } else {
                             FaroV5UnavailableDestination(destination)

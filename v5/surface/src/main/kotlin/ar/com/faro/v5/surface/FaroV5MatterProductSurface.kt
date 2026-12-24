@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +66,7 @@ interface FaroV5MatterReadPort {
  * Visual test fixtures are never a port, grant, Review or Chat handoff.
  */
 @Composable
-fun FaroV5MatterProductSurface(preview: FaroV5MatterProductPreview? = null, readPort: FaroV5MatterReadPort? = null) {
+fun FaroV5MatterProductSurface(preview: FaroV5MatterProductPreview? = null, readPort: FaroV5MatterReadPort? = null, createPort: FaroV5MatterCreatePort? = null) {
     val scroll = rememberScrollState()
     val state = if (preview == null) readPort?.state?.collectAsState()?.value else null
     val ready = state as? FaroV5MatterReadState.Ready
@@ -114,7 +115,8 @@ fun FaroV5MatterProductSurface(preview: FaroV5MatterProductPreview? = null, read
             Text("Conexión funcional pendiente. Toda modificación requiere Review.", style = MaterialTheme.typography.bodySmall)
         } else {
             Text("Seguimiento de lo que importa.", style = MaterialTheme.typography.bodyMedium)
-            FaroV5ProductAction("+ Nuevo asunto", {}, Modifier.fillMaxWidth().testTag("asuntos-new"),
+            if (preview == null && createPort != null) MatterCreatePanel(createPort)
+            else FaroV5ProductAction("+ Nuevo asunto", {}, Modifier.fillMaxWidth().testTag("asuntos-new"),
                 primary = true, enabled = false)
             if (preview == null && readPort != null) {
                 FaroV5ProductAction(if (real) "Consultar de nuevo" else "Consultar Asuntos DEV",
@@ -209,3 +211,87 @@ private fun MatterPriority(priority: FaroV5MatterSamplePriority, tag: String, re
 private fun priorityLabel(priority: FaroV5MatterSamplePriority, real: Boolean): String =
     if (real && priority == FaroV5MatterSamplePriority.UNKNOWN) "Prioridad no registrada"
     else "Prioridad ${priority.label}"
+
+data class FaroV5MatterCreateForm(val title: String, val detail: String, val priority: FaroV5MatterSamplePriority,
+    val review: String, val due: String)
+
+sealed interface FaroV5MatterCreateState {
+    data object Inactive : FaroV5MatterCreateState
+    data object Idle : FaroV5MatterCreateState
+    data object Busy : FaroV5MatterCreateState
+    data class Error(val message: String) : FaroV5MatterCreateState
+    data class Review(val form: FaroV5MatterCreateForm, val status: String, val receipt: String?, val chat: String) :
+        FaroV5MatterCreateState
+}
+interface FaroV5MatterCreatePort {
+    val state: StateFlow<FaroV5MatterCreateState>
+    fun enter()
+    fun leave()
+    fun open(form: FaroV5MatterCreateForm)
+    fun consult()
+    fun approve()
+    fun discard()
+    fun apply()
+    fun recover()
+}
+
+@Composable
+private fun MatterCreatePanel(port: FaroV5MatterCreatePort) {
+    val state = port.state.collectAsState().value
+    var expanded by remember(state == FaroV5MatterCreateState.Inactive || state == FaroV5MatterCreateState.Idle) { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
+    var detail by remember { mutableStateOf("") }
+    var priority by remember { mutableStateOf(FaroV5MatterSamplePriority.NORMAL) }
+    var review by remember { mutableStateOf("") }
+    var due by remember { mutableStateOf("") }
+    if (state == FaroV5MatterCreateState.Inactive) return
+    FaroV5ProductAction("+ Nuevo asunto", { expanded = true }, Modifier.fillMaxWidth().testTag("asuntos-new"),
+        primary = true, enabled = state != FaroV5MatterCreateState.Busy && state !is FaroV5MatterCreateState.Review)
+    FaroV5ProductAction("Consultar creación DEV", port::consult, Modifier.fillMaxWidth().testTag("asuntos-create-consult"),
+        enabled = state != FaroV5MatterCreateState.Busy)
+    when (val value = state) {
+        FaroV5MatterCreateState.Busy -> Text("Verificando operación…", Modifier.testTag("asuntos-create-busy"))
+        is FaroV5MatterCreateState.Error -> {
+            Text(value.message, Modifier.testTag("asuntos-create-error"))
+            FaroV5ProductAction("Recuperar resultado", port::recover, Modifier.fillMaxWidth().testTag("asuntos-create-recover"))
+        }
+        is FaroV5MatterCreateState.Review -> FaroV5ProductCard(Modifier.testTag("asuntos-create-review")) {
+            Text("Alta sintética DEV · raíz independiente", style = MaterialTheme.typography.labelMedium)
+            Text(value.form.title, Modifier.testTag("asuntos-create-title"), style = MaterialTheme.typography.titleLarge)
+            Text(value.form.detail)
+            MatterPriority(value.form.priority, "asuntos-create-priority", true)
+            Text("Revisión: ${value.form.review.ifEmpty { "sin fecha" }} · Vence: ${value.form.due.ifEmpty { "sin fecha" }}")
+            Text("Chat: ${value.chat}")
+            Text(value.status, Modifier.testTag("asuntos-create-status"))
+            when (value.status) {
+                "PENDING" -> {
+                    FaroV5ProductAction("Aprobar Review", port::approve, Modifier.fillMaxWidth().testTag("asuntos-create-approve"), primary = true)
+                    FaroV5ProductAction("Descartar", port::discard, Modifier.fillMaxWidth().testTag("asuntos-create-discard"))
+                }
+                "APPROVED" -> {
+                    FaroV5ProductAction("Aplicar alta DEV", port::apply, Modifier.fillMaxWidth().testTag("asuntos-create-apply"), primary = true)
+                    FaroV5ProductAction("Descartar", port::discard, Modifier.fillMaxWidth().testTag("asuntos-create-discard"))
+                }
+                "COMMITTED" -> Text("Recibo: ${value.receipt ?: "no verificado"}", Modifier.testTag("asuntos-create-receipt"))
+                "APPLYING", "RECOVERING_UNKNOWN" ->
+                    FaroV5ProductAction("Recuperar resultado", port::recover, Modifier.fillMaxWidth().testTag("asuntos-create-recover"))
+            }
+        }
+        else -> Unit
+    }
+    if (expanded && state != FaroV5MatterCreateState.Busy && state !is FaroV5MatterCreateState.Review) {
+        FaroV5ProductCard(Modifier.testTag("asuntos-create-form")) {
+            Text("Nuevo asunto ficticio (DEV). No usar datos reales.")
+            OutlinedTextField(title, { title = it.take(160) }, label = { Text("Título") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-title"))
+            OutlinedTextField(detail, { detail = it.take(400) }, label = { Text("Detalle") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-detail"))
+            FaroV5ProductTabs(listOf("Baja", "Normal", "Alta"), listOf(FaroV5MatterSamplePriority.LOW,
+                FaroV5MatterSamplePriority.NORMAL, FaroV5MatterSamplePriority.HIGH).indexOf(priority),
+                { priority = listOf(FaroV5MatterSamplePriority.LOW, FaroV5MatterSamplePriority.NORMAL, FaroV5MatterSamplePriority.HIGH)[it] },
+                tagPrefix = "asuntos-create-priority-tab")
+            OutlinedTextField(review, { review = it.take(10) }, label = { Text("Revisión AAAA-MM-DD (opcional)") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-review"))
+            OutlinedTextField(due, { due = it.take(10) }, label = { Text("Vence AAAA-MM-DD (opcional)") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-create-input-due"))
+            FaroV5ProductAction("Preparar Review", { port.open(FaroV5MatterCreateForm(title, detail, priority, review, due)) },
+                Modifier.fillMaxWidth().testTag("asuntos-create-submit"), primary = true, enabled = title.isNotBlank())
+        }
+    }
+}

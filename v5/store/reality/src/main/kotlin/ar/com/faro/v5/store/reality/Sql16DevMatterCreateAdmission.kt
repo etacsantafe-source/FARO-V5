@@ -1,6 +1,9 @@
 package ar.com.faro.v5.store.reality
 
-import ar.com.faro.v5.kernel.contracts.DependencyStampSet
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.maintenance.FileDevRootLease
+import java.nio.file.Path
+import ar.com.faro.v5.owner.matters.api.MatterReviewIntent
 import ar.com.faro.v5.kernel.contracts.PreparedPlanView
 import ar.com.faro.v5.owner.matters.api.MatterHistoryEntry
 import ar.com.faro.v5.owner.matters.api.MatterHistoryKind
@@ -13,17 +16,62 @@ import ar.com.faro.v5.owner.matters.api.MatterReviewPayload
 import ar.com.faro.v5.owner.matters.api.MatterStatus
 
 /** Dedicated exact N-031 creation, closed to all other owner operations. */
-class Sql16DevMatterCreateAdmission(
+class Sql16DevMatterCreateAdmission private constructor(
     private val target: MatterId,
-    private val form: MatterReviewForm,
+    private val form: MatterReviewForm?,
     private val current: () -> Boolean,
     private val onQuarantine: (Throwable) -> Unit,
+    private val product: Product? = null,
 ) {
+    constructor(target: MatterId, form: MatterReviewForm, current: () -> Boolean, onQuarantine: (Throwable) -> Unit) :
+        this(target, form, current, onQuarantine, null)
+
+    private class Product(val physical: FileDevRootLease.W06RealityWitness,
+        val gate: SingleProcessMaterialWriteGate, val generation: String, val sequence: Long,
+        val intent: MatterReviewIntent?, val fence: ProductChatCommitFence?,
+        val witness: ((ExecutionReceipt, String) -> Unit)?)
+    internal val isProduct get() = product != null
+    internal val writable get() = product == null || product.intent != null
     init {
-        require(target.value == "w10-matter-fixed-dev" && form.dueAtEpochMillis == null && form.reviewDate == null)
+        if (product == null) require(target.value == "w10-matter-fixed-dev" &&
+            checkNotNull(form).dueAtEpochMillis == null && form.reviewDate == null)
+        else {
+            require(target.value == PRODUCT_TARGET && product.generation == "asuntos-m4b1-create-sql16" && product.sequence == 32L)
+            require((product.intent == null) == (product.fence == null) && (product.intent == null) == (product.witness == null))
+            product.intent?.let { require(it.id == target && it.expectedRevision == 0L &&
+                it.change == MatterReviewChange.Create(checkNotNull(form)) && it.undoOfSequence == null) }
+        }
+    }
+    internal fun requireFile(file: Path, actualGate: Any?) {
+        product?.let { check(it.gate === actualGate && it.physical.requireRealityFile(it.gate, it.generation, it.sequence) == file) }
+    }
+    internal fun commitProduct(receipt: ExecutionReceipt, digest: String, action: () -> Unit) {
+        val p = checkNotNull(product)
+        checkLive()
+        checkNotNull(p.witness)(receipt, digest)
+        var committed = false
+        checkNotNull(p.fence).commitWhileCurrent {
+            check(!committed)
+            checkLive()
+            action()
+            committed = true
+        }
+        check(committed)
+    }
+    companion object {
+        const val PRODUCT_TARGET = "asuntos-m4b1-created-dev"
+        fun productCreate(physical: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: String, sequence: Long, intent: MatterReviewIntent?, current: () -> Unit,
+            quarantine: (Throwable) -> Unit, fence: ProductChatCommitFence?, witness: ((ExecutionReceipt, String) -> Unit)?):
+            Sql16DevMatterCreateAdmission = Sql16DevMatterCreateAdmission(MatterId.of(PRODUCT_TARGET),
+                (intent?.change as? MatterReviewChange.Create)?.form, { current(); true }, quarantine,
+                Product(physical, gate, generation, sequence, intent, fence, witness))
     }
 
-    internal fun checkLive() = check(current()) { "SQL16 Matter authority is no longer current" }
+    internal fun checkLive() {
+        check(current()) { "SQL16 Matter authority is no longer current" }
+        product?.let { it.physical.requireRealityFile(it.gate, it.generation, it.sequence) }
+    }
 
     internal fun checkPlan(plan: PreparedPlanView): Long {
         checkLive()
@@ -33,15 +81,17 @@ class Sql16DevMatterCreateAdmission(
             prepared.contract.operationId == MatterReviewOperations.CREATE && MatterReviewOperations.allows(prepared.contract))
         val intent = checkNotNull(MatterReviewPayload.decode(prepared.payload))
         check(intent.operation == MatterReviewOperations.CREATE && intent.id == target &&
-            intent.undoOfSequence == null && intent.change == MatterReviewChange.Create(form))
+            intent.undoOfSequence == null && intent.change == MatterReviewChange.Create(checkNotNull(form)))
+        if (product != null) check(intent == checkNotNull(product.intent))
         return intent.recordedAtEpochMillis
     }
 
     internal fun checkEffect(record: MatterRecord, recordedAt: Long) {
         checkLive()
+        val form = checkNotNull(form)
         check(record.id == target && record.title == form.title && record.detail == form.detail &&
             record.status == MatterStatus.OPEN && record.updatedAtEpochMillis == recordedAt &&
-            record.dueAtEpochMillis == null && record.details.reviewDate == null && record.details.priority == form.priority &&
+            record.dueAtEpochMillis == form.dueAtEpochMillis && record.details.reviewDate == form.reviewDate && record.details.priority == form.priority &&
             record.details.history == listOf(MatterHistoryEntry(1, recordedAt, MatterHistoryKind.CREATED, MatterStatus.OPEN, "")))
     }
 

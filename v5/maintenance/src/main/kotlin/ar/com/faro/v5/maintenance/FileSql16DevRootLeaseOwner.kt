@@ -2115,6 +2115,162 @@ class FileSql16DevRootLeaseOwner private constructor(
     }
 
     /** Not mounted by an app. The trusted fixture supplies expected bytes from provisioning, never discovery. */
+    internal fun productExactMatterCreateFoundation(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        pin: String,
+        seedDigests: Map<String, String>,
+        workspace: Sql16DevProductMatterCreateHost.CanonicalWorkspace,
+        workspaceIdentity: String,
+        grant: Sql16DevProductMatterCreateHost.Grant,
+        action: Sql16DevProductMatterCreateHost.Gesture,
+        previous: Sql16DevProductMatterCreateHost.Display?,
+        readWitness: (String) -> Sql16DevProductMatterCreateHost.Proof?,
+        recordWitness: (String, Sql16DevProductMatterCreateHost.Proof) -> Unit,
+        fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
+        afterCommit: () -> Unit = {},
+    ): Sql16DevProductMatterCreateHost.Display? = workspace.exclusively { canonical ->
+        check(canonicalRoot.fileName.toString().startsWith("faro-p2-sql16-asuntos-m4b1-"))
+        runExactProductMatterCreate(image, operation, expected, pin, seedDigests, canonical,
+            workspaceIdentity, grant, action, previous, readWitness, recordWitness, fence, afterCommit, false)
+    }
+
+    /** ProductFirst's trusted session supplies its exact canonical Workspace under its live gate. */
+    fun productExactMatterCreateAndroid(
+        expected: Sql16DevSyntheticEnrollment.Expected,
+        pin: String,
+        canonical: ar.com.faro.v5.workspace.ConversationWorkspaceStore,
+        workspaceIdentity: String,
+        action: Sql16DevProductMatterCreateHost.Gesture,
+        form: ar.com.faro.v5.owner.matters.api.MatterReviewForm?,
+        previous: Sql16DevProductMatterCreateHost.Display?,
+        readWitness: (String) -> Sql16DevProductMatterCreateHost.Proof?,
+        recordWitness: (String, Sql16DevProductMatterCreateHost.Proof) -> Unit,
+        live: () -> Boolean,
+        fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
+    ): Sql16DevProductMatterCreateHost.Display? {
+        check(live())
+        val seeds = Sql16DevSyntheticEnrollment.productMatterWriteSeedDigests(canonicalRoot, expected)
+
+        // Installation/profile identity is durable; the live gesture is reissued by UI, never restored.
+        val grant = Sql16DevProductMatterCreateHost.Grant("asuntos-m4b1-android-installation", 1L, form, 0L, live)
+        return runExactProductMatterCreate(Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal),
+            expected.operation, expected.pointer, pin, seeds, canonical, workspaceIdentity, grant,
+            action, previous, readWitness, recordWitness, fence, {}, true)
+    }
+
+    private fun runExactProductMatterCreate(
+        image: Sql16DevBootstrapImage.Result,
+        operation: MaintenanceOperationId,
+        expected: ActiveGenerationPointer,
+        pin: String,
+        seedDigests: Map<String, String>,
+        canonical: ar.com.faro.v5.workspace.ConversationWorkspaceStore,
+        workspaceIdentity: String,
+        grant: Sql16DevProductMatterCreateHost.Grant,
+        action: Sql16DevProductMatterCreateHost.Gesture,
+        previous: Sql16DevProductMatterCreateHost.Display?,
+        readWitness: (String) -> Sql16DevProductMatterCreateHost.Proof?,
+        recordWitness: (String, Sql16DevProductMatterCreateHost.Proof) -> Unit,
+        fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
+        afterCommit: () -> Unit,
+        android: Boolean,
+    ): Sql16DevProductMatterCreateHost.Display? {
+        check(operation.value == Sql16DevSyntheticEnrollment.PRODUCT_MATTER_WRITE_OPERATION &&
+            expected.generationId.value == Sql16DevSyntheticEnrollment.PRODUCT_MATTER_WRITE_GENERATION &&
+            expected.sequence == Sql16DevSyntheticEnrollment.PRODUCT_MATTER_WRITE_SEQUENCE)
+        val seeds = seedDigests.toMap()
+        check(seeds.keys == GenerationStoreFiles.WORKSPACE_V2.toSet() &&
+            seeds.values.all { it.matches(Regex("[a-f0-9]{64}")) })
+        return withPinnedHouseholdCustody(image, operation, expected, pin, grant.isCurrent) {
+                target, requireFresh, requireAdmission, quarantine ->
+            val physical = rootLease.issueW06RealityWitness(
+                gate, expected.generationId.value, expected.sequence, pin, requireFresh,
+            )
+            val file = target.resolve(GenerationStoreFiles.REALITY)
+            fun pristine(name: String) {
+                val path = target.resolve(name)
+                for (suffix in listOf("-wal", "-shm", "-journal")) {
+                    check(java.nio.file.Files.notExists(target.resolve(name + suffix), java.nio.file.LinkOption.NOFOLLOW_LINKS))
+                }
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                java.nio.file.Files.newInputStream(path, java.nio.file.LinkOption.NOFOLLOW_LINKS).use { input ->
+                    val buf = ByteArray(8192)
+                    var size = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        size += n
+                        check(size <= 32L * 1024 * 1024)
+                        digest.update(buf, 0, n)
+                    }
+                }
+                check(digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) } == seeds[name])
+            }
+            fun companions() = seeds.keys.filterNot { it == GenerationStoreFiles.REALITY }.forEach(::pristine)
+            fun current() {
+                requireAdmission()
+                check(physical.requireRealityFile(gate, expected.generationId.value, expected.sequence) == file)
+            }
+            current()
+            companions()
+            val attrs = java.nio.file.Files.readAttributes(file, "unix:dev,ino", java.nio.file.LinkOption.NOFOLLOW_LINKS)
+            val custody = ar.com.faro.v5.kernel.contracts.CanonicalHashBuilder.domain("faro.asuntos-m4b1.seed.v1")
+                .string("pin", pin).string("seal", image.expectedSealSha256)
+                .string("generation", expected.generationId.value).string("sequence", expected.sequence.toString())
+                .string("operation", operation.value).string("reality", "${attrs["dev"]}:${attrs["ino"]}")
+                .string("seed", seeds.entries.sortedBy { it.key }.joinToString("|") { "${it.key}=${it.value}" }).sha256Hex()
+            val proof = readWitness(custody)
+            if (proof == null) pristine(GenerationStoreFiles.REALITY)
+            current()
+            val apply = proof == null && action == Sql16DevProductMatterCreateHost.Gesture.APPLY
+            if (apply && previous?.state != ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.APPROVED)
+                return@withPinnedHouseholdCustody null
+            var scope: Pair<String, String>? = null
+            fun run(reality: ar.com.faro.v5.store.reality.RealityStore?) =
+                Sql16DevProductMatterCreateHost.execute(canonical, workspaceIdentity, reality,
+                    custody, grant, action, previous, proof, ::current, fence,
+                    { review, site -> scope = review to site }, afterCommit, android)
+            if (!apply && proof == null) run(null)
+            else {
+                val policy = ar.com.faro.v5.store.reality.Sql16DevMatterCreateAdmission.productCreate(
+                    physical, gate, expected.generationId.value, expected.sequence,
+                    if (apply) checkNotNull(previous).intent else null, ::current, quarantine,
+                    if (apply) ar.com.faro.v5.kernel.contracts.ProductChatCommitFence { commit ->
+                        current(); fence.commitWhileCurrent(commit)
+                    } else null,
+                    if (apply) { receipt, digest ->
+                        current()
+                        val (review, site) = checkNotNull(scope)
+                        recordWitness(custody, Sql16DevProductMatterCreateHost.Proof(review, site,
+                            receipt.transactionId.value, receipt.planFingerprint.value, receipt.receiptId.value, digest))
+                    } else null,
+                )
+                val reality = try {
+                    ar.com.faro.v5.store.reality.RealityStore(file.toString(), planningStage8 = true,
+                        materialWriteGate = gate, householdActive16DevReadOnly = { current(); true },
+                        matterCreateSql16Dev = policy)
+                } catch (failure: Throwable) {
+                    if (failure.suppressed.isNotEmpty()) quarantine(failure)
+                    throw failure
+                }
+                var failure: Throwable? = null
+                try {
+                    val health = reality.maintenance.inspect()
+                    check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
+                    run(reality).also { current(); companions() }
+                } catch (error: Throwable) {
+                    failure = error
+                    throw error
+                } finally {
+                    closePinnedHouseholdStoresDevOnly(listOf(reality), failure, quarantine)
+                }
+            }
+        }
+    }
+
+    /** Not mounted by an app. The trusted fixture supplies expected bytes from provisioning, never discovery. */
     internal fun productExactFinanceIncomeFoundation(
         image: Sql16DevBootstrapImage.Result,
         operation: MaintenanceOperationId,
