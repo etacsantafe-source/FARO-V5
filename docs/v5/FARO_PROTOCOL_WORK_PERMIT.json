@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "fe8318b4751f8d8225bc2ee3220e4ee1f2af0505",
+    "sha": "0f0cb96bf496abc117998b76a1e446b01d7c28d9",
     "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M3A_COMPOSER_DEV",
-    "result": "RED_FIX",
-    "scope": "CHAT_D13_M3A_COMPOSER_DIRECTED",
+    "result": "PASS",
+    "scope": "CHAT_D13_M3A_COMPOSER_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_RED_FIX3_EXACT2_20261223.md",
-        "blob_sha": "19b9ff1439ff22bc137a64d481a86b62e297dea2",
+        "path": "docs/v5/FARO_CHAT_D13_M3A_COMPOSER_B7_PASS_SCOPED_DEV_20261223.md",
+        "blob_sha": "50befa15542f45d6999ded9f1768972b811d7edc",
         "marker": "## B7"
       }
     ]
@@ -79,12 +79,6 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_PRODUCTION"
   ],
-  "next": "Chat D13 M3A RED_FIX3 B6 0f0cb96bf496abc117998b76a1e446b01d7c28d9 WAIT_CI; sólo E03 pendiente, tres XML PASS conservados.",
-  "pre_audit_guard_run_id": 51491968396,
-  "pending_code_review": {
-    "sha": "0f0cb96bf496abc117998b76a1e446b01d7c28d9",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M3A_COMPOSER_DEV",
-    "scope": "CHAT_D13_M3A_COMPOSER_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Chat D13 M3A B7 PASS scoped 4/4, próximo M4 diferencial D03/D06/D07/D08/D09/D10 READ_ONLY/NO_READY.",
+  "pre_audit_guard_run_id": 51491968396
 }
