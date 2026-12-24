@@ -1,17 +1,28 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4C_UNCERTAIN_CHAT_DEV",
-  "reviewed_head": "d42a8faef04568fb9cad05175d0e54c5a7590a1f",
-  "pre_audit_head": "d42a8faef04568fb9cad05175d0e54c5a7590a1f",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBookmarksControls.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevBookmarkFolderControls.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5BookmarkActionSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MessageTimeline.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4DBookmarksAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-chat-d13-m4d-bookmarks-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4D_BOOKMARKS_DEV",
+  "reviewed_head": "0345b482d9ccf81d21afc1e8b99976ac4b541178",
+  "pre_audit_head": "0345b482d9ccf81d21afc1e8b99976ac4b541178",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
-          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
+          "path": "docs/v5/FARO_CHAT_D13_M4D_BOOKMARKS_EXACT10_NO_READY_20261224.md",
+          "blob_sha": "e5662a52b66dc7198ca14b5bc2180f2f18853489",
           "marker": "## B1"
         }
       ]
@@ -20,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
-          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
+          "path": "docs/v5/FARO_CHAT_D13_M4D_BOOKMARKS_EXACT10_NO_READY_20261224.md",
+          "blob_sha": "e5662a52b66dc7198ca14b5bc2180f2f18853489",
           "marker": "## B2"
         }
       ]
@@ -30,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
-          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
+          "path": "docs/v5/FARO_CHAT_D13_M4D_BOOKMARKS_EXACT10_NO_READY_20261224.md",
+          "blob_sha": "e5662a52b66dc7198ca14b5bc2180f2f18853489",
           "marker": "## B3"
         }
       ]
@@ -40,8 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
-          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
+          "path": "docs/v5/FARO_CHAT_D13_M4D_BOOKMARKS_EXACT10_NO_READY_20261224.md",
+          "blob_sha": "e5662a52b66dc7198ca14b5bc2180f2f18853489",
           "marker": "## B4"
         }
       ]
@@ -50,14 +61,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4C_UNCERTAIN_CHAT_EXACT3_NO_READY_20261224.md",
-          "blob_sha": "551eca0cc751fd5b2cdd5a4f20a822ae603d9dd3",
+          "path": "docs/v5/FARO_CHAT_D13_M4D_BOOKMARKS_EXACT10_NO_READY_20261224.md",
+          "blob_sha": "e5662a52b66dc7198ca14b5bc2180f2f18853489",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "9e893f8b41dbc0412183734a81b33b6f127215eb",
@@ -72,15 +83,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_47bc5a4cecf08191ae5cd4a2e474b4d7 exact3 after Sentinel_0569426d49988191a3b4d21fb0da1f82",
+  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_584dd513d6b48191833ee2328e70079f exact10 after Sentinel_94527917e8fc8191a172b98aad3ce6e6",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_EXISTING_WORKSPACE_PENDING_METADATA_ONLY",
-    "EXPLICIT_QUERY_AND_EXISTING_FINANCE_RECOVERY_NO_NEW_APPLY",
-    "NO_NEW_OWNER_OR_ROOT",
-    "NO_PRODUCTIVE_OR_REAL_DATA",
-    "HOME_FINANCE_OTHER_MODULES_FROZEN",
-    "D08_REVIEW_EDIT_CONTRACT_SEPARATE"
+    "PRODUCTFIRST_BOOKMARK_SPECIFIC_ADMISSION_ONLY",
+    "NO_GENERIC_ALLOWLIST_OR_OTHER_OWNER",
+    "EXPLICIT_FOREGROUND_INLINE_REVIEW",
+    "NO_REAL_DATA_OR_NETWORK",
+    "HOME_FINANCE_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4C D09 B7 PASS scoped 2/2 actual interruptions; M4D Guardados exact10 NO READY next; D08 same-proposal edit separate.",
-  "pre_audit_guard_run_id": 51524752801
+  "next": "Chat M4D Guardados READY exact10; selected message, folders, lifecycle, source and focus revocation.",
+  "pre_audit_guard_run_id": 51528761152
 }
