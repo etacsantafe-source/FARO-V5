@@ -29,7 +29,7 @@ jobs:
         exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX"
-        and .last_code_review.sha=="c6ffd848c27d4ba5005e52ebf986c3beead006c2"'' "$RUNNER_TEMP/d14-permit.json"
+        and .last_code_review.sha=="d463f9f6050db5ad58e7a7e4394d439c6d4e629a"'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED
 
@@ -261,7 +261,7 @@ jobs:
         exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4BContextualExpenseReviewAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m4b-contextual-expense-review-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX"
-        and .last_code_review.sha=="c6ffd848c27d4ba5005e52ebf986c3beead006c2"'' "$RUNNER_TEMP/d14-permit.json"
+        and .last_code_review.sha=="d463f9f6050db5ad58e7a7e4394d439c6d4e629a"'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED
 

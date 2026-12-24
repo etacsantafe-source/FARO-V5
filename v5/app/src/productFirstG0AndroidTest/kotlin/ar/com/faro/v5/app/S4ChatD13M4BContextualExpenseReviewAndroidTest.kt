@@ -79,7 +79,12 @@ class S4ChatD13M4BContextualExpenseReviewAndroidTest {
             expect(entry)
             rule.onNode(entry).performScrollTo().performClick()
             rule.waitUntil(45_000) { count(hasText("Finanzas") and !hasClickAction())>0 }
-            awaitView { hasWindowFocus() && findViewWithTag<View>("p003a-finance")!=null }
+            awaitView { hasWindowFocus() && findViewWithTag<View>("p003a-finance")?.isShown==true }
+            // D25 keeps Review controls on the separate Cargar movimiento page.
+            assertFalse(nativeVisible("p004d2-open"))
+            financePress(label="Cargar movimiento")
+            awaitView { findViewWithTag<View>("d25-load-detail")?.isShown==true &&
+                findViewWithTag<Button>("p004d2-open")?.isShown==true }
         } else {
             require(key=="CHAT")
             val m=hasTestTag("d14-nav-CHAT") and hasClickAction()
@@ -88,7 +93,7 @@ class S4ChatD13M4BContextualExpenseReviewAndroidTest {
             openChat()
         }
     }
-    private fun marker() {
+    private fun marker():String {
         val text="M4B marcador local "+UUID.randomUUID().toString().take(8)
         rule.onNode(editor).performTextInput(text)
         rule.onNode(hasText("Enviar") and hasClickAction() and isEnabled()).performClick()
@@ -99,6 +104,7 @@ class S4ChatD13M4BContextualExpenseReviewAndroidTest {
             hidden && count(hasTestTag("d14-nav-MORE"))==1 && count(hasText(text))>0
         }
         rule.waitForIdle()
+        return text
     }
     private fun prepare(chat:String,expense:Path): ar.com.faro.v5.kernel.contracts.ConversationPlanReviewSnapshot {
         nativePress(tag="p004d4-chat-start")
@@ -137,21 +143,21 @@ class S4ChatD13M4BContextualExpenseReviewAndroidTest {
         assertFalse(Files.exists(expense)); assertTrue(reviews(chat).isEmpty())
         consult("No hay revisión de gasto registrada")
         assertFalse(Files.exists(expense)); assertTrue(reviews(chat).isEmpty());capture("b01-empty")
-        marker(); val pending=prepare(chat,expense)
+        val marker=marker(); val pending=prepare(chat,expense)
         consult("Revisión pendiente en el Chat.")
         assertEquals(pending,reviews(chat).single()); assertSealedSeed(expense);capture("b01-pending")
         assertFalse(nativeVisible("p004d2-approve"));assertFalse(nativeVisible("p004d2-apply"))
         navigate("FINANZAS"); assertFalse(nativeVisible(queryTag))
-        nativePress(tag="p004d2-open"); awaitView { findViewWithTag<Button>("p004d2-approve") != null }
-        nativePress(tag="p004d2-approve"); awaitView { findViewWithTag<Button>("p004d2-apply")!=null }
+        financePress(tag="p004d2-open"); awaitView { findViewWithTag<Button>("p004d2-approve")?.isShown==true }
+        financePress(tag="p004d2-approve"); awaitView { findViewWithTag<Button>("p004d2-apply")?.isShown==true }
         val approved=reviews(chat).single()
         assertEquals(pending.reviewId,approved.reviewId); assertEquals(ConversationPlanReviewState.APPROVED,approved.state);assertNull(approved.receipt)
         navigate("CHAT"); assertEquals(chat,selectedChat().value)
         consult("Revisión confirmada en el Chat.")
         assertEquals(approved,reviews(chat).single());assertSealedSeed(expense)
-        navigate("FINANZAS");nativePress(tag="p004d2-open")
-        awaitView { findViewWithTag<Button>("p004d2-apply")!=null }
-        nativePress(tag="p004d2-apply")
+        navigate("FINANZAS");financePress(tag="p004d2-open")
+        awaitView { findViewWithTag<Button>("p004d2-apply")?.isShown==true }
+        financePress(tag="p004d2-apply")
         val receipt=readReceipt();assertLedger(expense,receipt)
         val committed=reviews(chat).single()
         assertEquals(approved.reviewId,committed.reviewId);assertEquals(approved.planFingerprint,committed.planFingerprint)
@@ -161,10 +167,17 @@ class S4ChatD13M4BContextualExpenseReviewAndroidTest {
         assertTrue(requireNotNull(nativeText(statusTag)).contains("Consultá Finanzas para verificarlo."))
         assertFalse(nativeVisible("p004d2-apply"));assertEquals(committed,reviews(chat).single());capture("b01-receipt")
         rule.activityRule.scenario.recreate();openChat()
-        assertEquals(chat,selectedChat().value);assertFalse(nativeVisible(statusTag))
+        // ProductFirst cold-start may select an eligible empty chat. Reopen the exact
+        // durable original using its recorded identity, never an inferred title.
+        if (selectedChat().value != chat) reopenOriginal(chat,marker)
+        assertEquals(chat,selectedChat().value);expect(hasText(marker));assertFalse(nativeVisible(statusTag))
         consult("Recibo registrado en el Chat: $receipt.")
         assertEquals(committed,reviews(chat).single())
-        click(menu);click(hasContentDescription("Crear una conversación nueva") and hasClickAction())
+        expect(menu);rule.onNode(menu).performClick()
+        val create=hasContentDescription("Crear una conversación nueva") and hasClickAction()
+        expect(create);rule.onNode(create).performClick()
+        rule.waitUntil(45_000) { count(create)==0 ||
+            runCatching { rule.onNode(create).assertIsNotDisplayed();true }.getOrDefault(false) }
         rule.waitUntil(45_000){runCatching { selectedChat().value!=chat }.getOrDefault(false)}
         openChat();val other=selectedChat().value;assertNotEquals(chat,other);assertFalse(nativeVisible(statusTag))
         consult("No hay revisión de gasto registrada");assertTrue(reviews(other).isEmpty())
@@ -186,6 +199,44 @@ class S4ChatD13M4BContextualExpenseReviewAndroidTest {
         consult("Revisión pendiente en el Chat.")
         assertEquals(pending,reviews(chat).single());assertSealedSeed(expense)
         assertFalse(nativeVisible("p004d2-apply"));capture("b02-reopened")
+    }
+
+    private fun reopenOriginal(chat:String,marker:String) {
+        val owner=observeSession()
+        val row=runBlocking(Dispatchers.IO) {
+            val recent=ConversationWorkspaceProjector.project(owner.workspaceReadPort.readSnapshot()).recent
+                .filterNot { it.hasPendingReview }
+            val original=recent.single { it.id.value==chat &&
+                owner.timelineReadPort.readTimeline(it.id)?.messages?.count { msg -> msg.text==marker }==1 }
+            val same=recent.filter { it.title==original.title }
+            Triple(original.title,same.indexOf(original),same.size)
+        }
+        expect(menu);rule.onNode(menu).performClick()
+        val m=hasText(row.first) and hasClickAction() and !hasContentDescription("Crear una conversación nueva")
+        rule.waitUntil(45_000) { count(m)==row.third }
+        rule.onAllNodes(m)[row.second].performScrollTo().performClick()
+        openChat();expect(hasText(marker));assertEquals(chat,selectedChat().value)
+    }
+
+    /** Use only actual visible D25 controls; do not invoke GONE views through tags. */
+    private fun financePress(tag:String?=null,label:String?=null) {
+        fun View.match():Button? = if(tag!=null) findViewWithTag<Button>(tag)?.takeIf { it.isShown } else {
+            val matches=ArrayList<View>()
+            findViewsWithText(matches,requireNotNull(label),View.FIND_VIEWS_WITH_TEXT)
+            matches.filterIsInstance<Button>().singleOrNull { it.text.toString()==label && it.isShown }
+        }
+        awaitView(50_000) { hasWindowFocus() && match()?.isEnabled==true }
+        rule.activityRule.scenario.onActivity {
+            val v=checkNotNull(it.window.decorView.match())
+            assertTrue(it.hasWindowFocus() && v.isShown && v.isEnabled)
+            v.requestRectangleOnScreen(Rect(0,0,v.width,v.height),true)
+        }
+        awaitView(10_000) { hasWindowFocus() && match()?.getGlobalVisibleRect(Rect())==true }
+        rule.activityRule.scenario.onActivity {
+            val v=checkNotNull(it.window.decorView.match())
+            assertTrue(it.hasWindowFocus() && v.isShown && v.isEnabled && v.getGlobalVisibleRect(Rect()))
+            assertTrue(v.performClick())
+        }
     }
 
     private fun reviews(chat: String): List<ar.com.faro.v5.kernel.contracts.ConversationPlanReviewSnapshot> =
