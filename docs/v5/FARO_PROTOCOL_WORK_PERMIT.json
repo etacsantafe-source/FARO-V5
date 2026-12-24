@@ -68,8 +68,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "NOT_RUN"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "0e52088dddc3281bfc509a1557c20525b8cf7ebe",
@@ -92,6 +92,6 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4B2 exact11 READY. Guardia READY SUCCESS, preflight y B6 por rutas autorizadas; writer RELEASED.",
+  "next": "Asuntos M4B2 exact11 READY, B6 READY_TO_IMPLEMENT, B7 PENDING_FINAL_AUDIT; corrige metadatos de guardia 51627321924 (STOP B6 not prepared), sin código ni ampliación. Esperar guardia SUCCESS y preflight.",
   "pre_audit_guard_run_id": 51625669754
 }
