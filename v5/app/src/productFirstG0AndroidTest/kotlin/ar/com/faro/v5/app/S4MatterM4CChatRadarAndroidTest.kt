@@ -137,10 +137,20 @@ class S4MatterM4CChatRadarAndroidTest {
         touch(query); ranked()
         // P0 intentionally reuses a truly empty active Chat. The same-ID gesture
         // must still revoke the query instead of preserving its old admission.
-        touch(menu,false); touch(create,false)
-        rule.waitUntil(45_000) { count(create) == 0 && count(query) > 0 && count(all) == 0 }
-        assertEquals(original,selected().activeConversationId)
-        touch(query); ranked()
+        fun drawerHidden(): Boolean = count(create)==0 ||
+            runCatching { rule.onNode(create).assertIsNotDisplayed(); true }.getOrDefault(false)
+        fun pressNewFromDrawer() {
+            touch(menu,false)
+            rule.waitUntil(45_000) { runCatching { rule.onNode(create).assertIsDisplayed(); true }.getOrDefault(false) }
+            touch(create,false)
+            rule.waitUntil(45_000) { drawerHidden() }
+        }
+        try {
+            pressNewFromDrawer()
+            assertEquals("empty Chat must reuse exact identity",original,selected().activeConversationId)
+            expect(query)
+            absent() // must separately observe revocation, not just a hidden drawer
+            touch(query); ranked()
         rule.onNodeWithText(first).performScrollTo(); capture("c02-reused")
         // A persisted user draft makes that Chat ineligible for empty reuse.
         val originalId=checkNotNull(original)
@@ -161,7 +171,9 @@ class S4MatterM4CChatRadarAndroidTest {
             ready
         }
         touch(query); ranked()
-        newChat(); assertNotEquals(original,selected().activeConversationId); absent()
+        pressNewFromDrawer()
+        rule.waitUntil(55_000) { runCatching { selected().activeConversationId.let { it!=null && it!=original } }.getOrDefault(false) }
+        assertNotEquals(original,selected().activeConversationId); expect(query); absent()
         assertEquals(draftText,savedDraft())
         rule.onNode(query).performScrollTo(); capture("c02-switched")
         touch(query); ranked()
@@ -171,6 +183,11 @@ class S4MatterM4CChatRadarAndroidTest {
         rule.activityRule.scenario.recreate(); foreground(); navigate("d14-nav-CHAT")
         expect(query); absent(); touch(query); ranked()
         assertFalse(Files.exists(writeRoot))
+        } catch (failure: Throwable) {
+            runCatching { capture("b01-before-cleanup") }
+            android.util.Log.e("FaroMatterM4B1","M4C c02 diagnostic: drawerHidden=${drawerHidden()}, drawerNodes=${count(create)}, queryNodes=${count(query)}, findings=${count(all)}, sameOriginal=${runCatching { selected().activeConversationId==original }.getOrDefault(false)}")
+            throw failure
+        }
     }
 
     @Test fun c03TamperedOriginRevokesAndDenies() {
