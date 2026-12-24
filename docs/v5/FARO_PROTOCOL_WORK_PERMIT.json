@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM5IntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m5-integrated-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M5_INTEGRATED_DEV",
   "reviewed_head": "913dfb38aa9bd36396ccf65211ee13812f11badb",
   "pre_audit_head": "913dfb38aa9bd36396ccf65211ee13812f11badb",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,6 +80,12 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Asuntos M5 exact2 RED_FIX2 READY; guard, preflight, diagnostic integrated 100%; preserve two focus PASS.",
-  "pre_audit_guard_run_id": 51675344566
+  "next": "Asuntos M5 observer diagnostic exact2 published; CI 51676403435 integrated 100% only, preserve 2 original focus PASS; no blind repeat if same runtime error; verify originals/M6.",
+  "pre_audit_guard_run_id": 51675344566,
+  "pending_code_review": {
+    "sha": "ee307999ed228fb14d1af57ecb727c0f1863de9d",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M5_INTEGRATED_DEV",
+    "scope": "ASUNTOS_M5_INTEGRATED_SCOPED_DEV_OBSERVER_DIAGNOSTIC",
+    "status": "WAIT_CI"
+  }
 }
