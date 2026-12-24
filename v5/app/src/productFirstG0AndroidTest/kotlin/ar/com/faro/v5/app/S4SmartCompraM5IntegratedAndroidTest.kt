@@ -268,6 +268,11 @@ class S4SmartCompraM5IntegratedAndroidTest {
         val elapsed = android.os.SystemClock.elapsedRealtime()-start
         assertTrue("Effective expiry before 30s: $elapsed", elapsed >= 30_000L)
         awaitForeground(); assertNoReadAuthority(); assertNoWriteAuthority()
+        // Expiry returns to the ordinary host. Show its explicit unknown comparison
+        // state, rather than taking a second identical screenshot of the summary.
+        select(1)
+        inspect("smartcompra-comparison-unknown")
+        assertNoReadAuthority(); assertNoWriteAuthority()
         capture("m03-expired")
         output().resolve("m03-elapsed-ms.txt").writeText(elapsed.toString())
         compareFresh()

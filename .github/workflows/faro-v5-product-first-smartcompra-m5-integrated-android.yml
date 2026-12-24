@@ -1,11 +1,4 @@
 name: FARO V5 SmartCompra M5 Integrated ProductFirst DEV
-'on':
-  push:
-    branches:
-    - work/s3-night-20261102
-    paths:
-    - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM5IntegratedAndroidTest.kt
-    - .github/workflows/faro-v5-product-first-smartcompra-m5-integrated-android.yml
 permissions:
   contents: read
 env:
@@ -35,11 +28,18 @@ jobs:
 
         exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-smartcompra-m5-integrated-android.yml"]''
 
-        jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS"'' "$RUNNER_TEMP/d14-permit.json"
+        red=''de846d974e730d283c5ac58f0c2b77d3eb9ca2af''
 
-        mode=SMARTCOMPRA_M5_INTEGRATED_DIRECTED
+        jq -e --arg unit "$unit" --argjson exact "$exact" --arg red "$red" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit
+        and .last_code_review.sha==$red'' "$RUNNER_TEMP/d14-permit.json"
 
-        matrix=''{"include":[{"scale":"1.0","group":"integrated"},{"scale":"1.0","group":"focus"},{"scale":"2.0","group":"focus"}]}''
+        git merge-base --is-ancestor "$red" HEAD
+
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames "$red" HEAD -- v5 scripts/v5 .github/workflows | sort)
+
+        mode=SMARTCOMPRA_M5_PNG_FOCUS_RED_FIX
+
+        matrix=''{"include":[{"scale":"1.0","group":"focus"},{"scale":"2.0","group":"focus"}]}''
 
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
 
@@ -141,7 +141,7 @@ jobs:
 
         '
     - name: Build original positive APK pair with three authenticated roots; no repeated JVM
-      run: "set -euo pipefail\nmkdir -p m4a-evidence\ntest \"$FARO_SMARTCOMPRA_SCOPE\" = SMARTCOMPRA_M5_INTEGRATED_DIRECTED\nexport FARO_PRODUCT_KITCHEN_DEV_ASSETS=\"$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets\"\
+      run: "set -euo pipefail\nmkdir -p m4a-evidence\ntest \"$FARO_SMARTCOMPRA_SCOPE\" = SMARTCOMPRA_M5_PNG_FOCUS_RED_FIX\nexport FARO_PRODUCT_KITCHEN_DEV_ASSETS=\"$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets\"\
         \nexport FARO_PRODUCT_KITCHEN_MENU_DEV_ASSETS=\"$FARO_PRODUCT_KITCHEN_DEV_ASSETS\"\nprintf '%s\\n' \"$FARO_SMARTCOMPRA_SCOPE\" > m4a-evidence/recovery-mode.txt\npython3 scripts/v5/faro-ci-resilience-pilot.py\
         \ build \"${{ steps.cache-audit.outputs.status }}\" fixture :maintenance:exportProductKitchenMenuEnrollment\nmkdir -p supply-ci-recovery\nmv ci-pilot-evidence \"supply-ci-recovery/menu-fixture\"\
         \nexport FARO_PRODUCT_SMARTCOMPRA_DEV_ASSETS=\"$FARO_PRODUCT_KITCHEN_DEV_ASSETS\"\npython3 scripts/v5/faro-ci-resilience-pilot.py build \"${{ steps.cache-audit.outputs.status }}\" fixture :maintenance:exportProductSmartCompraEnrollment\n\
@@ -277,11 +277,18 @@ jobs:
 
         exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-smartcompra-m5-integrated-android.yml"]''
 
-        jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS"'' "$RUNNER_TEMP/d14-permit.json"
+        red=''de846d974e730d283c5ac58f0c2b77d3eb9ca2af''
 
-        mode=SMARTCOMPRA_M5_INTEGRATED_DIRECTED
+        jq -e --arg unit "$unit" --argjson exact "$exact" --arg red "$red" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit
+        and .last_code_review.sha==$red'' "$RUNNER_TEMP/d14-permit.json"
 
-        matrix=''{"include":[{"scale":"1.0","group":"integrated"},{"scale":"1.0","group":"focus"},{"scale":"2.0","group":"focus"}]}''
+        git merge-base --is-ancestor "$red" HEAD
+
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames "$red" HEAD -- v5 scripts/v5 .github/workflows | sort)
+
+        mode=SMARTCOMPRA_M5_PNG_FOCUS_RED_FIX
+
+        matrix=''{"include":[{"scale":"1.0","group":"focus"},{"scale":"2.0","group":"focus"}]}''
 
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
 
@@ -575,3 +582,10 @@ jobs:
       FARO_COCINA_SCALE: ${{ matrix.scale }}
       FARO_COCINA_GROUP: ${{ matrix.group }}
     name: connected ${{ matrix.group }} (${{ matrix.scale }})
+'on':
+  push:
+    branches:
+    - work/s3-night-20261102
+    paths:
+    - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM5IntegratedAndroidTest.kt
+    - .github/workflows/faro-v5-product-first-smartcompra-m5-integrated-android.yml
