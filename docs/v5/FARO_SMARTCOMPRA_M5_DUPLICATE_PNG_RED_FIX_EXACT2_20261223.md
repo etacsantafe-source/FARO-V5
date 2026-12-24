@@ -1,0 +1,18 @@
+# SmartCompra M5 · RED_FIX evidencia PNG exact2, NO READY
+Base 9475776520df0a23a83c82e39bbb35ac28990280, guardia 51472096506 SUCCESS, writer RELEASED4679; B6 de846d974e730d283c5ac58f0c2b77d3eb9ca2af, tree 4a3e20533265c24407fea19f4729af5a88f1d27a, guardia 51471978493 SUCCESS. Autoriza exact2 humano Sentinel_5ccc080d49a4819184e2ca82022ce790. CI 51471978479 FAILURE: cuatro XML instrumentados PASS, un job de auditoría PNG rojo. No modificar producto.
+## B1
+Originales descargados, CRC y catálogo SHA256, manifest y bytes APK verificados. ZIP17722635552 8450e71ffa4a76bec045af7972cbb16da814ee7f3c45cc3c4f308c99cd32e868; build17720579059 ee7a9b1abce8246ef3a45d534c86e44320645b83c1c2a7f2ba5878a3061502dc. APK app 69458c7a077829647a50ab494aa3b12e42f9b9a12d9ec24e4f58b98522d13bf3, test 8a71098db8cff6d7d76b136d03f23a9fc1a4019372bb39cc295f020a362a4d73.
+Integrated100 job159069741797 SUCCESS, ZIP17722608214 22f4b275311ce4dc10ecd36b2cc1846d10ee691bdce918626012dda3dd45498e; verificador original reejecutado PASS, XML m01 cb4f55896eeef9d7856cb30030b910215176b352af4686ade3c8e74f9d82d34a, m02 2d0b21d4202306ae705ec52ff14ad303e5aa79e15e143bf48c07cb83ad8662ab. PID 3881:169900 -> 4587; dos receipts auténticos idénticos, dos raíces de lectura hashes idénticos, stock físico3/pendiente2, no replay. Focus200 job159069741976 SUCCESS ZIP17721019805 623a9828537fdbcffaf02f6ae894189441a028c21cfb9fae364e8d4f13c06a7b, XML 1b6de8e8fd2f83d1053618fb8904b6b71a5ebb3255d4e591227a01cc1a3530b5, verificador original PASS.
+## B2
+Focus100 job159069741690: XML original PASS 1/1, ZIP17722581815 8d0dc861e94d71b7f150bf8af061251518c09fa727fc3b329797562b0f6d2f30, XML 6bb4199ddfa82a7953e71f4e734ed27be893e39e081c9df0095d2e58ce115a96. Foco nativo perdido, tiempo real expirado 30264ms. Verificador Python línea59 rechazó dos PNG legítimamente idénticos (m03-expired y m03-focus-revoked ambos 2589f9cae5174f538cfc8556628706f72b797fc3001cd170e40fb6726c41a3d6) porque capturan la misma portada revocada. No rojo de app ni prueba funcional, sí evidencia insuficiente para criterio de PNG distintos. Reparar sólo capturar tras expiración pestaña Compras y mostrar etiqueta de comparación desconocida sin autorización. Consulta fresca posterior exige dos gestos como antes.
+## B3
+Reusar UI real y tags smartcompra-tab-1/smartcompra-comparison-unknown; no manipular imagen, reloj ni tolerancia; mantener comprobación de imágenes distintas y todas aserciones originales. No repetir m01/m02 verificadas (test methods y helpers intactos; app sin delta, registrar fuente original exacta). Reejecutar sólo m03 100/200 por cambio de captura.
+## B4
+Misma unidad S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV, exact2 original autorizado:
+- v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM5IntegratedAndroidTest.kt
+- .github/workflows/faro-v5-product-first-smartcompra-m5-integrated-android.yml
+Workflow RED_FIX anclado al SHA de846d974e730d283c5ac58f0c2b77d3eb9ca2af, exact2, sólo dos focus lanes; misma cadena productor/APK/provenance/original XML. No alterar preflight.
+## B5
+Comprobar diff circunscrito m03, tras revocación/expiry real acceder a Compras, verificar comparación desconocida y sin grants, capturar original, volver a consultar. Esperar dos XML PASS 100/200 y PNG únicos, verify exact source/manifest/app/test/pruebas originales; certificar conjunto M5 con evidencia por SHA y m01/m02 originales verificados, no repetir suites certificadas ni afirmar cuatro en un solo SHA.
+## B7
+RED_FIX por evidencia visual; 4/4 instrumentados PASS, CI FAILURE sin cierre M5/M6. Preservar todos los artefactos originales.

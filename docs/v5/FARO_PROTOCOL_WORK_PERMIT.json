@@ -2,15 +2,15 @@
   "schema": 1,
   "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
-  "reviewed_head": "eb3a9be4c2e43fd9d128e57168c463d10ce53574",
+  "reviewed_head": "9475776520df0a23a83c82e39bbb35ac28990280",
   "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_INTEGRATED_EXACT2_NO_READY_20261223.md",
-          "blob_sha": "4f02056b451373d2e530099d4ddc3bb717827917",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
           "marker": "## B1"
         }
       ]
@@ -19,8 +19,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_INTEGRATED_EXACT2_NO_READY_20261223.md",
-          "blob_sha": "4f02056b451373d2e530099d4ddc3bb717827917",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
           "marker": "## B2"
         }
       ]
@@ -29,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_INTEGRATED_EXACT2_NO_READY_20261223.md",
-          "blob_sha": "4f02056b451373d2e530099d4ddc3bb717827917",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
           "marker": "## B3"
         }
       ]
@@ -39,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_INTEGRATED_EXACT2_NO_READY_20261223.md",
-          "blob_sha": "4f02056b451373d2e530099d4ddc3bb717827917",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
           "marker": "## B4"
         }
       ]
@@ -49,42 +49,35 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_SMARTCOMPRA_M5_INTEGRATED_EXACT2_NO_READY_20261223.md",
-          "blob_sha": "4f02056b451373d2e530099d4ddc3bb717827917",
+          "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
+          "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "NOT_RUN",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "13f36fd952a699ce8b4038e74476e0ab1b7d61d6",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
-    "result": "PASS",
-    "scope": "M4C_COMPARISON_B7_DEV_SCOPED",
+    "sha": "de846d974e730d283c5ac58f0c2b77d3eb9ca2af",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
+    "result": "RED_FIX",
+    "scope": "M5_PNG_EXACT2",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M4C_COMPARISON_B7_20261223.md",
-        "blob_sha": "513fba45b9d0a87f2630484cbd726e3c87d05929",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M5_DUPLICATE_PNG_RED_FIX_EXACT2_20261223.md",
+        "blob_sha": "5c81295031e70ff55867857ddb3440f143488e0e",
         "marker": "## B7"
       }
     ]
   },
-  "pre_audit_head": "eb3a9be4c2e43fd9d128e57168c463d10ce53574",
-  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M5 exact2 y encadenamiento (Sentinel_5ccc080d49a4819184e2ca82022ce790, respuesta Sentinel_e712c3004bcc8191a18fc51b996f1a62)",
+  "pre_audit_head": "9475776520df0a23a83c82e39bbb35ac28990280",
+  "authorization": "USER_EXPLICIT 2026-12-23 ART: Autorizo M5 exact2 y encadenamiento (Sentinel_5ccc080d49a4819184e2ca82022ce790, respuesta Sentinel_e712c3004bcc8191a18fc51b996f1a62); RED_FIX PNG exact2 same authorized routes",
   "unit_scoped_restrictions": [
     "SMARTCOMPRA_PRODUCTFIRST_INTEGRATED_TEST_AND_WORKFLOW_ONLY",
     "THREE_SYNTHETIC_ROOTS_INDEPENDENT",
     "NO_APP_OR_OWNER_CONTRACT_CHANGE",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "M5 B6 de846d974e730d283c5ac58f0c2b77d3eb9ca2af CI51471978479 WAIT_CI; 4 Android nuevos, B7/M6 pendientes.",
-  "pre_audit_guard_run_id": 51469570969,
-  "pending_code_review": {
-    "sha": "de846d974e730d283c5ac58f0c2b77d3eb9ca2af",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
-    "scope": "SMARTCOMPRA_M5_INTEGRATED_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "M5 PNG RED_FIX exact2 D0; guardia y READY separado, CI focus100/200; preservar m01/m02 originales."
 }
