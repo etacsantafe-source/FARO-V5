@@ -313,7 +313,7 @@ class S4MatterM5IntegratedAndroidTest {
     private fun exactRadarFromHome() {
         navigate("d14-nav-INICIO"); absent()
         radarTouch(home); expect(hasText(first))
-        radarTouch(hasText("Abrir Asunto demo 1") and hasClickAction())
+        radarTouch((hasText("Abrir Asunto demo 1") or hasContentDescription("Abrir Asunto demo 1")) and hasClickAction())
         expect(hasText("Consultar Radar de este asunto") and hasClickAction())
         assertEquals(0,count(coverage))
         assertEquals(0,count(hasText("Asunto seleccionado: Asunto demo 1")))
