@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M4B1_CI_RED_FIX_PREAUDIT",
-  "token_hash": "83283c566d3e65dec7337e7b29fa62e5c074c391ab7efc6dd02b771f73d0c223",
-  "target_head": "7313f360eedc2032d0801173398283caeef3bb82",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "5bdc4f30d9a8f1325f1b59cf98fd069e6d8ccc68",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4838,
-  "timestamp": 1798124556
+  "epoch": 4839,
+  "timestamp": 1798124577
 }
