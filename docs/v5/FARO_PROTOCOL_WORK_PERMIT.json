@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-asuntos-m4c-chat-radar-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
   "reviewed_head": "69f98a036d36206a56ca5301c85722de5711dc6e",
   "pre_audit_head": "69f98a036d36206a56ca5301c85722de5711dc6e",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +80,12 @@
     "NO_PRODUCTION_G15_W11",
     "INICIO_FROZEN"
   ],
-  "next": "Asuntos M4C RED_FIX4 exact1 READY; guard and exact scoped preflight before B6.",
-  "pre_audit_guard_run_id": 51648125525
+  "next": "M4C RED_FIX4 exact1 cabcbc5d300750d394627c9c6be751e0b0630749 WAIT_CI; two scoped READY checks locally PASS, 12/12 negatives deny; c03 100/200, c04 200, c02 100/200; prior c01 2 PASS. Writer RELEASED.",
+  "pre_audit_guard_run_id": 51648125525,
+  "pending_code_review": {
+    "sha": "cabcbc5d300750d394627c9c6be751e0b0630749",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
+    "scope": "ASUNTOS_M4C_CI_SCOPE_RED_FIX4",
+    "status": "WAIT_CI"
+  }
 }
