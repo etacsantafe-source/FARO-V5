@@ -153,6 +153,7 @@ class S4MatterM4CChatRadarAndroidTest {
             touch(query); ranked()
         rule.onNodeWithText(first).performScrollTo(); capture("c02-reused")
         // A persisted user draft makes that Chat ineligible for empty reuse.
+        touch(hasText("Cerrar consulta") and hasClickAction()); absent()
         val originalId=checkNotNull(original)
         val draftText="Borrador sintético M4C sin enviar"
         val editor=hasTestTag("chat-d13-composer-editor") and hasSetTextAction()
@@ -163,13 +164,27 @@ class S4MatterM4CChatRadarAndroidTest {
             val s=session()
             return kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { s.composerPort.read(originalId)?.text }
         }
-        rule.waitUntil(45_000) { runCatching { savedDraft()==draftText }.getOrDefault(false) }
-        rule.activityRule.scenario.onActivity { it.window.insetsController?.hide(android.view.WindowInsets.Type.ime()) }
-        rule.waitUntil(10_000) {
-            var ready=false
-            rule.activityRule.scenario.onActivity { ready=it.hasWindowFocus() && it.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime())==false }
-            ready
+        assertEquals(draftText,rule.onNode(editor).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+        // ProductFirst deliberately does not autosave. Use the canonical explicit
+        // save gesture (same as Chat D13 M5), after the real IME has settled.
+        var stable: Long?=null
+        rule.waitUntil(45_000) {
+            var hidden=false
+            rule.activityRule.scenario.onActivity {
+                val decor=it.window.decorView
+                if(decor.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime())==true)
+                    it.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(decor.windowToken,0)
+                hidden=it.hasWindowFocus() && decor.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime())==false
+            }
+            if(!hidden)stable=null
+            if(hidden && stable==null)stable=android.os.SystemClock.elapsedRealtime()
+            hidden && android.os.SystemClock.elapsedRealtime()-requireNotNull(stable)>=600
         }
+        val save=hasText("Guardar borrador") and hasClickAction() and isEnabled()
+        expect(save)
+        rule.onNode(save).performScrollTo().assertIsDisplayed().performClick(); rule.waitForIdle()
+        rule.waitUntil(45_000) { runCatching { savedDraft()==draftText }.getOrDefault(false) }
+        assertEquals(draftText,rule.onNode(editor).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
         touch(query); ranked()
         pressNewFromDrawer()
         rule.waitUntil(55_000) { runCatching { selected().activeConversationId.let { it!=null && it!=original } }.getOrDefault(false) }

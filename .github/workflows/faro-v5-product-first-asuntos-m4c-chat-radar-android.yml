@@ -738,7 +738,7 @@ jobs:
         \ \"$RUNNER_TEMP/faro-cocina-home-health.sh\"; pkg=ar.com.faro.alpha.productfirstdev; e=\"$PWD/m5-evidence\"; adb shell svc power stayon true; adb shell input keyevent KEYCODE_WAKEUP;\
         \ adb shell wm dismiss-keyguard; adb shell settings put global hide_error_dialogs 1; adb shell wm size 1080x2340; adb shell wm density 480; adb shell settings put secure show_ime_with_hard_keyboard\
         \ 1; adb shell cmd connectivity airplane-mode enable; adb shell svc wifi disable; adb shell svc data disable; \nscale=\"$FARO_COCINA_SCALE\"\ncase \"$FARO_COCINA_GROUP:$scale\"\
-        \ in\n  asuntos:1.0) phases=(m02 m03) ;;\n  asuntos:2.0) phases=(m02 m03 m04) ;;\n  *) exit 1 ;;\nesac\nfor phase in \"${phases[@]}\"; do\nk=\"$e/cocina-$scale/$phase\"\
+        \ in\n  asuntos:1.0) phases=(m03 m02) ;;\n  asuntos:2.0) phases=(m03 m04 m02) ;;\n  *) exit 1 ;;\nesac\nfor phase in \"${phases[@]}\"; do\nk=\"$e/cocina-$scale/$phase\"\
         ; mkdir -p \"$k\"; adb shell am force-stop \"$pkg\" || true\nif adb shell pm path \"$pkg\" | grep -q package:; then adb shell pm clear \"$pkg\"; fi\nadb shell cmd uimode night\
         \ no; adb shell settings put system font_scale \"$scale\"; require_interactive_unlocked \"$k/home\" || exit 1; app=\"$PWD/v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk\"\
         ; test \"$(adb shell getprop ro.build.version.sdk | tr -d \"\\r\")\" = 35; test \"$(adb shell getprop sys.boot_completed | tr -d \"\\r\")\" = 1; adb install -r -t \"$app\" >\
