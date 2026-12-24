@@ -1,12 +1,9 @@
 {
   "schema": 1,
-  "status": "READY",
+  "status": "BLOCKED",
   "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
   "reviewed_head": "eb3a9be4c2e43fd9d128e57168c463d10ce53574",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4SmartCompraM5IntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-smartcompra-m5-integrated-android.yml"
-  ],
+  "paths": [],
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -58,7 +55,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +79,12 @@
     "NO_APP_OR_OWNER_CONTRACT_CHANGE",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "M5 exact2 READY; ejecutar B6 prueba integrada y CI 4 Android, M6 condicionado a B7.",
-  "pre_audit_guard_run_id": 51469570969
+  "next": "M5 B6 de846d974e730d283c5ac58f0c2b77d3eb9ca2af CI51471978479 WAIT_CI; 4 Android nuevos, B7/M6 pendientes.",
+  "pre_audit_guard_run_id": 51469570969,
+  "pending_code_review": {
+    "sha": "de846d974e730d283c5ac58f0c2b77d3eb9ca2af",
+    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M5_INTEGRATED_DEV",
+    "scope": "SMARTCOMPRA_M5_INTEGRATED_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
