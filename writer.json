@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M4C_RED_FIX3_B6",
-  "token_hash": "d61f867a921badef5e9d84b9e08b6c576d69e3e6b1acab56f49ee9063693ff75",
-  "target_head": "a9c82d9f9b3fa22c5390730422fa8d34618ca81f",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "b01893c5546003f8a47f3a01020e189f3f5334f7",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4890,
-  "timestamp": 1798138348
+  "epoch": 4891,
+  "timestamp": 1798138376
 }
