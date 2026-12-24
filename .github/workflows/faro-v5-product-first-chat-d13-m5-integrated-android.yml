@@ -23,8 +23,8 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBookmarksControls.kt","v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevBookmarkFolderControls.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="55ce2b73e22172a1017debaaa8c9b8c75ed87e84"' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="fba692ee62c54da67f23d14dbbb56eb5e32b0cbe"' "$RUNNER_TEMP/d14-permit.json"
         mode=CHAT_D13_M5_INTEGRATED_STYLE_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"chat"},{"scale":"2.0","group":"chat"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
@@ -299,8 +299,8 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductExpenseChatStartControls.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBookmarksControls.kt","v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevBookmarkFolderControls.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="55ce2b73e22172a1017debaaa8c9b8c75ed87e84"' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m5-integrated-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="fba692ee62c54da67f23d14dbbb56eb5e32b0cbe"' "$RUNNER_TEMP/d14-permit.json"
         mode=CHAT_D13_M5_INTEGRATED_STYLE_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"chat"},{"scale":"2.0","group":"chat"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
