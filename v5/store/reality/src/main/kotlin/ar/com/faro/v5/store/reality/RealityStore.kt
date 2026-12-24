@@ -642,7 +642,7 @@ class RealityStore(
                             ?: checkNotNull(matterCreateSql16Dev).checkPlan(plan)
                     if (budget != null) check(RealityFinance9Budget(connection).exactW10Status().canSet(budget))
                     if (matterCreateSql16Dev?.isProduct == true) {
-                        check(readMatters().let { it.revision == 0L && it.matters.isEmpty() })
+                        matterCreateSql16Dev.checkBefore(readMatters())
                         check(planningCreateAttempt != null || findAttemptByPlan(plan.planFingerprint) == null)
                     }
                     val reserved = planningCreateAttempt
@@ -3695,8 +3695,8 @@ class RealityStore(
                     } else if (matterCreateSql16Dev?.isProduct == true) {
                         val matter = matterCreateSql16Dev
                         val after = readMatters()
-                        check(matterCreatedInTransaction == transactionId && after.revision == 1L)
-                        matter.checkEffect(after.matters.single(), checkNotNull(planningCreateEditedAt))
+                        check(matterCreatedInTransaction == transactionId)
+                        matter.checkAfter(after, checkNotNull(planningCreateEditedAt))
                         matter.commitProduct(checkNotNull(findReceipt(transactionId)), exactProductDigest()) {
                             connection.execSQL("COMMIT TRANSACTION")
                         }
@@ -5259,7 +5259,8 @@ class RealityStore(
         val existing = readMatters().matters.firstOrNull { it.id == record.id }
         matterCreateSql16Dev?.let {
             it.checkEffect(record, checkNotNull(planningCreateEditedAt))
-            check(existing == null && planningCreatePromoted && matterCreatedInTransaction == null)
+            if (it.isProduct) it.checkBefore(readMatters()) else check(existing == null)
+            check(planningCreatePromoted && matterCreatedInTransaction == null)
         }
         if (existing == record) return@synchronized record
         if (existing != null) {

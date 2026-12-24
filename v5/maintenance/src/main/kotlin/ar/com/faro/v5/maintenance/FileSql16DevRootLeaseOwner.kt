@@ -2129,11 +2129,14 @@ class FileSql16DevRootLeaseOwner private constructor(
         readWitness: (String) -> Sql16DevProductMatterCreateHost.Proof?,
         recordWitness: (String, Sql16DevProductMatterCreateHost.Proof) -> Unit,
         fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
+        mutation: Sql16DevProductMatterCreateHost.MutationRequest? = null,
+        readMutations: (String, Sql16DevProductMatterCreateHost.Proof?) -> List<Sql16DevProductMatterCreateHost.Proof> = { _, _ -> emptyList() },
+        recordMutation: (String, Sql16DevProductMatterCreateHost.Proof, List<Sql16DevProductMatterCreateHost.Proof>, Sql16DevProductMatterCreateHost.Proof) -> Unit = { _, _, _, _ -> error("No mutation custody") },
         afterCommit: () -> Unit = {},
     ): Sql16DevProductMatterCreateHost.Display? = workspace.exclusively { canonical ->
         check(canonicalRoot.fileName.toString().startsWith("faro-p2-sql16-asuntos-m4b1-"))
         runExactProductMatterCreate(image, operation, expected, pin, seedDigests, canonical,
-            workspaceIdentity, grant, action, previous, readWitness, recordWitness, fence, afterCommit, false)
+            workspaceIdentity, grant, action, previous, readWitness, recordWitness, fence, afterCommit, false, mutation, readMutations, recordMutation)
     }
 
     /** ProductFirst's trusted session supplies its exact canonical Workspace under its live gate. */
@@ -2149,6 +2152,9 @@ class FileSql16DevRootLeaseOwner private constructor(
         recordWitness: (String, Sql16DevProductMatterCreateHost.Proof) -> Unit,
         live: () -> Boolean,
         fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
+        mutation: Sql16DevProductMatterCreateHost.MutationRequest? = null,
+        readMutations: (String, Sql16DevProductMatterCreateHost.Proof?) -> List<Sql16DevProductMatterCreateHost.Proof> = { _, _ -> emptyList() },
+        recordMutation: (String, Sql16DevProductMatterCreateHost.Proof, List<Sql16DevProductMatterCreateHost.Proof>, Sql16DevProductMatterCreateHost.Proof) -> Unit = { _, _, _, _ -> error("No mutation custody") },
     ): Sql16DevProductMatterCreateHost.Display? {
         check(live())
         val seeds = Sql16DevSyntheticEnrollment.productMatterWriteSeedDigests(canonicalRoot, expected)
@@ -2157,7 +2163,7 @@ class FileSql16DevRootLeaseOwner private constructor(
         val grant = Sql16DevProductMatterCreateHost.Grant("asuntos-m4b1-android-installation", 1L, form, 0L, live)
         return runExactProductMatterCreate(Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal),
             expected.operation, expected.pointer, pin, seeds, canonical, workspaceIdentity, grant,
-            action, previous, readWitness, recordWitness, fence, {}, true)
+            action, previous, readWitness, recordWitness, fence, {}, true, mutation, readMutations, recordMutation)
     }
 
     private fun runExactProductMatterCreate(
@@ -2176,6 +2182,9 @@ class FileSql16DevRootLeaseOwner private constructor(
         fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence,
         afterCommit: () -> Unit,
         android: Boolean,
+        mutation: Sql16DevProductMatterCreateHost.MutationRequest?,
+        readMutations: (String, Sql16DevProductMatterCreateHost.Proof?) -> List<Sql16DevProductMatterCreateHost.Proof>,
+        recordMutation: (String, Sql16DevProductMatterCreateHost.Proof, List<Sql16DevProductMatterCreateHost.Proof>, Sql16DevProductMatterCreateHost.Proof) -> Unit,
     ): Sql16DevProductMatterCreateHost.Display? {
         check(operation.value == Sql16DevSyntheticEnrollment.PRODUCT_MATTER_WRITE_OPERATION &&
             expected.generationId.value == Sql16DevSyntheticEnrollment.PRODUCT_MATTER_WRITE_GENERATION &&
@@ -2222,31 +2231,46 @@ class FileSql16DevRootLeaseOwner private constructor(
                 .string("operation", operation.value).string("reality", "${attrs["dev"]}:${attrs["ino"]}")
                 .string("seed", seeds.entries.sortedBy { it.key }.joinToString("|") { "${it.key}=${it.value}" }).sha256Hex()
             val proof = readWitness(custody)
-            if (proof == null) pristine(GenerationStoreFiles.REALITY)
+            val chain = readMutations(custody, proof).toList()
+            if (proof == null) {
+                check(chain.isEmpty())
+                pristine(GenerationStoreFiles.REALITY)
+            }
+            check(chain.size <= 63)
             current()
-            val apply = proof == null && action == Sql16DevProductMatterCreateHost.Gesture.APPLY
-            if (apply && previous?.state != ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.APPROVED)
+            val apply = action == Sql16DevProductMatterCreateHost.Gesture.APPLY &&
+                previous != null && previous.state == ar.com.faro.v5.kernel.contracts.ConversationPlanReviewState.APPROVED &&
+                (if (proof == null) previous.intent.change is ar.com.faro.v5.owner.matters.api.MatterReviewChange.Create
+                else previous.intent.change !is ar.com.faro.v5.owner.matters.api.MatterReviewChange.Create &&
+                    previous.intent.expectedRevision == chain.size + 1L)
+            if (action == Sql16DevProductMatterCreateHost.Gesture.APPLY && !apply)
                 return@withPinnedHouseholdCustody null
             var scope: Pair<String, String>? = null
             fun run(reality: ar.com.faro.v5.store.reality.RealityStore?) =
                 Sql16DevProductMatterCreateHost.execute(canonical, workspaceIdentity, reality,
                     custody, grant, action, previous, proof, ::current, fence,
-                    { review, site -> scope = review to site }, afterCommit, android)
+                    { review, site -> scope = review to site }, afterCommit, android, mutation, chain)
             if (!apply && proof == null) run(null)
             else {
-                val policy = ar.com.faro.v5.store.reality.Sql16DevMatterCreateAdmission.productCreate(
+                val commitFence = ar.com.faro.v5.kernel.contracts.ProductChatCommitFence { commit ->
+                    current(); fence.commitWhileCurrent(commit)
+                }
+                val save: (ar.com.faro.v5.kernel.contracts.ExecutionReceipt, String) -> Unit = { receipt, digest ->
+                    current()
+                    val (review, site) = checkNotNull(scope)
+                    val next = Sql16DevProductMatterCreateHost.Proof(review, site,
+                        receipt.transactionId.value, receipt.planFingerprint.value, receipt.receiptId.value, digest)
+                    if (proof == null) recordWitness(custody, next)
+                    else recordMutation(custody, proof, chain, next)
+                }
+                val policy = if (apply && proof != null)
+                    ar.com.faro.v5.store.reality.Sql16DevMatterCreateAdmission.productMutation(
+                        physical, gate, expected.generationId.value, expected.sequence, checkNotNull(previous).intent,
+                        checkNotNull(checkNotNull(previous).before), ::current, quarantine, commitFence, save)
+                else ar.com.faro.v5.store.reality.Sql16DevMatterCreateAdmission.productCreate(
                     physical, gate, expected.generationId.value, expected.sequence,
                     if (apply) checkNotNull(previous).intent else null, ::current, quarantine,
-                    if (apply) ar.com.faro.v5.kernel.contracts.ProductChatCommitFence { commit ->
-                        current(); fence.commitWhileCurrent(commit)
-                    } else null,
-                    if (apply) { receipt, digest ->
-                        current()
-                        val (review, site) = checkNotNull(scope)
-                        recordWitness(custody, Sql16DevProductMatterCreateHost.Proof(review, site,
-                            receipt.transactionId.value, receipt.planFingerprint.value, receipt.receiptId.value, digest))
-                    } else null,
-                )
+                    if (apply) commitFence else null, if (apply) save else null)
                 val reality = try {
                     ar.com.faro.v5.store.reality.RealityStore(file.toString(), planningStage8 = true,
                         materialWriteGate = gate, householdActive16DevReadOnly = { current(); true },

@@ -5910,6 +5910,139 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(original, hardenP1OriginalSha256(f.root))
     }
 
+    @Test fun productMatterMutationChainAndUndo() = productMatterMutationScenario("chain")
+    @Test fun productMatterMutationRecovery() = productMatterMutationScenario("recover")
+    @Test fun productMatterMutationTruncationAndRevocation() = productMatterMutationScenario("negative")
+
+    private fun productMatterMutationScenario(mode: String) {
+        val (f, pristine) = recipeImage("asuntos-m4b2-$mode", {}, productMatterWriteEnrollment = true)
+        val root = Files.move(pristine.root, pristine.root.resolveSibling("faro-p2-sql16-asuntos-m4b1-m4b2-$mode"))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val pin = p2CutoverOwner(image).use { o ->
+            assertEquals(pointer, o.executeBootstrapCutoverDevOnly(image, f.ticket.operation).selected)
+            o.reserveBootstrapMaterialFenceDevOnly(image, f.ticket.operation, pointer)
+            o.materialTargetPinDevOnly(image, f.ticket.operation, pointer)
+        }
+        val dir = root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val file = dir.resolve(GenerationStoreFiles.REALITY)
+        val baseline = GenerationStoreFiles.WORKSPACE_V2.associateWith { hex(digest(Files.readAllBytes(dir.resolve(it)))) }
+        val original = hardenP1OriginalSha256(f.root)
+        val form = ar.com.faro.v5.owner.matters.api.MatterReviewForm(MatterTitle.of("Original DEV"), MatterDetail.of("Sintético"))
+        val changed = form.copy(title = MatterTitle.of("Editado DEV"))
+        var live = true
+        var revokeAtCommit = false
+        var anchor: Pair<String, Sql16DevProductMatterCreateHost.Proof>? = null
+        val proofs = mutableListOf<Sql16DevProductMatterCreateHost.Proof>()
+        val grant = Sql16DevProductMatterCreateHost.Grant("asuntos-m4b2-dev", 12L, form, 0L) { live }
+        val g = Sql16DevProductMatterCreateHost.Gesture.OPEN
+        val a = Sql16DevProductMatterCreateHost.Gesture.APPROVE
+        val x = Sql16DevProductMatterCreateHost.Gesture.APPLY
+        val r = Sql16DevProductMatterCreateHost.Gesture.RECOVER
+        val d = Sql16DevProductMatterCreateHost.Gesture.DISCARD
+        var committedCount = 0L
+        Sql16DevProductMatterCreateHost.CanonicalWorkspace.openFresh(sandbox.resolve("asuntos-m4b2-$mode.db")).use { workspace ->
+            val chat = ConversationId("asuntos-m4b2-chat")
+            workspace.exclusively { store -> check(recipeSynchronous {
+                store.createAndSelect(chat, 1L, IdempotencyKey("asuntos-m4b2-chat"))
+            } is ConversationSelectionResult.Saved) }
+            fun act(action: Sql16DevProductMatterCreateHost.Gesture, prior: Sql16DevProductMatterCreateHost.Display? = null,
+                request: Sql16DevProductMatterCreateHost.MutationRequest? = null, interrupt: Boolean = false,
+                caller: Sql16DevProductMatterCreateHost.Grant = grant): Sql16DevProductMatterCreateHost.Display? =
+                p2CutoverOwner(image).use { owner ->
+                    owner.productExactMatterCreateFoundation(image, f.ticket.operation, pointer, pin, baseline,
+                        workspace, "asuntos-m4b2-workspace", caller, action, prior,
+                        { site -> anchor?.let { (expected, proof) -> check(site == expected); proof } },
+                        { site, proof -> check(anchor == null); anchor = site to proof },
+                        ProductChatCommitFence { commit -> check(live); commit() }, request,
+                        { site, base -> check(anchor == null || anchor == (site to base)); proofs.toList() },
+                        { site, base, previous, proof ->
+                            check(anchor == (site to base) && previous == proofs)
+                            proofs += proof
+                            if (revokeAtCommit) live = false
+                        }) { if (interrupt) error("interrupted after real COMMIT") }
+                }
+            fun commit(pending: Sql16DevProductMatterCreateHost.Display, interrupt: Boolean = false): Sql16DevProductMatterCreateHost.Display {
+                assertEquals(ConversationPlanReviewState.PENDING, pending.state)
+                assertNull(act(x, pending))
+                val approved = checkNotNull(act(a, pending))
+                assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
+                val result = runCatching { act(x, approved, interrupt = interrupt) }.getOrNull()
+                val done = if (interrupt) checkNotNull(act(r)) else checkNotNull(result)
+                assertEquals(ConversationPlanReviewState.COMMITTED, done.state)
+                assertNotNull(done.receiptId)
+                assertNull(act(x, approved))
+                assertEquals(done.receiptId, checkNotNull(act(r)).receiptId)
+                committedCount++
+                assertEquals(committedCount.toInt(), done.receipts.size)
+                assertEquals(committedCount.toInt(), done.receipts.toSet().size)
+                assertEquals(committedCount.toInt(), done.record!!.details.history.size)
+                return done
+            }
+            var current = commit(checkNotNull(act(g)))
+            val firstReceipt = current.receiptId
+            fun change(change: ar.com.faro.v5.owner.matters.api.MatterReviewChange, interrupt: Boolean = false) {
+                current = commit(checkNotNull(act(g, current, Sql16DevProductMatterCreateHost.MutationRequest(change))), interrupt)
+                assertEquals(firstReceipt, current.receipts.first())
+            }
+            fun undo() {
+                assertTrue(current.canUndo)
+                current = commit(checkNotNull(act(g, current, Sql16DevProductMatterCreateHost.MutationRequest(undo = true))))
+                assertFalse(current.canUndo)
+                assertNull(act(g, current, Sql16DevProductMatterCreateHost.MutationRequest(undo = true)))
+            }
+            assertFalse(current.canUndo)
+            assertNull(act(g, current, Sql16DevProductMatterCreateHost.MutationRequest(undo = true)))
+            val edit = ar.com.faro.v5.owner.matters.api.MatterReviewChange.Edit(changed, "Edición")
+            val stale = current
+            val discard = checkNotNull(act(g, current, Sql16DevProductMatterCreateHost.MutationRequest(edit)))
+            current = checkNotNull(act(d, discard))
+            assertEquals(firstReceipt, current.receiptId)
+            change(edit, mode == "recover")
+            assertEquals("Editado DEV", current.record!!.title.value)
+            assertNull(act(g, stale, Sql16DevProductMatterCreateHost.MutationRequest(edit)))
+            assertNull(act(g, current, Sql16DevProductMatterCreateHost.MutationRequest(edit), caller = grant.copy(principal = "foreign")))
+            if (mode == "negative") {
+                val authentic = proofs.removeAt(proofs.lastIndex)
+                assertNull(act(g)); proofs += authentic.copy(realityDigest = "0".repeat(64))
+                assertNull(act(g)); proofs[proofs.lastIndex] = authentic
+                assertEquals(current.receiptId, checkNotNull(act(g)).receiptId)
+                val pending = checkNotNull(act(g, current, Sql16DevProductMatterCreateHost.MutationRequest(
+                    ar.com.faro.v5.owner.matters.api.MatterReviewChange.Snooze(1_900_000_000_000L, "Posponer"))))
+                val approved = checkNotNull(act(a, pending))
+                revokeAtCommit = true
+                runCatching { act(x, approved) }
+                assertFalse(live); live = true
+                assertNull(runCatching { act(r) }.getOrNull())
+                assertNull(runCatching { act(x, approved) }.getOrNull())
+            } else {
+                undo()
+                assertEquals(form.title, current.record!!.title)
+                change(ar.com.faro.v5.owner.matters.api.MatterReviewChange.Transition(
+                    ar.com.faro.v5.owner.matters.api.MatterStatus.OPEN,
+                    ar.com.faro.v5.owner.matters.api.MatterStatus.IN_PROGRESS, "Seguimiento"))
+                assertEquals(ar.com.faro.v5.owner.matters.api.MatterStatus.IN_PROGRESS, current.record!!.status)
+                undo()
+                assertEquals(ar.com.faro.v5.owner.matters.api.MatterStatus.OPEN, current.record!!.status)
+                change(ar.com.faro.v5.owner.matters.api.MatterReviewChange.Snooze(1_900_000_000_000L, "Posponer"))
+                assertEquals(1_900_000_000_000L, current.record!!.dueAtEpochMillis)
+                undo()
+                assertNull(current.record!!.dueAtEpochMillis)
+            }
+        }
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY).use { db ->
+            fun count(sql: String) = db.prepare(sql).use { st -> check(st.step()); st.getLong(0) }
+            assertEquals(1L, count("SELECT count(*) FROM matter_record"))
+            assertEquals(committedCount, count("SELECT count(*) FROM execution_receipt"))
+            assertEquals(committedCount, count("SELECT revision FROM matter_state WHERE singleton_id=1"))
+        }
+        baseline.filterKeys { it != GenerationStoreFiles.REALITY }.forEach { (name, expected) ->
+            assertEquals(expected, hex(digest(Files.readAllBytes(dir.resolve(name)))))
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
     fun exportProductExpenseEnrollment(assets: Path) = exportKitchenAndroidImage(
         assets, "faro-product-expense-enrollment", principal = null, productExpenseEnrollment = true,
     ) { seedProductExpense(it) }

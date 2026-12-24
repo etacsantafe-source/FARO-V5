@@ -224,9 +224,18 @@ sealed interface FaroV5MatterCreateState {
     data object NeedsChat : FaroV5MatterCreateState
     data object ChatReady : FaroV5MatterCreateState
     data class Error(val message: String) : FaroV5MatterCreateState
-    data class Review(val form: FaroV5MatterCreateForm, val status: String, val receipt: String?, val chat: String) :
+    data class Review(val form: FaroV5MatterCreateForm, val status: String, val receipt: String?, val chat: String,
+        val matterStatus: String = "OPEN", val operation: String = "matter.create", val summary: String = "Crear asunto",
+        val receipts: List<String> = emptyList(), val canUndo: Boolean = false, val transitions: List<String> = emptyList()) :
         FaroV5MatterCreateState
 }
+sealed interface FaroV5MatterMutationRequest {
+    data class Edit(val form: FaroV5MatterCreateForm, val reason: String) : FaroV5MatterMutationRequest
+    data class Transition(val status: String, val reason: String) : FaroV5MatterMutationRequest
+    data class Snooze(val due: String, val reason: String) : FaroV5MatterMutationRequest
+    data object Undo : FaroV5MatterMutationRequest
+}
+
 interface FaroV5MatterCreatePort {
     val state: StateFlow<FaroV5MatterCreateState>
     fun enter()
@@ -238,6 +247,7 @@ interface FaroV5MatterCreatePort {
     fun discard()
     fun apply()
     fun recover()
+    fun mutate(request: FaroV5MatterMutationRequest)
 }
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -274,7 +284,9 @@ private fun MatterCreatePanel(port: FaroV5MatterCreatePort) {
             FaroV5ProductAction("Recuperar resultado", port::recover, Modifier.fillMaxWidth().testTag("asuntos-create-recover"))
         }
         is FaroV5MatterCreateState.Review -> FaroV5ProductCard(Modifier.testTag("asuntos-create-review")) {
-            Text("Alta sintética DEV · raíz independiente", style = MaterialTheme.typography.labelMedium)
+            Text(if (value.operation == "matter.create") "Alta sintética DEV · raíz independiente" else "Cambio sintético DEV · raíz independiente", style = MaterialTheme.typography.labelMedium)
+            Text(value.summary, Modifier.testTag("asuntos-mutation-summary"))
+            Text(value.matterStatus, Modifier.testTag("asuntos-mutation-matter-status"))
             Text(value.form.title, Modifier.testTag("asuntos-create-title"), style = MaterialTheme.typography.titleLarge)
             Text(value.form.detail)
             MatterPriority(value.form.priority, "asuntos-create-priority", true)
@@ -287,10 +299,17 @@ private fun MatterCreatePanel(port: FaroV5MatterCreatePort) {
                     FaroV5ProductAction("Descartar", port::discard, Modifier.fillMaxWidth().testTag("asuntos-create-discard"))
                 }
                 "APPROVED" -> {
-                    FaroV5ProductAction("Aplicar alta DEV", port::apply, Modifier.fillMaxWidth().testTag("asuntos-create-apply"), primary = true)
+                    FaroV5ProductAction(if (value.operation == "matter.create") "Aplicar alta DEV" else "Aplicar cambio DEV", port::apply, Modifier.fillMaxWidth().testTag("asuntos-create-apply"), primary = true)
                     FaroV5ProductAction("Descartar", port::discard, Modifier.fillMaxWidth().testTag("asuntos-create-discard"))
                 }
-                "COMMITTED" -> Text("Recibo: ${value.receipt ?: "no verificado"}", Modifier.testTag("asuntos-create-receipt"))
+                "COMMITTED" -> {
+                    Text("Recibo: ${value.receipt ?: "no verificado"}", Modifier.testTag("asuntos-create-receipt"))
+                    if (value.receipt != null) {
+                        Text("Historial: ${value.receipts.size} recibos verificados", Modifier.testTag("asuntos-mutation-history"))
+                        value.receipts.forEachIndexed { i, receipt -> Text("${i+1}. $receipt", Modifier.testTag("asuntos-mutation-receipt-$i")) }
+                        MatterMutationControls(value, port)
+                    }
+                }
                 "APPLYING", "RECOVERING_UNKNOWN" ->
                     FaroV5ProductAction("Recuperar resultado", port::recover, Modifier.fillMaxWidth().testTag("asuntos-create-recover"))
             }
@@ -316,5 +335,54 @@ private fun MatterCreatePanel(port: FaroV5MatterCreatePort) {
                 port.open(submitted)
             }, Modifier.fillMaxWidth().testTag("asuntos-create-submit"), primary = true, enabled = editable && title.isNotBlank() && state != FaroV5MatterCreateState.NeedsChat)
         }
+    }
+}
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+private fun MatterMutationControls(value: FaroV5MatterCreateState.Review, port: FaroV5MatterCreatePort) {
+    var mode by remember(value.receipt) { mutableStateOf("") }
+    var title by remember(value.receipt) { mutableStateOf(value.form.title) }
+    var detail by remember(value.receipt) { mutableStateOf(value.form.detail) }
+    var priority by remember(value.receipt) { mutableStateOf(value.form.priority) }
+    var review by remember(value.receipt) { mutableStateOf(value.form.review) }
+    var due by remember(value.receipt) { mutableStateOf(value.form.due) }
+    var target by remember(value.receipt) { mutableStateOf("") }
+    var reason by remember(value.receipt) { mutableStateOf("") }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    FaroV5ProductAction("Editar asunto", { mode = "edit" }, Modifier.fillMaxWidth().testTag("asuntos-mutation-edit"))
+    FaroV5ProductAction("Cambiar estado", { mode = "state" }, Modifier.fillMaxWidth().testTag("asuntos-mutation-transition"), enabled = value.transitions.isNotEmpty())
+    FaroV5ProductAction("Posponer vencimiento", { mode = "snooze" }, Modifier.fillMaxWidth().testTag("asuntos-mutation-snooze"))
+    if (value.canUndo) FaroV5ProductAction("Deshacer último cambio", {
+        port.mutate(FaroV5MatterMutationRequest.Undo)
+    }, Modifier.fillMaxWidth().testTag("asuntos-mutation-undo"))
+    if (mode.isNotEmpty()) {
+        when (mode) {
+            "edit" -> {
+                OutlinedTextField(title, { title = it.take(160) }, label = { Text("Título") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-mutation-title"))
+                OutlinedTextField(detail, { detail = it.take(400) }, label = { Text("Detalle") }, modifier = Modifier.fillMaxWidth().testTag("asuntos-mutation-detail"))
+                val priorities = listOf(FaroV5MatterSamplePriority.LOW, FaroV5MatterSamplePriority.NORMAL, FaroV5MatterSamplePriority.HIGH)
+                FaroV5ProductTabs(listOf("Baja", "Normal", "Alta"), priorities.indexOf(priority), { priority = priorities[it] }, tagPrefix="asuntos-mutation-priority")
+                OutlinedTextField(review, { review = it.take(10) }, label={ Text("Revisión AAAA-MM-DD") }, modifier=Modifier.fillMaxWidth().testTag("asuntos-mutation-review"))
+            }
+            "state" -> value.transitions.forEach { status ->
+                FaroV5ProductAction(if (target == status) "✓ $status" else status, { target = status },
+                    Modifier.fillMaxWidth().testTag("asuntos-mutation-target-$status"))
+            }
+        }
+        if (mode != "state") OutlinedTextField(due, { due = it.take(10) }, label={ Text("Vence AAAA-MM-DD") },
+            modifier=Modifier.fillMaxWidth().testTag("asuntos-mutation-due"))
+        OutlinedTextField(reason, { reason = it.take(400) }, label={ Text("Motivo") },
+            modifier=Modifier.fillMaxWidth().testTag("asuntos-mutation-reason"))
+        FaroV5ProductAction("Preparar Review del cambio", {
+            val request = when (mode) {
+                "edit" -> FaroV5MatterMutationRequest.Edit(FaroV5MatterCreateForm(title, detail, priority, review, due), reason)
+                "state" -> FaroV5MatterMutationRequest.Transition(target, reason)
+                else -> FaroV5MatterMutationRequest.Snooze(due, reason)
+            }
+            focus.clearFocus(); keyboard?.hide(); port.mutate(request)
+        }, Modifier.fillMaxWidth().testTag("asuntos-mutation-submit"), primary = true,
+            enabled = reason.isNotBlank() && (mode != "edit" || title.isNotBlank()) && (mode != "state" || target in value.transitions))
     }
 }

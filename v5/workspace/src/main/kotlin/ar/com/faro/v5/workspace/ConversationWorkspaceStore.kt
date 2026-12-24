@@ -1224,6 +1224,49 @@ class ConversationWorkspaceStore private constructor(
             }
         }
 
+    fun advanceProductMatterMutation(
+        intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence,
+    ): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("asuntos-m4b2:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
+    fun productMatterMutationEnvelope(context: ConversationPlanReviewContext, expectedRevision: Long): ByteArray? =
+        synchronized(mutex) {
+            checkOpen()
+            if (!context.reviewId.matches(Regex("asuntos-m4b2:[a-f0-9]{64}")) ||
+                !matchesSelectedReview(readCurrent(), context.conversationId, expectedRevision)) return@synchronized null
+            val review = readPlanReviewInternal(context.reviewId) ?: return@synchronized null
+            if (review.context() != context) return@synchronized null
+            connection.prepare("SELECT envelope FROM workspace_plan_review WHERE review_id = ?").use { st ->
+                st.bindText(1, context.reviewId)
+                check(st.step())
+                val bytes = st.getBlob(0).copyOf()
+                check(planEnvelopeVerifier.verify(bytes.copyOf(), review.planFingerprint))
+                bytes
+            }
+        }
+
+    /** Only selected canonical Matter mutation rows, never arbitrary histories or another chat. */
+    fun productMatterMutationReviews(chat: ConversationId, expectedRevision: Long): List<ConversationPlanReviewSnapshot>? =
+        synchronized(mutex) {
+            checkOpen()
+            if (!matchesSelectedReview(readCurrent(), chat, expectedRevision)) return@synchronized null
+            val ids = mutableListOf<String>()
+            connection.prepare("SELECT review_id FROM workspace_plan_review WHERE conversation_id = ? AND review_id LIKE 'asuntos-m4b2:%' ORDER BY review_id LIMIT 129").use { st ->
+                st.bindText(1, chat.value)
+                while (st.step()) ids += st.getText(0)
+            }
+            check(ids.size <= 128)
+            val token = readAuthorityToken()
+            ids.map { id ->
+                check(id.matches(Regex("asuntos-m4b2:[a-f0-9]{64}")))
+                checkNotNull(readPlanReviewInternal(id)).also { check(it.conversationId == chat && it.authorityToken == token) }
+            }
+        }
+
     fun advanceProductExpense(
         intent: ConversationPlanReviewIntent, key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
