@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterRadarControls.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4CChatRadarAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m4c-chat-radar-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
   "reviewed_head": "cbe0171f0118532ce6981b81ddf7aaecaa578e4b",
   "pre_audit_head": "cbe0171f0118532ce6981b81ddf7aaecaa578e4b",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,6 +80,12 @@
     "NO_PRODUCTION_G15_W11",
     "INICIO_FROZEN"
   ],
-  "next": "Asuntos M4C exact7 READY; guardia READY y preflight antes de B6 lectura contextual Chat. Writer RELEASED.",
-  "pre_audit_guard_run_id": 51633946857
+  "next": "Asuntos M4C B6 exact7 publicado bf5ad34cbc5ea7c9dc0c34e4f940e5e556182fcb WAIT_CI 7 Android API35, sin nuevos JVM por delta de UI/lector ya certificado. No PASS sin originales.",
+  "pre_audit_guard_run_id": 51633946857,
+  "pending_code_review": {
+    "sha": "bf5ad34cbc5ea7c9dc0c34e4f940e5e556182fcb",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
+    "scope": "ASUNTOS_M4C_CHAT_CONTEXT_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
