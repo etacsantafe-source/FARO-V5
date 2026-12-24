@@ -1,10 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterReadController.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4AProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-asuntos-m4a-read-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
-  "reviewed_head": "e024e0e75850953706d7a7c4469a706c969ec9bb",
-  "pre_audit_head": "e024e0e75850953706d7a7c4469a706c969ec9bb",
+  "reviewed_head": "e0fcbeb17841bf73b26ca69c5276b7112992e300",
+  "pre_audit_head": "e0fcbeb17841bf73b26ca69c5276b7112992e300",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,7 +68,7 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -72,7 +84,7 @@
       }
     ]
   },
-  "authorization": "M4A exact11 human authorization required; M3 consumed",
+  "authorization": "USER_EXPLICIT 2026-12-24 ART Sentinel_bb16777d4d08819181ab350972558793 exact11 after Sentinel_b5336284f8ac81918b39bd8e02763cb3",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_READ_ONLY",
     "P0C_EXISTING_AUTHENTIC_ROOT_AND_EXACT_SIX_SELECTORS",
@@ -80,5 +92,6 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M3 B7 PASS visual scoped DEV 7/7; M4A exact11 read-only preaudited NO READY, human authorization/guard required. M4B/C/M5/M6 pending."
+  "next": "Asuntos M4A authorized exact11 READY. Guard/preflight then B6 authentic scoped read and Android/JVM CI. M4B separate.",
+  "pre_audit_guard_run_id": 51596862074
 }
