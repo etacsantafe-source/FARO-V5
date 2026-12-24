@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M5_WAIT_CI",
-  "token_hash": "10384fd006458d748aa37625c8d054df267a09bd9adfdeaa7f416e6915513473",
-  "target_head": "503fd61ac4d2d01fa77bf4182076540e4dd8745d",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "3d505289a1febc1d923b80fe8459a4e6820257ba",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4906,
-  "timestamp": 1798147097
+  "epoch": 4907,
+  "timestamp": 1798147123
 }
