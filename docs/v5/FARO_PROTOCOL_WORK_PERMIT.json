@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-product-first-asuntos-m4c-chat-radar-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
-  "reviewed_head": "f5166ea67dea905599f32763fa9605c020ab67de",
-  "pre_audit_head": "f5166ea67dea905599f32763fa9605c020ab67de",
+  "reviewed_head": "69f98a036d36206a56ca5301c85722de5711dc6e",
+  "pre_audit_head": "69f98a036d36206a56ca5301c85722de5711dc6e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4C_EXPLICIT_DRAFT_RED_FIX3_EXACT2_20261224.md",
-          "blob_sha": "61e56e146d7bbcc1e8d71090e2734fc708f06686",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CI_SCOPE_RED_FIX4_EXACT1_20261224.md",
+          "blob_sha": "3a4fe41f7291b77115162c799831f97907969849",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4C_EXPLICIT_DRAFT_RED_FIX3_EXACT2_20261224.md",
-          "blob_sha": "61e56e146d7bbcc1e8d71090e2734fc708f06686",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CI_SCOPE_RED_FIX4_EXACT1_20261224.md",
+          "blob_sha": "3a4fe41f7291b77115162c799831f97907969849",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4C_EXPLICIT_DRAFT_RED_FIX3_EXACT2_20261224.md",
-          "blob_sha": "61e56e146d7bbcc1e8d71090e2734fc708f06686",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CI_SCOPE_RED_FIX4_EXACT1_20261224.md",
+          "blob_sha": "3a4fe41f7291b77115162c799831f97907969849",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4C_EXPLICIT_DRAFT_RED_FIX3_EXACT2_20261224.md",
-          "blob_sha": "61e56e146d7bbcc1e8d71090e2734fc708f06686",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CI_SCOPE_RED_FIX4_EXACT1_20261224.md",
+          "blob_sha": "3a4fe41f7291b77115162c799831f97907969849",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4C_EXPLICIT_DRAFT_RED_FIX3_EXACT2_20261224.md",
-          "blob_sha": "61e56e146d7bbcc1e8d71090e2734fc708f06686",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CI_SCOPE_RED_FIX4_EXACT1_20261224.md",
+          "blob_sha": "3a4fe41f7291b77115162c799831f97907969849",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "caf24eaac743d443cfa9e64609898f76d2a1e8a7",
@@ -72,7 +74,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact7 Sentinel_7d16011d68d88191a4d26f5f06128eff; same scope RED_FIX3 exact2 subset",
+  "authorization": "USER_EXPLICIT exact7 Sentinel_7d16011d68d88191a4d26f5f06128eff; same scope RED_FIX4 exact1 subset",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_CHAT_CONTEXT_MATTER_READ_ONLY",
     "SEPARATE_EXPLICIT_GESTURE_NO_INHERITANCE",
@@ -80,6 +82,6 @@
     "NO_PRODUCTION_G15_W11",
     "INICIO_FROZEN"
   ],
-  "next": "M4C RED_FIX4 exact1 workflow stale SHA pin; original CI 51647613242 STOP before build; guard then READY exact1.",
-  "pre_audit_guard_run_id": 51646988047
+  "next": "Asuntos M4C RED_FIX4 exact1 READY; guard and exact scoped preflight before B6.",
+  "pre_audit_guard_run_id": 51648125525
 }
