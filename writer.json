@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_ASUNTOS_M4A_WAL_RED_AUDIT",
+  "token_hash": "dbcc61320ca6cee9b3f8ef30409f45b7b5d0f9bb147753a55335fee4658f4df9",
   "target_head": "12be75af42c25e3fdecab593672fa19ee7e7f778",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4823,
-  "timestamp": 1798120241
+  "epoch": 4824,
+  "timestamp": 1798120715
 }
