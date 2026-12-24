@@ -722,6 +722,48 @@ internal class FaroV5V2CoreDevAuthority(
             block(owner, identity, previewCommit(gesture), ::current).takeIf { current() }
         }
 
+        /** Minimal selected-Chat observation. This is not a Finance/Reality receipt lookup. */
+        internal data class ProductExpenseReviewRead(
+            val state: ConversationPlanReviewState?,
+            val receiptId: String?,
+            val workspaceRevision: Long,
+        )
+
+        internal suspend fun readProductExpenseReviewForSelectedChat(
+            chat: ConversationId, live: () -> Boolean,
+        ): ProductExpenseReviewRead? {
+            fun current() = live() && previewOwnerCurrent()
+            if (!current()) return null
+            val owner = graph.workspace ?: return null
+            val before = owner.snapshot()
+            fun selected(snapshot: ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot): Boolean =
+                snapshot.workspace.activeConversationId == chat &&
+                    snapshot.workspace.conversations.any { it.id == chat && !it.archived }
+            if (!selected(before) || !current()) return null
+            // readPlanReviewInternal verifies the sealed envelope and receipt association.
+            // No owner call acquiring Finance, no OPEN, no transition and no receipt creation.
+            val rows = owner.reviews(chat)
+            if (rows.size >= 128 || !current()) return null // bounded projection may be incomplete
+            val candidates = rows.filter { it.reviewId.startsWith("p004d2:") }
+            if (candidates.size > 1 || candidates.any { it.conversationId != chat ||
+                    !it.reviewId.matches(Regex("p004d2:[0-9a-f]{64}")) }) return null
+            val row = candidates.singleOrNull()
+            val after = owner.snapshot()
+            if (after.revision != before.revision || !selected(after) || !current()) return null
+            if (row != null) {
+                val verified = owner.snapshotSelectedPlanReview(chat, row.reviewId, before.revision) ?: return null
+                if (verified.first != row.authorityToken || verified.second != row) return null
+            }
+            val receipt = row?.receipt
+            if (row?.state == ConversationPlanReviewState.COMMITTED) {
+                if (receipt == null || receipt.transactionId != row.transactionId ||
+                    receipt.planFingerprint != row.planFingerprint) return null
+            } else if (receipt != null) return null
+            if (!current() || owner.snapshot().let { it.revision != before.revision || !selected(it) }) return null
+            if (!current()) return null
+            return ProductExpenseReviewRead(row?.state, receipt?.receiptId?.value, before.revision)
+        }
+
         internal fun <T> withExactProductExpenseWorkspace(
             gesture: ProductChatCommitFence, live: () -> Boolean,
             block: (ConversationWorkspaceStore, String, ProductChatCommitFence, () -> Boolean) -> T?,

@@ -39,6 +39,7 @@ internal class FaroV5ProductExpenseChatStartControls(
     private var stamp: Long? = null
     private var message = ""
     private var started = false
+    private var readMessage = ""
     private val status = TextView(context).apply {
         tag = "p004d4-chat-status"
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
@@ -52,17 +53,31 @@ internal class FaroV5ProductExpenseChatStartControls(
         setOnClickListener { start() }
     }
 
+    private val consult = Button(context).apply {
+        text = "Consultar estado del gasto"
+        tag = "chat-m4b-expense-consult"
+        isAllCaps = false
+        minHeight = (48 * resources.displayMetrics.density).toInt()
+        setOnClickListener { consultStatus() }
+    }
+    private val readStatus = TextView(context).apply {
+        tag = "chat-m4b-expense-status"
+        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+
     init {
         orientation = VERTICAL
         addView(prepare)
         addView(status)
+        addView(consult)
+        addView(readStatus)
         render()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        post { refresh() }
+        post { render(); refresh() }
     }
     override fun onDetachedFromWindow() {
         revoke()
@@ -81,6 +96,7 @@ internal class FaroV5ProductExpenseChatStartControls(
         synchronized(commitMonitor) { ongoing.set(null) }
         stamp = null
         message = ""
+        readMessage = ""
         started = false
         render()
     }
@@ -90,6 +106,7 @@ internal class FaroV5ProductExpenseChatStartControls(
         if (!visible() || !hostLive() || ongoing.get() != null || stamp != null || started) return
         val ticket = Ticket()
         ongoing.set(ticket)
+        render()
         work.launch {
             val revision = withContext(Dispatchers.IO) {
                 runCatching {
@@ -121,6 +138,7 @@ internal class FaroV5ProductExpenseChatStartControls(
             ongoing.set(ticket)
         }
         stamp = null
+        readMessage = ""
         message = "Preparando revisión…"
         render()
         val app = context.applicationContext
@@ -170,6 +188,45 @@ internal class FaroV5ProductExpenseChatStartControls(
         }
     }
 
+    private fun consultStatus() {
+        val work = scope ?: return
+        if (!consult.isEnabled || !visible() || !foregroundGesture() || !hostLive()) return
+        val ticket = Ticket()
+        synchronized(commitMonitor) {
+            if (ongoing.get() != null) return
+            ongoing.set(ticket)
+        }
+        readMessage = "Consultando la revisión registrada en el Chat…"
+        render()
+        work.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { session.readProductExpenseReviewForSelectedChat(chat) { live(ticket) } }
+                    .getOrNull()
+            }
+            if (ongoing.get() !== ticket || !visible() || !hostLive()) {
+                // Never let an obsolete callback revoke a later, independently authorized gesture.
+                if (ongoing.compareAndSet(ticket, null)) revoke()
+                return@launch
+            }
+            if (!ongoing.compareAndSet(ticket, null)) return@launch
+            if (!visible() || !hostLive()) { revoke(); return@launch }
+            readMessage = if (result == null) {
+                "Estado no disponible. No se consultó Finanzas."
+            } else when (result.state) {
+                null -> "No hay revisión de gasto registrada en este Chat. No se consultó Finanzas."
+                ConversationPlanReviewState.PENDING -> "Revisión pendiente en el Chat. No se registró un recibo en el Chat."
+                ConversationPlanReviewState.APPROVED -> "Revisión confirmada en el Chat. Todavía sin recibo registrado."
+                ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN ->
+                    "Resultado pendiente de verificar. No vuelvas a aplicar. Consultá Finanzas."
+                ConversationPlanReviewState.REJECTED -> "Revisión rechazada en el Chat. Consultá Finanzas para verificar."
+                ConversationPlanReviewState.DISCARDED -> "Revisión descartada en el Chat."
+                ConversationPlanReviewState.COMMITTED ->
+                    "Recibo registrado en el Chat: ${checkNotNull(result.receiptId)}. Consultá Finanzas para verificarlo."
+            }
+            render()
+        }
+    }
+
     private fun visible() = isAttachedToWindow && isShown && destinationCurrent()
     private fun live(ticket: Ticket) = ongoing.get() === ticket && hostLive() && destinationCurrent()
 
@@ -177,5 +234,8 @@ internal class FaroV5ProductExpenseChatStartControls(
         prepare.isEnabled = stamp != null && ongoing.get() == null && !started
         status.text = message
         status.visibility = if (message.isEmpty()) GONE else VISIBLE
+        consult.isEnabled = ongoing.get() == null && scope != null
+        readStatus.text = readMessage
+        readStatus.visibility = if (readMessage.isEmpty()) GONE else VISIBLE
     }
 }
