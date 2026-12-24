@@ -1,10 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    ".github/workflows/faro-v5-product-first-chat-d13-m4d-bookmarks-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4D_BOOKMARKS_DEV",
-  "reviewed_head": "a33b42cc448154d0fd22674985bc05cf6939fa82",
-  "pre_audit_head": "a33b42cc448154d0fd22674985bc05cf6939fa82",
+  "reviewed_head": "ab63d2050d0c798ad2172bb75dcd9873d380bbe6",
+  "pre_audit_head": "ab63d2050d0c798ad2172bb75dcd9873d380bbe6",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +60,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "90e7b7511c36e4c8851b1f42cf54aafe1d6eea11",
@@ -80,5 +84,6 @@
     "NO_REAL_DATA_OR_NETWORK",
     "HOME_FINANCE_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4D RED_FIX exact3: route request via CompositionLocal, online AndroidTest dependency hydration, rerun both cases."
+  "next": "Chat M4D RED_FIX READY exact3, source handoff and AndroidTest hydration.",
+  "pre_audit_guard_run_id": 51531433607
 }
