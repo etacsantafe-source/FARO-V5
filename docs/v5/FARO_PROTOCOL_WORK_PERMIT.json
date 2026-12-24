@@ -1,11 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    ".github/workflows/faro-v5-product-first-chat-d13-m4d-bookmarks-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4D_BOOKMARKS_DEV",
   "reviewed_head": "ab63d2050d0c798ad2172bb75dcd9873d380bbe6",
   "pre_audit_head": "ab63d2050d0c798ad2172bb75dcd9873d380bbe6",
@@ -60,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +80,12 @@
     "NO_REAL_DATA_OR_NETWORK",
     "HOME_FINANCE_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4D RED_FIX READY exact3, source handoff and AndroidTest hydration.",
-  "pre_audit_guard_run_id": 51531433607
+  "next": "Chat M4D RED_FIX 55ce2b73e22172a1017debaaa8c9b8c75ed87e84 WAIT_CI 100/200 and impacted S3 Guardados.",
+  "pre_audit_guard_run_id": 51531433607,
+  "pending_code_review": {
+    "sha": "55ce2b73e22172a1017debaaa8c9b8c75ed87e84",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4D_BOOKMARKS_DEV",
+    "scope": "CHAT_D13_M4D_BOOKMARKS_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
