@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_ASUNTOS_M4C_RED_FIX4_B6",
+  "token_hash": "ae942c4c2d3be921ab9ffff4763da62ea21e7a66aec1f0bd8d2e9550d09ffc99",
   "target_head": "cb41085a0ae2c2c97f2e2efaf00846e1cd989d43",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4895,
-  "timestamp": 1798138734
+  "epoch": 4896,
+  "timestamp": 1798138919
 }
