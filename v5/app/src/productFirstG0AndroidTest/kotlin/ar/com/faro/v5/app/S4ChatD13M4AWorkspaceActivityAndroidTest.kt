@@ -49,8 +49,9 @@ class S4ChatD13M4AWorkspaceActivityAndroidTest {
     private fun activity() {
         clickTag("d14-nav-MORE")
         expect(hasTestTag("ux01-drawer"))
-        click(hasText("Herramientas") and hasClickAction())
-        click(hasText("Actividad") and hasClickAction())
+        val entry = hasText("Actividad") and hasClickAction()
+        if (count(entry)==0) click(hasText("Herramientas") and hasClickAction())
+        click(entry)
         expect(consult)
     }
     private fun controller(): FaroV5ProductActivityReadController {
@@ -139,7 +140,14 @@ class S4ChatD13M4AWorkspaceActivityAndroidTest {
     private fun count(m:SemanticsMatcher)=runCatching { rule.onAllNodes(m).fetchSemanticsNodes().size }.getOrDefault(0)
     private fun expect(m:SemanticsMatcher)=rule.waitUntil(45_000) { count(m)>0 }
     private fun inspect(m:SemanticsMatcher) {
-        expect(m); val n=rule.onNode(m)
+        val list=hasTestTag("product-activity-list")
+        rule.waitUntil(45_000) {
+            count(m)>0 || (count(list)==1 && runCatching {
+                rule.onNode(list).performScrollToNode(m)
+                count(m)>0
+            }.getOrDefault(false))
+        }
+        val n=rule.onNode(m)
         runCatching { n.performScrollTo() }; n.assertIsDisplayed()
     }
     private fun click(m:SemanticsMatcher) {

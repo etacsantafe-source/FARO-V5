@@ -20,6 +20,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -199,6 +200,41 @@ fun FaroV5ActivityScreen(readPort: FaroV5ActivityReadPort?) {
     var summaryRequested by remember(readPort, page, state.authorizationEpoch) {
         mutableStateOf(false)
     }
+    if (explicit != null) {
+        // In ProductFirst the shell already supplies the heading. One scroll
+        // region keeps the gesture, coverage, summary and rows reachable at 200%.
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(FaroV5Spacing.large).testTag("product-activity-list"),
+            verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.medium),
+        ) {
+            item("consult") {
+                FaroV5PrimaryAction(label = "Consultar actividad local", onClick = explicit::requestRead,
+                    modifier = Modifier.heightIn(min = 48.dp))
+            }
+            if (page == null) {
+                item("unavailable") { Text("Actividad no disponible. No se consultaron datos.") }
+            } else {
+                item("coverage") { Text(FaroV5ActivitySurfacePolicy.message(page)) }
+                item("summary") {
+                    FaroV5PrimaryAction(label = "Ver resumen local", onClick = { summaryRequested = true },
+                        modifier = Modifier.heightIn(min = 48.dp))
+                }
+                if (summaryRequested) {
+                    item("summary-result") { Text(FaroV5ActivitySurfacePolicy.summary(page)) }
+                }
+                items(FaroV5ActivitySurfacePolicy.ordered(page), key = { it.rowKey }) { entry ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = FaroV5Spacing.small),
+                    ) {
+                        Text(FaroV5ActivitySurfacePolicy.label(entry), style = MaterialTheme.typography.bodyLarge)
+                        Text(FaroV5ActivitySurfacePolicy.timeLabel(entry), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+        return
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(FaroV5Spacing.large),
         verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.medium),
@@ -208,9 +244,6 @@ fun FaroV5ActivityScreen(readPort: FaroV5ActivityReadPort?) {
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
         )
-        if (explicit != null) {
-            FaroV5PrimaryAction(label = "Consultar actividad local", onClick = explicit::requestRead, modifier = Modifier.heightIn(min = 48.dp))
-        }
         if (page == null) {
             Text("Actividad no disponible. No se consultaron datos.")
         } else {
