@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M4A_WAL_RED_B6",
-  "token_hash": "d6bae576d486b075ca61d121c6fc62447630c4f984be857484351108a36133c3",
-  "target_head": "d4ee72a297b91a76e54c25419425acf632d2589d",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "0b207c3aae2b84c16c3565131dfc0638de4860bd",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4828,
-  "timestamp": 1798121038
+  "epoch": 4829,
+  "timestamp": 1798121071
 }
