@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT.FARO.SMARTCOMPRA.M5.PNG_D0",
-  "token_hash": "73edeb3ab53ed0c3dada4fe70866441139fca400e1ce45b35f7196df36c980b5",
-  "target_head": "9475776520df0a23a83c82e39bbb35ac28990280",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "68bb2ada7ff2e46a75816d51aee36733eb1e1feb",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4680,
-  "timestamp": 1798072847
+  "epoch": 4681,
+  "timestamp": 1798072857
 }
