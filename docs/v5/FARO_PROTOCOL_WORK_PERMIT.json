@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B2_MUTATION_UNDO_DEV",
-  "reviewed_head": "69f17b9b1c6a2cdbf54a88151f72705737e390b9",
-  "pre_audit_head": "69f17b9b1c6a2cdbf54a88151f72705737e390b9",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterRadarControls.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4CChatRadarAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-asuntos-m4c-chat-radar-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4C_CHAT_CONTEXT_DEV",
+  "reviewed_head": "cbe0171f0118532ce6981b81ddf7aaecaa578e4b",
+  "pre_audit_head": "cbe0171f0118532ce6981b81ddf7aaecaa578e4b",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B2_MUTATION_UNDO_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "49917a1a67aa81056061e76e609630ebd41312cc",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CHAT_CONTEXT_EXACT7_NO_READY_20261224.md",
+          "blob_sha": "c71d2295d0f57e2a0f74767ebbad4ed8a9ccfc4a",
           "marker": "## B1"
         }
       ]
@@ -20,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B2_MUTATION_UNDO_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "49917a1a67aa81056061e76e609630ebd41312cc",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CHAT_CONTEXT_EXACT7_NO_READY_20261224.md",
+          "blob_sha": "c71d2295d0f57e2a0f74767ebbad4ed8a9ccfc4a",
           "marker": "## B2"
         }
       ]
@@ -30,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B2_MUTATION_UNDO_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "49917a1a67aa81056061e76e609630ebd41312cc",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CHAT_CONTEXT_EXACT7_NO_READY_20261224.md",
+          "blob_sha": "c71d2295d0f57e2a0f74767ebbad4ed8a9ccfc4a",
           "marker": "## B3"
         }
       ]
@@ -40,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B2_MUTATION_UNDO_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "49917a1a67aa81056061e76e609630ebd41312cc",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CHAT_CONTEXT_EXACT7_NO_READY_20261224.md",
+          "blob_sha": "c71d2295d0f57e2a0f74767ebbad4ed8a9ccfc4a",
           "marker": "## B4"
         }
       ]
@@ -50,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4B2_MUTATION_UNDO_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "49917a1a67aa81056061e76e609630ebd41312cc",
+          "path": "docs/v5/FARO_ASUNTOS_M4C_CHAT_CONTEXT_EXACT7_NO_READY_20261224.md",
+          "blob_sha": "c71d2295d0f57e2a0f74767ebbad4ed8a9ccfc4a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "8afad756ec232037ad6481bc148625eea2a72afc",
@@ -72,14 +80,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact11 Sentinel_a692e61099b4819199a33665b7044835; M4B2 in existing independent synthetic Matter write root ONLY",
+  "authorization": "USER_EXPLICIT exact7 Sentinel_7d16011d68d88191a4d26f5f06128eff",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_SYNTHETIC_SINGLE_MATTER_MUTATIONS",
-    "PRESERVE_M4B1_PROOF_AND_P0C_READ",
-    "CANONICAL_WORKSPACE_REVIEW_FENCE_RECEIPT",
-    "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
-    "NO_PRODUCTION_G15_W11"
+    "PRODUCTFIRST_DEV_CHAT_CONTEXT_MATTER_READ_ONLY",
+    "SEPARATE_EXPLICIT_GESTURE_NO_INHERITANCE",
+    "NO_ROOT_OR_OWNER_WRITE",
+    "NO_PRODUCTION_G15_W11",
+    "INICIO_FROZEN"
   ],
-  "next": "Asuntos M4B2 B7 PASS 15/15 CI 51628685283 (same SHA attempt2). M4C contextual Chat exact7 D0 publicado, esperar guardia y aprobación literal; luego M5/M6 e Inicio último. NO READY.",
-  "pre_audit_guard_run_id": 51625669754
+  "next": "Asuntos M4C exact7 READY; guardia READY y preflight antes de B6 lectura contextual Chat. Writer RELEASED.",
+  "pre_audit_guard_run_id": 51633946857
 }
