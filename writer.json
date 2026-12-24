@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M4B2_READY_GATE_FIX",
-  "token_hash": "ee6e748547e1552b54b07d679a3bc9ac7b77d4ea2f01b6a664fecd38f34e7a1a",
-  "target_head": "43ffe8286e2955bd3f6a880aa597e778c7e24f31",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "b21663fd1427dcb32f24e4a47749655766bf95de",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4864,
-  "timestamp": 1798130709
+  "epoch": 4865,
+  "timestamp": 1798130726
 }
