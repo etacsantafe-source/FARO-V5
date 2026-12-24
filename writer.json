@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M5_OBSERVER_AUDIT",
-  "token_hash": "4c06b4b02926daf89fd02666e3d97bf05761cfbb41b00dbde90393b72396da10",
-  "target_head": "601842893c1d0caf6b596fa05f33857a25e943ca",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "913dfb38aa9bd36396ccf65211ee13812f11badb",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4916,
-  "timestamp": 1798149961
+  "epoch": 4917,
+  "timestamp": 1798149971
 }
