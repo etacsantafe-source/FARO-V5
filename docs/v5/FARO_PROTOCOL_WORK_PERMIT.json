@@ -3,15 +3,15 @@
   "status": "BLOCKED",
   "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
-  "reviewed_head": "253c08cbed5907e9240bd1cc13ffab39a616250f",
-  "pre_audit_head": "253c08cbed5907e9240bd1cc13ffab39a616250f",
+  "reviewed_head": "b6a8d0d92ac05b92ab95b61dcf65d3b558402d1f",
+  "pre_audit_head": "b6a8d0d92ac05b92ab95b61dcf65d3b558402d1f",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "362a798dae6f0dae5ab422aae470e88265186d17",
+          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "362a798dae6f0dae5ab422aae470e88265186d17",
+          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "362a798dae6f0dae5ab422aae470e88265186d17",
+          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "362a798dae6f0dae5ab422aae470e88265186d17",
+          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M2_M3_VISUAL_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "362a798dae6f0dae5ab422aae470e88265186d17",
+          "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "NOT_RUN",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "56cc95b37613e3528099d03e6766a814f818c1ac",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M5_INTEGRATED_STYLE_DEV",
-    "result": "PASS",
-    "scope": "CHAT_D13_M5_INTEGRATED_STYLE_SCOPED_DEV",
+    "sha": "4070a81602ef70f2b9a33f9cc021a72ff717b67b",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
+    "result": "RED_FIX",
+    "scope": "ASUNTOS_M3_VISUAL_PNG_ORACLE_100_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M5_B7_M6_SCOPED_DEV_20261224.md",
-        "blob_sha": "2c25372e2d917f5b606c14961fb5fc4b204bf988",
+        "path": "docs/v5/FARO_ASUNTOS_M3_VISUAL_RED_FIX_EXACT2_20261224.md",
+        "blob_sha": "85d765fec2b97c6c6b8649f7e2f59c391f2394ee",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,5 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M3 B6 visual published 4070a81602ef70f2b9a33f9cc021a72ff717b67b WAIT_CI API35 font100/200, XML/PNG originals, B7 pending; permission consumed. M4 independent scope not READY.",
-  "pre_audit_guard_run_id": 51588607189,
-  "pending_code_review": {
-    "sha": "4070a81602ef70f2b9a33f9cc021a72ff717b67b",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
-    "scope": "ASUNTOS_M3_VISUAL_SCOPED_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "Asuntos M3 RED_FIX exact2 reviewed: 100% all 3 XML PASS, verifier duplicate captures; 200% 4/4 original preserved. Guard then separate READY exact2 and directed 100%."
 }
