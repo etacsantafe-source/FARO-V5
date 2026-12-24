@@ -3,15 +3,15 @@
   "status": "BLOCKED",
   "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
-  "reviewed_head": "e0fcbeb17841bf73b26ca69c5276b7112992e300",
-  "pre_audit_head": "e0fcbeb17841bf73b26ca69c5276b7112992e300",
+  "reviewed_head": "12be75af42c25e3fdecab593672fa19ee7e7f778",
+  "pre_audit_head": "12be75af42c25e3fdecab593672fa19ee7e7f778",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M4A_AUTHENTIC_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "629eaec77d964151b5a116cea05c5d3891109cce",
+          "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
+          "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "NOT_RUN",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "78a57d9843a7f6623bacdf8aa8d468aa5237a3ae",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
-    "result": "PASS",
-    "scope": "ASUNTOS_M3_VISUAL_SCOPED_DEV",
+    "sha": "3ad4cab05f387aec1ebcd53a09322cbf08b2e037",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
+    "result": "RED_FIX",
+    "scope": "ASUNTOS_M4A_WAL_READ",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ASUNTOS_M3_B7_VISUAL_DEV_20261224.md",
-        "blob_sha": "2d029c5382471d510efcfb731d3b3c115eff5cd8",
+        "path": "docs/v5/FARO_ASUNTOS_M4A_WAL_READ_RED_FIX_EXACT5_20261224.md",
+        "blob_sha": "d5d577acee3ece34f8163e623f7c568887424355",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,5 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M4A B6 3ad4cab05f387aec1ebcd53a09322cbf08b2e037 WAIT_CI 2 JVM and 7 Android 100/200 original evidence; B7 pending. BLOCKED permission consumed. M4B/C separate.",
-  "pre_audit_guard_run_id": 51596862074,
-  "pending_code_review": {
-    "sha": "3ad4cab05f387aec1ebcd53a09322cbf08b2e037",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
-    "scope": "ASUNTOS_M4A_AUTHENTIC_READ_SCOPED_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "Asuntos M4A RED_FIX exact5 WAL read, original CI red logs preserved; guard then READY/preflight and directed CI."
 }
