@@ -180,6 +180,7 @@ object FaroV5SurfaceHost {
         productMatterReadPort: FaroV5MatterReadPort? = null,
         productMatterCreatePort: FaroV5MatterCreatePort? = null,
         productMatterChatRadarFactory: ((ConversationId, () -> Boolean) -> FaroV5RadarNativeControls)? = null,
+        productObjectivePreview: FaroV5ObjectiveProductPreview? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -420,6 +421,12 @@ object FaroV5SurfaceHost {
                                         backStack.toList().lastOrNull() == FaroV5ShellDestination.OBJETIVOS
                                     }
                                 }, modifier = Modifier.fillMaxSize())
+                            }
+                        } else if (destination == FaroV5ShellDestination.OBJETIVOS && s4NavigationMode &&
+                            activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                            currentDestination == FaroV5ShellDestination.OBJETIVOS) {
+                            FaroV5PresentationTheme(productVisual = true) {
+                                FaroV5ObjectiveProductSurface(productObjectivePreview)
                             }
                         } else if (destination == FaroV5ShellDestination.ASUNTOS && selectedMatter.value != null) {
                             val mount = selectedMatter.value
