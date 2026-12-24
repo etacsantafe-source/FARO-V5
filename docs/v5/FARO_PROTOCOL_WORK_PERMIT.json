@@ -1,13 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m4a-read-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
   "reviewed_head": "85af312d467b702febbfedaa0cf7e3ac6928076e",
   "pre_audit_head": "85af312d467b702febbfedaa0cf7e3ac6928076e",
@@ -62,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,6 +80,12 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M4A RED_FIX exact5 READY: sealed temporary read snapshot; guard/preflight then directed JVM and Android, original XML.",
-  "pre_audit_guard_run_id": 51599754714
+  "next": "Asuntos M4A WAL RED_FIX B6 25f4a1f5a3a0b324e65b9a309258bd4ee5468989 WAIT_CI 2 JVM + 7 API35; B7 pending. BLOCKED permit consumed.",
+  "pre_audit_guard_run_id": 51599754714,
+  "pending_code_review": {
+    "sha": "25f4a1f5a3a0b324e65b9a309258bd4ee5468989",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4A_AUTHENTIC_READ_DEV",
+    "scope": "ASUNTOS_M4A_WAL_READ_RED_FIX",
+    "status": "WAIT_CI"
+  }
 }

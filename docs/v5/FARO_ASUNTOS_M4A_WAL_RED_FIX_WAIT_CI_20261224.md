@@ -1,0 +1,3 @@
+# Asuntos M4A WAL RED_FIX WAIT_CI
+
+Source 25f4a1f5a3a0b324e65b9a309258bd4ee5468989 READY d4ee72a297b91a76e54c25419425acf632d2589d guard 51600051828 SUCCESS; preflight/local exact gate PASS. Exact5: checkpointed sealed main-only profile, verify five original DB bytes, preexisting ephemeral empty WAL and SHM pair preserved and no material WAL ignored; per-observation private copy byte verified under original lease, SQLite immutable only on copy, delete copy/dir after read, quarantine uncertain cleanup. JVM added actual auxiliary pair and nonempty WAL denial. Workflow copies original XML even on failure and retains logs. Android code/controller unchanged. Target 2 JVM + 7 Android, none yet certified. Writer released, permission BLOCKED.
