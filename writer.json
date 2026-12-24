@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-objetivos-m3-wait-ci",
-  "token_hash": "8c60ff893621bb22022f1075411bf81c10abef1b459ad50edb30ae5185c06f72",
-  "target_head": "3dac91f87080ba36972719c8e001ba782d3aa3fd",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "fabd54c9dc8bf1a29de2a30c6bca0e8d51ab972b",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4932,
-  "timestamp": 1798155104
+  "epoch": 4933,
+  "timestamp": 1798155113
 }
