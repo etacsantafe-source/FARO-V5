@@ -3,15 +3,15 @@
   "status": "BLOCKED",
   "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
-  "reviewed_head": "67c7b24ff500a100358379f881f042423d6bc34b",
-  "pre_audit_head": "67c7b24ff500a100358379f881f042423d6bc34b",
+  "reviewed_head": "ec7bbc3c624a37a2d61a3ed0d73db751cc639a0f",
+  "pre_audit_head": "ec7bbc3c624a37a2d61a3ed0d73db751cc639a0f",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "16c0fbe7b93ce8feaa2c4817ff9c873461859525",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "16c0fbe7b93ce8feaa2c4817ff9c873461859525",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "16c0fbe7b93ce8feaa2c4817ff9c873461859525",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "16c0fbe7b93ce8feaa2c4817ff9c873461859525",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_EXACT4_NO_READY_20261224.md",
-          "blob_sha": "16c0fbe7b93ce8feaa2c4817ff9c873461859525",
+          "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "NOT_RUN",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "f485fd5b03115394aaaea10514e6b7a2c093e8ec",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4A_WORKSPACE_ACTIVITY_DEV",
-    "result": "PASS",
-    "scope": "CHAT_D13_M4A_WORKSPACE_ACTIVITY_SCOPED_DEV",
+    "sha": "c6ffd848c27d4ba5005e52ebf986c3beead006c2",
+    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
+    "result": "RED_FIX",
+    "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_CHAT_D13_M4A_ACTIVITY_B7_PASS_SCOPED_DEV_20261224.md",
-        "blob_sha": "573e0a08b6bbb9729d8a6214d62a1dd5cc480933",
+        "path": "docs/v5/FARO_CHAT_D13_M4B_RED_FIX_EXACT2_20261224.md",
+        "blob_sha": "6b0d41bb01906b0ece74ea9db571de66311f95b6",
         "marker": "## B7"
       }
     ]
@@ -79,12 +79,5 @@
     "NO_PRODUCTIVE_OR_REAL_DATA",
     "HOME_OTHER_MODULES_FROZEN"
   ],
-  "next": "Chat M4B B6 c6ffd848c27d4ba5005e52ebf986c3beead006c2 WAIT_CI; dos Android pendientes.",
-  "pre_audit_guard_run_id": 51513593124,
-  "pending_code_review": {
-    "sha": "c6ffd848c27d4ba5005e52ebf986c3beead006c2",
-    "unit_id": "S4_PRODUCT_FIRST_CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DEV",
-    "scope": "CHAT_D13_M4B_CONTEXTUAL_EXPENSE_REVIEW_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Chat M4B RED_FIX exact2: B01 navigation and producer scope marker; B02 original XML PASS, verifier metadata failure preserved."
 }
