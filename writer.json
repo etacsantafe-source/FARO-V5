@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_ASUNTOS_M4B1_FORM_RED_FIX_READY",
-  "token_hash": "96a0a800d247a019a9ddae515307c7d9c2f90cc22317ff3c73480f7d9122bc84",
-  "target_head": "11fd7024cd1386b582aa5cb9515865b913eea460",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "8dcf9e7828d4886981ae2787aef696770d75fa4b",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4848,
-  "timestamp": 1798126556
+  "epoch": 4849,
+  "timestamp": 1798126573
 }
