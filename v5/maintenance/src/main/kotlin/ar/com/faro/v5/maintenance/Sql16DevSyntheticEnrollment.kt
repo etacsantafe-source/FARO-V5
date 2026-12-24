@@ -5,6 +5,7 @@ import ar.com.faro.v5.owner.finance.api.FinanceAccountId
 import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
 import ar.com.faro.v5.owner.finance.api.W08BalanceProjection
 import ar.com.faro.v5.owner.household.api.HouseholdNeedId
+import ar.com.faro.v5.owner.matters.api.MatterRecord
 import ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -94,6 +95,81 @@ object Sql16DevSyntheticEnrollment {
                 Sql16DevSyntheticPlanningRows.Source.MATTER, id, current) ?: return null
         }
         return rows.takeIf { current() && it.map(Deadline::revision).distinct().size == 1 }
+    }
+
+    /** Explicit extension provenance prevents coloring a legacy default as recorded priority. */
+    data class ProductMatterRecord(val record: MatterRecord, val priorityRecorded: Boolean)
+    data class ProductMatterSnapshot(val revision: Long, val rows: List<ProductMatterRecord>) {
+        init {
+            require(revision >= 0L && rows.map { it.record.id.value } == Sql16DevSyntheticEnrollment.productMatterIds)
+        }
+    }
+
+    /** Separate, exact six-item consultation against the existing read-only profile. */
+    fun readProductMatterDetails(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        selectors: List<String>, current: () -> Boolean,
+    ): ProductMatterSnapshot? {
+        if (!current() || selectors != productMatterIds) return null
+        check(root.fileName.toString() == PRODUCT_MATTER_ROOT &&
+            expected.operation.value == PRODUCT_MATTER_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_MATTER_GENERATION &&
+            expected.pointer.sequence == PRODUCT_MATTER_SEQUENCE)
+        verify(root, owner, expected, pin)
+        return owner.observePinnedProductMatterDetails(expected, pin, selectors, current)?.takeIf { current() }
+    }
+
+    /**
+     * A material pin protects file identity, deliberately not material bytes on
+     * write-enabled profiles. This read-only Matter profile additionally must
+     * match the independently packaged seal for every selected store and sidecar.
+     */
+    internal fun verifyProductMatterReadOnlyImage(root: Path, expected: Expected, directory: Path, current: () -> Unit) {
+        current()
+        check(root.fileName.toString() == PRODUCT_MATTER_ROOT && expected.operation.value == PRODUCT_MATTER_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_MATTER_GENERATION && expected.pointer.sequence == PRODUCT_MATTER_SEQUENCE)
+        val prefix = "generations/" + Sql16DevBootstrapImage.generationName(expected.pointer.generationId) + "/"
+        check(directory == root.resolve(prefix) && directory.toRealPath() == directory)
+        val bytes = Files.newInputStream(root.resolve(Sql16DevBootstrapImage.SEAL), READ, NOFOLLOW_LINKS)
+            .use { it.readNBytes(32 * 1024 + 1) }
+        check(bytes.size in 1..32 * 1024 && hex(MessageDigest.getInstance("SHA-256").digest(bytes)) == expected.seal)
+        val entries = bytes.toString(Charsets.US_ASCII).lineSequence().map { it.split('\t') }
+            .filter { it.firstOrNull() == "F" && it.getOrNull(1)?.startsWith(prefix) == true }.toList()
+        check(entries.all { it.size == 4 } && entries.map { it[1] }.distinct().size == entries.size)
+        val map = entries.associateBy { it[1] }
+        for (main in GenerationStoreFiles.WORKSPACE_V2) {
+            for (suffix in listOf("", "-wal", "-shm", "-journal")) {
+                current()
+                val file = directory.resolve(main + suffix)
+                val row = map[prefix + main + suffix]
+                if (row == null) {
+                    check(suffix.isNotEmpty() && Files.notExists(file, NOFOLLOW_LINKS))
+                    continue
+                }
+                check(suffix != "-journal" && HEX.matches(row[3]))
+                val size = row[2].toLong()
+                check(size in 0..(64L * 1024 * 1024) && (suffix.isNotEmpty() || size > 0L))
+                fun stamp() = Files.readAttributes(file, "unix:dev,ino,nlink,size,lastModifiedTime", NOFOLLOW_LINKS)
+                val before = stamp()
+                check(Files.isRegularFile(file, NOFOLLOW_LINKS) && file.toRealPath() == file &&
+                    (before["nlink"] as Number).toLong() == 1L && (before["size"] as Number).toLong() == size)
+                val hash = MessageDigest.getInstance("SHA-256")
+                Files.newInputStream(file, READ, NOFOLLOW_LINKS).use { input ->
+                    val buffer = ByteArray(8192)
+                    var count = 0L
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        count += n
+                        check(count <= size)
+                        hash.update(buffer, 0, n)
+                    }
+                    check(count == size)
+                }
+                check(stamp() == before && hex(hash.digest()) == row[3]) { "Read-only Matter image no longer sealed" }
+            }
+        }
+        current()
     }
 
     // Independent SmartCompra technical profile; enrollment is NOT approval or a grant.

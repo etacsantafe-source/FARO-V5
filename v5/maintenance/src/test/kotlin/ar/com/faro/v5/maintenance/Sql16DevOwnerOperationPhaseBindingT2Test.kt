@@ -5510,6 +5510,108 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
     }
 
+    @Test fun productMatterDetailsReadProfileExactAndSealed() {
+        val profile = Sql16DevSyntheticEnrollment
+        // Enrich only this disposable pre-seal JVM image; never change Android's P0C export.
+        val (f, pristine) = recipeImage("asuntos-m4a-authentic-read", { file ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+                db.execSQL("PRAGMA foreign_keys=ON")
+                db.execSQL("BEGIN IMMEDIATE")
+                try {
+                    db.execSQL("""CREATE TABLE IF NOT EXISTS matter_details (
+                       matter_id TEXT NOT NULL PRIMARY KEY REFERENCES matter_record(matter_id),
+                       review_epoch_day INTEGER, priority TEXT NOT NULL CHECK(priority IN ('LOW','NORMAL','HIGH')))""")
+                    db.execSQL("""CREATE TABLE IF NOT EXISTS matter_history (
+                       matter_id TEXT NOT NULL REFERENCES matter_details(matter_id),
+                       sequence INTEGER NOT NULL CHECK(sequence BETWEEN 1 AND 100000),
+                       recorded_at_ms INTEGER NOT NULL CHECK(recorded_at_ms >= 0),
+                       kind TEXT NOT NULL CHECK(kind IN ('CREATED','EDITED','STATUS_CHANGED')),
+                       resulting_status TEXT NOT NULL CHECK(resulting_status IN ('OPEN','IN_PROGRESS','WAITING','RESOLVED','ARCHIVED')),
+                       reason TEXT NOT NULL CHECK(length(reason)<=512), PRIMARY KEY(matter_id,sequence))""")
+                    db.execSQL("INSERT INTO matter_details VALUES ('p0c-matter-1',18500,'HIGH')")
+                    db.execSQL("INSERT INTO matter_details VALUES ('p0c-matter-2',NULL,'LOW')")
+                    db.execSQL("INSERT INTO matter_history VALUES ('p0c-matter-1',1,1500000000000,'CREATED','OPEN','')")
+                    db.execSQL("INSERT INTO matter_history VALUES ('p0c-matter-1',2,1500000000001,'STATUS_CHANGED','WAITING','Espera confirmada')")
+                    db.execSQL("COMMIT")
+                } catch (failure: Throwable) { db.execSQL("ROLLBACK"); throw failure }
+            }
+        }, productMatterEnrollment = true)
+        val root = Files.move(pristine.root, pristine.root.resolveSibling(profile.PRODUCT_MATTER_ROOT))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1, f.ticket.target)
+        val expected = Sql16DevSyntheticEnrollment.Expected(f.ticket.operation, pointer, image.expectedSealSha256)
+        val pin = p2CutoverOwner(image).use { profile.enrollFresh(root, it, expected) }
+        val original = hardenP1OriginalSha256(f.root)
+        val stores = hardenP1OriginalSha256(root).filterKeys { it.endsWith(".db") || it.endsWith("-wal") || it.endsWith("-shm") }
+        assertTrue(stores.keys.count { it.endsWith(".db") } >= 5)
+        fun read(selectors: List<String> = profile.productMatterIds,
+                 exp: Sql16DevSyntheticEnrollment.Expected = expected, witness: String = pin,
+                 live: () -> Boolean = { true }) = p2CutoverOwner(image).use {
+            profile.readProductMatterDetails(root,it,exp,witness,selectors,live)
+        }
+        val answer = checkNotNull(read())
+        assertEquals(profile.productMatterIds, answer.rows.map { it.record.id.value })
+        assertEquals(MatterStatus.WAITING, answer.rows.first().record.status)
+        assertEquals(MatterPriority.HIGH, answer.rows.first().record.details.priority)
+        assertEquals(java.time.LocalDate.ofEpochDay(18500), answer.rows.first().record.details.reviewDate)
+        assertEquals(listOf(MatterHistoryKind.CREATED, MatterHistoryKind.STATUS_CHANGED), answer.rows.first().record.details.history.map { it.kind })
+        assertEquals("Espera confirmada", answer.rows.first().record.details.history.last().reason)
+        assertTrue(answer.rows[0].priorityRecorded && answer.rows[1].priorityRecorded)
+        assertEquals(MatterPriority.LOW, answer.rows[1].record.details.priority)
+        assertFalse(answer.rows[2].priorityRecorded)
+        assertTrue(answer.rows[2].record.details.history.isEmpty())
+        assertEquals(answer, read())
+        assertNull(read(profile.productMatterIds.dropLast(1) + "p0c-matter-forbidden"))
+        assertNull(read(profile.productMatterIds + profile.productMatterIds.first()))
+        assertNull(read(live={false}))
+        fun denied(block: () -> Any?) { assertNull(runCatching(block).getOrNull()) }
+        denied { read(exp=Sql16DevSyntheticEnrollment.Expected(expected.operation,pointer.copy(sequence=pointer.sequence+1),expected.seal)) }
+        denied { read(witness=if(pin=="0".repeat(64)) "1".repeat(64) else "0".repeat(64)) }
+        var checks=0
+        denied { read(live={ ++checks < 10 }) }
+        assertTrue(checks >= 10)
+        val target = RecipeRig(f,image,pointer,pin).target.resolve(GenerationStoreFiles.REALITY)
+        val bytes = Files.readAllBytes(target)
+        // A same-inode payload mutation is not authenticated by the material pin alone.
+        val changed = bytes.copyOf()
+        changed[changed.lastIndex] = (changed.last().toInt() xor 1).toByte()
+        try {
+            Files.write(target,changed)
+            denied { read() }
+        } finally { Files.write(target,bytes) }
+        assertEquals(answer,read())
+        val displaced = target.resolveSibling("matter-test-displaced")
+        Files.move(target,displaced)
+        try {
+            Files.copy(displaced,target)
+            denied { read() }
+        } finally {
+            Files.deleteIfExists(target)
+            Files.move(displaced,target)
+        }
+        assertEquals(answer,read())
+        assertEquals(stores,hardenP1OriginalSha256(root).filterKeys { it.endsWith(".db") || it.endsWith("-wal") || it.endsWith("-shm") })
+        assertEquals(original,hardenP1OriginalSha256(f.root))
+    }
+
+    @Test fun productMatterReadCleanupQuarantinesAndPreservesPrimary() {
+        val primary=IllegalStateException("original read failure")
+        val rollback=IllegalStateException("uncertain rollback")
+        val close=IllegalStateException("uncertain close")
+        var closeCalled=false
+        var quarantined: Throwable?=null
+        Sql16DevSyntheticPlanningRows.closeProductMatterRead({throw rollback},{closeCalled=true;throw close},primary) { quarantined=it }
+        assertTrue(closeCalled)
+        assertEquals(rollback,quarantined)
+        assertEquals(listOf(rollback),primary.suppressed.toList())
+        assertEquals(listOf(close),rollback.suppressed.toList())
+        val onlyClose=IllegalStateException("close without primary")
+        assertEquals(onlyClose,assertThrows(IllegalStateException::class.java) {
+            Sql16DevSyntheticPlanningRows.closeProductMatterRead({}, {throw onlyClose}, null) { quarantined=it }
+        })
+        assertEquals(onlyClose,quarantined)
+    }
+
     @Test fun productKitchenReadProfileOwnCustodyAndNoBusinessMutations() {
         val spec = Sql16DevSyntheticEnrollment
         val (f, pristine) = recipeImage("m4a-kitchen-owner", { seedProductKitchenRead(it) }, productKitchenEnrollment = true)

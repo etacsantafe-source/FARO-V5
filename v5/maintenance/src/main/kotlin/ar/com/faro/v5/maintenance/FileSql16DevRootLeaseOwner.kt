@@ -1196,6 +1196,23 @@ class FileSql16DevRootLeaseOwner private constructor(
                 source, id, fresh, admitted, quarantine)
         }.takeIf { current() }
 
+    /** ProductFirst Matter details are a separate explicit read, not a Radar-derived grant. */
+    internal fun observePinnedProductMatterDetails(
+        expected: Sql16DevSyntheticEnrollment.Expected, pin: String, selectors: List<String>,
+        current: () -> Boolean,
+    ): Sql16DevSyntheticEnrollment.ProductMatterSnapshot? =
+        if (!current() || selectors != Sql16DevSyntheticEnrollment.productMatterIds) null
+        else withPinnedHouseholdCustody(
+            Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal), expected.operation, expected.pointer,
+            pin, current,
+        ) { directory, fresh, admitted, quarantine ->
+            Sql16DevSyntheticEnrollment.verifyProductMatterReadOnlyImage(canonicalRoot, expected, directory, admitted)
+            Sql16DevSyntheticPlanningRows.captureProductMatterDetails(
+                directory.resolve(GenerationStoreFiles.REALITY), selectors, fresh, admitted, quarantine).also {
+                Sql16DevSyntheticEnrollment.verifyProductMatterReadOnlyImage(canonicalRoot, expected, directory, admitted)
+            }
+        }.takeIf { current() }
+
     internal fun observePinnedFinanceRadarDevOnly(
         ticket: Sql16DevFinanceProjectionTicket,
         request: ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort.Request,

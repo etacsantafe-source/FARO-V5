@@ -76,6 +76,29 @@ internal object FaroV5ProductMatterSyntheticEnrollment {
         }.getOrNull()?.takeIf { live() }
     }
 
+    /** Called only by the newly confirmed Asuntos destination's own live token. */
+    @Synchronized
+    fun readDetails(context: Context, live: () -> Boolean): Sql16DevSyntheticEnrollment.ProductMatterSnapshot? =
+        details(context, live, true)
+
+    /** Revalidate the same disclosure without provisioning or refreshing a revoked grant. */
+    @Synchronized
+    fun verifyDetails(context: Context, expectedSnapshot: Sql16DevSyntheticEnrollment.ProductMatterSnapshot,
+        live: () -> Boolean): Boolean = details(context, live, false) == expectedSnapshot && live()
+
+    private fun details(context: Context, live: () -> Boolean, initial: Boolean): Sql16DevSyntheticEnrollment.ProductMatterSnapshot? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context) || !live()) return null
+        return runCatching {
+            val app = context.applicationContext
+            if (initial) setup(app, live) { }
+            authenticated(app, live) { root, expected, pin, owner ->
+                Sql16DevSyntheticEnrollment.readProductMatterDetails(root, owner, expected, pin,
+                    Sql16DevSyntheticEnrollment.productMatterIds, live)
+            }
+        }.getOrNull()?.takeIf { live() }
+    }
+
     @Synchronized
     fun isStillVerified(context: Context, live: () -> Boolean): Boolean =
         isolated(context) && live() && runCatching {

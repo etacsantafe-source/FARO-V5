@@ -4,6 +4,10 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import androidx.sqlite.execSQL
+import androidx.sqlite.SQLiteConnection
+import ar.com.faro.v5.owner.matters.api.*
+import java.nio.file.attribute.BasicFileAttributes
+import java.time.LocalDate
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -73,6 +77,128 @@ internal object Sql16DevSyntheticPlanningRows {
                 throw failure
             }
         }
+    }
+
+    /** One pinned read transaction, exactly the six authorized build selectors.
+     * Never returns or reads the payload of the unselected Matter.
+     */
+    fun captureProductMatterDetails(
+        file: Path, selectors: List<String>, requireFresh: () -> Unit, requireAdmission: () -> Unit,
+        quarantine: (Throwable) -> Unit,
+    ): Sql16DevSyntheticEnrollment.ProductMatterSnapshot {
+        check(selectors == Sql16DevSyntheticEnrollment.productMatterIds)
+        requireFresh()
+        fun identities(): Map<Path, Any> {
+            check(file.toRealPath() == file && plain(file))
+            val found = linkedMapOf<Path, Any>()
+            for (candidate in listOf(file) + listOf("-wal", "-shm", "-journal").map {
+                file.resolveSibling(file.fileName.toString() + it)
+            }) {
+                if (candidate != file && Files.notExists(candidate, NOFOLLOW_LINKS)) continue
+                check(plain(candidate))
+                found[candidate] = checkNotNull(Files.readAttributes(candidate,
+                    BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey())
+            }
+            return found
+        }
+        val before = identities()
+        requireAdmission()
+        val db = BundledSQLiteDriver().open(file.toString(), SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW)
+        var began = false
+        var primary: Throwable? = null
+        try {
+            db.execSQL("PRAGMA query_only=ON")
+            db.execSQL("BEGIN")
+            began = true
+            db.prepare("PRAGMA user_version").use { check(it.step() && it.getLong(0) == 16L && !it.step()) }
+            db.prepare("PRAGMA quick_check").use { check(it.step() && it.getText(0) == "ok" && !it.step()) }
+            requireAdmission()
+            val revision = db.prepare("SELECT revision FROM matter_state WHERE singleton_id=1").use {
+                check(it.step()); it.getLong(0).also { value -> check(value >= 0L && !it.step()) }
+            }
+            val extensions = db.prepare("SELECT count(*) FROM sqlite_schema WHERE type='table' AND name IN ('matter_details','matter_history')").use {
+                check(it.step()); it.getLong(0).also { count -> check((count == 0L || count == 2L) && !it.step()) }
+            } == 2L
+            val rows = selectors.map { id ->
+                requireAdmission()
+                val details = selectedDetails(db, id, extensions, requireAdmission)
+                db.prepare("""
+                    SELECT matter_id,title,detail,status,due_at_epoch_millis,updated_at_epoch_millis
+                    FROM matter_record WHERE matter_id=?
+                """.trimIndent()).use { q ->
+                    q.bindText(1, id)
+                    check(q.step() && q.getText(0) == id) { "Selected Matter missing" }
+                    val record = MatterRecord(MatterId.of(id), MatterTitle.of(q.getText(1)), MatterDetail.of(q.getText(2)),
+                        MatterStatus.valueOf(q.getText(3)), if (q.isNull(4)) null else q.getLong(4), q.getLong(5),
+                        details ?: MatterDetails())
+                    check(record.title.value == q.getText(1) && record.detail.value == q.getText(2) && !q.step())
+                    Sql16DevSyntheticEnrollment.ProductMatterRecord(record, details != null)
+                }
+            }
+            requireAdmission()
+            return Sql16DevSyntheticEnrollment.ProductMatterSnapshot(revision, rows)
+        } catch (failure: Throwable) {
+            primary = failure
+            throw failure
+        } finally {
+            closeProductMatterRead(if (began) ({ db.execSQL("ROLLBACK") }) else ({ }), { db.close() }, primary, quarantine)
+            if (primary == null) {
+                requireAdmission()
+                check(identities() == before) { "Pinned Matter file identity changed" }
+            }
+        }
+    }
+
+    private fun selectedDetails(
+        db: SQLiteConnection, id: String, extensions: Boolean, requireAdmission: () -> Unit,
+    ): MatterDetails? {
+        if (!extensions) return null
+        val detail = db.prepare("SELECT review_epoch_day,priority FROM matter_details WHERE matter_id=?").use { q ->
+            q.bindText(1, id)
+            if (!q.step()) null else {
+                val date = if (q.isNull(0)) null else LocalDate.ofEpochDay(q.getLong(0))
+                val priority = MatterPriority.valueOf(q.getText(1))
+                check(!q.step())
+                MatterDetails(priority, date)
+            }
+        }
+        val history = db.prepare("""
+            SELECT sequence,recorded_at_ms,kind,resulting_status,reason
+            FROM matter_history WHERE matter_id=? ORDER BY sequence
+        """.trimIndent()).use { q ->
+            q.bindText(1,id)
+            buildList {
+                while (q.step()) {
+                    requireAdmission()
+                    // Do not silently truncate an overloaded/corrupt synthetic fixture.
+                    check(size < 100_000)
+                    add(MatterHistoryEntry(Math.toIntExact(q.getLong(0)), q.getLong(1),
+                        MatterHistoryKind.valueOf(q.getText(2)), MatterStatus.valueOf(q.getText(3)), q.getText(4)))
+                }
+            }
+        }
+        check(detail != null || history.isEmpty()) { "Orphan selected Matter history" }
+        return detail?.copy(history = history)
+    }
+
+    /** One cleanup always attempts both rollback and close; uncertain cleanup quarantines custody.
+     * Keep the original failure primary and attach cleanup evidence rather than swallowing it.
+     */
+    internal fun closeProductMatterRead(
+        rollback: () -> Unit, close: () -> Unit, primary: Throwable?, quarantine: (Throwable) -> Unit,
+    ) {
+        var uncertain: Throwable? = null
+        fun remember(failure: Throwable) {
+            val existing = uncertain
+            if (existing == null) uncertain = failure
+            else if (existing !== failure) existing.addSuppressed(failure)
+        }
+        try { rollback() } catch (failure: Throwable) { remember(failure) }
+        try { close() } catch (failure: Throwable) { remember(failure) }
+        val failure = uncertain ?: return
+        try { quarantine(failure) } catch (q: Throwable) { if (q !== failure) failure.addSuppressed(q) }
+        if (primary == null) throw failure
+        if (primary !== failure) primary.addSuppressed(failure)
     }
 
     private fun plain(path: Path): Boolean = Files.isRegularFile(path, NOFOLLOW_LINKS) &&
