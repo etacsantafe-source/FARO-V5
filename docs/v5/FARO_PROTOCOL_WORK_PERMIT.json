@@ -1,12 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-asuntos-m3-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
   "reviewed_head": "253c08cbed5907e9240bd1cc13ffab39a616250f",
   "pre_audit_head": "253c08cbed5907e9240bd1cc13ffab39a616250f",
@@ -61,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,6 +80,12 @@
     "HOME_AND_OTHER_MODULES_FROZEN",
     "NO_G15_OR_PRODUCTION"
   ],
-  "next": "Asuntos M3 authorized exact4. Await guard and exact preflight then B6, Android API35, B7. M4 separate.",
-  "pre_audit_guard_run_id": 51588607189
+  "next": "Asuntos M3 B6 visual published 4070a81602ef70f2b9a33f9cc021a72ff717b67b WAIT_CI API35 font100/200, XML/PNG originals, B7 pending; permission consumed. M4 independent scope not READY.",
+  "pre_audit_guard_run_id": 51588607189,
+  "pending_code_review": {
+    "sha": "4070a81602ef70f2b9a33f9cc021a72ff717b67b",
+    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M3_VISUAL_DEV",
+    "scope": "ASUNTOS_M3_VISUAL_SCOPED_DEV",
+    "status": "WAIT_CI"
+  }
 }

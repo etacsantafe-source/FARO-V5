@@ -1,0 +1,3 @@
+# FARO V5 — Asuntos M3 B6 WAIT_CI
+
+2026-12-24. B6 source 4070a81602ef70f2b9a33f9cc021a72ff717b67b; READY 0043eb920e5fcb4e7e9369ec4aea5e9593b0d90a; guard 51589093012 SUCCESS; exact4 preflight PASS; local diff/check and gate PASS. ProductFirst-only generic Asuntos surface, explicit purely visual test fixture, priority ordinal red/amber/green/gray with labels, independent status, filters and detail, truthful no-source state; no new data port, no Apply/Review or Chat handoff yet. Existing exact Radar branch preserved. Android API35 100/200 and differential P0C case pending; no claimed PASS. Scope consumed, no G15, production or other module changes.
