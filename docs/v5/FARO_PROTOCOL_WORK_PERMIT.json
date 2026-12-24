@@ -56,17 +56,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "8f61b5a16f45711eeb308f4c7887d1c19a3e9adb",
+    "sha": "13f36fd952a699ce8b4038e74476e0ab1b7d61d6",
     "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
-    "result": "RED_FIX",
-    "scope": "M4C_JUNIT_IMPORT_EXACT2",
+    "result": "PASS",
+    "scope": "M4C_COMPARISON_B7_DEV_SCOPED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_SMARTCOMPRA_M4C_JUNIT_IMPORT_RED_FIX_EXACT2_20261223.md",
-        "blob_sha": "48115ae0f75c6f62bc37c9461891282887045d3d",
+        "path": "docs/v5/FARO_SMARTCOMPRA_M4C_COMPARISON_B7_20261223.md",
+        "blob_sha": "513fba45b9d0a87f2630484cbd726e3c87d05929",
         "marker": "## B7"
       }
     ]
@@ -79,12 +79,6 @@
     "NO_APPLY_MONEY_STOCK_PAYMENTS_G15_PRODUCTION",
     "NO_FINANCE_HOME_KITCHEN_BEHAVIOR"
   ],
-  "next": "M4C JUnit import RED_FIX B6 13f36fd952a699ce8b4038e74476e0ab1b7d61d6; CI51464733617 WAIT_CI 4 JVM + 8 Android previstos; B7 pendiente. M5/M6 OPEN.",
-  "pre_audit_guard_run_id": 51463742033,
-  "pending_code_review": {
-    "sha": "13f36fd952a699ce8b4038e74476e0ab1b7d61d6",
-    "unit_id": "S4_PRODUCT_FIRST_SMARTCOMPRA_M4C_HISTORICAL_COMPARISON_DEV",
-    "scope": "M4C_JUNIT_IMPORT_EXACT2",
-    "status": "WAIT_CI"
-  }
+  "next": "SmartCompra M4C B7 12/12 PASS DEV, CI51464733617; reconciliar M5/M6 y brechas de producto contra diseño B. READ_ONLY, permiso BLOCKED.",
+  "pre_audit_guard_run_id": 51463742033
 }
