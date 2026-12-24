@@ -1,7 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterCreateController.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MatterProductSurface.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM4B1CreateAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-asuntos-m4b1-create-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M4B1_CREATE_REVIEW_DEV",
   "reviewed_head": "2d9236c8bef9a7f5feb5c0c2466dd72aa672bd38",
   "pre_audit_head": "2d9236c8bef9a7f5feb5c0c2466dd72aa672bd38",
@@ -56,8 +61,8 @@
         }
       ]
     },
-    "B6": "NOT_RUN",
-    "B7": "NOT_RUN"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "75245e4ae5277907bafba0e0e4b77a00ac62357e",
@@ -72,7 +77,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact16 Sentinel_42fc2a9c30648191982697bb1de1e1e5; same scope Android form RED_FIX exact5 subset",
+  "authorization": "USER_EXPLICIT exact16 Sentinel_42fc2a9c30648191982697bb1de1e1e5; same scope Android empty Workspace RED_FIX exact4 subset",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_SINGLE_MATTER_CREATE",
     "INDEPENDENT_WRITE_ROOT_PRESERVE_P0C_READ",
@@ -80,5 +85,6 @@
     "NO_REAL_DATA_NO_OTHER_OWNER_WRITES",
     "NO_PRODUCTION_G15_W11"
   ],
-  "next": "Asuntos M4B1 empty Workspace exact4 RED_FIX preaudited, explicit chat gesture then Review, await guard/READY."
+  "next": "Asuntos M4B1 empty Workspace RED_FIX exact4 READY. Guard + preflight then explicit canonical Chat gesture.",
+  "pre_audit_guard_run_id": 51620011100
 }
