@@ -23,8 +23,8 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_CHAT_D13_M4D_BOOKMARKS_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBookmarksControls.kt","v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevBookmarkFolderControls.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5BookmarkActionSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MessageTimeline.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4DBookmarksAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m4d-bookmarks-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="9e893f8b41dbc0412183734a81b33b6f127215eb"' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",".github/workflows/faro-v5-product-first-chat-d13-m4d-bookmarks-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="90e7b7511c36e4c8851b1f42cf54aafe1d6eea11"' "$RUNNER_TEMP/d14-permit.json"
         mode=CHAT_D13_M4D_BOOKMARKS_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"chat"},{"scale":"2.0","group":"chat"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
@@ -143,7 +143,8 @@ jobs:
         mkdir -p m4a-evidence
         test "$FARO_SMARTCOMPRA_SCOPE" = CHAT_D13_M4D_BOOKMARKS_DIRECTED
         echo "$FARO_SMARTCOMPRA_SCOPE" > m4a-evidence/recovery-mode.txt
-        python3 scripts/v5/faro-ci-resilience-pilot.py build "${{ steps.cache-audit.outputs.status }}" apk -PfaroProductFirstG0AndroidTest=true :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
+        printf "%s\n" "online_hydration=androidTest_classpath_not_guaranteed_by_app_only_cache" >> ci-pilot-evidence/cache-provenance.txt
+        python3 scripts/v5/faro-ci-resilience-pilot.py build miss apk -PfaroProductFirstG0AndroidTest=true :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest
         mkdir -p supply-ci-recovery
         mv ci-pilot-evidence supply-ci-recovery/positive-apk
         app=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk
@@ -273,8 +274,8 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_CHAT_D13_M4D_BOOKMARKS_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBookmarksControls.kt","v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevBookmarkFolderControls.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5BookmarkActionSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5MessageTimeline.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ChatD13M4DBookmarksAndroidTest.kt",".github/workflows/faro-v5-product-first-chat-d13-m4d-bookmarks-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="9e893f8b41dbc0412183734a81b33b6f127215eb"' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",".github/workflows/faro-v5-product-first-chat-d13-m4d-bookmarks-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="90e7b7511c36e4c8851b1f42cf54aafe1d6eea11"' "$RUNNER_TEMP/d14-permit.json"
         mode=CHAT_D13_M4D_BOOKMARKS_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"chat"},{"scale":"2.0","group":"chat"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"

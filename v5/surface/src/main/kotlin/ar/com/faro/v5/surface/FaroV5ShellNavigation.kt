@@ -276,7 +276,6 @@ fun FaroV5ShellScaffold(
     assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
     reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
     s4NavigationMode: Boolean = false,
-    productBookmarkSourceRequest: FaroV5ProductBookmarkSourceRequest? = null,
 ) {
     require(backStack.isNotEmpty()) {
         "FARO shell navigation requires a presentation root."
@@ -317,6 +316,7 @@ fun FaroV5ShellScaffold(
     var selectionBusy by remember(selectionPort) { mutableStateOf(false) }
     var selectionUncertain by remember(selectionPort) { mutableStateOf(false) }
     var workspaceRefresh by remember(workspaceReadPort, selectionPort) { mutableStateOf(0L) }
+    val productBookmarkSourceRequest = LocalFaroV5ProductBookmarkSourceRequest.current
     LaunchedEffect(productBookmarkSourceRequest) {
         val request = productBookmarkSourceRequest ?: return@LaunchedEffect
         if (backStack.lastOrNull() != FaroV5ShellDestination.GUARDADOS || !request.current()) return@LaunchedEffect

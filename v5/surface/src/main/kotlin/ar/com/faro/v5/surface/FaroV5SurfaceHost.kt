@@ -92,6 +92,9 @@ class FaroV5ProductBookmarkSourceRequest internal constructor(
     internal val current: () -> Boolean,
 )
 
+internal val LocalFaroV5ProductBookmarkSourceRequest =
+    androidx.compose.runtime.compositionLocalOf<FaroV5ProductBookmarkSourceRequest?> { null }
+
 object FaroV5SurfaceHost {
     @JvmStatic
     @JvmOverloads
@@ -276,6 +279,7 @@ object FaroV5SurfaceHost {
                 }
                 CompositionLocalProvider(
                     LocalFaroV5BookmarkChatActions provides (productBookmarkActions ?: bookmarkChatActions),
+                    LocalFaroV5ProductBookmarkSourceRequest provides productBookmarkRequest.value,
                     LocalFaroV5SyntheticReceiptMount provides receiptMount,
                     LocalProductExpenseChatStart provides expenseChatStartMount,
                     LocalProductMatterHomeQuery provides productMatterHomeQuery,
@@ -427,7 +431,6 @@ object FaroV5SurfaceHost {
                     activityReadPort = if (s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev")
                         productActivityReadPort ?: activityReadPort else activityReadPort,
                     bookmarkSourceTarget = bookmarkSourceTarget,
-                    productBookmarkSourceRequest = productBookmarkRequest.value,
                 )
                 }
             }
