@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4MatterM5IntegratedAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-asuntos-m5-integrated-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M5_INTEGRATED_DEV",
-  "reviewed_head": "c4af93ed06193d99fe0a2d6dcd33b0bc49bbac5d",
-  "pre_audit_head": "c4af93ed06193d99fe0a2d6dcd33b0bc49bbac5d",
+  "reviewed_head": "913dfb38aa9bd36396ccf65211ee13812f11badb",
+  "pre_audit_head": "913dfb38aa9bd36396ccf65211ee13812f11badb",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_HOME_ACCESSIBILITY_ORACLE_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "9ce0fb72b2e4f9acfe9a4c09d967703e03d48f4e",
+          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_HOME_ACCESSIBILITY_ORACLE_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "9ce0fb72b2e4f9acfe9a4c09d967703e03d48f4e",
+          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_HOME_ACCESSIBILITY_ORACLE_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "9ce0fb72b2e4f9acfe9a4c09d967703e03d48f4e",
+          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_HOME_ACCESSIBILITY_ORACLE_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "9ce0fb72b2e4f9acfe9a4c09d967703e03d48f4e",
+          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ASUNTOS_M5_HOME_ACCESSIBILITY_ORACLE_RED_FIX_EXACT2_20261224.md",
-          "blob_sha": "9ce0fb72b2e4f9acfe9a4c09d967703e03d48f4e",
+          "path": "docs/v5/FARO_ASUNTOS_M5_COMPOSE_OBSERVER_RED_FIX_EXACT2_20261224.md",
+          "blob_sha": "1769988747742171c9682e27058713bfc0392ba3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ea37b038bec38ecbee2ea9891abff3dc30cdf867",
@@ -72,7 +75,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact2 Sentinel_5b889c5cda308191be2a088784a6c0d1; RED_FIX same unit same routes",
+  "authorization": "USER_EXPLICIT exact2 Sentinel_5b889c5cda308191be2a088784a6c0d1; RED_FIX2 same unit same routes",
   "unit_scoped_restrictions": [
     "ASUNTOS_M5_TEST_CI_ONLY",
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
@@ -80,6 +83,6 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Asuntos M5 runtime RED_FIX2 exact2 diagnostic: guard and READY, preserve focus, exact native accessibility action & phase markers, directed CI; no false PASS.",
-  "pre_audit_guard_run_id": 51671538323
+  "next": "Asuntos M5 exact2 RED_FIX2 READY; guard, preflight, diagnostic integrated 100%; preserve two focus PASS.",
+  "pre_audit_guard_run_id": 51675344566
 }
