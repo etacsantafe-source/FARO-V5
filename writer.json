@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-objectives-m4a-red-fix-b6",
-  "token_hash": "58e1f0a04ac3041bb094b79b7e0d983842676852fd614a83ef5fe9be9bc03505",
-  "target_head": "ec26183ee57ef4f4e3fd7572b89a2f90cb2d9af0",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "b67e6ff4244b2e4a5912a50f6ff6e627ee761b6a",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4952,
-  "timestamp": 1798160286
+  "epoch": 4953,
+  "timestamp": 1798160296
 }
