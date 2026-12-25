@@ -4,7 +4,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
-import androidx.activity.compose.setContent
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
@@ -151,7 +151,13 @@ class S4AvisosM3ProductAndroidTest {
     private fun mount(preview:FaroV5AvisosProductPreview) = mountState(mutableStateOf(preview))
     private fun mountState(state:androidx.compose.runtime.State<FaroV5AvisosProductPreview>) {
         foreground()
-        rule.activityRule.scenario.onActivity { it.setContent { Box(Modifier.safeDrawingPadding()) { FaroV5ProductAvisosSurface(preview=state.value) } } }
+        rule.activityRule.scenario.onActivity { activity ->
+            // AndroidTest has Compose UI, not the activity-compose setContent extension.
+            // This is a test-only View; ordinary launcher content remains unchanged.
+            activity.setContentView(ComposeView(activity).apply {
+                setContent { Box(Modifier.safeDrawingPadding()) { FaroV5ProductAvisosSurface(preview=state.value) } }
+            })
+        }
         foreground(); expect(hasTestTag("avisos-m3"))
     }
     private fun environment() = rule.activityRule.scenario.onActivity {

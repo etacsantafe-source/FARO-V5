@@ -23,12 +23,14 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AvisosSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AvisosM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-avisos-m3-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="da16cdad348a46f75613082c08e60ad6ca7f7ddb" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV"' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AvisosM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-avisos-m3-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="43bba8b7fb1932ba77f4905e1f91d3afc2782c94" and .last_code_review.unit_id==$unit' "$RUNNER_TEMP/d14-permit.json"
         mode=AVISOS_M3_VISUAL_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"avisos"},{"scale":"2.0","group":"avisos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+        git merge-base --is-ancestor 43bba8b7fb1932ba77f4905e1f91d3afc2782c94 HEAD
+        diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 43bba8b7fb1932ba77f4905e1f91d3afc2782c94 HEAD -- v5 scripts/v5 .github/workflows | sort)
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
         diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) "$RUNNER_TEMP/d14-paths"
         set --
@@ -303,12 +305,14 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AvisosSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AvisosM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-avisos-m3-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="da16cdad348a46f75613082c08e60ad6ca7f7ddb" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV"' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AvisosM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-avisos-m3-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="43bba8b7fb1932ba77f4905e1f91d3afc2782c94" and .last_code_review.unit_id==$unit' "$RUNNER_TEMP/d14-permit.json"
         mode=AVISOS_M3_VISUAL_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"avisos"},{"scale":"2.0","group":"avisos"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+        git merge-base --is-ancestor 43bba8b7fb1932ba77f4905e1f91d3afc2782c94 HEAD
+        diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 43bba8b7fb1932ba77f4905e1f91d3afc2782c94 HEAD -- v5 scripts/v5 .github/workflows | sort)
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
         diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) "$RUNNER_TEMP/d14-paths"
         set --
