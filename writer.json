@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_OBJETIVOS_M4C_B7",
+  "token_hash": "522ed08bcaa0236847b58b1dd53c737c5c0a5f1ae61bc441ad90f221994296ac",
   "target_head": "f386fd56f7ee95873be3cbac2f10d3bd32d6693e",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4999,
-  "timestamp": 1798211326
+  "epoch": 5000,
+  "timestamp": 1798213057
 }
