@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-avisos-m1-design",
-  "token_hash": "1c3a10c445e556f38b97e0c8f2d920c6ab23892a0c649fa9628d42c7420fd733",
-  "target_head": "c836478c11643ffba0114474b4d145798a7a2718",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "86547ea192294d808c583802bcdbcca06c94fae8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5019,
-  "timestamp": 1798219425
+  "epoch": 5020,
+  "timestamp": 1798219435
 }
