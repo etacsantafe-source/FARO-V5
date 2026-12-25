@@ -1,0 +1,5 @@
+# Objetivos M4C RED_FIX B6 · WAIT_CI
+## B6
+Source 28d0712f7d60a4d173caf01ecbe4ecc998c0a991 tree a53136c1fb3c857a8e379dbf6474049816da40b4; original red a2df4ebee5128534b77a0065933847be3dcfb94a CI 51801210122, originales rojos en docs/v5/FARO_OBJETIVOS_M4C_SEALED_READ_RED_FIX_EXACT3_20261225.md. READY exact3 9325de75673895c0bac4f4fc17952135267ed79e guard 51803771122 SUCCESS; source guard 51804306070 SUCCESS; CI 51804305973 en curso. Preflight y local gate PASS, blobs y tree exactos. Chat ahora usa readDetails y verifyDetails con la misma observación sellada; no abre archivo original WAL, deriva sólo contexto W02. c01 conserva comparación exacta; c04 separa efecto preexistente Home empty WAL/SHM y valida ausencia de nuevos cambios en Chat/Detalle; Inicio intacto. 8 Android pendientes. No PASS hasta originales.
+## Continuidad
+Permiso BLOCKED sin rutas; writer esperado RELEASED 4999; verificar guardia checkpoint y resultados, M5 candidato READ_ONLY. No repetir certificados, no G15/W11/main/V4.4/producción/Auto/Noche.
