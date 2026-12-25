@@ -26,11 +26,11 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-agenda-m3-android.yml"]''
+        exact=''[".github/workflows/faro-v5-product-first-agenda-m3-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="PASS" and .last_code_review.sha=="42c4c6c099f7ab90a8dc3d69b8acf5b381157852" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_AVISOS_M4_M5_CONNECTED_DEV"''
-        "$RUNNER_TEMP/d14-permit.json"
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="a5ffb9ab6f956ae5e065c8f0c152554948c1aca3" and
+        .last_code_review.unit_id==$unit'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=AGENDA_M3_VISUAL_DIRECTED
 
@@ -40,9 +40,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor 42c4c6c099f7ab90a8dc3d69b8acf5b381157852 HEAD
+        git merge-base --is-ancestor a5ffb9ab6f956ae5e065c8f0c152554948c1aca3 HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 42c4c6c099f7ab90a8dc3d69b8acf5b381157852
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames a5ffb9ab6f956ae5e065c8f0c152554948c1aca3
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
@@ -229,8 +229,16 @@ jobs:
         assert len(cases)==14 and all(c.attrib["classname"]=="ar.com.faro.v5.surface.FaroV5ShellNavigationContractTest" for
         c in cases)
 
-        assert {"agendaSecondaryRequiresProductAndPreservesRootAndOrdinals","agendaCivilWeekStartsMondayAcrossYearAndLeapDay"}
-        <= {c.attrib["name"] for c in cases}
+        expected = [''adaptiveDrawerPolicyUsesModalBelowExpandedAndPermanentFromExpanded()'', ''agendaCivilWeekStartsMondayAcrossYearAndLeapDay()'',
+        ''agendaSecondaryRequiresProductAndPreservesRootAndOrdinals()'', ''confirmedSearchCannotNavigateUsingCachedWorkspaceWithoutFreshRead()'',
+        ''drawerKeepsSettingsAsRootButPlacesItInFooter()'', ''failedUnboundOrNoSelectionCannotNavigateAfterSearch()'', ''kitchenRootOnlyInProductCatalogAndRestoration()'',
+        ''malformedSecondaryOnlyStackFailsClosedToChatRoot()'', ''rootNavigationReplacesRatherThanStacksRoots()'', ''rootsAreExactOrderedAndChatFirst()'',
+        ''savedPresentationStateRestoresValidContextAndFailsClosedWhenMalformed()'', ''searchAndNoticesAreSecondaryNotRoots()'',
+        ''secondaryBackReturnsToRootAndRootBackIsStable()'', ''secondaryNavigationPreservesOneRootAndReplacesPriorSecondary()'']
+
+        assert {c.attrib["name"] for c in cases}==set(expected)
+
+        assert all(c.find(tag) is None for c in cases for tag in ("failure","error","skipped"))
 
         print("FARO_AGENDA_SHELL_JVM_14_PASS")
 
@@ -324,11 +332,11 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-agenda-m3-android.yml"]''
+        exact=''[".github/workflows/faro-v5-product-first-agenda-m3-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="PASS" and .last_code_review.sha=="42c4c6c099f7ab90a8dc3d69b8acf5b381157852" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_AVISOS_M4_M5_CONNECTED_DEV"''
-        "$RUNNER_TEMP/d14-permit.json"
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="a5ffb9ab6f956ae5e065c8f0c152554948c1aca3" and
+        .last_code_review.unit_id==$unit'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=AGENDA_M3_VISUAL_DIRECTED
 
@@ -338,9 +346,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor 42c4c6c099f7ab90a8dc3d69b8acf5b381157852 HEAD
+        git merge-base --is-ancestor a5ffb9ab6f956ae5e065c8f0c152554948c1aca3 HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 42c4c6c099f7ab90a8dc3d69b8acf5b381157852
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames a5ffb9ab6f956ae5e065c8f0c152554948c1aca3
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
