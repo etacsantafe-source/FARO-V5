@@ -1,0 +1,34 @@
+# Agenda unificada M2 / M3 visual exact5 — NO READY
+25/12/2026 ART. Base 693b0964190c4287af090afb6cd458a21ede5a3f; guardia 51845067149 SUCCESS; writer RELEASED 5052; permiso BLOCKED sin rutas. Avisos M6 8/8 preservado. Clase D0 documental; M3 R1 presentación/navegación. Nivel recomendado Sol Media para M3 (delta acotado).
+
+## M2 — decisión y referencia
+Diego aprobó explícitamente «Apruebo Agenda unificada M1» en mensaje Sentinel_b824ee37d2948191a9dd99a1503c120f, respuesta a propuesta Sentinel_8c4b00437d58819193e828cff6d9aafd. Agenda/Planificar será una sola superficie secundaria desde Más, con calendarios/acciones propios de Cocina y Finanzas intactos. Inicio queda congelado hasta integración final. Abrir localmente el HTML sin red; contiene boceto interactivo sintético: semana anterior/siguiente, día, filtros Todos/Asuntos/Cocina/Finanzas/Objetivos, fuentes/cobertura, card origen y Planificar. Los botones de módulo del prototipo muestran explicación, no navegan realmente Android. La referencia PNG es una ilustración dibujada de ambos temas, no captura Android ni de browser. JS syntax y smoke DOM previo PASS; browser layout NOT_RUN (Chromium no disponible); no prueba Android nueva. El prototipo conserva los ejemplos de diciembre; M3 debe calcular semanas civiles reales, incluidos cruces de mes/año, sin usar fechas de muestra en el launcher. No ampliar permisos por aprobar el diseño.
+
+Originales entregados y conservados en docs/v5/product-design/agenda:
+- FARO_Agenda_M1_propuesta.html SHA256 9dce52fe036c73450c2d4ba3b33a169d5d483d5c966d6aa3230c797db0caf1b4
+- FARO_Agenda_M1_propuesta.png SHA256 4ea0befe548530d10d46d3bc74f2ee4c63f8d23d2e65fdfeae5ec221d3f919f6
+
+## B1 — evidencia existente
+HEAD real y scope de navegación inspeccionados. FaroV5ShellNavigation.kt enum actual no contiene AGENDA; COCINA añadido al final para preservar ordinales. D14 bottom bar Inicio/Chat/Finanzas/Más, drawer raíces y herramientas secundarias. FaroV5ShellNavigationContractTest conserva lista/stack/restauración exactos; repo git grep de referencias de enum en v5 muestra shell, SurfaceHost, ActiveChat, AdaptiveShell, HomeIndicators, contratos y build.gradle.kts. No when exhaustivo nuevo fuera del shell identificado; SurfaceHost usa if/else, HomeIndicadores mapea destino propio, build.gradle checks históricos no requieren cambiar. M6 Avisos y M6 de los demás módulos conservados. N031 legacy 8/8 CI42519854632, docs/s3-night/S3_A4_N031_THREE_OWNER_DUE_B7_PASS_SCOPED_20261108.md: proyección de 7 días de filas almacenadas Matter/ReminderOccurrence/MonthlyPlanItem con grants separados, no expansión recurrencia ni snapshot global ni detalle enriquecido. No confundir con fuente ProductFirst. Ver cierre Avisos FARO_AVISOS_M4_M5_B7_M6_SCOPED_DEV_20261225.md.
+
+## B2 — diferencial
+Materializar interfaz aprobada en ProductFirst DEV con navegación secundaria propia, sin alterar roots ni D14, no modificar HomeIndicators (tiles plan/agenda-summary aún null). Append enum AGENDA, no exponer en legacy ni en lista histórica de herramientas, rechazar restauración legacy y stack inicial secundario sin raíz. Entrada clara desde Más sólo ProductFirst s4; retorno a raíz anterior (sin acumular secundarias); Planificar selector explícito de raíces existentes (Asuntos, Cocina, Finanzas, Objetivos), sólo navegación de módulo, no escritura ni detalle falso. En launcher real no hay port de Agenda; presentar cobertura no disponible, sin filas, dots, contador cero ni afirmación de vacío, Ver fuentes explica cada fuente no consultada. Calendario/semana y filtros son presentación local, no inician consultas. Preview etiquetado y sólo por host de instrumentación muestra datos ficticios, no autoridad. No permitir seleccionar preview desde launcher.
+
+## B3 — alternativa y sistema gráfico
+Reusar FaroV5PresentationTheme, FaroV5ProductCard/StatusLabel/Tabs/Action/DetailLink, contraste y LocalContentColor onSurface explícito bajo wrapper histórico. Patrón Avisos M3 corregido, preview host dentro del módulo surface y app androidTest sin imports Compose Activity/foundation ni compilador Compose. No dependencia nueva, no pantalla raíz ni owner. No montar N031: incompatibilidad raíz privada Reality8 vs ProductFirst SQL16 (Asuntos y Objetivos/otros accesos independientes). M4 auditará puertos auténticos de cada fuente y sólo admitirá fechas/identidad/prioridad autorizadas; si no existe contrato, separar R3. No leer datos sólo por aprobar diseño.
+
+## B4 — alcance candidato exact5 NO READY
+Unidad S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV, las cinco rutas literales siguientes requieren aprobación humana exacta y guardia de esta ficha, READY separado, preflight y writer antes de código:
+- v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt
+- v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt
+- v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt
+- v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt
+- .github/workflows/faro-v5-product-first-agenda-m3-android.yml
+
+No Activity/SurfaceHost/Inicio/Finanzas/owner, permisos, SQL16, Apply ni cambios de otras rutas. Adoptar workflow original de Avisos M3 con scope exact5 nuevo, verificador original de XML/PNG y APK por SHA, mismo app/test en 100/200 y pruebas JVM shell contract dirigidas; no alterar guardias o históricos. No ejecutar CI funcional antes de B6.
+
+## B5 — matriz adversarial dirigida
+- JVM: legacy roots/secondaries invariantes; AGENDA no raíz, append conserva ordinales; ProductFirst stack desde Chat/Finanzas y back, sustitución de secundaria; restore valido y malformed/legacy fail closed; D14 exacto y otros destinos sin variación.
+- Android API35 ProductFirst launcher: Más → Agenda → volver a raíz; no sample, contador, punto de fecha ni lectura implícita; navegar a cada módulo existente desde Planificar sin escritura, retorno limpio, ausencia de INTERNET; 100/200 y claro/oscuro; objetivo táctil >=48dp (alternativa lista/reflujo si 7 columnas no caben, no reducir texto), scroll, etiquetas y contraste real.
+- Preview exclusivamente instrumentación: semana y cruce de mes/año, día elegido, orden y filtro por fuente, cobertura parcial, fuente no consultada vs vacío conocido, prioridad textual/color sólo canónica, detalle de ejemplo explícito; rotación/recreación no retiene identidad de datos. No datos ficticios en ordinary host ni trazas sensibles. Capturas reales originales de UI ordinary y preview (diferenciadas), verificadores con conteo esperado y cero FAIL/ERROR/SKIP, evidencias SHA exacto.
+- STOP si requiere sexta ruta, nuevo grant/owner/root, mutación o cambio de diseño; B7 sólo tras comprobar resultados. M3 visual/navegación no equivale a M4 funcional; M4–M6 OPEN. Mantener G15/W11/producción/Auto/Noche OFF y no Work/Codex ni APIs pagas.

@@ -81,6 +81,6 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Avisos M6 scoped DEV; Agenda/Planificar M1 READ_ONLY, requiere diseño aprobado",
+  "next": "Agenda M2 aprobado; M3 exact5 NO READY pendiente aprobación humana de rutas; después M4 auténtica; Ajustes e Inicio último",
   "pre_audit_guard_run_id": 51830189566
 }
