@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-objetivos-m4a-red-fix-ready",
-  "token_hash": "2d2f575b75cdc9a3a5dfdf48747b33d814523b2810ccf89e5a5d55efe3767dac",
-  "target_head": "20193462d7a5801628c3e0b7dd175b265343f178",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "ec26183ee57ef4f4e3fd7572b89a2f90cb2d9af0",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4950,
-  "timestamp": 1798160066
+  "epoch": 4951,
+  "timestamp": 1798160079
 }
