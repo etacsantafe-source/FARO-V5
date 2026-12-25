@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 4941
+    "epoch": 4943
   },
   "automation": {
     "activation_authorized": false,
@@ -17703,6 +17703,11 @@
     "guard": 51692933142,
     "authorization": "USER_EXPLICIT exact11 Sentinel_f410d4bb6ee4819181ca7ccbaf0a689c",
     "status": "READY",
-    "writer_epoch": 4941
+    "writer_epoch": 4943,
+    "enum_correction": {
+      "prior": "f1ed533fff3da4a5a303d99dae09e6002f00c5be",
+      "red_guard": 51693188727,
+      "reason": "B6 enum READY_TO_IMPLEMENT required by local and CI preflight; no scope change"
+    }
   }
 }
