@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_OBJETIVOS_M3_INFRA_CHECKPOINT",
+  "token_hash": "118fb931dde4de644477f82e2b693a444eb28e630e4887c566aedb0e3b53471b",
   "target_head": "fabd54c9dc8bf1a29de2a30c6bca0e8d51ab972b",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4933,
-  "timestamp": 1798155113
+  "epoch": 4934,
+  "timestamp": 1798156940
 }
