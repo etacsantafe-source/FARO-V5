@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 4963
+    "epoch": 4965
   },
   "automation": {
     "activation_authorized": false,
@@ -17821,5 +17821,25 @@
     "doc": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_WAIT_CI_20261224.md",
     "draft": "docs/v5/FARO_OBJETIVOS_M4B2_HISTORY_PLAN_READ_ONLY_DRAFT_20261224.md",
     "writer_epoch": 4963
+  },
+  "objetivos_m4b2_differential_read_only_20261224": {
+    "doc": "docs/v5/FARO_OBJETIVOS_M4B2_HISTORY_PLAN_READ_ONLY_DRAFT_20261224.md",
+    "blob": "dbec30e261f7962cbbcff4ec1fc8321a18e3c142",
+    "base": "4e10dedf791c7bbca2487584404e88349d3e6f9c",
+    "paths": [
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductObjectiveCreateHost.kt",
+      "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveWriteEnrollment.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveCreateController.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt",
+      "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4B2MutationAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-objectives-m4b2-mutation-android.yml"
+    ],
+    "status": "CANDIDATE_EXACT11_PENDING_M4B1_B7_AND_HUMAN",
+    "writer_epoch": 4965
   }
 }
