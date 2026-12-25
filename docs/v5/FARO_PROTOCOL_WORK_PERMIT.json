@@ -79,7 +79,7 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Objetivos M3 B6 published, CI 51686538140 pending; verify original XML and APK/PNG before B7. No M4 READY.",
+  "next": "Objetivos M3: 3/3 originales font100 PASS; font200 NOT_RUN infra phone service; retry CI 51686538140 attempt2 job 159787214819. Verify originals, B7 pending; M4A READ_ONLY.",
   "pre_audit_guard_run_id": 51680550422,
   "pending_code_review": {
     "sha": "3dac91f87080ba36972719c8e001ba782d3aa3fd",
