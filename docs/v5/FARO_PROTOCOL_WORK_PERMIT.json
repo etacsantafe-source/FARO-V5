@@ -81,6 +81,6 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Objetivos M6 CLOSED_SCOPED_DEV; Avisos M1/M2 READ_ONLY, Inicio último; no functional READY",
+  "next": "Avisos M1 proposed, M2 design + exact4 human pending, no functional READY",
   "pre_audit_guard_run_id": 51812349602
 }
