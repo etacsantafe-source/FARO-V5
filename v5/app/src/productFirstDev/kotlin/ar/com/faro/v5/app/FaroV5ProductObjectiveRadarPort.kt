@@ -144,6 +144,7 @@ internal class FaroV5ProductObjectiveChatRadarControls(
         private val stamp = UUID.randomUUID().toString()
         private val start = SystemClock.elapsedRealtime()
         private val anchor = AtomicReference<ConversationWorkspaceSnapshot?>(null)
+        private val original = AtomicReference<ar.com.faro.v5.maintenance.Sql16DevSyntheticEnrollment.ProductObjectiveSnapshot?>(null)
         override val live: StateFlow<Boolean> get() = state
         private fun admitted() = state.value && active.get() === this && foreground() &&
             LocalDate.now(clock) == openedDay && SystemClock.elapsedRealtime() - start in 0L until 60_000L
@@ -154,8 +155,10 @@ internal class FaroV5ProductObjectiveChatRadarControls(
                 now.conversations.any { it.id == chat && !it.archived }
         }
         private fun authorized() = admitted() && selected() && admitted()
-        override fun revalidateDisplayed(): Boolean = authorized() &&
-            FaroV5ProductObjectiveSyntheticEnrollment.isStillVerified(app, ::admitted) && authorized()
+        override fun revalidateDisplayed(): Boolean {
+            val expected = original.get() ?: return false
+            return authorized() && FaroV5ProductObjectiveSyntheticEnrollment.verifyDetails(app, expected, ::admitted) && authorized()
+        }
 
         override fun read(): FaroV5RadarResult? {
             check(Looper.myLooper() != Looper.getMainLooper())
@@ -166,19 +169,25 @@ internal class FaroV5ProductObjectiveChatRadarControls(
             val binding = FaroV5RadarBinding(Duration.ofMinutes(1),
                 { wanted -> stamp.takeIf { wanted == context && authorized() } },
             ) {
-                val row = FaroV5ProductObjectiveSyntheticEnrollment.read(app, ::admitted)
+                // The checkpointed read-only profile must not open the original Reality in WAL mode.
+                // Reuse the independently sealed detail observation and disclose only its deadline fact.
+                val snapshot = FaroV5ProductObjectiveSyntheticEnrollment.readDetails(app, ::admitted)
                     ?: return@FaroV5RadarBinding null
-                if (!authorized()) return@FaroV5RadarBinding null
+                if (!authorized() || !original.compareAndSet(null, snapshot)) return@FaroV5RadarBinding null
+                val row = snapshot.record
+                if (!snapshot.detailsRecorded) return@FaroV5RadarBinding null
+                val open = row.status == ar.com.faro.v5.owner.objectives.api.ObjectiveStatus.ACTIVE ||
+                    row.status == ar.com.faro.v5.owner.objectives.api.ObjectiveStatus.PLANNED
                 val now = clock.instant()
                 val day = now.atZone(clock.zone).toLocalDate()
                 if (day != openedDay) return@FaroV5RadarBinding null
-                val due = row.due?.let(LocalDate::ofEpochDay)
-                val facts = if (row.open && due != null && due <= day) listOf(FaroV5RadarFact(
-                    factKey = "objective-due:${row.id}",
-                    canonicalEvidenceRef = "objective:${row.id}:snapshot:${row.revision}",
+                val due = row.details.dueDate
+                val facts = if (open && due != null && due <= day) listOf(FaroV5RadarFact(
+                    factKey = "objective-due:${row.id.value}",
+                    canonicalEvidenceRef = "objective:${row.id.value}:snapshot:${snapshot.revision}",
                     rule = if (due < day) "Fecha objetivo anterior al día civil" else "Fecha objetivo en el día civil",
-                    explanation = (if (due < day) "Objetivo vencido: " else "Objetivo que vence hoy: ") + row.title,
-                    eventAt = Instant.ofEpochMilli(row.updatedAtMillis),
+                    explanation = (if (due < day) "Objetivo vencido: " else "Objetivo que vence hoy: ") + row.title.value,
+                    eventAt = Instant.ofEpochMilli(row.updatedAtEpochMillis),
                     validUntil = day.plusDays(1).atStartOfDay(clock.zone).toInstant(),
                     certainty = FaroV5RadarCertainty.OBSERVED,
                     priority = if (due < day) FaroV5RadarPriority.URGENT else FaroV5RadarPriority.ATTENTION,

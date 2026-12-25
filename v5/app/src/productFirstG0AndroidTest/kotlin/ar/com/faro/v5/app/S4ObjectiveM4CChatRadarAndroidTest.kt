@@ -101,7 +101,7 @@ class S4ObjectiveM4CChatRadarAndroidTest {
     private fun hashes(root: Path): Map<String,List<Byte>> =
         if (!Files.isDirectory(root)) emptyMap() else Files.walk(root).use { tree ->
             tree.filter { Files.isRegularFile(it) && (it.fileName.toString().endsWith(".db") ||
-                it.fileName.toString().endsWith("-wal") || it.fileName.toString().endsWith("-shm")) }
+                it.fileName.toString().endsWith("-wal") || it.fileName.toString().endsWith("-shm") || it.fileName.toString().endsWith("-journal")) }
                 .toList().associate { root.relativize(it).toString() to MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(it)).toList() }
         }
     private fun capture(name:String) {
@@ -244,6 +244,20 @@ class S4ObjectiveM4CChatRadarAndroidTest {
         expect(hasText("Asunto vencido: Asunto demo 1"))
         touch(query); ranked() // total visible Radar limited; source gesture revokes the previous source.
         navigate("d14-nav-INICIO"); absent(); touch(home); expect(hasText(first))
+        // The previously certified Home deadline selector may create the known empty
+        // WAL/SHM pair, which the sealed detail reader explicitly authenticates.
+        val afterHome = hashes(root)
+        assertTrue(afterHome.keys.containsAll(before.keys))
+        before.forEach { (name,value) -> assertEquals("sealed bytes changed: $name",value,afterHome[name]) }
+        val added = afterHome.keys - before.keys
+        if (added.isNotEmpty()) {
+            val wal = added.single { it.endsWith("/reality.db-wal") }
+            val shm = wal.removeSuffix("-wal") + "-shm"
+            assertEquals(setOf(wal,shm),added)
+            assertEquals(0L,Files.size(root.resolve(wal)))
+            assertTrue(Files.size(root.resolve(shm)) in 1L..(4L*1024*1024))
+            assertEquals(MessageDigest.getInstance("SHA-256").digest(byteArrayOf()).toList(),afterHome[wal])
+        }
         openObjectives(); absent(); openAuthenticatedDetail()
         touch(hasTestTag("objetivos-chat") and hasClickAction())
         expect(query); absent()
@@ -251,6 +265,6 @@ class S4ObjectiveM4CChatRadarAndroidTest {
         rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         foreground(); navigate("d14-nav-CHAT"); expect(query); absent()
-        assertEquals(before,hashes(root)); assertFalse(Files.exists(writeRoot))
+        assertEquals(afterHome,hashes(root)); assertFalse(Files.exists(writeRoot))
     }
 }
