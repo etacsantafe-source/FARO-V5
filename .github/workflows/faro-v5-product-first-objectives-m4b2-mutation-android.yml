@@ -23,8 +23,8 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt","v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductObjectiveCreateHost.kt","v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveWriteEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveCreateController.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4B2MutationAndroidTest.kt",".github/workflows/faro-v5-product-first-objectives-m4b2-mutation-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="4aef81f8240cec9ef2f6a4853c197d04203cbf98" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_OBJECTIVES_M4B1_CREATE_REVIEW_DEV"' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",".github/workflows/faro-v5-product-first-objectives-m4b2-mutation-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="02dfb3e7836b10c2c3c4e37927211e9837f60d5d" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV"' "$RUNNER_TEMP/d14-permit.json"
         mode=OBJECTIVES_M4B2_MUTATION_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"read"},{"scale":"2.0","group":"read"},{"scale":"1.0","group":"create"},{"scale":"2.0","group":"create"},{"scale":"1.0","group":"mutation"},{"scale":"2.0","group":"mutation"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
@@ -166,7 +166,7 @@ jobs:
         from xml.etree import ElementTree as E
         import sys
         r=E.parse(sys.argv[1]).getroot()
-        assert tuple(int(r.get(x)) for x in ("tests","failures","errors","skipped"))==(7,0,0,0)
+        assert tuple(int(r.get(x)) for x in ("tests","failures","errors","skipped"))==(11,0,0,0)
         cases=list(r.iter("testcase"))
         assert len(cases)==11 and {c.get("name").split("(")[0] for c in cases}=={"productObjectiveExactSealedReadAndCorrections", "productObjectiveAbsentDetailsRemainUnknown", "productObjectiveCreateCanonicalCommitAndReceipt", "productObjectiveCreateRecoverCommitWithoutRepeat", "productObjectiveCreateRevocationFailsClosed", "productObjectiveCreateForeignWitnessAndProfileRejected", "w10ObjectiveReceiptSurvivesInterruptedAcknowledgement", "productObjectiveMutationChainHistoryAndPlan", "productObjectiveMutationRecovery", "productObjectiveMutationTruncationAndRevocation", "productObjectiveMutationRejectsForeignStaleAndInvalid"}
         assert all(c.find("failure") is None and c.find("error") is None and c.find("skipped") is None for c in cases)
@@ -331,8 +331,8 @@ jobs:
         permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
         unit=S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
-        exact='["v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt","v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt","v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductObjectiveCreateHost.kt","v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveWriteEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveCreateController.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt","v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4B2MutationAndroidTest.kt",".github/workflows/faro-v5-product-first-objectives-m4b2-mutation-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.sha=="4aef81f8240cec9ef2f6a4853c197d04203cbf98" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_OBJECTIVES_M4B1_CREATE_REVIEW_DEV"' "$RUNNER_TEMP/d14-permit.json"
+        exact='["v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",".github/workflows/faro-v5-product-first-objectives-m4b2-mutation-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="02dfb3e7836b10c2c3c4e37927211e9837f60d5d" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV"' "$RUNNER_TEMP/d14-permit.json"
         mode=OBJECTIVES_M4B2_MUTATION_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"read"},{"scale":"2.0","group":"read"},{"scale":"1.0","group":"create"},{"scale":"2.0","group":"create"},{"scale":"1.0","group":"mutation"},{"scale":"2.0","group":"mutation"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"

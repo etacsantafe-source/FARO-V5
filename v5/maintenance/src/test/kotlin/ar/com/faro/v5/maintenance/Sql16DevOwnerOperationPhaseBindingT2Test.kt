@@ -6150,9 +6150,20 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
                 assertEquals(2, current.receipts.size)
                 current = checkNotNull(act(d, approved))
                 assertEquals(2, current.receipts.size)
-                workspace.exclusively { store -> check(recipeSynchronous {
-                    store.createAndSelect(ConversationId("objetivos-foreign-mutation-chat"), 2L, IdempotencyKey("objetivos-foreign-mutation-chat"))
-                } is ConversationSelectionResult.Saved) }
+                workspace.exclusively { store ->
+                    // Empty, unarchived chats are intentionally reused. Save a real draft first,
+                    // and prove a distinct selected ID before exercising cross-chat denial.
+                    val draft = checkNotNull(recipeSynchronous { store.read(chat) })
+                    val saved = recipeSynchronous { store.save(ConversationDraftSaveRequest(chat,
+                        draft.authorityToken, draft.revision, "Borrador sintético para conservar",
+                        IdempotencyKey("objetivos-m4b2-distinct-draft"))) }
+                    assertTrue(saved is ConversationDraftWriteResult.Saved)
+                    assertEquals("Borrador sintético para conservar", checkNotNull(recipeSynchronous { store.read(chat) }).text)
+                    val foreignChat = ConversationId("objetivos-foreign-mutation-chat")
+                    check(recipeSynchronous { store.createAndSelect(foreignChat, 2L,
+                        IdempotencyKey("objetivos-foreign-mutation-chat")) } is ConversationSelectionResult.Saved)
+                    assertEquals(foreignChat, store.snapshot().workspace.activeConversationId)
+                }
                 assertNull(act(g, current, history(ObjectiveHistoryChange.Progress(progress))))
             } else {
                 change(history(ObjectiveHistoryChange.Lifecycle(ObjectiveStatus.PLANNED, ObjectiveStatus.ACTIVE, "Activar")))
