@@ -81,6 +81,6 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_REAL_DATA_G15_W11_PRODUCTION"
   ],
-  "next": "Agenda M6 CLOSED_SCOPED_DEV; Ajustes M1/M2 READ_ONLY; capability audit Sol Alta before Inicio",
+  "next": "Ajustes M1 proposed; M2 human design + exact4 approval before separate READY. Independent capability audit before Inicio.",
   "pre_audit_guard_run_id": 51862490404
 }
