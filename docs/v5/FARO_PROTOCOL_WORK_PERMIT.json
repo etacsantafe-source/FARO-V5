@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AvisosM3ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-avisos-m3-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV",
-  "reviewed_head": "86547ea192294d808c583802bcdbcca06c94fae8",
-  "pre_audit_head": "86547ea192294d808c583802bcdbcca06c94fae8",
+  "reviewed_head": "c1df7463b9ebff72a8d78f102f598d7eb24b2bd6",
+  "pre_audit_head": "c1df7463b9ebff72a8d78f102f598d7eb24b2bd6",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
-          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
+          "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "6a980c5b423a91e7f4743348f54b561d054580e3",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
-          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
+          "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "6a980c5b423a91e7f4743348f54b561d054580e3",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
-          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
+          "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "6a980c5b423a91e7f4743348f54b561d054580e3",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
-          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
+          "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "6a980c5b423a91e7f4743348f54b561d054580e3",
           "marker": "## B4"
         }
       ]
@@ -50,29 +53,29 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
-          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
+          "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "6a980c5b423a91e7f4743348f54b561d054580e3",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "da16cdad348a46f75613082c08e60ad6ca7f7ddb",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV",
-    "result": "PASS",
-    "scope": "OBJETIVOS_M5_4_4_ANDROID_INTEGRATED_M6_SCOPED_DEV",
+    "sha": "43bba8b7fb1932ba77f4905e1f91d3afc2782c94",
+    "unit_id": "S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV",
+    "result": "RED_FIX",
+    "scope": "AVISOS_M3_ANDROID_TEST_COMPILE_IMPORT_6_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_OBJETIVOS_M5_B7_M6_SCOPED_DEV_20261225.md",
-        "blob_sha": "5b82f95c74f4474289c064fda44e388bf8d55f44",
-        "marker": "## B7"
+        "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_EXACT2_20261225.md",
+        "blob_sha": "6a980c5b423a91e7f4743348f54b561d054580e3",
+        "marker": "## B7 RED_FIX"
       }
     ]
   },
-  "authorization": "USER_EXPLICIT design M2 and M3 exact4 Sentinel_6ce987472e10819187ffe2b9bd90a5ea in response to Sentinel_477be1b6468c819192311476c4016a83",
+  "authorization": "USER_EXPLICIT Avisos M3 exact4 Sentinel_6ce987472e10819187ffe2b9bd90a5ea; RED_FIX exact2 subset",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_VISUAL_ONLY",
     "NO_REAL_DATA_OR_OWNER_GRANT",
@@ -81,19 +84,6 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Avisos M3 RED_FIX exact2 test/workflow; guard then READY",
-  "pre_audit_guard_run_id": 51821425461,
-  "pending_code_review": {
-    "sha": "43bba8b7fb1932ba77f4905e1f91d3afc2782c94",
-    "unit_id": "S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV",
-    "status": "RED_FIX",
-    "scope": "AVISOS_M3_6_ANDROID_PLANNED_DEV",
-    "evidence": [
-      {
-        "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_EXACT2_20261225.md",
-        "blob_sha": "6a980c5b423a91e7f4743348f54b561d054580e3",
-        "marker": "## B7 RED_FIX"
-      }
-    ]
-  }
+  "next": "Avisos M3 RED_FIX exact2 READY; guard preflight and CI",
+  "pre_audit_guard_run_id": 51824399092
 }
