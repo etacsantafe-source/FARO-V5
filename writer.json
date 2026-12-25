@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_OBJETIVOS_M4C_RED_FIX_B6",
+  "token_hash": "feb23b01c2b108ae944928ed38ec9e6d228c162f04ffb29c5b96e7edf8743f10",
   "target_head": "9325de75673895c0bac4f4fc17952135267ed79e",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4995,
-  "timestamp": 1798210886
+  "epoch": 4996,
+  "timestamp": 1798211129
 }
