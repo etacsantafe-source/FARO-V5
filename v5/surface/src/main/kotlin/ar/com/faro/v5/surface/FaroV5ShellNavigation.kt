@@ -723,7 +723,10 @@ fun FaroV5ShellScaffold(
                                     },
                                 )
                             } else if (key == FaroV5ShellDestination.AVISOS) {
-                                FaroV5AvisosScreen(readPort = avisosReadPort)
+                                if (productVisual && s4NavigationMode) {
+                                    // M3 presentation only. Ordinary ProductFirst never receives demo data or a grant.
+                                    FaroV5ProductAvisosSurface()
+                                } else FaroV5AvisosScreen(readPort = avisosReadPort)
                             } else if (key == FaroV5ShellDestination.ACTIVIDAD) {
                                 FaroV5ActivityScreen(readPort = if (productVisual) productActivityReadPort ?: activityReadPort else activityReadPort)
                             } else if (key == FaroV5ShellDestination.INICIO) {

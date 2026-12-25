@@ -1,6 +1,14 @@
 package ar.com.faro.v5.surface
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.CancellationException
@@ -198,4 +209,130 @@ fun FaroV5AvisosScreen(readPort: FaroV5AvisosReadPort?) {
             }
         }
     }
+}
+
+
+/** Presentation-only M3 samples. No grant, owner, receipt, or real data. */
+sealed interface FaroV5AvisosProductPreview {
+    data object Denied : FaroV5AvisosProductPreview
+    data object Unavailable : FaroV5AvisosProductPreview
+    data class Sample(val page: FaroV5AvisosPage) : FaroV5AvisosProductPreview
+}
+
+/**
+ * ProductFirst visual surface. The ordinary launcher supplies no preview and
+ * has no admitted source at M3. M4 will explicitly connect the canonical port.
+ * Legacy FaroV5AvisosScreen and its reviewed-attention path remain unchanged.
+ */
+@Composable
+fun FaroV5ProductAvisosSurface(preview: FaroV5AvisosProductPreview? = null) {
+    FaroV5PresentationTheme(productVisual = true) {
+        FaroV5ProductAvisosContent(preview)
+    }
+}
+
+@Composable
+private fun FaroV5ProductAvisosContent(preview: FaroV5AvisosProductPreview?) {
+    val page = (preview as? FaroV5AvisosProductPreview.Sample)?.page
+    var filter by remember(preview) { mutableStateOf(0) }
+    var summaryRequested by remember(preview) { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    // Page changes, including revocation, discard both filter and local summary.
+    Column(
+        Modifier.fillMaxSize().testTag("avisos-m3")
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(scroll).padding(FaroV5Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
+    ) {
+        if (page != null) Text(
+            "Vista de prueba · Datos sintéticos. No representan tus avisos.",
+            modifier = Modifier.testTag("avisos-preview"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text("Tu bandeja de avisos", style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() })
+        Text("Lo que FARO necesita comunicarte, en un solo lugar.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (page == null) {
+            FaroV5ProductCard(Modifier.testTag("avisos-unavailable"), featured = true) {
+                FaroV5ProductStatusLabel(
+                    if (preview == FaroV5AvisosProductPreview.Denied) "Consulta no autorizada" else "Avisos no disponibles",
+                    FaroV5ProductIndicatorTone.UNAVAILABLE,
+                    Modifier.testTag("avisos-source"),
+                ) { color -> Box(Modifier.size(8.dp).background(color, CircleShape)) }
+                Text("No se consultaron avisos.", style = MaterialTheme.typography.titleMedium)
+                Text("Esto no significa que no haya avisos pendientes.",
+                    style = MaterialTheme.typography.bodyMedium)
+                FaroV5ProductAction("Consultar avisos", {}, Modifier.fillMaxWidth().testTag("avisos-consult"),
+                    primary = true, enabled = false)
+            }
+        } else {
+            val attention = page.items.count { it.importance == FaroV5AvisoImportance.REQUIERE_ATENCION }
+            val info = page.items.size - attention
+            FaroV5ProductCard(Modifier.testTag("avisos-summary"), featured = true) {
+                FaroV5ProductSectionTitle("Resumen local")
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (LocalDensity.current.fontScale >= 1.5f || maxWidth < 300.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {
+                            AvisosCount(attention, "Requieren atención", FaroV5ProductIndicatorTone.PREVENTIVE, "attention")
+                            AvisosCount(info, "Informativos", FaroV5ProductIndicatorTone.NEUTRAL, "info")
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.medium)) {
+                            Column(Modifier.weight(1f)) {
+                                AvisosCount(attention, "Requieren atención", FaroV5ProductIndicatorTone.PREVENTIVE, "attention")
+                            }
+                            Column(Modifier.weight(1f)) {
+                                AvisosCount(info, "Informativos", FaroV5ProductIndicatorTone.NEUTRAL, "info")
+                            }
+                        }
+                    }
+                }
+                Text(if (page.complete) "Cobertura completa de la fuente autorizada."
+                    else "Cobertura parcial: pueden existir más avisos.",
+                    Modifier.testTag("avisos-coverage"), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FaroV5ProductTabs(listOf("Todos", "Atención", "Informativos"), filter, { filter = it },
+                tagPrefix = "avisos-tab")
+            FaroV5ProductSectionTitle("Avisos abiertos")
+            FaroV5ProductDetailLink(if (summaryRequested) "Cerrar resumen" else "Ver resumen local",
+                { summaryRequested = !summaryRequested }, Modifier.testTag("avisos-summary-toggle"))
+            if (summaryRequested) FaroV5ProductCard(Modifier.testTag("avisos-local-summary")) {
+                Text(FaroV5AvisosSurfacePolicy.summary(page))
+            }
+            val shown = page.items.filter {
+                filter == 0 || (filter == 1 && it.importance == FaroV5AvisoImportance.REQUIERE_ATENCION) ||
+                    (filter == 2 && it.importance == FaroV5AvisoImportance.INFORMATIVO)
+            }
+            if (shown.isEmpty()) FaroV5ProductCard(Modifier.testTag("avisos-empty")) {
+                Text(when {
+                    page.items.isEmpty() && page.complete -> "No hay avisos abiertos en la fuente autorizada."
+                    page.items.isEmpty() -> "No hay avisos en la página consultada. Cobertura parcial."
+                    else -> "No hay avisos de este tipo en la página."
+                })
+            }
+            // Preserve the canonical page order; never infer a chronology.
+            shown.forEach { item ->
+                val needsAttention = item.importance == FaroV5AvisoImportance.REQUIERE_ATENCION
+                FaroV5ProductCard(Modifier.testTag("avisos-row-${item.opaqueId}")) {
+                    FaroV5ProductStatusLabel(
+                        if (needsAttention) "Requiere atención" else "Informativo",
+                        if (needsAttention) FaroV5ProductIndicatorTone.PREVENTIVE else FaroV5ProductIndicatorTone.NEUTRAL,
+                        Modifier.testTag("avisos-priority-${item.opaqueId}"),
+                    ) { color -> Box(Modifier.size(8.dp).background(color, CircleShape)) }
+                    Text(item.summary, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Text("Sólo lectura · no marca avisos como vistos.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun AvisosCount(count: Int, label: String, tone: FaroV5ProductIndicatorTone, key: String) {
+    Text(count.toString(), Modifier.testTag("avisos-count-$key"), style = MaterialTheme.typography.headlineMedium)
+    FaroV5ProductStatusLabel(label, tone) { color -> Box(Modifier.size(8.dp).background(color, CircleShape)) }
 }
