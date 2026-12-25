@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-objetivos-m4b2-red-checkpoint",
-  "token_hash": "28d44c4d672b69d3ba5a6ca5b82b5626d06031ae1314ef93dece50208b01218f",
-  "target_head": "01175da4aa7abbf603593e7090e249b52eba0d3a",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "a974030c76b0830110cd1bcba8a92270c40988ba",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4982,
-  "timestamp": 1798169097
+  "epoch": 4983,
+  "timestamp": 1798169107
 }
