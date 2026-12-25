@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-product-first-agenda-m3-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV",
-  "reviewed_head": "ad60b3adc4c9daaf680c0d263bc617b22b1baea0",
-  "pre_audit_head": "ad60b3adc4c9daaf680c0d263bc617b22b1baea0",
+  "reviewed_head": "b13b1dd68b8a3c47f2b9e1ea3798bae1c410200e",
+  "pre_audit_head": "b13b1dd68b8a3c47f2b9e1ea3798bae1c410200e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
-          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
+          "path": "docs/v5/FARO_AGENDA_M3_JVM_VERIFIER_RED_FIX_EXACT1_20261225.md",
+          "blob_sha": "3a2ae59857db7b64c0d1671c814df204426d5ecb",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
-          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
+          "path": "docs/v5/FARO_AGENDA_M3_JVM_VERIFIER_RED_FIX_EXACT1_20261225.md",
+          "blob_sha": "3a2ae59857db7b64c0d1671c814df204426d5ecb",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
-          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
+          "path": "docs/v5/FARO_AGENDA_M3_JVM_VERIFIER_RED_FIX_EXACT1_20261225.md",
+          "blob_sha": "3a2ae59857db7b64c0d1671c814df204426d5ecb",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
-          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
+          "path": "docs/v5/FARO_AGENDA_M3_JVM_VERIFIER_RED_FIX_EXACT1_20261225.md",
+          "blob_sha": "3a2ae59857db7b64c0d1671c814df204426d5ecb",
           "marker": "## B4"
         }
       ]
@@ -50,42 +52,19 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
-          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
+          "path": "docs/v5/FARO_AGENDA_M3_JVM_VERIFIER_RED_FIX_EXACT1_20261225.md",
+          "blob_sha": "3a2ae59857db7b64c0d1671c814df204426d5ecb",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "42c4c6c099f7ab90a8dc3d69b8acf5b381157852",
-    "unit_id": "S4_PRODUCT_FIRST_AVISOS_M4_M5_CONNECTED_DEV",
-    "result": "PASS",
-    "scope": "AVISOS_M4_M5_M6_SCOPED_DEV_ANDROID_8_8_READ_ONLY",
-    "evidence": [
-      {
-        "path": "docs/v5/FARO_AVISOS_M4_M5_B7_M6_SCOPED_DEV_20261225.md",
-        "blob_sha": "d2be76a49b3e709171550210cf714a2590eee5e5",
-        "marker": "## B7"
-      }
-    ]
-  },
-  "authorization": "USER_EXPLICIT Agenda M3 exact5 y encadenamiento Sentinel_03c94753a47c8191899ff197ffdc4807",
-  "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_VISUAL_NAVIGATION_ONLY",
-    "NO_AGENDA_OWNER_OR_GRANTS",
-    "PREVIEW_INSTRUMENTATION_ONLY",
-    "INICIO_FINANZAS_FROZEN",
-    "NO_REAL_DATA_G15_W11_PRODUCTION"
-  ],
-  "next": "Agenda M3 RED_FIX exact1, guard then READY subset",
-  "pre_audit_guard_run_id": 51847155058,
-  "pending_code_review": {
     "sha": "a5ffb9ab6f956ae5e065c8f0c152554948c1aca3",
     "unit_id": "S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV",
-    "status": "RED_FIX",
+    "result": "RED_FIX",
     "scope": "AGENDA_M3_VERIFIER_ONLY_14_JVM_PASS_6_ANDROID_NOT_RUN",
     "evidence": [
       {
@@ -94,5 +73,15 @@
         "marker": "## B7 RED_FIX"
       }
     ]
-  }
+  },
+  "authorization": "USER_EXPLICIT Agenda M3 exact5 y encadenamiento Sentinel_03c94753a47c8191899ff197ffdc4807; RED_FIX same-unit exact1 subset",
+  "unit_scoped_restrictions": [
+    "PRODUCTFIRST_DEV_VISUAL_NAVIGATION_ONLY",
+    "NO_AGENDA_OWNER_OR_GRANTS",
+    "PREVIEW_INSTRUMENTATION_ONLY",
+    "INICIO_FINANZAS_FROZEN",
+    "NO_REAL_DATA_G15_W11_PRODUCTION"
+  ],
+  "next": "Agenda M3 RED_FIX exact1 guard then preflight B6 and Android CI",
+  "pre_audit_guard_run_id": 51851630037
 }
