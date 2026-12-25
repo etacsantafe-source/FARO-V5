@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-agenda-calendar-b6",
+  "token_hash": "d84ce2f9bfd1ca4ef4381269057bd7754b5c8844648263865d7dd6f2923f5851",
   "target_head": "1a2c4584bb3bef24d4322cd7e983a1d6c5cbe59d",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5092,
-  "timestamp": 1798240473
+  "epoch": 5093,
+  "timestamp": 1798240595
 }
