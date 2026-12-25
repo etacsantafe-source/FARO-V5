@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAvisosReadController.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AvisosSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AvisosM4M5ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-avisos-m4-m5-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AVISOS_M4_M5_CONNECTED_DEV",
   "reviewed_head": "9e41cde26c79e8ae1ea35274bd020e04169875ca",
   "pre_audit_head": "9e41cde26c79e8ae1ea35274bd020e04169875ca",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -89,6 +81,22 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "M4+M5 exact7 READY; guardia SUCCESS y preflight antes B6",
-  "pre_audit_guard_run_id": 51830189566
+  "next": "Avisos M4+M5 B6 código publicado, CI API35 51840901366; B7 pendiente",
+  "pre_audit_guard_run_id": 51830189566,
+  "pending_code_review": {
+    "sha": "42c4c6c099f7ab90a8dc3d69b8acf5b381157852",
+    "unit_id": "S4_PRODUCT_FIRST_AVISOS_M4_M5_CONNECTED_DEV",
+    "status": "WAIT_CI",
+    "scope": [
+      "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAvisosReadController.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AvisosSurface.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AvisosM4M5ProductAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-avisos-m4-m5-android.yml"
+    ],
+    "ci_run_id": 51840901366,
+    "guard_run_id": 51840901293
+  }
 }
