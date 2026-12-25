@@ -4,11 +4,6 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.ui.Modifier
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -109,28 +104,27 @@ class S4AvisosM3ProductAndroidTest {
 
     @Test fun t03RevocationEmptyAndPartial() = themes { theme ->
         environment()
-        val state = mutableStateOf<FaroV5AvisosProductPreview>(FaroV5AvisosProductPreview.Sample(sample.copy(complete=false)))
-        mountState(state)
+        val host = mount(FaroV5AvisosProductPreview.Sample(sample.copy(complete=false)))
         tagged("avisos-coverage").assertTextEquals("Cobertura parcial: pueden existir más avisos.")
         click("avisos-summary-toggle")
         tagged("avisos-local-summary").performScrollTo().assertIsDisplayed()
         capture("t03-partial-$theme")
         click("avisos-tab-1")
-        rule.runOnIdle { state.value=FaroV5AvisosProductPreview.Denied }
+        rule.runOnIdle { host.show(FaroV5AvisosProductPreview.Denied) }
         expect(hasText("Consulta no autorizada"))
         assertEquals(0,count(hasTestTag("avisos-summary")))
         assertEquals(0,count(hasTestTag("avisos-local-summary")))
         assertEquals(0,count(hasTestTag("avisos-row-attention")))
         tagged("avisos-consult").performScrollTo().assertIsNotEnabled()
         capture("t03-denied-$theme")
-        rule.runOnIdle { state.value=FaroV5AvisosProductPreview.Unavailable }
+        rule.runOnIdle { host.show(FaroV5AvisosProductPreview.Unavailable) }
         expect(hasText("Avisos no disponibles"));assertEquals(0,count(hasTestTag("avisos-summary")))
-        rule.runOnIdle { state.value=FaroV5AvisosProductPreview.Sample(FaroV5AvisosPage(emptyList(),true)) }
+        rule.runOnIdle { host.show(FaroV5AvisosProductPreview.Sample(FaroV5AvisosPage(emptyList(),true))) }
         expect(hasText("No hay avisos abiertos en la fuente autorizada."))
         tagged("avisos-count-attention").assertTextEquals("0")
         tagged("avisos-count-info").assertTextEquals("0")
         tagged("avisos-tab-0").assertIsSelected()
-        rule.runOnIdle { state.value=FaroV5AvisosProductPreview.Sample(FaroV5AvisosPage(emptyList(),false)) }
+        rule.runOnIdle { host.show(FaroV5AvisosProductPreview.Sample(FaroV5AvisosPage(emptyList(),false))) }
         expect(hasText("No hay avisos en la página consultada. Cobertura parcial."))
         assertEquals(0,count(hasTestTag("avisos-local-summary")))
     }
@@ -148,17 +142,12 @@ class S4AvisosM3ProductAndroidTest {
         }
         rule.waitForIdle()
     }
-    private fun mount(preview:FaroV5AvisosProductPreview) = mountState(mutableStateOf(preview))
-    private fun mountState(state:androidx.compose.runtime.State<FaroV5AvisosProductPreview>) {
+    private fun mount(preview:FaroV5AvisosProductPreview): FaroV5AvisosPreviewTestHost {
         foreground()
-        rule.activityRule.scenario.onActivity { activity ->
-            // AndroidTest has Compose UI, not the activity-compose setContent extension.
-            // This is a test-only View; ordinary launcher content remains unchanged.
-            activity.setContentView(ComposeView(activity).apply {
-                setContent { Box(Modifier.safeDrawingPadding()) { FaroV5ProductAvisosSurface(preview=state.value) } }
-            })
-        }
+        var mounted: FaroV5AvisosPreviewTestHost? = null
+        rule.activityRule.scenario.onActivity { mounted = FaroV5AvisosPreviewTestHost.install(it,preview) }
         foreground(); expect(hasTestTag("avisos-m3"))
+        return checkNotNull(mounted)
     }
     private fun environment() = rule.activityRule.scenario.onActivity {
         assertEquals(35,android.os.Build.VERSION.SDK_INT)

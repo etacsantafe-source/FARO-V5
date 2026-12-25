@@ -1,10 +1,15 @@
 package ar.com.faro.v5.surface
 
+import android.content.pm.ApplicationInfo
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -335,4 +340,43 @@ private fun FaroV5ProductAvisosContent(preview: FaroV5AvisosProductPreview?) {
 private fun AvisosCount(count: Int, label: String, tone: FaroV5ProductIndicatorTone, key: String) {
     Text(count.toString(), Modifier.testTag("avisos-count-$key"), style = MaterialTheme.typography.headlineMedium)
     FaroV5ProductStatusLabel(label, tone) { color -> Box(Modifier.size(8.dp).background(color, CircleShape)) }
+}
+
+/**
+ * Explicit synthetic visual test host for the isolated ProductFirst DEV package.
+ * Compose implementation stays in :surface; app instrumentations do not depend
+ * on the Compose compiler or foundation/activity-compose. The normal shell
+ * never invokes this host. No owner/port or grant is accepted.
+ */
+class FaroV5AvisosPreviewTestHost private constructor(
+    private val activity: ComponentActivity,
+    initial: FaroV5AvisosProductPreview,
+) {
+    private val preview = mutableStateOf(initial)
+
+    fun show(next: FaroV5AvisosProductPreview) {
+        checkPreviewHost(activity)
+        preview.value = next
+    }
+
+    companion object {
+        @JvmStatic
+        fun install(activity: ComponentActivity, initial: FaroV5AvisosProductPreview): FaroV5AvisosPreviewTestHost {
+            checkPreviewHost(activity)
+            val host = FaroV5AvisosPreviewTestHost(activity, initial)
+            activity.setContent {
+                Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    FaroV5ProductAvisosSurface(preview = host.preview.value)
+                }
+            }
+            return host
+        }
+
+        private fun checkPreviewHost(activity: ComponentActivity) {
+            check(Looper.myLooper() == Looper.getMainLooper())
+            check(activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
+                !activity.isFinishing && !activity.isDestroyed)
+        }
+    }
 }
