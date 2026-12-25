@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "03c4b63645cc5d572dcd614e11fa6b0a9b342c15",
+    "sha": "da16cdad348a46f75613082c08e60ad6ca7f7ddb",
     "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV",
-    "result": "RED_FIX",
-    "scope": "M5_0_OF_2_EXECUTED_2_NOT_RUN",
+    "result": "PASS",
+    "scope": "OBJETIVOS_M5_4_4_ANDROID_INTEGRATED_M6_SCOPED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_OBJETIVOS_M5_CHAT_PROJECTION_RED_FIX_EXACT3_NO_READY_20261225.md",
-        "blob_sha": "5b5b80bbb2c87213afe43605b8664e5acea5668f",
-        "marker": "## B7 RED_FIX"
+        "path": "docs/v5/FARO_OBJETIVOS_M5_B7_M6_SCOPED_DEV_20261225.md",
+        "blob_sha": "5b82f95c74f4474289c064fda44e388bf8d55f44",
+        "marker": "## B7"
       }
     ]
   },
@@ -81,19 +81,6 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Objetivos M5 RED_FIX WAIT_CI 51818158028, verificar originales y M6",
-  "pre_audit_guard_run_id": 51812349602,
-  "pending_code_review": {
-    "sha": "da16cdad348a46f75613082c08e60ad6ca7f7ddb",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV",
-    "status": "WAIT_CI",
-    "scope": "OBJETIVOS_M5_4_ANDROID_PLANNED_DEV",
-    "evidence": [
-      {
-        "path": "docs/v5/FARO_OBJETIVOS_M5_CHAT_PROJECTION_RED_FIX_WAIT_CI_20261225.md",
-        "blob_sha": "a4d2e2828fcc6b845243f66579f345b5d9d8e717",
-        "marker": "## B6"
-      }
-    ]
-  }
+  "next": "Objetivos M6 CLOSED_SCOPED_DEV; Avisos M1/M2 READ_ONLY, Inicio último; no functional READY",
+  "pre_audit_guard_run_id": 51812349602
 }
