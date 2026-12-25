@@ -1,17 +1,35 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
-  "reviewed_head": "20193462d7a5801628c3e0b7dd175b265343f178",
-  "pre_audit_head": "20193462d7a5801628c3e0b7dd175b265343f178",
+  "status": "READY",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductObjectiveCreateHost.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/maintenance/build.gradle.kts",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveWriteEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveCreateController.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4B1CreateAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-objectives-m4b1-create-android.yml",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4AProductAndroidTest.kt"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B1_CREATE_REVIEW_DEV",
+  "reviewed_head": "f9b170851bed74732c0e5f2f0d59fa7ac5ee52de",
+  "pre_audit_head": "f9b170851bed74732c0e5f2f0d59fa7ac5ee52de",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
+          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
           "marker": "## B1"
         }
       ]
@@ -20,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
+          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
           "marker": "## B2"
         }
       ]
@@ -30,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
+          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
           "marker": "## B3"
         }
       ]
@@ -40,8 +58,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
+          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
           "marker": "## B4"
         }
       ]
@@ -50,14 +68,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
-          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
+          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "b67e6ff4244b2e4a5912a50f6ff6e627ee761b6a",
@@ -72,14 +90,17 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact11 Sentinel_f410d4bb6ee4819181ca7ccbaf0a689c",
+  "authorization": "USER_EXPLICIT exact17 and separate synthetic DEV root Sentinel_6ef1b499957c81919b95e2e01e6f7c23",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_SYNTHETIC_READ_ONLY",
-    "EXACT_OBJECTIVE_P002B_ONLY",
+    "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
+    "EXACT_OBJECTIVE_CREATE_ONLY",
+    "SEPARATE_OBJECTIVE_WRITE_ROOT",
+    "P002B_READ_ONLY_INTACT",
     "NO_HOME_CHAT_GRANT_INHERITANCE",
     "NO_G15_W11_PRODUCTION",
-    "INICIO_FROZEN"
+    "INICIO_FROZEN",
+    "FINANZAS_FROZEN"
   ],
-  "next": "Objetivos M4A PASS 9/9. M4B1 exact17 NO_READY await human approval for literal routes and separate synthetic DEV root.",
-  "pre_audit_guard_run_id": 51697209745
+  "next": "Objetivos M4B1 READY exact17; verify guard then preflight and B6",
+  "pre_audit_guard_run_id": 51701071951
 }
