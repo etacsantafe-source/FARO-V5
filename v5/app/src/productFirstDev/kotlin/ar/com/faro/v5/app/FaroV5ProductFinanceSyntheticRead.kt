@@ -136,6 +136,12 @@ internal object FaroV5ProductFinanceSyntheticRead {
         }.getOrNull()?.takeIf { live() }
     }
 
+    /** Agenda-only consultation of the previously certified exact pesos obligation, current period. */
+    internal fun readAgendaObligation(context: Context, zone: ZoneId, cut: Long,
+        provision: Boolean, live: () -> Boolean): Sql16DevSyntheticEnrollment.ProductObligationObservation? =
+        readObligation(context, Sql16DevSyntheticEnrollment.ProductFinanceAccount.PESOS,
+            Sql16DevSyntheticEnrollment.ProductFinanceWindow.CURRENT, zone, cut, null, provision, live)
+
     /** Explicit Finance gesture only; technical installation witness is not a read grant. */
     @Synchronized
     fun read(

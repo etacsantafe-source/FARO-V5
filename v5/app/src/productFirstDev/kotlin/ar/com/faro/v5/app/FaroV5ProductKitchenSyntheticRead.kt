@@ -129,6 +129,27 @@ internal object FaroV5ProductKitchenSyntheticRead {
             }
         }.isSuccess && live()
 
+    /** Agenda's scoped READ profile; revalidation uses the original cut without provisioning. */
+    @Synchronized
+    fun readAgendaPlan(context: Context, cut: Long, provision: Boolean, live: () -> Boolean):
+        ar.com.faro.v5.generation.KitchenPlanningPreview.Verified? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context) || !live()) return null
+        return runCatching {
+            val app = context.applicationContext
+            if (provision) setup(app, live) { }
+            authenticated(app, live) { root, expected, pin, owner ->
+                Sql16DevSyntheticEnrollment.requireProductKitchenIdentity(root, expected)
+                Sql16DevSyntheticEnrollment.verify(root, owner, expected, pin)
+                val day = Instant.ofEpochMilli(cut).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
+                owner.withPinnedKitchenPlanningReadDevOnly(expected.operation, expected.pointer, expected.seal, pin, live) {
+                    projectKitchenProductRead(it, Sql16DevSyntheticEnrollment.PRODUCT_KITCHEN_PRINCIPAL,
+                        expected.pointer, cut, day, day + 6L)?.plan
+                }
+            }
+        }.getOrNull()?.takeIf { live() }
+    }
+
     /** Independent destination gesture. Never provisions a root, reuses a Review, or exports authority. */
     @Synchronized
     fun readSupply(context: Context, selected: FaroV5SupplyProfile, live: () -> Boolean): FaroV5SmartCompraSupplyState.Ready? {

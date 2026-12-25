@@ -282,6 +282,7 @@ fun FaroV5ShellScaffold(
     assistantRequestMode: FaroV5AssistantRequestMode = FaroV5AssistantRequestMode.AUTOMATIC_ON_SEND,
     reviewDisclosureMode: FaroV5ReviewDisclosureMode = FaroV5ReviewDisclosureMode.LEGACY_EXPANDED,
     s4NavigationMode: Boolean = false,
+    agendaReadPort: FaroV5AgendaReadPort? = null,
 ) {
     require(backStack.isNotEmpty()) {
         "FARO shell navigation requires a presentation root."
@@ -570,6 +571,7 @@ fun FaroV5ShellScaffold(
     fun navigate(target: FaroV5ShellDestination) {
         if (target != FaroV5ShellDestination.ACTIVIDAD) productActivityReadPort?.revoke()
         if (target != FaroV5ShellDestination.AVISOS) productAvisosReadPort?.revoke()
+        if (target != FaroV5ShellDestination.AGENDA) agendaReadPort?.leave()
         sourceTarget = null; sourceVerified = false; sourceUncertain = false; pendingProductSource = null
         if (target != FaroV5ShellDestination.CHAT) searchConfirmedTarget = null
         val next = faroV5NextShellStack(backStack, target, productVisual)
@@ -740,7 +742,7 @@ fun FaroV5ShellScaffold(
                                     FaroV5ProductAvisosSurface(readPort = productAvisosReadPort)
                                 } else FaroV5AvisosScreen(readPort = avisosReadPort)
                             } else if (key == FaroV5ShellDestination.AGENDA) {
-                                if (productVisual && s4NavigationMode) FaroV5AgendaSurface(onNavigate = ::navigate)
+                                if (productVisual && s4NavigationMode) FaroV5AgendaSurface(onNavigate = ::navigate, readPort = agendaReadPort)
                                 else FaroV5UnavailableDestination(key)
                             } else if (key == FaroV5ShellDestination.ACTIVIDAD) {
                                 FaroV5ActivityScreen(readPort = if (productVisual) productActivityReadPort ?: activityReadPort else activityReadPort)

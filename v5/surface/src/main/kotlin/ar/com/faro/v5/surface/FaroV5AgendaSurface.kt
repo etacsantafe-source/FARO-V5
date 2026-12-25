@@ -27,6 +27,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.flow.StateFlow
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -34,8 +37,8 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-// M3 only. These sources are navigation targets, not data grants.
-internal enum class FaroV5AgendaSource(val label: String, val destination: FaroV5ShellDestination) {
+// Navigation targets and scope labels are not data grants.
+enum class FaroV5AgendaSource(val label: String, val destination: FaroV5ShellDestination) {
     MATTER("Asuntos", FaroV5ShellDestination.ASUNTOS),
     KITCHEN("Cocina", FaroV5ShellDestination.COCINA),
     FINANCE("Finanzas", FaroV5ShellDestination.FINANZAS),
@@ -48,6 +51,56 @@ internal fun faroAgendaWeek(date: LocalDate): List<LocalDate> {
     val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     return List(7) { monday.plusDays(it.toLong()) }
 }
+
+enum class FaroV5AgendaPriority { HIGH, NORMAL, LOW, UNKNOWN, NONE }
+data class FaroV5AgendaOccurrence(
+    val source: FaroV5AgendaSource, val id: String, val date: LocalDate, val time: LocalTime?,
+    val title: String, val status: String, val priority: FaroV5AgendaPriority = FaroV5AgendaPriority.NONE,
+) {
+    init {
+        require(id.isNotBlank() && id.length <= 512)
+        require(title.isNotBlank() && title.length <= 512)
+        require(status.isNotBlank() && status.length <= 160)
+    }
+}
+data class FaroV5AgendaPage(
+    val source: FaroV5AgendaSource, val week: LocalDate, val covered: Set<LocalDate>,
+    val scope: String, val rows: List<FaroV5AgendaOccurrence>,
+) {
+    init {
+        require(week.dayOfWeek == DayOfWeek.MONDAY && covered.all { it in faroAgendaWeek(week) })
+        require(scope.isNotBlank() && scope.length <= 240)
+        require(rows.size <= 200 && rows.all { it.source == source && it.date in covered })
+        require(rows.map { it.id }.distinct().size == rows.size)
+    }
+}
+sealed interface FaroV5AgendaReadState {
+    data object NotConsulted : FaroV5AgendaReadState
+    data object Loading : FaroV5AgendaReadState
+    data object Unavailable : FaroV5AgendaReadState
+    data object Revoked : FaroV5AgendaReadState
+    data class Ready(val page: FaroV5AgendaPage) : FaroV5AgendaReadState
+}
+interface FaroV5AgendaReadPort {
+    val state: StateFlow<Map<FaroV5AgendaSource, FaroV5AgendaReadState>>
+    fun enter(week: LocalDate)
+    fun leave()
+    fun consult(source: FaroV5AgendaSource, week: LocalDate)
+    fun revoke(source: FaroV5AgendaSource)
+    fun revokeAll()
+}
+fun faroAgendaTimedDate(epochMillis: Long, zone: ZoneId): Pair<LocalDate, LocalTime> =
+    Instant.ofEpochMilli(epochMillis).atZone(zone).let { it.toLocalDate() to it.toLocalTime() }
+
+fun faroAgendaVisibleRows(states: Map<FaroV5AgendaSource, FaroV5AgendaReadState>, week: LocalDate): List<FaroV5AgendaOccurrence> =
+    states.mapNotNull { (source, state) ->
+        (state as? FaroV5AgendaReadState.Ready)?.page?.takeIf { it.week == week && it.source == source }
+    }.flatMap { it.rows }.sortedWith(compareBy<FaroV5AgendaOccurrence> { it.date }
+        .thenBy { it.time ?: LocalTime.MAX }.thenBy { it.source.ordinal }.thenBy { it.id })
+
+fun faroAgendaCoveredDay(state: FaroV5AgendaReadState?, week: LocalDate, date: LocalDate): Boolean =
+    (state as? FaroV5AgendaReadState.Ready)?.page?.let { it.week == week && date in it.covered } == true
+
 
 // Synthetic preview only. No production type, owner, port, receipt or data read.
 enum class FaroV5AgendaPreview { PARTIAL, COMPLETE_EMPTY, UNAVAILABLE }
@@ -70,21 +123,22 @@ private fun agendaExamples() = listOf(
 ).sortedWith(compareBy<AgendaExample> { it.date }.thenBy { it.time ?: LocalTime.MAX }.thenBy { it.id })
 
 @Composable
-internal fun FaroV5AgendaSurface(onNavigate: (FaroV5ShellDestination) -> Unit) =
-    FaroV5AgendaPresentation(null, onNavigate)
+internal fun FaroV5AgendaSurface(onNavigate: (FaroV5ShellDestination) -> Unit, readPort: FaroV5AgendaReadPort? = null) =
+    FaroV5AgendaPresentation(null, onNavigate, readPort)
 
 @Composable
-private fun FaroV5AgendaPresentation(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5ShellDestination) -> Unit)?) {
+private fun FaroV5AgendaPresentation(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5ShellDestination) -> Unit)?, readPort: FaroV5AgendaReadPort? = null) {
+    require(preview == null || readPort == null)
     require((preview == null) == (onNavigate != null))
     FaroV5PresentationTheme(productVisual = true) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            AgendaContent(preview, onNavigate)
+            AgendaContent(preview, onNavigate, readPort)
         }
     }
 }
 
 @Composable
-private fun AgendaContent(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5ShellDestination) -> Unit)?) {
+private fun AgendaContent(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5ShellDestination) -> Unit)?, readPort: FaroV5AgendaReadPort?) {
     val today = if (preview == null) LocalDate.now() else exampleToday
     var date by remember(preview) { mutableStateOf(today) }
     var filter by remember(preview) { mutableStateOf(0) }
@@ -92,13 +146,27 @@ private fun AgendaContent(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5She
     var planExpanded by remember(preview) { mutableStateOf(false) }
     var exampleDetail by remember(preview, date, filter) { mutableStateOf<String?>(null) }
     val days = faroAgendaWeek(date)
+    val week = days.first()
     val sources = FaroV5AgendaSource.entries
+    val states = if (readPort != null) readPort.state.collectAsState().value else emptyMap()
+    DisposableEffect(readPort,week) {
+        readPort?.enter(week)
+        onDispose { readPort?.leave() }
+    }
+    val realRows = faroAgendaVisibleRows(states,week)
+    val shownReal = realRows.filter { it.date == date && (filter == 0 || it.source == sources[filter-1]) }
+    val selectedSources = if (filter == 0) sources.toList() else listOf(sources[filter-1])
+    val selectedCovered = selectedSources.count { faroAgendaCoveredDay(states[it],week,date) }
+    val anyReady = states.values.any { it is FaroV5AgendaReadState.Ready && it.page.week == week }
+    val anyLoading = states.values.any { it == FaroV5AgendaReadState.Loading }
+    fun shift(next: LocalDate) { readPort?.revokeAll(); date = next }
+
     val examples = if (preview == FaroV5AgendaPreview.PARTIAL) agendaExamples() else emptyList()
     val shown = examples.filter { it.date == date && (filter == 0 || it.source == sources[filter-1]) }
     val coverage = when (preview) {
         FaroV5AgendaPreview.PARTIAL -> "Cobertura parcial · ejemplo"
         FaroV5AgendaPreview.COMPLETE_EMPTY -> "Cobertura completa · ejemplo"
-        else -> "Cobertura no disponible"
+        else -> when { anyReady -> "Cobertura parcial · fuentes autorizadas"; anyLoading -> "Consultando fuente"; else -> "Cobertura no disponible" }
     }
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -115,15 +183,15 @@ private fun AgendaContent(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5She
                 Modifier.testTag("agenda-week-label"))
             if (LocalDensity.current.fontScale >= 1.5f) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FaroV5ProductAction("Anterior", { date = days.first().minusWeeks(1) },
+                    FaroV5ProductAction("Anterior", { shift(days.first().minusWeeks(1)) },
                         Modifier.fillMaxWidth().testTag("agenda-prev"))
-                    FaroV5ProductAction("Siguiente", { date = days.first().plusWeeks(1) },
+                    FaroV5ProductAction("Siguiente", { shift(days.first().plusWeeks(1)) },
                         Modifier.fillMaxWidth().testTag("agenda-next"))
                 }
             } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                FaroV5ProductAction("Anterior", { date = days.first().minusWeeks(1) },
+                FaroV5ProductAction("Anterior", { shift(days.first().minusWeeks(1)) },
                     Modifier.weight(1f).testTag("agenda-prev"))
-                FaroV5ProductAction("Siguiente", { date = days.first().plusWeeks(1) },
+                FaroV5ProductAction("Siguiente", { shift(days.first().plusWeeks(1)) },
                     Modifier.weight(1f).testTag("agenda-next"))
             }
             BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
@@ -152,6 +220,9 @@ private fun AgendaContent(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5She
                                         if (examples.any { it.date == day }) Text("•",
                                             Modifier.testTag("agenda-example-dot-$day"),
                                             color = if (selected) Color(palette.selectedInk.resolve(dark)) else MaterialTheme.colorScheme.primary)
+                                        if (realRows.any { it.date == day }) Text("•",
+                                            Modifier.testTag("agenda-real-dot-$day"),
+                                            color = if (selected) Color(palette.selectedInk.resolve(dark)) else MaterialTheme.colorScheme.primary)
                                     }
                                 }
                             }
@@ -175,10 +246,32 @@ private fun AgendaContent(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5She
                     val sourceCoverage = when (preview) {
                         FaroV5AgendaPreview.COMPLETE_EMPTY -> "Ejemplo sin compromisos"
                         FaroV5AgendaPreview.PARTIAL -> if (examples.any { it.source == source }) "Ejemplos · alcance parcial" else "No consultada"
-                        else -> "No consultada"
+                        else -> when (val state = states[source]) {
+                            FaroV5AgendaReadState.Loading -> "Consultando"
+                            FaroV5AgendaReadState.Unavailable -> "No disponible o no autorizada"
+                            FaroV5AgendaReadState.Revoked -> "Consulta revocada"
+                            is FaroV5AgendaReadState.Ready -> if (state.page.week != week) "No consultada"
+                                else if (!faroAgendaCoveredDay(state,week,date)) "Fecha fuera del alcance consultado"
+                                else if (state.page.rows.none { it.date == date }) "Sin compromisos en este alcance"
+                                else "Consultada · alcance acotado"
+                            else -> "No consultada"
+                        }
                     }
                     Text("${source.label}: $sourceCoverage", Modifier.testTag("agenda-source-${source.name}"),
                         color = MaterialTheme.colorScheme.onSurface)
+                    if (preview == null && readPort != null) {
+                        val ready = (states[source] as? FaroV5AgendaReadState.Ready)?.page?.takeIf { it.week == week }
+                        if (ready != null) Text(ready.scope, Modifier.testTag("agenda-scope-${source.name}"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val label = if (source == FaroV5AgendaSource.FINANCE) "Consultar Finanzas · pesos · mes actual"
+                            else "Consultar ${source.label}"
+                        FaroV5ProductAction(label,{ readPort.consult(source,week) },
+                            Modifier.fillMaxWidth().testTag("agenda-consult-${source.name}"),
+                            enabled = states[source] != FaroV5AgendaReadState.Loading)
+                        if (ready != null || states[source] == FaroV5AgendaReadState.Loading)
+                            FaroV5ProductDetailLink("Revocar ${source.label}",{ readPort.revoke(source) },
+                                Modifier.testTag("agenda-revoke-${source.name}"))
+                    }
                 }
             }
         }
@@ -192,11 +285,16 @@ private fun AgendaContent(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5She
                     Modifier.fillMaxWidth().testTag("agenda-plan-${source.name}"), enabled = onNavigate != null)
             }
         }
-        if (shown.isEmpty()) FaroV5ProductCard(Modifier.testTag("agenda-empty")) {
+        if (shown.isEmpty() && shownReal.isEmpty()) FaroV5ProductCard(Modifier.testTag("agenda-empty")) {
             Text(when (preview) {
                 FaroV5AgendaPreview.COMPLETE_EMPTY -> "No hay compromisos en este ejemplo."
                 FaroV5AgendaPreview.PARTIAL -> "No hay ejemplos visibles. La cobertura sigue siendo parcial."
-                else -> "No se consultaron fuentes. No hay información verificada para mostrar."
+                else -> when {
+                    !anyReady && !anyLoading -> "No hay información verificada para mostrar. Consultá una fuente."
+                    anyLoading && !anyReady -> "Consultando. Todavía no hay información verificada."
+                    selectedCovered == 0 -> "Fecha o fuente fuera del alcance consultado. Cobertura parcial."
+                    else -> "Sin compromisos en el alcance consultado para este día. Cobertura parcial."
+                }
             }, color = MaterialTheme.colorScheme.onSurface)
         }
         shown.forEach { item ->
@@ -209,6 +307,32 @@ private fun AgendaContent(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5She
                     Modifier.testTag("agenda-detail-${item.id}"))
                 if (exampleDetail == item.id) Text("Ejemplo de ${item.source.label}. El detalle real necesita su propia autorización.",
                     Modifier.testTag("agenda-detail-open"), color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        shownReal.forEach { item ->
+            FaroV5ProductCard(Modifier.testTag("agenda-real-row-${item.id}")) {
+                Text(item.source.label + " · " + (item.time?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "Todo el día"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(item.title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+                FaroV5ProductStatusLabel(item.status,FaroV5ProductIndicatorTone.NEUTRAL)
+                if(item.priority != FaroV5AgendaPriority.NONE) {
+                    val dark=LocalFaroV5ProductDarkTheme.current
+                    val color=when(item.priority) {
+                        FaroV5AgendaPriority.HIGH -> Color(FaroV5ProductPalette.critical.resolve(dark))
+                        FaroV5AgendaPriority.NORMAL -> Color(FaroV5ProductPalette.attention.resolve(dark))
+                        FaroV5AgendaPriority.LOW -> LocalFaroV5SemanticColors.current.onSuccessContainer
+                        else -> Color(FaroV5ProductPalette.unavailable.resolve(dark))
+                    }
+                    val label=when(item.priority) {
+                        FaroV5AgendaPriority.HIGH -> "Alta"
+                        FaroV5AgendaPriority.NORMAL -> "Normal"
+                        FaroV5AgendaPriority.LOW -> "Baja"
+                        else -> "No registrada"
+                    }
+                    Text("Prioridad: $label", color=color, modifier=Modifier.testTag("agenda-real-priority-${item.id}"))
+                }
+                FaroV5ProductDetailLink("Abrir ${item.source.label}",{ onNavigate?.invoke(item.source.destination) },
+                    Modifier.testTag("agenda-real-origin-${item.id}"),enabled=onNavigate!=null)
             }
         }
         Text("Lectura de agenda · editar y confirmar desde el módulo de origen.",

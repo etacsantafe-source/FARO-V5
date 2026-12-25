@@ -204,6 +204,7 @@ object FaroV5SurfaceHost {
         productObjectiveReadPort: FaroV5ObjectiveReadPort? = null,
         productObjectiveCreatePort: FaroV5ObjectiveCreatePort? = null,
         productObjectiveChatRadarFactory: ((ConversationId, () -> Boolean) -> FaroV5RadarNativeControls)? = null,
+        agendaReadPort: FaroV5AgendaReadPort? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -530,6 +531,7 @@ object FaroV5SurfaceHost {
                     homeReadPort = homeReadPort,
                     searchReadPort = searchReadPort,
                     avisosReadPort = avisosReadPort,
+                    agendaReadPort = if (s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev") agendaReadPort else null,
                     activityReadPort = if (s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev")
                         productActivityReadPort ?: activityReadPort else activityReadPort,
                     bookmarkSourceTarget = bookmarkSourceTarget,

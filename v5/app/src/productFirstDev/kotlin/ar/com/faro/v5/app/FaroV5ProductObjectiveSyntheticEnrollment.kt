@@ -83,6 +83,15 @@ internal object FaroV5ProductObjectiveSyntheticEnrollment {
     fun verifyDetails(context: Context, expectedSnapshot: Sql16DevSyntheticEnrollment.ProductObjectiveSnapshot,
         live: () -> Boolean): Boolean = details(context, live, false) == expectedSnapshot && live()
 
+    /** Agenda-only explicit source gesture uses the same sealed, fixed selectors. */
+    @Synchronized
+    fun readAgendaDetails(context: Context, live: () -> Boolean): Sql16DevSyntheticEnrollment.ProductObjectiveSnapshot? =
+        details(context, live, true)
+
+    @Synchronized
+    fun verifyAgendaDetails(context: Context, original: Sql16DevSyntheticEnrollment.ProductObjectiveSnapshot,
+        live: () -> Boolean): Boolean = details(context, live, false) == original && live()
+
     private fun details(context: Context, live: () -> Boolean, initial: Boolean): Sql16DevSyntheticEnrollment.ProductObjectiveSnapshot? {
         check(Looper.myLooper() != Looper.getMainLooper())
         if (!isolated(context) || !live()) return null
