@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_AGENDA_M3_RED_FIX_AUDIT",
-  "token_hash": "5cb41acc20f9926e63a456e475a4249012a32ee266543380634da78cd12a7908",
-  "target_head": "9a40e6f9042f28295d5a4f8914f3ddf833a9007b",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "b13b1dd68b8a3c47f2b9e1ea3798bae1c410200e",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5063,
-  "timestamp": 1798234622
+  "epoch": 5064,
+  "timestamp": 1798234630
 }
