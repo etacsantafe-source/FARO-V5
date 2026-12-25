@@ -57,21 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "adfa9367e5c8ec56021a0e57ef03f15ed2671434",
+    "sha": "49eab5a7b31b0563da60a0655ae20bf3cdbabc22",
     "unit_id": "S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV",
-    "result": "RED_FIX",
-    "scope": [
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",
-      ".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"
-    ],
+    "result": "PASS",
+    "scope": "AGENDA_M4_M5_SCOPED_DEV_20_JVM_6_ANDROID",
     "evidence": [
       {
-        "path": "docs/v5/FARO_AGENDA_M4_M5_CALENDAR_ORACLE_RED_FIX_EXACT2_20261225.md",
-        "blob_sha": "f2f9737072c8e87814ab1dcb2fdac8633342968b",
-        "marker": "## B7 RED_FIX"
+        "path": "docs/v5/FARO_AGENDA_M4_M5_B7_M6_SCOPED_DEV_20261225.md",
+        "blob_sha": "4e957d90446c051a18673c9598cb720a0274de86",
+        "marker": "## B7"
       }
     ]
   },
@@ -84,17 +81,6 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_REAL_DATA_G15_W11_PRODUCTION"
   ],
-  "next": "Agenda RED_FIX WAIT_CI; original Android 100/200, XML + screenshots; M6 and Ajustes only after PASS",
-  "pre_audit_guard_run_id": 51862490404,
-  "pending_code_review": {
-    "sha": "49eab5a7b31b0563da60a0655ae20bf3cdbabc22",
-    "unit_id": "S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV",
-    "status": "WAIT_CI",
-    "scope": [
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",
-      ".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"
-    ],
-    "ci_run_id": 51862988838,
-    "guard_run_id": 51862988988
-  }
+  "next": "Agenda M6 CLOSED_SCOPED_DEV; Ajustes M1/M2 READ_ONLY; capability audit Sol Alta before Inicio",
+  "pre_audit_guard_run_id": 51862490404
 }
