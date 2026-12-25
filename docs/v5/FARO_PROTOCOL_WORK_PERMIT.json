@@ -1,13 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-agenda-m3-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV",
   "reviewed_head": "ad60b3adc4c9daaf680c0d263bc617b22b1baea0",
   "pre_audit_head": "ad60b3adc4c9daaf680c0d263bc617b22b1baea0",
@@ -62,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,6 +80,20 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_REAL_DATA_G15_W11_PRODUCTION"
   ],
-  "next": "M3 preflight exact5 guard then B6, CI API35 + JVM; M4 separately authorized",
-  "pre_audit_guard_run_id": 51847155058
+  "next": "Agenda M3 WAIT_CI; verificar originales JVM/API35, B7; M4 READ_ONLY",
+  "pre_audit_guard_run_id": 51847155058,
+  "pending_code_review": {
+    "sha": "a5ffb9ab6f956ae5e065c8f0c152554948c1aca3",
+    "unit_id": "S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV",
+    "status": "WAIT_CI",
+    "scope": [
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+      "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt",
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-agenda-m3-android.yml"
+    ],
+    "ci_run_id": 51850026349,
+    "guard_run_id": 51850026131
+  }
 }
