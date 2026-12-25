@@ -57,7 +57,7 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
     "sha": "da16cdad348a46f75613082c08e60ad6ca7f7ddb",
@@ -81,18 +81,18 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Avisos M3 WAIT_CI 51822773952; verificar originales antes M4",
+  "next": "Avisos M3 RED_FIX exact2 test/workflow; guard then READY",
   "pre_audit_guard_run_id": 51821425461,
   "pending_code_review": {
     "sha": "43bba8b7fb1932ba77f4905e1f91d3afc2782c94",
     "unit_id": "S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV",
-    "status": "WAIT_CI",
+    "status": "RED_FIX",
     "scope": "AVISOS_M3_6_ANDROID_PLANNED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_AVISOS_M3_VISUAL_WAIT_CI_20261225.md",
-        "blob_sha": "bdf1481869cb7fbf90ab3ddf36a52e277f3ad21f",
-        "marker": "## B6"
+        "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_EXACT2_20261225.md",
+        "blob_sha": "6a980c5b423a91e7f4743348f54b561d054580e3",
+        "marker": "## B7 RED_FIX"
       }
     ]
   }
