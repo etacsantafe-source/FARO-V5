@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM5IntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-objectives-m5-integrated-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV",
   "reviewed_head": "a8caf740fb6ae625041c77f150bb2a585560d309",
   "pre_audit_head": "a8caf740fb6ae625041c77f150bb2a585560d309",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +81,12 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Objetivos M5 exact2 READY; guard, preflight, test CI then M6",
-  "pre_audit_guard_run_id": 51808332526
+  "next": "Objetivos M5 WAIT_CI 51809491444; verify original XML and M6",
+  "pre_audit_guard_run_id": 51808332526,
+  "pending_code_review": {
+    "sha": "03c4b63645cc5d572dcd614e11fa6b0a9b342c15",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV",
+    "status": "WAIT_CI",
+    "scope": "OBJETIVOS_M5_4_ANDROID_PLANNED_DEV"
+  }
 }
