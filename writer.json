@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-objetivos-m4b2-red-b6",
+  "token_hash": "a5e806464712010fc85efe8f66de85681def67ff8ab697b8868d25f5669fb2b4",
   "target_head": "5e9dff6142c8259658c451f57c69be8bb948b802",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4979,
-  "timestamp": 1798168741
+  "epoch": 4980,
+  "timestamp": 1798168934
 }
