@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_OBJETIVOS_M5_READY",
-  "token_hash": "2fb6bfa8533bcd8e87f157770097c38c11188e5d754aa4923ab70761d0f489ef",
-  "target_head": "a8caf740fb6ae625041c77f150bb2a585560d309",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "d22705f7c83294f36487e2e2a9c797de4f623554",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5002,
-  "timestamp": 1798213317
+  "epoch": 5003,
+  "timestamp": 1798213327
 }
