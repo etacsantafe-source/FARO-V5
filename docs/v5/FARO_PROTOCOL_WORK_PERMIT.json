@@ -1,11 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM5IntegratedAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-objectives-m5-integrated-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV",
   "reviewed_head": "71fad027052c07fd40dc515a89d9d58ba6c45f05",
   "pre_audit_head": "71fad027052c07fd40dc515a89d9d58ba6c45f05",
@@ -60,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,6 +81,19 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Objetivos M5 RED_FIX exact3 READY; guard and preflight then CI and M6",
-  "pre_audit_guard_run_id": 51812349602
+  "next": "Objetivos M5 RED_FIX WAIT_CI 51818158028, verificar originales y M6",
+  "pre_audit_guard_run_id": 51812349602,
+  "pending_code_review": {
+    "sha": "da16cdad348a46f75613082c08e60ad6ca7f7ddb",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV",
+    "status": "WAIT_CI",
+    "scope": "OBJETIVOS_M5_4_ANDROID_PLANNED_DEV",
+    "evidence": [
+      {
+        "path": "docs/v5/FARO_OBJETIVOS_M5_CHAT_PROJECTION_RED_FIX_WAIT_CI_20261225.md",
+        "blob_sha": "a4d2e2828fcc6b845243f66579f345b5d9d8e717",
+        "marker": "## B6"
+      }
+    ]
+  }
 }
