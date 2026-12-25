@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AvisosM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-avisos-m3-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV",
   "reviewed_head": "c1df7463b9ebff72a8d78f102f598d7eb24b2bd6",
   "pre_audit_head": "c1df7463b9ebff72a8d78f102f598d7eb24b2bd6",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +81,19 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Avisos M3 RED_FIX exact2 READY; guard preflight and CI",
-  "pre_audit_guard_run_id": 51824399092
+  "next": "Avisos M3 RED_FIX WAIT_CI 51825058251; verify original exact6 and M4 READ_ONLY",
+  "pre_audit_guard_run_id": 51824399092,
+  "pending_code_review": {
+    "sha": "9de387d6ad35a65091b91945a46703f0293ede60",
+    "unit_id": "S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV",
+    "status": "WAIT_CI",
+    "scope": "AVISOS_M3_6_ANDROID_PLANNED_DEV",
+    "evidence": [
+      {
+        "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_WAIT_CI_20261225.md",
+        "blob_sha": "0331e51a97c006cb844a6114e709dffdb6542555",
+        "marker": "## B6"
+      }
+    ]
+  }
 }
