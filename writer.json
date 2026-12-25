@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-avisos-m4-m5-b6",
+  "token_hash": "05df29a2fe0a24a976b0e4e8f736113bdbf4bb2245de5144713b063b753c2cb1",
   "target_head": "c65e0b972103857aa68dc6b273a5a0a230080b17",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5046,
-  "timestamp": 1798228783
+  "epoch": 5047,
+  "timestamp": 1798228901
 }
