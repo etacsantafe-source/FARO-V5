@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "01175da4aa7abbf603593e7090e249b52eba0d3a",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV",
-    "result": "PASS",
-    "scope": "OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_36_36_DEV",
+    "sha": "a2df4ebee5128534b77a0065933847be3dcfb94a",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4C_CHAT_CONTEXT_DEV",
+    "result": "RED_FIX",
+    "scope": "OBJETIVOS_M4C_0_OF_2_AND_6_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_B7_PASS_20261225.md",
-        "blob_sha": "c06cd9c99bc8ef9992946a98a7af8ed77b29a17d",
+        "path": "docs/v5/FARO_OBJETIVOS_M4C_SEALED_READ_RED_FIX_EXACT3_20261225.md",
+        "blob_sha": "93a61a6e9a9b306e0d124144c454c0631246f22c",
         "marker": "## B7"
       }
     ]
@@ -83,19 +83,6 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "M4C CI 51801210122 pending originals, B7; M5 READ_ONLY",
-  "pre_audit_guard_run_id": 51723710259,
-  "pending_code_review": {
-    "sha": "a2df4ebee5128534b77a0065933847be3dcfb94a",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4C_CHAT_CONTEXT_DEV",
-    "ci_run_id": 51801210122,
-    "guard_run_id": 51801210340,
-    "evidence": [
-      {
-        "path": "docs/v5/FARO_OBJETIVOS_M4C_CHAT_CONTEXT_WAIT_CI_20261225.md",
-        "blob_sha": "6da391e3f96930f90165caedbbe27bfd4f210884",
-        "marker": "## B6"
-      }
-    ]
-  }
+  "next": "M4C RED_FIX exact3 preaudit; guard then READY",
+  "pre_audit_guard_run_id": 51723710259
 }
