@@ -1,21 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AdaptiveShell.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAgendaReadController.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
-    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSourceContractTest.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV",
   "reviewed_head": "d97659a1767d27a629c295b97167f503631b1ab4",
   "pre_audit_head": "d97659a1767d27a629c295b97167f503631b1ab4",
@@ -70,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -95,6 +81,28 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_REAL_DATA_G15_W11_PRODUCTION"
   ],
-  "next": "Agenda M4/M5 exact13 guard, preflight, B6, CI Android+JVM",
-  "pre_audit_guard_run_id": 51858576036
+  "next": "Agenda M4/M5 WAIT_CI; verify original tests and B7; M6 scoped then Ajustes READ_ONLY",
+  "pre_audit_guard_run_id": 51858576036,
+  "pending_code_review": {
+    "sha": "adfa9367e5c8ec56021a0e57ef03f15ed2671434",
+    "unit_id": "S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV",
+    "status": "WAIT_CI",
+    "scope": [
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AdaptiveShell.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAgendaReadController.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+      "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSourceContractTest.kt",
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"
+    ],
+    "ci_run_id": 51860076096,
+    "guard_run_id": 51860076215
+  }
 }
