@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.StateFlow
 
 /** Presentation-only, explicit instrumentation examples. Never evidence or owner authority. */
 enum class FaroV5ObjectiveSampleStatus(val label: String) {
@@ -30,6 +31,7 @@ data class FaroV5ObjectiveSampleRow(
     val priority: FaroV5ObjectiveSamplePriority, val due: String?,
     val metric: FaroV5ObjectiveSampleMetric?, val nextStep: String?,
     val plan: List<String>, val history: List<String>,
+    val detail: String? = null, val detailsRecorded: Boolean = true,
 )
 sealed interface FaroV5ObjectiveProductPreview {
     data object Denied : FaroV5ObjectiveProductPreview
@@ -37,13 +39,34 @@ sealed interface FaroV5ObjectiveProductPreview {
     data class Sample(val rows: List<FaroV5ObjectiveSampleRow>) : FaroV5ObjectiveProductPreview
 }
 
+data class FaroV5ObjectiveReadSnapshot(val revision: Long, val row: FaroV5ObjectiveSampleRow) {
+    init { require(revision >= 0 && row.id == "p002b-demo-objective") }
+}
+sealed interface FaroV5ObjectiveReadState {
+    data object Inactive : FaroV5ObjectiveReadState
+    data object Idle : FaroV5ObjectiveReadState
+    data object Loading : FaroV5ObjectiveReadState
+    data object Unavailable : FaroV5ObjectiveReadState
+    data class Ready(val snapshot: FaroV5ObjectiveReadSnapshot) : FaroV5ObjectiveReadState
+}
+interface FaroV5ObjectiveReadPort {
+    val state: StateFlow<FaroV5ObjectiveReadState>
+    fun enter()
+    fun leave()
+    fun consult()
+}
+
 @Composable
-fun FaroV5ObjectiveProductSurface(preview: FaroV5ObjectiveProductPreview? = null) {
-    val rows = (preview as? FaroV5ObjectiveProductPreview.Sample)?.rows?.takeIf { all ->
+fun FaroV5ObjectiveProductSurface(preview: FaroV5ObjectiveProductPreview? = null,
+    readPort: FaroV5ObjectiveReadPort? = null) {
+    val state = readPort?.state?.collectAsState()?.value
+    val authenticated = if (preview == null) (state as? FaroV5ObjectiveReadState.Ready)?.snapshot else null
+    val rows = (if (authenticated != null) listOf(authenticated.row)
+        else (preview as? FaroV5ObjectiveProductPreview.Sample)?.rows)?.takeIf { all ->
         all.all { it.id.isNotBlank() && it.title.isNotBlank() } && all.map { it.id }.distinct().size == all.size
     }
-    var tab by remember(preview) { mutableIntStateOf(0) }
-    var selectedId by remember(preview) { mutableStateOf<String?>(null) }
+    var tab by remember(preview, authenticated) { mutableIntStateOf(0) }
+    var selectedId by remember(preview, authenticated) { mutableStateOf<String?>(null) }
     val selected = rows?.singleOrNull { it.id == selectedId }
     val scroll = rememberScrollState()
     LaunchedEffect(selectedId, tab) { scroll.scrollTo(0) }
@@ -51,46 +74,59 @@ fun FaroV5ObjectiveProductSurface(preview: FaroV5ObjectiveProductPreview? = null
         Modifier.fillMaxSize().testTag("objetivos-m3").verticalScroll(scroll).padding(FaroV5Spacing.large),
         verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
     ) {
-        if (rows != null) Text("Vista de prueba · Datos sintéticos. No representan tus objetivos.",
+        if (authenticated != null) Text("Sólo ProductFirst DEV · 1 objetivo de la selección autorizada; cobertura parcial.",
+            Modifier.testTag("objetivos-m4a-coverage"), style = MaterialTheme.typography.bodySmall)
+        else if (rows != null) Text("Vista de prueba · Datos sintéticos. No representan tus objetivos.",
             style = MaterialTheme.typography.bodySmall)
         if (selected != null) {
             FaroV5ProductDetailLink("‹ Objetivos", { selectedId = null }, Modifier.testTag("objetivos-detail-back"))
             Text(selected.title, Modifier.testTag("objetivos-detail-title"), style = MaterialTheme.typography.headlineSmall)
+            if (authenticated != null) selected.detail?.takeIf { it.isNotBlank() }?.let { Text(it) }
             FaroV5ProductCard(Modifier.testTag("objetivos-detail"), featured = true) {
                 Text(selected.status.label, style = MaterialTheme.typography.titleMedium)
                 ObjectivePriority(selected.priority, "objetivos-detail-priority")
-                Text(selected.due?.let { "Vence $it" } ?: "Sin vencimiento")
+                Text(selected.due?.let { "Vence $it" } ?: if (selected.detailsRecorded) "Sin vencimiento" else "Vencimiento no disponible")
                 ObjectiveProgress(selected)
             }
             FaroV5ProductSectionTitle("Próximo paso")
-            FaroV5ProductCard { Text(selected.nextStep ?: "Sin próximo paso registrado") }
+            FaroV5ProductCard { Text(selected.nextStep ?: if (selected.detailsRecorded) "Sin próximo paso registrado" else "Próximo paso no disponible") }
             FaroV5ProductSectionTitle("Plan")
             FaroV5ProductCard {
-                if (selected.plan.isEmpty()) Text("Sin pasos registrados")
+                if (selected.plan.isEmpty()) Text(if (selected.detailsRecorded) "Sin pasos registrados" else "Plan no disponible")
                 else selected.plan.forEach { Text(it) }
             }
             FaroV5ProductSectionTitle("Historial")
             FaroV5ProductCard {
-                if (selected.history.isEmpty()) Text("Sin eventos registrados")
+                if (selected.history.isEmpty()) Text(if (selected.detailsRecorded) "Sin eventos registrados" else "Historial no disponible")
                 else selected.history.forEach { Text(it) }
             }
             FaroV5ProductSectionTitle("Acciones")
             for ((label,tag) in listOf("Registrar avance" to "progress", "Editar objetivo" to "edit", "Consultar en Chat" to "chat")) {
                 FaroV5ProductAction(label, {}, Modifier.fillMaxWidth().testTag("objetivos-$tag"), enabled = false)
             }
-            Text("Conexión funcional pendiente · toda modificación requiere Review.", style = MaterialTheme.typography.bodySmall)
+            Text(if (authenticated != null) "Sólo lectura autorizada · toda modificación requiere Review." else "Conexión funcional pendiente · toda modificación requiere Review.", style = MaterialTheme.typography.bodySmall)
         } else {
             Text("Avanzá hacia lo que importa.", style = MaterialTheme.typography.bodyMedium)
             FaroV5ProductAction("+ Nuevo objetivo", {}, Modifier.fillMaxWidth().testTag("objetivos-new"), primary = true, enabled = false)
             if (rows == null) {
                 FaroV5ProductCard(Modifier.testTag("objetivos-source"), featured = true) {
-                    FaroV5ProductSectionTitle(if (preview == FaroV5ObjectiveProductPreview.Denied) "Consulta no autorizada" else "Objetivos no disponibles")
+                    FaroV5ProductSectionTitle(when {
+                        preview == FaroV5ObjectiveProductPreview.Denied -> "Consulta no autorizada"
+                        preview != null || readPort == null || state == FaroV5ObjectiveReadState.Unavailable -> "Objetivos no disponibles"
+                        state == FaroV5ObjectiveReadState.Loading -> "Verificando selección"
+                        else -> "Objetivos no disponibles"
+                    })
                     Text("No hay una fuente de Objetivos verificada. No se muestran objetivos ni cantidades.")
+                    if (preview == null && readPort != null && state != FaroV5ObjectiveReadState.Loading &&
+                        state != FaroV5ObjectiveReadState.Unavailable) Text("Consulta no autorizada")
+                    if (preview == null && readPort != null) FaroV5ProductAction("Consultar objetivo DEV",
+                        readPort::consult, Modifier.fillMaxWidth().testTag("objetivos-m4a-consult"),
+                        enabled = state != FaroV5ObjectiveReadState.Loading && state != FaroV5ObjectiveReadState.Inactive)
                 }
                 Text("Las acciones requieren conexión y autorización propias.", style = MaterialTheme.typography.bodySmall)
             } else {
                 FaroV5ProductCard(Modifier.testTag("objetivos-summary"), featured = true) {
-                    FaroV5ProductSectionTitle("Tus objetivos")
+                    FaroV5ProductSectionTitle(if (authenticated != null) "Objetivos de la selección" else "Tus objetivos")
                     Text("${rows.size} registrados", style = MaterialTheme.typography.headlineSmall)
                     val active = rows.count { it.status == FaroV5ObjectiveSampleStatus.ACTIVE }
                     val planned = rows.count { it.status == FaroV5ObjectiveSampleStatus.PLANNED }
@@ -143,7 +179,7 @@ private fun ObjectiveProgress(row: FaroV5ObjectiveSampleRow) {
     val metric = row.metric
     val ratio = metric?.ratio
     if (metric == null || ratio == null) {
-        Text(if (metric == null) "Sin meta cuantitativa" else "Sin avance medido", Modifier.testTag("objetivos-progress-${row.id}"))
+        Text(if (metric == null) (if(row.detailsRecorded) "Sin meta cuantitativa" else "Meta no disponible") else "Sin avance medido", Modifier.testTag("objetivos-progress-${row.id}"))
         if (metric != null) Text("Meta: ${metric.target} ${metric.unit}")
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.small)) {

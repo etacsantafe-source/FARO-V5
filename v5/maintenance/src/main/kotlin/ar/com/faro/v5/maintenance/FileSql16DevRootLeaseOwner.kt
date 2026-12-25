@@ -1214,6 +1214,24 @@ class FileSql16DevRootLeaseOwner private constructor(
             }
         }.takeIf { current() }
 
+    /** Exact Objective observation: physical custody does not grant another owner. */
+    internal fun observePinnedProductObjectiveDetails(
+        expected: Sql16DevSyntheticEnrollment.Expected, pin: String, selector: String,
+        current: () -> Boolean,
+    ): Sql16DevSyntheticEnrollment.ProductObjectiveSnapshot? =
+        if (!current() || selector != Sql16DevSyntheticEnrollment.PRODUCT_OBJECTIVE) null
+        else withPinnedHouseholdCustody(
+            Sql16DevBootstrapImage.Result(canonicalRoot, expected.seal), expected.operation, expected.pointer,
+            pin, current,
+        ) { directory, fresh, admitted, quarantine ->
+            val sealed = Sql16DevSyntheticEnrollment.verifyProductObjectiveReadOnlyImage(canonicalRoot, expected, directory, admitted)
+            Sql16DevSyntheticPlanningRows.captureProductObjectiveDetails(
+                directory.resolve(GenerationStoreFiles.REALITY), checkNotNull(canonicalRoot.parent), sealed,
+                selector, fresh, admitted, quarantine).also {
+                check(Sql16DevSyntheticEnrollment.verifyProductObjectiveReadOnlyImage(canonicalRoot, expected, directory, admitted) == sealed)
+            }
+        }.takeIf { current() }
+
     internal fun observePinnedFinanceRadarDevOnly(
         ticket: Sql16DevFinanceProjectionTicket,
         request: ar.com.faro.v5.store.reality.RealityW08ProjectionReadPort.Request,

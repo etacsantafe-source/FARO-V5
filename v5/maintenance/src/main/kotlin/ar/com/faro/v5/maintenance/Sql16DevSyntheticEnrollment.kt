@@ -58,6 +58,7 @@ object Sql16DevSyntheticEnrollment {
     const val PRODUCT_OBJECTIVE = "p002b-demo-objective"
     const val PRODUCT_OPERATION = "p002b-product-objective-original"
     const val PRODUCT_GENERATION = "p002b-product-objective-sql16"
+    const val PRODUCT_OBJECTIVE_SEQUENCE = 32L
 
     /** Only one build-authored Objective in ProductFirst's independently authenticated DEV image. */
     fun readProductObjective(
@@ -70,6 +71,38 @@ object Sql16DevSyntheticEnrollment {
         verify(root, owner, expected, pin)
         return owner.observePinnedSyntheticDeadline(expected, pin,
             Sql16DevSyntheticPlanningRows.Source.OBJECTIVE, PRODUCT_OBJECTIVE, current)
+    }
+
+    data class ProductObjectiveSnapshot(
+        val revision: Long,
+        val record: ar.com.faro.v5.owner.objectives.api.ObjectiveRecord,
+        val detailsRecorded: Boolean,
+    ) {
+        init { require(revision >= 0 && record.id.value == PRODUCT_OBJECTIVE) }
+    }
+
+    private fun requireProductObjectiveIdentity(root: Path, expected: Expected) {
+        check(root.fileName.toString() == PRODUCT_OBJECTIVE_ROOT &&
+            expected.operation.value == PRODUCT_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_GENERATION &&
+            expected.pointer.sequence == PRODUCT_OBJECTIVE_SEQUENCE)
+    }
+
+    /** Exact selected Objective details, independent of Home's deadline authorization. */
+    fun readProductObjectiveDetails(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+        selector: String, current: () -> Boolean,
+    ): ProductObjectiveSnapshot? {
+        if (!current() || selector != PRODUCT_OBJECTIVE) return null
+        requireProductObjectiveIdentity(root, expected)
+        verify(root, owner, expected, pin)
+        return owner.observePinnedProductObjectiveDetails(expected, pin, selector, current)?.takeIf { current() }
+    }
+
+    internal fun verifyProductObjectiveReadOnlyImage(root: Path, expected: Expected, directory: Path,
+        current: () -> Unit): MatterReadSeal {
+        requireProductObjectiveIdentity(root, expected)
+        return verifyCheckpointedReadOnlyImage(root, expected, directory, current)
     }
 
     const val PRODUCT_MATTER_ROOT = "faro-p2-sql16-productfirst-matter-read-v1"
@@ -130,6 +163,13 @@ object Sql16DevSyntheticEnrollment {
         current()
         check(root.fileName.toString() == PRODUCT_MATTER_ROOT && expected.operation.value == PRODUCT_MATTER_OPERATION &&
             expected.pointer.generationId.value == PRODUCT_MATTER_GENERATION && expected.pointer.sequence == PRODUCT_MATTER_SEQUENCE)
+        return verifyCheckpointedReadOnlyImage(root, expected, directory, current)
+    }
+
+    /** Root/profile identity has already been checked by the narrow caller. */
+    private fun verifyCheckpointedReadOnlyImage(root: Path, expected: Expected, directory: Path,
+        current: () -> Unit): MatterReadSeal {
+        current()
         val prefix = "generations/" + Sql16DevBootstrapImage.generationName(expected.pointer.generationId) + "/"
         check(directory == root.resolve(prefix) && directory.toRealPath() == directory)
         val bytes = Files.newInputStream(root.resolve(Sql16DevBootstrapImage.SEAL), READ, NOFOLLOW_LINKS)

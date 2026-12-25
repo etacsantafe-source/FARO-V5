@@ -5513,6 +5513,92 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(2L, recipeCount(rig, "household_stock_consumption_event"))
     }
 
+    @Test fun productObjectiveExactSealedReadAndCorrections() = objectiveReadScenario(true)
+    @Test fun productObjectiveAbsentDetailsRemainUnknown() = objectiveReadScenario(false)
+
+    private fun objectiveReadScenario(rich: Boolean) {
+        val spec = Sql16DevSyntheticEnrollment
+        val id = spec.PRODUCT_OBJECTIVE
+        val unit = ObjectiveMetricUnit(ObjectiveMetricUnit.Kind.MONETARY,"ARS")
+        val (f, pristine) = recipeImage("objetivos-m4a-$rich", { file ->
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString()).use { db ->
+                db.execSQL("PRAGMA foreign_keys=ON")
+                db.execSQL("BEGIN IMMEDIATE")
+                try {
+                    if (rich) {
+                        db.execSQL("UPDATE objective_details SET metric_target=10000,metric_kind='MONETARY',metric_unit='ARS',priority='HIGH' WHERE objective_id='$id'")
+                        db.execSQL("INSERT INTO objective_measurement VALUES ('$id',1,1500000000000,'MONETARY','USD',999999)")
+                        db.execSQL("CREATE TABLE objective_history(objective_id TEXT NOT NULL REFERENCES objective_details(objective_id), sequence INTEGER NOT NULL, event_blob BLOB NOT NULL, PRIMARY KEY(objective_id,sequence))")
+                        val day=java.time.LocalDate.of(2020,11,25)
+                        val report=ObjectiveProgressReport(day,"Avance inicial",ObjectiveReading(2500,unit))
+                        val events=listOf(
+                            ObjectiveHistoryEntry(1,1500000000001,ObjectiveHistoryChange.Progress(report)),
+                            ObjectiveHistoryEntry(2,1500000000002,ObjectiveHistoryChange.Correction(1,report.copy(reading=ObjectiveReading(4000,unit)),"Corrección")),
+                        )
+                        for (event in events) db.prepare("INSERT INTO objective_history VALUES (?,?,?)").use { q ->
+                            q.bindText(1,id);q.bindLong(2,event.sequence.toLong());q.bindBlob(3,ObjectiveHistoryEntryCodec.encode(event));q.step()
+                        }
+                        db.execSQL("CREATE TABLE objective_plan(objective_id TEXT NOT NULL PRIMARY KEY REFERENCES objective_details(objective_id),plan_blob BLOB NOT NULL)")
+                        val plan=ObjectivePlan(listOf(ObjectiveNextStep("step-a","Paso hecho",done=true),ObjectiveNextStep("step-b","Próximo paso real")))
+                        db.prepare("INSERT INTO objective_plan VALUES (?,?)").use { q ->
+                            q.bindText(1,id);q.bindBlob(2,ObjectivePlanCodec.encode(plan));q.step()
+                        }
+                    } else db.execSQL("DELETE FROM objective_details WHERE objective_id='$id'")
+                    db.execSQL("COMMIT")
+                } catch (failure: Throwable) { db.execSQL("ROLLBACK"); throw failure }
+            }
+        },productObjectiveEnrollment=true)
+        val root=Files.move(pristine.root,pristine.root.resolveSibling(spec.PRODUCT_OBJECTIVE_ROOT))
+        val image=Sql16DevBootstrapImage.Result(root,pristine.expectedSealSha256)
+        val pointer=ActiveGenerationPointer(f.ticket.origin.sequence+1,f.ticket.target)
+        val expected=Sql16DevSyntheticEnrollment.Expected(f.ticket.operation,pointer,image.expectedSealSha256)
+        val pin=p2CutoverOwner(image).use { spec.enrollFresh(root,it,expected) }
+        val original=hardenP1OriginalSha256(f.root)
+        fun hashes()=hardenP1OriginalSha256(root).filterKeys { it.endsWith(".db")||it.endsWith("-wal")||it.endsWith("-shm") }
+        val before=hashes()
+        assertTrue(before.keys.count { it.endsWith(".db") }>=5)
+        fun read(selector:String=id, exp:Sql16DevSyntheticEnrollment.Expected=expected, witness:String=pin,
+                 live:()->Boolean={true})=p2CutoverOwner(image).use { spec.readProductObjectiveDetails(root,it,exp,witness,selector,live) }
+        fun denied(block:()->Any?) { assertNull(runCatching(block).getOrNull()) }
+        val answer=checkNotNull(read())
+        assertEquals(id,answer.record.id.value)
+        assertEquals("Practicar dibujo técnico",answer.record.title.value)
+        assertEquals(ObjectiveStatus.ACTIVE,answer.record.status)
+        assertEquals(rich,answer.detailsRecorded)
+        if(rich) {
+            assertEquals(ObjectivePriority.HIGH,answer.record.details.priority)
+            assertEquals(ObjectiveConfirmedProgress(4000,10000),answer.record.confirmedProgress())
+            assertEquals("Próximo paso real",answer.record.details.plan.steps.first { !it.done }.title)
+            assertEquals(2,answer.record.details.history.size)
+        } else {
+            assertNull(answer.record.details.target);assertNull(answer.record.confirmedProgress())
+            assertTrue(answer.record.details.plan.steps.isEmpty())
+        }
+        assertEquals(answer,read());assertNull(read("foreign-objective"));assertNull(read(live={false}))
+        denied { read(exp=Sql16DevSyntheticEnrollment.Expected(expected.operation,pointer.copy(sequence=pointer.sequence+1),expected.seal)) }
+        denied { read(witness=if(pin=="0".repeat(64)) "1".repeat(64) else "0".repeat(64)) }
+        var checks=0
+        denied { read(live={++checks < 10}) }
+        assertTrue(checks>=10)
+        val target=RecipeRig(f,image,pointer,pin).target.resolve(GenerationStoreFiles.REALITY)
+        val bytes=Files.readAllBytes(target);val changed=bytes.copyOf();changed[changed.lastIndex]=(changed.last().toInt() xor 1).toByte()
+        try { Files.write(target,changed);denied { read() } } finally { Files.write(target,bytes) }
+        assertEquals(answer,read())
+        val displaced=target.resolveSibling("objective-test-displaced")
+        Files.move(target,displaced)
+        try { Files.copy(displaced,target);denied { read() } }
+        finally { Files.deleteIfExists(target);Files.move(displaced,target) }
+        assertEquals(answer,read())
+        assertEquals(before,hashes())
+        assertEquals(original,hardenP1OriginalSha256(f.root))
+        val wal=target.resolveSibling(target.fileName.toString()+"-wal")
+        val prior=if(Files.exists(wal,NOFOLLOW_LINKS)) Files.readAllBytes(wal) else null
+        try { Files.write(wal,byteArrayOf(1,2,3,4));denied { read() } }
+        finally { if(prior==null) Files.deleteIfExists(wal) else Files.write(wal,prior) }
+        assertEquals(answer,read()); assertEquals(before,hashes())
+        Files.list(root.parent).use { children -> check(children.noneMatch { it.fileName.toString().startsWith(".faro-objective-observation-") }) }
+    }
+
     @Test fun productMatterDetailsReadProfileExactAndSealed() {
         val profile = Sql16DevSyntheticEnrollment
         // Enrich only this disposable pre-seal JVM image; never change Android's P0C export.

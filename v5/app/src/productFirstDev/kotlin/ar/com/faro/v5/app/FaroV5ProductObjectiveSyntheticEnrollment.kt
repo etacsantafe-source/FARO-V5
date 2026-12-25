@@ -76,6 +76,27 @@ internal object FaroV5ProductObjectiveSyntheticEnrollment {
     }
 
     @Synchronized
+    fun readDetails(context: Context, live: () -> Boolean): Sql16DevSyntheticEnrollment.ProductObjectiveSnapshot? =
+        details(context, live, true)
+
+    @Synchronized
+    fun verifyDetails(context: Context, expectedSnapshot: Sql16DevSyntheticEnrollment.ProductObjectiveSnapshot,
+        live: () -> Boolean): Boolean = details(context, live, false) == expectedSnapshot && live()
+
+    private fun details(context: Context, live: () -> Boolean, initial: Boolean): Sql16DevSyntheticEnrollment.ProductObjectiveSnapshot? {
+        check(Looper.myLooper() != Looper.getMainLooper())
+        if (!isolated(context) || !live()) return null
+        return runCatching {
+            val app = context.applicationContext
+            if (initial) setup(app, live) { }
+            authenticated(app, live) { root, expected, pin, owner ->
+                Sql16DevSyntheticEnrollment.readProductObjectiveDetails(root, owner, expected, pin,
+                    Sql16DevSyntheticEnrollment.PRODUCT_OBJECTIVE, live)
+            }
+        }.getOrNull()?.takeIf { live() }
+    }
+
+    @Synchronized
     fun isStillVerified(context: Context, live: () -> Boolean): Boolean =
         isolated(context) && live() && runCatching {
             authenticated(context.applicationContext, live) { root, expected, pin, owner ->
