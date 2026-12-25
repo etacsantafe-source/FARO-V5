@@ -1,17 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV",
-  "reviewed_head": "7af5a85070e92e75ebfd12edb40cdab9366c51b7",
-  "pre_audit_head": "7af5a85070e92e75ebfd12edb40cdab9366c51b7",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveRadarPort.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ActiveChatScreen.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5RadarPanels.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4CChatRadarAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-objectives-m4c-chat-radar-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4C_CHAT_CONTEXT_DEV",
+  "reviewed_head": "f4b921e22bbb28b0a306f3a79118f197a13c67a7",
+  "pre_audit_head": "f4b921e22bbb28b0a306f3a79118f197a13c67a7",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
+          "path": "docs/v5/FARO_OBJETIVOS_M4C_CHAT_CONTEXT_EXACT8_NO_READY_20261225.md",
+          "blob_sha": "33395d00477b0cbe6c57cf471de8c139acb6fb57",
           "marker": "## B1"
         }
       ]
@@ -20,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
+          "path": "docs/v5/FARO_OBJETIVOS_M4C_CHAT_CONTEXT_EXACT8_NO_READY_20261225.md",
+          "blob_sha": "33395d00477b0cbe6c57cf471de8c139acb6fb57",
           "marker": "## B2"
         }
       ]
@@ -30,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
+          "path": "docs/v5/FARO_OBJETIVOS_M4C_CHAT_CONTEXT_EXACT8_NO_READY_20261225.md",
+          "blob_sha": "33395d00477b0cbe6c57cf471de8c139acb6fb57",
           "marker": "## B3"
         }
       ]
@@ -40,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
+          "path": "docs/v5/FARO_OBJETIVOS_M4C_CHAT_CONTEXT_EXACT8_NO_READY_20261225.md",
+          "blob_sha": "33395d00477b0cbe6c57cf471de8c139acb6fb57",
           "marker": "## B4"
         }
       ]
@@ -50,14 +59,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
+          "path": "docs/v5/FARO_OBJETIVOS_M4C_CHAT_CONTEXT_EXACT8_NO_READY_20261225.md",
+          "blob_sha": "33395d00477b0cbe6c57cf471de8c139acb6fb57",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "01175da4aa7abbf603593e7090e249b52eba0d3a",
@@ -72,18 +81,17 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact11 Sentinel_07a393f3b2f88191ab30f8262b8ce6a8; RED_FIX exact2 subset existing authorization",
+  "authorization": "USER_EXPLICIT exact8 Sentinel_ad4a323f911c81918bf93951cd08f3ba in response to Sentinel_5e8e56c21a308191ad713fb3688ac347",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "EXACT_OBJECTIVE_MUTATION_AFTER_TRUSTED_CREATE",
-    "EXISTING_OBJECTIVE_WRITE_ROOT_ONLY",
-    "P002B_READ_ONLY_INTACT",
+    "EXACT_P002B_READ_ONLY",
     "NO_HOME_CHAT_GRANT_INHERITANCE",
+    "NO_WRITE_ROOT_DISCLOSURE",
     "NO_EXTERNAL_LINKS",
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "M4B2 B7 PASS 36/36; M4C exact8 NO_READY await human authorization",
-  "pre_audit_guard_run_id": 51715496811
+  "next": "M4C READY exact8; guard then preflight and B6",
+  "pre_audit_guard_run_id": 51723710259
 }
