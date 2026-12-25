@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-product-first-objectives-m4a-read-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
-  "reviewed_head": "09ceded07ab988b05b40686cb21a14f0da96ddb5",
-  "pre_audit_head": "09ceded07ab988b05b40686cb21a14f0da96ddb5",
+  "reviewed_head": "20193462d7a5801628c3e0b7dd175b265343f178",
+  "pre_audit_head": "20193462d7a5801628c3e0b7dd175b265343f178",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "e4e76f6313aa630b98731d2dec1ff6495a82424f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "e4e76f6313aa630b98731d2dec1ff6495a82424f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "e4e76f6313aa630b98731d2dec1ff6495a82424f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "e4e76f6313aa630b98731d2dec1ff6495a82424f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4A_READ_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "e4e76f6313aa630b98731d2dec1ff6495a82424f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
+          "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "3fff649cc5575ac541b843da9ed5a1b07ab57650",
@@ -80,6 +82,6 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Objetivos M4A RED_FIX exact1 preflight pipefail; guard then READY separate",
-  "pre_audit_guard_run_id": 51692933142
+  "next": "Objetivos M4A RED_FIX exact1 READY; guard then B6",
+  "pre_audit_guard_run_id": 51697209745
 }
