@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-objetivos-m4b2-red-audit",
-  "token_hash": "9392d73102720fc858a452143947aabe0946430776d223093944d57b3c4787fd",
-  "target_head": "fffac20f6a016d614b7d701fbb51738a5147b88e",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "7af5a85070e92e75ebfd12edb40cdab9366c51b7",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4976,
-  "timestamp": 1798168513
+  "epoch": 4977,
+  "timestamp": 1798168523
 }
