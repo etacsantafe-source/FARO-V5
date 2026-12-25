@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-agenda-calendar-redfix",
+  "token_hash": "a9349604df9052ab55a278b48835cd3820a127350c26f0d9902dbfb3e3f62b4c",
   "target_head": "76fce73a8bcd71f602d719ed60eb2ccd7504717c",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5088,
-  "timestamp": 1798239224
+  "epoch": 5089,
+  "timestamp": 1798240334
 }
