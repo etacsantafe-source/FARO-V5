@@ -299,10 +299,28 @@ class S4ObjectiveM5IntegratedAndroidTest {
         tagged("objetivos-chat").assertIsEnabled()
     }
     private fun explicitChatFromDetail(captureName:String) {
-        val chat=checkNotNull(workspaceSnapshot().activeConversationId)
+        val selectedBefore = workspaceSnapshot()
+        val chat = checkNotNull(selectedBefore.activeConversationId)
+        val ids = selectedBefore.conversations.map { it.id }.toSet()
         touch(hasTestTag("objetivos-chat") and hasClickAction())
-        expect(title("FARO"));expect(query);absent()
-        assertEquals(chat,workspaceSnapshot().activeConversationId)
+        try {
+            stage("$captureName awaiting FARO title")
+            expect(title("FARO"))
+            rule.onNodeWithTag("d14-nav-CHAT").assertIsSelected()
+            stage("$captureName awaiting independent query")
+            expect(query)
+            assertEquals(0, count(hasText("Empezar una conversación") and hasClickAction()))
+            absent()
+        } catch (failure: Throwable) {
+            runCatching { capture("$captureName-before-cleanup") }
+            android.util.Log.e("FaroObjectiveM4B1",
+                "M5 Chat diagnostic title=${count(title("FARO"))}, query=${count(query)}, " +
+                    "firstUse=${count(hasText("Empezar una conversación"))}")
+            throw failure
+        }
+        val returned = workspaceSnapshot()
+        assertEquals(chat, returned.activeConversationId)
+        assertEquals(ids, returned.conversations.map { it.id }.toSet())
         val before=messages()
         touch(query);expect(hasText(finding));expect(hasText("Cobertura parcial · 1 de 6 fuentes vigentes"))
         expect(hasText("objective:p002b-demo-objective:snapshot:",substring=true))
@@ -393,6 +411,18 @@ class S4ObjectiveM5IntegratedAndroidTest {
         assertTrue("priority contrast",contrast>=3f)
         out.resolve("m03-priority.txt").writeText("dark=$dark pixels=$pixels contrast=$contrast")
         capture("m03-list")
+        val emptyBefore = workspaceSnapshot()
+        assertNull(emptyBefore.activeConversationId)
+        authenticatedDetail()
+        touch(hasTestTag("objetivos-chat") and hasClickAction())
+        expect(title("FARO"))
+        expect(hasText("Empezar una conversación") and hasClickAction())
+        assertEquals(0, count(query))
+        assertEquals(emptyBefore.activeConversationId, workspaceSnapshot().activeConversationId)
+        assertEquals(emptyBefore.conversations.map { it.id }.toSet(),
+            workspaceSnapshot().conversations.map { it.id }.toSet())
+        assertFalse(Files.exists(writeRoot))
+        open();denied();consult()
         prepare();commit();history(1)
         val id=receiptId();val immutable=facts();assertEquals(listOf(id),immutable.receipts)
         tagged("objetivos-create-receipt").performScrollTo().assertIsDisplayed();capture("m03-receipt")

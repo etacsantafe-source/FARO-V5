@@ -342,7 +342,33 @@ fun FaroV5ShellScaffold(
             else FaroV5WorkspaceReadState.Loading
         )
     }
-    LaunchedEffect(workspaceReadPort, workspaceRefresh) {
+    // A Review in ProductFirst Objetivos can create/select the canonical Chat
+    // outside this shell. Returning directly to Chat is a fresh read admission,
+    // not permission to reselect or create a conversation.
+    var lastDisplayedDestination by remember(workspaceReadPort, productVisual) {
+        mutableStateOf(currentDestination)
+    }
+    var lastObjectiveReturnKey by remember(workspaceReadPort, productVisual) {
+        mutableStateOf<Any?>(null)
+    }
+    val objectiveReturnEntry = remember(workspaceReadPort, productVisual, currentDestination) {
+        if (productVisual && s4NavigationMode && currentDestination == FaroV5ShellDestination.CHAT &&
+            lastDisplayedDestination == FaroV5ShellDestination.OBJETIVOS
+        ) Any() else null
+    }
+    // Retain the key across unrelated navigation so leaving Chat does not restart
+    // Search/Guardados' separate exact handoff. Only a new Objetivos return changes it.
+    val objectiveReturnKey = objectiveReturnEntry ?: lastObjectiveReturnKey
+    var completedObjectiveReturnKey by remember(workspaceReadPort, productVisual) {
+        mutableStateOf<Any?>(null)
+    }
+    androidx.compose.runtime.SideEffect {
+        lastDisplayedDestination = currentDestination
+        if (objectiveReturnEntry != null) lastObjectiveReturnKey = objectiveReturnEntry
+    }
+    val objectiveReturnPending = objectiveReturnKey !== completedObjectiveReturnKey
+    LaunchedEffect(workspaceReadPort, workspaceRefresh, objectiveReturnKey) {
+        if (objectiveReturnPending) workspaceReadState = FaroV5WorkspaceReadState.Loading
         if (workspaceReadPort != null) {
             workspaceReadState = try {
                 FaroV5WorkspaceReadState.Ready(
@@ -360,6 +386,9 @@ fun FaroV5ShellScaffold(
         } else {
             workspaceReadState = FaroV5WorkspaceReadState.Unbound
         }
+        // This effect is cancelled on a change of key or port. Publish the
+        // fresh projection (or the failure), never a previous Chat ID.
+        completedObjectiveReturnKey = objectiveReturnKey
         val requestedSource = sourceTarget
         if (requestedSource != null) {
             val productRequest = pendingProductSource
@@ -405,14 +434,16 @@ fun FaroV5ShellScaffold(
             }
         }
     }
+    // Gate the very first composed frame too, before the asynchronous effect runs.
+    val visibleWorkspaceState = if (objectiveReturnPending) FaroV5WorkspaceReadState.Loading else workspaceReadState
     val workspaceProjection =
-        (workspaceReadState as? FaroV5WorkspaceReadState.Ready)?.projection
+        (visibleWorkspaceState as? FaroV5WorkspaceReadState.Ready)?.projection
     // Navigation3 can retain the NavEntry content lambda from its first frame.
     // Keep canonical asynchronous selection observable inside that entry.
     val activeConversationForEntry = rememberUpdatedState(workspaceProjection?.activeConversationId)
 
-    val workspaceStateForEntry = rememberUpdatedState(workspaceReadState)
-    val firstUseEnabledForEntry = rememberUpdatedState(selectionPort != null && !selectionBusy && !selectionUncertain)
+    val workspaceStateForEntry = rememberUpdatedState(visibleWorkspaceState)
+    val firstUseEnabledForEntry = rememberUpdatedState(selectionPort != null && !selectionBusy && !selectionUncertain && !objectiveReturnPending)
     val sourceTargetForEntry = rememberUpdatedState(sourceTarget)
     val sourceVerifiedForEntry = rememberUpdatedState(sourceVerified)
     val sourceUncertainForEntry = rememberUpdatedState(sourceUncertain)
@@ -754,7 +785,7 @@ fun FaroV5ShellScaffold(
             currentRoot = currentRoot,
             currentDestination = currentDestination,
             workspaceProjection = workspaceProjection,
-            workspaceReadFailed = workspaceReadState == FaroV5WorkspaceReadState.Failed,
+            workspaceReadFailed = visibleWorkspaceState == FaroV5WorkspaceReadState.Failed,
             s4NavigationMode = s4NavigationMode,
             selectionAvailable = selectionPort != null && !selectionBusy && !selectionUncertain,
             onNewChat = { selectChat(true) },

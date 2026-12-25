@@ -26,10 +26,10 @@ jobs:
         git rev-parse HEAD > d14-evidence/source-sha.txt
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
         jq '{status,unit_id,paths,last_code_review:{sha:.last_code_review.sha,result:.last_code_review.result}}' "$RUNNER_TEMP/d14-permit.json" > d14-evidence/scoped-permit.json
-        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-objectives-m5-integrated-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_OBJECTIVES_M4C_CHAT_CONTEXT_DEV" and .last_code_review.sha=="28d0712f7d60a4d173caf01ecbe4ecc998c0a991"' "$RUNNER_TEMP/d14-permit.json"
-        git merge-base --is-ancestor 28d0712f7d60a4d173caf01ecbe4ecc998c0a991 HEAD
-        diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 28d0712f7d60a4d173caf01ecbe4ecc998c0a991 HEAD -- v5 scripts/v5 .github/workflows | sort)
+        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-objectives-m5-integrated-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.sha=="03c4b63645cc5d572dcd614e11fa6b0a9b342c15"' "$RUNNER_TEMP/d14-permit.json"
+        git merge-base --is-ancestor 03c4b63645cc5d572dcd614e11fa6b0a9b342c15 HEAD
+        diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 03c4b63645cc5d572dcd614e11fa6b0a9b342c15 HEAD -- v5 scripts/v5 .github/workflows | sort)
         mode=OBJECTIVES_M5_INTEGRATED_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"integrated"},{"scale":"1.0","group":"visual"},{"scale":"2.0","group":"visual"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
@@ -315,10 +315,10 @@ jobs:
         git rev-parse HEAD > d14-evidence/source-sha.txt
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
         jq '{status,unit_id,paths,last_code_review:{sha:.last_code_review.sha,result:.last_code_review.result}}' "$RUNNER_TEMP/d14-permit.json" > d14-evidence/scoped-permit.json
-        exact='["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-objectives-m5-integrated-android.yml"]'
-        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="PASS" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_OBJECTIVES_M4C_CHAT_CONTEXT_DEV" and .last_code_review.sha=="28d0712f7d60a4d173caf01ecbe4ecc998c0a991"' "$RUNNER_TEMP/d14-permit.json"
-        git merge-base --is-ancestor 28d0712f7d60a4d173caf01ecbe4ecc998c0a991 HEAD
-        diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 28d0712f7d60a4d173caf01ecbe4ecc998c0a991 HEAD -- v5 scripts/v5 .github/workflows | sort)
+        exact='["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM5IntegratedAndroidTest.kt",".github/workflows/faro-v5-product-first-objectives-m5-integrated-android.yml"]'
+        jq -e --arg unit "$unit" --argjson exact "$exact" '.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort) and .last_code_review.result=="RED_FIX" and .last_code_review.unit_id==$unit and .last_code_review.sha=="03c4b63645cc5d572dcd614e11fa6b0a9b342c15"' "$RUNNER_TEMP/d14-permit.json"
+        git merge-base --is-ancestor 03c4b63645cc5d572dcd614e11fa6b0a9b342c15 HEAD
+        diff -u <(jq -r '.paths[]' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 03c4b63645cc5d572dcd614e11fa6b0a9b342c15 HEAD -- v5 scripts/v5 .github/workflows | sort)
         mode=OBJECTIVES_M5_INTEGRATED_DIRECTED
         matrix='{"include":[{"scale":"1.0","group":"integrated"},{"scale":"1.0","group":"visual"},{"scale":"2.0","group":"visual"}]}'
         echo "FARO_SMARTCOMPRA_SCOPE=$mode" >> "$GITHUB_ENV"
