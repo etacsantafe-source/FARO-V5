@@ -1,0 +1,17 @@
+# Agenda M3 RED_FIX2 exact3 — recreación canónica y reflujo 200%
+Base c3f21480f288d7f2054b9430c2ace445d42d93bf guard51852658322 SUCCESS; writer RELEASED5072. Autorización exact5 Sentinel_03c94753a47c8191899ff197ffdc4807, subset exact3 misma unidad.
+## B7 RED_FIX
+Fuente 1dea1e0f9ae4367c2dc9ddf4f7eca6d47998843c guard51852365008 SUCCESS; CI51852364982: JVM 14/14 PASS (XML original SHA256 11ea6052333bfd698374e18831af0f5c2888c450a0e5bbaba7e718625dfc217c). Ambos Android m01 FAIL tras navegación exitosa a cuatro módulos y retorno, ComposeTimeoutException línea60 tras ActivityScenario.recreate esperaba Agenda; originales muestran title FARO/Chat selected, drawer cerrado. m02/m03 NOT_RUN 4 casos. Original ZIP17875252892 SHA256 f7c5362b770eba86e5257ea0ea200fed71d3f36c98bd18a28d828d3cc3a24a57; XML 100 SHA256 d0109c02c1285fb122d766d73a94ebba2e609a2d2e8577c39d559bab8af3fef8. ZIP17875595290 SHA256 cca3a0daae39db11ed1d6ac1a95c680eaa3d2ec323b842ac009cef4439c30ec1; XML 200 SHA256 5a8c9d6992f36d7cdcfb9539aa2d3610b244330ab3ef737df466b7513045f209. Build ZIP17875102432 SHA256 14d5bf2446977deea4d17c700317092f74e6747049b1dbee411c74cd074d0930; los tres ZIP CRC y hashes verificados. APK app 943d25dbdb84ce9013de869e59dbc91309b26564dbb85a35945a4d77b389db78, test 7561a8af5a4b4d51d29a4bfaf63edbb793ccc7e9572a69c9e52ccfd431bf0cd1 preflight verificado. Capturas reales oscuras muestran Agenda y sus fuentes sin inventar datos; a 200% botón Siguiente corta palabra, delta visual MEDIUM. No similar al primer fallo del verificador JVM, no reintentar mismo SHA.
+## B1
+FaroV5ProductFirstDevActivity.onCreate muestra Abriendo Chat; onResume openWorkspaceOnly monta SurfaceHost recién autenticado tras reset/revoke; SurfaceHost obtiene rememberFaroV5ShellBackStack(CHAT) en ProductFirst. Esta política canónica, por diseño chat-first, no debe modificarse para satisfacer un test de Agenda. JVM ya prueba restauración de stack válido por función, y Android verificó navegación de los cuatro módulos y back antes de recreación.
+## B2
+Afirmación Android errónea: esperar restauración del destino secundario luego de reset completo de host. Exigir title FARO, Chat seleccionado, sin Agenda/preview tras recreate, volver a Agenda desde Más mediante gesto real y comprobar ausencia de datos/fuentes no disponibles. Mantener resto de oráculos. Mejorar reflujo de botones de semana con disposición vertical cuando fontScale>=1.5; conservar etiquetas, altura 48dp y mismo diseño/orden. No tocar Activity ni permisos, no prometer restauración del secundario por la Activity.
+## B3
+Reusar patrón chat-first/restauración del host y reflujo shared ProductTabs; evitar modificar arquitectura, no ocultar fallo ni reducir cobertura. Revisadas capturas reales 100/200, ambas muestran dark contrast correcto cualitativamente.
+## B4 exact3
+- v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt
+- v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt
+- .github/workflows/faro-v5-product-first-agenda-m3-android.yml
+Sólo estas rutas originales M3. Workflow conserva todos los casos y prueba exact3 RED_FIX contra fuente1dea1e0f.
+## B5
+Revalidar test reset explícito y reentrada, scroll/ambos temas, botón completo 200, preview week cross-year/filter/coverage. Ejecutar 14 JVM+6 Android+24 PNG; preservar rojos originales y revisar todo, no certificar 4 NOT_RUN. No cambio de grants, owners, datos, producción, G15 ni Inicio.

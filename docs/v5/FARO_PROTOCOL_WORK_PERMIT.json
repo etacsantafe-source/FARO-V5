@@ -57,7 +57,7 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
     "sha": "a5ffb9ab6f956ae5e065c8f0c152554948c1aca3",
@@ -80,16 +80,19 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_REAL_DATA_G15_W11_PRODUCTION"
   ],
-  "next": "Agenda M3 RED_FIX WAIT_CI; verify original JVM/API35, B7 only with evidence",
+  "next": "Agenda M3 RED_FIX2 exact3, guard then READY subset",
   "pre_audit_guard_run_id": 51851630037,
   "pending_code_review": {
     "sha": "1dea1e0f9ae4367c2dc9ddf4f7eca6d47998843c",
     "unit_id": "S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV",
-    "status": "WAIT_CI",
-    "scope": [
-      ".github/workflows/faro-v5-product-first-agenda-m3-android.yml"
-    ],
-    "ci_run_id": 51852364982,
-    "guard_run_id": 51852365008
+    "status": "RED_FIX",
+    "scope": "AGENDA_M3_ANDROID_RECREATION_M01_FAIL_4_NOT_RUN",
+    "evidence": [
+      {
+        "path": "docs/v5/FARO_AGENDA_M3_ANDROID_RECREATION_RED_FIX_EXACT3_20261225.md",
+        "blob_sha": "0b48b0f5b113693f068b94ef43755fe2079fcf83",
+        "marker": "## B7 RED_FIX"
+      }
+    ]
   }
 }
