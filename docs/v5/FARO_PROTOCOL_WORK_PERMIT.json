@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    ".github/workflows/faro-v5-product-first-objectives-m4b2-mutation-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV",
   "reviewed_head": "7af5a85070e92e75ebfd12edb40cdab9366c51b7",
   "pre_audit_head": "7af5a85070e92e75ebfd12edb40cdab9366c51b7",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,6 +84,12 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "M4B2 RED_FIX READY exact2, guard and preflight then correction",
-  "pre_audit_guard_run_id": 51715496811
+  "next": "M4B2 RED_FIX exact2 WAIT_CI 51716393285; audit original evidence before B7; M4C read-only",
+  "pre_audit_guard_run_id": 51715496811,
+  "pending_code_review": {
+    "sha": "01175da4aa7abbf603593e7090e249b52eba0d3a",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV",
+    "scope": "OBJETIVOS_M4B2_RED_FIX_36_PLANNED_DEV",
+    "status": "WAIT_CI"
+  }
 }
