@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "b67e6ff4244b2e4a5912a50f6ff6e627ee761b6a",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
+    "sha": "4aef81f8240cec9ef2f6a4853c197d04203cbf98",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B1_CREATE_REVIEW_DEV",
     "result": "PASS",
-    "scope": "OBJETIVOS_M4A_AUTHENTIC_READ_9_9_DEV",
+    "scope": "OBJETIVOS_M4B1_CREATE_23_23_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_OBJETIVOS_M4A_B7_AUTHENTIC_READ_DEV_20261224.md",
-        "blob_sha": "f120de9e62ebc7204c1c71b0ee0b30c5dc2e5f7f",
+        "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_B7_PASS_20261224.md",
+        "blob_sha": "2d28b20232c95d5899a160f51f808c77af4b4249",
         "marker": "## B7"
       }
     ]
@@ -83,12 +83,6 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Objetivos M4B1 CI 51702994792; verify 7 JVM +16 Android originals before B7. M4B2 READ_ONLY.",
-  "pre_audit_guard_run_id": 51701071951,
-  "pending_code_review": {
-    "sha": "4aef81f8240cec9ef2f6a4853c197d04203cbf98",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B1_CREATE_REVIEW_DEV",
-    "scope": "OBJETIVOS_M4B1_CREATE_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "M4B1 PASS 23/23, M4B2 exact11 NO_READY await human literal scope",
+  "pre_audit_guard_run_id": 51701071951
 }
