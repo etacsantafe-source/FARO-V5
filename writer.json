@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-objectives-m4b1-infra-recovery",
-  "token_hash": "e15464b45e33fa44f5e1c7d85de2190b5d65d3bffd61828f12542bff64dc4018",
-  "target_head": "599fae17c3108b00cbda9c382c1dbc3e963a7ae9",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "052c7f25a6038fe8adb220f8154d6cad11506722",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4966,
-  "timestamp": 1798164545
+  "epoch": 4967,
+  "timestamp": 1798164555
 }
