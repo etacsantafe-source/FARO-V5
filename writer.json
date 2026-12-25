@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_OBJETIVOS_M3_B7_M4A_PREAUDIT",
-  "token_hash": "a38d312023616de4025eec1bfaa1bb304eaa4960b11d65a8ad3a3d272ce96c28",
-  "target_head": "222fe6452547d724a2d3ef116092c25efeb4c8b1",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "09ceded07ab988b05b40686cb21a14f0da96ddb5",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4938,
-  "timestamp": 1798157958
+  "epoch": 4939,
+  "timestamp": 1798157967
 }
