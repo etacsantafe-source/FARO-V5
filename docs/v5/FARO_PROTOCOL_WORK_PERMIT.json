@@ -57,7 +57,7 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
     "sha": "43bba8b7fb1932ba77f4905e1f91d3afc2782c94",
@@ -81,18 +81,18 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Avisos M3 RED_FIX WAIT_CI 51825058251; verify original exact6 and M4 READ_ONLY",
+  "next": "Avisos M3 RED_FIX2 exact3 surface preview host; guard then READY",
   "pre_audit_guard_run_id": 51824399092,
   "pending_code_review": {
     "sha": "9de387d6ad35a65091b91945a46703f0293ede60",
     "unit_id": "S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV",
-    "status": "WAIT_CI",
+    "status": "RED_FIX",
     "scope": "AVISOS_M3_6_ANDROID_PLANNED_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_AVISOS_M3_COMPOSEVIEW_RED_FIX_WAIT_CI_20261225.md",
-        "blob_sha": "0331e51a97c006cb844a6114e709dffdb6542555",
-        "marker": "## B6"
+        "path": "docs/v5/FARO_AVISOS_M3_SURFACE_PREVIEW_HOST_RED_FIX_EXACT3_20261225.md",
+        "blob_sha": "65a95ea9ce71246923bf560b8cc456f3876f53d7",
+        "marker": "## B7 RED_FIX"
       }
     ]
   }
