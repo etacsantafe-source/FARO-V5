@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV",
   "reviewed_head": "410ff3a4b78b702717981f46bcd4c96a685ada91",
   "pre_audit_head": "410ff3a4b78b702717981f46bcd4c96a685ada91",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,6 +84,17 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_REAL_DATA_G15_W11_PRODUCTION"
   ],
-  "next": "B6 Agenda RED_FIX exact2 after READY guard; all original tests required",
-  "pre_audit_guard_run_id": 51862490404
+  "next": "Agenda RED_FIX WAIT_CI; original Android 100/200, XML + screenshots; M6 and Ajustes only after PASS",
+  "pre_audit_guard_run_id": 51862490404,
+  "pending_code_review": {
+    "sha": "49eab5a7b31b0563da60a0655ae20bf3cdbabc22",
+    "unit_id": "S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV",
+    "status": "WAIT_CI",
+    "scope": [
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"
+    ],
+    "ci_run_id": 51862988838,
+    "guard_run_id": 51862988988
+  }
 }
