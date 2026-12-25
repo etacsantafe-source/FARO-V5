@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
@@ -124,6 +125,8 @@ enum class FaroV5ShellDestination(
     AVISOS("Avisos", FaroV5ShellDestinationKind.SECONDARY),
     // Appended to preserve historical enum ordinals; only ProductFirst exposes it.
     COCINA("Cocina", FaroV5ShellDestinationKind.ROOT),
+    // ProductFirst-only secondary; preserve all earlier ordinals.
+    AGENDA("Agenda", FaroV5ShellDestinationKind.SECONDARY),
 }
 
 enum class FaroV5ShellDestinationKind {
@@ -172,7 +175,8 @@ internal fun faroV5NextShellStack(
     target: FaroV5ShellDestination,
     productVisual: Boolean = false,
 ): List<FaroV5ShellDestination> {
-    if (target == FaroV5ShellDestination.COCINA && !productVisual) return listOf(FaroV5ShellDestination.CHAT)
+    if (!productVisual && (target == FaroV5ShellDestination.COCINA || target == FaroV5ShellDestination.AGENDA))
+        return listOf(FaroV5ShellDestination.CHAT)
     if (target.kind == FaroV5ShellDestinationKind.ROOT) {
         return listOf(target)
     }
@@ -211,7 +215,8 @@ internal fun faroV5RestoreShellStack(
                 ?: return listOf(FaroV5ShellDestination.CHAT)
         }
 
-    if (!productVisual && FaroV5ShellDestination.COCINA in restored) return listOf(FaroV5ShellDestination.CHAT)
+    if (!productVisual && (FaroV5ShellDestination.COCINA in restored || FaroV5ShellDestination.AGENDA in restored))
+        return listOf(FaroV5ShellDestination.CHAT)
     if (restored.first().kind != FaroV5ShellDestinationKind.ROOT) {
         return listOf(FaroV5ShellDestination.CHAT)
     }
@@ -244,7 +249,8 @@ fun rememberFaroV5ShellBackStack(
     val productVisual = LocalFaroV5ProductVisual.current
     return rememberSaveable(initial, productVisual, saver = faroV5ShellBackStackSaver(productVisual)) {
         mutableStateListOf(
-            if (!productVisual && initial == FaroV5ShellDestination.COCINA) FaroV5ShellDestination.CHAT else initial
+            if (initial == FaroV5ShellDestination.AGENDA || (!productVisual && initial == FaroV5ShellDestination.COCINA))
+                FaroV5ShellDestination.CHAT else initial
         )
     }
 }
@@ -733,6 +739,9 @@ fun FaroV5ShellScaffold(
                                 if (productVisual && s4NavigationMode) {
                                     FaroV5ProductAvisosSurface(readPort = productAvisosReadPort)
                                 } else FaroV5AvisosScreen(readPort = avisosReadPort)
+                            } else if (key == FaroV5ShellDestination.AGENDA) {
+                                if (productVisual && s4NavigationMode) FaroV5AgendaSurface(onNavigate = ::navigate)
+                                else FaroV5UnavailableDestination(key)
                             } else if (key == FaroV5ShellDestination.ACTIVIDAD) {
                                 FaroV5ActivityScreen(readPort = if (productVisual) productActivityReadPort ?: activityReadPort else activityReadPort)
                             } else if (key == FaroV5ShellDestination.INICIO) {
@@ -934,6 +943,15 @@ private fun FaroV5ShellDrawerContent(
                     ),
                     onClick = { onNavigate(target) },
                     modifier = Modifier.padding(horizontal = FaroV5Spacing.small),
+                )
+            }
+            if (productVisual && s4NavigationMode) {
+                NavigationDrawerItem(
+                    label = { Text("Agenda") },
+                    icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
+                    selected = currentDestination == FaroV5ShellDestination.AGENDA,
+                    onClick = { onNavigate(FaroV5ShellDestination.AGENDA) },
+                    modifier = Modifier.padding(horizontal = FaroV5Spacing.small).testTag("agenda-drawer"),
                 )
             }
             if (s4NavigationMode) {

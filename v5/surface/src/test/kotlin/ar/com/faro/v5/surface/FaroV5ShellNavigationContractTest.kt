@@ -12,6 +12,40 @@ import org.junit.jupiter.api.Test
 
 class FaroV5ShellNavigationContractTest {
     @Test
+    fun agendaSecondaryRequiresProductAndPreservesRootAndOrdinals() {
+        val agenda = FaroV5ShellDestination.AGENDA
+        val chat = FaroV5ShellDestination.CHAT
+        val finance = FaroV5ShellDestination.FINANZAS
+        assertEquals(12, agenda.ordinal)
+        assertEquals(FaroV5ShellDestinationKind.SECONDARY, agenda.kind)
+        assertFalse(agenda in faroV5ShellRoots)
+        assertFalse(agenda in faroV5CatalogRoots(true))
+        assertFalse(agenda in faroV5DrawerSecondaryDestinations)
+        assertEquals(listOf(chat), faroV5NextShellStack(listOf(finance), agenda))
+        assertEquals(listOf(chat), faroV5RestoreShellStack(listOf("FINANZAS","AGENDA")))
+        assertEquals(listOf(chat), faroV5RestoreShellStack(listOf("AGENDA"), true))
+        assertEquals(listOf(finance, agenda), faroV5NextShellStack(
+            listOf(finance, FaroV5ShellDestination.AVISOS), agenda, true))
+        assertEquals(listOf(finance, agenda), faroV5RestoreShellStack(listOf("FINANZAS","AGENDA"), true))
+        assertEquals(listOf(finance), faroV5BackShellStack(listOf(finance, agenda)))
+        assertEquals(listOf(finance, FaroV5ShellDestination.BUSCAR), faroV5NextShellStack(
+            listOf(finance, agenda), FaroV5ShellDestination.BUSCAR, true))
+        assertEquals(listOf(FaroV5ShellDestination.COCINA), faroV5NextShellStack(
+            listOf(finance, agenda), FaroV5ShellDestination.COCINA, true))
+    }
+
+    @Test
+    fun agendaCivilWeekStartsMondayAcrossYearAndLeapDay() {
+        val start = java.time.LocalDate.of(2027, 1, 1)
+        val days = faroAgendaWeek(start)
+        assertEquals(java.time.LocalDate.of(2026,12,28), days.first())
+        assertEquals(java.time.LocalDate.of(2027,1,3), days.last())
+        assertEquals(7, days.distinct().size)
+        assertTrue(java.time.LocalDate.of(2028,2,29) in faroAgendaWeek(java.time.LocalDate.of(2028,3,1)))
+        assertTrue(days.zipWithNext().all { (a,b) -> a.plusDays(1) == b })
+    }
+
+    @Test
     fun kitchenRootOnlyInProductCatalogAndRestoration() {
         assertEquals(faroV5PrimaryDrawerRoots, faroV5CatalogRoots(false))
         assertEquals(faroV5PrimaryDrawerRoots + FaroV5ShellDestination.COCINA, faroV5CatalogRoots(true))
