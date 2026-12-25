@@ -1,17 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B1_CREATE_REVIEW_DEV",
-  "reviewed_head": "f9b170851bed74732c0e5f2f0d59fa7ac5ee52de",
-  "pre_audit_head": "f9b170851bed74732c0e5f2f0d59fa7ac5ee52de",
+  "status": "READY",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductObjectiveCreateHost.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveWriteEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveCreateController.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt",
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4B2MutationAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-objectives-m4b2-mutation-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV",
+  "reviewed_head": "5dcbc26f7a1436174ddb3a0385bd8f85cf2a2d1d",
+  "pre_audit_head": "5dcbc26f7a1436174ddb3a0385bd8f85cf2a2d1d",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
-          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
           "marker": "## B1"
         }
       ]
@@ -20,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
-          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
           "marker": "## B2"
         }
       ]
@@ -30,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
-          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
           "marker": "## B3"
         }
       ]
@@ -40,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
-          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
           "marker": "## B4"
         }
       ]
@@ -50,14 +62,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_EXACT17_NO_READY_20261224.md",
-          "blob_sha": "d33b2de9ffaec25214df5fefdeb8c3ba6966ff9f",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
+          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "4aef81f8240cec9ef2f6a4853c197d04203cbf98",
@@ -72,17 +84,18 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact17 and separate synthetic DEV root Sentinel_6ef1b499957c81919b95e2e01e6f7c23",
+  "authorization": "USER_EXPLICIT exact11 Sentinel_07a393f3b2f88191ab30f8262b8ce6a8",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "EXACT_OBJECTIVE_CREATE_ONLY",
-    "SEPARATE_OBJECTIVE_WRITE_ROOT",
+    "EXACT_OBJECTIVE_MUTATION_AFTER_TRUSTED_CREATE",
+    "EXISTING_OBJECTIVE_WRITE_ROOT_ONLY",
     "P002B_READ_ONLY_INTACT",
     "NO_HOME_CHAT_GRANT_INHERITANCE",
+    "NO_EXTERNAL_LINKS",
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "M4B1 PASS 23/23, M4B2 exact11 NO_READY await human literal scope",
-  "pre_audit_guard_run_id": 51701071951
+  "next": "M4B2 READY exact11; verify guard, preflight and B6",
+  "pre_audit_guard_run_id": 51708422522
 }
