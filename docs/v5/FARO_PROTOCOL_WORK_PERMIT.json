@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "ee307999ed228fb14d1af57ecb727c0f1863de9d",
-    "unit_id": "S4_PRODUCT_FIRST_ASUNTOS_M5_INTEGRATED_DEV",
+    "sha": "3dac91f87080ba36972719c8e001ba782d3aa3fd",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M3_VISUAL_DEV",
     "result": "PASS",
-    "scope": "ASUNTOS_M5_M6_SCOPED_DEV_4_4",
+    "scope": "OBJETIVOS_M3_VISUAL_DIRECTED_DEV_7_7",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ASUNTOS_M5_B7_M6_SCOPED_DEV_20261224.md",
-        "blob_sha": "f5f541617a2d83ce79bfd35fa050036db9aab3a0",
+        "path": "docs/v5/FARO_OBJETIVOS_M3_B7_VISUAL_DEV_20261224.md",
+        "blob_sha": "ac6dba1031e6066f4797182828d2315bf6cf47d9",
         "marker": "## B7"
       }
     ]
@@ -79,12 +79,6 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Objetivos M3 100% 3/3 original PASS, 200% m01 PASS original, m02 XML PASS evidencia post incompleta ADB offline, m03/m04 NOT_RUN. CI 51686538140 intento 3 último reintento focalizado; verificar originales o STOP. M4A READ_ONLY.",
-  "pre_audit_guard_run_id": 51680550422,
-  "pending_code_review": {
-    "sha": "3dac91f87080ba36972719c8e001ba782d3aa3fd",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M3_VISUAL_DEV",
-    "scope": "OBJETIVOS_M3_VISUAL_DIRECTED_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "Objetivos M3 B7 PASS 7/7 visual DEV; M4A exact11 authenticated read preaudited, NO READY. Await human exact11 approval and documentary guard.",
+  "pre_audit_guard_run_id": 51680550422
 }
