@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-avisos-m3-red2",
-  "token_hash": "d23cddb833e38eb3e410e1fd6ee65c69cda95f5659eb16cddf6652b4be00a8f9",
-  "target_head": "8a7ed7ac87a5f65e57129332546d8a41a9d80eed",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "3ecb0acd9bacce87f9cfb94911a1b66471d40b68",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5035,
-  "timestamp": 1798221865
+  "epoch": 5036,
+  "timestamp": 1798221875
 }
