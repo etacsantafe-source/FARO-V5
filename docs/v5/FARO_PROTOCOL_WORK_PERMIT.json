@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
+    ".github/workflows/faro-v5-product-first-objectives-m4b2-mutation-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV",
-  "reviewed_head": "5dcbc26f7a1436174ddb3a0385bd8f85cf2a2d1d",
-  "pre_audit_head": "5dcbc26f7a1436174ddb3a0385bd8f85cf2a2d1d",
+  "reviewed_head": "7af5a85070e92e75ebfd12edb40cdab9366c51b7",
+  "pre_audit_head": "7af5a85070e92e75ebfd12edb40cdab9366c51b7",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_EXACT11_NO_READY_20261224.md",
-          "blob_sha": "fa759efef50e9f9a34f57883817214fedc1f3145",
+          "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
+          "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "02dfb3e7836b10c2c3c4e37927211e9837f60d5d",
@@ -72,7 +75,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact11 Sentinel_07a393f3b2f88191ab30f8262b8ce6a8",
+  "authorization": "USER_EXPLICIT exact11 Sentinel_07a393f3b2f88191ab30f8262b8ce6a8; RED_FIX exact2 subset existing authorization",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
     "EXACT_OBJECTIVE_MUTATION_AFTER_TRUSTED_CREATE",
@@ -84,6 +87,6 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "M4B2 RED_FIX exact2 preaudited, wait doc guard then separate READY",
-  "pre_audit_guard_run_id": 51708422522
+  "next": "M4B2 RED_FIX READY exact2, guard and preflight then correction",
+  "pre_audit_guard_run_id": 51715496811
 }
