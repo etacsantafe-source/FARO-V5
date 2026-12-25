@@ -658,7 +658,7 @@ class RealityStore(
                             ?: checkNotNull(matterCreateSql16Dev).checkPlan(plan)
                     if (budget != null) check(RealityFinance9Budget(connection).exactW10Status().canSet(budget))
                     if (objectiveCreateSql16Dev?.isProduct == true) {
-                        check(readObjectives().let { it.revision == 0L && it.objectives.isEmpty() })
+                        objectiveCreateSql16Dev.checkBefore(readObjectives())
                         check(planningCreateAttempt != null || findAttemptByPlan(plan.planFingerprint) == null)
                     }
                     if (matterCreateSql16Dev?.isProduct == true) {
@@ -3724,8 +3724,8 @@ class RealityStore(
                     } else if (objectiveCreateSql16Dev?.isProduct == true) {
                         val objective = objectiveCreateSql16Dev
                         val after = readObjectives()
-                        check(objectiveCreatedInTransaction == transactionId && after.revision == 1L)
-                        objective.checkEffect(after.objectives.single(), checkNotNull(planningCreateEditedAt))
+                        check(objectiveCreatedInTransaction == transactionId)
+                        objective.checkAfter(after, checkNotNull(planningCreateEditedAt))
                         objective.commitProduct(checkNotNull(findReceipt(transactionId)), exactProductDigest()) {
                             connection.execSQL("COMMIT TRANSACTION")
                         }
@@ -5251,7 +5251,8 @@ class RealityStore(
         val existing = readObjectives().objectives.firstOrNull { it.id == record.id }
         objectiveCreateSql16Dev?.let {
             it.checkEffect(record, checkNotNull(planningCreateEditedAt))
-            check(existing == null && planningCreatePromoted && objectiveCreatedInTransaction == null)
+            if (it.isProduct) it.checkBefore(readObjectives()) else check(existing == null)
+            check(planningCreatePromoted && objectiveCreatedInTransaction == null)
         }
         if (existing == record) return@synchronized record
         val previousDetails = existing?.details ?: ObjectiveDetails()

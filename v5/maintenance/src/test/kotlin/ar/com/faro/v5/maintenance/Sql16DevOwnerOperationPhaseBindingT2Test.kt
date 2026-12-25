@@ -6031,6 +6031,162 @@ class Sql16DevOwnerOperationPhaseBindingT2Test {
         assertEquals(original, hardenP1OriginalSha256(f.root))
     }
 
+    @Test fun productObjectiveMutationChainHistoryAndPlan() = productObjectiveMutationScenario("chain")
+    @Test fun productObjectiveMutationRecovery() = productObjectiveMutationScenario("recover")
+    @Test fun productObjectiveMutationTruncationAndRevocation() = productObjectiveMutationScenario("negative")
+    @Test fun productObjectiveMutationRejectsForeignStaleAndInvalid() = productObjectiveMutationScenario("invalid")
+
+    private fun productObjectiveMutationScenario(mode: String) {
+        val (f, pristine) = recipeImage("objetivos-m4b2-$mode", {}, productObjectiveWriteEnrollment = true)
+        val root = Files.move(pristine.root, pristine.root.resolveSibling("faro-p2-sql16-objetivos-m4b1-m4b2-$mode"))
+        val image = Sql16DevBootstrapImage.Result(root, pristine.expectedSealSha256)
+        val pointer = ActiveGenerationPointer(f.ticket.origin.sequence + 1L, f.ticket.target)
+        val pin = p2CutoverOwner(image).use { o ->
+            assertEquals(pointer, o.executeBootstrapCutoverDevOnly(image, f.ticket.operation).selected)
+            o.reserveBootstrapMaterialFenceDevOnly(image, f.ticket.operation, pointer)
+            o.materialTargetPinDevOnly(image, f.ticket.operation, pointer)
+        }
+        val dir = root.resolve("generations").resolve(Sql16DevBootstrapImage.generationName(pointer.generationId))
+        val file = dir.resolve(GenerationStoreFiles.REALITY)
+        val baseline = GenerationStoreFiles.WORKSPACE_V2.associateWith { hex(digest(Files.readAllBytes(dir.resolve(it)))) }
+        val original = hardenP1OriginalSha256(f.root)
+        val form = ObjectiveReviewedEdit(ObjectiveId.of(ar.com.faro.v5.store.reality.Sql16DevObjectiveCreateAdmission.PRODUCT_TARGET),
+            ObjectiveTitle.of("Original DEV"), ObjectiveDetail.of("Sintético"),
+            ObjectiveMetric(100, ObjectiveMetricUnit(ObjectiveMetricUnit.Kind.QUANTITY, "páginas")))
+        val changed = form.copy(title = ObjectiveTitle.of("Editado DEV"))
+        var live = true
+        var revokeAtCommit = false
+        var anchor: Pair<String, Sql16DevProductObjectiveCreateHost.Proof>? = null
+        val proofs = mutableListOf<Sql16DevProductObjectiveCreateHost.Proof>()
+        val grant = Sql16DevProductObjectiveCreateHost.Grant("objetivos-m4b2-dev", 12L, form, 0L) { live }
+        val g = Sql16DevProductObjectiveCreateHost.Gesture.OPEN
+        val a = Sql16DevProductObjectiveCreateHost.Gesture.APPROVE
+        val x = Sql16DevProductObjectiveCreateHost.Gesture.APPLY
+        val r = Sql16DevProductObjectiveCreateHost.Gesture.RECOVER
+        val d = Sql16DevProductObjectiveCreateHost.Gesture.DISCARD
+        var committedCount = 0L
+        Sql16DevProductObjectiveCreateHost.CanonicalWorkspace.openFresh(sandbox.resolve("objetivos-m4b2-$mode.db")).use { workspace ->
+            val chat = ConversationId("objetivos-m4b2-chat")
+            workspace.exclusively { store -> check(recipeSynchronous {
+                store.createAndSelect(chat, 1L, IdempotencyKey("objetivos-m4b2-chat"))
+            } is ConversationSelectionResult.Saved) }
+            fun act(action: Sql16DevProductObjectiveCreateHost.Gesture, prior: Sql16DevProductObjectiveCreateHost.Display? = null,
+                request: Sql16DevProductObjectiveCreateHost.MutationRequest? = null, interrupt: Boolean = false,
+                caller: Sql16DevProductObjectiveCreateHost.Grant = grant): Sql16DevProductObjectiveCreateHost.Display? =
+                p2CutoverOwner(image).use { owner ->
+                    owner.productExactObjectiveCreateFoundation(image, f.ticket.operation, pointer, pin, baseline,
+                        workspace, "objetivos-m4b2-workspace", caller, action, prior,
+                        { site -> anchor?.let { (expected, proof) -> check(site == expected); proof } },
+                        { site, proof -> check(anchor == null); anchor = site to proof },
+                        ProductChatCommitFence { commit -> check(live); commit() }, request,
+                        { site, base -> check(anchor == null || anchor == (site to base)); proofs.toList() },
+                        { site, base, previous, proof ->
+                            check(anchor == (site to base) && previous == proofs)
+                            proofs += proof
+                            if (revokeAtCommit) live = false
+                        }) { if (interrupt) error("interrupted after real COMMIT") }
+                }
+            fun commit(pending: Sql16DevProductObjectiveCreateHost.Display, interrupt: Boolean = false): Sql16DevProductObjectiveCreateHost.Display {
+                assertEquals(ConversationPlanReviewState.PENDING, pending.state)
+                assertNull(act(x, pending))
+                val approved = checkNotNull(act(a, pending))
+                assertEquals(ConversationPlanReviewState.APPROVED, approved.state)
+                val result = runCatching { act(x, approved, interrupt = interrupt) }.getOrNull()
+                val done = if (interrupt) checkNotNull(act(r)) else checkNotNull(result)
+                assertEquals(ConversationPlanReviewState.COMMITTED, done.state)
+                assertNotNull(done.receiptId)
+                assertNull(act(x, approved))
+                assertEquals(done.receiptId, checkNotNull(act(r)).receiptId)
+                committedCount++
+                assertEquals(committedCount.toInt(), done.receipts.size)
+                assertEquals(committedCount.toInt(), done.receipts.toSet().size)
+                assertEquals(committedCount, done.before!!.revision)
+                return done
+            }
+            var current = commit(checkNotNull(act(g)))
+            val firstReceipt = current.receiptId
+            fun change(request: Sql16DevProductObjectiveCreateHost.MutationRequest, interrupt: Boolean = false) {
+                current = commit(checkNotNull(act(g, current, request)), interrupt)
+                assertEquals(firstReceipt, current.receipts.first())
+            }
+            val edit = Sql16DevProductObjectiveCreateHost.MutationRequest.Edit(changed)
+            val stale = current
+            val discard = checkNotNull(act(g, current, edit))
+            current = checkNotNull(act(d, discard))
+            assertEquals(firstReceipt, current.receiptId)
+            change(edit, mode == "recover")
+            assertEquals("Editado DEV", current.record!!.title.value)
+            assertNull(act(g, stale, edit))
+            assertNull(act(g, current, edit, caller = grant.copy(principal = "foreign")))
+            val day = java.time.LocalDate.of(2026, 12, 24)
+            val unit = checkNotNull(form.target).unit
+            fun history(change: ObjectiveHistoryChange) = Sql16DevProductObjectiveCreateHost.MutationRequest.History(change)
+            fun plan(change: ObjectivePlanChange) = Sql16DevProductObjectiveCreateHost.MutationRequest.Plan(change)
+            val progress = ObjectiveProgressReport(day, "Avance medido", ObjectiveReading(20, unit))
+            if (mode == "negative") {
+                val authentic = proofs.removeAt(proofs.lastIndex)
+                assertNull(act(g)); proofs += authentic.copy(realityDigest = "0".repeat(64))
+                assertNull(act(g)); proofs[proofs.lastIndex] = authentic
+                assertEquals(current.receiptId, checkNotNull(act(g)).receiptId)
+                val pending = checkNotNull(act(g, current, history(
+                    ObjectiveHistoryChange.Lifecycle(ObjectiveStatus.PLANNED, ObjectiveStatus.ACTIVE, "Activar"))))
+                val approved = checkNotNull(act(a, pending))
+                revokeAtCommit = true
+                runCatching { act(x, approved) }
+                assertFalse(live); live = true
+                assertNull(runCatching { act(r) }.getOrNull())
+                assertNull(runCatching { act(x, approved) }.getOrNull())
+            } else if (mode == "invalid") {
+                val foreign = changed.copy(id = ObjectiveId.of("foreign-target"))
+                assertNull(act(g, current, Sql16DevProductObjectiveCreateHost.MutationRequest.Edit(foreign)))
+                assertNull(act(g, current, history(ObjectiveHistoryChange.Progress(progress.copy(
+                    reading = ObjectiveReading(10, ObjectiveMetricUnit(ObjectiveMetricUnit.Kind.MONETARY, "USD")))))))
+                assertNull(act(g, current, history(ObjectiveHistoryChange.Correction(1, progress, "No existe"))))
+                assertNull(act(g, current, history(ObjectiveHistoryChange.Lifecycle(ObjectiveStatus.ACTIVE, ObjectiveStatus.PAUSED, "Estado falso"))))
+                assertNull(act(g, current, plan(ObjectivePlanChange.SetLink(ObjectiveLink(ObjectiveLinkOwner.FINANCE, "foreign"), true))))
+                val pending = checkNotNull(act(g, current, history(ObjectiveHistoryChange.Progress(progress))))
+                val approved = checkNotNull(act(a, pending))
+                assertNull(act(x, approved, caller = grant.copy(principal = "otro")))
+                assertEquals(2, current.receipts.size)
+                current = checkNotNull(act(d, approved))
+                assertEquals(2, current.receipts.size)
+                workspace.exclusively { store -> check(recipeSynchronous {
+                    store.createAndSelect(ConversationId("objetivos-foreign-mutation-chat"), 2L, IdempotencyKey("objetivos-foreign-mutation-chat"))
+                } is ConversationSelectionResult.Saved) }
+                assertNull(act(g, current, history(ObjectiveHistoryChange.Progress(progress))))
+            } else {
+                change(history(ObjectiveHistoryChange.Lifecycle(ObjectiveStatus.PLANNED, ObjectiveStatus.ACTIVE, "Activar")))
+                assertEquals(ObjectiveStatus.ACTIVE, current.record!!.status)
+                change(history(ObjectiveHistoryChange.Progress(progress)))
+                assertEquals(20L, current.record!!.confirmedProgress()!!.observed)
+                change(history(ObjectiveHistoryChange.Correction(2, progress.copy(reading = ObjectiveReading(25, unit)), "Corregir")))
+                assertEquals(25L, current.record!!.confirmedProgress()!!.observed)
+                assertEquals(ObjectiveHistoryChange.Progress(progress), current.record!!.details.history[1].change)
+                val step = ObjectiveNextStep("dev-step", "Leer", day.plusDays(1))
+                change(plan(ObjectivePlanChange.PutStep(step)))
+                change(plan(ObjectivePlanChange.PutStep(step.copy(title = "Leer más", done = true))))
+                assertTrue(current.record!!.details.plan.steps.single().done)
+                change(plan(ObjectivePlanChange.RemoveStep(step.id)))
+                assertTrue(current.record!!.details.plan.steps.isEmpty())
+                change(history(ObjectiveHistoryChange.Lifecycle(ObjectiveStatus.ACTIVE, ObjectiveStatus.COMPLETED, "Finalizar")))
+                assertEquals(ObjectiveStatus.COMPLETED, current.record!!.status)
+                assertEquals(4, current.record!!.details.history.size)
+            }
+        }
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.toString(),
+            androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY).use { db ->
+            fun count(sql: String) = db.prepare(sql).use { st -> check(st.step()); st.getLong(0) }
+            assertEquals(1L, count("SELECT count(*) FROM objective_record"))
+            assertEquals(committedCount, count("SELECT count(*) FROM execution_receipt"))
+            assertEquals(committedCount, count("SELECT revision FROM objective_state WHERE singleton_id=1"))
+            assertEquals(0L, count("SELECT count(*) FROM finance_entry"))
+        }
+        baseline.filterKeys { it != GenerationStoreFiles.REALITY }.forEach { (name, expected) ->
+            assertEquals(expected, hex(digest(Files.readAllBytes(dir.resolve(name)))))
+        }
+        assertEquals(original, hardenP1OriginalSha256(f.root))
+    }
+
     fun exportProductMatterWriteEnrollment(assets: Path) = exportKitchenAndroidImage(
         assets, "faro-product-matter-write-enrollment", principal = null, productMatterWriteEnrollment = true,
     ) {}

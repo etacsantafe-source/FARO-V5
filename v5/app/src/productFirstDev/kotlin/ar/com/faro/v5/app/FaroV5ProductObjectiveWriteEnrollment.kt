@@ -59,7 +59,7 @@ internal object FaroV5ProductObjectiveWriteEnrollment {
     fun action(context: Context, session: FaroV5V2CoreDevAuthority.Session,
         action: Sql16DevProductObjectiveCreateHost.Gesture, form: ObjectiveReviewedEdit?,
         prior: Sql16DevProductObjectiveCreateHost.Display?, fence: ProductChatCommitFence,
-        live: () -> Boolean): Sql16DevProductObjectiveCreateHost.Display? {
+        live: () -> Boolean, mutation: Sql16DevProductObjectiveCreateHost.MutationRequest? = null): Sql16DevProductObjectiveCreateHost.Display? {
         check(Looper.myLooper() != Looper.getMainLooper())
         if (!isolated(context) || !live()) return null
         val app = context.applicationContext
@@ -78,6 +78,37 @@ internal object FaroV5ProductObjectiveWriteEnrollment {
                 val record = parent.resolve("faro-objetivos-m4b1-objective-create-intent-v1.witness")
                 fun signature(file: String, body: String): String = hex(Mac.getInstance("HmacSHA256").apply { init(key) }
                     .doFinal("FARO_OBJETIVOS_M4B1_CREATE_INTENT_V1\n${manifest.digest}\n$pin\n$file\n$body".toByteArray(Charsets.US_ASCII)))
+                fun proofBody(proof: Sql16DevProductObjectiveCreateHost.Proof): String = listOf(
+                    proof.reviewId, proof.workspaceIdentity, proof.transaction, proof.fingerprint, proof.receipt, proof.realityDigest
+                ).also { values -> check(values.all { it.length in 1..160 && it.all { ch -> ch.code in 33..126 } }) }.joinToString("\n")
+                fun mutationPath(index: Int) = parent.resolve("faro-objetivos-m4b2-mutation-$index.witness")
+                fun mutationSignature(file: String, index: Int, predecessor: Sql16DevProductObjectiveCreateHost.Proof, body: String): String =
+                    hex(Mac.getInstance("HmacSHA256").apply { init(key) }.doFinal(
+                        ("FARO_OBJETIVOS_M4B2_MUTATION_V1\n${manifest.digest}\n$pin\n$file\n$index\n" +
+                            sha(proofBody(predecessor).toByteArray(Charsets.US_ASCII)) + "\n$body").toByteArray(Charsets.US_ASCII)))
+                fun mutationChain(file: String, anchor: Sql16DevProductObjectiveCreateHost.Proof?): List<Sql16DevProductObjectiveCreateHost.Proof> {
+                    val result = mutableListOf<Sql16DevProductObjectiveCreateHost.Proof>()
+                    var predecessor = anchor
+                    var missing = false
+                    for (index in 2..64) {
+                        val path = mutationPath(index)
+                        if (Files.notExists(path, NOFOLLOW_LINKS)) { missing = true; continue }
+                        check(!missing && predecessor != null && Files.isRegularFile(path, NOFOLLOW_LINKS) &&
+                            (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+                        val bytes = Files.newInputStream(path, READ, NOFOLLOW_LINKS).use { it.readNBytes(2049) }
+                        val parts = bytes.toString(Charsets.US_ASCII).split('\n')
+                        check(bytes.size <= 2048 && parts.size == 8 && parts.last().isEmpty())
+                        val body = parts.take(6).joinToString("\n")
+                        check(MessageDigest.isEqual(parts[6].toByteArray(Charsets.US_ASCII),
+                            mutationSignature(file, index, checkNotNull(predecessor), body).toByteArray(Charsets.US_ASCII)))
+                        val p = Sql16DevProductObjectiveCreateHost.Proof(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5])
+                        check(proofBody(p) == body)
+                        result += p
+                        predecessor = p
+                    }
+                    check(Files.notExists(mutationPath(65), NOFOLLOW_LINKS))
+                    return result
+                }
                 owner.productExactObjectiveCreateAndroid(expected, pin, workspace, identity, action, form, prior, { file ->
                     if (Files.notExists(record, NOFOLLOW_LINKS)) null else {
                         check(Files.isRegularFile(record, NOFOLLOW_LINKS) &&
@@ -103,7 +134,19 @@ internal object FaroV5ProductObjectiveWriteEnrollment {
                     }
                     sync(parent)
                     check(current())
-                }, current, commitFence).also {
+                }, current, commitFence, mutation, ::mutationChain, { file, anchor, chain, next ->
+                    check(current() && mutationChain(file, anchor) == chain && chain.size < 63)
+                    val index = chain.size + 2
+                    val body = proofBody(next)
+                    val sig = mutationSignature(file, index, chain.lastOrNull() ?: anchor, body)
+                    val data = ByteBuffer.wrap("$body\n$sig\n".toByteArray(Charsets.US_ASCII))
+                    FileChannel.open(mutationPath(index), CREATE_NEW, WRITE, NOFOLLOW_LINKS).use { out ->
+                        while (data.hasRemaining()) check(out.write(data) > 0)
+                        out.force(true)
+                    }
+                    sync(parent)
+                    check(current())
+                }).also {
                     Log.d("FaroObjectiveM4B1", "Pinned Objective result: ${it?.state?.name ?: "UNAVAILABLE"}")
                 }
             }

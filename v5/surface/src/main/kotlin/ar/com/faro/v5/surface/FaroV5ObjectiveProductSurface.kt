@@ -200,6 +200,21 @@ private fun ObjectiveProgress(row: FaroV5ObjectiveSampleRow) {
 data class FaroV5ObjectiveCreateForm(val title: String, val detail: String, val priority: FaroV5ObjectiveSamplePriority,
     val due: String, val metricKind: String = "NONE", val amount: String = "", val unit: String = "")
 
+data class FaroV5ObjectiveHistoryView(val sequence: Int, val label: String, val progress: Boolean)
+data class FaroV5ObjectivePlanView(val id: String, val title: String, val due: String, val done: Boolean)
+data class FaroV5ObjectiveMutationView(val lifecycle: String, val confirmed: Long?,
+    val history: List<FaroV5ObjectiveHistoryView>, val steps: List<FaroV5ObjectivePlanView>,
+    val nextStates: List<String>, val receipts: List<String>, val change: String, val mutation: Boolean)
+
+sealed interface FaroV5ObjectiveMutationRequest {
+    data class Edit(val form: FaroV5ObjectiveCreateForm) : FaroV5ObjectiveMutationRequest
+    data class Lifecycle(val status: String, val reason: String) : FaroV5ObjectiveMutationRequest
+    data class Progress(val date: String, val explanation: String, val amount: String) : FaroV5ObjectiveMutationRequest
+    data class Correction(val sequence: Int, val date: String, val explanation: String, val amount: String, val reason: String) : FaroV5ObjectiveMutationRequest
+    data class PutStep(val id: String?, val title: String, val due: String, val done: Boolean) : FaroV5ObjectiveMutationRequest
+    data class RemoveStep(val id: String) : FaroV5ObjectiveMutationRequest
+}
+
 sealed interface FaroV5ObjectiveCreateState {
     data object Inactive : FaroV5ObjectiveCreateState
     data object Idle : FaroV5ObjectiveCreateState
@@ -207,7 +222,8 @@ sealed interface FaroV5ObjectiveCreateState {
     data object NeedsChat : FaroV5ObjectiveCreateState
     data object ChatReady : FaroV5ObjectiveCreateState
     data class Error(val message: String) : FaroV5ObjectiveCreateState
-    data class Review(val form: FaroV5ObjectiveCreateForm, val status: String, val receipt: String?, val chat: String) :
+    data class Review(val form: FaroV5ObjectiveCreateForm, val status: String, val receipt: String?, val chat: String,
+        val view: FaroV5ObjectiveMutationView? = null) :
         FaroV5ObjectiveCreateState
 }
 interface FaroV5ObjectiveCreatePort {
@@ -215,6 +231,7 @@ interface FaroV5ObjectiveCreatePort {
     fun enter()
     fun leave()
     fun open(form: FaroV5ObjectiveCreateForm)
+    fun mutate(request: FaroV5ObjectiveMutationRequest) {}
     fun createReviewChat()
     fun consult()
     fun approve()
@@ -259,7 +276,7 @@ private fun ObjectiveCreatePanel(port: FaroV5ObjectiveCreatePort) {
             FaroV5ProductAction("Recuperar resultado", port::recover, Modifier.fillMaxWidth().testTag("objetivos-create-recover"))
         }
         is FaroV5ObjectiveCreateState.Review -> FaroV5ProductCard(Modifier.testTag("objetivos-create-review")) {
-            Text("Alta sintética DEV · raíz independiente", style = MaterialTheme.typography.labelMedium)
+            Text(if (value.view?.mutation == true) "Cambio sintético DEV · raíz independiente" else "Alta sintética DEV · raíz independiente", style = MaterialTheme.typography.labelMedium)
             Text(value.form.title, Modifier.testTag("objetivos-create-title"), style = MaterialTheme.typography.titleLarge)
             Text(value.form.detail)
             ObjectivePriority(value.form.priority, "objetivos-create-priority")
@@ -267,7 +284,12 @@ private fun ObjectiveCreatePanel(port: FaroV5ObjectiveCreatePort) {
             Text(if (value.form.metricKind == "NONE") "Sin meta cuantitativa"
                 else "Meta: ${value.form.amount} ${value.form.unit}" +
                     if (value.form.metricKind == "MONETARY") " (unidades monetarias menores)" else "")
-            Text("Estado inicial: Planificado")
+            if (value.view?.mutation != true) Text("Estado inicial: Planificado")
+            else Text("Estado: ${FaroV5ObjectiveSampleStatus.valueOf(value.view.lifecycle).label}")
+            if (value.view?.mutation == true && value.status != "COMMITTED") {
+                Text(value.view.change, Modifier.testTag("objetivos-m4b2-review-change"))
+                Text("La confirmación aplica sólo este cambio al objetivo sintético.")
+            }
             Text("Chat: ${value.chat}")
             Text(value.status, Modifier.testTag("objetivos-create-status"))
             when (value.status) {
@@ -276,10 +298,13 @@ private fun ObjectiveCreatePanel(port: FaroV5ObjectiveCreatePort) {
                     FaroV5ProductAction("Descartar", port::discard, Modifier.fillMaxWidth().testTag("objetivos-create-discard"))
                 }
                 "APPROVED" -> {
-                    FaroV5ProductAction("Aplicar alta DEV", port::apply, Modifier.fillMaxWidth().testTag("objetivos-create-apply"), primary = true)
+                    FaroV5ProductAction(if (value.view?.mutation == true) "Aplicar cambio DEV" else "Aplicar alta DEV", port::apply, Modifier.fillMaxWidth().testTag("objetivos-create-apply"), primary = true)
                     FaroV5ProductAction("Descartar", port::discard, Modifier.fillMaxWidth().testTag("objetivos-create-discard"))
                 }
-                "COMMITTED" -> Text("Recibo: ${value.receipt ?: "no verificado"}", Modifier.testTag("objetivos-create-receipt"))
+                "COMMITTED" -> {
+                    Text("Recibo: ${value.receipt ?: "no verificado"}", Modifier.testTag("objetivos-create-receipt"))
+                    if (value.view != null && value.receipt != null) ObjectiveMutationPanel(value.form, value.view, port)
+                }
                 "APPLYING", "RECOVERING_UNKNOWN" ->
                     FaroV5ProductAction("Recuperar resultado", port::recover, Modifier.fillMaxWidth().testTag("objetivos-create-recover"))
             }
@@ -317,4 +342,121 @@ private fun ObjectiveCreatePanel(port: FaroV5ObjectiveCreatePort) {
             }, Modifier.fillMaxWidth().testTag("objetivos-create-submit"), primary = true, enabled = editable && title.isNotBlank() && state != FaroV5ObjectiveCreateState.NeedsChat)
         }
     }
+}
+
+/** Only the current authenticated objective is editable; no implicit cross-owner permissions. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+private fun ObjectiveMutationPanel(form: FaroV5ObjectiveCreateForm, view: FaroV5ObjectiveMutationView,
+    port: FaroV5ObjectiveCreatePort) {
+    var mode by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf(form.title) }
+    var detail by remember { mutableStateOf(form.detail) }
+    var priority by remember { mutableStateOf(form.priority) }
+    var due by remember { mutableStateOf(form.due) }
+    var metricKind by remember { mutableStateOf(form.metricKind) }
+    var amount by remember { mutableStateOf(form.amount) }
+    var unit by remember { mutableStateOf(form.unit) }
+    var date by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
+    var explanation by remember { mutableStateOf("") }
+    var reading by remember { mutableStateOf("") }
+    var reason by remember { mutableStateOf("") }
+    var correction by remember { mutableStateOf<Int?>(null) }
+    var state by remember { mutableStateOf(view.nextStates.firstOrNull().orEmpty()) }
+    var stepId by remember { mutableStateOf<String?>(null) }
+    var stepTitle by remember { mutableStateOf("") }
+    var stepDue by remember { mutableStateOf("") }
+    var stepDone by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun submit(request: FaroV5ObjectiveMutationRequest) {
+        focus.clearFocus(); keyboard?.hide(); port.mutate(request)
+    }
+    Text("Estado confirmado: ${FaroV5ObjectiveSampleStatus.valueOf(view.lifecycle).label}",
+        Modifier.testTag("objetivos-m4b2-state"), style = MaterialTheme.typography.titleMedium)
+    Text(if (view.confirmed == null) "Progreso aún no confirmado" else "Progreso confirmado: ${view.confirmed} / ${form.amount} ${form.unit}",
+        Modifier.testTag("objetivos-m4b2-progress"))
+    Text("Recibos verificados: ${view.receipts.size}", Modifier.testTag("objetivos-m4b2-receipts"))
+    Text("Próximo paso: ${view.steps.firstOrNull { !it.done }?.title ?: "sin paso pendiente"}", Modifier.testTag("objetivos-m4b2-next"))
+    FaroV5ProductAction("Editar objetivo", { mode = "edit" }, Modifier.fillMaxWidth().testTag("objetivos-m4b2-edit"))
+    if (view.nextStates.isNotEmpty()) FaroV5ProductAction("Cambiar estado", { mode = "state" }, Modifier.fillMaxWidth().testTag("objetivos-m4b2-lifecycle"))
+    if (view.lifecycle != "ARCHIVED") FaroV5ProductAction("Registrar progreso", {
+        reading = ""; explanation = ""; mode = "progress"
+    }, Modifier.fillMaxWidth().testTag("objetivos-m4b2-add-progress"))
+    FaroV5ProductAction(if (showHistory) "Ocultar historial" else "Historial y recibos", { showHistory = !showHistory },
+        Modifier.fillMaxWidth().testTag("objetivos-m4b2-history"))
+    if (showHistory) {
+        if (view.history.isEmpty()) Text("Sin eventos de progreso o estado.")
+        view.history.forEach { event ->
+            Text("#${event.sequence} · ${event.label}", Modifier.testTag("objetivos-m4b2-event-${event.sequence}"))
+            if (event.progress) FaroV5ProductAction("Corregir #${event.sequence}", {
+                correction = event.sequence; reading = ""; explanation = ""; reason = ""; mode = "correction"
+            }, Modifier.fillMaxWidth().testTag("objetivos-m4b2-correct-${event.sequence}"))
+        }
+        view.receipts.forEachIndexed { index, receipt -> Text("Recibo #${index + 1}: $receipt") }
+    }
+    FaroV5ProductAction("Agregar paso", {
+        stepId = null; stepTitle = ""; stepDue = ""; stepDone = false; mode = "step"
+    }, Modifier.fillMaxWidth().testTag("objetivos-m4b2-add-step"))
+    view.steps.forEachIndexed { index, step ->
+        Text("${step.title} · ${if (step.done) "Hecho" else "Pendiente"} · ${step.due.ifBlank { "sin fecha" }}", Modifier.testTag("objetivos-m4b2-step-$index"))
+        FaroV5ProductAction(if (step.done) "Reabrir paso" else "Completar paso", {
+            submit(FaroV5ObjectiveMutationRequest.PutStep(step.id, step.title, step.due, !step.done))
+        }, Modifier.fillMaxWidth().testTag("objetivos-m4b2-toggle-step-$index"))
+        FaroV5ProductAction("Editar paso", {
+            stepId = step.id; stepTitle = step.title; stepDue = step.due; stepDone = step.done; mode = "step"
+        }, Modifier.fillMaxWidth().testTag("objetivos-m4b2-edit-step-$index"))
+        FaroV5ProductAction("Eliminar paso", { submit(FaroV5ObjectiveMutationRequest.RemoveStep(step.id)) },
+            Modifier.fillMaxWidth().testTag("objetivos-m4b2-remove-step-$index"))
+    }
+    when (mode) {
+        "edit" -> {
+            OutlinedTextField(title, { title = it.take(160) }, label = { Text("Título") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-title"))
+            OutlinedTextField(detail, { detail = it.take(400) }, label = { Text("Detalle") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-detail"))
+            FaroV5ProductTabs(listOf("Baja", "Normal", "Alta"), listOf(FaroV5ObjectiveSamplePriority.LOW,
+                FaroV5ObjectiveSamplePriority.NORMAL, FaroV5ObjectiveSamplePriority.HIGH).indexOf(priority),
+                { priority = listOf(FaroV5ObjectiveSamplePriority.LOW, FaroV5ObjectiveSamplePriority.NORMAL, FaroV5ObjectiveSamplePriority.HIGH)[it] },
+                tagPrefix = "objetivos-m4b2-priority")
+            FaroV5ProductTabs(listOf("Sin meta", "Cantidad", "Monetaria"), listOf("NONE", "QUANTITY", "MONETARY").indexOf(metricKind),
+                { metricKind = listOf("NONE", "QUANTITY", "MONETARY")[it]; amount = ""; unit = "" }, tagPrefix = "objetivos-m4b2-kind")
+            if (metricKind != "NONE") {
+                OutlinedTextField(amount, { amount = it.take(19) }, label = { Text("Meta (unidades menores si monetaria)") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-target"))
+                OutlinedTextField(unit, { unit = it.take(40) }, label = { Text("Unidad") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-unit"))
+            }
+            OutlinedTextField(due, { due = it.take(10) }, label = { Text("Vence AAAA-MM-DD") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-due"))
+            FaroV5ProductAction("Revisar edición", { submit(FaroV5ObjectiveMutationRequest.Edit(
+                FaroV5ObjectiveCreateForm(title, detail, priority, due, metricKind, amount, unit))) },
+                Modifier.fillMaxWidth().testTag("objetivos-m4b2-submit"), primary = true)
+        }
+        "state" -> {
+            view.nextStates.forEach { target ->
+                FaroV5ProductAction(FaroV5ObjectiveSampleStatus.valueOf(target).label,
+                    { state = target }, Modifier.fillMaxWidth().testTag("objetivos-m4b2-state-$target"), primary = target == state)
+            }
+            OutlinedTextField(reason, { reason = it.take(400) }, label = { Text("Motivo") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-reason"))
+            FaroV5ProductAction("Revisar estado", { submit(FaroV5ObjectiveMutationRequest.Lifecycle(state, reason)) },
+                Modifier.fillMaxWidth().testTag("objetivos-m4b2-submit"), primary = true, enabled = reason.isNotBlank())
+        }
+        "progress", "correction" -> {
+            OutlinedTextField(date, { date = it.take(10) }, label = { Text("Fecha AAAA-MM-DD") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-date"))
+            OutlinedTextField(explanation, { explanation = it.take(1200) }, label = { Text("Descripción del progreso") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-explanation"))
+            if (form.metricKind != "NONE") OutlinedTextField(reading, { reading = it.take(19) }, label = { Text("Medición ${form.unit} (opcional)") },
+                modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-reading"))
+            if (mode == "correction") OutlinedTextField(reason, { reason = it.take(400) }, label = { Text("Motivo de corrección") },
+                modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-reason"))
+            FaroV5ProductAction("Revisar progreso", {
+                submit(if (mode == "correction") FaroV5ObjectiveMutationRequest.Correction(checkNotNull(correction), date, explanation, reading, reason)
+                    else FaroV5ObjectiveMutationRequest.Progress(date, explanation, reading))
+            }, Modifier.fillMaxWidth().testTag("objetivos-m4b2-submit"), primary = true,
+                enabled = explanation.isNotBlank() && (mode != "correction" || reason.isNotBlank()))
+        }
+        "step" -> {
+            OutlinedTextField(stepTitle, { stepTitle = it.take(160) }, label = { Text("Título del paso") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-step-title"))
+            OutlinedTextField(stepDue, { stepDue = it.take(10) }, label = { Text("Fecha AAAA-MM-DD") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-m4b2-step-due"))
+            FaroV5ProductAction("Revisar paso", { submit(FaroV5ObjectiveMutationRequest.PutStep(stepId, stepTitle, stepDue, stepDone)) },
+                Modifier.fillMaxWidth().testTag("objetivos-m4b2-submit"), primary = true, enabled = stepTitle.isNotBlank())
+        }
+    }
+    if (mode.isNotBlank()) FaroV5ProductAction("Cancelar edición", { mode = "" }, Modifier.fillMaxWidth())
 }
