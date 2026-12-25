@@ -57,7 +57,7 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
     "sha": "28d0712f7d60a4d173caf01ecbe4ecc998c0a991",
@@ -81,12 +81,19 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Objetivos M5 WAIT_CI 51809491444; verify original XML and M6",
+  "next": "Objetivos M5 RED_FIX exact3 NO READY: shell projection, await explicit exact3 human; no product writes",
   "pre_audit_guard_run_id": 51808332526,
   "pending_code_review": {
     "sha": "03c4b63645cc5d572dcd614e11fa6b0a9b342c15",
     "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV",
-    "status": "WAIT_CI",
-    "scope": "OBJETIVOS_M5_4_ANDROID_PLANNED_DEV"
+    "status": "RED_FIX",
+    "scope": "OBJETIVOS_M5_4_ANDROID_PLANNED_DEV",
+    "evidence": [
+      {
+        "path": "docs/v5/FARO_OBJETIVOS_M5_CHAT_PROJECTION_RED_FIX_EXACT3_NO_READY_20261225.md",
+        "blob_sha": "5b5b80bbb2c87213afe43605b8664e5acea5668f",
+        "marker": "## B7 RED_FIX"
+      }
+    ]
   }
 }
