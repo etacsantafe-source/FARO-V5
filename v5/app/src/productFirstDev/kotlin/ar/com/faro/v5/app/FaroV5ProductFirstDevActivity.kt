@@ -81,6 +81,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private var smartCompraWrite: FaroV5ProductSmartCompraWriteController? = null
     private var financeView: FaroV5ProductFinanceReadView? = null
     private var activityRead: FaroV5ProductActivityReadController? = null
+    private var avisosRead: FaroV5ProductAvisosReadController? = null
     private var expenseChatStart: FaroV5ProductExpenseChatStartControls? = null
     private var bookmarkControls: FaroV5ProductBookmarksControls? = null
     private val bookmarkRevocations = kotlinx.coroutines.flow.MutableStateFlow(0L)
@@ -266,6 +267,18 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                                     generation.get() == ticket
                             },
                         )
+                        avisosRead?.close()
+                        avisosRead = FaroV5ProductAvisosReadController(
+                            application, opened,
+                            foregroundGesture = {
+                                focused = hasWindowFocus()
+                                focused && topResumed && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                            },
+                            hostLive = {
+                                topResumed && focused && !destroyed && !quarantined &&
+                                    generation.get() == ticket
+                            },
+                        )
                         // Missing module ports stay unavailable; no owner access comes from Workspace.
                         FaroV5SurfaceHost.install(
                             activity = this,
@@ -297,6 +310,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             composerPort = opened.composerPort,
                             searchReadPort = opened.searchReadPort,
                             productActivityReadPort = activityRead,
+                            avisosReadPort = avisosRead,
                             assistantRequestMode = FaroV5AssistantRequestMode.EXPLICIT_CONSULT,
                             reviewDisclosureMode = FaroV5ReviewDisclosureMode.EXPLICIT_OPEN,
                             s4NavigationMode = true,
@@ -415,6 +429,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             smartCompraWrite?.revoke()
             expenseChatStart?.revoke()
             activityRead?.revoke()
+            avisosRead?.revoke()
             revokeBookmarks()
         } else expenseChatStart?.refresh()
     }
@@ -439,6 +454,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             smartCompraWrite?.revoke()
             expenseChatStart?.revoke()
             activityRead?.revoke()
+            avisosRead?.revoke()
             revokeBookmarks()
         } else expenseChatStart?.refresh()
     }
@@ -455,6 +471,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         bookmarkControls = null
         activityRead?.revoke()
         activityRead = null
+        avisosRead?.close()
+        avisosRead = null
         exactProductMatter?.revoke()
         exactProductMatter = null
         chatMatterRadar.getAndSet(null)?.close()

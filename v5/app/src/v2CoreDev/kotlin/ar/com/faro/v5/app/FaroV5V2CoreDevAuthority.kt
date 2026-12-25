@@ -853,6 +853,7 @@ internal class FaroV5V2CoreDevAuthority(
         private var pendingBinding: FaroV5N031ThreeOwnerDueHostBinding? = null
 
         private var avisosAuthority: FaroV5LocalInstallReadAuthority? = null
+        private var avisosProductReadOnly = false
         private var avisosOwnerListener: Runnable? = null
         private var avisosPointerListener: Runnable? = null
         private val avisosChanges = MutableStateFlow(0L)
@@ -862,16 +863,35 @@ internal class FaroV5V2CoreDevAuthority(
         internal fun openAvisosAfterTrustedForegroundRequest(
             application: Application,
             foreground: () -> Boolean,
+        ): FaroV5AvisosReadPort? = openPinnedAvisos(application, foreground, product = false)
+
+        /** Dedicated ProductFirst entry: no generic package-policy widening or attention action. */
+        @Synchronized
+        internal fun openProductAvisosAfterTrustedForegroundRequest(
+            application: Application,
+            foreground: () -> Boolean,
+        ): FaroV5AvisosReadPort? = openPinnedAvisos(application, foreground, product = true)
+
+        private fun openPinnedAvisos(
+            application: Application,
+            foreground: () -> Boolean,
+            product: Boolean,
         ): FaroV5AvisosReadPort? {
+            fun hostAllowed() = if (product) {
+                application.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                    (application.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
+                    previewOwnerCurrent()
+            } else FaroV5V2CoreDevPackagePolicy.accepts(application.packageName)
             if (!available() || avisosAuthority != null ||
-                !FaroV5V2CoreDevPackagePolicy.accepts(application.packageName) ||
-                !runCatching { foreground() }.getOrDefault(false)
+                !runCatching { hostAllowed() && foreground() }.getOrDefault(false)
             ) return null
             val pinned = runCatching { pointer.read() }.getOrNull() ?: return null
             if (pinned != openingPointer || pinned.generationId.value != graph.generationId) return null
             val epoch = UUID.randomUUID().toString()
             val hostReady = {
-                available() && runCatching { pointer.read() == pinned }.getOrDefault(false)
+                available() && runCatching {
+                    pointer.read() == pinned && (!product || hostAllowed())
+                }.getOrDefault(false)
             }
             val probe = FaroV5AndroidSandboxPrincipal(
                 expectedApplicationId = application.packageName,
@@ -907,7 +927,7 @@ internal class FaroV5V2CoreDevAuthority(
                     },
                     invalidations = merge(access.invalidations,
                         avisosChanges.map { Unit }),
-                    attentionClick = if (application.packageName == W03_MATTERS_DEV_ID) {
+                    attentionClick = if (!product && application.packageName == W03_MATTERS_DEV_ID) {
                         { id: String, revision: Long, seen: Boolean ->
                             val result = runCatching {
                                 applyAvisosAttentionAfterExplicitClick(
@@ -929,6 +949,7 @@ internal class FaroV5V2CoreDevAuthority(
                 pointer.addChangeListener(pointerListener)
                 avisosPointerListener = pointerListener
                 avisosAuthority = access
+                avisosProductReadOnly = product
                 if (!hostReady() || access.epochOrNull(principal,
                         FaroV5LocalReadDomain.AUXILIARY_NOTICE, pinned) != grant) return null
                 mounted = true
@@ -943,6 +964,7 @@ internal class FaroV5V2CoreDevAuthority(
                     avisosOwnerListener = null
                     avisosPointerListener = null
                     avisosAuthority = null
+                    avisosProductReadOnly = false
                     access.close()
                 }
             }
@@ -957,7 +979,7 @@ internal class FaroV5V2CoreDevAuthority(
             foreground: () -> Boolean,
         ): S4W03NoticeAttentionReceiptV4Result {
             val denied = S4W03NoticeAttentionReceiptV4Result.Denied
-            if (!auxiliary4Selected || !available() || !runCatching(foreground).getOrDefault(false)) return denied
+            if (avisosProductReadOnly || !auxiliary4Selected || !available() || !runCatching(foreground).getOrDefault(false)) return denied
             val access = avisosAuthority ?: return denied
             val principal = access.technicalPrincipalOrNull() ?: return denied
             val domain = FaroV5LocalReadDomain.AUXILIARY_NOTICE
@@ -986,9 +1008,18 @@ internal class FaroV5V2CoreDevAuthority(
         }
 
         @Synchronized
+        internal fun isProductAvisosReadingCurrent(): Boolean {
+            if (!avisosProductReadOnly) return false
+            val access = avisosAuthority ?: return false
+            val principal = access.technicalPrincipalOrNull() ?: return false
+            return access.epochOrNull(principal, FaroV5LocalReadDomain.AUXILIARY_NOTICE, openingPointer) != null
+        }
+
+        @Synchronized
         internal fun revokeAvisosReadingOnPause() {
             avisosAuthority?.close()
             avisosAuthority = null
+            avisosProductReadOnly = false
             avisosOwnerListener?.let { graph.auxiliary.removeNoticeCommitListener(it) }
             avisosOwnerListener = null
             avisosPointerListener?.let { pointer.removeChangeListener(it) }

@@ -22,8 +22,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -40,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
@@ -79,6 +83,20 @@ interface FaroV5AvisosReadPort {
     /** No mutation in standard Avisos. W03 explicitly installs a reviewed click port. */
     val supportsReviewedAttention: Boolean get() = false
     suspend fun actAfterReviewedClick(id: String, revision: Long, seen: Boolean): String? = null
+}
+
+sealed interface FaroV5ProductAvisosState {
+    data object Idle : FaroV5ProductAvisosState
+    data object Reading : FaroV5ProductAvisosState
+    data object Unavailable : FaroV5ProductAvisosState
+    data class Admitted(val page: FaroV5AvisosPage, val revision: Long) : FaroV5ProductAvisosState
+}
+
+/** ProductFirst never consults on composition. Explicit gestures are scoped to this screen. */
+interface FaroV5ProductExplicitAvisosReadPort : FaroV5AvisosReadPort {
+    val productState: StateFlow<FaroV5ProductAvisosState>
+    fun requestRead()
+    fun revoke()
 }
 
 object FaroV5AvisosSurfacePolicy {
@@ -225,22 +243,35 @@ sealed interface FaroV5AvisosProductPreview {
 }
 
 /**
- * ProductFirst visual surface. The ordinary launcher supplies no preview and
- * has no admitted source at M3. M4 will explicitly connect the canonical port.
+ * ProductFirst surface: actual admission must be explicit. Synthetic preview
+ * stays completely separate and cannot receive a port or trigger owner reads.
  * Legacy FaroV5AvisosScreen and its reviewed-attention path remain unchanged.
  */
 @Composable
-fun FaroV5ProductAvisosSurface(preview: FaroV5AvisosProductPreview? = null) {
+fun FaroV5ProductAvisosSurface(
+    preview: FaroV5AvisosProductPreview? = null,
+    readPort: FaroV5ProductExplicitAvisosReadPort? = null,
+) {
+    require(preview == null || readPort == null)
+    val state = if (readPort != null) readPort.productState.collectAsState().value
+        else FaroV5ProductAvisosState.Idle
     FaroV5PresentationTheme(productVisual = true) {
-        FaroV5ProductAvisosContent(preview)
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            FaroV5ProductAvisosContent(preview, state, readPort?.let { { it.requestRead() } })
+        }
     }
 }
 
 @Composable
-private fun FaroV5ProductAvisosContent(preview: FaroV5AvisosProductPreview?) {
+private fun FaroV5ProductAvisosContent(
+    preview: FaroV5AvisosProductPreview?,
+    state: FaroV5ProductAvisosState,
+    request: (() -> Unit)?,
+) {
     val page = (preview as? FaroV5AvisosProductPreview.Sample)?.page
-    var filter by remember(preview) { mutableStateOf(0) }
-    var summaryRequested by remember(preview) { mutableStateOf(false) }
+        ?: (state as? FaroV5ProductAvisosState.Admitted)?.page
+    var filter by remember(preview, state) { mutableStateOf(0) }
+    var summaryRequested by remember(preview, state) { mutableStateOf(false) }
     val scroll = rememberScrollState()
     // Page changes, including revocation, discard both filter and local summary.
     Column(
@@ -249,7 +280,7 @@ private fun FaroV5ProductAvisosContent(preview: FaroV5AvisosProductPreview?) {
             .verticalScroll(scroll).padding(FaroV5Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.small),
     ) {
-        if (page != null) Text(
+        if (preview is FaroV5AvisosProductPreview.Sample) Text(
             "Vista de prueba · Datos sintéticos. No representan tus avisos.",
             modifier = Modifier.testTag("avisos-preview"),
             style = MaterialTheme.typography.bodySmall,
@@ -262,17 +293,30 @@ private fun FaroV5ProductAvisosContent(preview: FaroV5AvisosProductPreview?) {
         if (page == null) {
             FaroV5ProductCard(Modifier.testTag("avisos-unavailable"), featured = true) {
                 FaroV5ProductStatusLabel(
-                    if (preview == FaroV5AvisosProductPreview.Denied) "Consulta no autorizada" else "Avisos no disponibles",
+                    when {
+                        state == FaroV5ProductAvisosState.Reading -> "Consultando"
+                        preview == FaroV5AvisosProductPreview.Denied -> "Consulta no autorizada"
+                        state == FaroV5ProductAvisosState.Unavailable -> "Consulta no autorizada o no disponible"
+                        else -> "Avisos no disponibles"
+                    },
                     FaroV5ProductIndicatorTone.UNAVAILABLE,
                     Modifier.testTag("avisos-source"),
                 ) { color -> Box(Modifier.size(8.dp).background(color, CircleShape)) }
-                Text("No se consultaron avisos.", style = MaterialTheme.typography.titleMedium)
+                Text(when (state) {
+                    FaroV5ProductAvisosState.Reading -> "Consultando la fuente autorizada…"
+                    FaroV5ProductAvisosState.Unavailable -> "No se pudo verificar la consulta."
+                    else -> "No se consultaron avisos."
+                }, style = MaterialTheme.typography.titleMedium)
                 Text("Esto no significa que no haya avisos pendientes.",
                     style = MaterialTheme.typography.bodyMedium)
-                FaroV5ProductAction("Consultar avisos", {}, Modifier.fillMaxWidth().testTag("avisos-consult"),
-                    primary = true, enabled = false)
+                FaroV5ProductAction("Consultar avisos", { request?.invoke() }, Modifier.fillMaxWidth().testTag("avisos-consult"),
+                    primary = true, enabled = request != null && state != FaroV5ProductAvisosState.Reading)
             }
         } else {
+            if (request != null) {
+                Text("Fuente autorizada · Avisos abiertos", style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("avisos-source"))
+            }
             val attention = page.items.count { it.importance == FaroV5AvisoImportance.REQUIERE_ATENCION }
             val info = page.items.size - attention
             FaroV5ProductCard(Modifier.testTag("avisos-summary"), featured = true) {

@@ -297,10 +297,16 @@ fun FaroV5ShellScaffold(
         onDispose { lifecycle.removeObserver(observer) }
     }
     val productActivityReadPort = activityReadPort as? FaroV5ExplicitActivityReadPort
+    val productAvisosReadPort = avisosReadPort as? FaroV5ProductExplicitAvisosReadPort
     val currentDestination = backStack.last()
     androidx.compose.runtime.DisposableEffect(currentDestination, productActivityReadPort) {
         onDispose {
             if (currentDestination == FaroV5ShellDestination.ACTIVIDAD) productActivityReadPort?.revoke()
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(currentDestination, productAvisosReadPort) {
+        onDispose {
+            if (currentDestination == FaroV5ShellDestination.AVISOS) productAvisosReadPort?.revoke()
         }
     }
     val currentRoot =
@@ -557,6 +563,7 @@ fun FaroV5ShellScaffold(
 
     fun navigate(target: FaroV5ShellDestination) {
         if (target != FaroV5ShellDestination.ACTIVIDAD) productActivityReadPort?.revoke()
+        if (target != FaroV5ShellDestination.AVISOS) productAvisosReadPort?.revoke()
         sourceTarget = null; sourceVerified = false; sourceUncertain = false; pendingProductSource = null
         if (target != FaroV5ShellDestination.CHAT) searchConfirmedTarget = null
         val next = faroV5NextShellStack(backStack, target, productVisual)
@@ -724,8 +731,7 @@ fun FaroV5ShellScaffold(
                                 )
                             } else if (key == FaroV5ShellDestination.AVISOS) {
                                 if (productVisual && s4NavigationMode) {
-                                    // M3 presentation only. Ordinary ProductFirst never receives demo data or a grant.
-                                    FaroV5ProductAvisosSurface()
+                                    FaroV5ProductAvisosSurface(readPort = productAvisosReadPort)
                                 } else FaroV5AvisosScreen(readPort = avisosReadPort)
                             } else if (key == FaroV5ShellDestination.ACTIVIDAD) {
                                 FaroV5ActivityScreen(readPort = if (productVisual) productActivityReadPort ?: activityReadPort else activityReadPort)
