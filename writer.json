@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_AGENDA_M3_RED_FIX2_READY",
+  "token_hash": "15978442fd8949609c215d28f5d4e233e340aa52065c9f12d5533113f4652c24",
   "target_head": "19b8f6ae1245519a64fb7807b5a51f3b2997f7f2",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5074,
-  "timestamp": 1798236365
+  "epoch": 5075,
+  "timestamp": 1798236479
 }
