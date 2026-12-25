@@ -69,6 +69,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         }
     private var matterRead: FaroV5ProductMatterReadController? = null
     private var objectiveRead: FaroV5ProductObjectiveReadController? = null
+    private var objectiveCreate: FaroV5ProductObjectiveCreateController? = null
     private var matterCreate: FaroV5ProductMatterCreateController? = null
     private var kitchenRead: FaroV5ProductKitchenReadController? = null
     private var kitchenReview: FaroV5ProductKitchenReviewController? = null
@@ -181,6 +182,10 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             },
                             hostLive = ::radarLive,
                         ) else null
+                        objectiveCreate = if (FaroV5ProductObjectiveWriteEnrollment.isOffered(applicationContext))
+                            FaroV5ProductObjectiveCreateController(applicationContext, executor, opened, commitMonitor,
+                                { hasWindowFocus().also { focused = it } && topResumed &&
+                                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }, ::radarLive) else null
                         matterCreate = if (FaroV5ProductMatterWriteEnrollment.isOffered(applicationContext))
                             FaroV5ProductMatterCreateController(applicationContext, executor, opened, commitMonitor,
                                 { hasWindowFocus().also { focused = it } && topResumed &&
@@ -296,6 +301,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             radarUiPort = objectiveRadar,
                             productMatterReadPort = matterRead,
                             productObjectiveReadPort = objectiveRead,
+                            productObjectiveCreatePort = objectiveCreate,
                             productMatterCreatePort = matterCreate,
                             productMatterChatRadarFactory = if (matterOffered) { chat, current ->
                                 FaroV5ProductMatterRadarControls(applicationContext, null,
@@ -382,6 +388,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             chatMatterRadar.get()?.revoke()
             matterRead?.revoke()
             objectiveRead?.revoke()
+            objectiveCreate?.revoke()
             matterCreate?.revoke()
             financeView?.revoke()
             kitchenRead?.revoke()
@@ -404,6 +411,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             chatMatterRadar.get()?.revoke()
             matterRead?.revoke()
             objectiveRead?.revoke()
+            objectiveCreate?.revoke()
             matterCreate?.revoke()
             financeView?.revoke()
             kitchenRead?.revoke()
@@ -436,6 +444,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         matterRead = null
         objectiveRead?.leave()
         objectiveRead = null
+        objectiveCreate?.leave()
+        objectiveCreate = null
         matterCreate?.leave()
         matterCreate = null
         objectiveRadar?.revoke()

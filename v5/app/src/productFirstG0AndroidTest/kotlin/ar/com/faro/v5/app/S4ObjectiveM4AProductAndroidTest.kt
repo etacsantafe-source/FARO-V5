@@ -127,7 +127,14 @@ class S4ObjectiveM4AProductAndroidTest {
         expect(hasText("Consulta no autorizada"))
         assertEquals(0,count(coverage))
         assertEquals(0,count(hasText("Practicar dibujo técnico")))
-        tagged("objetivos-new").assertIsNotEnabled()
+        val writeOffered = FaroV5ProductObjectiveWriteEnrollment.isOffered(ctx)
+        if (writeOffered) {
+            tagged("objetivos-new").assertIsEnabled()
+            assertFalse(Files.exists(ctx.noBackupFilesDir.toPath().resolve(FaroV5ProductObjectiveWriteEnrollment.ROOT)))
+            assertEquals(0,count(hasTestTag("objetivos-create-review")))
+            assertEquals(0,count(hasTestTag("objetivos-create-receipt")))
+            assertEquals(0,count(hasTestTag("objetivos-create-apply")))
+        } else tagged("objetivos-new").assertIsNotEnabled()
     }
     private fun consult() { click(consulta);expect(coverage);expect(hasTestTag("objetivos-row-p002b-demo-objective")) }
     private fun open() {

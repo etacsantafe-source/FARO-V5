@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -12,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.StateFlow
 
@@ -58,7 +61,7 @@ interface FaroV5ObjectiveReadPort {
 
 @Composable
 fun FaroV5ObjectiveProductSurface(preview: FaroV5ObjectiveProductPreview? = null,
-    readPort: FaroV5ObjectiveReadPort? = null) {
+    readPort: FaroV5ObjectiveReadPort? = null, createPort: FaroV5ObjectiveCreatePort? = null) {
     val state = readPort?.state?.collectAsState()?.value
     val authenticated = if (preview == null) (state as? FaroV5ObjectiveReadState.Ready)?.snapshot else null
     val rows = (if (authenticated != null) listOf(authenticated.row)
@@ -107,7 +110,8 @@ fun FaroV5ObjectiveProductSurface(preview: FaroV5ObjectiveProductPreview? = null
             Text(if (authenticated != null) "Sólo lectura autorizada · toda modificación requiere Review." else "Conexión funcional pendiente · toda modificación requiere Review.", style = MaterialTheme.typography.bodySmall)
         } else {
             Text("Avanzá hacia lo que importa.", style = MaterialTheme.typography.bodyMedium)
-            FaroV5ProductAction("+ Nuevo objetivo", {}, Modifier.fillMaxWidth().testTag("objetivos-new"), primary = true, enabled = false)
+            if (preview == null && createPort != null) ObjectiveCreatePanel(createPort)
+            else FaroV5ProductAction("+ Nuevo objetivo", {}, Modifier.fillMaxWidth().testTag("objetivos-new"), primary = true, enabled = false)
             if (rows == null) {
                 FaroV5ProductCard(Modifier.testTag("objetivos-source"), featured = true) {
                     FaroV5ProductSectionTitle(when {
@@ -189,6 +193,128 @@ private fun ObjectiveProgress(row: FaroV5ObjectiveSampleRow) {
                     style = MaterialTheme.typography.titleLarge)
                 Text("${metric.measured} / ${metric.target} ${metric.unit}", style = MaterialTheme.typography.bodyMedium)
             }
+        }
+    }
+}
+
+data class FaroV5ObjectiveCreateForm(val title: String, val detail: String, val priority: FaroV5ObjectiveSamplePriority,
+    val due: String, val metricKind: String = "NONE", val amount: String = "", val unit: String = "")
+
+sealed interface FaroV5ObjectiveCreateState {
+    data object Inactive : FaroV5ObjectiveCreateState
+    data object Idle : FaroV5ObjectiveCreateState
+    data object Busy : FaroV5ObjectiveCreateState
+    data object NeedsChat : FaroV5ObjectiveCreateState
+    data object ChatReady : FaroV5ObjectiveCreateState
+    data class Error(val message: String) : FaroV5ObjectiveCreateState
+    data class Review(val form: FaroV5ObjectiveCreateForm, val status: String, val receipt: String?, val chat: String) :
+        FaroV5ObjectiveCreateState
+}
+interface FaroV5ObjectiveCreatePort {
+    val state: StateFlow<FaroV5ObjectiveCreateState>
+    fun enter()
+    fun leave()
+    fun open(form: FaroV5ObjectiveCreateForm)
+    fun createReviewChat()
+    fun consult()
+    fun approve()
+    fun discard()
+    fun apply()
+    fun recover()
+}
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+private fun ObjectiveCreatePanel(port: FaroV5ObjectiveCreatePort) {
+    val state = port.state.collectAsState().value
+    var expanded by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(state) {
+        if (state == FaroV5ObjectiveCreateState.Inactive || state is FaroV5ObjectiveCreateState.Review) expanded = false
+    }
+    var title by remember { mutableStateOf("") }
+    var detail by remember { mutableStateOf("") }
+    var priority by remember { mutableStateOf(FaroV5ObjectiveSamplePriority.NORMAL) }
+    var metricKind by remember { mutableStateOf("NONE") }
+    var amount by remember { mutableStateOf("") }
+    var unit by remember { mutableStateOf("") }
+    var due by remember { mutableStateOf("") }
+    if (state == FaroV5ObjectiveCreateState.Inactive) return
+    FaroV5ProductAction("+ Nuevo objetivo", { expanded = true }, Modifier.fillMaxWidth().testTag("objetivos-new"),
+        primary = true, enabled = state != FaroV5ObjectiveCreateState.Busy && state !is FaroV5ObjectiveCreateState.Review)
+    FaroV5ProductAction("Consultar creación DEV", port::consult, Modifier.fillMaxWidth().testTag("objetivos-create-consult"),
+        enabled = state != FaroV5ObjectiveCreateState.Busy)
+    when (val value = state) {
+        FaroV5ObjectiveCreateState.Busy -> Text("Verificando operación…", Modifier.testTag("objetivos-create-busy"))
+        FaroV5ObjectiveCreateState.NeedsChat -> FaroV5ProductCard(Modifier.testTag("objetivos-create-needs-chat")) {
+            Text("No hay un chat seleccionado para la Review. El formulario no se ha enviado.")
+            FaroV5ProductAction("Crear chat de revisión", port::createReviewChat,
+                Modifier.fillMaxWidth().testTag("objetivos-create-chat"), primary = true)
+        }
+        FaroV5ObjectiveCreateState.ChatReady -> Text("Chat de revisión listo. Prepará la Review para continuar.",
+            Modifier.testTag("objetivos-create-chat-ready"))
+        is FaroV5ObjectiveCreateState.Error -> {
+            Text(value.message, Modifier.testTag("objetivos-create-error"))
+            FaroV5ProductAction("Recuperar resultado", port::recover, Modifier.fillMaxWidth().testTag("objetivos-create-recover"))
+        }
+        is FaroV5ObjectiveCreateState.Review -> FaroV5ProductCard(Modifier.testTag("objetivos-create-review")) {
+            Text("Alta sintética DEV · raíz independiente", style = MaterialTheme.typography.labelMedium)
+            Text(value.form.title, Modifier.testTag("objetivos-create-title"), style = MaterialTheme.typography.titleLarge)
+            Text(value.form.detail)
+            ObjectivePriority(value.form.priority, "objetivos-create-priority")
+            Text("Vence: ${value.form.due.ifEmpty { "sin fecha" }}")
+            Text(if (value.form.metricKind == "NONE") "Sin meta cuantitativa"
+                else "Meta: ${value.form.amount} ${value.form.unit}" +
+                    if (value.form.metricKind == "MONETARY") " (unidades monetarias menores)" else "")
+            Text("Estado inicial: Planificado")
+            Text("Chat: ${value.chat}")
+            Text(value.status, Modifier.testTag("objetivos-create-status"))
+            when (value.status) {
+                "PENDING" -> {
+                    FaroV5ProductAction("Aprobar Review", port::approve, Modifier.fillMaxWidth().testTag("objetivos-create-approve"), primary = true)
+                    FaroV5ProductAction("Descartar", port::discard, Modifier.fillMaxWidth().testTag("objetivos-create-discard"))
+                }
+                "APPROVED" -> {
+                    FaroV5ProductAction("Aplicar alta DEV", port::apply, Modifier.fillMaxWidth().testTag("objetivos-create-apply"), primary = true)
+                    FaroV5ProductAction("Descartar", port::discard, Modifier.fillMaxWidth().testTag("objetivos-create-discard"))
+                }
+                "COMMITTED" -> Text("Recibo: ${value.receipt ?: "no verificado"}", Modifier.testTag("objetivos-create-receipt"))
+                "APPLYING", "RECOVERING_UNKNOWN" ->
+                    FaroV5ProductAction("Recuperar resultado", port::recover, Modifier.fillMaxWidth().testTag("objetivos-create-recover"))
+            }
+        }
+        else -> Unit
+    }
+    if (expanded && state !is FaroV5ObjectiveCreateState.Review) {
+        val editable = state != FaroV5ObjectiveCreateState.Busy
+        FaroV5ProductCard(Modifier.testTag("objetivos-create-form")) {
+            Text("Nuevo objetivo ficticio (DEV). No usar datos reales.")
+            OutlinedTextField(title, { if (editable) title = it.take(160) }, enabled = editable, label = { Text("Título") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-create-input-title"))
+            OutlinedTextField(detail, { if (editable) detail = it.take(400) }, enabled = editable, label = { Text("Detalle") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-create-input-detail"))
+            FaroV5ProductTabs(listOf("Baja", "Normal", "Alta"), listOf(FaroV5ObjectiveSamplePriority.LOW,
+                FaroV5ObjectiveSamplePriority.NORMAL, FaroV5ObjectiveSamplePriority.HIGH).indexOf(priority),
+                { if (editable) priority = listOf(FaroV5ObjectiveSamplePriority.LOW, FaroV5ObjectiveSamplePriority.NORMAL, FaroV5ObjectiveSamplePriority.HIGH)[it] },
+                tagPrefix = "objetivos-create-priority-tab")
+            FaroV5ProductTabs(listOf("Sin meta", "Cantidad", "Monetaria"),
+                listOf("NONE","QUANTITY","MONETARY").indexOf(metricKind), { if (editable) {
+                    metricKind = listOf("NONE","QUANTITY","MONETARY")[it]; amount = ""; unit = ""
+                } }, tagPrefix = "objetivos-create-metric-kind")
+            if (metricKind != "NONE") {
+                OutlinedTextField(amount, { if (editable) amount = it.take(19) }, enabled = editable,
+                    label = { Text(if (metricKind == "MONETARY") "Meta en unidades menores" else "Cantidad positiva") },
+                    modifier = Modifier.fillMaxWidth().testTag("objetivos-create-input-amount"))
+                OutlinedTextField(unit, { if (editable) unit = it.take(40) }, enabled = editable,
+                    label = { Text(if (metricKind == "MONETARY") "Moneda (ARS, USD…)" else "Unidad") },
+                    modifier = Modifier.fillMaxWidth().testTag("objetivos-create-input-unit"))
+            }
+            OutlinedTextField(due, { if (editable) due = it.take(10) }, enabled = editable, label = { Text("Vence AAAA-MM-DD (opcional)") }, modifier = Modifier.fillMaxWidth().testTag("objetivos-create-input-due"))
+            FaroV5ProductAction("Preparar Review", {
+                val submitted = FaroV5ObjectiveCreateForm(title, detail, priority, due, metricKind, amount, unit)
+                focus.clearFocus()
+                keyboard?.hide()
+                port.open(submitted)
+            }, Modifier.fillMaxWidth().testTag("objetivos-create-submit"), primary = true, enabled = editable && title.isNotBlank() && state != FaroV5ObjectiveCreateState.NeedsChat)
         }
     }
 }

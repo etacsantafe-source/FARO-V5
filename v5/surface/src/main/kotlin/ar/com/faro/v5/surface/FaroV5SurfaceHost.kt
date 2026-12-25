@@ -182,6 +182,7 @@ object FaroV5SurfaceHost {
         productMatterChatRadarFactory: ((ConversationId, () -> Boolean) -> FaroV5RadarNativeControls)? = null,
         productObjectivePreview: FaroV5ObjectiveProductPreview? = null,
         productObjectiveReadPort: FaroV5ObjectiveReadPort? = null,
+        productObjectiveCreatePort: FaroV5ObjectiveCreatePort? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -209,13 +210,14 @@ object FaroV5SurfaceHost {
                         onDispose { productMatterReadPort?.leave(); productMatterCreatePort?.leave() }
                     } else onDispose { }
                 }
-                DisposableEffect(productObjectiveReadPort, currentDestination, productObjectivePreview) {
+                DisposableEffect(productObjectiveReadPort, productObjectiveCreatePort, currentDestination, productObjectivePreview) {
                     val generic = s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
                         currentDestination == FaroV5ShellDestination.OBJETIVOS &&
                         objectivesViewFactory == null && productObjectivePreview == null
                     if (generic) {
                         productObjectiveReadPort?.enter()
-                        onDispose { productObjectiveReadPort?.leave() }
+                        productObjectiveCreatePort?.enter()
+                        onDispose { productObjectiveReadPort?.leave(); productObjectiveCreatePort?.leave() }
                     } else onDispose { }
                 }
                 val productBookmarkEpoch = productBookmarkRevocations?.collectAsState()?.value ?: 0L
@@ -436,7 +438,7 @@ object FaroV5SurfaceHost {
                             activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
                             currentDestination == FaroV5ShellDestination.OBJETIVOS) {
                             FaroV5PresentationTheme(productVisual = true) {
-                                FaroV5ObjectiveProductSurface(productObjectivePreview, productObjectiveReadPort)
+                                FaroV5ObjectiveProductSurface(productObjectivePreview, productObjectiveReadPort, productObjectiveCreatePort)
                             }
                         } else if (destination == FaroV5ShellDestination.ASUNTOS && selectedMatter.value != null) {
                             val mount = selectedMatter.value

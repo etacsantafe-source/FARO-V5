@@ -672,6 +672,49 @@ object Sql16DevSyntheticEnrollment {
         productExpenseSeedDigests(root, expected)
     }
 
+    const val PRODUCT_OBJECTIVE_WRITE_ROOT = "faro-p2-sql16-productfirst-objective-write-v1"
+    const val PRODUCT_OBJECTIVE_WRITE_OPERATION = "objetivos-m4b1-original"
+    const val PRODUCT_OBJECTIVE_WRITE_GENERATION = "objetivos-m4b1-sql16"
+    const val PRODUCT_OBJECTIVE_WRITE_SEQUENCE = 32L
+
+    /** Expected pristine bytes come only from the authenticated build seal, never the installed DB. */
+    internal fun productObjectiveWriteSeedDigests(root: Path, expected: Expected): Map<String, String> {
+        check(root.fileName.toString() == PRODUCT_OBJECTIVE_WRITE_ROOT &&
+            expected.operation.value == PRODUCT_OBJECTIVE_WRITE_OPERATION &&
+            expected.pointer.generationId.value == PRODUCT_OBJECTIVE_WRITE_GENERATION &&
+            expected.pointer.sequence == PRODUCT_OBJECTIVE_WRITE_SEQUENCE)
+        val bytes = Files.newInputStream(root.resolve(Sql16DevBootstrapImage.SEAL), READ, NOFOLLOW_LINKS)
+            .use { it.readNBytes(32 * 1024 + 1) }
+        check(bytes.size in 1..32 * 1024 && hex(MessageDigest.getInstance("SHA-256").digest(bytes)) == expected.seal)
+        val prefix = "generations/" + Sql16DevBootstrapImage.generationName(expected.pointer.generationId) + "/"
+        val entries = bytes.toString(Charsets.US_ASCII).lineSequence().map { it.split('\t') }
+            .filter { it.firstOrNull() == "F" && it.getOrNull(1)?.startsWith(prefix) == true }.toList()
+        val names = GenerationStoreFiles.WORKSPACE_V2.toSet()
+        // The build seal covers the generation's two immutable structural
+        // records too. They remain checked by the custody/pin gate and are not
+        // SQLite stores or permission to admit an additional file.
+        val structural = setOf(
+            "descriptor-00000000000000000001.bin",
+            "generation-format-00000000000000000001.bin",
+        )
+        val inventory = names + structural
+        check(entries.size == inventory.size)
+        val digests = entries.associate { row ->
+            check(row.size == 4 && row[2].toLong() in 1L..(32L * 1024 * 1024) &&
+                row[3].matches(Regex("[a-f0-9]{64}")))
+            row[1].removePrefix(prefix) to row[3]
+        }
+        check(digests.keys == inventory)
+        return digests.filterKeys { it in names }
+    }
+
+    fun verifyProductObjectiveWriteEnrollment(
+        root: Path, owner: FileSql16DevRootLeaseOwner, expected: Expected, pin: String,
+    ) {
+        verify(root, owner, expected, pin)
+        productObjectiveWriteSeedDigests(root, expected)
+    }
+
     const val PRODUCT_MATTER_WRITE_ROOT = "faro-p2-sql16-productfirst-matter-write-v1"
     const val PRODUCT_MATTER_WRITE_OPERATION = "asuntos-m4b1-create-original"
     const val PRODUCT_MATTER_WRITE_GENERATION = "asuntos-m4b1-create-sql16"
