@@ -34,9 +34,26 @@ class S4AgendaM4M5ProductAndroidTest {
         consult("KITCHEN")
         tagged("agenda-scope-KITCHEN").performScrollTo().assert(hasText("Cocina DEV",substring=true))
         for(source in listOf("MATTER","FINANCE","OBJECTIVE")) tagged("agenda-source-$source").performScrollTo().assert(hasText("No consultada",substring=true))
-        // This prior certified fixture has a menu planned in its UTC current window.
-        val menu=hasText("Guiso de arroz y porotos") and hasAnyAncestor(hasTestTagPrefix("agenda-real-row-menu-"))
-        expect(menu); rule.onNode(menu).performScrollTo().assertIsDisplayed()
+        // The certified Kitchen exporter seeds tomorrow and the following UTC civil day,
+        // not necessarily the selected local today. Only Kitchen is consulted here.
+        fun markedDays() = rule.onAllNodes(hasTestTagPrefix("agenda-real-dot-"), useUnmergedTree=true)
+            .fetchSemanticsNodes().mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)
+                ?.removePrefix("agenda-real-dot-") }.sorted()
+        var marked = markedDays()
+        if (marked.isEmpty()) {
+            // At a week boundary, navigation revokes the old ticket; request Kitchen again.
+            click("agenda-next")
+            assertEquals(0,count(hasTestTag("agenda-scope-KITCHEN")))
+            consult("KITCHEN")
+            marked=markedDays()
+        }
+        assertTrue("Authenticated Kitchen fixture must produce a calendar day",marked.isNotEmpty())
+        val selected=marked.first()
+        click("agenda-day-$selected")
+        val fixtureRow=hasTestTag("agenda-real-row-menu-m4a-plan-0") or hasTestTag("agenda-real-row-menu-m4a-plan-1")
+        val menu=hasText("Guiso de arroz y porotos") and hasAnyAncestor(fixtureRow)
+        rule.waitUntil(10_000) { rule.onAllNodes(menu,useUnmergedTree=true).fetchSemanticsNodes().size==1 }
+        rule.onNode(menu,useUnmergedTree=true).performScrollTo().assertIsDisplayed()
         capture("t01-menu-$theme")
         consult("FINANCE")
         tagged("agenda-scope-FINANCE").performScrollTo().assert(hasText("cuenta pesos DEV",substring=true))
@@ -80,7 +97,7 @@ class S4AgendaM4M5ProductAndroidTest {
         click("agenda-next")
         expect(hasText("Asuntos: No consultada"))
         assertEquals(0,count(hasTestTag("agenda-scope-MATTER")))
-        assertEquals(0,count(hasTestTagPrefix("agenda-real-dot-")))
+        assertEquals(0,rule.onAllNodes(hasTestTagPrefix("agenda-real-dot-"),useUnmergedTree=true).fetchSemanticsNodes().size)
         tagged("agenda-source-MATTER").performScrollTo().assertIsDisplayed()
         capture("t02-week-$theme")
     }

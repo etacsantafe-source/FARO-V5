@@ -26,10 +26,10 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AdaptiveShell.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAgendaReadController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt","v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSourceContractTest.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"]''
+        exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="PASS" and .last_code_review.sha=="00cb05dc7200be690827b248717dcca86910ca2a" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV"''
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="adfa9367e5c8ec56021a0e57ef03f15ed2671434" and .last_code_review.unit_id==$unit''
         "$RUNNER_TEMP/d14-permit.json"
 
         mode=AGENDA_M4_M5_CONNECTED_DIRECTED
@@ -40,9 +40,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor 00cb05dc7200be690827b248717dcca86910ca2a HEAD
+        git merge-base --is-ancestor adfa9367e5c8ec56021a0e57ef03f15ed2671434 HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 00cb05dc7200be690827b248717dcca86910ca2a
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames adfa9367e5c8ec56021a0e57ef03f15ed2671434
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
@@ -301,10 +301,10 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AdaptiveShell.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAgendaReadController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt","v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSourceContractTest.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"]''
+        exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="PASS" and .last_code_review.sha=="00cb05dc7200be690827b248717dcca86910ca2a" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV"''
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="adfa9367e5c8ec56021a0e57ef03f15ed2671434" and .last_code_review.unit_id==$unit''
         "$RUNNER_TEMP/d14-permit.json"
 
         mode=AGENDA_M4_M5_CONNECTED_DIRECTED
@@ -315,9 +315,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor 00cb05dc7200be690827b248717dcca86910ca2a HEAD
+        git merge-base --is-ancestor adfa9367e5c8ec56021a0e57ef03f15ed2671434 HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 00cb05dc7200be690827b248717dcca86910ca2a
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames adfa9367e5c8ec56021a0e57ef03f15ed2671434
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
