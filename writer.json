@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-avisos-m3-red-wait",
+  "token_hash": "4a1e90181ccefe083507bd81e08b2381c64284278d9fe48c8abc369eb69277b1",
   "target_head": "9de387d6ad35a65091b91945a46703f0293ede60",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5032,
-  "timestamp": 1798221235
+  "epoch": 5033,
+  "timestamp": 1798221368
 }
