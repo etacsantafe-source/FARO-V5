@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "4aef81f8240cec9ef2f6a4853c197d04203cbf98",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B1_CREATE_REVIEW_DEV",
-    "result": "PASS",
-    "scope": "OBJETIVOS_M4B1_CREATE_23_23_DEV",
+    "sha": "02dfb3e7836b10c2c3c4e37927211e9837f60d5d",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV",
+    "result": "RED_FIX",
+    "scope": "OBJETIVOS_M4B2_10_OF_11_JVM_ANDROID_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_OBJETIVOS_M4B1_CREATE_REVIEW_B7_PASS_20261224.md",
-        "blob_sha": "2d28b20232c95d5899a160f51f808c77af4b4249",
+        "path": "docs/v5/FARO_OBJETIVOS_M4B2_DISTINCT_CHAT_XML_RED_FIX_EXACT2_20261225.md",
+        "blob_sha": "2ee01503be3deef1b6568fedb4e5224c6a808cb4",
         "marker": "## B7"
       }
     ]
@@ -84,12 +84,6 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "M4B2 WAIT_CI 51713954754; verify original evidence, B7; next M4C read-only",
-  "pre_audit_guard_run_id": 51708422522,
-  "pending_code_review": {
-    "sha": "02dfb3e7836b10c2c3c4e37927211e9837f60d5d",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B2_MUTATION_HISTORY_PLAN_DEV",
-    "scope": "OBJETIVOS_M4B2_MUTATION_HISTORY_PLAN_36_PLANNED_DEV",
-    "status": "WAIT_CI"
-  }
+  "next": "M4B2 RED_FIX exact2 preaudited, wait doc guard then separate READY",
+  "pre_audit_guard_run_id": 51708422522
 }
