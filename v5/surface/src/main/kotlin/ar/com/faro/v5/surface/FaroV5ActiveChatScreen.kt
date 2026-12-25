@@ -279,7 +279,10 @@ private fun FaroV5ActiveChatScreenSession(
             // Preserve existing receipts, expense entry, canonical Review and uncertainty.
             if (!LocalFaroV5ProductVisual.current) {
                 FaroV5RadarPanel(inChat = true)
-            } else FaroV5ProductMatterChatRadar(activeConversationId)
+            } else {
+                FaroV5ProductMatterChatRadar(activeConversationId)
+                FaroV5ProductObjectiveChatRadar(activeConversationId)
+            }
             FaroV5DevRecipeReceiptPeek(FaroV5ShellDestination.CHAT, activeConversationId)
             FaroV5ProductExpenseChatStart(activeConversationId)
         }

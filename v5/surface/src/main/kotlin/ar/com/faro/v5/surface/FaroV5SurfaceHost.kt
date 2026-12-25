@@ -106,6 +106,26 @@ internal fun FaroV5ProductMatterChatRadar(chat: ConversationId) {
     }
 }
 
+private class ProductObjectiveChatRadarMount(
+    val current: () -> Boolean,
+    val create: (ConversationId, () -> Boolean) -> FaroV5RadarNativeControls,
+)
+private val LocalProductObjectiveChatRadar = staticCompositionLocalOf<ProductObjectiveChatRadarMount?> { null }
+
+@Composable
+internal fun FaroV5ProductObjectiveChatRadar(chat: ConversationId) {
+    val mount = LocalProductObjectiveChatRadar.current ?: return
+    if (!mount.current()) return
+    val live = remember(mount, chat) { AtomicBoolean(true) }
+    val port = remember(mount, chat, live) { mount.create(chat) { live.get() && mount.current() } }
+    DisposableEffect(port, live) {
+        onDispose { live.set(false); port.close() }
+    }
+    CompositionLocalProvider(LocalFaroV5RadarUiPort provides port, LocalFaroV5RadarPortFactory provides null) {
+        FaroV5RadarPanel(inChat = true, productObjectiveChat = true)
+    }
+}
+
 /** Ephemeral delivery of a one-shot exact source; no saved state or new authority. */
 class FaroV5ProductBookmarkSourceRequest internal constructor(
     internal val target: FaroV5BookmarkSourceTarget,
@@ -183,6 +203,7 @@ object FaroV5SurfaceHost {
         productObjectivePreview: FaroV5ObjectiveProductPreview? = null,
         productObjectiveReadPort: FaroV5ObjectiveReadPort? = null,
         productObjectiveCreatePort: FaroV5ObjectiveCreatePort? = null,
+        productObjectiveChatRadarFactory: ((ConversationId, () -> Boolean) -> FaroV5RadarNativeControls)? = null,
     ) {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -332,8 +353,16 @@ object FaroV5SurfaceHost {
                         else null
                     }
                 }
+                val objectiveChatRadarMount = remember(backStack, productObjectiveChatRadarFactory) {
+                    productObjectiveChatRadarFactory?.let { factory ->
+                        if (s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev")
+                            ProductObjectiveChatRadarMount({ backStack.toList().lastOrNull() == FaroV5ShellDestination.CHAT }, factory)
+                        else null
+                    }
+                }
                 CompositionLocalProvider(
                     LocalProductMatterChatRadar provides matterChatRadarMount,
+                    LocalProductObjectiveChatRadar provides objectiveChatRadarMount,
                     LocalFaroV5BookmarkChatActions provides (productBookmarkActions ?: bookmarkChatActions),
                     LocalFaroV5ProductBookmarkSourceRequest provides productBookmarkRequest.value,
                     LocalFaroV5SyntheticReceiptMount provides receiptMount,
@@ -438,7 +467,11 @@ object FaroV5SurfaceHost {
                             activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
                             currentDestination == FaroV5ShellDestination.OBJETIVOS) {
                             FaroV5PresentationTheme(productVisual = true) {
-                                FaroV5ObjectiveProductSurface(productObjectivePreview, productObjectiveReadPort, productObjectiveCreatePort)
+                                FaroV5ObjectiveProductSurface(productObjectivePreview, productObjectiveReadPort, productObjectiveCreatePort,
+                                    onConsultInChat = if (productObjectiveChatRadarFactory != null) ({
+                                        backStack.clear()
+                                        backStack.add(FaroV5ShellDestination.CHAT)
+                                    }) else null)
                             }
                         } else if (destination == FaroV5ShellDestination.ASUNTOS && selectedMatter.value != null) {
                             val mount = selectedMatter.value

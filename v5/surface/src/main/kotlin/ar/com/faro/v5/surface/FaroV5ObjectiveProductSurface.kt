@@ -61,7 +61,8 @@ interface FaroV5ObjectiveReadPort {
 
 @Composable
 fun FaroV5ObjectiveProductSurface(preview: FaroV5ObjectiveProductPreview? = null,
-    readPort: FaroV5ObjectiveReadPort? = null, createPort: FaroV5ObjectiveCreatePort? = null) {
+    readPort: FaroV5ObjectiveReadPort? = null, createPort: FaroV5ObjectiveCreatePort? = null,
+    onConsultInChat: (() -> Unit)? = null) {
     val state = readPort?.state?.collectAsState()?.value
     val authenticated = if (preview == null) (state as? FaroV5ObjectiveReadState.Ready)?.snapshot else null
     val rows = (if (authenticated != null) listOf(authenticated.row)
@@ -105,7 +106,9 @@ fun FaroV5ObjectiveProductSurface(preview: FaroV5ObjectiveProductPreview? = null
             }
             FaroV5ProductSectionTitle("Acciones")
             for ((label,tag) in listOf("Registrar avance" to "progress", "Editar objetivo" to "edit", "Consultar en Chat" to "chat")) {
-                FaroV5ProductAction(label, {}, Modifier.fillMaxWidth().testTag("objetivos-$tag"), enabled = false)
+                val consult = tag == "chat" && authenticated != null && onConsultInChat != null
+                FaroV5ProductAction(label, { if (consult && readPort?.state?.value is FaroV5ObjectiveReadState.Ready) onConsultInChat?.invoke() },
+                    Modifier.fillMaxWidth().testTag("objetivos-$tag"), enabled = consult)
             }
             Text(if (authenticated != null) "Sólo lectura autorizada · toda modificación requiere Review." else "Conexión funcional pendiente · toda modificación requiere Review.", style = MaterialTheme.typography.bodySmall)
         } else {

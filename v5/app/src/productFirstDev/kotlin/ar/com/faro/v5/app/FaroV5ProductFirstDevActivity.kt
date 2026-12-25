@@ -42,14 +42,17 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     private var objectiveRadar: FaroV5ProductObjectiveRadarPort? = null
     private var exactProductMatter: FaroV5ProductMatterRadarControls? = null
     private val chatMatterRadar = AtomicReference<FaroV5ProductMatterRadarControls?>(null)
+    private val chatObjectiveRadar = AtomicReference<FaroV5ProductObjectiveChatRadarControls?>(null)
     private val chatSelectionInFlight = AtomicInteger(0)
     // Revocation before every selection/restore prevents a same-ID ABA through the drawer;
     // retain the existing selection and restore authority and return its result unchanged.
     private suspend fun <T> revokeForChatSelection(action: suspend () -> T): T {
         chatSelectionInFlight.incrementAndGet()
         chatMatterRadar.get()?.revoke()
+        chatObjectiveRadar.get()?.revoke()
         return try { action() } finally {
             chatMatterRadar.get()?.revoke()
+            chatObjectiveRadar.get()?.revoke()
             chatSelectionInFlight.decrementAndGet()
         }
     }
@@ -290,7 +293,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             },
                             workspaceReadPort = opened.workspaceReadPort,
                             timelineReadPort = opened.timelineReadPort,
-                            selectionPort = if (matterOffered) selectionWithRadarRevocation(opened.selectionPort) else opened.selectionPort,
+                            selectionPort = if (matterOffered || objectiveImageOffered) selectionWithRadarRevocation(opened.selectionPort) else opened.selectionPort,
                             composerPort = opened.composerPort,
                             searchReadPort = opened.searchReadPort,
                             productActivityReadPort = activityRead,
@@ -305,7 +308,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                             productMatterCreatePort = matterCreate,
                             productMatterChatRadarFactory = if (matterOffered) { chat, current ->
                                 FaroV5ProductMatterRadarControls(applicationContext, null,
-                                    gesture = { hasWindowFocus().also { focused = it } && topResumed && chatSelectionInFlight.get() == 0 },
+                                    gesture = { chatObjectiveRadar.get()?.revoke(); hasWindowFocus().also { focused = it } && topResumed && chatSelectionInFlight.get() == 0 },
                                     foreground = { radarLive() && current() && chatSelectionInFlight.get() == 0 },
                                     chat = chat,
                                     selectedWorkspace = {
@@ -315,6 +318,19 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                                             ?.takeIf { radarLive() && current() && chatSelectionInFlight.get() == 0 }
                                     },
                                 ).also { new -> chatMatterRadar.getAndSet(new)?.close() }
+                            } else null,
+                            productObjectiveChatRadarFactory = if (objectiveImageOffered) { chat, current ->
+                                FaroV5ProductObjectiveChatRadarControls(applicationContext,
+                                    gesture = { chatMatterRadar.get()?.revoke(); hasWindowFocus().also { focused = it } && topResumed && chatSelectionInFlight.get() == 0 },
+                                    foreground = { radarLive() && current() && chatSelectionInFlight.get() == 0 },
+                                    chat = chat,
+                                    selectedWorkspace = {
+                                        check(android.os.Looper.myLooper() != android.os.Looper.getMainLooper())
+                                        if (!radarLive() || !current() || chatSelectionInFlight.get() != 0) null
+                                        else runCatching { kotlinx.coroutines.runBlocking { opened.workspaceReadPort.readSnapshot() } }.getOrNull()
+                                            ?.takeIf { radarLive() && current() && chatSelectionInFlight.get() == 0 }
+                                    },
+                                ).also { new -> chatObjectiveRadar.getAndSet(new)?.close() }
                             } else null,
                             productMatterHomeQuery = if (matterOffered) objectiveRadar?.let { it::beginMatters } else null,
                             productMatterMount = if (matterOffered) { id, current ->
@@ -386,6 +402,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             objectiveRadar?.revoke()
             exactProductMatter?.revoke()
             chatMatterRadar.get()?.revoke()
+            chatObjectiveRadar.get()?.revoke()
             matterRead?.revoke()
             objectiveRead?.revoke()
             objectiveCreate?.revoke()
@@ -409,6 +426,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             objectiveRadar?.revoke()
             exactProductMatter?.revoke()
             chatMatterRadar.get()?.revoke()
+            chatObjectiveRadar.get()?.revoke()
             matterRead?.revoke()
             objectiveRead?.revoke()
             objectiveCreate?.revoke()
@@ -440,6 +458,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         exactProductMatter?.revoke()
         exactProductMatter = null
         chatMatterRadar.getAndSet(null)?.close()
+        chatObjectiveRadar.getAndSet(null)?.close()
         matterRead?.leave()
         matterRead = null
         objectiveRead?.leave()

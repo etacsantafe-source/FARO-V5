@@ -134,6 +134,7 @@ internal fun FaroV5RadarPanel(
     exactMatter: FaroV5ExactMatterRadarMount? = null,
     homeHeading: (@Composable () -> Unit)? = null,
     productMatterChat: Boolean = false,
+    productObjectiveChat: Boolean = false,
 ) {
     val factory = if (exactMatter != null) exactMatter.factory else LocalFaroV5RadarPortFactory.current
     val native = remember(factory, exactMatter?.id) { factory?.invoke() }
@@ -255,6 +256,7 @@ internal fun FaroV5RadarPanel(
     val primaryLabel = when {
         exactMatter != null -> "Consultar Radar de este asunto"
         productMatterChat -> "Consultar Asuntos en Chat"
+        productObjectiveChat -> "Consultar Objetivos en Chat"
         inChat -> "Consultar Radar en Chat"
         port.homeOnlyDisclosure() -> "Consultar Objetivos en Inicio"
         else -> "Consultar Radar en Inicio"
@@ -319,6 +321,8 @@ internal fun FaroV5RadarPanel(
         Text("Radar contextual", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Column(Modifier.fillMaxWidth().heightIn(max = 176.dp).verticalScroll(rememberScrollState())) {
             if (productMatterChat) Text("Asuntos DEV · copia de lectura (6 registros); otras fuentes y raíz de escritura no consultadas.",
+                style = MaterialTheme.typography.labelMedium)
+            if (productObjectiveChat) Text("Objetivos DEV · copia de lectura (1 objetivo); otras fuentes y raíz de escritura no consultadas.",
                 style = MaterialTheme.typography.labelMedium)
             FaroV5RadarResults(visible, finished, showTrace = true, showMatterPriority = productMatterChat)
         }
