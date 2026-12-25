@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-objectives-m4a-b7-m4b1-preaudit",
+  "token_hash": "b1f4a63df482ee585b2a1f7d9b2b15305e00d4563dac2d2c4a66f2c7103fdd4f",
   "target_head": "655485d515272d91ac99485fe125e4ada5a29671",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4955,
-  "timestamp": 1798160443
+  "epoch": 4956,
+  "timestamp": 1798161716
 }
