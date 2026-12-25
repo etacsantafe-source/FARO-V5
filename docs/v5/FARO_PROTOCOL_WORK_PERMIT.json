@@ -1,25 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevProductObjectiveCreateHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/maintenance/build.gradle.kts",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5V2CoreDevAuthority.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveWriteEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveCreateController.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4B1CreateAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-objectives-m4b1-create-android.yml",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4AProductAndroidTest.kt"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B1_CREATE_REVIEW_DEV",
   "reviewed_head": "f9b170851bed74732c0e5f2f0d59fa7ac5ee52de",
   "pre_audit_head": "f9b170851bed74732c0e5f2f0d59fa7ac5ee52de",
@@ -74,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -101,6 +83,12 @@
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Objetivos M4B1 READY exact17; verify guard then preflight and B6",
-  "pre_audit_guard_run_id": 51701071951
+  "next": "Objetivos M4B1 CI 51702994792; verify 7 JVM +16 Android originals before B7. M4B2 READ_ONLY.",
+  "pre_audit_guard_run_id": 51701071951,
+  "pending_code_review": {
+    "sha": "4aef81f8240cec9ef2f6a4853c197d04203cbf98",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4B1_CREATE_REVIEW_DEV",
+    "scope": "OBJETIVOS_M4B1_CREATE_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
