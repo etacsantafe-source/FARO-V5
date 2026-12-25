@@ -1,17 +1,31 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV",
-  "reviewed_head": "19b8f6ae1245519a64fb7807b5a51f3b2997f7f2",
-  "pre_audit_head": "19b8f6ae1245519a64fb7807b5a51f3b2997f7f2",
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AdaptiveShell.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAgendaReadController.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductMatterSyntheticEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductKitchenSyntheticRead.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceSyntheticRead.kt",
+    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSourceContractTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM4M5ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-agenda-m4-m5-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV",
+  "reviewed_head": "d97659a1767d27a629c295b97167f503631b1ab4",
+  "pre_audit_head": "d97659a1767d27a629c295b97167f503631b1ab4",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M3_ANDROID_RECREATION_RED_FIX_EXACT3_20261225.md",
-          "blob_sha": "0b48b0f5b113693f068b94ef43755fe2079fcf83",
+          "path": "docs/v5/FARO_AGENDA_M4_M5_CONNECTED_EXACT13_NO_READY_20261225.md",
+          "blob_sha": "26e04ccd459348679347246295def7e7660fa6af",
           "marker": "## B1"
         }
       ]
@@ -20,8 +34,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M3_ANDROID_RECREATION_RED_FIX_EXACT3_20261225.md",
-          "blob_sha": "0b48b0f5b113693f068b94ef43755fe2079fcf83",
+          "path": "docs/v5/FARO_AGENDA_M4_M5_CONNECTED_EXACT13_NO_READY_20261225.md",
+          "blob_sha": "26e04ccd459348679347246295def7e7660fa6af",
           "marker": "## B2"
         }
       ]
@@ -30,8 +44,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M3_ANDROID_RECREATION_RED_FIX_EXACT3_20261225.md",
-          "blob_sha": "0b48b0f5b113693f068b94ef43755fe2079fcf83",
+          "path": "docs/v5/FARO_AGENDA_M4_M5_CONNECTED_EXACT13_NO_READY_20261225.md",
+          "blob_sha": "26e04ccd459348679347246295def7e7660fa6af",
           "marker": "## B3"
         }
       ]
@@ -40,8 +54,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M3_ANDROID_RECREATION_RED_FIX_EXACT3_20261225.md",
-          "blob_sha": "0b48b0f5b113693f068b94ef43755fe2079fcf83",
+          "path": "docs/v5/FARO_AGENDA_M4_M5_CONNECTED_EXACT13_NO_READY_20261225.md",
+          "blob_sha": "26e04ccd459348679347246295def7e7660fa6af",
           "marker": "## B4"
         }
       ]
@@ -50,14 +64,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M3_ANDROID_RECREATION_RED_FIX_EXACT3_20261225.md",
-          "blob_sha": "0b48b0f5b113693f068b94ef43755fe2079fcf83",
+          "path": "docs/v5/FARO_AGENDA_M4_M5_CONNECTED_EXACT13_NO_READY_20261225.md",
+          "blob_sha": "26e04ccd459348679347246295def7e7660fa6af",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "00cb05dc7200be690827b248717dcca86910ca2a",
@@ -72,14 +86,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Agenda M3 exact5 y encadenamiento Sentinel_03c94753a47c8191899ff197ffdc4807; RED_FIX same-unit exact3 subset",
+  "authorization": "USER_EXPLICIT Agenda M4+M5 exact13 y encadenamiento Sentinel_1d24444f7cb08191b0c95532ad58e65e",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_VISUAL_NAVIGATION_ONLY",
-    "NO_AGENDA_OWNER_OR_GRANTS",
-    "PREVIEW_INSTRUMENTATION_ONLY",
+    "PRODUCTFIRST_DEV_AGENDA_READ_ONLY",
+    "FOUR_INDEPENDENT_SOURCE_ADMISSIONS_NO_CROSS_GRANTS",
+    "EXISTING_SYNTHETIC_READ_ROOTS_ONLY",
+    "NO_OWNER_PERSISTENCE_OR_APPLY",
     "INICIO_FINANZAS_FROZEN",
     "NO_REAL_DATA_G15_W11_PRODUCTION"
   ],
-  "next": "Agenda M4/M5 exact13 NO READY, human scope approval required; Ajustes then Inicio",
-  "pre_audit_guard_run_id": 51854944336
+  "next": "Agenda M4/M5 exact13 guard, preflight, B6, CI Android+JVM",
+  "pre_audit_guard_run_id": 51858576036
 }
