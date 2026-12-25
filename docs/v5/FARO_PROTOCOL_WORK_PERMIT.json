@@ -1,19 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticPlanningRows.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileSql16DevRootLeaseOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveSyntheticEnrollment.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductObjectiveReadController.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ObjectiveProductSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/maintenance/src/test/kotlin/ar/com/faro/v5/maintenance/Sql16DevOwnerOperationPhaseBindingT2Test.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4ObjectiveM4AProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-objectives-m4a-read-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
   "reviewed_head": "09ceded07ab988b05b40686cb21a14f0da96ddb5",
   "pre_audit_head": "09ceded07ab988b05b40686cb21a14f0da96ddb5",
@@ -68,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -92,6 +80,12 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Implement Objetivos M4A exact11 only after READY guard and preflight; no write authority.",
-  "pre_audit_guard_run_id": 51692933142
+  "next": "Objetivos M4A published; CI 51694200930 pending; verify 2 JVM and 7 Android original evidence. M4B1 READ_ONLY draft, no authorization.",
+  "pre_audit_guard_run_id": 51692933142,
+  "pending_code_review": {
+    "sha": "3fff649cc5575ac541b843da9ed5a1b07ab57650",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
+    "scope": "OBJETIVOS_M4A_AUTHENTIC_READ_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
