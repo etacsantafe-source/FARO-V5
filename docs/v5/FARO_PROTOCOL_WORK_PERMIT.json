@@ -1,11 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-agenda-m3-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV",
   "reviewed_head": "19b8f6ae1245519a64fb7807b5a51f3b2997f7f2",
   "pre_audit_head": "19b8f6ae1245519a64fb7807b5a51f3b2997f7f2",
@@ -60,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +80,18 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_REAL_DATA_G15_W11_PRODUCTION"
   ],
-  "next": "Agenda M3 RED_FIX2 exact3 guard then preflight B6 and Android CI",
-  "pre_audit_guard_run_id": 51854944336
+  "next": "Agenda M3 RED_FIX2 WAIT_CI; verify original JVM/API35, B7",
+  "pre_audit_guard_run_id": 51854944336,
+  "pending_code_review": {
+    "sha": "00cb05dc7200be690827b248717dcca86910ca2a",
+    "unit_id": "S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV",
+    "status": "WAIT_CI",
+    "scope": [
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt",
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-agenda-m3-android.yml"
+    ],
+    "ci_run_id": 51855524123,
+    "guard_run_id": 51855524125
+  }
 }
