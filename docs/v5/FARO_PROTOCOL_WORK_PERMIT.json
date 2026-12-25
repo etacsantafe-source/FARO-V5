@@ -1,17 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M5_INTEGRATED_DEV",
-  "reviewed_head": "71fad027052c07fd40dc515a89d9d58ba6c45f05",
-  "pre_audit_head": "71fad027052c07fd40dc515a89d9d58ba6c45f05",
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AvisosSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AvisosM3ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-avisos-m3-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_AVISOS_M3_VISUAL_DEV",
+  "reviewed_head": "86547ea192294d808c583802bcdbcca06c94fae8",
+  "pre_audit_head": "86547ea192294d808c583802bcdbcca06c94fae8",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M5_CHAT_PROJECTION_RED_FIX_EXACT3_NO_READY_20261225.md",
-          "blob_sha": "5b5b80bbb2c87213afe43605b8664e5acea5668f",
+          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
           "marker": "## B1"
         }
       ]
@@ -20,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M5_CHAT_PROJECTION_RED_FIX_EXACT3_NO_READY_20261225.md",
-          "blob_sha": "5b5b80bbb2c87213afe43605b8664e5acea5668f",
+          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
           "marker": "## B2"
         }
       ]
@@ -30,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M5_CHAT_PROJECTION_RED_FIX_EXACT3_NO_READY_20261225.md",
-          "blob_sha": "5b5b80bbb2c87213afe43605b8664e5acea5668f",
+          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
           "marker": "## B3"
         }
       ]
@@ -40,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M5_CHAT_PROJECTION_RED_FIX_EXACT3_NO_READY_20261225.md",
-          "blob_sha": "5b5b80bbb2c87213afe43605b8664e5acea5668f",
+          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
           "marker": "## B4"
         }
       ]
@@ -50,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_OBJETIVOS_M5_CHAT_PROJECTION_RED_FIX_EXACT3_NO_READY_20261225.md",
-          "blob_sha": "5b5b80bbb2c87213afe43605b8664e5acea5668f",
+          "path": "docs/v5/FARO_AVISOS_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "fef4147eae9fce00caf166293c26963825f269fa",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "da16cdad348a46f75613082c08e60ad6ca7f7ddb",
@@ -72,15 +77,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT RED_FIX exact3 and encadenamiento Sentinel_330a422acbf881918354b66e2e998f97 in response to Sentinel_bf13f2fb896481919bb863fc054639c4",
+  "authorization": "USER_EXPLICIT design M2 and M3 exact4 Sentinel_6ce987472e10819187ffe2b9bd90a5ea in response to Sentinel_477be1b6468c819192311476c4016a83",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_SYNTHETIC_ONLY",
-    "SHELL_CHAT_RETURN_OBJECTIVES_ONLY",
-    "NO_DATA_AUTHORITY_CHANGE",
+    "PRODUCTFIRST_DEV_VISUAL_ONLY",
+    "NO_REAL_DATA_OR_OWNER_GRANT",
+    "NO_ATTENTION_WRITE_OR_OS_DELIVERY",
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN",
     "FINANZAS_FROZEN"
   ],
-  "next": "Avisos M1 proposed, M2 design + exact4 human pending, no functional READY",
-  "pre_audit_guard_run_id": 51812349602
+  "next": "Avisos M2 approved M3 exact4 READY; guard, preflight, B6+CI",
+  "pre_audit_guard_run_id": 51821425461
 }
