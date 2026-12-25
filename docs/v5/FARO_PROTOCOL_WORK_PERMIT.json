@@ -1,17 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_AVISOS_M4_M5_CONNECTED_DEV",
-  "reviewed_head": "9e41cde26c79e8ae1ea35274bd020e04169875ca",
-  "pre_audit_head": "9e41cde26c79e8ae1ea35274bd020e04169875ca",
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/test/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigationContractTest.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-agenda-m3-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_AGENDA_M3_VISUAL_DEV",
+  "reviewed_head": "ad60b3adc4c9daaf680c0d263bc617b22b1baea0",
+  "pre_audit_head": "ad60b3adc4c9daaf680c0d263bc617b22b1baea0",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M4_M5_CONNECTED_EXACT7_NO_READY_20261225.md",
-          "blob_sha": "55c63b0647ab58e44d7fb67ea8fa54da5d782d8d",
+          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
+          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
           "marker": "## B1"
         }
       ]
@@ -20,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M4_M5_CONNECTED_EXACT7_NO_READY_20261225.md",
-          "blob_sha": "55c63b0647ab58e44d7fb67ea8fa54da5d782d8d",
+          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
+          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
           "marker": "## B2"
         }
       ]
@@ -30,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M4_M5_CONNECTED_EXACT7_NO_READY_20261225.md",
-          "blob_sha": "55c63b0647ab58e44d7fb67ea8fa54da5d782d8d",
+          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
+          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
           "marker": "## B3"
         }
       ]
@@ -40,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M4_M5_CONNECTED_EXACT7_NO_READY_20261225.md",
-          "blob_sha": "55c63b0647ab58e44d7fb67ea8fa54da5d782d8d",
+          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
+          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
           "marker": "## B4"
         }
       ]
@@ -50,14 +56,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AVISOS_M4_M5_CONNECTED_EXACT7_NO_READY_20261225.md",
-          "blob_sha": "55c63b0647ab58e44d7fb67ea8fa54da5d782d8d",
+          "path": "docs/v5/FARO_AGENDA_M2_M3_VISUAL_EXACT5_NO_READY_20261225.md",
+          "blob_sha": "69f054b95879b7258f77eaade91125d8ef89b88d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "42c4c6c099f7ab90a8dc3d69b8acf5b381157852",
@@ -72,15 +78,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Avisos M4+M5 exact7 y encadenamiento Sentinel_0a77083bb9d88191a09c5fceb14a057f",
+  "authorization": "USER_EXPLICIT Agenda M3 exact5 y encadenamiento Sentinel_03c94753a47c8191899ff197ffdc4807",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_READ_ONLY_AUXILIARY_NOTICE",
-    "SYNTHETIC_EXISTING_PRIVATE_ROOT_INSTRUMENTATION_ONLY",
-    "NO_ATTENTION_WRITE_OR_OS_DELIVERY",
-    "NO_REAL_DATA_G15_W11_PRODUCTION",
-    "INICIO_FROZEN",
-    "FINANZAS_FROZEN"
+    "PRODUCTFIRST_DEV_VISUAL_NAVIGATION_ONLY",
+    "NO_AGENDA_OWNER_OR_GRANTS",
+    "PREVIEW_INSTRUMENTATION_ONLY",
+    "INICIO_FINANZAS_FROZEN",
+    "NO_REAL_DATA_G15_W11_PRODUCTION"
   ],
-  "next": "Agenda M2 aprobado; M3 exact5 NO READY pendiente aprobación humana de rutas; después M4 auténtica; Ajustes e Inicio último",
-  "pre_audit_guard_run_id": 51830189566
+  "next": "M3 preflight exact5 guard then B6, CI API35 + JVM; M4 separately authorized",
+  "pre_audit_guard_run_id": 51847155058
 }
