@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_OBJECTIVES_M4A_WAIT_CI",
+  "token_hash": "6a6d4fece4e711110521a62698d4bf9982b56479350f8f44a7960d6c403db24b",
   "target_head": "3fff649cc5575ac541b843da9ed5a1b07ab57650",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4945,
-  "timestamp": 1798158559
+  "epoch": 4946,
+  "timestamp": 1798158691
 }
