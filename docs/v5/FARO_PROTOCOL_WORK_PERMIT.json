@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "3fff649cc5575ac541b843da9ed5a1b07ab57650",
+    "sha": "b67e6ff4244b2e4a5912a50f6ff6e627ee761b6a",
     "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
-    "result": "RED_FIX",
-    "scope": "OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_EXACT1",
+    "result": "PASS",
+    "scope": "OBJETIVOS_M4A_AUTHENTIC_READ_9_9_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
-        "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
+        "path": "docs/v5/FARO_OBJETIVOS_M4A_B7_AUTHENTIC_READ_DEV_20261224.md",
+        "blob_sha": "f120de9e62ebc7204c1c71b0ee0b30c5dc2e5f7f",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Verify CI 51697959417 for Objetivos M4A RED_FIX, original 2 JVM + 7 Android, then B7; M4B1 requires exact16 and synthetic separate root authorization",
-  "pre_audit_guard_run_id": 51697209745,
-  "pending_code_review": {
-    "sha": "b67e6ff4244b2e4a5912a50f6ff6e627ee761b6a",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
-    "scope": "OBJETIVOS_M4A_AUTHENTIC_READ_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Objetivos M4A PASS 9/9. M4B1 exact17 NO_READY await human approval for literal routes and separate synthetic DEV root.",
+  "pre_audit_guard_run_id": 51697209745
 }
