@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-objetivos-m5-red-fix",
+  "token_hash": "e192503eadd74fc7a0dadd972a682e61e32b58a665532ee58301c19b81a16f39",
   "target_head": "276fdd60dffb2d50305625f9ba365d61b0b2389a",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5008,
-  "timestamp": 1798213841
+  "epoch": 5009,
+  "timestamp": 1798215017
 }
