@@ -3,8 +3,8 @@
   "status": "RELEASED",
   "owner": null,
   "token_hash": null,
-  "target_head": "d22705f7c83294f36487e2e2a9c797de4f623554",
+  "target_head": "03c4b63645cc5d572dcd614e11fa6b0a9b342c15",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5005,
-  "timestamp": 1798213628
+  "epoch": 5006,
+  "timestamp": 1798213684
 }
