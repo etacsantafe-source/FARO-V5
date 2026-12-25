@@ -33,8 +33,8 @@ class S4AgendaM3ProductAndroidTest {
         assertEquals(0, count(hasTestTag("agenda-example-dot-" + java.time.LocalDate.now())))
         for (key in listOf("INICIO","CHAT","FINANZAS","MORE")) tagged("d14-nav-$key").assertHeightIsAtLeast(48.dp)
         tagged("d14-nav-MORE").assertIsSelected()
-        tagged("agenda-prev").assertHeightIsAtLeast(48.dp)
-        tagged("agenda-next").assertHeightIsAtLeast(48.dp)
+        tagged("agenda-prev").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        tagged("agenda-next").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         capture("t01-week-$theme")
         tagged("agenda-coverage").performScrollTo().assertIsDisplayed()
         tagged("agenda-coverage").performScrollTo().assertIsDisplayed(); expect(hasText("Cobertura no disponible"))
@@ -57,9 +57,17 @@ class S4AgendaM3ProductAndroidTest {
         }
         openAgenda()
         rule.activityRule.scenario.recreate()
-        foreground(); expect(title("Agenda"))
+        // ProductFirst recreates its authenticated host and returns to canonical Chat.
+        // Require the reset, then a fresh Agenda entry; never preserve a preview or grant.
+        foreground(); expect(title("FARO"))
+        tagged("d14-nav-CHAT").assertIsSelected()
+        assertEquals(0,count(hasTestTag("agenda-m3")))
         assertEquals(0,count(hasTestTag("agenda-preview")))
+        openAgenda()
+        tagged("agenda-coverage").performScrollTo().assertIsDisplayed()
         expect(hasText("Cobertura no disponible"))
+        assertEquals(0,count(hasTestTag("agenda-preview")))
+        assertEquals(0,count(hasTestTag("agenda-row-matter")))
         click("d14-nav-CHAT"); expect(title("FARO"))
     }
 

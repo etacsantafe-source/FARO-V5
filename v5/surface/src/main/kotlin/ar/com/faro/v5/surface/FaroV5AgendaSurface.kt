@@ -113,7 +113,14 @@ private fun AgendaContent(preview: FaroV5AgendaPreview?, onNavigate: ((FaroV5She
         FaroV5ProductCard(Modifier.testTag("agenda-week"), featured = true) {
             FaroV5ProductSectionTitle("${days.first().format(agendaShortDate)} – ${days.last().format(agendaShortDate)}",
                 Modifier.testTag("agenda-week-label"))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (LocalDensity.current.fontScale >= 1.5f) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FaroV5ProductAction("Anterior", { date = days.first().minusWeeks(1) },
+                        Modifier.fillMaxWidth().testTag("agenda-prev"))
+                    FaroV5ProductAction("Siguiente", { date = days.first().plusWeeks(1) },
+                        Modifier.fillMaxWidth().testTag("agenda-next"))
+                }
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 FaroV5ProductAction("Anterior", { date = days.first().minusWeeks(1) },
                     Modifier.weight(1f).testTag("agenda-prev"))
                 FaroV5ProductAction("Siguiente", { date = days.first().plusWeeks(1) },

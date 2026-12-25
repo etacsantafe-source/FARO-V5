@@ -26,10 +26,10 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''[".github/workflows/faro-v5-product-first-agenda-m3-android.yml"]''
+        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-agenda-m3-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="a5ffb9ab6f956ae5e065c8f0c152554948c1aca3" and
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="1dea1e0f9ae4367c2dc9ddf4f7eca6d47998843c" and
         .last_code_review.unit_id==$unit'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=AGENDA_M3_VISUAL_DIRECTED
@@ -40,9 +40,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor a5ffb9ab6f956ae5e065c8f0c152554948c1aca3 HEAD
+        git merge-base --is-ancestor 1dea1e0f9ae4367c2dc9ddf4f7eca6d47998843c HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames a5ffb9ab6f956ae5e065c8f0c152554948c1aca3
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 1dea1e0f9ae4367c2dc9ddf4f7eca6d47998843c
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
@@ -332,10 +332,10 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''[".github/workflows/faro-v5-product-first-agenda-m3-android.yml"]''
+        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AgendaSurface.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AgendaM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-agenda-m3-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="a5ffb9ab6f956ae5e065c8f0c152554948c1aca3" and
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="1dea1e0f9ae4367c2dc9ddf4f7eca6d47998843c" and
         .last_code_review.unit_id==$unit'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=AGENDA_M3_VISUAL_DIRECTED
@@ -346,9 +346,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor a5ffb9ab6f956ae5e065c8f0c152554948c1aca3 HEAD
+        git merge-base --is-ancestor 1dea1e0f9ae4367c2dc9ddf4f7eca6d47998843c HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames a5ffb9ab6f956ae5e065c8f0c152554948c1aca3
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 1dea1e0f9ae4367c2dc9ddf4f7eca6d47998843c
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
