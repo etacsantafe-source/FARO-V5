@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-product-first-objectives-m4a-read-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
   "reviewed_head": "20193462d7a5801628c3e0b7dd175b265343f178",
   "pre_audit_head": "20193462d7a5801628c3e0b7dd175b265343f178",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,6 +80,12 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Objetivos M4A RED_FIX exact1 READY; guard then B6",
-  "pre_audit_guard_run_id": 51697209745
+  "next": "Verify CI 51697959417 for Objetivos M4A RED_FIX, original 2 JVM + 7 Android, then B7; M4B1 requires exact16 and synthetic separate root authorization",
+  "pre_audit_guard_run_id": 51697209745,
+  "pending_code_review": {
+    "sha": "b67e6ff4244b2e4a5912a50f6ff6e627ee761b6a",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
+    "scope": "OBJETIVOS_M4A_AUTHENTIC_READ_DIRECTED",
+    "status": "WAIT_CI"
+  }
 }
