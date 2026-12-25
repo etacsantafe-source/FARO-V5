@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_OBJECTIVES_M4A_READY_ENUM_FIX",
+  "token_hash": "33d2a2b77a017dddb167522cf307ae168c979a1592c55b0c7134168945e05375",
   "target_head": "f1ed533fff3da4a5a303d99dae09e6002f00c5be",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4941,
-  "timestamp": 1798158084
+  "epoch": 4942,
+  "timestamp": 1798158186
 }
