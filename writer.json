@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_OBJETIVOS_M4C_RED_FIX_READY",
-  "token_hash": "b6309f677ed3e36cdae0894684d9294a6a499c86376990d262999610b959f8d1",
-  "target_head": "6c503b7709f167f837e4ac1e47b37fa23c90433e",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "9325de75673895c0bac4f4fc17952135267ed79e",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 4994,
-  "timestamp": 1798210875
+  "epoch": 4995,
+  "timestamp": 1798210886
 }
