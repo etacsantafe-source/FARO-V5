@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_AGENDA_M4_M5_B6",
-  "token_hash": "bff0fe3f46b3e85cca6c3444d21c0bed81f1fc6b0509bd47ab27f8aae0deb189",
-  "target_head": "0c243a1c71bd0f5afbd295bdc4b2fd0b9ab6f05c",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "adfa9367e5c8ec56021a0e57ef03f15ed2671434",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5085,
-  "timestamp": 1798239038
+  "epoch": 5086,
+  "timestamp": 1798239065
 }
