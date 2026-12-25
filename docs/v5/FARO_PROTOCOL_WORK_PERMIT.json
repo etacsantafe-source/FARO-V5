@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "3dac91f87080ba36972719c8e001ba782d3aa3fd",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M3_VISUAL_DEV",
-    "result": "PASS",
-    "scope": "OBJETIVOS_M3_VISUAL_DIRECTED_DEV_7_7",
+    "sha": "3fff649cc5575ac541b843da9ed5a1b07ab57650",
+    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
+    "result": "RED_FIX",
+    "scope": "OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_EXACT1",
     "evidence": [
       {
-        "path": "docs/v5/FARO_OBJETIVOS_M3_B7_VISUAL_DEV_20261224.md",
-        "blob_sha": "ac6dba1031e6066f4797182828d2315bf6cf47d9",
+        "path": "docs/v5/FARO_OBJETIVOS_M4A_PREFLIGHT_SIGPIPE_RED_FIX_EXACT1_20261224.md",
+        "blob_sha": "90e5f09409f228417a48d5e7a7a8f4711de8c433",
         "marker": "## B7"
       }
     ]
@@ -80,12 +80,6 @@
     "NO_G15_W11_PRODUCTION",
     "INICIO_FROZEN"
   ],
-  "next": "Objetivos M4A published; CI 51694200930 pending; verify 2 JVM and 7 Android original evidence. M4B1 READ_ONLY draft, no authorization.",
-  "pre_audit_guard_run_id": 51692933142,
-  "pending_code_review": {
-    "sha": "3fff649cc5575ac541b843da9ed5a1b07ab57650",
-    "unit_id": "S4_PRODUCT_FIRST_OBJECTIVES_M4A_AUTHENTIC_READ_DEV",
-    "scope": "OBJETIVOS_M4A_AUTHENTIC_READ_DIRECTED",
-    "status": "WAIT_CI"
-  }
+  "next": "Objetivos M4A RED_FIX exact1 preflight pipefail; guard then READY separate",
+  "pre_audit_guard_run_id": 51692933142
 }
