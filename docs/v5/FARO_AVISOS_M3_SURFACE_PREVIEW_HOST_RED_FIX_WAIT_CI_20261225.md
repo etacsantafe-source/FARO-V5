@@ -1,0 +1,4 @@
+# Avisos M3 RED_FIX2 WAIT_CI
+Fuente 9cf2b37a7e88045bf28a44644e095fbb4c71ab38, árbol 9f3a784c78d9364311274310ececf794d2fcf1e3; READY 2287746a28abf06364df141c025218dab54af858 guardia 51826645200 SUCCESS, código guardia 51827142925 SUCCESS; CI 51827142949 pendiente.
+## B6
+Exact3 subset M3: host de preview aislado en :surface (Compose compiler, foundation, activity-compose verificados), comprueba paquete ProductFirst DEV, debug, main thread, Activity viva; no puerto ni owner ni grant. AndroidTest usa llamada ordinaria, actualiza preview por handle; sin import activity-compose/foundation/runtime/ComposeView ni composable directa. UI del launcher, shell y oráculos intactos. Scope ambos scripts reales PASS, gate local PASS, YAML/bash parse PASS, tree exacto. Primer y segundo red originales preservados 51822773952 y 51825058251, Android NOT_RUN. Writer RELEASED antes CI; consumir permiso; verificar 6 Android/20 PNG originales, sin PASS anticipado.
