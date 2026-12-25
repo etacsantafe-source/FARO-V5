@@ -1,0 +1,5 @@
+# Objetivos M4C · B6 publicado, WAIT_CI
+## B6
+Source a2df4ebee5128534b77a0065933847be3dcfb94a tree 1dcf735e9f8b86a184f6a06b208d81217901e8cc; READY cc44e415fb40eea372110b980b80da64265f85ef guard 51800722873 SUCCESS; guard código 51801210340 SUCCESS; CI 51801210122 en curso. Exact8 verificado, local gate PASS y SHA de blobs reconciliados. ProductFirst sólo consulta P002B con Chat seleccionado, estado de workspace anclado, gesto/TTL/foreground revocables, exclusión W03/W02; detalle navega sin transferir permiso ni crear Chat. C01–C04 al 100/200, 8 Android NOT_RUN/PENDING; originales y capturas pendientes. No se declara B7. A01 histórico expectativa botón deshabilitado cubierto diferencialmente por C01 sin alterar históricos.
+## Continuidad
+Writer RELEASED 4989 en código, esperado 4991 tras checkpoint. Permiso consumido BLOCKED, sin rutas; B7 pendiente del SHA exacto. M5 candidato docs/v5/FARO_OBJETIVOS_M5_INTEGRATED_READ_ONLY_DRAFT_20261225.md READ_ONLY; requiere B7 y aprobación exact2. No G15/W11/main/V4.4/producción/Auto/Noche; Inicio/Finanzas congelados.
