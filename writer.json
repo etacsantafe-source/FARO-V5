@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_AJUSTES_M4_WAIT_CI",
-  "token_hash": "effd3e71c94167646954cf30a509c5d7f522f1810940d5bebec47e2b7c57f390",
-  "target_head": "6b5c2cf8208854c60647012502268650566fd625",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "11d4a9b000d53fd57a9ab7f63c4c3b4e0a31c06b",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5125,
-  "timestamp": 1798246845
+  "epoch": 5126,
+  "timestamp": 1798246853
 }
