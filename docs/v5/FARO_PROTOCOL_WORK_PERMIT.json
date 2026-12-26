@@ -1,10 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
-  "reviewed_head": "cf9afc36b0f8b8bd982e88c4437f4467060ed494",
-  "pre_audit_head": "cf9afc36b0f8b8bd982e88c4437f4467060ed494",
+  "reviewed_head": "4e0c6be21d55c1491e1526cc245d01a82cbaeb9b",
+  "pre_audit_head": "4e0c6be21d55c1491e1526cc245d01a82cbaeb9b",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +60,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "5de1915e7bad2e25e35d8be7d49aba6091de89ec",
@@ -72,7 +76,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Ajustes M4+M5 exact7 y encadenamiento Sentinel_2db98c2abc2c8191be2f48d99a73ce4e responding to Sentinel_1b239c63e52c819185d28cfe971a3da3; same unit exact2 subset to verify native Finance mount in synthetic DEV (no app runtime changes)",
+  "authorization": "USER_EXPLICIT Ajustes M4+M5 exact7 y encadenamiento Sentinel_2db98c2abc2c8191be2f48d99a73ce4e responding to Sentinel_1b239c63e52c819185d28cfe971a3da3; same unit exact2 subset to verify native Finance mount in synthetic DEV (no app runtime changes); same unit exact3, lifecycle correction within original 7, no expansion",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_N039_PRESENTATION_ONLY",
     "NO_OWNER_ROOT_OR_AUTHORITY_CHANGE",
@@ -81,6 +85,6 @@
     "NO_G15_W11_PRODUCTION",
     "NO_CHANGES_TO_FINANCE_OR_INICIO_FUNCTIONAL_ROUTES"
   ],
-  "next": "Workspace recreation RED_FIX exact3 within original exact7; guard then READY; test lifecycle and native mounts.",
-  "pre_audit_guard_run_id": 51876657970
+  "next": "Ajustes Workspace handover exact3; preflight after guard; 8 Android cases on changed runtime.",
+  "pre_audit_guard_run_id": 51879655545
 }
