@@ -91,7 +91,8 @@ internal class BetaGenesisFinanceMaterialScope(
 
     internal fun execute(action: BetaFinanceAction, grantCurrent: () -> Unit,
         workspaceFence: ProductChatCommitFence, realityFence: ProductChatCommitFence,
-        onAttempt: () -> Unit, afterBegin: () -> Unit, beforeClose: () -> Unit): BetaFinanceResult {
+        onAttempt: () -> Unit, afterBegin: () -> Unit, afterCommitBeforeAck: () -> Unit,
+        beforeClose: () -> Unit): BetaFinanceResult {
         requireLive(); check(!used); used = true
         grantCurrent()
         val requested = action.intent
@@ -275,6 +276,18 @@ internal class BetaGenesisFinanceMaterialScope(
                     attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort): ConversationReviewDecision {
                     fullCurrent()
                     if (intent.context.reviewId != id) return ConversationReviewDecision.Rejected
+                    // The SQLite transaction has returned successfully. Inject loss
+                    // ONLY at the canonical acknowledgement boundary, never inside
+                    // RealityStore's COMMIT/rollback scope or quarantine path.
+                    if (intent is ConversationPlanReviewIntent.ObserveCommitted) {
+                        check(receipts.find(intent.receipt.transactionId) == intent.receipt)
+                        val committedAttempt = checkNotNull(attempts.find(intent.receipt.transactionId))
+                        check(committedAttempt.state == ApplyAttemptJournalState.COMMITTED &&
+                            committedAttempt.planFingerprint == intent.receipt.planFingerprint &&
+                            committedAttempt.transactionId == intent.receipt.transactionId)
+                        afterCommitBeforeAck()
+                        fullCurrent()
+                    }
                     val result = workspace.advance(intent, key, attempts, receipts, revision, workspaceFence)
                     if (result is ConversationReviewDecision.Saved) revision = workspace.snapshot().revision
                     return result
@@ -402,13 +415,15 @@ class BetaGenesisFinanceAccountDev private constructor(
                         realityCommitAttempted = true
                         commit()
                     }
-                    try { fault(Edge.AFTER_REALITY_COMMIT) } catch (failure: Throwable) {
-                        acknowledgementLost = true
-                        throw failure
-                    }
                 }
                 result = material.execute(action, ::current, workspaceFence, realityFence,
-                    { started = true }, { fault(Edge.AFTER_BEGIN) }, { fault(Edge.BEFORE_CLOSE) })
+                    { started = true }, { fault(Edge.AFTER_BEGIN) }, {
+                        check(realityCommitAttempted)
+                        try { fault(Edge.AFTER_REALITY_COMMIT) } catch (failure: Throwable) {
+                            acknowledgementLost = true
+                            throw failure
+                        }
+                    }, { fault(Edge.BEFORE_CLOSE) })
                 current()
             }
             current()
