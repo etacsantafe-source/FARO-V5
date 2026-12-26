@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "552849bc437860a85b4874e768df5157e9dbd341",
+    "sha": "ff3301971210f214d1ddd5c9d75af6dac1d91530",
     "unit_id": "S4_BETA_R3B1_GENESIS_CUSTODY_INTENT_DEV",
-    "result": "RED_FIX",
-    "scope": "SYNTAX_NOT_RUN_20_TESTS",
+    "result": "PASS",
+    "scope": "R3B1_AUTHENTIC_PRIOR_INTENT_AND_CUSTODY_DEV_LINUX_20_OF_20",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
-        "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
-        "marker": "## B7 RED_FIX"
+        "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_B7_PASS_SCOPED_20261226.md",
+        "blob_sha": "42d324e60d2263c84df7f1ef3c96772fbd9ce04e",
+        "marker": "## B7"
       }
     ]
   },
@@ -80,5 +80,5 @@
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51891864543,
-  "next": "Verify corrected 51892216571 and guard 51892216610; original 20 cases, fix real errors only. R3-B2 remains blocked."
+  "next": "R3-B1 scoped B7 PASS; R3-B2a exact5 seal candidate requires explicit authorization, guard and READY. No active beta."
 }
