@@ -1,10 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
+  ],
   "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
-  "reviewed_head": "8bf8423fcce0405841f2803d420c8892b3cfc0c3",
-  "pre_audit_head": "8bf8423fcce0405841f2803d420c8892b3cfc0c3",
+  "reviewed_head": "cf9afc36b0f8b8bd982e88c4437f4467060ed494",
+  "pre_audit_head": "cf9afc36b0f8b8bd982e88c4437f4467060ed494",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +59,8 @@
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "6b5c2cf8208854c60647012502268650566fd625",
@@ -72,7 +75,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Ajustes M4+M5 exact7 y encadenamiento Sentinel_2db98c2abc2c8191be2f48d99a73ce4e responding to Sentinel_1b239c63e52c819185d28cfe971a3da3",
+  "authorization": "USER_EXPLICIT Ajustes M4+M5 exact7 y encadenamiento Sentinel_2db98c2abc2c8191be2f48d99a73ce4e responding to Sentinel_1b239c63e52c819185d28cfe971a3da3; same unit exact2 subset to verify native Finance mount in synthetic DEV (no app runtime changes)",
   "unit_scoped_restrictions": [
     "PRODUCTFIRST_DEV_N039_PRESENTATION_ONLY",
     "NO_OWNER_ROOT_OR_AUTHORITY_CHANGE",
@@ -81,6 +84,6 @@
     "NO_G15_W11_PRODUCTION",
     "NO_CHANGES_TO_FINANCE_OR_INICIO_FUNCTIONAL_ROUTES"
   ],
-  "next": "Native Finance acceptance test-only exact2; guard then READY; prior 20/20 retained.",
-  "pre_audit_guard_run_id": 51873241683
+  "next": "Ajustes native Finance test-only exact2; only after guard; then CI and final B7.",
+  "pre_audit_guard_run_id": 51876657970
 }
