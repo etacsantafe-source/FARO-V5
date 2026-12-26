@@ -1,17 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV",
-  "reviewed_head": "410ff3a4b78b702717981f46bcd4c96a685ada91",
-  "pre_audit_head": "410ff3a4b78b702717981f46bcd4c96a685ada91",
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
+  "reviewed_head": "9febb53a582488bc27c0eff7aad1e19391e9695e",
+  "pre_audit_head": "9febb53a582488bc27c0eff7aad1e19391e9695e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M4_M5_CALENDAR_ORACLE_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "f2f9737072c8e87814ab1dcb2fdac8633342968b",
+          "path": "docs/v5/FARO_AJUSTES_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "f7a8fde7d9c012788f33fac0a9d5a38b12a72e11",
           "marker": "## B1"
         }
       ]
@@ -20,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M4_M5_CALENDAR_ORACLE_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "f2f9737072c8e87814ab1dcb2fdac8633342968b",
+          "path": "docs/v5/FARO_AJUSTES_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "f7a8fde7d9c012788f33fac0a9d5a38b12a72e11",
           "marker": "## B2"
         }
       ]
@@ -30,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M4_M5_CALENDAR_ORACLE_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "f2f9737072c8e87814ab1dcb2fdac8633342968b",
+          "path": "docs/v5/FARO_AJUSTES_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "f7a8fde7d9c012788f33fac0a9d5a38b12a72e11",
           "marker": "## B3"
         }
       ]
@@ -40,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M4_M5_CALENDAR_ORACLE_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "f2f9737072c8e87814ab1dcb2fdac8633342968b",
+          "path": "docs/v5/FARO_AJUSTES_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "f7a8fde7d9c012788f33fac0a9d5a38b12a72e11",
           "marker": "## B4"
         }
       ]
@@ -50,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AGENDA_M4_M5_CALENDAR_ORACLE_RED_FIX_EXACT2_20261225.md",
-          "blob_sha": "f2f9737072c8e87814ab1dcb2fdac8633342968b",
+          "path": "docs/v5/FARO_AJUSTES_M1_M3_VISUAL_EXACT4_NO_READY_20261225.md",
+          "blob_sha": "f7a8fde7d9c012788f33fac0a9d5a38b12a72e11",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "49eab5a7b31b0563da60a0655ae20bf3cdbabc22",
@@ -72,15 +77,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Agenda M4+M5 exact13 y encadenamiento Sentinel_1d24444f7cb08191b0c95532ad58e65e; RED_FIX same-unit exact2 subset",
+  "authorization": "USER_EXPLICIT revised Ajustes M2 and M3 exact4 Sentinel_b91037d562d08191970237ec10b9deb2 responding to Sentinel_c7e0c8e5cc508191a277c7f8ca120898",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_AGENDA_READ_ONLY",
-    "FOUR_INDEPENDENT_SOURCE_ADMISSIONS_NO_CROSS_GRANTS",
-    "EXISTING_SYNTHETIC_READ_ROOTS_ONLY",
-    "NO_OWNER_PERSISTENCE_OR_APPLY",
+    "PRODUCTFIRST_DEV_VISUAL_ONLY",
+    "NO_THEME_PERSISTENCE_OR_DATA_AUTHORITY",
+    "NO_UPDATE_NETWORK_INSTALL_OR_REAL_BADGE",
+    "NO_AVISOS_RUNTIME_CHANGE",
     "INICIO_FINANZAS_FROZEN",
-    "NO_REAL_DATA_G15_W11_PRODUCTION"
+    "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "Ajustes M1 revisado: actualización + aviso; M2 human design + exact4 before READY. P5 updater activation separate R3; audit before Inicio.",
-  "pre_audit_guard_run_id": 51862490404
+  "next": "Ajustes M3 exact4 B6 after READY guard; original Android 100/200 and M4 separate",
+  "pre_audit_guard_run_id": 51867558826
 }
