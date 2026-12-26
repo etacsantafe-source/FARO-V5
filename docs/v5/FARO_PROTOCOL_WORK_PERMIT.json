@@ -1,16 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceIncomeAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceExpenseAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceEntryAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceEntryApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3c4c-finance-entry-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_DEV",
   "reviewed_head": "f6f712f2f006a2303843e51a3fc494c4df172e27",
   "pre_audit_head": "f6f712f2f006a2303843e51a3fc494c4df172e27",
@@ -65,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52024847349,
-  "next": "R3-C4C exact8 preflight after READY guard SUCCESS then B6 directed CI"
+  "next": "WAIT_CI R3-C4C source 27f4cb0a0f051cfbd9ef7f7392cf865bfbf05266 CI52027642985 and guard52027643101; verify original XML"
 }
