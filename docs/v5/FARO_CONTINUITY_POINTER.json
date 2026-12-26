@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5166
+    "epoch": 5168
   },
   "automation": {
     "activation_authorized": false,
@@ -19089,5 +19089,22 @@
     "red_guard": 51889612347,
     "historical_m1m2": "51888862739 NOT_RUN tests: Kotlin JVM backend OOM in unchanged FaroV5SurfaceHost.kt. No Android PASS; track separately before Android beta acceptance.",
     "red_fix_wait": "docs/v5/FARO_BETA_R3A_GENESIS_RED_FIX_WAIT_CI_20261226.md"
+  },
+  "product_recovery_beta_r3b1_candidate_20261226": {
+    "status": "READ_ONLY_CANDIDATE_NO_READY",
+    "depends_on": "R3A_B7_ORIGINAL_XML_PASS",
+    "base": "24bdcaf6bdb601c8c278dfd3a8bda34713af723b",
+    "doc": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
+    "unit": "S4_BETA_R3B1_GENESIS_CUSTODY_INTENT_DEV",
+    "paths": [
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisIntent.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPointerRoot.kt",
+      "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+      "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaGenesisCustodyTest.kt",
+      ".github/workflows/faro-v5-beta-r3b1-custody-intent-directed.yml"
+    ],
+    "writer_epoch": 5168,
+    "next": "Reconcile A B7 then human exact6 approval, guard READY; no activation."
   }
 }
