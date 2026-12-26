@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "9455a5727230eb0ed5704e29cd6fc84a8798013b",
-    "unit_id": "S4_BETA_R3C2_AUTHENTIC_MUTABLE_MATERIAL_PHASE_DEV",
+    "sha": "5151933b0ca7db31a4e962f78db0d0c7622f615a",
+    "unit_id": "S4_BETA_R3C3_CANONICAL_READ_GRAPH_AUTHORITY_DEV",
     "result": "PASS",
-    "scope": "R3C2_MUTABLE_MATERIAL_30_API35_40_LINUX_COMBINED_UNCHANGED_PRODUCTION",
+    "scope": "R3C3_CANONICAL_READ_GRAPH_40_API35_47_LINUX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C2_MUTABLE_MATERIAL_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "fe2a07f709991e044e8ddbdc0f6be4f96004dfc2",
+        "path": "docs/v5/FARO_BETA_R3C3_CANONICAL_READ_GRAPH_B7_PASS_SCOPED_20261226.md",
+        "blob_sha": "fc562c508d298cb92b6ed3114f31b00dc71e3b78",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51997932942,
-  "next": "WAIT_CI R3-C3 source 5151933b0ca7db31a4e962f78db0d0c7622f615a directed 52000526858 and guard 52000526726; audit XML original before B7, RED_FIX only if needed; C4 READ_ONLY"
+  "next": "R3-C4A exact8 READ_ONLY pending human approval; no READY"
 }
