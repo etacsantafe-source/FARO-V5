@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "ae04a2432c7c38b55db8c1b224f22dc4b5950b11",
+    "sha": "2546a7bd384931106cecef4d00c631f93597baa8",
     "unit_id": "S4_BETA_R3B3A_ANDROID_PLATFORM_IDENTITY_TRANSPORT_DEV",
-    "result": "RED_FIX",
-    "scope": "B3A public SDK compile O_DIRECTORY; no Android cases executed",
+    "result": "PASS",
+    "scope": "R3B3A_ANDROID_PLATFORM_IDENTITY_TRANSPORT_DEV_API35_10_OF_10",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
-        "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
+        "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PLATFORM_B7_PASS_SCOPED_20261226.md",
+        "blob_sha": "f062ce5bc8de769c269fe09aec28ee68c650448e",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51964808512,
-  "next": "Verify RED_FIX API35 CI 51965661311 XML and guard 51965661336 before B7. No beta admission."
+  "next": "R3-B3A B7 PASS scoped API35. R3-B3B exact10 READ_ONLY, requires human approval and READY. No active beta."
 }
