@@ -1,0 +1,8 @@
+# Ajustes M4/M5 N039 — B6 WAIT_CI
+Exact7 authorized; READY 2aa35c8916462a0f4d178f5da1280a80d1b84d22 guard 51873583172 SUCCESS. B6 6b5c2cf8208854c60647012502268650566fd625 tree 654aff752e641de2f30165bfffcfb386dabdfa13 matches local commit, gate PASS, YAML parsed and shell syntax checked. Code guard [51874215521](https://github.com/etacsantafe-source/FARO-V5/actions/runs/51874215521) SUCCESS.
+
+Theme choices wired to private N039 PresentationPreferenceStore with revision/idempotency, verified read before Workspace, typed outcomes, foreground gesture and fail-closed state. One process-wide store. Explicit night-bit Activity configuration and ProductFirst-only CompositionLocal cover Compose and native styles; system choice restores original context. On change, revoke existing session, verify close, recreate; no data grants inherited. Preview separate. No actual update check, egress, install, notice, owner mutation or change to Finance/Inicio routes.
+
+[CI 51874215583](https://github.com/etacsantafe-source/FARO-V5/actions/runs/51874215583) pending original XML/API35 100 and 200%, 14 JVM + 6 Android + 24 PNG. The paired m02→m03 phase retains only synthetic app data, verifies stopped process and same APK; m03 asserts persisted Dark under light OS and restores System; screenshot luminance tests actual UI. No PASS until original evidence, guard and scope validated. Writer RELEASED 5124 after code; expected 5126 after checkpoint, permit BLOCKED.
+
+Next: Ajustes M4/M5 WAIT_CI; verify exact SHA and originals before B7/M6. Then independent Sol Alta capability audit before Inicio; updater R3 separately authorized; clean beta not certified.

@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAjustesController.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
   "reviewed_head": "8bf8423fcce0405841f2803d420c8892b3cfc0c3",
   "pre_audit_head": "8bf8423fcce0405841f2803d420c8892b3cfc0c3",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -89,6 +81,22 @@
     "NO_G15_W11_PRODUCTION",
     "NO_CHANGES_TO_FINANCE_OR_INICIO_FUNCTIONAL_ROUTES"
   ],
-  "next": "Ajustes M4 M5 exact7; verified theme via local Activity configuration + Compose override to cover native Finance without changing owner routes or system theme; B6 only after READY guard",
-  "pre_audit_guard_run_id": 51873241683
+  "next": "Ajustes M4/M5 WAIT_CI; verify exact SHA and originals before B7/M6. Then independent Sol Alta capability audit before Inicio; updater R3 separately authorized; clean beta not certified.",
+  "pre_audit_guard_run_id": 51873241683,
+  "pending_code_review": {
+    "sha": "6b5c2cf8208854c60647012502268650566fd625",
+    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
+    "status": "WAIT_CI",
+    "scope": [
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAjustesController.kt",
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
+    ],
+    "ci_run_id": 51874215583,
+    "guard_run_id": 51874215521
+  }
 }
