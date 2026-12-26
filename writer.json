@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_R3B3A_RED_FIX",
-  "token_hash": "25693a680f3b3032e79324c5b8eb84f22df82fc35c853f60ef8dab7546162d32",
-  "target_head": "6cdc03e1f6b5a9bf8a8957fce720570e1c00afb0",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "6c6c84bb97a05cd43b90e8893d9824706bef9ea2",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5219,
-  "timestamp": 1798297175
+  "epoch": 5220,
+  "timestamp": 1798297193
 }
