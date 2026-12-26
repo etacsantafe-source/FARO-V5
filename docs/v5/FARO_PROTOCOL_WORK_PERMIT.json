@@ -1,17 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_DEV",
-  "reviewed_head": "443d11ae21fe6c69a7038798eb3eac10453aa369",
-  "pre_audit_head": "443d11ae21fe6c69a7038798eb3eac10453aa369",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisIntent.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPointerRoot.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaGenesisCustodyTest.kt",
+    ".github/workflows/faro-v5-beta-r3b1-custody-intent-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3B1_GENESIS_CUSTODY_INTENT_DEV",
+  "reviewed_head": "a69a1d2c498830f2ad7ae3034292c099eabd68bb",
+  "pre_audit_head": "a69a1d2c498830f2ad7ae3034292c099eabd68bb",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
+          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
+          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
           "marker": "## B1"
         }
       ]
@@ -20,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
+          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
+          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
           "marker": "## B2"
         }
       ]
@@ -30,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
+          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
+          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
           "marker": "## B3"
         }
       ]
@@ -40,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
+          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
+          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
           "marker": "## B4"
         }
       ]
@@ -50,14 +57,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
+          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
+          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "c7b69f0f84bc3b73be9a2a12e996b2c34ec96c79",
@@ -72,14 +79,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT C1 y R3-A exact4 Sentinel_ad7f1a62ee388191b226b34e8dfa7e38 replying to Sentinel_45416112edc4819194c9d712042cab28; same R3-A RED_FIX actual exact1 test only, original exact4 scope preserved for existing workflow invariant",
+  "authorization": "USER_EXPLICIT R3-B1 exact6 y encadenamiento Sentinel_a55b929746208191b81454e9a876238b replying to Sentinel_b6cc43c15e488191aba3be048ea35ef9",
   "unit_scoped_restrictions": [
-    "STAGED_EMPTY_FIVE_STORE_ONLY",
-    "NO_ACTIVE_POINTER_OR_ADMISSION",
-    "NO_ANDROID_BETA_LAUNCHER_OR_PRODUCTION",
-    "NO_FIXTURES_OR_REAL_DATA",
-    "NO_G15_NO_EGRESS_NO_AUTO_NOCHE"
+    "LINUX_DEV_ISOLATED_INTENT_ONLY",
+    "NO_POINTER_SEAL_GRANTS_OR_BETA_ACTIVATION",
+    "NO_ANDROID_OR_REAL_DATA",
+    "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
-  "next": "R3-A B7 PASS scoped; R3-B1 exact6 prior-intent custody candidate awaits explicit approval and READY. No beta activation.",
-  "pre_audit_guard_run_id": 51889612347
+  "pre_audit_guard_run_id": 51890676719,
+  "next": "R3-B1 exact6 custody and prior authenticated intent; no active pointer or domain admission; Linux directed CI and original XML."
 }
