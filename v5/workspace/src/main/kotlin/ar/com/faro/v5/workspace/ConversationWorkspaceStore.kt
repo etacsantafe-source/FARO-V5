@@ -1241,6 +1241,14 @@ class ConversationWorkspaceStore private constructor(
         return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
     }
 
+    /** Beta-only canonical selected-account Review transition. Other owner prefixes remain denied. */
+    fun advanceBetaFinanceAccount(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("beta-finance-account:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
     fun advanceProductAccount(
         intent: ConversationPlanReviewIntent, key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
@@ -2445,6 +2453,60 @@ class ConversationWorkspaceStore private constructor(
                         store.checkOpen()
                         store.betaReceipt(intent, true)
                     }.also { requireBound() }
+                }
+                override fun close() = store.close()
+            }
+        }
+
+        /** R3-C4B only the canonical selected beta account Review methods.
+         * No chat mutation, raw connection, generic plan creation or unscoped advance. */
+        interface BetaFinanceReviewHandle : AutoCloseable {
+            fun snapshot(): WorkspaceRevisionSnapshot
+            fun selected(chat: ConversationId, reviewId: String, revision: Long): Pair<String, ConversationPlanReviewSnapshot?>?
+            fun create(request: WorkspacePlanReviewCreateRequest, fence: ProductChatCommitFence): WorkspacePlanReviewWriteResult
+            fun transition(request: WorkspacePlanReviewTransitionRequest, revision: Long, fence: ProductChatCommitFence): WorkspacePlanReviewWriteResult
+            fun load(context: ConversationPlanReviewContext): TrustedApprovedConversationPlan?
+            fun loadCommitted(context: ConversationPlanReviewContext): TrustedCommittedConversationPlan?
+            fun advance(intent: ConversationPlanReviewIntent, key: IdempotencyKey, attempts: ApplyAttemptLookupPort,
+                receipts: ExecutionReceiptLookupPort, revision: Long, fence: ProductChatCommitFence): ConversationReviewDecision
+        }
+
+        fun openBetaFinanceReviewExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
+            expectedReviewId: String, expectedFingerprint: ar.com.faro.v5.kernel.contracts.PlanFingerprint): BetaFinanceReviewHandle {
+            check(expectedReviewId.matches(Regex("beta-finance-account:[a-f0-9]{64}")))
+            val store = ConversationWorkspaceStore(fileName, BundledSQLiteDriver(), {}, true, verifier,
+                gate, recipeDevFence = requireBound)
+            fun requireReview(id: String) { requireBound(); check(id == expectedReviewId) }
+            fun requireContext(context: ConversationPlanReviewContext) {
+                requireReview(context.reviewId)
+                check(context.conversationId == expectedChat && context.planFingerprint == expectedFingerprint)
+            }
+            return object : BetaFinanceReviewHandle {
+                override fun snapshot() = store.snapshot().also { requireBound() }
+                override fun selected(chat: ConversationId, reviewId: String, revision: Long): Pair<String, ConversationPlanReviewSnapshot?>? {
+                    requireReview(reviewId); check(chat == expectedChat)
+                    return store.snapshotSelectedPlanReview(chat, reviewId, revision).also { requireBound() }
+                }
+                override fun create(request: WorkspacePlanReviewCreateRequest, fence: ProductChatCommitFence): WorkspacePlanReviewWriteResult {
+                    requireReview(request.reviewId)
+                    check(request.conversationId == expectedChat && request.planFingerprint == expectedFingerprint)
+                    return store.createPlanReviewForSelected(request, fence).also { requireBound() }
+                }
+                override fun transition(request: WorkspacePlanReviewTransitionRequest, revision: Long, fence: ProductChatCommitFence): WorkspacePlanReviewWriteResult {
+                    requireContext(request.intent.context)
+                    return store.transitionPlanReviewForSelected(request, revision, fence).also { requireBound() }
+                }
+                override fun load(context: ConversationPlanReviewContext): TrustedApprovedConversationPlan? {
+                    requireContext(context); return store.load(context).also { requireBound() }
+                }
+                override fun loadCommitted(context: ConversationPlanReviewContext): TrustedCommittedConversationPlan? {
+                    requireContext(context); return store.loadCommitted(context).also { requireBound() }
+                }
+                override fun advance(intent: ConversationPlanReviewIntent, key: IdempotencyKey, attempts: ApplyAttemptLookupPort,
+                    receipts: ExecutionReceiptLookupPort, revision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
+                    requireContext(intent.context)
+                    return store.advanceBetaFinanceAccount(intent, key, attempts, receipts, revision, fence).also { requireBound() }
                 }
                 override fun close() = store.close()
             }

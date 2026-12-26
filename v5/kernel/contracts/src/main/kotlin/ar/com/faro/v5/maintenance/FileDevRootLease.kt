@@ -10,6 +10,14 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.READ
 import java.security.MessageDigest
+import java.security.KeyStore
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.util.UUID
+import javax.crypto.Mac
+import javax.crypto.SecretKey
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
 
@@ -22,7 +30,10 @@ class FileDevRootLease private constructor(
     private val channel: FileChannel,
     private val lock: FileLock,
 ) : AutoCloseable {
-    private class BorrowStamp(val thread: Thread)
+    private class BorrowStamp(val thread: Thread) {
+        val betaNonce = UUID.randomUUID().toString()
+        var betaChallenge: Any? = null
+    }
     @Volatile private var borrowStamp: BorrowStamp? = null
     private var borrowed = false
     private val identityMonitor = Any()
@@ -194,6 +205,209 @@ class FileDevRootLease private constructor(
         requireSelection()
         return W06RealityWitness(this, stamp, expectedGate, generation, sequence, expectedPinSha256, requireSelection)
             .also { it.requireRealityFile(expectedGate, generation, sequence) }
+    }
+
+    /** R3-C4B: independently authenticated, lease-local beta physical witness.
+     * The key is retrieved from the existing AndroidKeyStore alias, never supplied by the caller.
+     * The original pin/phase MACs and inode identities must match before a challenge can exist.
+     * A signed challenge is not a grant, nor is it durable or reusable. */
+    internal data class BetaPhysical(val ids: Map<String, Pair<Long, Long>>, val hashes: Map<String, String>)
+
+    class BetaRealityChallenge internal constructor(
+        internal val lease: FileDevRootLease, internal val stamp: Any,
+        internal val generation: String, internal val sequence: Long,
+        internal val phaseSha: String, internal val pinSha: String,
+        internal val installation: String, internal val snapshot: BetaPhysical,
+        internal val payload: ByteArray,
+    ) {
+        internal var used = false
+        fun bytesToAuthenticate(): ByteArray = payload.clone()
+    }
+
+    class BetaRealityWitness internal constructor(
+        private val owner: FileDevRootLease,
+        private val challenge: BetaRealityChallenge,
+        private val gate: SingleProcessMaterialWriteGate,
+    ) {
+        fun requireRealityFile(expectedGate: SingleProcessMaterialWriteGate,
+            generation: String, sequence: Long): Path {
+            check(expectedGate === gate && generation == challenge.generation && sequence == challenge.sequence)
+            owner.requireBetaBorrow(challenge.stamp, expectedGate)
+            check(owner.betaPhysical(challenge.installation, generation, sequence) == challenge.snapshot) {
+                "Original beta material identity changed"
+            }
+            owner.requireBetaBorrow(challenge.stamp, expectedGate)
+            return owner.betaStage(generation).resolve("reality.db")
+        }
+    }
+
+    private fun requireBetaBorrow(stamp: Any, expectedGate: SingleProcessMaterialWriteGate) {
+        val active = borrowStamp
+        check(active === stamp && active?.thread === Thread.currentThread() && expectedGate === gate) {
+            "Beta root borrow expired or belongs to another thread or gate"
+        }
+        requireLiveForMaterialAdmission()
+    }
+
+    private fun betaSha(bytes: ByteArray): String = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+    private fun betaStage(generation: String) = root.resolve("generations").resolve("generation-" + betaSha(generation.toByteArray(Charsets.UTF_8)))
+    private fun betaAnchor() = root.parent.parent.resolve("independent-anchor")
+    private fun betaKey(installation: String): SecretKey {
+        val storage = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val key = storage.getKey("faro_beta_android_dev_v1_" + installation, null) as? SecretKey
+        check(key != null && key.encoded == null && key.algorithm.equals("HmacSHA256", true))
+        return key
+    }
+    private fun betaMac(key: SecretKey, bytes: ByteArray) = Mac.getInstance("HmacSHA256").apply { init(key) }.doFinal(bytes)
+    private fun betaRead(path: Path): ByteArray =
+        Files.newInputStream(path, READ, NOFOLLOW_LINKS).use { it.readNBytes(8193) }.also { check(it.size in 1..8192) }
+
+    private fun betaPhysical(installation: String, generation: String, sequence: Long): BetaPhysical {
+        check(UUID.fromString(installation).toString() == installation && generation.isNotBlank() && generation.length <= 256 && sequence == 1L)
+        check(root.fileName.toString() == "faro-beta-genesis-" + installation &&
+            root.parent.fileName.toString() == "root-parent" &&
+            root.parent.parent.fileName.toString() == "faro-beta-platform-dev-" + installation)
+        val stage = betaStage(generation)
+        val anchor = betaAnchor()
+        val dirs = linkedMapOf("root" to root, "bootstrap" to root.resolve("bootstrap"),
+            "active" to root.resolve("bootstrap/active"), "generations" to stage.parent, "stage" to stage,
+            "parent" to root.parent, "container" to root.parent.parent, "anchor" to anchor)
+        val dbNames = listOf("auxiliary.db", "commercial-evidence.db", "reality.db", "web-evidence.db", "workspace.db")
+        val fixed = linkedMapOf(
+            "lock" to root.resolve("finance9-dev-root.lock"),
+            "pointer" to root.resolve("bootstrap/active/active-00000000000000000001.bin"),
+            "rootMarker" to root.resolve(".faro-beta-genesis-dev-intent"),
+            "platform" to root.parent.parent.resolve("beta-android-platform-identity-v1.bin"),
+            "prior" to anchor.resolve("beta-genesis-intent-v1.bin"),
+            "seal" to anchor.resolve("beta-genesis-seal-v1.bin"),
+            "selection" to anchor.resolve("beta-genesis-first-pointer-intent-v1.bin"),
+            "reservation" to anchor.resolve("beta-genesis-material-reservation-v1.bin"),
+            "pin" to anchor.resolve("beta-genesis-material-pin-v1.bin"),
+            "phase" to anchor.resolve("beta-genesis-mutable-material-phase-v1.bin"),
+            "generation-format-00000000000000000001.bin" to stage.resolve("generation-format-00000000000000000001.bin"),
+            "descriptor-00000000000000000001.bin" to stage.resolve("descriptor-00000000000000000001.bin"))
+        val files = fixed + dbNames.associateWith { stage.resolve(it) }
+        val owner = Files.getOwner(root, NOFOLLOW_LINKS)
+        fun id(path: Path, dir: Boolean): Pair<Long, Long> {
+            val a = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            check(path.toRealPath() == path && !a.isSymbolicLink && Files.getOwner(path, NOFOLLOW_LINKS) == owner)
+            check(if (dir) a.isDirectory else a.isRegularFile && (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+            val u = Files.readAttributes(path, "unix:dev,ino", NOFOLLOW_LINKS)
+            check(Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey() == a.fileKey())
+            return (u.getValue("dev") as Number).toLong() to (u.getValue("ino") as Number).toLong()
+        }
+        val ids = dirs.mapValues { id(it.value, true) } + files.mapValues { id(it.value, false) }
+        check(ids.values.toSet().size == ids.size)
+        val immutable = fixed.filterKeys { it != "lock" }
+        val hashes = immutable.mapValues { (name, path) ->
+            val bytes = betaRead(path)
+            check(id(path, false) == ids.getValue(name))
+            if (name == "rootMarker") check(bytes.contentEquals("FARO_BETA_GENESIS_DEV_INTENT_V1\n".toByteArray(Charsets.US_ASCII)))
+            betaSha(bytes)
+        }
+        check(Files.size(fixed.getValue("lock")) == 0L)
+        check(dirs.all { (name, path) -> id(path, true) == ids.getValue(name) })
+        check(files.all { (name, path) -> id(path, false) == ids.getValue(name) })
+        return BetaPhysical(ids, hashes)
+    }
+
+    private fun betaAuthenticateOriginal(installation: String, generation: String, sequence: Long,
+        observed: BetaPhysical, phaseSha: String, pinSha: String) {
+        check(observed.hashes["phase"] == phaseSha && observed.hashes["pin"] == pinSha)
+        val key = betaKey(installation)
+        fun verified(name: String, path: Path): DataInputStream {
+            val original = betaRead(path)
+            check(betaSha(original) == observed.hashes.getValue(name) && original.size > 32)
+            val body = original.copyOfRange(0, original.size - 32)
+            check(MessageDigest.isEqual(betaMac(key, body), original.copyOfRange(body.size, original.size)))
+            return DataInputStream(ByteArrayInputStream(body))
+        }
+        fun DataInputStream.identity(name: String) { check((readLong() to readLong()) == observed.ids.getValue(name)) }
+        val anchor = betaAnchor()
+        val pointerBytes = betaRead(root.resolve("bootstrap/active/active-00000000000000000001.bin"))
+        fun DataInputStream.pointer() {
+            val length = readInt()
+            check(length == pointerBytes.size)
+            val data = ByteArray(length); readFully(data)
+            check(data.contentEquals(pointerBytes))
+        }
+        var operation = ""
+        var schema = ""
+        var created = 0L
+        verified("pin", anchor.resolve("beta-genesis-material-pin-v1.bin")).use { d ->
+            check(d.readUTF() == "FARO_BETA_MATERIAL_PIN_ANDROID_DEV_V1")
+            check(d.readUTF() == observed.hashes.getValue("platform") && d.readUTF() == installation)
+            operation = d.readUTF()
+            check(d.readUTF() == generation)
+            schema = d.readUTF(); created = d.readLong()
+            check(d.readUTF() == observed.hashes.getValue("prior")); d.readUTF()
+            check(d.readUTF() == observed.hashes.getValue("seal")); d.readUTF()
+            check(d.readUTF() == observed.hashes.getValue("selection")); d.readUTF()
+            check(d.readLong() == sequence && d.readUTF() == generation); d.pointer()
+            d.identity("lock"); d.identity("pointer")
+            val dirs = listOf("active", "bootstrap", "generations", "root", "stage")
+            check(d.readInt() == dirs.size)
+            dirs.forEach { check(d.readUTF() == it); d.identity(it) }
+            val dbs = listOf("auxiliary.db", "commercial-evidence.db", "reality.db", "web-evidence.db", "workspace.db")
+            val members = (dbs + listOf("descriptor-00000000000000000001.bin", "generation-format-00000000000000000001.bin")).sorted()
+            check(d.readInt() == members.size)
+            members.forEach {
+                check(d.readUTF() == it); d.identity(it)
+                if (it !in dbs) check(d.readUTF() == observed.hashes.getValue(it))
+            }
+            d.identity("pin")
+            check(d.readUTF() == observed.hashes.getValue("reservation") && d.read() == -1)
+        }
+        verified("phase", anchor.resolve("beta-genesis-mutable-material-phase-v1.bin")).use { d ->
+            check(d.readUTF() == "FARO_BETA_MUTABLE_MATERIAL_PHASE_ANDROID_DEV_V1")
+            check(d.readUTF() == observed.hashes.getValue("platform") && d.readUTF() == installation &&
+                d.readUTF() == operation && d.readUTF() == generation && d.readUTF() == schema && d.readLong() == created)
+            d.pointer()
+            check(d.readUTF() == observed.hashes.getValue("seal") && d.readUTF() == observed.hashes.getValue("reservation") &&
+                d.readUTF() == pinSha)
+            d.identity("phase")
+            val dbs = listOf("auxiliary.db", "commercial-evidence.db", "reality.db", "web-evidence.db", "workspace.db")
+            check(d.readInt() == dbs.size)
+            dbs.forEach { check(d.readUTF() == it && d.readUTF().matches(Regex("[0-9a-f]{64}"))) }
+            check(d.read() == -1)
+        }
+    }
+
+    fun prepareBetaRealityChallenge(expectedGate: SingleProcessMaterialWriteGate,
+        installation: String, generation: String, sequence: Long, phaseSha: String, pinSha: String): BetaRealityChallenge {
+        val stamp = checkNotNull(borrowStamp)
+        requireBetaBorrow(stamp, expectedGate)
+        check(stamp.betaChallenge == null)
+        val observed = betaPhysical(installation, generation, sequence)
+        betaAuthenticateOriginal(installation, generation, sequence, observed, phaseSha, pinSha)
+        check(betaPhysical(installation, generation, sequence) == observed)
+        val bytes = ByteArrayOutputStream().use { b ->
+            DataOutputStream(b).use { d ->
+                d.writeUTF("FARO_BETA_REALITY_LEASE_CHALLENGE_ANDROID_DEV_V1")
+                d.writeUTF(stamp.betaNonce); d.writeUTF(root.toString()); d.writeUTF(installation)
+                d.writeUTF(generation); d.writeLong(sequence); d.writeUTF(phaseSha); d.writeUTF(pinSha)
+                d.writeInt(observed.ids.size)
+                observed.ids.toSortedMap().forEach { (name, id) -> d.writeUTF(name); d.writeLong(id.first); d.writeLong(id.second) }
+                d.writeInt(observed.hashes.size)
+                observed.hashes.toSortedMap().forEach { (name, digest) -> d.writeUTF(name); d.writeUTF(digest) }
+            }; b.toByteArray()
+        }
+        return BetaRealityChallenge(this, stamp, generation, sequence, phaseSha, pinSha, installation, observed, bytes)
+            .also { stamp.betaChallenge = it }
+    }
+
+    fun issueBetaRealityWitness(expectedGate: SingleProcessMaterialWriteGate,
+        challenge: BetaRealityChallenge, signature: ByteArray): BetaRealityWitness {
+        requireBetaBorrow(challenge.stamp, expectedGate)
+        val stamp = checkNotNull(borrowStamp)
+        check(challenge.lease === this && stamp.betaChallenge === challenge && !challenge.used)
+        challenge.used = true
+        check(MessageDigest.isEqual(betaMac(betaKey(challenge.installation), challenge.payload), signature)) {
+            "Beta lease challenge MAC denied"
+        }
+        return BetaRealityWitness(this, challenge, expectedGate).also {
+            it.requireRealityFile(expectedGate, challenge.generation, challenge.sequence)
+        }
     }
 
     /** Full identities, not interchangeable even when a generation ID repeats. */

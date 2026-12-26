@@ -637,6 +637,9 @@ class RealityStore(
                     if (account != null) {
                         account.checkPlan(plan)
                         check(canCreateExactSql16FinanceAccount(account.command))
+                        // Beta never restarts a surviving PREPARED attempt, even if
+                        // acknowledgement failed before Workspace BeginApply.
+                        if (account.isBeta) check(findAttemptByPlan(plan.planFingerprint) == null)
                     }
                     val expense = financeExpenseSql16Dev
                     if (expense != null) {
@@ -3713,7 +3716,7 @@ class RealityStore(
                         check(accountCreatedInTransaction == transactionId &&
                             readFinance().revision == Math.addExact(account.expectedRevision, 1L))
                         check(confirmFinance9Opening(account.command.accountId.value, 0L,
-                            receiptClockEpochMillis(), receipt, "p004d1a-review-receipt:"))
+                            receiptClockEpochMillis(), receipt, account.openingProvenancePrefix))
                         account.commit(receipt, exactProductDigest()) { connection.execSQL("COMMIT TRANSACTION") }
                     } else if (financeTransferSql16Dev != null) {
                         val transfer = financeTransferSql16Dev

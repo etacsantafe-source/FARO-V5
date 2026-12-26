@@ -6,8 +6,9 @@ import ar.com.faro.v5.owner.finance.api.*
 import java.nio.file.Path
 
 /** Not mounted by any application. A physical borrow is evidence, not Finance approval. */
-class Sql16DevFinanceAccountCreateAdmission(
-    private val physical: FileDevRootLease.W06RealityWitness,
+class Sql16DevFinanceAccountCreateAdmission private constructor(
+    private val physical: FileDevRootLease.W06RealityWitness?,
+    private val betaPhysical: FileDevRootLease.BetaRealityWitness?,
     private val gate: SingleProcessMaterialWriteGate,
     private val generation: String,
     private val sequence: Long,
@@ -16,27 +17,41 @@ class Sql16DevFinanceAccountCreateAdmission(
     internal val expectedRevision: Long,
     private val current: () -> Unit,
     private val onQuarantine: (Throwable) -> Unit,
-    private val write: Write? = null,
+    private val write: Write?,
 ) {
+    constructor(physical: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
+        generation: String, sequence: Long, contract: OperationContractDescriptor, command: FinanceAccountCreate,
+        expectedRevision: Long, current: () -> Unit, onQuarantine: (Throwable) -> Unit, write: Write? = null) :
+        this(physical, null, gate, generation, sequence, contract, command, expectedRevision, current, onQuarantine, write)
+
+    internal val openingProvenancePrefix: String
+        get() = if (betaPhysical == null) "p004d1a-review-receipt:" else "beta-finance-account-review-receipt:"
+
+    private fun requirePhysical(): Path = if (betaPhysical != null)
+        betaPhysical.requireRealityFile(gate, generation, sequence)
+    else checkNotNull(physical).requireRealityFile(gate, generation, sequence)
     class Write internal constructor(
         internal val commitFence: ProductChatCommitFence,
         internal val witness: (ExecutionReceipt, String) -> Unit,
     )
 
+    internal val isBeta get() = betaPhysical != null
     internal val writable get() = write != null
     init {
         require(command.openingBalanceMinor == 0L && command.currency == FinanceCurrencyCode.of("ARS") &&
-            command.nature == FinanceAccountNature.CASH && command.accountId.value.startsWith("p004d1a-") &&
+            command.nature == FinanceAccountNature.CASH &&
+            ((betaPhysical == null && physical != null && command.accountId.value.startsWith("p004d1a-")) ||
+                (betaPhysical != null && physical == null && sequence == 1L)) &&
             expectedRevision in 0L until Long.MAX_VALUE)
     }
 
     internal fun requireFile(file: Path, actualGate: Any?) {
-        check(gate === actualGate && physical.requireRealityFile(gate, generation, sequence) == file)
+        check(gate === actualGate && requirePhysical() == file)
     }
 
     internal fun checkLive() {
         current()
-        physical.requireRealityFile(gate, generation, sequence)
+        requirePhysical()
     }
 
     internal fun checkPlan(plan: PreparedPlanView) {
@@ -69,6 +84,14 @@ class Sql16DevFinanceAccountCreateAdmission(
     internal fun quarantine(cause: Throwable) = onQuarantine(cause)
 
     companion object {
+        /** Beta-only physical witness; no generic path or caller-supplied key. */
+        fun betaDev(physical: FileDevRootLease.BetaRealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: String, sequence: Long, contract: OperationContractDescriptor, command: FinanceAccountCreate,
+            expectedRevision: Long, current: () -> Unit, onQuarantine: (Throwable) -> Unit, write: Write):
+            Sql16DevFinanceAccountCreateAdmission =
+            Sql16DevFinanceAccountCreateAdmission(null, physical, gate, generation, sequence,
+                contract, command, expectedRevision, current, onQuarantine, write)
+
         fun oneCommit(fence: ProductChatCommitFence, witness: (ExecutionReceipt, String) -> Unit): Write =
             Write(fence, witness)
     }

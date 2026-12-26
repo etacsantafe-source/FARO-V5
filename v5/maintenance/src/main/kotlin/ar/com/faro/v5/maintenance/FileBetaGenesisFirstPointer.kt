@@ -92,13 +92,19 @@ object FileBetaGenesisFirstPointer {
         withMaterial(platform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY, {}, {}, workspaceBorrow = block)
     }
 
+    internal fun borrowFinanceAccountAndroidDev(platform: BetaGenesisAndroidPlatform,
+        gate: SingleProcessMaterialWriteGate, block: (BetaGenesisFinanceMaterialScope) -> Unit) {
+        withMaterial(platform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY, {}, {}, financeBorrow = block)
+    }
+
     private fun withMaterial(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
         mode: BetaGenesisMaterialPin.Mode, fault: (BetaGenesisMaterialPin.Fault) -> Unit,
         admissionFault: (BetaGenesisMaterialAdmission.Fault) -> Unit,
         runtimeBorrow: ((BetaGenesisReadMaterialScope) -> Unit)? = null,
-        workspaceBorrow: ((BetaGenesisWorkspaceMaterialScope) -> Unit)? = null): BetaGenesisMaterialPin.Outcome =
+        workspaceBorrow: ((BetaGenesisWorkspaceMaterialScope) -> Unit)? = null,
+        financeBorrow: ((BetaGenesisFinanceMaterialScope) -> Unit)? = null): BetaGenesisMaterialPin.Outcome =
         FileBetaGenesisRootCustodian.withFirstPointerCustody(platform.parent, platform.anchor, platform.request,
-            platform.key, gate, true, platform, mode, fault, admissionFault, runtimeBorrow, workspaceBorrow) { context ->
+            platform.key, gate, true, platform, mode, fault, admissionFault, runtimeBorrow, workspaceBorrow, financeBorrow) { context ->
             var material: BetaGenesisMaterialPin.Outcome? = null
             execute(context, platform.key, recovery = true, fixtureFault = {}, finalMaterial = { material = it })
             checkNotNull(material)
