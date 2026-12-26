@@ -1,17 +1,28 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3B3A_ANDROID_PLATFORM_IDENTITY_TRANSPORT_DEV",
-  "reviewed_head": "6c6c84bb97a05cd43b90e8893d9824706bef9ea2",
-  "pre_audit_head": "6c6c84bb97a05cd43b90e8893d9824706bef9ea2",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlatform.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisIntent.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisSeal.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidGenesisIdentity.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidGenesisProvisioner.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidGenesisBootstrapApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3b3b-android-genesis-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3B3B_ANDROID_AUTHENTIC_GENESIS_FIRST_POINTER_DEV",
+  "reviewed_head": "496c3ca1fd23ef190541b79ab7614a50d9c78018",
+  "pre_audit_head": "496c3ca1fd23ef190541b79ab7614a50d9c78018",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
-          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
+          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_GENESIS_EXACT10_NO_READY_20261226.md",
+          "blob_sha": "2e4c305bd4289fd498d326842482d2a9ffd6a5ce",
           "marker": "## B1"
         }
       ]
@@ -20,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
-          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
+          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_GENESIS_EXACT10_NO_READY_20261226.md",
+          "blob_sha": "2e4c305bd4289fd498d326842482d2a9ffd6a5ce",
           "marker": "## B2"
         }
       ]
@@ -30,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
-          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
+          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_GENESIS_EXACT10_NO_READY_20261226.md",
+          "blob_sha": "2e4c305bd4289fd498d326842482d2a9ffd6a5ce",
           "marker": "## B3"
         }
       ]
@@ -40,8 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
-          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
+          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_GENESIS_EXACT10_NO_READY_20261226.md",
+          "blob_sha": "2e4c305bd4289fd498d326842482d2a9ffd6a5ce",
           "marker": "## B4"
         }
       ]
@@ -50,14 +61,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
-          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
+          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_GENESIS_EXACT10_NO_READY_20261226.md",
+          "blob_sha": "2e4c305bd4289fd498d326842482d2a9ffd6a5ce",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "2546a7bd384931106cecef4d00c631f93597baa8",
@@ -72,12 +83,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-B3A exact5 y encadenamiento Sentinel_b3595bc939608191bf86c80382a4e00a replying to Sentinel_b48470427aac819193855ff37458e70b; same approved exact5 RED_FIX actual one identity path",
+  "authorization": "USER_EXPLICIT R3-B3B exact10 y encadenamiento Sentinel_3e8c309a75608191bdbc11d98753dae0 replying to Sentinel_3c35099b3aa48191b7636cfef4fe3d29",
   "unit_scoped_restrictions": [
-    "ANDROID_API35_ISOLATED_DEV_PLATFORM_ONLY",
+    "ANDROID_API35_ISOLATED_DEV_GENESIS_ONLY",
     "NO_OWNER_GRANTS_OR_BETA_ACTIVATION_OR_VARIANT_CHANGE",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 51964808512,
-  "next": "R3-B3A B7 PASS scoped API35. R3-B3B exact10 READ_ONLY, requires human approval and READY. No active beta."
+  "pre_audit_guard_run_id": 51967398076,
+  "next": "B6 exact10: authentic genesis Android and first pointer only"
 }

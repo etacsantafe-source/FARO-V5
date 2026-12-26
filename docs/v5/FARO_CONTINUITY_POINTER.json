@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5228
+    "epoch": 5230
   },
   "automation": {
     "activation_authorized": false,
@@ -19221,7 +19221,7 @@
     }
   },
   "product_recovery_beta_r3b3b_candidate_20261226": {
-    "status": "READ_ONLY_NO_READY_PENDING_EXACT10",
+    "status": "READY_EXACT10",
     "base": "8e0e10555d6f01aa8d7510bb631730130f077752",
     "depends_on": "R3B3A_B7_PASS_SCOPED_DEV_API35",
     "doc": "docs/v5/FARO_BETA_R3B3B_ANDROID_GENESIS_EXACT10_NO_READY_20261226.md",
@@ -19239,7 +19239,9 @@
       ".github/workflows/faro-v5-beta-r3b3b-android-genesis-directed.yml"
     ],
     "unit": "S4_BETA_R3B3B_ANDROID_AUTHENTIC_GENESIS_FIRST_POINTER_DEV",
-    "writer_epoch": 5228,
-    "next": "R3-B3A B7 PASS scoped API35. R3-B3B exact10 READ_ONLY, requires human approval and READY. No active beta."
+    "writer_epoch": 5230,
+    "next": "B6 exact10: authentic genesis Android and first pointer only",
+    "authorization": "USER_EXPLICIT R3-B3B exact10 y encadenamiento Sentinel_3e8c309a75608191bdbc11d98753dae0 replying to Sentinel_3c35099b3aa48191b7636cfef4fe3d29",
+    "candidate_guard": 51967398076
   }
 }
