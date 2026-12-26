@@ -1,17 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_DEV",
-  "reviewed_head": "35cba0caca1b7a3f5fa9f9f8bb9a5ffa2670fb1e",
-  "pre_audit_head": "35cba0caca1b7a3f5fa9f9f8bb9a5ffa2670fb1e",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceIncomeAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceExpenseAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceEntryAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceEntryApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4c-finance-entry-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_DEV",
+  "reviewed_head": "f6f712f2f006a2303843e51a3fc494c4df172e27",
+  "pre_audit_head": "f6f712f2f006a2303843e51a3fc494c4df172e27",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
-          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
+          "path": "docs/v5/FARO_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_EXACT8_NO_READY_20261226.md",
+          "blob_sha": "fd3b00ce214eb561a2e4a9ba6ddfae4028bfab4f",
           "marker": "## B1"
         }
       ]
@@ -20,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
-          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
+          "path": "docs/v5/FARO_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_EXACT8_NO_READY_20261226.md",
+          "blob_sha": "fd3b00ce214eb561a2e4a9ba6ddfae4028bfab4f",
           "marker": "## B2"
         }
       ]
@@ -30,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
-          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
+          "path": "docs/v5/FARO_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_EXACT8_NO_READY_20261226.md",
+          "blob_sha": "fd3b00ce214eb561a2e4a9ba6ddfae4028bfab4f",
           "marker": "## B3"
         }
       ]
@@ -40,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
-          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
+          "path": "docs/v5/FARO_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_EXACT8_NO_READY_20261226.md",
+          "blob_sha": "fd3b00ce214eb561a2e4a9ba6ddfae4028bfab4f",
           "marker": "## B4"
         }
       ]
@@ -50,14 +59,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
-          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
+          "path": "docs/v5/FARO_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_EXACT8_NO_READY_20261226.md",
+          "blob_sha": "fd3b00ce214eb561a2e4a9ba6ddfae4028bfab4f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "6fded58011771a4ada7dae52491ea180a82b8194",
@@ -72,12 +81,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-C4B exact11 y encadenamiento Sentinel_b78c6f9f681c81918a628b385687898f replying to Sentinel_f671baa3c7208191b47c5ee7234ab616",
+  "authorization": "USER_EXPLICIT R3-C4C exact8 y encadenamiento Sentinel_1545a78a310c81919f75c629ba52f5bd replying to Sentinel_7635c3bffd98819189e41fb5031d0c69",
   "unit_scoped_restrictions": [
-    "ANDROID_API35_ISOLATED_DEV_CANONICAL_FINANCE_ZERO_OPENING_ARS_CASH_ACCOUNT_ONLY",
-    "NO_REAL_FUNDS_NO_INCOME_EXPENSE_TRANSFER_PAYMENT_AI_PROVIDER_BETA_ACTIVATION",
+    "ANDROID_API35_ISOLATED_DEV_CANONICAL_FINANCE_ARS_CASH_INCOME_EXPENSE_ONLY",
+    "NO_REAL_FUNDS_NO_TRANSFER_PAYMENT_AI_PROVIDER_BETA_ACTIVATION",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52022258535,
-  "next": "R3-C4C exact8 READ_ONLY pending human approval; no READY"
+  "pre_audit_guard_run_id": 52024847349,
+  "next": "R3-C4C exact8 preflight after READY guard SUCCESS then B6 directed CI"
 }
