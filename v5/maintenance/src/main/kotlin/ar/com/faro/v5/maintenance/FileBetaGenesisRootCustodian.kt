@@ -47,6 +47,7 @@ class FileBetaGenesisRootCustodian private constructor(
     private val gate: SingleProcessMaterialWriteGate,
     private val lease: FileDevRootLease,
     private val initial: Observation,
+    private val platform: BetaGenesisAndroidPlatform? = null,
 ) : AutoCloseable {
     data class PriorIntentEvidence(val request: BetaGenesisInstallRequest, val root: Path, val sha256: String)
     data class SealEvidence(val request: BetaGenesisInstallRequest, val root: Path, val priorSha256: String,
@@ -61,6 +62,22 @@ class FileBetaGenesisRootCustodian private constructor(
         val root: Path get() { requireLive(); return this@FileBetaGenesisRootCustodian.root }
         val request: BetaGenesisInstallRequest get() { requireLive(); return this@FileBetaGenesisRootCustodian.request }
         val protectedMarkerName: String get() { requireLive(); return BetaGenesisNamespace.MARKER }
+        /** Fresh only: establish exact private child directory modes before sealing. */
+        fun prepareFreshAndroidDirectories(vararg paths: Path) {
+            requireLive()
+            if (platform == null) return
+            check(publishedSeal == null)
+            val allowed = setOf(root.resolve("bootstrap"), root.resolve("bootstrap/active"),
+                root.resolve("generations"), BetaGenesisSeal.stagePath(root, request))
+            for (p in paths) {
+                check(p in allowed && p.toRealPath() == p && Files.isDirectory(p, NOFOLLOW_LINKS) &&
+                    Files.getOwner(p, NOFOLLOW_LINKS) == Files.getOwner(root, NOFOLLOW_LINKS))
+                val before = Files.readAttributes(p, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey()
+                Files.setPosixFilePermissions(p, privateDir)
+                check(directory(p).fileKey == before)
+                requireLive()
+            }
+        }
 
         fun requireLive() {
             check(activeStamp === stamp && activeThread === Thread.currentThread()) { "Genesis custody borrow expired or foreign thread" }
@@ -74,27 +91,27 @@ class FileBetaGenesisRootCustodian private constructor(
             check(publishedSeal == null)
             requireBuilderFence()
             val header = BetaGenesisSeal.Header(source, closed, finished)
-            val before = BetaGenesisSeal.capture(root, request)
+            val before = BetaGenesisSeal.capture(root, request, platform = platform)
             check(before.closedFingerprint() == closed)
             fun fence() {
                 requireLive()
                 requireBuilderFence()
-                check(BetaGenesisSeal.capture(root, request) == before)
+                check(BetaGenesisSeal.capture(root, request, platform = platform) == before)
             }
             BetaGenesisEmptyStoreReadback.verify(BetaGenesisSeal.stagePath(root, request), request.operation.value, source, finished, ::fence)
             fence()
-            check(BetaGenesisSeal.capture(root, request, sync = true) == before)
+            check(BetaGenesisSeal.capture(root, request, sync = true, platform = platform) == before)
             fence()
             val prior = requireCurrentDevOnly()
-            val encoded = BetaGenesisSeal.encode(prior.sha256, initial.physicalPrior(), request, header, before, key)
+            val encoded = BetaGenesisSeal.encode(prior.sha256, initial.physicalPrior(), request, header, before, key, platform)
             val anchorPin = directory(anchor)
             check(anchorPin.identity == initial.intent.anchorIdentity)
-            writeNew(anchor, anchorPin, BetaGenesisSeal.RECORD, encoded)
+            writeNew(anchor, anchorPin, BetaGenesisSeal.RECORD, encoded, platform)
             val observed = readBound(anchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
             check(MessageDigest.isEqual(encoded, observed.bytes))
             publishedSeal = observed
             fence()
-            val verified = verifySealedDev(parent, anchor, request, key)
+            val verified = verifySealedState(parent, anchor, request, key, emptySet(), false, platform)
             check(verified.sealSha256 == BetaGenesisSeal.sha(encoded) && verified.closedFingerprint == closed)
             fence()
             return verified
@@ -110,12 +127,12 @@ class FileBetaGenesisRootCustodian private constructor(
     fun requireCurrentDevOnly(): PriorIntentEvidence = gate.withQuiescedMaterialWrites {
         lease.requireLive()
         val record = publishedSeal
-        val observed = observe(parent, anchor, request, key, sealed = record != null)
+        val observed = observe(parent, anchor, request, key, sealed = record != null, platform = platform)
         if (record != null) {
             val current = readBound(anchor, directory(anchor), BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
             check(current.pin == record.pin && MessageDigest.isEqual(current.bytes, record.bytes))
             BetaGenesisSeal.authenticate(current.bytes, observed.evidence.sha256, observed.physicalPrior(), request,
-                BetaGenesisSeal.capture(root, request), key)
+                BetaGenesisSeal.capture(root, request, platform = platform), key, platform)
         }
         check(observed.intent == initial.intent && observed.anchorRecord == initial.anchorRecord &&
             observed.marker == initial.marker && observed.evidence == initial.evidence) {
@@ -168,6 +185,7 @@ class FileBetaGenesisRootCustodian private constructor(
      * original authenticated prior intent and seal, canonical parent/anchor and existing root lock. */
     internal class FirstPointerContext(
         val root: Path, val request: BetaGenesisInstallRequest, val sealIdentity: String,
+        val platform: BetaGenesisAndroidPlatform?,
         val requireBound: (Boolean) -> Unit,
         val seal: (Set<String>, Boolean) -> SealEvidence,
         val readSelectionIntent: () -> ByteArray,
@@ -189,8 +207,15 @@ class FileBetaGenesisRootCustodian private constructor(
             expected: BetaGenesisInstallRequest,
             key: SecretKey,
             gate: SingleProcessMaterialWriteGate,
-        ): FileBetaGenesisRootCustodian = gate.withQuiescedMaterialWrites {
-            requireLinuxDev()
+        ): FileBetaGenesisRootCustodian = createFresh(privateParent, privateAnchor, expected, key, gate, null)
+
+        fun createFreshAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): FileBetaGenesisRootCustodian =
+            createFresh(platform.parent, platform.anchor, platform.request, platform.key, gate, platform)
+
+        private fun createFresh(privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest,
+            key: SecretKey, gate: SingleProcessMaterialWriteGate, platform: BetaGenesisAndroidPlatform?): FileBetaGenesisRootCustodian =
+            gate.withQuiescedMaterialWrites {
+            requirePlatform(privateParent, privateAnchor, expected, platform)
             val parent = privateParent
             val anchor = privateAnchor
             val parentPin = directory(parent)
@@ -202,23 +227,23 @@ class FileBetaGenesisRootCustodian private constructor(
             Files.createDirectory(root, PosixFilePermissions.asFileAttribute(privateDir))
             check(directory(parent) == parentPin && directory(anchor) == anchorPin)
             val rootPin = directory(root)
-            writeNew(root, rootPin, BetaGenesisNamespace.MARKER, BetaGenesisNamespace.markerBytes)
-            forceDirectory(parent, parentPin)
+            writeNew(root, rootPin, BetaGenesisNamespace.MARKER, BetaGenesisNamespace.markerBytes, platform)
+            forceDirectory(parent, parentPin, platform)
             check(directory(root) == rootPin && directory(anchor) == anchorPin)
             val lease = FileDevRootLease.acquire(root, gate)
             try {
                 val intent = BetaGenesisIntent(expected, parent.toString(), anchor.toString(), root.toString(),
                     parentPin.identity, anchorPin.identity, rootPin.identity)
-                val encoded = BetaGenesisIntentCodec.encode(intent, key)
+                val encoded = BetaGenesisIntentCodec.encode(intent, key, platform)
                 lease.requireLive()
                 check(directory(parent) == parentPin && directory(anchor) == anchorPin && directory(root) == rootPin)
-                writeNew(anchor, anchorPin, BetaGenesisNamespace.INTENT, encoded)
-                forceDirectory(root, rootPin)
-                forceDirectory(parent, parentPin)
-                val observed = observe(parent, anchor, expected, key)
+                writeNew(anchor, anchorPin, BetaGenesisNamespace.INTENT, encoded, platform)
+                forceDirectory(root, rootPin, platform)
+                forceDirectory(parent, parentPin, platform)
+                val observed = observe(parent, anchor, expected, key, platform = platform)
                 check(observed.intent == intent && names(root) == setOf(LOCK, BetaGenesisNamespace.MARKER))
                 lease.requireLive()
-                FileBetaGenesisRootCustodian(parent, anchor, root, expected, key, gate, lease, observed)
+                FileBetaGenesisRootCustodian(parent, anchor, root, expected, key, gate, lease, observed, platform)
             } catch (failure: Throwable) {
                 // No SQLite opened here. Preserve all partial marker/intent files, never replace.
                 runCatching { lease.close() }.exceptionOrNull()?.let(failure::addSuppressed)
@@ -236,20 +261,23 @@ class FileBetaGenesisRootCustodian private constructor(
         fun verifySealedDev(privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey): SealEvidence =
             verifySealedState(privateParent, privateAnchor, expected, key, emptySet(), false)
 
+        fun verifySealedAndroidDev(platform: BetaGenesisAndroidPlatform): SealEvidence =
+            verifySealedState(platform.parent, platform.anchor, platform.request, platform.key, emptySet(), false, platform)
+
         private fun verifySealedState(privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest,
-            key: SecretKey, activeNames: Set<String>, selectionIntent: Boolean): SealEvidence {
-            val prior = observe(privateParent, privateAnchor, expected, key, sealed = true, selectionIntent = selectionIntent)
+            key: SecretKey, activeNames: Set<String>, selectionIntent: Boolean, platform: BetaGenesisAndroidPlatform? = null): SealEvidence {
+            val prior = observe(privateParent, privateAnchor, expected, key, sealed = true, selectionIntent = selectionIntent, platform = platform)
             val anchorPin = directory(privateAnchor)
             check(anchorPin.identity == prior.intent.anchorIdentity)
             val record = readBound(privateAnchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
             val root = prior.evidence.root
-            val snapshot = BetaGenesisSeal.capture(root, expected, exactActiveNames = activeNames)
-            val header = BetaGenesisSeal.authenticate(record.bytes, prior.evidence.sha256, prior.physicalPrior(), expected, snapshot, key)
+            val snapshot = BetaGenesisSeal.capture(root, expected, exactActiveNames = activeNames, platform = platform)
+            val header = BetaGenesisSeal.authenticate(record.bytes, prior.evidence.sha256, prior.physicalPrior(), expected, snapshot, key, platform)
             fun fence() {
-                val again = observe(privateParent, privateAnchor, expected, key, sealed = true, selectionIntent = selectionIntent)
+                val again = observe(privateParent, privateAnchor, expected, key, sealed = true, selectionIntent = selectionIntent, platform = platform)
                 val seal = readBound(privateAnchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
                 check(again == prior && seal.pin == record.pin && MessageDigest.isEqual(seal.bytes, record.bytes))
-                check(BetaGenesisSeal.capture(root, expected, exactActiveNames = activeNames) == snapshot)
+                check(BetaGenesisSeal.capture(root, expected, exactActiveNames = activeNames, platform = platform) == snapshot)
             }
             BetaGenesisEmptyStoreReadback.verify(BetaGenesisSeal.stagePath(root, expected), expected.operation.value,
                 header.source, header.finished, ::fence)
@@ -259,8 +287,8 @@ class FileBetaGenesisRootCustodian private constructor(
         }
 
         internal fun <T> withFirstPointerCustody(parent: Path, anchor: Path, expected: BetaGenesisInstallRequest,
-            key: SecretKey, gate: SingleProcessMaterialWriteGate, recovery: Boolean, block: (FirstPointerContext) -> T): T {
-            val original = observe(parent, anchor, expected, key, sealed = true, selectionIntent = recovery)
+            key: SecretKey, gate: SingleProcessMaterialWriteGate, recovery: Boolean, platform: BetaGenesisAndroidPlatform? = null, block: (FirstPointerContext) -> T): T {
+            val original = observe(parent, anchor, expected, key, sealed = true, selectionIntent = recovery, platform = platform)
             val anchorPin = directory(anchor)
             check(anchorPin.identity == original.intent.anchorIdentity)
             val originalSeal = readBound(anchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
@@ -274,7 +302,7 @@ class FileBetaGenesisRootCustodian private constructor(
                     fun bound(selected: Boolean) {
                         check(Thread.currentThread() === borrowerThread)
                         lease.requireLive()
-                        val now = observe(parent, anchor, expected, key, sealed = true, selectionIntent = selected)
+                        val now = observe(parent, anchor, expected, key, sealed = true, selectionIntent = selected, platform = platform)
                         check(now == original && directory(anchor) == anchorPin)
                         val seal = readBound(anchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
                         check(seal.pin == originalSeal.pin && MessageDigest.isEqual(seal.bytes, originalSeal.bytes))
@@ -289,15 +317,15 @@ class FileBetaGenesisRootCustodian private constructor(
                         val pin = originalSeal.pin
                         val context = FirstPointerContext(root, expected,
                             "${pin.identity.device}:${pin.identity.inode}:${pin.size}:${pin.modified}",
-                            ::bound,
+                            platform, ::bound,
                             { active, selected ->
                                 bound(selected)
-                                verifySealedState(parent, anchor, expected, key, active, selected).also { bound(selected) }
+                                verifySealedState(parent, anchor, expected, key, active, selected, platform).also { bound(selected) }
                             },
                             { bound(true); checkNotNull(selection).bytes.clone() },
                             { bytes ->
                                 bound(false)
-                                writeNew(anchor, anchorPin, FileBetaGenesisFirstPointer.INTENT, bytes)
+                                writeNew(anchor, anchorPin, FileBetaGenesisFirstPointer.INTENT, bytes, platform)
                                 selection = readBound(anchor, anchorPin, FileBetaGenesisFirstPointer.INTENT, BetaGenesisIntentCodec.MAX_BYTES)
                                 check(MessageDigest.isEqual(checkNotNull(selection).bytes, bytes))
                                 bound(true)
@@ -324,6 +352,10 @@ class FileBetaGenesisRootCustodian private constructor(
             }
         }
 
+        private fun requirePlatform(parent: Path, anchor: Path, request: BetaGenesisInstallRequest, platform: BetaGenesisAndroidPlatform?) {
+            if (platform == null) requireLinuxDev() else platform.requireCurrent(parent, anchor, request)
+        }
+
         private fun requireLinuxDev() {
             check(System.getProperty("os.name") == "Linux" &&
                 System.getProperty("java.specification.version") == "21" &&
@@ -340,9 +372,9 @@ class FileBetaGenesisRootCustodian private constructor(
         }
 
         private fun observe(parent: Path, anchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey, sealed: Boolean = false,
-            selectionIntent: Boolean = false): Observation {
+            selectionIntent: Boolean = false, platform: BetaGenesisAndroidPlatform? = null): Observation {
             check(!selectionIntent || sealed)
-            requireLinuxDev()
+            requirePlatform(parent, anchor, expected, platform)
             val parentPin = directory(parent)
             val anchorPin = directory(anchor)
             requireIndependent(parent, anchor)
@@ -357,8 +389,9 @@ class FileBetaGenesisRootCustodian private constructor(
             val record = readBound(anchor, anchorPin, BetaGenesisNamespace.INTENT, BetaGenesisIntentCodec.MAX_BYTES)
             val expectedIntent = BetaGenesisIntent(expected, parent.toString(), anchor.toString(), root.toString(),
                 parentPin.identity, anchorPin.identity, rootPin.identity)
-            val actual = BetaGenesisIntentCodec.authenticatedDecode(record.bytes, expectedIntent, key)
+            val actual = BetaGenesisIntentCodec.authenticatedDecode(record.bytes, expectedIntent, key, platform)
             check(directory(parent) == parentPin && directory(anchor) == anchorPin && directory(root) == rootPin)
+            platform?.requireCurrent(parent, anchor, expected)
             return Observation(actual, record.pin, marker.pin, PriorIntentEvidence(expected, root,
                 MessageDigest.getInstance("SHA-256").digest(record.bytes).joinToString("") { "%02x".format(it) }))
         }
@@ -416,7 +449,7 @@ class FileBetaGenesisRootCustodian private constructor(
             }
         }
 
-        private fun writeNew(path: Path, pin: DirPin, name: String, bytes: ByteArray) {
+        private fun writeNew(path: Path, pin: DirPin, name: String, bytes: ByteArray, platform: BetaGenesisAndroidPlatform? = null) {
             check(bytes.isNotEmpty() && bytes.size <= BetaGenesisIntentCodec.MAX_BYTES)
             Files.newDirectoryStream(path).use { raw ->
                 check(raw is SecureDirectoryStream<*>)
@@ -433,13 +466,13 @@ class FileBetaGenesisRootCustodian private constructor(
                 requireBound(dir, path, pin)
                 check(entryPin(dir, path, leaf).size == bytes.size.toLong())
             }
-            forceDirectory(path, pin)
+            forceDirectory(path, pin, platform)
             check(MessageDigest.isEqual(readBound(path, pin, name, bytes.size).bytes, bytes))
         }
 
-        private fun forceDirectory(path: Path, pin: DirPin) {
+        private fun forceDirectory(path: Path, pin: DirPin, platform: BetaGenesisAndroidPlatform? = null) {
             check(directory(path) == pin)
-            FileChannel.open(path, READ, NOFOLLOW_LINKS).use { it.force(true) }
+            syncGenesisDirectory(path, pin.identity, platform)
             check(directory(path) == pin)
         }
 

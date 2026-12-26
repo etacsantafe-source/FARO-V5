@@ -42,9 +42,9 @@ internal object BetaGenesisIntentCodec {
     private const val MAC_BYTES = 32
     const val MAX_BYTES = 8192
 
-    private fun payload(intent: BetaGenesisIntent): ByteArray = ByteArrayOutputStream().use { buffer ->
+    private fun payload(intent: BetaGenesisIntent, platform: BetaGenesisAndroidPlatform?): ByteArray = ByteArrayOutputStream().use { buffer ->
         DataOutputStream(buffer).use { d ->
-            d.writeUTF(DOMAIN)
+            d.writeGenesisDomain(DOMAIN, "FARO_BETA_GENESIS_INTENT_ANDROID_DEV_V1", platform)
             d.writeUTF(PROFILE)
             d.writeUTF(intent.request.installationId)
             d.writeUTF(intent.request.operation.value)
@@ -65,19 +65,20 @@ internal object BetaGenesisIntentCodec {
     private fun mac(bytes: ByteArray, key: SecretKey): ByteArray =
         Mac.getInstance("HmacSHA256").apply { init(key) }.doFinal(bytes)
 
-    fun encode(intent: BetaGenesisIntent, key: SecretKey): ByteArray {
-        val body = payload(intent)
+    fun encode(intent: BetaGenesisIntent, key: SecretKey, platform: BetaGenesisAndroidPlatform? = null): ByteArray {
+        val body = payload(intent, platform)
         check(body.size in 1..(MAX_BYTES - MAC_BYTES))
         return body + mac(body, key)
     }
 
-    fun authenticatedDecode(encoded: ByteArray, expected: BetaGenesisIntent, key: SecretKey): BetaGenesisIntent {
+    fun authenticatedDecode(encoded: ByteArray, expected: BetaGenesisIntent, key: SecretKey, platform: BetaGenesisAndroidPlatform? = null): BetaGenesisIntent {
         check(encoded.size in (MAC_BYTES + 1)..MAX_BYTES) { "Invalid bounded genesis intent size" }
         val body = encoded.copyOfRange(0, encoded.size - MAC_BYTES)
         val tag = encoded.copyOfRange(body.size, encoded.size)
         check(MessageDigest.isEqual(mac(body, key), tag)) { "Genesis intent authentication failed" }
         val decoded = DataInputStream(ByteArrayInputStream(body)).use { d ->
-            check(d.readUTF() == DOMAIN && d.readUTF() == PROFILE) { "Wrong genesis intent domain or profile" }
+            d.requireGenesisDomain(DOMAIN, "FARO_BETA_GENESIS_INTENT_ANDROID_DEV_V1", platform)
+            check(d.readUTF() == PROFILE) { "Wrong genesis intent domain or profile" }
             val request = BetaGenesisInstallRequest(
                 d.readUTF(), MaintenanceOperationId(d.readUTF()),
                 StorageGenerationDescriptor(StorageGenerationId(d.readUTF()), d.readUTF(), d.readLong()),
@@ -90,7 +91,7 @@ internal object BetaGenesisIntentCodec {
             check(d.available() == 0) { "Genesis intent has trailing bytes" }
             result
         }
-        check(decoded == expected && MessageDigest.isEqual(payload(decoded), body)) {
+        check(decoded == expected && MessageDigest.isEqual(payload(decoded, platform), body)) {
             "Genesis intent does not match independently expected installation, generation or physical identity"
         }
         return decoded

@@ -10,9 +10,9 @@ import android.security.keystore.KeyProperties
 import android.system.Os
 import android.system.OsConstants
 import ar.com.faro.v5.maintenance.BetaGenesisInstallRequest
+import ar.com.faro.v5.maintenance.BetaGenesisAndroidIdentityCodec
+import ar.com.faro.v5.maintenance.BetaGenesisAndroidPlatform
 import ar.com.faro.v5.maintenance.Sql16DevUnixIdentity
-import java.io.ByteArrayOutputStream
-import java.io.DataOutputStream
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -29,13 +29,11 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.security.KeyStore
 import java.security.MessageDigest
 import javax.crypto.KeyGenerator
-import javax.crypto.Mac
 import javax.crypto.SecretKey
 
 /** Platform identity, NOT a genesis database factory or a domain permission.
  * Only the isolated API35 DEV lane can explicitly create or reopen it. */
 internal object FaroV5BetaAndroidGenesisIdentity {
-    private const val DOMAIN = "FARO_BETA_ANDROID_PLATFORM_IDENTITY_DEV_V1"
     private const val PROVIDER = "AndroidKeyStore"
     private const val HOST = "ar.com.faro.alpha.v2coredev"
     internal const val RECORD = "beta-android-platform-identity-v1.bin"
@@ -56,7 +54,7 @@ internal object FaroV5BetaAndroidGenesisIdentity {
     private data class Layout(val container: Path, val parent: Path, val anchor: Path,
         val basePin: Pin, val containerPin: Pin, val parentPin: Pin, val anchorPin: Pin)
 
-    internal fun alias(expected: BetaGenesisInstallRequest): String = "faro_beta_android_dev_v1_" + expected.installationId
+    internal fun alias(expected: BetaGenesisInstallRequest): String = BetaGenesisAndroidIdentityCodec.alias(expected)
     private fun hex(bytes: ByteArray) = java.util.HexFormat.of().formatHex(bytes)
     private fun sha(bytes: ByteArray) = hex(MessageDigest.getInstance("SHA-256").digest(bytes))
     private fun attrs(p: Path) = Files.readAttributes(p, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
@@ -139,7 +137,6 @@ internal object FaroV5BetaAndroidGenesisIdentity {
     }
 
     private fun keys() = KeyStore.getInstance(PROVIDER).apply { load(null) }
-    private fun mac(body: ByteArray, key: SecretKey) = Mac.getInstance("HmacSHA256").apply { init(key) }.doFinal(body)
     private fun existingKey(expected: BetaGenesisInstallRequest): SecretKey {
         val key = keys().getKey(alias(expected), null) as? SecretKey
         checkNotNull(key) { "Existing non-exportable Android genesis key unavailable" }
@@ -147,23 +144,25 @@ internal object FaroV5BetaAndroidGenesisIdentity {
         return key
     }
 
-    private fun bytes(host: Host, expected: BetaGenesisInstallRequest, layout: Layout, recordPin: Pin, key: SecretKey): ByteArray {
-        val body = ByteArrayOutputStream().use { b ->
-            DataOutputStream(b).use { d ->
-                d.writeUTF(DOMAIN); d.writeUTF(host.packageName); d.writeInt(host.uid); d.writeUTF(host.cert)
-                d.writeUTF(expected.installationId); d.writeUTF(expected.operation.value)
-                d.writeUTF(expected.descriptor.generationId.value); d.writeUTF(expected.descriptor.schemaSetFingerprint)
-                d.writeLong(expected.descriptor.createdAtEpochMillis)
-                d.writeUTF(alias(expected))
-                for ((name, p) in listOf("base" to layout.basePin, "container" to layout.containerPin,
-                    "parent" to layout.parentPin, "anchor" to layout.anchorPin, "record" to recordPin)) {
-                    d.writeUTF(name); d.writeLong(p.identity.device); d.writeLong(p.identity.inode)
-                }
-            }
-            b.toByteArray()
-        }
-        check(body.size in 1..(MAX_BYTES - 32))
-        return body + mac(body, key)
+    private fun bytes(host: Host, expected: BetaGenesisInstallRequest, layout: Layout, recordPin: Pin, key: SecretKey): ByteArray =
+        BetaGenesisAndroidIdentityCodec.encode(host.packageName, host.uid, host.cert, expected, layout.basePin.identity,
+            layout.containerPin.identity, layout.parentPin.identity, layout.anchorPin.identity, recordPin.identity, key)
+
+    /** Authentic original B3A record and host, not an arbitrary storage path. */
+    internal fun platformDev(context: Context, expected: BetaGenesisInstallRequest): BetaGenesisAndroidPlatform {
+        val app = context.applicationContext
+        val e = verifyExistingDev(app, expected)
+        return BetaGenesisAndroidPlatform.authenticateDev(expected, e.parent, e.anchor, e.packageName, e.uid,
+            e.signerSha256, e.identitySha256, e.key, verifyLiveHost = {
+                val live = verifyExistingDev(app, expected)
+                check(live.identitySha256 == e.identitySha256 && live.uid == e.uid &&
+                    live.packageName == e.packageName && live.signerSha256 == e.signerSha256 &&
+                    live.parent == e.parent && live.anchor == e.anchor)
+            }, directorySync = { directory, pin ->
+                val observed = directoryPin(directory, e.uid)
+                check(observed.identity == pin)
+                syncDir(directory, observed, e.uid)
+            }, publisher = FaroV5Sql16AndroidNoReplace.forBetaGenesisDev(app, expected))
     }
 
     internal enum class FixturePoint { AFTER_FRESH_CONTAINER, AFTER_KEY, AFTER_RECORD }

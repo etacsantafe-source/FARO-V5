@@ -68,13 +68,18 @@ internal object BetaGenesisSeal {
 
     /** All reads are relative to a pinned directory; no SQLite sidecars permitted. */
     fun capture(root: Path, expected: BetaGenesisInstallRequest, sync: Boolean = false,
-        exactActiveNames: Set<String> = emptySet()): Snapshot {
+        exactActiveNames: Set<String> = emptySet(), platform: BetaGenesisAndroidPlatform? = null): Snapshot {
         check(exactActiveNames.all { it == FileBetaGenesisFirstPointer.TEMP || it == FileBetaGenesisFirstPointer.FINAL })
         val stage = stagePath(root, expected)
         val dirs = linkedMapOf("root" to root, "bootstrap" to root.resolve("bootstrap"),
             "active" to root.resolve("bootstrap/active"), "generations" to stage.parent, "stage" to stage)
         val pins = dirs.mapValues { dirPin(it.value, root) }
+        fun checkAndroidModes() {
+            if (platform != null) check(dirs.values.all { Files.getPosixFilePermissions(it, NOFOLLOW_LINKS) ==
+                java.nio.file.attribute.PosixFilePermissions.fromString("rwx------") })
+        }
         fun fence() {
+            checkAndroidModes()
             check(dirs.mapValues { dirPin(it.value, root) } == pins)
             check(names(root) == setOf("finance9-dev-root.lock", BetaGenesisNamespace.MARKER, "bootstrap", "generations"))
             check(names(dirs.getValue("bootstrap")) == setOf("active") && names(dirs.getValue("active")) == exactActiveNames)
@@ -122,19 +127,19 @@ internal object BetaGenesisSeal {
         check(files.getValue(DESCRIPTOR).hash == sha(StorageGenerationDescriptorCodec.encode(expected.descriptor)))
         if (sync) dirs.values.toList().asReversed().forEach { p ->
             fence()
-            FileChannel.open(p, READ, NOFOLLOW_LINKS).use { it.force(true) }
+            syncGenesisDirectory(p, pins.getValue(dirs.entries.single { it.value == p }.key).id, platform)
         }
         fence()
         return Snapshot(pins, files)
     }
 
     private fun mac(body: ByteArray, key: SecretKey) = Mac.getInstance("HmacSHA256").apply { init(key) }.doFinal(body)
-    fun encode(prior: String, physicalPrior: String, expected: BetaGenesisInstallRequest, header: Header, snapshot: Snapshot, key: SecretKey): ByteArray {
+    fun encode(prior: String, physicalPrior: String, expected: BetaGenesisInstallRequest, header: Header, snapshot: Snapshot, key: SecretKey, platform: BetaGenesisAndroidPlatform? = null): ByteArray {
         check(prior.matches(Regex("[0-9a-f]{64}")) && header.finished >= expected.descriptor.createdAtEpochMillis &&
             snapshot.closedFingerprint() == header.closed)
         val body = ByteArrayOutputStream().use { out ->
             DataOutputStream(out).use { d ->
-                d.writeUTF(DOMAIN); d.writeUTF(PROFILE)
+                d.writeGenesisDomain(DOMAIN, "FARO_BETA_GENESIS_SEAL_ANDROID_DEV_V1", platform); d.writeUTF(PROFILE)
                 d.writeUTF(prior); d.writeUTF(physicalPrior); d.writeUTF(expected.installationId); d.writeUTF(expected.operation.value)
                 d.writeUTF(expected.descriptor.generationId.value); d.writeUTF(expected.descriptor.schemaSetFingerprint)
                 d.writeLong(expected.descriptor.createdAtEpochMillis)
@@ -155,18 +160,19 @@ internal object BetaGenesisSeal {
 
     /** Authenticates before parsing. Re-encoding against a new capture checks every byte,
      * including exact names/ordering/identities and rejects any trailing or unknown field. */
-    fun authenticate(bytes: ByteArray, prior: String, physicalPrior: String, expected: BetaGenesisInstallRequest, snapshot: Snapshot, key: SecretKey): Header {
+    fun authenticate(bytes: ByteArray, prior: String, physicalPrior: String, expected: BetaGenesisInstallRequest, snapshot: Snapshot, key: SecretKey, platform: BetaGenesisAndroidPlatform? = null): Header {
         check(bytes.size in (TAG + 1)..BetaGenesisIntentCodec.MAX_BYTES)
         val body = bytes.copyOfRange(0, bytes.size - TAG)
         check(MessageDigest.isEqual(mac(body, key), bytes.copyOfRange(body.size, bytes.size)))
         val header = DataInputStream(ByteArrayInputStream(body)).use { d ->
-            check(d.readUTF() == DOMAIN && d.readUTF() == PROFILE && d.readUTF() == prior && d.readUTF() == physicalPrior)
+            d.requireGenesisDomain(DOMAIN, "FARO_BETA_GENESIS_SEAL_ANDROID_DEV_V1", platform)
+            check(d.readUTF() == PROFILE && d.readUTF() == prior && d.readUTF() == physicalPrior)
             check(d.readUTF() == expected.installationId && d.readUTF() == expected.operation.value &&
                 d.readUTF() == expected.descriptor.generationId.value && d.readUTF() == expected.descriptor.schemaSetFingerprint &&
                 d.readLong() == expected.descriptor.createdAtEpochMillis)
             Header(d.readUTF(), d.readUTF(), d.readLong())
         }
-        check(MessageDigest.isEqual(bytes, encode(prior, physicalPrior, expected, header, snapshot, key)))
+        check(MessageDigest.isEqual(bytes, encode(prior, physicalPrior, expected, header, snapshot, key, platform)))
         return header
     }
 }

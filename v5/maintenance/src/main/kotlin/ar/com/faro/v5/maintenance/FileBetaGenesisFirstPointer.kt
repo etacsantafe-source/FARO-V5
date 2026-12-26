@@ -56,18 +56,33 @@ object FileBetaGenesisFirstPointer {
             execute(it, key, recovery = true, fixtureFault = {})
         }
 
+    fun selectAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): Evidence =
+        selectAndroidDevForTest(platform, gate) {}
+
+    internal fun selectAndroidDevForTest(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
+        fixtureFault: (FixturePoint) -> Unit): Evidence =
+        FileBetaGenesisRootCustodian.withFirstPointerCustody(platform.parent, platform.anchor, platform.request, platform.key, gate, false, platform) {
+            execute(it, platform.key, recovery = false, fixtureFault = fixtureFault)
+        }
+
+    fun recoverAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): Evidence =
+        FileBetaGenesisRootCustodian.withFirstPointerCustody(platform.parent, platform.anchor, platform.request, platform.key, gate, true, platform) {
+            execute(it, platform.key, recovery = true, fixtureFault = {})
+        }
+
     private fun execute(context: FileBetaGenesisRootCustodian.FirstPointerContext, key: SecretKey, recovery: Boolean,
         fixtureFault: (FixturePoint) -> Unit): Evidence {
         val root = context.root
+        val platform = context.platform
         val active = root.resolve("bootstrap/active")
         val pointer = ActiveGenerationPointer(1L, context.request.descriptor.generationId)
         val payload = ActiveGenerationPointerCodec.encode(pointer)
         val initialNames = names(active)
-        check(if (recovery) initialNames in setOf(tempOnly, both, finalOnly) else initialNames.isEmpty()) {
+        check(if (recovery) initialNames in (if (platform == null) setOf(tempOnly, both, finalOnly) else setOf(tempOnly, finalOnly)) else initialNames.isEmpty()) {
             "Genesis first-pointer namespace contains unknown residue"
         }
         val seal = context.seal(initialNames, recovery)
-        val pins = BetaGenesisSeal.capture(root, context.request, exactActiveNames = initialNames).directories
+        val pins = BetaGenesisSeal.capture(root, context.request, exactActiveNames = initialNames, platform = platform).directories
         val rootPin = pins.getValue("root")
         val bootPin = pins.getValue("bootstrap")
         val activePin = pins.getValue("active")
@@ -107,7 +122,7 @@ object FileBetaGenesisFirstPointer {
                     }
                     fun syncDir(expectedNames: Set<String>, selected: Boolean) {
                         bound(expectedNames, selected)
-                        FileChannel.open(active, READ, NOFOLLOW_LINKS).use { it.force(true) }
+                        syncGenesisDirectory(active, activePin.id, platform)
                         bound(expectedNames, selected)
                     }
                     fun pinFor(state: Set<String>, selected: Boolean): FilePin = when (state) {
@@ -162,12 +177,19 @@ object FileBetaGenesisFirstPointer {
                         // root writers; never ATOMIC_MOVE over a destination. Keep uncertainty.
                         check(pinFor(state, true) == originalPin)
                         check(Files.notExists(active.resolve(FINAL), NOFOLLOW_LINKS))
-                        Files.createLink(active.resolve(FINAL), active.resolve(TEMP))
-                        state = both
-                        fixtureFault(FixturePoint.AFTER_LINK)
+                        if (platform == null) {
+                            Files.createLink(active.resolve(FINAL), active.resolve(TEMP))
+                            state = both
+                            fixtureFault(FixturePoint.AFTER_LINK)
+                        } else {
+                            platform.publish(active, activePin.id, originalPin.physical)
+                            state = finalOnly
+                            fixtureFault(FixturePoint.AFTER_UNLINK)
+                        }
                         verifiedState(state)
                     }
                     if (state == both) {
+                        check(platform == null)
                         check(read(FINAL, state, true, 2, sync = true) == originalPin)
                         syncDir(state, true) // durable final before unlinking the sole known temp
                         verifiedState(state)
@@ -221,7 +243,7 @@ object FileBetaGenesisFirstPointer {
         val request = context.request
         val body = ByteArrayOutputStream().use { b ->
             DataOutputStream(b).use { d ->
-                d.writeUTF(DOMAIN)
+                d.writeGenesisDomain(DOMAIN, "FARO_BETA_GENESIS_FIRST_POINTER_ANDROID_DEV_V1", context.platform)
                 d.writeUTF(request.installationId); d.writeUTF(request.operation.value)
                 d.writeUTF(request.descriptor.generationId.value); d.writeUTF(request.descriptor.schemaSetFingerprint)
                 d.writeLong(request.descriptor.createdAtEpochMillis)

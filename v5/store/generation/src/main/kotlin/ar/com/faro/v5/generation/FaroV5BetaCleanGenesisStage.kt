@@ -48,7 +48,7 @@ internal class FaroV5BetaCleanGenesisStage(
             val request = scope.request
             buildUnderCustody(scope.root, request.descriptor, request.operation, finishedAtMillis,
                 setOf("finance9-dev-root.lock", scope.protectedMarkerName), scope::requireLive,
-                scope::quarantineAfterUnverifiedClose)
+                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) })
         }
 
     /** The builder's physical member fence remains live until seal publication completes. */
@@ -58,7 +58,7 @@ internal class FaroV5BetaCleanGenesisStage(
             var evidence: FileBetaGenesisRootCustodian.SealEvidence? = null
             buildUnderCustody(scope.root, request.descriptor, request.operation, finishedAtMillis,
                 setOf("finance9-dev-root.lock", scope.protectedMarkerName), scope::requireLive,
-                scope::quarantineAfterUnverifiedClose) { result, fence ->
+                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) }) { result, fence ->
                 afterClosedStep("before-genesis-seal", result.staged)
                 fence()
                 evidence = scope.sealCompletedDev(result.financeSourceFingerprint, result.closedStageFingerprint,
@@ -77,6 +77,7 @@ internal class FaroV5BetaCleanGenesisStage(
         initialNames: Set<String>,
         requireCustody: () -> Unit,
         quarantine: (StoreCloseUnverified) -> Unit,
+        prepareDirectories: (List<Path>) -> Unit = {},
         afterVerified: (Result, () -> Unit) -> Unit = { _, _ -> },
     ): Result {
         requireCustody()
@@ -91,6 +92,7 @@ internal class FaroV5BetaCleanGenesisStage(
             check(pointer.read() == null)
             val initialBootstrap = root.resolve("bootstrap")
             val initialActive = initialBootstrap.resolve("active")
+            prepareDirectories(listOf(initialBootstrap, initialActive))
             val bootstrapKey = directoryKey(initialBootstrap)
             val activeKey = directoryKey(initialActive)
             fun requireNoSelection() {
@@ -108,6 +110,7 @@ internal class FaroV5BetaCleanGenesisStage(
             val directory = staged.directory
             val generations = root.resolve("generations")
             check(directory.parent == generations && directory.toRealPath() == directory)
+            prepareDirectories(listOf(generations, directory))
             val generationsKey = directoryKey(generations)
             val stageKey = directoryKey(directory)
             val stores = GenerationStoreFiles.WORKSPACE_V2
@@ -213,4 +216,13 @@ internal class FaroV5BetaCleanGenesisStage(
 
     private fun digest(path: Path): String = MessageDigest.getInstance("SHA-256")
         .digest(Files.readAllBytes(path)).joinToString("") { "%02x".format(it) }
+}
+
+/** Explicit isolated DEV genesis only. No automatic launcher or material owner. */
+object FaroV5BetaAndroidGenesisStage {
+    fun buildAndSealDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
+        finishedAtMillis: Long): FileBetaGenesisRootCustodian.SealEvidence =
+        FileBetaGenesisRootCustodian.createFreshAndroidDev(platform, gate).use { custodian ->
+            FaroV5BetaCleanGenesisStage().buildAndSealAuthenticatedDev(custodian, finishedAtMillis)
+        }
 }
