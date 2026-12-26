@@ -1,11 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
   "reviewed_head": "4e0c6be21d55c1491e1526cc245d01a82cbaeb9b",
   "pre_audit_head": "4e0c6be21d55c1491e1526cc245d01a82cbaeb9b",
@@ -60,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,6 +81,18 @@
     "NO_G15_W11_PRODUCTION",
     "NO_CHANGES_TO_FINANCE_OR_INICIO_FUNCTIONAL_ROUTES"
   ],
-  "next": "Ajustes Workspace handover exact3; preflight after guard; 8 Android cases on changed runtime.",
-  "pre_audit_guard_run_id": 51879655545
+  "next": "Verify m01–m04 both scales after Workspace handover runtime correction; 14 JVM prior unchanged; B7/M6 only after originals.",
+  "pre_audit_guard_run_id": 51879655545,
+  "pending_code_review": {
+    "sha": "79094ec1744983e88441b1064721ecb44b678831",
+    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
+    "status": "WAIT_CI",
+    "scope": [
+      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
+    ],
+    "ci_run_id": 51880113734,
+    "guard_run_id": 51880113799
+  }
 }
