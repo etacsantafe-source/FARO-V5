@@ -2,6 +2,10 @@
 
 **LEER ANTES DE PROGRAMAR.** La IA piensa; FARO ejecuta. La autoridad vigente es el HEAD real de `etacsantafe-source/FARO-V5`, rama `work/s3-night-20261102`, más el puntero `docs/v5/FARO_CONTINUITY_POINTER.json`. No usar como estado actual C138 o snapshot de 2026-10-30. El repositorio V5 es PÚBLICO desde 2026-10-31; **no cambiar visibilidad** ni tocar `main` o V4.4.
 
+## 2026-12-26 — Recuperación de capacidades y Beta R0–R5 (decisión humana)
+
+**Leer y aplicar docs/v5/FARO_PRODUCT_RECOVERY_AND_CLEAN_BETA_R0_R5_V1_20261226.md** para la fase posterior al cierre M6 de módulos DEV. Prioridad: R0 contrato beta/integridad de datos con revisión independiente y R1 matriz de trazabilidad; después paquetes funcionales por motor/dependencia, no repetir M1–M6 ni reprogramar motores certificados. Inicio último. B1–B7, READY exacto, autorización humana por rutas nuevas, writer CAS, preflight, guardias, STOP, Design System, producción económica y restricciones se conservan íntegros; R0–R5 es metodología, no permiso funcional. R0/R1 son READ_ONLY respecto de código. No Work/Codex ni servicios pagos, no producción/main/V4.4/G15/Auto/Noche. El puntero vigente manda sobre planes históricos.
+
 ## 2026-12-22 — Producción económica obligatoria (decisión humana)
 
 **Continuidad efectiva obligatoria:** no finalizar un turno tras meras consultas, diagnósticos o informes si quedan operaciones autorizadas, seguras y ejecutables. Encadenarlas hasta cierre verificable o bloqueo real; no exigir «Continuamos» rutinariamente. Si hay STOP, CI pendiente sin trabajo independiente, falta de permiso o límite técnico real, identificarlo con evidencia y próximo paso. No eludir guardias, READY ni writer CAS.
