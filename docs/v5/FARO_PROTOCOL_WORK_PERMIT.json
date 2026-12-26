@@ -1,17 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
-  "reviewed_head": "4e0c6be21d55c1491e1526cc245d01a82cbaeb9b",
-  "pre_audit_head": "4e0c6be21d55c1491e1526cc245d01a82cbaeb9b",
+  "status": "READY",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/BetaGenesisEmptyStoreReadback.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt",
+    ".github/workflows/faro-v5-beta-r3a-genesis-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_DEV",
+  "reviewed_head": "1d90926c870a61736c48502eb281383b9ea3fac4",
+  "pre_audit_head": "1d90926c870a61736c48502eb281383b9ea3fac4",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
-          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
+          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
+          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
           "marker": "## B1"
         }
       ]
@@ -20,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
-          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
+          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
+          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
           "marker": "## B2"
         }
       ]
@@ -30,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
-          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
+          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
+          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
           "marker": "## B3"
         }
       ]
@@ -40,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
-          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
+          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
+          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
           "marker": "## B4"
         }
       ]
@@ -50,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
-          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
+          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
+          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "79094ec1744983e88441b1064721ecb44b678831",
@@ -72,15 +77,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Ajustes M4+M5 exact7 y encadenamiento Sentinel_2db98c2abc2c8191be2f48d99a73ce4e responding to Sentinel_1b239c63e52c819185d28cfe971a3da3; same unit exact2 subset to verify native Finance mount in synthetic DEV (no app runtime changes); same unit exact3, lifecycle correction within original 7, no expansion",
+  "authorization": "USER_EXPLICIT C1 y R3-A exact4 Sentinel_ad7f1a62ee388191b226b34e8dfa7e38 replying to Sentinel_45416112edc4819194c9d712042cab28",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_N039_PRESENTATION_ONLY",
-    "NO_OWNER_ROOT_OR_AUTHORITY_CHANGE",
-    "NO_UPDATE_NETWORK_INSTALL_OR_REAL_BADGE",
-    "NO_AUTO_NOCHE",
-    "NO_G15_W11_PRODUCTION",
-    "NO_CHANGES_TO_FINANCE_OR_INICIO_FUNCTIONAL_ROUTES"
+    "STAGED_EMPTY_FIVE_STORE_ONLY",
+    "NO_ACTIVE_POINTER_OR_ADMISSION",
+    "NO_ANDROID_BETA_LAUNCHER_OR_PRODUCTION",
+    "NO_FIXTURES_OR_REAL_DATA",
+    "NO_G15_NO_EGRESS_NO_AUTO_NOCHE"
   ],
-  "next": "Ajustes M6 CLOSED_SCOPED_DEV. Independent human Sol Alta capability audit READ_ONLY before Inicio. No functional READY.",
-  "pre_audit_guard_run_id": 51879655545
+  "next": "Implement exact4 R3-A after READY guard; Linux directed tests and original XML B7; R3-B remains BLOCKED.",
+  "pre_audit_guard_run_id": 51887983521
 }
