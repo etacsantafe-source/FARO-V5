@@ -111,6 +111,52 @@ class S4AjustesM4M5ProductAndroidTest {
         }
     }
 
+    @Test fun t04NativeFinanceTheme() {
+        try {
+            foreground(); expect(title("FARO")); environment()
+            for ((system, choice, expectedDark) in listOf(Triple("no",2,true),Triple("yes",1,false))) {
+                shell("cmd uimode night $system")
+                awaitTheme(system=="yes"); rule.activityRule.scenario.recreate()
+                foreground(); expect(title("FARO")); openAjustes(); selected(0)
+                var old: FaroV5ProductFirstDevActivity?=null
+                rule.activityRule.scenario.onActivity { old=it }
+                click("ajustes-theme-choice-$choice"); waitReplacement(old); awaitTheme(expectedDark)
+                expect(title("FARO"))
+                rule.activityRule.scenario.onActivity {
+                    assertTrue("Certified synthetic Finance fixture not offered",
+                        FaroV5ProductFinanceSyntheticRead.isOffered(it.applicationContext))
+                }
+                click("d14-nav-FINANZAS"); expect(title("Finanzas"))
+                rule.waitUntil(60_000) {
+                    var mounted=false
+                    rule.activityRule.scenario.onActivity {
+                        mounted=it.hasWindowFocus() &&
+                            it.window.decorView.findViewWithTag<android.view.View>("p003a-finance")?.isShown==true &&
+                            it.window.decorView.findViewWithTag<android.widget.TextView>("d25-total-caption")?.isShown==true
+                    }
+                    mounted
+                }
+                rule.activityRule.scenario.onActivity {
+                    val native=checkNotNull(it.window.decorView.findViewWithTag<android.view.View>("p003a-finance"))
+                    val caption=checkNotNull(native.findViewWithTag<android.widget.TextView>("d25-total-caption"))
+                    val style=FaroV5ProductNativeStyle(it)
+                    assertEquals(expectedDark,style.dark)
+                    assertEquals("Actual native D25 caption must use chosen palette",style.muted,caption.currentTextColor)
+                    assertEquals("Todos los fondos",caption.text.toString())
+                    assertEquals(expectedDark,FaroV5ProductNativeStyle(native.context).dark)
+                }
+                capture(if(expectedDark) "t04-native-dark" else "t04-native-light",expectedDark)
+                click("d14-nav-CHAT"); expect(title("FARO")); openAjustes();selected(choice)
+                rule.activityRule.scenario.onActivity { old=it }
+                click("ajustes-theme-choice-0"); waitReplacement(old); awaitTheme(system=="yes")
+                expect(title("FARO"))
+            }
+        } catch(failure:Throwable) {
+            runCatching { capture("failure-before-cleanup") }
+            throw failure
+        } finally { shell("cmd uimode night no") }
+    }
+
     private fun selected(index:Int) {
         tagged("ajustes-theme-choice-$index").performScrollTo().assertIsSelected().assertHeightIsAtLeast(48.dp)
         expect(hasText("Preferencia guardada"))

@@ -26,13 +26,13 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAjustesController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"]''
+        exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="PASS" and .last_code_review.sha=="267c4d65c4e10f3120d32b4e1be6d1bd91a02d17" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV"''
-        "$RUNNER_TEMP/d14-permit.json"
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="6b5c2cf8208854c60647012502268650566fd625" and
+        .last_code_review.unit_id==$unit'' "$RUNNER_TEMP/d14-permit.json"
 
-        mode=AJUSTES_M4_M5_THEME_DIRECTED
+        mode=AJUSTES_M4_M5_NATIVE_FINANCE_DIRECTED
 
         matrix=''{"include":[{"scale":"1.0","group":"ajustes"},{"scale":"2.0","group":"ajustes"}]}''
 
@@ -40,9 +40,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor 267c4d65c4e10f3120d32b4e1be6d1bd91a02d17 HEAD
+        git merge-base --is-ancestor 6b5c2cf8208854c60647012502268650566fd625 HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 267c4d65c4e10f3120d32b4e1be6d1bd91a02d17
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 6b5c2cf8208854c60647012502268650566fd625
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
@@ -134,35 +134,38 @@ jobs:
         \  \"$bin/${triple}35-clang\" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c\
         \ -o \"$out/libfaro_sql16_android_noreplace.so\"\n  test -s \"$out/libfaro_sql16_android_noreplace.so\"\ndone\nexport\
         \ FARO_PRODUCT_OBJECTIVE_DEV_ASSETS=\"$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets\"\nexport FARO_PRODUCT_MATTER_DEV_ASSETS=\"\
-        $FARO_PRODUCT_OBJECTIVE_DEV_ASSETS\"\npython3 scripts/v5/faro-ci-resilience-pilot.py build \"${{ steps.cache-audit.outputs.status\
-        \ }}\" fixture :maintenance:exportProductObjectiveSyntheticEnrollment :maintenance:exportProductMatterEnrollment\n\
-        mkdir -p supply-ci-recovery\nmv ci-pilot-evidence \"supply-ci-recovery/matter-fixture\"\nfor n in objective matter;\
-        \ do\n test -s \"$FARO_PRODUCT_MATTER_DEV_ASSETS/faro-product-$n-enrollment.zip\"\n test -s \"$FARO_PRODUCT_MATTER_DEV_ASSETS/faro-product-$n-enrollment.properties\"\
-        \ndone\n"
+        $FARO_PRODUCT_OBJECTIVE_DEV_ASSETS\"\nexport FARO_PRODUCT_FINANCE_DEV_ASSETS=\"$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS\"\
+        \npython3 scripts/v5/faro-ci-resilience-pilot.py build \"${{ steps.cache-audit.outputs.status }}\" fixture :maintenance:exportProductObjectiveSyntheticEnrollment\
+        \ :maintenance:exportProductMatterEnrollment :maintenance:exportProductFinanceSyntheticEnrollment\nmkdir -p supply-ci-recovery\n\
+        mv ci-pilot-evidence \"supply-ci-recovery/matter-fixture\"\nfor n in objective matter finance; do\n test -s \"$FARO_PRODUCT_MATTER_DEV_ASSETS/faro-product-$n-enrollment.zip\"\
+        \n test -s \"$FARO_PRODUCT_MATTER_DEV_ASSETS/faro-product-$n-enrollment.properties\"\ndone\n"
     - name: Build one original ProductFirst APK pair; preserve attached DEV fixtures
-      run: "set -euo pipefail\nmkdir -p m4a-evidence\ntest \"$FARO_SMARTCOMPRA_SCOPE\" = AJUSTES_M4_M5_THEME_DIRECTED\necho\
-        \ \"$FARO_SMARTCOMPRA_SCOPE\" > m4a-evidence/recovery-mode.txt\nexport FARO_PRODUCT_OBJECTIVE_DEV_ASSETS=\"$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets\"\
-        \nexport FARO_PRODUCT_MATTER_DEV_ASSETS=\"$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS\"\nmkdir -p ci-pilot-evidence\nprintf\
-        \ \"%s\\n\" \"online_hydration=androidTest_classpath\" > ci-pilot-evidence/hydration.txt\npython3 scripts/v5/faro-ci-resilience-pilot.py\
-        \ build miss apk -PfaroProductFirstG0AndroidTest=true :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest\n\
-        mkdir -p supply-ci-recovery\nmv ci-pilot-evidence supply-ci-recovery/positive-apk\napp=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk\n\
-        sha256sum \"$app\" > m4a-evidence/app-sha256.txt\ncp d14-evidence/source-sha.txt m4a-evidence/\naapt=\"$ANDROID_HOME/build-tools/36.0.0/aapt\"\
+      run: "set -euo pipefail\nmkdir -p m4a-evidence\ntest \"$FARO_SMARTCOMPRA_SCOPE\" = AJUSTES_M4_M5_NATIVE_FINANCE_DIRECTED\n\
+        echo \"$FARO_SMARTCOMPRA_SCOPE\" > m4a-evidence/recovery-mode.txt\nexport FARO_PRODUCT_OBJECTIVE_DEV_ASSETS=\"$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets\"\
+        \nexport FARO_PRODUCT_MATTER_DEV_ASSETS=\"$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS\"\nexport FARO_PRODUCT_FINANCE_DEV_ASSETS=\"\
+        $FARO_PRODUCT_OBJECTIVE_DEV_ASSETS\"\nmkdir -p ci-pilot-evidence\nprintf \"%s\\n\" \"online_hydration=androidTest_classpath\"\
+        \ > ci-pilot-evidence/hydration.txt\npython3 scripts/v5/faro-ci-resilience-pilot.py build miss apk -PfaroProductFirstG0AndroidTest=true\
+        \ :app:assembleProductFirstDev :app:assembleProductFirstDevAndroidTest\nmkdir -p supply-ci-recovery\nmv ci-pilot-evidence\
+        \ supply-ci-recovery/positive-apk\napp=v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk\nsha256sum\
+        \ \"$app\" > m4a-evidence/app-sha256.txt\ncp d14-evidence/source-sha.txt m4a-evidence/\naapt=\"$ANDROID_HOME/build-tools/36.0.0/aapt\"\
         \n\"$aapt\" dump badging \"$app\" > m4a-evidence/package.txt\ngrep -F \"package: name='ar.com.faro.alpha.productfirstdev'\"\
         \ m4a-evidence/package.txt\ngrep -F \"launchable-activity: name='ar.com.faro.v5.app.FaroV5ProductFirstDevActivity'\"\
         \ m4a-evidence/package.txt\n\"$aapt\" dump permissions \"$app\" > m4a-evidence/permissions.txt\nif grep -F android.permission.INTERNET\
         \ m4a-evidence/permissions.txt; then exit 1; fi\nunzip -Z1 \"$app\" > m4a-evidence/apk-paths.txt\ngrep -Fx 'lib/x86_64/libfaro_sql16_android_noreplace.so'\
         \ m4a-evidence/apk-paths.txt\npython3 - \"$app\" <<'PYFIXTURE'\nimport hashlib,sys,zipfile,io\nwith zipfile.ZipFile(sys.argv[1])\
-        \ as apk:\n    fields=[]\n    for name,purpose in [('objective','FARO_PRODUCT_OBJECTIVE_ENROLLMENT_V1'),('matter','FARO_PRODUCT_MATTER_ENROLLMENT_V1')]:\n\
+        \ as apk:\n    fields=[]\n    for name,purpose in [('objective','FARO_PRODUCT_OBJECTIVE_ENROLLMENT_V1'),('matter','FARO_PRODUCT_MATTER_ENROLLMENT_V1'),('finance','FARO_PRODUCT_FINANCE_ENROLLMENT_V1')]:\n\
         \        prefix='assets/faro-product-'+name+'-enrollment'\n        raw=apk.read(prefix+'.properties').decode('ascii')\n\
         \        props=dict(line.split('=',1) for line in raw.splitlines() if line and not line.startswith('#'))\n       \
         \ assert props['purpose']==purpose\n        if name == 'matter':\n            assert props['operation']=='p0c-product-matter-original'\
-        \ and props['target']=='p0c-product-matter-sql16' and props['sequence']=='32'\n        else:\n            assert props['operation']=='p002b-product-objective-original'\
-        \ and props['target']=='p002b-product-objective-sql16' and int(props['sequence'])>0\n        b=apk.read(prefix+'.zip')\n\
-        \        assert hashlib.sha256(b).hexdigest()==props['bundle']\n        with zipfile.ZipFile(io.BytesIO(b)) as z:\n\
-        \            assert hashlib.sha256(z.read('.sql16-bootstrap-image')).hexdigest()==props['seal']\n        fields.append(props)\n\
-        \        open('m4a-evidence/'+name+'-enrollment.properties','w').write(raw)\n    for key in ('purpose','operation','target','seal','bundle'):\
-        \ assert fields[0][key]!=fields[1][key]\n    assert not any(n.startswith('assets/faro-w09-synthetic') or n.startswith('assets/faro-w10-synthetic')\
-        \ for n in apk.namelist())\nPYFIXTURE\n"
+        \ and props['target']=='p0c-product-matter-sql16' and props['sequence']=='32'\n        elif name == 'objective':\n\
+        \            assert props['operation']=='p002b-product-objective-original' and props['target']=='p002b-product-objective-sql16'\
+        \ and int(props['sequence'])>0\n        else:\n            assert set(props)=={'purpose','operation','target','sequence','seal','bundle'}\
+        \ and int(props['sequence'])>0\n        b=apk.read(prefix+'.zip')\n        assert hashlib.sha256(b).hexdigest()==props['bundle']\n\
+        \        with zipfile.ZipFile(io.BytesIO(b)) as z:\n            assert hashlib.sha256(z.read('.sql16-bootstrap-image')).hexdigest()==props['seal']\n\
+        \        fields.append(props)\n        open('m4a-evidence/'+name+'-enrollment.properties','w').write(raw)\n    for\
+        \ key in ('purpose','operation','target','seal','bundle'): assert len({p[key] for p in fields})==3\n    assert not\
+        \ any(n.startswith('assets/faro-w09-synthetic') or n.startswith('assets/faro-w10-synthetic') for n in apk.namelist())\n\
+        PYFIXTURE\n"
     - name: Prepare original AGP UTP runtime for independent offline runners
       run: "set -euo pipefail\nexport FARO_PILOT_GRADLE_ROOT=\"$GITHUB_WORKSPACE/v5\"\ncat > \"$RUNNER_TEMP/faro-pilot-utp.init.gradle\"\
         \ <<'FARO_UTP'\ngradle.projectsEvaluated { g ->\n    if (g.parent != null) return\n    def root = g.rootProject\n\
@@ -188,63 +191,6 @@ jobs:
         \ :app:faroResolveUtpRuntime) > m4a-evidence/utp-offline.log 2>&1\ngrep '^FARO_UTP_' m4a-evidence/utp-online.log |\
         \ sort > m4a-evidence/utp-prepared.txt\ngrep '^FARO_UTP_' m4a-evidence/utp-offline.log | sort > m4a-evidence/utp-verified.txt\n\
         diff -u m4a-evidence/utp-prepared.txt m4a-evidence/utp-verified.txt\n"
-    - name: Run exact shell and civil week JVM regression contract
-      run: 'set -euo pipefail
-
-        mkdir -p m4a-evidence/ajustes-jvm
-
-        set +e
-
-        (cd v5; ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache :surface:testDebugUnitTest --tests
-        ar.com.faro.v5.surface.FaroV5ShellNavigationContractTest) > m4a-evidence/ajustes-jvm/gradle.log 2>&1
-
-        result=$?
-
-        set -e
-
-        source=v5/surface/build/test-results/testDebugUnitTest
-
-        if [[ -d "$source" ]]; then cp -a "$source" m4a-evidence/ajustes-jvm/original-xml; fi
-
-        if [[ "$result" != 0 ]]; then cat m4a-evidence/ajustes-jvm/gradle.log; exit "$result"; fi
-
-        python3 - <<''PYJVM''
-
-        from pathlib import Path
-
-        import xml.etree.ElementTree as ET
-
-        p=Path("m4a-evidence/ajustes-jvm/original-xml")
-
-        xml=list(p.glob("TEST-*.xml"))
-
-        assert len(xml)==1,xml
-
-        suite=ET.parse(xml[0]).getroot()
-
-        assert suite.attrib["tests"]=="14" and all(suite.attrib[k]=="0" for k in ("failures","errors","skipped"))
-
-        cases=list(suite.iter("testcase"))
-
-        assert len(cases)==14 and all(c.attrib["classname"]=="ar.com.faro.v5.surface.FaroV5ShellNavigationContractTest" for
-        c in cases)
-
-        expected = [''adaptiveDrawerPolicyUsesModalBelowExpandedAndPermanentFromExpanded()'', ''agendaCivilWeekStartsMondayAcrossYearAndLeapDay()'',
-        ''agendaSecondaryRequiresProductAndPreservesRootAndOrdinals()'', ''confirmedSearchCannotNavigateUsingCachedWorkspaceWithoutFreshRead()'',
-        ''drawerKeepsSettingsAsRootButPlacesItInFooter()'', ''failedUnboundOrNoSelectionCannotNavigateAfterSearch()'', ''kitchenRootOnlyInProductCatalogAndRestoration()'',
-        ''malformedSecondaryOnlyStackFailsClosedToChatRoot()'', ''rootNavigationReplacesRatherThanStacksRoots()'', ''rootsAreExactOrderedAndChatFirst()'',
-        ''savedPresentationStateRestoresValidContextAndFailsClosedWhenMalformed()'', ''searchAndNoticesAreSecondaryNotRoots()'',
-        ''secondaryBackReturnsToRootAndRootBackIsStable()'', ''secondaryNavigationPreservesOneRootAndReplacesPriorSecondary()'']
-
-        assert {c.attrib["name"] for c in cases}==set(expected)
-
-        assert all(c.find(tag) is None for c in cases for tag in ("failure","error","skipped"))
-
-        print("FARO_AJUSTES_SHELL_JVM_14_PASS")
-
-        PYJVM
-
-        '
     - name: Save compatible verified producer dependency cache
       uses: actions/cache/save@v4
       with:
@@ -332,13 +278,13 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAjustesController.kt","v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"]''
+        exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="PASS" and .last_code_review.sha=="267c4d65c4e10f3120d32b4e1be6d1bd91a02d17" and .last_code_review.unit_id=="S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV"''
-        "$RUNNER_TEMP/d14-permit.json"
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="6b5c2cf8208854c60647012502268650566fd625" and
+        .last_code_review.unit_id==$unit'' "$RUNNER_TEMP/d14-permit.json"
 
-        mode=AJUSTES_M4_M5_THEME_DIRECTED
+        mode=AJUSTES_M4_M5_NATIVE_FINANCE_DIRECTED
 
         matrix=''{"include":[{"scale":"1.0","group":"ajustes"},{"scale":"2.0","group":"ajustes"}]}''
 
@@ -346,9 +292,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor 267c4d65c4e10f3120d32b4e1be6d1bd91a02d17 HEAD
+        git merge-base --is-ancestor 6b5c2cf8208854c60647012502268650566fd625 HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 267c4d65c4e10f3120d32b4e1be6d1bd91a02d17
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 6b5c2cf8208854c60647012502268650566fd625
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
@@ -617,12 +563,10 @@ jobs:
         \ adb shell settings put global hide_error_dialogs 1; adb shell wm size 1080x2340; adb shell wm density 480; adb shell\
         \ settings put secure show_ime_with_hard_keyboard 1; adb shell cmd connectivity airplane-mode enable; adb shell svc\
         \ wifi disable; adb shell svc data disable; \nscale=\"$FARO_COCINA_SCALE\"\ncase \"$FARO_COCINA_GROUP:$scale\" in\n\
-        \  ajustes:1.0) phases=(m01 m02 m03) ;;\n  ajustes:2.0) phases=(m01 m02 m03) ;;\n  *) exit 1 ;;\nesac\nfor phase in\
-        \ \"${phases[@]}\"; do\nk=\"$e/cocina-$scale/$phase\"; mkdir -p \"$k\"; adb shell am force-stop \"$pkg\" || true\n\
-        if [[ \"$phase\" != m03 ]] && adb shell pm path \"$pkg\" | grep -q package:; then adb shell pm clear \"$pkg\"; fi\n\
-        if [[ \"$phase\" == m03 ]]; then test -z \"$(adb shell pidof \"$pkg\" | tr -d \"\\r\")\"; echo \"STOPPED_WITH_DATA_PRESERVED\"\
-        \ > \"$k/process-restart.txt\"; fi\nadb shell cmd uimode night no; adb shell settings put system font_scale \"$scale\"\
-        ; require_interactive_unlocked \"$k/home\" || exit 1; app=\"$PWD/v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk\"\
+        \  ajustes:1.0) phases=(m04) ;;\n  ajustes:2.0) phases=(m04) ;;\n  *) exit 1 ;;\nesac\nfor phase in \"${phases[@]}\"\
+        ; do\nk=\"$e/cocina-$scale/$phase\"; mkdir -p \"$k\"; adb shell am force-stop \"$pkg\" || true\nif adb shell pm path\
+        \ \"$pkg\" | grep -q package:; then adb shell pm clear \"$pkg\"; fi\nadb shell cmd uimode night no; adb shell settings\
+        \ put system font_scale \"$scale\"; require_interactive_unlocked \"$k/home\" || exit 1; app=\"$PWD/v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk\"\
         ; test \"$(adb shell getprop ro.build.version.sdk | tr -d \"\\r\")\" = 35; test \"$(adb shell getprop sys.boot_completed\
         \ | tr -d \"\\r\")\" = 1; adb install -r -t \"$app\" > \"$k/preflight-install.txt\"; installed=\"$(adb shell pm path\
         \ \"$pkg\" | tr -d \"\\r\" | sed -n \"s/^package://p\" | head -1)\"; test -n \"$installed\"; app_sha=\"$(cut -d\"\
@@ -655,26 +599,23 @@ jobs:
         \n    adb shell settings get global wifi_on > \"$k/wifi.txt\"\n    if [[ \"$(tr -d '\\r' < \"$k/airplane.txt\")\"\
         \ == 1 && \"$(tr -d '\\r' < \"$k/wifi.txt\")\" == 0 ]]; then break; fi\ndone\ntest \"$(tr -d '\\r' < \"$k/airplane.txt\"\
         )\" = 1\ntest \"$(tr -d '\\r' < \"$k/wifi.txt\")\" = 0\n \n\nclazz=ar.com.faro.v5.app.S4AjustesM4M5ProductAndroidTest\n\
-        capture_dir=ajustes-m4-m5\ncase \"$phase\" in\n m01) cases=\"$clazz#t01OrdinaryHostUnavailableAndNavigation\" ;;\n\
-        \ m02) cases=\"$clazz#t02PreviewThemesAndAccessibility\" ;;\n m03) cases=\"$clazz#t03PreviewUpdateNoticeAndReset\"\
-        \ ;;\n *) exit 1 ;;\nesac\nrm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev; set +e; (cd\
-        \ v5; bash \"$RUNNER_TEMP/faro-prebuilt-connected.sh\" --no-daemon --max-workers=1 --no-parallel --no-configuration-cache\
-        \ -Pkotlin.compiler.execution.strategy=in-process \"-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8\"\
-        \ -PfaroProductFirstG0AndroidTest=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=\"\
+        capture_dir=ajustes-m4-m5\ncase \"$phase\" in\n m04) cases=\"$clazz#t04NativeFinanceTheme\" ;;\n *) exit 1 ;;\nesac\n\
+        rm -rf v5/app/build/outputs/androidTest-results/connected/productFirstDev; set +e; (cd v5; bash \"$RUNNER_TEMP/faro-prebuilt-connected.sh\"\
+        \ --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process\
+        \ \"-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8\" -PfaroProductFirstG0AndroidTest=true\
+        \ -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=\"\
         $cases\" -Pandroid.testInstrumentationRunnerArguments.expectedFont=\"$scale\" :app:connectedProductFirstDevAndroidTest);\
         \ result=$?; set -e; if [[ -d v5/app/build/outputs/androidTest-results/connected/productFirstDev ]]; then cp -a v5/app/build/outputs/androidTest-results/connected/productFirstDev\
         \ \"$k/original-xml\"; fi; \n\nadb logcat -d -s FaroAjustesM4M5:V FaroProductFirst:V AndroidRuntime:E ActivityManager:W\
         \ WindowManager:W > \"$k/logcat.txt\" || true\nadb shell dumpsys window windows > \"$k/post-window.txt\" || true\n\
         adb shell dumpsys activity activities > \"$k/post-activity.txt\" || true\nadb logcat -d -b crash > \"$k/post-crash.txt\"\
-        \ || true\ncase \"$phase\" in\n m01) names=(t01-appearance-dark.png t01-appearance-light.png t01-unavailable-dark.png\
-        \ t01-unavailable-light.png) ;;\n m02) names=(t02-system-dark.png t02-system-light.png t02-preview-dark.png t02-preview-light.png)\
-        \ ;;\n m03) names=(t03-notice-dark.png t03-notice-light.png t03-detail-dark.png t03-detail-light.png) ;;\nesac\nfor\
-        \ n in \"${names[@]}\"; do\n if adb shell run-as \"$pkg\" test -f \"files/$capture_dir/$n\"; then\n   adb exec-out\
-        \ run-as \"$pkg\" cat \"files/$capture_dir/$n\" > \"$k/$n\"\n fi\ndone\nif [[ \"$result\" -ne 0 ]]; then adb exec-out\
-        \ screencap -p > \"$k/post-failure.png\" || true; if adb shell run-as \"$pkg\" test -f \"files/$capture_dir/failure-before-cleanup.png\"\
-        ; then adb exec-out run-as \"$pkg\" cat \"files/$capture_dir/failure-before-cleanup.png\" > \"$k/failure-before-cleanup.png\"\
-        ; fi; exit \"$result\"; fi\ntimeout 90s adb wait-for-device </dev/null > \"$k/post-adb-wait.txt\" 2>&1; timeout 20s\
-        \ adb get-state </dev/null | tee \"$k/post-adb-state.txt\" | grep -Fx device; bash \"$RUNNER_TEMP/faro-verify-original-apk.sh\"\
+        \ || true\ncase \"$phase\" in\n m04) names=(t04-native-dark.png t04-native-light.png) ;;\nesac\nfor n in \"${names[@]}\"\
+        ; do\n if adb shell run-as \"$pkg\" test -f \"files/$capture_dir/$n\"; then\n   adb exec-out run-as \"$pkg\" cat \"\
+        files/$capture_dir/$n\" > \"$k/$n\"\n fi\ndone\nif [[ \"$result\" -ne 0 ]]; then adb exec-out screencap -p > \"$k/post-failure.png\"\
+        \ || true; if adb shell run-as \"$pkg\" test -f \"files/$capture_dir/failure-before-cleanup.png\"; then adb exec-out\
+        \ run-as \"$pkg\" cat \"files/$capture_dir/failure-before-cleanup.png\" > \"$k/failure-before-cleanup.png\"; fi; exit\
+        \ \"$result\"; fi\ntimeout 90s adb wait-for-device </dev/null > \"$k/post-adb-wait.txt\" 2>&1; timeout 20s adb get-state\
+        \ </dev/null | tee \"$k/post-adb-state.txt\" | grep -Fx device; bash \"$RUNNER_TEMP/faro-verify-original-apk.sh\"\
         \ \"$pkg\" \"$app\" \"$app_sha\" \"$k/post-app\"; cp \"$k/post-app/device.sha\" \"$k/installed-sha256.txt\"; adb shell\
         \ pm list packages \"$test_pkg\" > \"$k/post-test-packages.txt\"; if tr -d \"\\r\" < \"$k/post-test-packages.txt\"\
         \ | grep -Fxq \"package:$test_pkg\"; then bash \"$RUNNER_TEMP/faro-verify-original-apk.sh\" \"$test_pkg\" \"$test_apk\"\
@@ -695,16 +636,13 @@ jobs:
     - name: Verify exact Ajustes XML, APK provenance and original PNG
       run: "set -euo pipefail\npython3 - <<'PYCODE'\nfrom pathlib import Path\nfrom xml.etree import ElementTree as ET\nimport\
         \ hashlib, struct, os\ngroup, scale = os.environ[\"FARO_COCINA_GROUP\"], os.environ[\"FARO_COCINA_SCALE\"]\ne = Path(\"\
-        m5-evidence\")\ncomposer={\n \"m01\":(\"t01OrdinaryHostUnavailableAndNavigation\",[\"t01-appearance-dark\",\"t01-appearance-light\"\
-        ,\"t01-unavailable-dark\",\"t01-unavailable-light\"]),\n \"m02\":(\"t02PreviewThemesAndAccessibility\",[\"t02-system-dark\"\
-        ,\"t02-system-light\",\"t02-preview-dark\",\"t02-preview-light\"]),\n \"m03\":(\"t03PreviewUpdateNoticeAndReset\"\
-        ,[\"t03-notice-dark\",\"t03-notice-light\",\"t03-detail-dark\",\"t03-detail-light\"]),\n}\nassert group==\"ajustes\"\
-        \ and scale in (\"1.0\",\"2.0\")\nexpected=composer\nassert (e/\"recovery-mode.txt\").read_text().strip() == os.environ[\"\
-        FARO_SMARTCOMPRA_SCOPE\"]\nassert (e/\"executable-source-sha.txt\").read_text().strip() == (e/\"source-sha.txt\").read_text().strip()\
-        \ == os.environ[\"GITHUB_SHA\"]\npair = {}\nfor line in (e/\"apk-pair-sha256.txt\").read_text().splitlines():\n  \
-        \  digest, path = line.split()\n    assert path not in pair\n    pair[path] = digest\napp_path = \"v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk\"\
-        \ntest_path = \"v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk\"\nassert\
-        \ set(pair) == {app_path,test_path}\npreinstalled = sorted(e.glob(\"faro-task-graph.*.preinstalled\"))\ninstalled\
+        m5-evidence\")\ncomposer={\n \"m04\":(\"t04NativeFinanceTheme\",[\"t04-native-dark\",\"t04-native-light\"]),\n}\n\
+        assert group==\"ajustes\" and scale in (\"1.0\",\"2.0\")\nexpected=composer\nassert (e/\"recovery-mode.txt\").read_text().strip()\
+        \ == os.environ[\"FARO_SMARTCOMPRA_SCOPE\"]\nassert (e/\"executable-source-sha.txt\").read_text().strip() == (e/\"\
+        source-sha.txt\").read_text().strip() == os.environ[\"GITHUB_SHA\"]\npair = {}\nfor line in (e/\"apk-pair-sha256.txt\"\
+        ).read_text().splitlines():\n    digest, path = line.split()\n    assert path not in pair\n    pair[path] = digest\n\
+        app_path = \"v5/app/build/outputs/apk/productFirstDev/app-productFirstDev.apk\"\ntest_path = \"v5/app/build/outputs/apk/androidTest/productFirstDev/app-productFirstDev-androidTest.apk\"\
+        \nassert set(pair) == {app_path,test_path}\npreinstalled = sorted(e.glob(\"faro-task-graph.*.preinstalled\"))\ninstalled\
         \ = sorted(e.glob(\"faro-task-graph.*.installed\"))\nassert len(preinstalled) == len(installed) == len(expected)\n\
         for f in preinstalled:\n    assert f.read_text().strip() == \"FARO_INSTALLED_APK ar.com.faro.alpha.productfirstdev.test\
         \ \" + pair[test_path], f\nfor f in installed:\n    assert \"FARO_INSTALLED_APK ar.com.faro.alpha.productfirstdev\
@@ -722,9 +660,8 @@ jobs:
         ,pair[test_path]),(\"post-app\",pair[app_path]),(\"post-test\",pair[test_path])):\n        d=k/stage\n        assert\
         \ (d/\"status.txt\").read_text().strip()==\"PASS\", d\n        for kind in (\"local\",\"device\",\"pull\"):\n    \
         \        assert (d/(kind+\".sha\")).read_text().strip()==digest,d\n        sizes=[(d/(kind+\".size\")).read_text().strip()\
-        \ for kind in (\"local\",\"device\",\"pull\")]\n        assert len(set(sizes))==1 and int(sizes[0])>0,d\n    if phase==\"\
-        m03\": assert (k/\"process-restart.txt\").read_text().strip()==\"STOPPED_WITH_DATA_PRESERVED\"\n    for png_name in\
-        \ png_names:\n        f=k/(png_name+\".png\")\n        png=f.read_bytes()\n        assert png.startswith(bytes.fromhex(\"\
+        \ for kind in (\"local\",\"device\",\"pull\")]\n        assert len(set(sizes))==1 and int(sizes[0])>0,d\n    for png_name\
+        \ in png_names:\n        f=k/(png_name+\".png\")\n        png=f.read_bytes()\n        assert png.startswith(bytes.fromhex(\"\
         89504e470d0a1a0a\")) and struct.unpack(\">II\",png[16:24])==(1080,2340), f\n        hashes.append((hashlib.sha256(png).hexdigest(),str(f)))\n\
         assert len(set(d for d,p in hashes))==len(hashes)\n(e/\"screenshot-sha256.txt\").write_text(\"\".join(f\"{d}  {p}\\\
         n\" for d,p in hashes))\nPYCODE\n"
@@ -752,10 +689,5 @@ jobs:
     branches:
     - work/s3-night-20261102
     paths:
-    - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt
-    - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt
-    - v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt
-    - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAjustesController.kt
-    - v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt
     - v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt
     - .github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml
