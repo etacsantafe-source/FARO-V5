@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "2546a7bd384931106cecef4d00c631f93597baa8",
-    "unit_id": "S4_BETA_R3B3A_ANDROID_PLATFORM_IDENTITY_TRANSPORT_DEV",
-    "result": "PASS",
-    "scope": "R3B3A_ANDROID_PLATFORM_IDENTITY_TRANSPORT_DEV_API35_10_OF_10",
+    "sha": "a66db2420477f516792faf42f29d336d7f8e08ea",
+    "unit_id": "S4_BETA_R3B3B_ANDROID_AUTHENTIC_GENESIS_FIRST_POINTER_DEV",
+    "result": "RED_FIX",
+    "scope": "ANDROID_INSTRUMENTATION_UNRESOLVED_BUNDLED_DRIVER_LINUX_40_PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PLATFORM_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "f062ce5bc8de769c269fe09aec28ee68c650448e",
+        "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_SQLITE_TEST_ORACLE_RED_FIX_20261226.md",
+        "blob_sha": "2693a2605850aa5e221217ea2c135aab27064038",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51967398076,
-  "next": "R3-B3B CI 51969986002 pending original Android and Linux XML; no further functional writes before B7 or RED_FIX."
+  "next": "R3B3B RED_FIX exact10 actual one test path; READY after guard"
 }
