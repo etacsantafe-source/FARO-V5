@@ -57,7 +57,7 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
     "sha": "49eab5a7b31b0563da60a0655ae20bf3cdbabc22",
@@ -81,19 +81,22 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "Ajustes M3 WAIT_CI; verify originals B7; M4 theme connection and P5 updater distinct scope",
+  "next": "Ajustes M3 fixed drawer assertion RED_FIX exact2 after guard and READY",
   "pre_audit_guard_run_id": 51867558826,
   "pending_code_review": {
     "sha": "94aba9c8bba121de75f11ca378161d5d6daac2be",
     "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
-    "status": "WAIT_CI",
+    "status": "RED_FIX",
     "scope": [
-      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
-      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
       "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",
       ".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"
     ],
-    "ci_run_id": 51868122601,
-    "guard_run_id": 51868122607
+    "evidence": [
+      {
+        "path": "docs/v5/FARO_AJUSTES_M3_FIXED_DRAWER_RED_FIX_EXACT2_20261226.md",
+        "blob_sha": "c8cf2145970510246f8ea62c632ccd520c73174c",
+        "marker": "## B7 RED_FIX"
+      }
+    ]
   }
 }
