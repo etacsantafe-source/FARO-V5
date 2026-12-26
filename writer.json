@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_R0_RECONCILE_R3A_DOC",
+  "token_hash": "495be431bd0da22c05df47635cd5e1f1f72deb00bd04d23846eb38f5c7f66d4e",
   "target_head": "6dc6d3b8e13a0591ae045f4aede10e2b05618a65",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5150,
-  "timestamp": 1798253377
+  "epoch": 5151,
+  "timestamp": 1798254321
 }
