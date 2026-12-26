@@ -33,33 +33,55 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.StateFlow
 
-/** Presentation-only: never reads an owner, initiates a download, or sets an app preference. */
+/** Presentation-only: theme preference is the sole explicit local mutation. */
 @Composable
 internal fun FaroV5AjustesSurface() = AjustesPresentation(null)
 
 enum class FaroV5AjustesPreview { NO_UPDATE, NEW_VERSION_EXAMPLE }
 
-private enum class AjustesTheme(val label: String) { SYSTEM("Sistema"), LIGHT("Claro"), DARK("Oscuro") }
+enum class FaroV5AjustesTheme(val label: String, val darkOverride: Boolean?) {
+    SYSTEM("Sistema", null), LIGHT("Claro", false), DARK("Oscuro", true)
+}
+sealed interface FaroV5AjustesThemeState {
+    data object Loading : FaroV5AjustesThemeState
+    data class Ready(val mode: FaroV5AjustesTheme, val revision: Long, val warning: String? = null) : FaroV5AjustesThemeState
+    data class Saving(val previous: Ready) : FaroV5AjustesThemeState
+    data object Unavailable : FaroV5AjustesThemeState
+}
+interface FaroV5AjustesPort {
+    val state: StateFlow<FaroV5AjustesThemeState>
+    val appliedTheme: FaroV5AjustesTheme
+    fun requestTheme(mode: FaroV5AjustesTheme, expectedRevision: Long)
+}
+internal val LocalFaroV5AjustesPort = staticCompositionLocalOf<FaroV5AjustesPort?> { null }
 
 @Composable
 private fun AjustesPresentation(preview: FaroV5AjustesPreview?) {
-    val systemDark = isSystemInDarkTheme()
-    var mode by remember(preview) { mutableStateOf(AjustesTheme.SYSTEM) }
-    val selectedDark = when (mode) {
-        AjustesTheme.SYSTEM -> systemDark
-        AjustesTheme.LIGHT -> false
-        AjustesTheme.DARK -> true
+    val port = if (preview == null) LocalFaroV5AjustesPort.current else null
+    val state = port?.state?.collectAsState()?.value ?: FaroV5AjustesThemeState.Unavailable
+    var previewMode by remember(preview) { mutableStateOf(FaroV5AjustesTheme.SYSTEM) }
+    val mode = if (preview != null) previewMode else when (state) {
+        is FaroV5AjustesThemeState.Ready -> state.mode
+        is FaroV5AjustesThemeState.Saving -> state.previous.mode
+        else -> port?.appliedTheme ?: FaroV5AjustesTheme.SYSTEM
     }
+    val selectedDark = if (preview != null) mode.darkOverride ?: isSystemInDarkTheme()
+        else LocalFaroV5ProductThemeOverride.current ?: isSystemInDarkTheme()
     FaroV5PresentationTheme(productVisual = true, darkTheme = selectedDark) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            AjustesContent(preview, mode, { mode = it })
+            AjustesContent(preview, mode, state) { next ->
+                if (preview != null) previewMode = next
+                else if (state is FaroV5AjustesThemeState.Ready) port?.requestTheme(next, state.revision)
+            }
         }
     }
 }
 
 @Composable
-private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: AjustesTheme, setMode: (AjustesTheme) -> Unit) {
+private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTheme,
+    state: FaroV5AjustesThemeState, setMode: (FaroV5AjustesTheme) -> Unit) {
     val context = LocalContext.current
     val font = LocalDensity.current.fontScale
     val packageInfo = remember(context) {
@@ -81,23 +103,42 @@ private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: AjustesTheme, s
         Text("Apariencia, privacidad y estado de la app.", color = colors.onSurfaceVariant)
         FaroV5ProductSectionTitle("Apariencia")
         FaroV5ProductCard(Modifier.testTag("ajustes-appearance")) {
-            AjustesRow(Icons.Default.Settings, "Tema", if (preview == null || mode == AjustesTheme.SYSTEM)
-                "Según el dispositivo" else "${mode.label} · vista previa", "ajustes-theme")
-            if (preview == null) {
+            val ready = state as? FaroV5AjustesThemeState.Ready
+            val subtitle = when {
+                preview != null && mode != FaroV5AjustesTheme.SYSTEM -> "${mode.label} · vista previa"
+                preview != null -> "Según el dispositivo"
+                ready == null -> "Preferencia no confirmada"
+                mode == FaroV5AjustesTheme.SYSTEM -> "Según el dispositivo"
+                else -> "${mode.label} · guardado"
+            }
+            AjustesRow(Icons.Default.Settings, "Tema", subtitle, "ajustes-theme")
+            if (preview != null || ready != null) {
+                FaroV5ProductTabs(FaroV5AjustesTheme.entries.map { it.label }, mode.ordinal,
+                    { setMode(FaroV5AjustesTheme.entries[it]) },
+                    tagPrefix = if (preview != null) "ajustes-preview-theme" else "ajustes-theme-choice")
+                if (ready != null && preview == null) {
+                    Text(ready.warning ?: "Preferencia guardada", Modifier.testTag("ajustes-theme-status"),
+                        color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+            } else {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     if (font >= 1.5f || maxWidth < 300.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
-                            AjustesTheme.entries.forEach { m -> FaroV5ProductAction(m.label, {}, Modifier.fillMaxWidth()
-                                .testTag("ajustes-theme-disabled-${m.ordinal}"), primary = m == AjustesTheme.SYSTEM, enabled = false) }
+                            FaroV5AjustesTheme.entries.forEach { m -> FaroV5ProductAction(m.label, {}, Modifier.fillMaxWidth()
+                                .testTag("ajustes-theme-disabled-${m.ordinal}"), primary = m == mode, enabled = false) }
                         }
                     } else Row(horizontalArrangement = Arrangement.spacedBy(FaroV5Spacing.compact)) {
-                        AjustesTheme.entries.forEach { m -> FaroV5ProductAction(m.label, {}, Modifier.weight(1f)
-                            .testTag("ajustes-theme-disabled-${m.ordinal}"), primary = m == AjustesTheme.SYSTEM, enabled = false) }
+                        FaroV5AjustesTheme.entries.forEach { m -> FaroV5ProductAction(m.label, {}, Modifier.weight(1f)
+                            .testTag("ajustes-theme-disabled-${m.ordinal}"), primary = m == mode, enabled = false) }
                     }
                 }
-                Text("Tema propio aún no conectado.", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            } else FaroV5ProductTabs(AjustesTheme.entries.map { it.label }, mode.ordinal,
-                { setMode(AjustesTheme.entries[it]) }, tagPrefix = "ajustes-preview-theme")
+                Text(when (state) {
+                    FaroV5AjustesThemeState.Loading -> "Leyendo preferencia…"
+                    is FaroV5AjustesThemeState.Saving -> "Guardando… Se volverá a abrir Chat."
+                    else -> "Preferencia no disponible. Volvé a abrir FARO."
+                }, Modifier.testTag("ajustes-theme-status"), color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
+            }
             HorizontalDivider()
             AjustesRow(Icons.Default.Info, "Tamaño de texto", "Respeta el tamaño de Android", "ajustes-text")
             FaroV5ProductDetailLink(if (detail == "text") "Cerrar detalle" else "Ver accesibilidad", { toggle("text") },

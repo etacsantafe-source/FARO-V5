@@ -205,9 +205,13 @@ object FaroV5SurfaceHost {
         productObjectiveCreatePort: FaroV5ObjectiveCreatePort? = null,
         productObjectiveChatRadarFactory: ((ConversationId, () -> Boolean) -> FaroV5RadarNativeControls)? = null,
         agendaReadPort: FaroV5AgendaReadPort? = null,
+        ajustesPort: FaroV5AjustesPort? = null,
     ) {
+        val productAjustes = ajustesPort.takeIf { s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev" }
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
+                LocalFaroV5AjustesPort provides productAjustes,
+                LocalFaroV5ProductThemeOverride provides productAjustes?.appliedTheme?.darkOverride,
                 LocalFaroV5BookmarkChatActions provides bookmarkChatActions,
                 LocalFaroV5RadarUiPort provides radarUiPort,
                 LocalFaroV5RadarPortFactory provides radarPortFactory,

@@ -1,5 +1,6 @@
 package ar.com.faro.v5.app
 
+import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.widget.TextView
@@ -17,6 +18,7 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import ar.com.faro.v5.surface.FaroV5ReviewDisclosureMode
 import ar.com.faro.v5.surface.FaroV5SurfaceHost
+import ar.com.faro.v5.surface.FaroV5AjustesTheme
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -91,6 +93,17 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     @Volatile private var destroyed = false
     @Volatile private var quarantined = false
 
+    private var attachedTheme = FaroV5AjustesTheme.SYSTEM
+    private var themeLoaded = false
+    private var themeResumed = false
+    private var themeRecreatePending = false
+    private var ajustesController: FaroV5ProductAjustesController? = null
+
+    override fun attachBaseContext(newBase: Context) {
+        attachedTheme = FaroV5ProductAjustesController.cachedTheme(newBase)
+        super.attachBaseContext(FaroV5ProductAjustesController.contextFor(newBase, attachedTheme))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (packageName != PACKAGE_ID ||
@@ -102,17 +115,62 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) {
             pendingStartup.set(ColdStart(UUID.randomUUID().toString(), System.currentTimeMillis()))
+        } else savedInstanceState.getString("pendingProductColdStartId")?.let {
+            pendingStartup.set(ColdStart(it, savedInstanceState.getLong("pendingProductColdStartTime")))
         }
-        showStatus("FARO", "Abriendo Chat local…")
+        showStatus("FARO", "Leyendo apariencia local…")
+        ajustesController = FaroV5ProductAjustesController(applicationContext, attachedTheme,
+            foregroundGesture = { topResumed && hasWindowFocus() && !destroyed && !quarantined &&
+                lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && session != null },
+            resolved = ::reconcileTheme).also { it.load() }
+    }
+
+    private fun reconcileTheme(mode: FaroV5AjustesTheme) {
+        if (destroyed || quarantined || isFinishing) return
+        if (mode != attachedTheme) {
+            themeLoaded = false
+            themeRecreatePending = true
+            if (themeResumed) recreateForTheme()
+        } else {
+            themeLoaded = true
+            if (themeResumed && session == null) openWorkspaceOnly()
+        }
+    }
+
+    private fun recreateForTheme() {
+        themeRecreatePending = false
+        // Revoke existing owners and verify the close before creating another Activity.
+        revokeObjectiveRadar()
+        synchronized(commitMonitor) { generation.incrementAndGet() }
+        session?.let { active ->
+            session = null
+            closeVerified(active)
+        }
+        if (quarantined) {
+            showStatus("FARO", "Sesión bloqueada. Volvé a revisar los datos locales.")
+            return
+        }
+        recreate()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        pendingStartup.get()?.let {
+            outState.putString("pendingProductColdStartId", it.id)
+            outState.putLong("pendingProductColdStartTime", it.time)
+        }
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
         super.onResume()
-        if (!quarantined && !destroyed) openWorkspaceOnly()
+        themeResumed = true
+        if (quarantined || destroyed) return
+        if (themeRecreatePending) recreateForTheme()
+        else if (themeLoaded) openWorkspaceOnly()
     }
 
     private fun openWorkspaceOnly() {
-        if (!opening.compareAndSet(false, true)) return
+        if (!themeLoaded || !themeResumed || !opening.compareAndSet(false, true)) return
         val ticket = generation.incrementAndGet()
         showStatus("FARO", "Abriendo Chat local…")
         executor.execute {
@@ -292,6 +350,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                         // Missing module ports stay unavailable; no owner access comes from Workspace.
                         FaroV5SurfaceHost.install(
                             activity = this,
+                            ajustesPort = ajustesController,
                             productKitchenReadPort = kitchenRead,
                             productKitchenReviewPort = kitchenReview,
                             productSmartCompraSupplyPort = smartCompraSupply,
@@ -519,6 +578,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        themeResumed = false
         revokeObjectiveRadar()
         synchronized(commitMonitor) { generation.incrementAndGet() }
         session?.let { active ->
@@ -530,6 +590,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        ajustesController?.close()
+        ajustesController = null
         synchronized(commitMonitor) { destroyed = true }
         revokeObjectiveRadar()
         synchronized(commitMonitor) { generation.incrementAndGet() }

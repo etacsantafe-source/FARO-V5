@@ -152,6 +152,7 @@ internal val FaroV5DarkColorScheme =
     )
 
 // Opt-in presentation only; never an owner or permission switch.
+internal val LocalFaroV5ProductThemeOverride = staticCompositionLocalOf<Boolean?> { null }
 internal val LocalFaroV5ProductVisual = staticCompositionLocalOf { false }
 internal val LocalFaroV5ProductDarkTheme = staticCompositionLocalOf { false }
 
@@ -209,7 +210,7 @@ private val FaroV5Shapes =
 
 @Composable
 fun FaroV5Theme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = LocalFaroV5ProductThemeOverride.current ?: isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     FaroV5PresentationTheme(productVisual = false, darkTheme = darkTheme, content = content)
@@ -218,7 +219,7 @@ fun FaroV5Theme(
 @Composable
 internal fun FaroV5PresentationTheme(
     productVisual: Boolean,
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = LocalFaroV5ProductThemeOverride.current ?: isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
