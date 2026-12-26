@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_AJUSTES_M4_M5",
+  "token_hash": "23a7f866a8fe233601e01dadd51c2224da85baed9ebf97ee7caec987c2c5acb8",
   "target_head": "2aa35c8916462a0f4d178f5da1280a80d1b84d22",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5122,
-  "timestamp": 1798246336
+  "epoch": 5123,
+  "timestamp": 1798246669
 }
