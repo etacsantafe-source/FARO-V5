@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "5de1915e7bad2e25e35d8be7d49aba6091de89ec",
+    "sha": "79094ec1744983e88441b1064721ecb44b678831",
     "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
-    "result": "RED_FIX",
-    "scope": "M04_NATIVE_1_PASS_1_FAIL_WORKSPACE_RECREATE",
+    "result": "PASS",
+    "scope": "AJUSTES_M4_M5_SCOPED_DEV_8_ANDROID_PLUS_14_UNAFFECTED_JVM",
     "evidence": [
       {
-        "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
-        "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
-        "marker": "## B7 RED_FIX"
+        "path": "docs/v5/FARO_AJUSTES_M4_M5_B7_M6_SCOPED_DEV_20261226.md",
+        "blob_sha": "7f7bc79ac51fb515222e83889087ed3a4ee40de3",
+        "marker": "## B7"
       }
     ]
   },
@@ -81,18 +81,6 @@
     "NO_G15_W11_PRODUCTION",
     "NO_CHANGES_TO_FINANCE_OR_INICIO_FUNCTIONAL_ROUTES"
   ],
-  "next": "Verify m01–m04 both scales after Workspace handover runtime correction; 14 JVM prior unchanged; B7/M6 only after originals.",
-  "pre_audit_guard_run_id": 51879655545,
-  "pending_code_review": {
-    "sha": "79094ec1744983e88441b1064721ecb44b678831",
-    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
-    "status": "WAIT_CI",
-    "scope": [
-      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
-      ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
-    ],
-    "ci_run_id": 51880113734,
-    "guard_run_id": 51880113799
-  }
+  "next": "Ajustes M6 CLOSED_SCOPED_DEV. Independent human Sol Alta capability audit READ_ONLY before Inicio. No functional READY.",
+  "pre_audit_guard_run_id": 51879655545
 }
