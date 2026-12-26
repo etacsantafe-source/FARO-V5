@@ -1,17 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3B1_GENESIS_CUSTODY_INTENT_DEV",
-  "reviewed_head": "33c976ed9f6d29350738ff82f0d018efa235ddbe",
-  "pre_audit_head": "33c976ed9f6d29350738ff82f0d018efa235ddbe",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisSeal.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaGenesisSealTest.kt",
+    ".github/workflows/faro-v5-beta-r3b2a-genesis-seal-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_DEV",
+  "reviewed_head": "32ce149fb25f5ddaebb51f13326f2ebfaf48d804",
+  "pre_audit_head": "32ce149fb25f5ddaebb51f13326f2ebfaf48d804",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
-          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
+          "path": "docs/v5/FARO_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "bc0b90b7eb7013cb86a3dba30e181fc2440bd223",
           "marker": "## B1"
         }
       ]
@@ -20,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
-          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
+          "path": "docs/v5/FARO_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "bc0b90b7eb7013cb86a3dba30e181fc2440bd223",
           "marker": "## B2"
         }
       ]
@@ -30,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
-          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
+          "path": "docs/v5/FARO_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "bc0b90b7eb7013cb86a3dba30e181fc2440bd223",
           "marker": "## B3"
         }
       ]
@@ -40,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
-          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
+          "path": "docs/v5/FARO_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "bc0b90b7eb7013cb86a3dba30e181fc2440bd223",
           "marker": "## B4"
         }
       ]
@@ -50,14 +56,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
-          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
+          "path": "docs/v5/FARO_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "bc0b90b7eb7013cb86a3dba30e181fc2440bd223",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ff3301971210f214d1ddd5c9d75af6dac1d91530",
@@ -72,13 +78,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-B1 exact6 y encadenamiento Sentinel_a55b929746208191b81454e9a876238b replying to Sentinel_b6cc43c15e488191aba3be048ea35ef9; same exact6 RED_FIX actual one route lexical only",
+  "authorization": "USER_EXPLICIT R3-B2a exact5 y encadenamiento Sentinel_089b206642cc81918e8c04deb0f05302 responding to Sentinel_71c80f6153d881918c483ab83a730740",
   "unit_scoped_restrictions": [
-    "LINUX_DEV_ISOLATED_INTENT_ONLY",
-    "NO_POINTER_SEAL_GRANTS_OR_BETA_ACTIVATION",
+    "LINUX_DEV_ISOLATED_GENESIS_SEAL_ONLY",
+    "NO_POINTER_GRANTS_OR_BETA_ACTIVATION",
     "NO_ANDROID_OR_REAL_DATA",
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 51891864543,
-  "next": "R3-B1 scoped B7 PASS; R3-B2a exact5 seal candidate requires explicit authorization, guard and READY. No active beta."
+  "pre_audit_guard_run_id": 51892748368,
+  "next": "B6 exact5 after READY guard; no pointer selection or beta activation"
 }
