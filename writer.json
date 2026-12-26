@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-ajustes-drawer-b6",
-  "token_hash": "a5e3667242905ce8a50efc9b379dc8383405ecc841b6c66c87fe8dd68ccd55ab",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
   "target_head": "01fcc0e4d9928cf17c9dfb50d29a6ea0d9b8a470",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5113,
-  "timestamp": 1798244642
+  "epoch": 5114,
+  "timestamp": 1798244646
 }
