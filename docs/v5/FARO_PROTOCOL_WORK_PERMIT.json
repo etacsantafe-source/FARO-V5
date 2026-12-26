@@ -1,13 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidGenesisIdentity.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
-    "v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidGenesisPlatformApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3b3a-android-platform-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3B3A_ANDROID_PLATFORM_IDENTITY_TRANSPORT_DEV",
   "reviewed_head": "53fd6fbefc73388c2568cd4ba353db68b87123bf",
   "pre_audit_head": "53fd6fbefc73388c2568cd4ba353db68b87123bf",
@@ -62,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51963193525,
-  "next": "R3-B3A B6 exact5 after READY guard. No Android actual genesis/owner grants."
+  "next": "Verify API35 CI 51964145623 original XML and guard 51964145546 before B7. No beta admission."
 }
