@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-ajustes-drawer-wait",
-  "token_hash": "36f69d1b13dbdcfae981ed1a1b4f88e63cd4df265fa624bd594336d320bdabfd",
-  "target_head": "267c4d65c4e10f3120d32b4e1be6d1bd91a02d17",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "535d06233b949cf5bcf8b419f41a4552cba47005",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5117,
-  "timestamp": 1798244850
+  "epoch": 5118,
+  "timestamp": 1798244858
 }
