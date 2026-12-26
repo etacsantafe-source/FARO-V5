@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_BETA_R0_R5_PROTOCOL",
+  "token_hash": "6b4b4b9d0efb68bb8f27bcd8f7fe990144ddebca8d43f935d3141fb532dcabd3",
   "target_head": "71c160482133c08d8cead2e21ebf0c4bc6436309",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5146,
-  "timestamp": 1798251330
+  "epoch": 5147,
+  "timestamp": 1798252934
 }
