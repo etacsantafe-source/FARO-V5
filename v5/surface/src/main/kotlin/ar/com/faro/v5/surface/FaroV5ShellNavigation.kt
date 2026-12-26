@@ -775,6 +775,8 @@ fun FaroV5ShellScaffold(
                                         sourceTargetForEntry.value?.messageId else searchConfirmedTarget,
                                     bookmarkChatActions = LocalFaroV5BookmarkChatActions.current,
                                 )
+                            } else if (key == FaroV5ShellDestination.AJUSTES && productVisual && s4NavigationMode) {
+                                FaroV5AjustesSurface()
                             } else if (key == FaroV5ShellDestination.AJUSTES &&
                                 onOpenAiSettings != null) {
                                 Column(modifier = Modifier.fillMaxSize().padding(FaroV5Spacing.large)) {
@@ -1062,7 +1064,8 @@ private fun FaroV5ShellDrawerContent(
             icon = if (productVisual) ({ Icon(Icons.Default.Settings, contentDescription = null) }) else null,
             selected = currentRoot == FaroV5ShellDestination.AJUSTES,
             onClick = { onNavigate(FaroV5ShellDestination.AJUSTES) },
-            modifier = Modifier.padding(horizontal = FaroV5Spacing.small),
+            modifier = Modifier.padding(horizontal = FaroV5Spacing.small)
+                .then(if (productVisual && s4NavigationMode) Modifier.testTag("ajustes-drawer") else Modifier),
         )
     }
 }
