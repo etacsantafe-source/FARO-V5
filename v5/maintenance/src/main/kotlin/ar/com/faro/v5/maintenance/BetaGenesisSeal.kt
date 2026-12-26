@@ -67,7 +67,9 @@ internal object BetaGenesisSeal {
         root.resolve("generations").resolve("generation-" + MaintenancePathIdentity.sha256Hex(expected.descriptor.generationId.value))
 
     /** All reads are relative to a pinned directory; no SQLite sidecars permitted. */
-    fun capture(root: Path, expected: BetaGenesisInstallRequest, sync: Boolean = false): Snapshot {
+    fun capture(root: Path, expected: BetaGenesisInstallRequest, sync: Boolean = false,
+        exactActiveNames: Set<String> = emptySet()): Snapshot {
+        check(exactActiveNames.all { it == FileBetaGenesisFirstPointer.TEMP || it == FileBetaGenesisFirstPointer.FINAL })
         val stage = stagePath(root, expected)
         val dirs = linkedMapOf("root" to root, "bootstrap" to root.resolve("bootstrap"),
             "active" to root.resolve("bootstrap/active"), "generations" to stage.parent, "stage" to stage)
@@ -75,7 +77,7 @@ internal object BetaGenesisSeal {
         fun fence() {
             check(dirs.mapValues { dirPin(it.value, root) } == pins)
             check(names(root) == setOf("finance9-dev-root.lock", BetaGenesisNamespace.MARKER, "bootstrap", "generations"))
-            check(names(dirs.getValue("bootstrap")) == setOf("active") && names(dirs.getValue("active")).isEmpty())
+            check(names(dirs.getValue("bootstrap")) == setOf("active") && names(dirs.getValue("active")) == exactActiveNames)
             check(names(stage.parent) == setOf(stage.fileName.toString()) && names(stage) == members.toSet())
         }
         fence()

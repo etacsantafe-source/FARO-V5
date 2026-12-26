@@ -35,7 +35,8 @@ internal object BetaGenesisNamespace {
 /**
  * R3-B1 Linux/JDK21 DEV custody only. Requires an explicitly fresh installation request
  * and independent SecretKey; never called automatically on missing storage.
- * No seal, first pointer, domain grant, recovery decision, or Android key authority.
+ * Fresh build custody is distinct from the companion's recovery-only first-pointer lane.
+ * No domain grant, Android key authority or runtime admission.
  */
 class FileBetaGenesisRootCustodian private constructor(
     private val parent: Path,
@@ -163,6 +164,16 @@ class FileBetaGenesisRootCustodian private constructor(
         }
     }
 
+    /** Internal first-pointer custody. The caller cannot obtain this context without an
+     * original authenticated prior intent and seal, canonical parent/anchor and existing root lock. */
+    internal class FirstPointerContext(
+        val root: Path, val request: BetaGenesisInstallRequest, val sealIdentity: String,
+        val requireBound: (Boolean) -> Unit,
+        val seal: (Set<String>, Boolean) -> SealEvidence,
+        val readSelectionIntent: () -> ByteArray,
+        val writeSelectionIntent: (ByteArray) -> Unit,
+    )
+
     companion object {
         private const val LOCK = "finance9-dev-root.lock"
         private val privateDir = PosixFilePermissions.fromString("rwx------")
@@ -222,25 +233,95 @@ class FileBetaGenesisRootCustodian private constructor(
 
         /** Pure readback of a never-active sealed candidate, not an admission or recovery writer.
          * No create, no delete, no reseal. Independent expected installation and key remain required. */
-        fun verifySealedDev(privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey): SealEvidence {
-            val prior = observe(privateParent, privateAnchor, expected, key, sealed = true)
+        fun verifySealedDev(privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey): SealEvidence =
+            verifySealedState(privateParent, privateAnchor, expected, key, emptySet(), false)
+
+        private fun verifySealedState(privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest,
+            key: SecretKey, activeNames: Set<String>, selectionIntent: Boolean): SealEvidence {
+            val prior = observe(privateParent, privateAnchor, expected, key, sealed = true, selectionIntent = selectionIntent)
             val anchorPin = directory(privateAnchor)
             check(anchorPin.identity == prior.intent.anchorIdentity)
             val record = readBound(privateAnchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
             val root = prior.evidence.root
-            val snapshot = BetaGenesisSeal.capture(root, expected)
+            val snapshot = BetaGenesisSeal.capture(root, expected, exactActiveNames = activeNames)
             val header = BetaGenesisSeal.authenticate(record.bytes, prior.evidence.sha256, prior.physicalPrior(), expected, snapshot, key)
             fun fence() {
-                val again = observe(privateParent, privateAnchor, expected, key, sealed = true)
+                val again = observe(privateParent, privateAnchor, expected, key, sealed = true, selectionIntent = selectionIntent)
                 val seal = readBound(privateAnchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
                 check(again == prior && seal.pin == record.pin && MessageDigest.isEqual(seal.bytes, record.bytes))
-                check(BetaGenesisSeal.capture(root, expected) == snapshot)
+                check(BetaGenesisSeal.capture(root, expected, exactActiveNames = activeNames) == snapshot)
             }
             BetaGenesisEmptyStoreReadback.verify(BetaGenesisSeal.stagePath(root, expected), expected.operation.value,
                 header.source, header.finished, ::fence)
             fence()
             return SealEvidence(expected, root, prior.evidence.sha256, BetaGenesisSeal.sha(record.bytes),
                 header.closed, header.source, header.finished)
+        }
+
+        internal fun <T> withFirstPointerCustody(parent: Path, anchor: Path, expected: BetaGenesisInstallRequest,
+            key: SecretKey, gate: SingleProcessMaterialWriteGate, recovery: Boolean, block: (FirstPointerContext) -> T): T {
+            val original = observe(parent, anchor, expected, key, sealed = true, selectionIntent = recovery)
+            val anchorPin = directory(anchor)
+            check(anchorPin.identity == original.intent.anchorIdentity)
+            val originalSeal = readBound(anchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
+            val root = original.evidence.root
+            val lease = FileDevRootLease.acquireExisting(root, gate)
+            return lease.use {
+                lease.withBorrowed(root, gate) {
+                    var selection: EntryRead? = if (recovery)
+                        readBound(anchor, anchorPin, FileBetaGenesisFirstPointer.INTENT, BetaGenesisIntentCodec.MAX_BYTES) else null
+                    val borrowerThread = Thread.currentThread()
+                    fun bound(selected: Boolean) {
+                        check(Thread.currentThread() === borrowerThread)
+                        lease.requireLive()
+                        val now = observe(parent, anchor, expected, key, sealed = true, selectionIntent = selected)
+                        check(now == original && directory(anchor) == anchorPin)
+                        val seal = readBound(anchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
+                        check(seal.pin == originalSeal.pin && MessageDigest.isEqual(seal.bytes, originalSeal.bytes))
+                        if (selected) {
+                            val old = checkNotNull(selection)
+                            val current = readBound(anchor, anchorPin, FileBetaGenesisFirstPointer.INTENT, BetaGenesisIntentCodec.MAX_BYTES)
+                            check(current.pin == old.pin && MessageDigest.isEqual(current.bytes, old.bytes))
+                        } else check(selection == null)
+                    }
+                    try {
+                        bound(recovery)
+                        val pin = originalSeal.pin
+                        val context = FirstPointerContext(root, expected,
+                            "${pin.identity.device}:${pin.identity.inode}:${pin.size}:${pin.modified}",
+                            ::bound,
+                            { active, selected ->
+                                bound(selected)
+                                verifySealedState(parent, anchor, expected, key, active, selected).also { bound(selected) }
+                            },
+                            { bound(true); checkNotNull(selection).bytes.clone() },
+                            { bytes ->
+                                bound(false)
+                                writeNew(anchor, anchorPin, FileBetaGenesisFirstPointer.INTENT, bytes)
+                                selection = readBound(anchor, anchorPin, FileBetaGenesisFirstPointer.INTENT, BetaGenesisIntentCodec.MAX_BYTES)
+                                check(MessageDigest.isEqual(checkNotNull(selection).bytes, bytes))
+                                bound(true)
+                            })
+                        block(context)
+                    } catch (failure: Throwable) {
+                        val pending = java.util.ArrayDeque<Throwable>()
+                        val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Throwable, Boolean>())
+                        pending.add(failure)
+                        while (pending.isNotEmpty()) {
+                            val e = pending.removeFirst()
+                            if (!seen.add(e)) continue
+                            if (e is StoreCloseUnverified) {
+                                try { lease.quarantineAfterUnverifiedClose(e) }
+                                catch (retention: Throwable) { if (retention !== failure) failure.addSuppressed(retention) }
+                                break
+                            }
+                            e.cause?.let { pending.add(it) }
+                            e.suppressed.forEach { pending.add(it) }
+                        }
+                        throw failure
+                    }
+                }
+            }
         }
 
         private fun requireLinuxDev() {
@@ -258,13 +339,17 @@ class FileBetaGenesisRootCustodian private constructor(
             }
         }
 
-        private fun observe(parent: Path, anchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey, sealed: Boolean = false): Observation {
+        private fun observe(parent: Path, anchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey, sealed: Boolean = false,
+            selectionIntent: Boolean = false): Observation {
+            check(!selectionIntent || sealed)
             requireLinuxDev()
             val parentPin = directory(parent)
             val anchorPin = directory(anchor)
             requireIndependent(parent, anchor)
             val root = parent.resolve(BetaGenesisNamespace.PREFIX + expected.installationId)
-            check(names(parent) == setOf(root.fileName.toString()) && names(anchor) == (setOf(BetaGenesisNamespace.INTENT) + if (sealed) setOf(BetaGenesisSeal.RECORD) else emptySet()))
+            check(names(parent) == setOf(root.fileName.toString()) && names(anchor) == (setOf(BetaGenesisNamespace.INTENT) +
+                (if (sealed) setOf(BetaGenesisSeal.RECORD) else emptySet()) +
+                (if (selectionIntent) setOf(FileBetaGenesisFirstPointer.INTENT) else emptySet())))
             val rootPin = directory(root)
             check(Files.getOwner(root, NOFOLLOW_LINKS) == Files.getOwner(parent, NOFOLLOW_LINKS))
             val marker = readBound(root, rootPin, BetaGenesisNamespace.MARKER, BetaGenesisNamespace.markerBytes.size)
