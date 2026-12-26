@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "e9565e9b81b09cdb72acd6582b2d518b9aa26569",
+    "sha": "6fded58011771a4ada7dae52491ea180a82b8194",
     "unit_id": "S4_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_DEV",
-    "result": "RED_FIX",
-    "scope": "R3C4B_G07_AFTER_COMMIT_ACK_BOUNDARY",
+    "result": "PASS",
+    "scope": "R3C4B_CANONICAL_FINANCE_ACCOUNT_18_API35_56_LINUX_COMBINED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
-        "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
+        "path": "docs/v5/FARO_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_B7_PASS_SCOPED_20261226.md",
+        "blob_sha": "98c735996ee4606e88a757ed44eda0527f37a105",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52022258535,
-  "next": "WAIT_CI R3-C4B RED_FIX source 6fded58011771a4ada7dae52491ea180a82b8194 directed 52023032336 and guard 52023032368; retain original unaffected evidence; audit corrected G04-G08 XML"
+  "next": "R3-C4C exact8 READ_ONLY pending human approval; no READY"
 }
