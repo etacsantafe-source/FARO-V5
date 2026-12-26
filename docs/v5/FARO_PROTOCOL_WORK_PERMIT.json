@@ -1,17 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisIntent.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPointerRoot.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaGenesisCustodyTest.kt",
+    ".github/workflows/faro-v5-beta-r3b1-custody-intent-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3B1_GENESIS_CUSTODY_INTENT_DEV",
-  "reviewed_head": "a69a1d2c498830f2ad7ae3034292c099eabd68bb",
-  "pre_audit_head": "a69a1d2c498830f2ad7ae3034292c099eabd68bb",
+  "reviewed_head": "33c976ed9f6d29350738ff82f0d018efa235ddbe",
+  "pre_audit_head": "33c976ed9f6d29350738ff82f0d018efa235ddbe",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
-          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
+          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
+          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
           "marker": "## B1"
         }
       ]
@@ -20,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
-          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
+          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
+          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
           "marker": "## B2"
         }
       ]
@@ -30,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
-          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
+          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
+          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
           "marker": "## B3"
         }
       ]
@@ -40,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
-          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
+          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
+          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
           "marker": "## B4"
         }
       ]
@@ -50,14 +57,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_EXACT6_NO_READY_20261226.md",
-          "blob_sha": "9baf15be18e324449e51dfeaafa8debb78728687",
+          "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
+          "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "552849bc437860a85b4874e768df5157e9dbd341",
@@ -72,13 +79,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-B1 exact6 y encadenamiento Sentinel_a55b929746208191b81454e9a876238b replying to Sentinel_b6cc43c15e488191aba3be048ea35ef9",
+  "authorization": "USER_EXPLICIT R3-B1 exact6 y encadenamiento Sentinel_a55b929746208191b81454e9a876238b replying to Sentinel_b6cc43c15e488191aba3be048ea35ef9; same exact6 RED_FIX actual one route lexical only",
   "unit_scoped_restrictions": [
     "LINUX_DEV_ISOLATED_INTENT_ONLY",
     "NO_POINTER_SEAL_GRANTS_OR_BETA_ACTIVATION",
     "NO_ANDROID_OR_REAL_DATA",
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 51890676719,
-  "next": "Correct one lexical newline in original R3-B1 exact6 scope; guard then READY and directed CI."
+  "pre_audit_guard_run_id": 51891864543,
+  "next": "Correct literal newline only in Sql16DevPointerRoot.kt. All twenty directed tests."
 }
