@@ -137,17 +137,27 @@ class FaroV5BetaCleanGenesisStageTest {
     @Test fun g07ReplacementAndAliasFailClosed() {
         for (symlink in listOf(false, true)) {
             val r = root("g07-" + symlink)
+            var originalBytes: ByteArray? = null
+            var injectedDirectory: Path? = null
             val factory = FaroV5BetaCleanGenesisStage { step, stage ->
                 if (step == "finance9") {
                     val f = stage.directory.resolve("reality.db")
+                    originalBytes = Files.readAllBytes(f)
                     val old = Files.move(f, stage.directory.resolve("original-reality"))
                     if (symlink) Files.createSymbolicLink(f, old) else Files.copy(old, f)
+                    injectedDirectory = stage.directory
                 }
             }
             FileDevRootLease.acquire(r, gate).use { lease ->
                 assertThrows(IllegalStateException::class.java) { build(r, lease, factory) }
                 assertNull(FileActiveGenerationPointer(r).read())
-                assertTrue(Files.exists(r.resolve("generations").resolve(desc.generationId.value).resolve("original-reality")))
+                val dir = FileStorageGenerationLayout(r).requireStaged(desc.generationId).directory
+                assertEquals(checkNotNull(injectedDirectory), dir)
+                val original = dir.resolve("original-reality")
+                val replacement = dir.resolve("reality.db")
+                assertArrayEquals(checkNotNull(originalBytes), Files.readAllBytes(original))
+                assertEquals(symlink, Files.isSymbolicLink(replacement))
+                assertEquals(symlink, Files.isSameFile(original, replacement))
             }
         }
     }
@@ -156,8 +166,9 @@ class FaroV5BetaCleanGenesisStageTest {
         val r = root("g08")
         val factory = FaroV5BetaCleanGenesisStage { step, _ -> if (step == "finance9") error("injected between closed steps") }
         FileDevRootLease.acquire(r, gate).use { lease ->
-            assertThrows(IllegalStateException::class.java) { build(r, lease, factory) }
-            val dir = r.resolve("generations").resolve(desc.generationId.value)
+            val failure = assertThrows(IllegalStateException::class.java) { build(r, lease, factory) }
+            assertEquals("injected between closed steps", failure.message)
+            val dir = FileStorageGenerationLayout(r).requireStaged(desc.generationId).directory
             val before = snapshot(dir)
             assertTrue(before.containsKey("reality.db")); assertNull(FileActiveGenerationPointer(r).read())
             assertThrows(IllegalStateException::class.java) { build(r, lease) }
