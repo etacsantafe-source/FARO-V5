@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "73b00a44a7ce59805e39662b7e2501d16c1886eb",
-    "unit_id": "S4_BETA_R3B2B_FIRST_POINTER_RECOVERY_DEV",
-    "result": "PASS",
-    "scope": "R3B2B_FIRST_POINTER_RECOVERY_DEV_LINUX_40_OF_40",
+    "sha": "ae04a2432c7c38b55db8c1b224f22dc4b5950b11",
+    "unit_id": "S4_BETA_R3B3A_ANDROID_PLATFORM_IDENTITY_TRANSPORT_DEV",
+    "result": "RED_FIX",
+    "scope": "B3A public SDK compile O_DIRECTORY; no Android cases executed",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3B2B_FIRST_POINTER_RECOVERY_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "2f79b02890ac200cbf44cdbcd8447e0cf0853bf0",
+        "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
+        "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51963193525,
-  "next": "Verify API35 CI 51964145623 original XML and guard 51964145546 before B7. No beta admission."
+  "next": "R3-B3A RED_FIX public SDK flag, same approved exact5, actual one identity route. Await guard and separate READY."
 }
