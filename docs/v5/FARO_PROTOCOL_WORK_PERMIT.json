@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "37869e88eda2d36a97af410461917a8dca7e4e2c",
+    "sha": "c7b69f0f84bc3b73be9a2a12e996b2c34ec96c79",
     "unit_id": "S4_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_DEV",
-    "result": "RED_FIX",
-    "scope": "GENESIS_8_PASS_2_TEST_ORACLE_FAILURE",
+    "result": "PASS",
+    "scope": "R3A_CLEAN_SQL16_FIVE_STORE_STAGED_DEV_LINUX_10_OF_10",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
-        "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
-        "marker": "## B7 RED_FIX"
+        "path": "docs/v5/FARO_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_B7_PASS_SCOPED_20261226.md",
+        "blob_sha": "64fb850eb2492f390aa79293570ac3ae0ee92aa4",
+        "marker": "## B7"
       }
     ]
   },
@@ -80,6 +80,6 @@
     "NO_FIXTURES_OR_REAL_DATA",
     "NO_G15_NO_EGRESS_NO_AUTO_NOCHE"
   ],
-  "next": "Verify exact corrected CI 51889975384 and guard 51889975341; original XML all ten, zero faults; close R3-A B7 and prepare B1.",
+  "next": "R3-A B7 PASS scoped; R3-B1 exact6 prior-intent custody candidate awaits explicit approval and READY. No beta activation.",
   "pre_audit_guard_run_id": 51889612347
 }
