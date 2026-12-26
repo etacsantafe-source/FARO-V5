@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
-  "reviewed_head": "dcb755eac2a6aeaaab8a331ba7a53495489aeca5",
-  "pre_audit_head": "dcb755eac2a6aeaaab8a331ba7a53495489aeca5",
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAjustesController.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
+    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
+    ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
+  ],
+  "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
+  "reviewed_head": "8bf8423fcce0405841f2803d420c8892b3cfc0c3",
+  "pre_audit_head": "8bf8423fcce0405841f2803d420c8892b3cfc0c3",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M3_FIXED_DRAWER_RED_FIX_EXACT2_20261226.md",
-          "blob_sha": "c8cf2145970510246f8ea62c632ccd520c73174c",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
+          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
           "marker": "## B1"
         }
       ]
@@ -20,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M3_FIXED_DRAWER_RED_FIX_EXACT2_20261226.md",
-          "blob_sha": "c8cf2145970510246f8ea62c632ccd520c73174c",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
+          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
           "marker": "## B2"
         }
       ]
@@ -30,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M3_FIXED_DRAWER_RED_FIX_EXACT2_20261226.md",
-          "blob_sha": "c8cf2145970510246f8ea62c632ccd520c73174c",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
+          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
           "marker": "## B3"
         }
       ]
@@ -40,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M3_FIXED_DRAWER_RED_FIX_EXACT2_20261226.md",
-          "blob_sha": "c8cf2145970510246f8ea62c632ccd520c73174c",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
+          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
           "marker": "## B4"
         }
       ]
@@ -50,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M3_FIXED_DRAWER_RED_FIX_EXACT2_20261226.md",
-          "blob_sha": "c8cf2145970510246f8ea62c632ccd520c73174c",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
+          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "267c4d65c4e10f3120d32b4e1be6d1bd91a02d17",
@@ -72,15 +80,15 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT revised Ajustes M2 and M3 exact4 Sentinel_b91037d562d08191970237ec10b9deb2 responding to Sentinel_c7e0c8e5cc508191a277c7f8ca120898; same unit RED_FIX exact2 subset",
+  "authorization": "USER_EXPLICIT Ajustes M4+M5 exact7 y encadenamiento Sentinel_2db98c2abc2c8191be2f48d99a73ce4e responding to Sentinel_1b239c63e52c819185d28cfe971a3da3",
   "unit_scoped_restrictions": [
-    "PRODUCTFIRST_DEV_VISUAL_ONLY",
-    "NO_THEME_PERSISTENCE_OR_DATA_AUTHORITY",
+    "PRODUCTFIRST_DEV_N039_PRESENTATION_ONLY",
+    "NO_OWNER_ROOT_OR_AUTHORITY_CHANGE",
     "NO_UPDATE_NETWORK_INSTALL_OR_REAL_BADGE",
-    "NO_AVISOS_RUNTIME_CHANGE",
-    "INICIO_FINANZAS_FROZEN",
-    "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
+    "NO_AUTO_NOCHE",
+    "NO_G15_W11_PRODUCTION",
+    "NO_CHANGES_TO_FINANCE_OR_INICIO_FUNCTIONAL_ROUTES"
   ],
-  "next": "Ajustes M3 B7 PASS; M4/M5 N-039 exact7 NO READY pending human approval; P5 updater separate R3; independent audit before Inicio",
-  "pre_audit_guard_run_id": 51869929387
+  "next": "Ajustes M4 M5 exact7; verified theme via local Activity configuration + Compose override to cover native Finance without changing owner routes or system theme; B6 only after READY guard",
+  "pre_audit_guard_run_id": 51873241683
 }
