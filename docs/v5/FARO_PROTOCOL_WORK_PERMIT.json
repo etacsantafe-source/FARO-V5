@@ -57,21 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "94aba9c8bba121de75f11ca378161d5d6daac2be",
+    "sha": "267c4d65c4e10f3120d32b4e1be6d1bd91a02d17",
     "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
-    "result": "RED_FIX",
-    "scope": [
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",
-      ".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"
-    ],
+    "result": "PASS",
+    "scope": "AJUSTES_M3_VISUAL_SCOPED_DEV_14_JVM_6_ANDROID",
     "evidence": [
       {
-        "path": "docs/v5/FARO_AJUSTES_M3_FIXED_DRAWER_RED_FIX_EXACT2_20261226.md",
-        "blob_sha": "c8cf2145970510246f8ea62c632ccd520c73174c",
-        "marker": "## B7 RED_FIX"
+        "path": "docs/v5/FARO_AJUSTES_M3_B7_VISUAL_SCOPED_DEV_20261226.md",
+        "blob_sha": "569bb5055cd821f003d9b70710c1fd8151ce1a8f",
+        "marker": "## B7"
       }
     ]
   },
@@ -84,17 +81,6 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "Ajustes M3 RED_FIX WAIT_CI; verify originals B7; M4 separate",
-  "pre_audit_guard_run_id": 51869929387,
-  "pending_code_review": {
-    "sha": "267c4d65c4e10f3120d32b4e1be6d1bd91a02d17",
-    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
-    "status": "WAIT_CI",
-    "scope": [
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",
-      ".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"
-    ],
-    "ci_run_id": 51870556903,
-    "guard_run_id": 51870556821
-  }
+  "next": "Ajustes M3 B7 PASS; M4/M5 N-039 exact7 NO READY pending human approval; P5 updater separate R3; independent audit before Inicio",
+  "pre_audit_guard_run_id": 51869929387
 }
