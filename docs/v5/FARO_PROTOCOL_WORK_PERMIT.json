@@ -1,17 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3B3B_ANDROID_AUTHENTIC_GENESIS_FIRST_POINTER_DEV",
-  "reviewed_head": "1a5548bfafa5d1583ba3991482093002b2ef8f06",
-  "pre_audit_head": "1a5548bfafa5d1583ba3991482093002b2ef8f06",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialPin.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidMaterialPinApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c1-material-pin-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C1_AUTHENTIC_MATERIAL_IDENTITY_PIN_DEV",
+  "reviewed_head": "ee7237e51be1044d5ab1e67f53c3be82673337a9",
+  "pre_audit_head": "ee7237e51be1044d5ab1e67f53c3be82673337a9",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_SQLITE_TEST_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "2693a2605850aa5e221217ea2c135aab27064038",
+          "path": "docs/v5/FARO_BETA_R3C1_MATERIAL_IDENTITY_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "f411026377b9954e2cdb48586be7c8abe45753f0",
           "marker": "## B1"
         }
       ]
@@ -20,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_SQLITE_TEST_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "2693a2605850aa5e221217ea2c135aab27064038",
+          "path": "docs/v5/FARO_BETA_R3C1_MATERIAL_IDENTITY_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "f411026377b9954e2cdb48586be7c8abe45753f0",
           "marker": "## B2"
         }
       ]
@@ -30,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_SQLITE_TEST_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "2693a2605850aa5e221217ea2c135aab27064038",
+          "path": "docs/v5/FARO_BETA_R3C1_MATERIAL_IDENTITY_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "f411026377b9954e2cdb48586be7c8abe45753f0",
           "marker": "## B3"
         }
       ]
@@ -40,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_SQLITE_TEST_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "2693a2605850aa5e221217ea2c135aab27064038",
+          "path": "docs/v5/FARO_BETA_R3C1_MATERIAL_IDENTITY_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "f411026377b9954e2cdb48586be7c8abe45753f0",
           "marker": "## B4"
         }
       ]
@@ -50,14 +56,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_SQLITE_TEST_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "2693a2605850aa5e221217ea2c135aab27064038",
+          "path": "docs/v5/FARO_BETA_R3C1_MATERIAL_IDENTITY_EXACT5_NO_READY_20261226.md",
+          "blob_sha": "f411026377b9954e2cdb48586be7c8abe45753f0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "dbba3b11f24d5a0b9cb6814db0d600d258ca5faa",
@@ -72,12 +78,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-B3B exact10 y encadenamiento Sentinel_3e8c309a75608191bdbc11d98753dae0 replying to Sentinel_3c35099b3aa48191b7636cfef4fe3d29",
+  "authorization": "USER_EXPLICIT R3-C1 exact5 y encadenamiento Sentinel_858bb4459e1c81919a2781d144617a1b replying to Sentinel_4b32cef3ee348191a0ae9e4a24583d6f",
   "unit_scoped_restrictions": [
-    "ANDROID_API35_ISOLATED_DEV_GENESIS_ONLY",
-    "NO_OWNER_GRANTS_OR_BETA_ACTIVATION_OR_VARIANT_CHANGE",
+    "ANDROID_API35_ISOLATED_DEV_PRISTINE_MATERIAL_PIN_ONLY",
+    "NO_RUNTIME_GRANTS_BETA_ACTIVATION_OR_MATERIAL_WRITES",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 51971127232,
-  "next": "R3-C1 exact5 READ_ONLY; requires human exact routes and READY. No active beta."
+  "pre_audit_guard_run_id": 51974798582,
+  "next": "B6 R3-C1 exact5 after READY guard and preflight"
 }
