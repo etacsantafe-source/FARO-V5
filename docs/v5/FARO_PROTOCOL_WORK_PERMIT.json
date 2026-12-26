@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
   "reviewed_head": "dcb755eac2a6aeaaab8a331ba7a53495489aeca5",
   "pre_audit_head": "dcb755eac2a6aeaaab8a331ba7a53495489aeca5",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,6 +84,17 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "Ajustes fixed drawer RED_FIX B6 after READY guard",
-  "pre_audit_guard_run_id": 51869929387
+  "next": "Ajustes M3 RED_FIX WAIT_CI; verify originals B7; M4 separate",
+  "pre_audit_guard_run_id": 51869929387,
+  "pending_code_review": {
+    "sha": "267c4d65c4e10f3120d32b4e1be6d1bd91a02d17",
+    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
+    "status": "WAIT_CI",
+    "scope": [
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"
+    ],
+    "ci_run_id": 51870556903,
+    "guard_run_id": 51870556821
+  }
 }
