@@ -1,0 +1,23 @@
+# FARO V5 — R1 operational matrix baseline · partial verification / READ_ONLY
+Authority: generated 54 capability IDs, 180 operation IDs, `v5/spec/generated/contract-baseline.tsv` (D-229); source runtime BuiltInContractCatalog delegates GeneratedRuntimeContractCatalog. The 180 unique rows match the generated IDs exactly; no new catalog or operation. Matrix `docs/v5/FARO_BETA_R1_CAPABILITY_RECOVERY_MATRIX_20261226.tsv`, SHA256 772b0ed85b0893065a928c4b226034b4b56c926bf025d916b9ad92d37a0fe6ef. Original independent audit classifies by family, has explicit limitations, NOT full per-operation certification. This first matrix supplies one row per contract, canonical executor/profile/exposure and provisional disposition, candidate mount, historical CI/evidence scope, exact static references and next check.
+
+## Observed counts — do not advertise as complete beta
+- 41 CONNECTED_SCOPED_DEV: documented historical semantic product journey and candidate current path, not a new claim every operation is generic-dispatch certified; individual executor/route/XML trace still needs verification.
+- 11 ENGINE_CERTIFIED_UNMOUNTED: W01/Reminder/Notice historical motor evidence and no complete ProductFirst mount, verify differential.
+- 78 PARTIAL: indicated real gap, incomplete or mixed evidence; no certifying absence of an engine.
+- 19 INTENTIONAL_OFF: ProductFirst isolation, egress/AI/delivery/P5, no implicit scope to activate.
+- 31 NOT_VERIFIED: exact per-operation evidence still needed; no conclusion of missing implementation.
+- Priorities provisional, not human-approved exclusions: 13 RELEASE_BLOCKER, 143 CORE_BETA, 24 LATER_APPROVAL_REQUIRED. 180/180 PENDING_CLEAN_BETA. Do not count a blanket family result as a pass.
+
+Static review of selected sources: ProductFirst app, ProductFirst Android tests and surface, kernel/contracts/runtime, owner/control, maintenance, generation, delivery/evidence/AI and W01 forms. 70 operations had direct descriptor literal in inspected source, 10 direct literal or inferred qualified symbol in product path; refs are search leads, not full call graph or grant evidence. Generated catalog means absence of literal is not absence of operation; typed ports often use request classes or aliases. No test reruns, no independent redownload of historical XML; prior B7 originals referenced with their scope. Matrices of 75 designs recovered previously remain reference; detailed per-decision reconciliation outstanding.
+
+## Order for R2 (candidate, NO READY)
+1. R0 reviewer decides clean genesis and composition boundary; resolve first dependencies before mounting. Root identity, grants and user data policy are R3, not UI fix.
+2. Finance W01: debt/payment, plan item, recurrence via owner and reviewed forms; preserve D25 appearance. Deep trace candidates FaroV5W01FinanceForms.kt and ProductFinanceReadView.kt, existing FinanceOperations/committed Reality ports. W01 F05 44374508754/44376679445/44380090879, W01 global 44391048218, exact ProductFirst P0 accounts/income/expense/transfer as baseline. Distinguish credit-line/FX, savings floor and safe capacity when evidence incomplete.
+3. W06/W07: verify combined canonical authority and one SQLite Reality transaction before ProductFirst purchase+Finance record; W06 47430932186/W07 47454060364; no external payments or compensation fake atomicity. W04 local commercial 45371653822 and SmartCompra M5 51475919245 as baseline.
+4. Cocina: capacity/occupation/conservation, durable needs and canonical stock; preserve actual preparation/leftovers evidence 51223511347.
+5. Chat/Activity/Buscar: exact workspace actions, in-app context/attachments/Review modifications separate contract, typed cross-owner search/history, clear permission boundary. IA external OFF until approved.
+6. Asuntos/Objetivos/Agenda/Avisos: W03 D1 44566044923 and W03-G 44656219736, seen/dismiss, reminders/links and monthly plan; no OS scheduling implied.
+7. Ajustes security/privacy/backup/restore and onboarding, P5 update own R3; separate authorization and tests. Inicio stays last. Then beta variant, actual APK/update A→B, global and physical human gate.
+
+R0 contract review candidate docs/v5/FARO_BETA_R0_CLEAN_LOCAL_CONTRACT_REVIEW_CANDIDATE_20261226.md must be independently reviewed before R3 implementation or new authority. The new matrix becomes the single evolving R1 ledger; don't create repetitive reports. No functional code/permission/production/G15. Next: independent Sol Alta review R0, then refine operation→executor→grant→Android→original evidence for highest-priority R2 packages and human exact routes. Red historical Home notice OOM 51880113643 prior to tests, W02-E/W03-G timeouts, N015 XML counter and W05 scope mismatch remain unresolved, no blanket global green.
