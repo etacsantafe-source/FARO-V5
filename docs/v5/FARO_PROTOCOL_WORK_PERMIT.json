@@ -66,15 +66,15 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "ded55d2a78b74fb0e4eee9cdbdc38af48a527fd0",
-    "unit_id": "S4_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_DEV",
-    "result": "PASS",
-    "scope": "R3B2A_AUTHENTIC_GENESIS_SEAL_DEV_LINUX_30_OF_30",
+    "sha": "7e3878c3a6e4890d924e96ab0477175c59f00fdb",
+    "unit_id": "S4_BETA_R3B2B_FIRST_POINTER_RECOVERY_DEV",
+    "result": "RED_FIX",
+    "scope": "39/40 original; P04 fixture CHECK failure, same approved unit",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "eaf21243826c690d8a6d7a5cc2b1857f8671bbdd",
-        "marker": "## B7"
+        "path": "docs/v5/FARO_BETA_R3B2B_ADVERSARIAL_ROW_ORACLE_RED_FIX_20261226.md",
+        "blob_sha": "4e18daefdccc4688da668837b505a25661d29d78",
+        "marker": "## B1"
       }
     ]
   },
@@ -86,5 +86,5 @@
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51961759287,
-  "next": "Same unit P04 test oracle correction only."
+  "next": "R3-B2b RED_FIX exact5, previous B7 disposition linked to original failing SHA and independently verified original XML. Actual one test route after guard."
 }
