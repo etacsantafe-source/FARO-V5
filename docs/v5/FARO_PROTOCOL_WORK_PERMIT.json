@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "c7b69f0f84bc3b73be9a2a12e996b2c34ec96c79",
-    "unit_id": "S4_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_DEV",
-    "result": "PASS",
-    "scope": "R3A_CLEAN_SQL16_FIVE_STORE_STAGED_DEV_LINUX_10_OF_10",
+    "sha": "552849bc437860a85b4874e768df5157e9dbd341",
+    "unit_id": "S4_BETA_R3B1_GENESIS_CUSTODY_INTENT_DEV",
+    "result": "RED_FIX",
+    "scope": "SYNTAX_NOT_RUN_20_TESTS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "64fb850eb2492f390aa79293570ac3ae0ee92aa4",
-        "marker": "## B7"
+        "path": "docs/v5/FARO_BETA_R3B1_CUSTODY_SYNTAX_RED_FIX_20261226.md",
+        "blob_sha": "454990c66d09bc797531e8c17275db5036b2fa7f",
+        "marker": "## B7 RED_FIX"
       }
     ]
   },
@@ -80,5 +80,5 @@
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51890676719,
-  "next": "Check original B1 directed CI logs/XML, fix confirmed defects in approved paths, B7. No seal or pointer."
+  "next": "Correct one lexical newline in original R3-B1 exact6 scope; guard then READY and directed CI."
 }
