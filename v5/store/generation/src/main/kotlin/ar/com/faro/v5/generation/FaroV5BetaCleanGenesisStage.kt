@@ -2,6 +2,7 @@ package ar.com.faro.v5.generation
 
 import ar.com.faro.v5.evidence.CommercialEvidenceStore
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.reality.*
 import java.nio.file.Files
@@ -35,13 +36,38 @@ internal class FaroV5BetaCleanGenesisStage(
         operation: MaintenanceOperationId,
         finishedAtMillis: Long,
     ): Result = lease.withBorrowed(root, gate) {
+        // The original unprotected R3-A lane must never adopt a reserved beta/P2 root.
+        Sql16DevLegacyEvidenceBoundary.requireLegacyWritableRoot(root)
+        buildUnderCustody(root, descriptor, operation, finishedAtMillis,
+            setOf("finance9-dev-root.lock"), lease::requireLive, lease::quarantineAfterUnverifiedClose)
+    }
+
+    /** Separate, authenticated DEV entry; no generic Boolean/callback grants admission. */
+    fun buildAuthenticatedDev(custodian: FileBetaGenesisRootCustodian, finishedAtMillis: Long): Result =
+        custodian.withFreshStageBuild { scope ->
+            val request = scope.request
+            buildUnderCustody(scope.root, request.descriptor, request.operation, finishedAtMillis,
+                setOf("finance9-dev-root.lock", scope.protectedMarkerName), scope::requireLive,
+                scope::quarantineAfterUnverifiedClose)
+        }
+
+    private fun buildUnderCustody(
+        root: Path,
+        descriptor: StorageGenerationDescriptor,
+        operation: MaintenanceOperationId,
+        finishedAtMillis: Long,
+        initialNames: Set<String>,
+        requireCustody: () -> Unit,
+        quarantine: (StoreCloseUnverified) -> Unit,
+    ): Result {
+        requireCustody()
         check(root == root.toAbsolutePath().normalize() && root.toRealPath() == root)
         check(operation.value.length <= 128 && finishedAtMillis >= descriptor.createdAtEpochMillis)
         // Check BEFORE constructing FileActiveGenerationPointer or layout (which make directories).
-        check(names(root) == setOf("finance9-dev-root.lock")) {
+        check(names(root) == initialNames) {
             "Genesis requires an unused DEV root; existing/partial roots require separate recovery"
         }
-        try {
+        return try {
             val pointer = FileActiveGenerationPointer(root)
             check(pointer.read() == null)
             val initialBootstrap = root.resolve("bootstrap")
@@ -49,7 +75,7 @@ internal class FaroV5BetaCleanGenesisStage(
             val bootstrapKey = directoryKey(initialBootstrap)
             val activeKey = directoryKey(initialActive)
             fun requireNoSelection() {
-                lease.requireLive()
+                requireCustody()
                 check(directoryKey(initialBootstrap) == bootstrapKey &&
                     directoryKey(initialActive) == activeKey && names(initialActive).isEmpty()) {
                     "Genesis pointer namespace changed"
@@ -57,7 +83,9 @@ internal class FaroV5BetaCleanGenesisStage(
                 check(pointer.read() == null) { "Genesis may never select an active generation" }
             }
             requireNoSelection()
-            val staged = FaroV5WorkspaceV2StageOwner(root).stageFreshPlanning8AndVerify(descriptor)
+            val staged = (if (initialNames.size == 1) FaroV5WorkspaceV2StageOwner(root)
+                else FaroV5WorkspaceV2StageOwner(root) { requireNoSelection() })
+                .stageFreshPlanning8AndVerify(descriptor)
             val directory = staged.directory
             val generations = root.resolve("generations")
             check(directory.parent == generations && directory.toRealPath() == directory)
@@ -71,7 +99,7 @@ internal class FaroV5BetaCleanGenesisStage(
             val exactNames = members.keys
             fun fence() {
                 requireNoSelection()
-                check(names(root) == setOf("finance9-dev-root.lock", "bootstrap", "generations") &&
+                check(names(root) == initialNames + setOf("bootstrap", "generations") &&
                     names(initialBootstrap) == setOf("active") &&
                     directoryKey(generations) == generationsKey &&
                     directoryKey(directory) == stageKey &&
@@ -140,7 +168,7 @@ internal class FaroV5BetaCleanGenesisStage(
             // Retain the original resource and fail closed; never retry a partial stage.
             failure.terminalUnverifiedDevClose()?.let { uncertain ->
                 try {
-                    lease.quarantineAfterUnverifiedClose(uncertain)
+                    quarantine(uncertain)
                 } catch (retentionFailure: Throwable) {
                     if (retentionFailure !== failure) failure.addSuppressed(retentionFailure)
                 }

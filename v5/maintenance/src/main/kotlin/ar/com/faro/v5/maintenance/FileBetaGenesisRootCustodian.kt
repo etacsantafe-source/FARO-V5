@@ -1,0 +1,296 @@
+package ar.com.faro.v5.maintenance
+
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.OpenOption
+import java.nio.file.Path
+import java.nio.file.SecureDirectoryStream
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.nio.file.StandardOpenOption.READ
+import java.nio.file.StandardOpenOption.WRITE
+import java.nio.file.attribute.BasicFileAttributeView
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
+import java.nio.file.attribute.PosixFilePermissions
+import java.security.MessageDigest
+import javax.crypto.SecretKey
+
+/** Denial namespace only. A name or marker never grants material authority. */
+internal object BetaGenesisNamespace {
+    const val PREFIX = "faro-beta-genesis-"
+    const val MARKER = ".faro-beta-genesis-dev-intent"
+    const val INTENT = "beta-genesis-intent-v1.bin"
+    val markerBytes = "FARO_BETA_GENESIS_DEV_INTENT_V1\n".toByteArray(Charsets.US_ASCII)
+    fun deniesLegacy(path: Path): Boolean =
+        path.fileName?.toString()?.startsWith(PREFIX) == true ||
+            !Files.notExists(path.resolve(MARKER), NOFOLLOW_LINKS) ||
+            path.toRealPath().fileName?.toString()?.startsWith(PREFIX) == true
+}
+
+/**
+ * R3-B1 Linux/JDK21 DEV custody only. Requires an explicitly fresh installation request
+ * and independent SecretKey; never called automatically on missing storage.
+ * No seal, first pointer, domain grant, recovery decision, or Android key authority.
+ */
+class FileBetaGenesisRootCustodian private constructor(
+    private val parent: Path,
+    private val anchor: Path,
+    val root: Path,
+    val request: BetaGenesisInstallRequest,
+    private val key: SecretKey,
+    private val gate: SingleProcessMaterialWriteGate,
+    private val lease: FileDevRootLease,
+    private val initial: Observation,
+) : AutoCloseable {
+    data class PriorIntentEvidence(val request: BetaGenesisInstallRequest, val root: Path, val sha256: String)
+    private var started = false
+    private var activeStamp: Any? = null
+    private var activeThread: Thread? = null
+
+    /** Borrow is ephemeral and cannot export the OS lock, key, or gate. */
+    inner class BuildScope internal constructor(private val stamp: Any) {
+        val root: Path get() { requireLive(); return this@FileBetaGenesisRootCustodian.root }
+        val request: BetaGenesisInstallRequest get() { requireLive(); return this@FileBetaGenesisRootCustodian.request }
+        val protectedMarkerName: String get() { requireLive(); return BetaGenesisNamespace.MARKER }
+
+        fun requireLive() {
+            check(activeStamp === stamp && activeThread === Thread.currentThread()) { "Genesis custody borrow expired or foreign thread" }
+            requireCurrentDevOnly()
+        }
+
+        fun quarantineAfterUnverifiedClose(cause: StoreCloseUnverified) {
+            check(activeStamp === stamp && activeThread === Thread.currentThread())
+            // Do not require still-valid path identities to retain an uncertain native resource.
+            lease.quarantineAfterUnverifiedClose(cause)
+        }
+    }
+
+    fun requireCurrentDevOnly(): PriorIntentEvidence = gate.withQuiescedMaterialWrites {
+        lease.requireLive()
+        val observed = observe(parent, anchor, request, key)
+        check(observed.intent == initial.intent && observed.anchorRecord == initial.anchorRecord &&
+            observed.marker == initial.marker && observed.evidence == initial.evidence) {
+            "Genesis prior intent or physical custody changed"
+        }
+        observed.evidence
+    }
+
+    fun <T> withFreshStageBuild(block: (BuildScope) -> T): T = lease.withBorrowed(root, gate) {
+        requireCurrentDevOnly()
+        check(!started && names(root) == setOf(LOCK, BetaGenesisNamespace.MARKER)) {
+            "Genesis construction cannot resume, duplicate or adopt a prior tree"
+        }
+        started = true
+        val stamp = Any()
+        activeStamp = stamp
+        activeThread = Thread.currentThread()
+        try {
+            block(BuildScope(stamp)).also {
+                requireCurrentDevOnly()
+                checkNoPointerRecords(root)
+            }
+        } catch (failure: StoreCloseUnverified) {
+            // A builder may already have retained this uncertainty; quarantine is idempotent.
+            try { lease.quarantineAfterUnverifiedClose(failure) }
+            catch (retentionFailure: Throwable) {
+                if (retentionFailure !== failure) failure.addSuppressed(retentionFailure)
+            }
+            throw failure
+        } finally {
+            activeThread = null
+            activeStamp = null
+        }
+    }
+
+    override fun close() = lease.close()
+
+    private data class DirPin(val identity: Sql16DevUnixIdentity, val fileKey: Any)
+    private data class EntryPin(val fileKey: Any, val size: Long, val modified: FileTime)
+    private data class EntryRead(val pin: EntryPin, val bytes: ByteArray)
+    private data class Observation(
+        val intent: BetaGenesisIntent, val anchorRecord: EntryPin, val marker: EntryPin, val evidence: PriorIntentEvidence,
+    )
+
+    companion object {
+        private const val LOCK = "finance9-dev-root.lock"
+        private val privateDir = PosixFilePermissions.fromString("rwx------")
+        private val privateFile = PosixFilePermissions.fromString("rw-------")
+
+        /**
+         * Explicit once-only creation. Both caller-owned private directories must preexist
+         * empty and distinct. Any residue is a failure requiring a later recovery contract.
+         */
+        fun createFreshDev(
+            privateParent: Path,
+            privateAnchor: Path,
+            expected: BetaGenesisInstallRequest,
+            key: SecretKey,
+            gate: SingleProcessMaterialWriteGate,
+        ): FileBetaGenesisRootCustodian = gate.withQuiescedMaterialWrites {
+            requireLinuxDev()
+            val parent = privateParent
+            val anchor = privateAnchor
+            val parentPin = directory(parent)
+            val anchorPin = directory(anchor)
+            requireIndependent(parent, anchor)
+            check(names(parent).isEmpty() && names(anchor).isEmpty()) { "Genesis caller directories are not fresh" }
+            val root = parent.resolve(BetaGenesisNamespace.PREFIX + expected.installationId)
+            check(Files.notExists(root, NOFOLLOW_LINKS))
+            Files.createDirectory(root, PosixFilePermissions.asFileAttribute(privateDir))
+            check(directory(parent) == parentPin && directory(anchor) == anchorPin)
+            val rootPin = directory(root)
+            writeNew(root, rootPin, BetaGenesisNamespace.MARKER, BetaGenesisNamespace.markerBytes)
+            forceDirectory(parent, parentPin)
+            check(directory(root) == rootPin && directory(anchor) == anchorPin)
+            val lease = FileDevRootLease.acquire(root, gate)
+            try {
+                val intent = BetaGenesisIntent(expected, parent.toString(), anchor.toString(), root.toString(),
+                    parentPin.identity, anchorPin.identity, rootPin.identity)
+                val encoded = BetaGenesisIntentCodec.encode(intent, key)
+                lease.requireLive()
+                check(directory(parent) == parentPin && directory(anchor) == anchorPin && directory(root) == rootPin)
+                writeNew(anchor, anchorPin, BetaGenesisNamespace.INTENT, encoded)
+                forceDirectory(root, rootPin)
+                forceDirectory(parent, parentPin)
+                val observed = observe(parent, anchor, expected, key)
+                check(observed.intent == intent && names(root) == setOf(LOCK, BetaGenesisNamespace.MARKER))
+                lease.requireLive()
+                FileBetaGenesisRootCustodian(parent, anchor, root, expected, key, gate, lease, observed)
+            } catch (failure: Throwable) {
+                // No SQLite opened here. Preserve all partial marker/intent files, never replace.
+                runCatching { lease.close() }.exceptionOrNull()?.let(failure::addSuppressed)
+                throw failure
+            }
+        }
+
+        /** Pure readback, NOT an owner or a way to resume creation. Requires independent expected request and key. */
+        fun verifyExistingDev(
+            privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey,
+        ): PriorIntentEvidence = observe(privateParent, privateAnchor, expected, key).evidence
+
+        private fun requireLinuxDev() {
+            check(System.getProperty("os.name") == "Linux" &&
+                System.getProperty("java.specification.version") == "21" &&
+                !System.getProperty("java.vm.name").contains("Dalvik", ignoreCase = true)) {
+                "Genesis custody B1 is Linux JDK21 DEV only"
+            }
+        }
+
+        private fun requireIndependent(parent: Path, anchor: Path) {
+            check(parent != anchor && !parent.startsWith(anchor) && !anchor.startsWith(parent) &&
+                Files.getOwner(parent, NOFOLLOW_LINKS) == Files.getOwner(anchor, NOFOLLOW_LINKS)) {
+                "Genesis requires separate private parent and independently supplied anchor"
+            }
+        }
+
+        private fun observe(parent: Path, anchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey): Observation {
+            requireLinuxDev()
+            val parentPin = directory(parent)
+            val anchorPin = directory(anchor)
+            requireIndependent(parent, anchor)
+            val root = parent.resolve(BetaGenesisNamespace.PREFIX + expected.installationId)
+            check(names(parent) == setOf(root.fileName.toString()) && names(anchor) == setOf(BetaGenesisNamespace.INTENT))
+            val rootPin = directory(root)
+            check(Files.getOwner(root, NOFOLLOW_LINKS) == Files.getOwner(parent, NOFOLLOW_LINKS))
+            val marker = readBound(root, rootPin, BetaGenesisNamespace.MARKER, BetaGenesisNamespace.markerBytes.size)
+            check(MessageDigest.isEqual(marker.bytes, BetaGenesisNamespace.markerBytes)) { "Genesis denial marker malformed" }
+            val record = readBound(anchor, anchorPin, BetaGenesisNamespace.INTENT, BetaGenesisIntentCodec.MAX_BYTES)
+            val expectedIntent = BetaGenesisIntent(expected, parent.toString(), anchor.toString(), root.toString(),
+                parentPin.identity, anchorPin.identity, rootPin.identity)
+            val actual = BetaGenesisIntentCodec.authenticatedDecode(record.bytes, expectedIntent, key)
+            check(directory(parent) == parentPin && directory(anchor) == anchorPin && directory(root) == rootPin)
+            return Observation(actual, record.pin, marker.pin, PriorIntentEvidence(expected, root,
+                MessageDigest.getInstance("SHA-256").digest(record.bytes).joinToString("") { "%02x".format(it) }))
+        }
+
+        private fun directory(path: Path): DirPin {
+            check(path == path.toAbsolutePath().normalize() && path.toRealPath() == path)
+            val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            check(attrs.isDirectory && Files.getPosixFilePermissions(path, NOFOLLOW_LINKS) == privateDir)
+            val unix = Files.readAttributes(path, "unix:dev,ino", NOFOLLOW_LINKS)
+            val id = Sql16DevUnixIdentity((unix.getValue("dev") as Number).toLong(), (unix.getValue("ino") as Number).toLong())
+            check(Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey() == attrs.fileKey())
+            return DirPin(id, checkNotNull(attrs.fileKey()))
+        }
+
+        private fun names(path: Path): Set<String> =
+            Files.newDirectoryStream(path).use { stream -> stream.map { it.fileName.toString() }.toSet() }
+
+        private fun requireBound(dir: SecureDirectoryStream<Path>, path: Path, pin: DirPin) {
+            val attrs = checkNotNull(dir.getFileAttributeView(BasicFileAttributeView::class.java)).readAttributes()
+            check(attrs.isDirectory && attrs.fileKey() == pin.fileKey && directory(path) == pin) { "Genesis directory replaced" }
+        }
+
+        private fun entryPin(dir: SecureDirectoryStream<Path>, directory: Path, leaf: Path): EntryPin {
+            val a = checkNotNull(dir.getFileAttributeView(leaf, BasicFileAttributeView::class.java, NOFOLLOW_LINKS)).readAttributes()
+            val path = directory.resolve(leaf)
+            val b = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            check(a.isRegularFile && !a.isSymbolicLink && b.isRegularFile && b.fileKey() == a.fileKey() &&
+                (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L &&
+                Files.getPosixFilePermissions(path, NOFOLLOW_LINKS) == privateFile &&
+                Files.getOwner(path, NOFOLLOW_LINKS) == Files.getOwner(directory, NOFOLLOW_LINKS))
+            return EntryPin(checkNotNull(a.fileKey()), a.size(), a.lastModifiedTime())
+        }
+
+        private fun readBound(path: Path, pin: DirPin, name: String, max: Int): EntryRead {
+            Files.newDirectoryStream(path).use { raw ->
+                check(raw is SecureDirectoryStream<*>) { "No insecure directory fallback" }
+                @Suppress("UNCHECKED_CAST") val dir = raw as SecureDirectoryStream<Path>
+                requireBound(dir, path, pin)
+                val leaf = Path.of(name)
+                val before = entryPin(dir, path, leaf)
+                check(before.size in 1..max.toLong())
+                val bytes = dir.newByteChannel(leaf, setOf<OpenOption>(READ, NOFOLLOW_LINKS)).use { ch ->
+                    check(ch.size() == before.size)
+                    val buffer = ByteBuffer.allocate(before.size.toInt())
+                    while (buffer.hasRemaining()) check(ch.read(buffer) > 0)
+                    check(ch.read(ByteBuffer.allocate(1)) == -1 && ch.size() == before.size)
+                    buffer.array()
+                }
+                requireBound(dir, path, pin)
+                check(entryPin(dir, path, leaf) == before)
+                return EntryRead(before, bytes)
+            }
+        }
+
+        private fun writeNew(path: Path, pin: DirPin, name: String, bytes: ByteArray) {
+            check(bytes.isNotEmpty() && bytes.size <= BetaGenesisIntentCodec.MAX_BYTES)
+            Files.newDirectoryStream(path).use { raw ->
+                check(raw is SecureDirectoryStream<*>)
+                @Suppress("UNCHECKED_CAST") val dir = raw as SecureDirectoryStream<Path>
+                requireBound(dir, path, pin)
+                val leaf = Path.of(name)
+                dir.newByteChannel(leaf, setOf<OpenOption>(CREATE_NEW, WRITE, NOFOLLOW_LINKS),
+                    PosixFilePermissions.asFileAttribute(privateFile)).use { ch ->
+                    check(ch is FileChannel)
+                    val buffer = ByteBuffer.wrap(bytes)
+                    while (buffer.hasRemaining()) check(ch.write(buffer) > 0)
+                    ch.force(true)
+                }
+                requireBound(dir, path, pin)
+                check(entryPin(dir, path, leaf).size == bytes.size.toLong())
+            }
+            forceDirectory(path, pin)
+            check(MessageDigest.isEqual(readBound(path, pin, name, bytes.size).bytes, bytes))
+        }
+
+        private fun forceDirectory(path: Path, pin: DirPin) {
+            check(directory(path) == pin)
+            FileChannel.open(path, READ, NOFOLLOW_LINKS).use { it.force(true) }
+            check(directory(path) == pin)
+        }
+
+        private fun checkNoPointerRecords(root: Path) {
+            val bootstrap = root.resolve("bootstrap")
+            if (Files.notExists(bootstrap, NOFOLLOW_LINKS)) return
+            check(Files.isDirectory(bootstrap, NOFOLLOW_LINKS) && bootstrap.toRealPath() == bootstrap)
+            val active = bootstrap.resolve("active")
+            if (Files.notExists(active, NOFOLLOW_LINKS)) return
+            check(Files.isDirectory(active, NOFOLLOW_LINKS) && active.toRealPath() == active && names(active).isEmpty())
+        }
+    }
+}

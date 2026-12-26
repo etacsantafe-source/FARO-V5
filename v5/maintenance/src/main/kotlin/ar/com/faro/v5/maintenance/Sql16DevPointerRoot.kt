@@ -47,7 +47,7 @@ internal object Sql16DevPointerRoot {
 
     /** Denial only; no marker can grant authority to the ID-only path. */
     fun rejectsLegacy(root: Path): Boolean =
-        reserved(root) || reserved(root.toRealPath()) || !Files.notExists(root.resolve(MARKER), NOFOLLOW_LINKS)
+        BetaGenesisNamespace.deniesLegacy(root) ||\n        reserved(root) || reserved(root.toRealPath()) || !Files.notExists(root.resolve(MARKER), NOFOLLOW_LINKS)
 
     fun requireProtected(root: Path): MarkerIdentity {
         check(reserved(root) && root.toRealPath() == root) { "Expected canonical isolated SQL16 DEV root" }
