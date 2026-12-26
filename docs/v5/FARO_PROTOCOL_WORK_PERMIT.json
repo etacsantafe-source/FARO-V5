@@ -1,17 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidGenesisIdentity.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
+    "v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidGenesisPlatformApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3b3a-android-platform-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3B3A_ANDROID_PLATFORM_IDENTITY_TRANSPORT_DEV",
-  "reviewed_head": "53fd6fbefc73388c2568cd4ba353db68b87123bf",
-  "pre_audit_head": "53fd6fbefc73388c2568cd4ba353db68b87123bf",
+  "reviewed_head": "6c6c84bb97a05cd43b90e8893d9824706bef9ea2",
+  "pre_audit_head": "6c6c84bb97a05cd43b90e8893d9824706bef9ea2",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PLATFORM_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "8f25c97346f590852a8c92a3afa0150a5df9323a",
+          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
+          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
           "marker": "## B1"
         }
       ]
@@ -20,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PLATFORM_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "8f25c97346f590852a8c92a3afa0150a5df9323a",
+          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
+          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
           "marker": "## B2"
         }
       ]
@@ -30,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PLATFORM_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "8f25c97346f590852a8c92a3afa0150a5df9323a",
+          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
+          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
           "marker": "## B3"
         }
       ]
@@ -40,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PLATFORM_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "8f25c97346f590852a8c92a3afa0150a5df9323a",
+          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
+          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
           "marker": "## B4"
         }
       ]
@@ -50,14 +56,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PLATFORM_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "8f25c97346f590852a8c92a3afa0150a5df9323a",
+          "path": "docs/v5/FARO_BETA_R3B3A_ANDROID_PUBLIC_OPEN_FLAG_RED_FIX_20261226.md",
+          "blob_sha": "908aaf01f21eb36d053a23de096166a26bcdca0e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ae04a2432c7c38b55db8c1b224f22dc4b5950b11",
@@ -72,12 +78,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-B3A exact5 y encadenamiento Sentinel_b3595bc939608191bf86c80382a4e00a replying to Sentinel_b48470427aac819193855ff37458e70b",
+  "authorization": "USER_EXPLICIT R3-B3A exact5 y encadenamiento Sentinel_b3595bc939608191bf86c80382a4e00a replying to Sentinel_b48470427aac819193855ff37458e70b; same approved exact5 RED_FIX actual one identity path",
   "unit_scoped_restrictions": [
     "ANDROID_API35_ISOLATED_DEV_PLATFORM_ONLY",
     "NO_OWNER_GRANTS_OR_BETA_ACTIVATION_OR_VARIANT_CHANGE",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 51963193525,
-  "next": "R3-B3A RED_FIX public SDK flag, same approved exact5, actual one identity route. Await guard and separate READY."
+  "pre_audit_guard_run_id": 51964808512,
+  "next": "Same unit public SDK flag correction only."
 }
