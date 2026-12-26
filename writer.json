@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_AJUSTES_NATIVE_COVERAGE",
-  "token_hash": "3f1d39577677b053c864c0efcc6d80c1d638c1cbb76975d939235e3779eecc17",
-  "target_head": "11d4a9b000d53fd57a9ab7f63c4c3b4e0a31c06b",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "cf9afc36b0f8b8bd982e88c4437f4467060ed494",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5127,
-  "timestamp": 1798247986
+  "epoch": 5128,
+  "timestamp": 1798247994
 }
