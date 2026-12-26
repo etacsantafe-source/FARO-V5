@@ -1,17 +1,27 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C2_AUTHENTIC_MUTABLE_MATERIAL_PHASE_DEV",
-  "reviewed_head": "238ba2f1e6e262bfdb56289f39df99f4fbe527a9",
-  "pre_audit_head": "238ba2f1e6e262bfdb56289f39df99f4fbe527a9",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReadAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCanonicalReadGraphApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c3-canonical-read-graph-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C3_CANONICAL_READ_GRAPH_AUTHORITY_DEV",
+  "reviewed_head": "3d40def95780f7ee107b97bc2ee547702651b31e",
+  "pre_audit_head": "3d40def95780f7ee107b97bc2ee547702651b31e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C2_ANDROID_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "c1e94aaf827427a3429952ab5d286dd796473aec",
+          "path": "docs/v5/FARO_BETA_R3C3_CANONICAL_READ_GRAPH_EXACT9_NO_READY_20261226.md",
+          "blob_sha": "0c7ea604ef0fdd096d3cd56a7c7beb2f97fc269d",
           "marker": "## B1"
         }
       ]
@@ -20,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C2_ANDROID_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "c1e94aaf827427a3429952ab5d286dd796473aec",
+          "path": "docs/v5/FARO_BETA_R3C3_CANONICAL_READ_GRAPH_EXACT9_NO_READY_20261226.md",
+          "blob_sha": "0c7ea604ef0fdd096d3cd56a7c7beb2f97fc269d",
           "marker": "## B2"
         }
       ]
@@ -30,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C2_ANDROID_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "c1e94aaf827427a3429952ab5d286dd796473aec",
+          "path": "docs/v5/FARO_BETA_R3C3_CANONICAL_READ_GRAPH_EXACT9_NO_READY_20261226.md",
+          "blob_sha": "0c7ea604ef0fdd096d3cd56a7c7beb2f97fc269d",
           "marker": "## B3"
         }
       ]
@@ -40,8 +50,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C2_ANDROID_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "c1e94aaf827427a3429952ab5d286dd796473aec",
+          "path": "docs/v5/FARO_BETA_R3C3_CANONICAL_READ_GRAPH_EXACT9_NO_READY_20261226.md",
+          "blob_sha": "0c7ea604ef0fdd096d3cd56a7c7beb2f97fc269d",
           "marker": "## B4"
         }
       ]
@@ -50,14 +60,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C2_ANDROID_ORACLE_RED_FIX_20261226.md",
-          "blob_sha": "c1e94aaf827427a3429952ab5d286dd796473aec",
+          "path": "docs/v5/FARO_BETA_R3C3_CANONICAL_READ_GRAPH_EXACT9_NO_READY_20261226.md",
+          "blob_sha": "0c7ea604ef0fdd096d3cd56a7c7beb2f97fc269d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "9455a5727230eb0ed5704e29cd6fc84a8798013b",
@@ -72,12 +82,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-C2 exact8 y encadenamiento Sentinel_ecbbe1be65bc819183d83b9cb592855d replying to Sentinel_c860deaa5c94819184f0573945176971",
+  "authorization": "USER_EXPLICIT R3-C3 exact9 y encadenamiento Sentinel_165c18f5f9f881918ad93335441c9809 replying to Sentinel_4e6c8288581c819184107be0c5d24e32",
   "unit_scoped_restrictions": [
-    "ANDROID_API35_ISOLATED_DEV_MUTABLE_MATERIAL_READBACK_ONLY",
-    "NO_RUNTIME_GRANTS_BETA_ACTIVATION_OR_BUSINESS_WRITES",
+    "ANDROID_API35_ISOLATED_DEV_FIXED_CANONICAL_READ_ONLY_GRAPH",
+    "NO_BUSINESS_WRITES_NO_APPLY_NO_BETA_ACTIVATION",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 51995830400,
-  "next": "R3-C3 exact9 READ_ONLY pending human approval; no READY"
+  "pre_audit_guard_run_id": 51997932942,
+  "next": "R3-C3 B6 exact9 after READY guard SUCCESS; then original CI and B7"
 }
