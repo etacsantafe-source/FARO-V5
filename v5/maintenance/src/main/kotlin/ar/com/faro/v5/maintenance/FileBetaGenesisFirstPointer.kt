@@ -70,14 +70,28 @@ object FileBetaGenesisFirstPointer {
             execute(it, platform.key, recovery = true, fixtureFault = {})
         }
 
+    /** Final-only material certification cannot resolve a temp-only or unknown publication.
+     * The callback never leaves this synchronous, original authenticated lease. */
+    internal fun materialAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
+        mode: BetaGenesisMaterialPin.Mode, fault: (BetaGenesisMaterialPin.Fault) -> Unit): BetaGenesisMaterialPin.Evidence =
+        FileBetaGenesisRootCustodian.withFirstPointerCustody(platform.parent, platform.anchor, platform.request,
+            platform.key, gate, true, platform, mode, fault) { context ->
+            var material: BetaGenesisMaterialPin.Evidence? = null
+            execute(context, platform.key, recovery = true, fixtureFault = {}, finalMaterial = { material = it })
+            checkNotNull(material)
+        }
+
     private fun execute(context: FileBetaGenesisRootCustodian.FirstPointerContext, key: SecretKey, recovery: Boolean,
-        fixtureFault: (FixturePoint) -> Unit): Evidence {
+        fixtureFault: (FixturePoint) -> Unit,
+        finalMaterial: ((BetaGenesisMaterialPin.Evidence) -> Unit)? = null): Evidence {
         val root = context.root
         val platform = context.platform
         val active = root.resolve("bootstrap/active")
         val pointer = ActiveGenerationPointer(1L, context.request.descriptor.generationId)
         val payload = ActiveGenerationPointerCodec.encode(pointer)
         val initialNames = names(active)
+        if (finalMaterial != null) check(recovery && platform != null && initialNames == finalOnly && context.material != null)
+        else check(context.material == null)
         check(if (recovery) initialNames in (if (platform == null) setOf(tempOnly, both, finalOnly) else setOf(tempOnly, finalOnly)) else initialNames.isEmpty()) {
             "Genesis first-pointer namespace contains unknown residue"
         }
@@ -205,7 +219,19 @@ object FileBetaGenesisFirstPointer {
                     check(observed.pointer == pointer && observed.identity.fileKey == originalPin.key &&
                         observed.identity.bootstrapKey == bootPin.key && observed.identity.directoryKey == activePin.key)
                     verifiedState(state)
-                    return Evidence(context.request, pointer, seal.sealSha256, BetaGenesisSeal.sha(intentBytes))
+                    val evidence = Evidence(context.request, pointer, seal.sealSha256, BetaGenesisSeal.sha(intentBytes))
+                    if (finalMaterial != null) {
+                        val snapshot = BetaGenesisSeal.capture(root, context.request, exactActiveNames = finalOnly, platform = platform)
+                        fun fence() {
+                            verifiedState(finalOnly)
+                            check(BetaGenesisSeal.capture(root, context.request, exactActiveNames = finalOnly, platform = platform) == snapshot)
+                            check(pinFor(finalOnly, true) == originalPin)
+                        }
+                        fence()
+                        finalMaterial(checkNotNull(context.material)(evidence, snapshot, originalPin.physical, ::fence))
+                        fence()
+                    }
+                    return evidence
                 }
             }
         }
