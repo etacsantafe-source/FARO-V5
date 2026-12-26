@@ -1,16 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisWorkspaceMutationDev.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidWorkspaceAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidWorkspaceMutationApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3c4a-workspace-mutation-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4A_CANONICAL_WORKSPACE_MUTATION_DEV",
   "reviewed_head": "c75424226f9222b0f36fba4166777b70ea716d89",
   "pre_audit_head": "c75424226f9222b0f36fba4166777b70ea716d89",
@@ -65,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52006885928,
-  "next": "R3-C4A B6 exact8 after READY guard SUCCESS; then original CI and B7"
+  "next": "WAIT_CI R3-C4A source a4ab4a6dfd13995d545cf5c94dc15645b1200f78 directed 52010836828 and guard 52010836704; audit XML original before B7, RED_FIX only if needed; C4B READ_ONLY"
 }
