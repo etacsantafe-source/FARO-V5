@@ -1,17 +1,23 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisSeal.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaGenesisFirstPointerTest.kt",
+    ".github/workflows/faro-v5-beta-r3b2b-first-pointer-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3B2B_FIRST_POINTER_RECOVERY_DEV",
-  "reviewed_head": "e25842e8f7fb800cc46dda2a60b1ed7803f6527c",
-  "pre_audit_head": "e25842e8f7fb800cc46dda2a60b1ed7803f6527c",
+  "reviewed_head": "f636455a38096d2375fd3b648a9e1a42b76e5da5",
+  "pre_audit_head": "f636455a38096d2375fd3b648a9e1a42b76e5da5",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B2B_FIRST_POINTER_RECOVERY_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "6aeb87486ccba1cd926a63a57088346ced5dafb1",
+          "path": "docs/v5/FARO_BETA_R3B2B_ADVERSARIAL_ROW_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "4e18daefdccc4688da668837b505a25661d29d78",
           "marker": "## B1"
         }
       ]
@@ -20,8 +26,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B2B_FIRST_POINTER_RECOVERY_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "6aeb87486ccba1cd926a63a57088346ced5dafb1",
+          "path": "docs/v5/FARO_BETA_R3B2B_ADVERSARIAL_ROW_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "4e18daefdccc4688da668837b505a25661d29d78",
           "marker": "## B2"
         }
       ]
@@ -30,8 +36,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B2B_FIRST_POINTER_RECOVERY_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "6aeb87486ccba1cd926a63a57088346ced5dafb1",
+          "path": "docs/v5/FARO_BETA_R3B2B_ADVERSARIAL_ROW_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "4e18daefdccc4688da668837b505a25661d29d78",
           "marker": "## B3"
         }
       ]
@@ -40,8 +46,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B2B_FIRST_POINTER_RECOVERY_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "6aeb87486ccba1cd926a63a57088346ced5dafb1",
+          "path": "docs/v5/FARO_BETA_R3B2B_ADVERSARIAL_ROW_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "4e18daefdccc4688da668837b505a25661d29d78",
           "marker": "## B4"
         }
       ]
@@ -50,14 +56,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3B2B_FIRST_POINTER_RECOVERY_EXACT5_NO_READY_20261226.md",
-          "blob_sha": "6aeb87486ccba1cd926a63a57088346ced5dafb1",
+          "path": "docs/v5/FARO_BETA_R3B2B_ADVERSARIAL_ROW_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "4e18daefdccc4688da668837b505a25661d29d78",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ded55d2a78b74fb0e4eee9cdbdc38af48a527fd0",
@@ -72,13 +78,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-B2b exact5 y encadenamiento Sentinel_4d38f7c2116c8191934d4441bdae4433 replying to Sentinel_d73e780a450c819180113298c7613ec0",
+  "authorization": "USER_EXPLICIT R3-B2b exact5 y encadenamiento Sentinel_4d38f7c2116c8191934d4441bdae4433 replying to Sentinel_d73e780a450c819180113298c7613ec0; same approved exact5 RED_FIX one test path",
   "unit_scoped_restrictions": [
     "LINUX_DEV_ISOLATED_FIRST_POINTER_AND_RECOVERY_ONLY",
     "NO_OWNER_GRANTS_OR_BETA_ACTIVATION",
     "NO_ANDROID_OR_REAL_DATA",
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 51960361660,
-  "next": "R3-B2b RED_FIX P04 actual valid synthetic mutation; same exact5, actual one test path. Await guard and READY."
+  "pre_audit_guard_run_id": 51961759287,
+  "next": "Same unit P04 test oracle correction only."
 }
