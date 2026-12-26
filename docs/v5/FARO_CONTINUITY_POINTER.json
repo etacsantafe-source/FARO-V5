@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5244
+    "epoch": 5246
   },
   "automation": {
     "activation_authorized": false,
@@ -19221,7 +19221,7 @@
     }
   },
   "product_recovery_beta_r3b3b_candidate_20261226": {
-    "status": "RED_FIX_B6_IMPLEMENTED_WAIT_CI",
+    "status": "B7_PASS_SCOPED_DEV_API35_LINUX",
     "base": "8e0e10555d6f01aa8d7510bb631730130f077752",
     "depends_on": "R3B3A_B7_PASS_SCOPED_DEV_API35",
     "doc": "docs/v5/FARO_BETA_R3B3B_ANDROID_GENESIS_EXACT10_NO_READY_20261226.md",
@@ -19239,8 +19239,8 @@
       ".github/workflows/faro-v5-beta-r3b3b-android-genesis-directed.yml"
     ],
     "unit": "S4_BETA_R3B3B_ANDROID_AUTHENTIC_GENESIS_FIRST_POINTER_DEV",
-    "writer_epoch": 5244,
-    "next": "R3-B3B corrected CI 51971859858 pending originals; no further functional writes before B7 or RED_FIX.",
+    "writer_epoch": 5246,
+    "next": "R3-C1 exact5 READ_ONLY; requires human exact routes and READY. No active beta.",
     "authorization": "USER_EXPLICIT R3-B3B exact10 y encadenamiento Sentinel_3e8c309a75608191bdbc11d98753dae0 replying to Sentinel_3c35099b3aa48191b7636cfef4fe3d29",
     "candidate_guard": 51967398076,
     "code_sha": "dbba3b11f24d5a0b9cb6814db0d600d258ca5faa",
@@ -19253,6 +19253,41 @@
     "linux_artifact": 17920337909,
     "linux_tests": "40/40 PASS original",
     "red_guard": 51971127232,
-    "red_fix_wait": "docs/v5/FARO_BETA_R3B3B_ANDROID_TEST_ORACLE_RED_FIX_WAIT_CI_20261226.md"
+    "red_fix_wait": "docs/v5/FARO_BETA_R3B3B_ANDROID_TEST_ORACLE_RED_FIX_WAIT_CI_20261226.md",
+    "b7": "docs/v5/FARO_BETA_R3B3B_ANDROID_AUTHENTIC_GENESIS_B7_PASS_SCOPED_20261226.md",
+    "b7_blob": "e4a1bcb941285ee92345fc0b25b7c612f3a6e740",
+    "xml_artifacts": [
+      17922695715,
+      17920239790
+    ],
+    "xml_zip_sha256": [
+      "51f07dffc808d47a674c730a84146d2c3e0e94581ccb4ead27d68b425b9d98e7",
+      "6825198daa640a94c6e914d29f51b946a25ec93382e146d000501a42315d869a"
+    ],
+    "tests": "18/18 API35 + 40/40 Linux",
+    "independent_home_regression": {
+      "runs": [
+        51969985889,
+        51971859872
+      ],
+      "status": "NOT_RUN_OOM_TWO_SAME_CAUSE_STOP_SEPARATE_AUDIT"
+    }
+  },
+  "product_recovery_beta_r3c1_candidate_20261226": {
+    "status": "READ_ONLY_NO_READY_PENDING_EXACT5",
+    "base": "9f47b10992ad75319e3b98e4f31a10811fc082b5",
+    "depends_on": "R3B3B_B7_PASS_SCOPED_DEV_API35_LINUX",
+    "doc": "docs/v5/FARO_BETA_R3C1_MATERIAL_IDENTITY_EXACT5_NO_READY_20261226.md",
+    "blob": "f411026377b9954e2cdb48586be7c8abe45753f0",
+    "unit": "S4_BETA_R3C1_AUTHENTIC_MATERIAL_IDENTITY_PIN_DEV",
+    "paths": [
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialPin.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+      "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidMaterialPinApi35Test.kt",
+      ".github/workflows/faro-v5-beta-r3c1-material-pin-directed.yml"
+    ],
+    "writer_epoch": 5246,
+    "next": "R3-C1 exact5 READ_ONLY; requires human exact routes and READY. No active beta."
   }
 }
