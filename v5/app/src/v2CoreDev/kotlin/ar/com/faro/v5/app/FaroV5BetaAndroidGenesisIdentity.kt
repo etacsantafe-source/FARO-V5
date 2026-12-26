@@ -125,7 +125,9 @@ internal object FaroV5BetaAndroidGenesisIdentity {
 
     private fun syncDir(p: Path, expected: Pin, uid: Int, exactPrivate: Boolean = true) {
         check(directoryPin(p, uid, exactPrivate) == expected)
-        val fd = Os.open(p.toString(), OsConstants.O_RDONLY or OsConstants.O_DIRECTORY or
+        // O_DIRECTORY is native-only, not in the public Android SDK. O_NOFOLLOW +
+        // read-only/nonblocking open and the exact directory fstat below keep the same fence.
+        val fd = Os.open(p.toString(), OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or
             OsConstants.O_NOFOLLOW or OsConstants.O_CLOEXEC, 0)
         try {
             val s = Os.fstat(fd)
