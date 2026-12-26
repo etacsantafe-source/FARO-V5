@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-ajustes-m4-ready",
-  "token_hash": "e02a54f698a45c15a61719849be3b655b9012f23b931fee8edffcf1ae56e139b",
-  "target_head": "8bf8423fcce0405841f2803d420c8892b3cfc0c3",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "2aa35c8916462a0f4d178f5da1280a80d1b84d22",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5121,
-  "timestamp": 1798246328
+  "epoch": 5122,
+  "timestamp": 1798246336
 }
