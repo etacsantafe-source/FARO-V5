@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "91e35b99c9d400237402a46f107aa9a73572921f",
-    "unit_id": "S4_BETA_R3C1_AUTHENTIC_MATERIAL_IDENTITY_PIN_DEV",
-    "result": "PASS",
-    "scope": "R3_C1_PRISTINE_ANDROID_MATERIAL_PIN_20_API35_40_LINUX",
+    "sha": "23dad34511e899c6a328c120a0161c22b6384667",
+    "unit_id": "S4_BETA_R3C2_AUTHENTIC_MUTABLE_MATERIAL_PHASE_DEV",
+    "result": "RED_FIX",
+    "scope": "R3C2_ANDROID_D03_D07_TEST_ORACLE_28_PASS_LINUX40",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C1_MATERIAL_IDENTITY_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "d18ba9bb183206387618c7d329ca4d65efd70f43",
+        "path": "docs/v5/FARO_BETA_R3C2_ANDROID_ORACLE_RED_FIX_20261226.md",
+        "blob_sha": "c1e94aaf827427a3429952ab5d286dd796473aec",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51988241649,
-  "next": "R3-C2 WAIT_CI original XML and B7"
+  "next": "R3-C2 RED_FIX exact8 original scope, actual test/workflow subset"
 }
