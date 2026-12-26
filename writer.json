@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_AJUSTES_WORKSPACE_HANDOVER",
+  "token_hash": "149dd61e7c1a3e98d7685e0e6c6d4f2f98a3df0ee1d873b14d531f02b507130f",
   "target_head": "7e27a139da68d74224a52920f165eec7a376e7a3",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5140,
-  "timestamp": 1798249777
+  "epoch": 5141,
+  "timestamp": 1798249908
 }
