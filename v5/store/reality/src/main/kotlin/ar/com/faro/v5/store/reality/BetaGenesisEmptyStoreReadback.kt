@@ -115,6 +115,62 @@ object BetaGenesisEmptyStoreReadback {
         return versions.toMap()
     }
 
+    /**
+     * Schema identity and read-only health only, not owner data or admission.
+     * The custodian supplies a live independent physical-identity fence.
+     * Pristine capture uses immutable only after the original seal proves no WAL.
+     * Mutable verification always uses ordinary WAL-visible read-only SQLite.
+     */
+    fun verifyMaterialSchemaDev(directory: Path, pristine: Boolean,
+        requireMaterialIdentity: () -> Unit): Map<String, String> {
+        check(directory == directory.toAbsolutePath().normalize() && directory.toRealPath() == directory)
+        val result = linkedMapOf<String, String>()
+        for ((name, version) in versions) {
+            requireMaterialIdentity()
+            val path = directory.resolve(name)
+            check(Files.isRegularFile(path, NOFOLLOW_LINKS) && !Files.isSymbolicLink(path))
+            val before = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey()
+            val flags = SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or
+                (if (pristine) SQLITE_OPEN_URI else 0)
+            val location = if (pristine) path.toUri().toString() + "?mode=ro&immutable=1" else path.toString()
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            fun text(value: String?) {
+                if (value == null) { digest.update(byteArrayOf(0)); return }
+                val bytes = value.toByteArray(Charsets.UTF_8)
+                digest.update(byteArrayOf(1)); digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array())
+                digest.update(bytes)
+            }
+            BundledSQLiteDriver().open(location, flags).trackBundledResources().use { db ->
+                db.prepare("PRAGMA user_version").use {
+                    check(it.step() && it.getLong(0) == version.toLong() && !it.step())
+                }
+                text(name); text(version.toString())
+                db.prepare("PRAGMA application_id").use {
+                    check(it.step()); text(it.getLong(0).toString()); check(!it.step())
+                }
+                db.prepare("PRAGMA integrity_check").use {
+                    check(it.step() && it.getText(0) == "ok" && !it.step())
+                }
+                db.prepare("PRAGMA foreign_key_check").use { check(!it.step()) }
+                db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name,tbl_name").use {
+                    var count = 0
+                    while (it.step()) {
+                        count++
+                        text("entry")
+                        for (column in 0..3) text(if (it.isNull(column)) null else it.getText(column))
+                    }
+                    check(count > 0)
+                }
+                requireMaterialIdentity()
+            }
+            requireMaterialIdentity()
+            check(Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey() == before)
+            result[name] = java.util.HexFormat.of().formatHex(digest.digest())
+        }
+        requireMaterialIdentity()
+        return result.toMap()
+    }
+
     private fun one(db: SQLiteConnection, sql: String) {
         db.prepare(sql).use { check(it.step() && !it.step()) { "Genesis technical metadata mismatch" } }
     }

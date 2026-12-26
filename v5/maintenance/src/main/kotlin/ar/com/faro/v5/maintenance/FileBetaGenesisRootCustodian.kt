@@ -190,7 +190,9 @@ class FileBetaGenesisRootCustodian private constructor(
         val seal: (Set<String>, Boolean) -> SealEvidence,
         val readSelectionIntent: () -> ByteArray,
         val writeSelectionIntent: (ByteArray) -> Unit,
-        val material: ((FileBetaGenesisFirstPointer.Evidence, BetaGenesisSeal.Snapshot, Sql16DevUnixIdentity, () -> Unit) -> BetaGenesisMaterialPin.Evidence)?,
+        val material: ((FileBetaGenesisFirstPointer.Evidence, BetaGenesisSeal.Snapshot, Sql16DevUnixIdentity, () -> Unit) -> BetaGenesisMaterialPin.Outcome)?,
+        val snapshot: (Set<String>) -> BetaGenesisSeal.Snapshot,
+        val historical: Boolean,
     )
 
     companion object {
@@ -291,10 +293,16 @@ class FileBetaGenesisRootCustodian private constructor(
         internal fun <T> withFirstPointerCustody(parent: Path, anchor: Path, expected: BetaGenesisInstallRequest,
             key: SecretKey, gate: SingleProcessMaterialWriteGate, recovery: Boolean, platform: BetaGenesisAndroidPlatform? = null,
             materialMode: BetaGenesisMaterialPin.Mode = BetaGenesisMaterialPin.Mode.NONE,
-            materialFault: (BetaGenesisMaterialPin.Fault) -> Unit = {}, block: (FirstPointerContext) -> T): T {
+            materialFault: (BetaGenesisMaterialPin.Fault) -> Unit = {},
+            admissionFault: (BetaGenesisMaterialAdmission.Fault) -> Unit = {}, block: (FirstPointerContext) -> T): T {
             check(materialMode == BetaGenesisMaterialPin.Mode.NONE || (recovery && platform != null))
-            val materialNames = if (materialMode == BetaGenesisMaterialPin.Mode.VERIFY)
-                setOf(BetaGenesisMaterialPin.RESERVATION, BetaGenesisMaterialPin.RECORD) else emptySet()
+            val pinnedNames = setOf(BetaGenesisMaterialPin.RESERVATION, BetaGenesisMaterialPin.RECORD)
+            val materialNames = when (materialMode) {
+                BetaGenesisMaterialPin.Mode.VERIFY, BetaGenesisMaterialPin.Mode.RUNTIME_CREATE -> pinnedNames
+                BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY -> pinnedNames + BetaGenesisMaterialAdmission.RECORD
+                else -> emptySet()
+            }
+            val historical = materialMode == BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY
             val original = observe(parent, anchor, expected, key, sealed = true, selectionIntent = recovery, platform = platform, materialNames = materialNames)
             val anchorPin = directory(anchor)
             check(anchorPin.identity == original.intent.anchorIdentity)
@@ -324,6 +332,15 @@ class FileBetaGenesisRootCustodian private constructor(
                             check(current.pin == old.pin && MessageDigest.isEqual(current.bytes, old.bytes))
                         }
                     }
+                    fun historicalSnapshot(active: Set<String>): Pair<BetaGenesisSeal.Header, BetaGenesisSeal.Snapshot> {
+                        check(historical && active == setOf(FileBetaGenesisFirstPointer.FINAL))
+                        bound(true)
+                        return BetaGenesisSeal.captureHistorical(root, expected, original.evidence.sha256,
+                            original.physicalPrior(), originalSeal.bytes, checkNotNull(platform)).also { bound(true) }
+                    }
+                    fun snapshot(active: Set<String>): BetaGenesisSeal.Snapshot =
+                        if (historical) historicalSnapshot(active).second
+                        else BetaGenesisSeal.capture(root, expected, exactActiveNames = active, platform = platform)
                     fun tag(pin: EntryPin) = "${pin.identity.device}:${pin.identity.inode}:${pin.size}:${pin.modified}"
                     fun lockIdentity(): Sql16DevUnixIdentity {
                         lease.requireLive()
@@ -337,7 +354,7 @@ class FileBetaGenesisRootCustodian private constructor(
                         return Sql16DevUnixIdentity((u.getValue("dev") as Number).toLong(), (u.getValue("ino") as Number).toLong())
                     }
                     fun material(selected: FileBetaGenesisFirstPointer.Evidence, snapshot: BetaGenesisSeal.Snapshot,
-                        pointer: Sql16DevUnixIdentity, validateFinal: () -> Unit): BetaGenesisMaterialPin.Evidence {
+                        pointer: Sql16DevUnixIdentity, validateFinal: () -> Unit): BetaGenesisMaterialPin.Outcome {
                         val android = checkNotNull(platform)
                         check(materialMode != BetaGenesisMaterialPin.Mode.NONE)
                         val lock = lockIdentity()
@@ -371,8 +388,38 @@ class FileBetaGenesisRootCustodian private constructor(
                         } else materialRecords.getValue(BetaGenesisMaterialPin.RECORD)
                         BetaGenesisMaterialPin.authenticate(record.bytes, android, history, record.pin.identity, reservationHash)
                         fence()
-                        return BetaGenesisMaterialPin.Evidence(expected, selected.pointer, android.identitySha256,
+                        val material = BetaGenesisMaterialPin.Evidence(expected, selected.pointer, android.identitySha256,
                             selected.sealSha256, reservationHash, BetaGenesisSeal.sha(record.bytes))
+                        if (materialMode != BetaGenesisMaterialPin.Mode.RUNTIME_CREATE && !historical)
+                            return BetaGenesisMaterialPin.Outcome(material)
+                        val stage = BetaGenesisSeal.stagePath(root, expected)
+                        val phase: EntryRead
+                        val schemas: Map<String, String>
+                        if (historical) {
+                            // Authenticate original phase before ANY read-only SQLite connection.
+                            phase = materialRecords.getValue(BetaGenesisMaterialAdmission.RECORD)
+                            schemas = BetaGenesisMaterialAdmission.authenticate(phase.bytes, android, material, phase.pin.identity)
+                            fence()
+                            check(BetaGenesisEmptyStoreReadback.verifyMaterialSchemaDev(stage, pristine = false, requireMaterialIdentity = ::fence) == schemas) {
+                                "Mutable material schema identity changed"
+                            }
+                        } else {
+                            check(materialMode == BetaGenesisMaterialPin.Mode.RUNTIME_CREATE)
+                            schemas = BetaGenesisEmptyStoreReadback.verifyMaterialSchemaDev(stage, pristine = true, requireMaterialIdentity = ::fence)
+                            fence()
+                            admissionFault(BetaGenesisMaterialAdmission.Fault.BEFORE_CREATE)
+                            fence()
+                            phase = writeMaterialNew(anchor, anchorPin, BetaGenesisMaterialAdmission.RECORD, android,
+                                { admissionFault(BetaGenesisMaterialAdmission.Fault.AFTER_CREATE) },
+                                { own -> BetaGenesisMaterialAdmission.encode(android, material, own, schemas) })
+                            materialRecords[BetaGenesisMaterialAdmission.RECORD] = phase
+                            fence()
+                            admissionFault(BetaGenesisMaterialAdmission.Fault.AFTER_DURABLE)
+                            check(BetaGenesisMaterialAdmission.authenticate(phase.bytes, android, material, phase.pin.identity) == schemas)
+                        }
+                        fence()
+                        return BetaGenesisMaterialPin.Outcome(material, BetaGenesisMaterialAdmission.Evidence(material,
+                            BetaGenesisSeal.sha(phase.bytes), schemas.toMap()))
                     }
                     try {
                         bound(recovery)
@@ -382,7 +429,12 @@ class FileBetaGenesisRootCustodian private constructor(
                             platform, ::bound,
                             { active, selected ->
                                 bound(selected)
-                                verifySealedState(parent, anchor, expected, key, active, selected, platform, materialRecords.keys).also { bound(selected) }
+                                if (historical) {
+                                    check(selected)
+                                    val header = historicalSnapshot(active).first
+                                    SealEvidence(expected, root, original.evidence.sha256, BetaGenesisSeal.sha(originalSeal.bytes),
+                                        header.closed, header.source, header.finished)
+                                } else verifySealedState(parent, anchor, expected, key, active, selected, platform, materialRecords.keys).also { bound(selected) }
                             },
                             { bound(true); checkNotNull(selection).bytes.clone() },
                             { bytes ->
@@ -391,7 +443,7 @@ class FileBetaGenesisRootCustodian private constructor(
                                 selection = readBound(anchor, anchorPin, FileBetaGenesisFirstPointer.INTENT, BetaGenesisIntentCodec.MAX_BYTES)
                                 check(MessageDigest.isEqual(checkNotNull(selection).bytes, bytes))
                                 bound(true)
-                            }, if (materialMode == BetaGenesisMaterialPin.Mode.NONE) null else ::material)
+                            }, if (materialMode == BetaGenesisMaterialPin.Mode.NONE) null else ::material, ::snapshot, historical)
                         block(context)
                     } catch (failure: Throwable) {
                         val pending = java.util.ArrayDeque<Throwable>()
@@ -438,7 +490,8 @@ class FileBetaGenesisRootCustodian private constructor(
             materialNames: Set<String> = emptySet()): Observation {
             check(!selectionIntent || sealed)
             check(materialNames.isEmpty() || (platform != null && sealed && selectionIntent &&
-                materialNames in setOf(setOf(BetaGenesisMaterialPin.RESERVATION), setOf(BetaGenesisMaterialPin.RESERVATION, BetaGenesisMaterialPin.RECORD))))
+                materialNames in setOf(setOf(BetaGenesisMaterialPin.RESERVATION), setOf(BetaGenesisMaterialPin.RESERVATION, BetaGenesisMaterialPin.RECORD),
+                    setOf(BetaGenesisMaterialPin.RESERVATION, BetaGenesisMaterialPin.RECORD, BetaGenesisMaterialAdmission.RECORD))))
             requirePlatform(parent, anchor, expected, platform)
             val parentPin = directory(parent)
             val anchorPin = directory(anchor)
@@ -539,7 +592,7 @@ class FileBetaGenesisRootCustodian private constructor(
          * retain even an empty/partial file on failure; never attempt a replacement. */
         private fun writeMaterialNew(path: Path, pin: DirPin, name: String, platform: BetaGenesisAndroidPlatform,
             afterCreate: () -> Unit, encode: (Sql16DevUnixIdentity) -> ByteArray): EntryRead {
-            check(name == BetaGenesisMaterialPin.RESERVATION || name == BetaGenesisMaterialPin.RECORD)
+            check(name in setOf(BetaGenesisMaterialPin.RESERVATION, BetaGenesisMaterialPin.RECORD, BetaGenesisMaterialAdmission.RECORD))
             lateinit var bytes: ByteArray
             lateinit var created: EntryPin
             Files.newDirectoryStream(path).use { raw ->

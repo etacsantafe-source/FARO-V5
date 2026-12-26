@@ -13,7 +13,8 @@ import javax.crypto.Mac
 object BetaGenesisMaterialPin {
     internal const val RESERVATION = "beta-genesis-material-reservation-v1.bin"
     internal const val RECORD = "beta-genesis-material-pin-v1.bin"
-    internal enum class Mode { NONE, CREATE, VERIFY }
+    internal enum class Mode { NONE, CREATE, VERIFY, RUNTIME_CREATE, RUNTIME_VERIFY }
+    internal data class Outcome(val pin: Evidence, val phase: BetaGenesisMaterialAdmission.Evidence? = null)
     internal enum class Fault { BEFORE_RESERVATION, AFTER_RESERVATION, AFTER_PIN_CREATE, AFTER_DURABLE_PIN }
 
     data class Evidence(

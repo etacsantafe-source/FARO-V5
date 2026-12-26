@@ -74,16 +74,27 @@ object FileBetaGenesisFirstPointer {
      * The callback never leaves this synchronous, original authenticated lease. */
     internal fun materialAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
         mode: BetaGenesisMaterialPin.Mode, fault: (BetaGenesisMaterialPin.Fault) -> Unit): BetaGenesisMaterialPin.Evidence =
+        withMaterial(platform, gate, mode, fault, {}).pin
+
+    internal fun admissionAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
+        mode: BetaGenesisMaterialPin.Mode, fault: (BetaGenesisMaterialAdmission.Fault) -> Unit): BetaGenesisMaterialAdmission.Evidence {
+        check(mode == BetaGenesisMaterialPin.Mode.RUNTIME_CREATE || mode == BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY)
+        return checkNotNull(withMaterial(platform, gate, mode, {}, fault).phase)
+    }
+
+    private fun withMaterial(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
+        mode: BetaGenesisMaterialPin.Mode, fault: (BetaGenesisMaterialPin.Fault) -> Unit,
+        admissionFault: (BetaGenesisMaterialAdmission.Fault) -> Unit): BetaGenesisMaterialPin.Outcome =
         FileBetaGenesisRootCustodian.withFirstPointerCustody(platform.parent, platform.anchor, platform.request,
-            platform.key, gate, true, platform, mode, fault) { context ->
-            var material: BetaGenesisMaterialPin.Evidence? = null
+            platform.key, gate, true, platform, mode, fault, admissionFault) { context ->
+            var material: BetaGenesisMaterialPin.Outcome? = null
             execute(context, platform.key, recovery = true, fixtureFault = {}, finalMaterial = { material = it })
             checkNotNull(material)
         }
 
     private fun execute(context: FileBetaGenesisRootCustodian.FirstPointerContext, key: SecretKey, recovery: Boolean,
         fixtureFault: (FixturePoint) -> Unit,
-        finalMaterial: ((BetaGenesisMaterialPin.Evidence) -> Unit)? = null): Evidence {
+        finalMaterial: ((BetaGenesisMaterialPin.Outcome) -> Unit)? = null): Evidence {
         val root = context.root
         val platform = context.platform
         val active = root.resolve("bootstrap/active")
@@ -96,7 +107,7 @@ object FileBetaGenesisFirstPointer {
             "Genesis first-pointer namespace contains unknown residue"
         }
         val seal = context.seal(initialNames, recovery)
-        val pins = BetaGenesisSeal.capture(root, context.request, exactActiveNames = initialNames, platform = platform).directories
+        val pins = context.snapshot(initialNames).directories
         val rootPin = pins.getValue("root")
         val bootPin = pins.getValue("bootstrap")
         val activePin = pins.getValue("active")
@@ -212,8 +223,8 @@ object FileBetaGenesisFirstPointer {
                         fixtureFault(FixturePoint.AFTER_UNLINK)
                     }
                     check(state == finalOnly)
-                    check(read(FINAL, state, true, 1, sync = true) == originalPin)
-                    syncDir(state, true)
+                    check(read(FINAL, state, true, 1, sync = !context.historical) == originalPin)
+                    if (!context.historical) syncDir(state, true)
                     verifiedState(state)
                     val observed = checkNotNull(FileSql16DevTypedCoreRecordsReader(root).readPointerWithIdentity())
                     check(observed.pointer == pointer && observed.identity.fileKey == originalPin.key &&
@@ -221,10 +232,10 @@ object FileBetaGenesisFirstPointer {
                     verifiedState(state)
                     val evidence = Evidence(context.request, pointer, seal.sealSha256, BetaGenesisSeal.sha(intentBytes))
                     if (finalMaterial != null) {
-                        val snapshot = BetaGenesisSeal.capture(root, context.request, exactActiveNames = finalOnly, platform = platform)
+                        val snapshot = context.snapshot(finalOnly)
                         fun fence() {
                             verifiedState(finalOnly)
-                            check(BetaGenesisSeal.capture(root, context.request, exactActiveNames = finalOnly, platform = platform) == snapshot)
+                            check(context.snapshot(finalOnly) == snapshot)
                             check(pinFor(finalOnly, true) == originalPin)
                         }
                         fence()

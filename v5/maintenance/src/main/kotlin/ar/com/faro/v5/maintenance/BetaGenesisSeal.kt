@@ -133,6 +133,127 @@ internal object BetaGenesisSeal {
         return Snapshot(pins, files)
     }
 
+    /**
+     * Historical seal decoder for the separately authenticated mutable phase.
+     * The initial hashes/lengths/mtimes are decoded from the original MAC'd
+     * body, NEVER synthesized from live database bytes. Current physical
+     * identities and immutable marker/descriptor bytes must still match.
+     */
+    fun captureHistorical(root: Path, expected: BetaGenesisInstallRequest, prior: String, physicalPrior: String,
+        bytes: ByteArray, platform: BetaGenesisAndroidPlatform): Pair<Header, Snapshot> {
+        check(bytes.size in (TAG + 1)..BetaGenesisIntentCodec.MAX_BYTES)
+        val body = bytes.copyOfRange(0, bytes.size - TAG)
+        check(MessageDigest.isEqual(mac(body, platform.key), bytes.copyOfRange(body.size, bytes.size)))
+        val stage = stagePath(root, expected)
+        val dirs = linkedMapOf("root" to root, "bootstrap" to root.resolve("bootstrap"),
+            "active" to root.resolve("bootstrap/active"), "generations" to stage.parent, "stage" to stage)
+        val pins = dirs.mapValues { dirPin(it.value, root) }
+        val stageNames = names(stage)
+        val legal = GenerationStoreFiles.WORKSPACE_V2.flatMap { listOf(it + "-wal", it + "-shm") }.toSet()
+        check(stageNames.containsAll(members) && (stageNames - members.toSet()).all { it in legal })
+        val sidecars = stageNames - members.toSet()
+        check(sidecars.filter { it.endsWith("-shm") }.all { it.removeSuffix("-shm") + "-wal" in sidecars })
+        fun fence() {
+            check(dirs.values.all { Files.getPosixFilePermissions(it, NOFOLLOW_LINKS) ==
+                java.nio.file.attribute.PosixFilePermissions.fromString("rwx------") })
+            check(dirs.mapValues { dirPin(it.value, root) } == pins)
+            check(names(root) == setOf("finance9-dev-root.lock", BetaGenesisNamespace.MARKER, "bootstrap", "generations"))
+            check(names(dirs.getValue("bootstrap")) == setOf("active") &&
+                names(dirs.getValue("active")) == setOf(FileBetaGenesisFirstPointer.FINAL))
+            check(names(stage.parent) == setOf(stage.fileName.toString()) && names(stage) == stageNames)
+        }
+        val history = DataInputStream(ByteArrayInputStream(body)).use { d ->
+            d.requireGenesisDomain(DOMAIN, "FARO_BETA_GENESIS_SEAL_ANDROID_DEV_V1", platform)
+            check(d.readUTF() == PROFILE && d.readUTF() == prior && d.readUTF() == physicalPrior)
+            check(d.readUTF() == expected.installationId && d.readUTF() == expected.operation.value &&
+                d.readUTF() == expected.descriptor.generationId.value &&
+                d.readUTF() == expected.descriptor.schemaSetFingerprint && d.readLong() == expected.descriptor.createdAtEpochMillis)
+            val header = Header(d.readUTF(), d.readUTF(), d.readLong())
+            for ((name, p) in pins) {
+                check(d.readUTF() == name && Sql16DevUnixIdentity(d.readLong(), d.readLong()) == p.id)
+            }
+            val files = linkedMapOf<String, Member>()
+            val physical = linkedSetOf<Sql16DevUnixIdentity>()
+            physical.addAll(pins.values.map { it.id })
+            check(physical.size == pins.size)
+            Files.newDirectoryStream(stage).use { raw ->
+                check(raw is SecureDirectoryStream<*>)
+                @Suppress("UNCHECKED_CAST") val dir = raw as SecureDirectoryStream<Path>
+                fun bound() {
+                    val a = checkNotNull(dir.getFileAttributeView(BasicFileAttributeView::class.java)).readAttributes()
+                    check(a.isDirectory && a.fileKey() == pins.getValue("stage").key)
+                    fence()
+                }
+                fun readIdentity(leaf: Path): Pair<Pin, BasicFileAttributes> {
+                    val a = checkNotNull(dir.getFileAttributeView(leaf, BasicFileAttributeView::class.java, NOFOLLOW_LINKS)).readAttributes()
+                    val path = stage.resolve(leaf)
+                    check(a.isRegularFile && !a.isSymbolicLink && !Files.isSymbolicLink(path) &&
+                        (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L &&
+                        Files.getOwner(path, NOFOLLOW_LINKS) == Files.getOwner(stage, NOFOLLOW_LINKS))
+                    return pin(path, a) to a
+                }
+                for (name in members) {
+                    bound()
+                    check(d.readUTF() == name)
+                    val originalId = Sql16DevUnixIdentity(d.readLong(), d.readLong())
+                    val historicSize = d.readLong()
+                    val historicModified = d.readUTF()
+                    val historicHash = d.readUTF()
+                    check(historicSize > 0L && historicModified.isNotEmpty() && historicHash.matches(Regex("[0-9a-f]{64}")))
+                    val leaf = Path.of(name)
+                    val (current, a) = readIdentity(leaf)
+                    check(current.id == originalId && physical.add(current.id) && a.size() > 0L)
+                    if (name !in GenerationStoreFiles.WORKSPACE_V2) {
+                        val expectedBytes = if (name == MARKER) GenerationFormatMarkerCodec.encode(expected.descriptor)
+                            else StorageGenerationDescriptorCodec.encode(expected.descriptor)
+                        check(a.size() == historicSize && a.size() == expectedBytes.size.toLong() &&
+                            a.lastModifiedTime().toString() == historicModified && sha(expectedBytes) == historicHash)
+                        dir.newByteChannel(leaf, setOf<java.nio.file.OpenOption>(READ, NOFOLLOW_LINKS)).use { ch ->
+                            val b = ByteBuffer.allocate(expectedBytes.size)
+                            check(ch.size() == historicSize)
+                            while (b.hasRemaining()) check(ch.read(b) > 0)
+                            check(ch.read(ByteBuffer.allocate(1)) == -1 && MessageDigest.isEqual(b.array(), expectedBytes))
+                        }
+                    }
+                    bound()
+                    val (after, attrs) = readIdentity(leaf)
+                    check(after == current && attrs.size() == a.size() && attrs.lastModifiedTime() == a.lastModifiedTime())
+                    files[name] = Member(current, historicSize, historicModified, historicHash)
+                }
+                for (name in sidecars.sorted()) {
+                    bound()
+                    val leaf = Path.of(name)
+                    val (before, a) = readIdentity(leaf)
+                    check(physical.add(before.id))
+                    if (name.endsWith("-wal") && a.size() > 0) {
+                        // An incomplete tail is left for SQLite recovery; never silently
+                        // accept a foreign/non-WAL header or delete a sidecar.
+                        check(a.size() >= 32L)
+                        dir.newByteChannel(leaf, setOf<java.nio.file.OpenOption>(READ, NOFOLLOW_LINKS)).use { ch ->
+                            val b = ByteBuffer.allocate(12)
+                            while (b.hasRemaining()) check(ch.read(b) > 0)
+                            b.flip()
+                            check(b.int in setOf(0x377f0682, 0x377f0683) && b.int == 3007000)
+                            val size = b.int
+                            check(size in 512..65536 && (size and (size - 1)) == 0)
+                        }
+                    }
+                    bound()
+                    val (after, attrs) = readIdentity(leaf)
+                    check(after == before && attrs.size() == a.size() && attrs.lastModifiedTime() == a.lastModifiedTime())
+                }
+            }
+            check(d.read() == -1)
+            header to Snapshot(pins, files)
+        }
+        fence()
+        // Canonical re-encoding uses only authenticated historical content fields,
+        // with observed original physical identities, not today's payload.
+        check(MessageDigest.isEqual(bytes, encode(prior, physicalPrior, expected, history.first,
+            history.second, platform.key, platform)))
+        return history
+    }
+
     private fun mac(body: ByteArray, key: SecretKey) = Mac.getInstance("HmacSHA256").apply { init(key) }.doFinal(body)
     fun encode(prior: String, physicalPrior: String, expected: BetaGenesisInstallRequest, header: Header, snapshot: Snapshot, key: SecretKey, platform: BetaGenesisAndroidPlatform? = null): ByteArray {
         check(prior.matches(Regex("[0-9a-f]{64}")) && header.finished >= expected.descriptor.createdAtEpochMillis &&
