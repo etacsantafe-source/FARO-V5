@@ -1,0 +1,5 @@
+# R3-B3B RED_FIX published — WAIT CI / NO B7
+
+Source: dbba3b11f24d5a0b9cb6814db0d600d258ca5faa; READY 650eb911b82ea4a968057fb206f7bdffe663eff0 guard 51971415038 SUCCESS; exact10 preflight PASS, actual change only Android test file. Initial writer acquisition returned RELEASED 5240 without branch write due sparse checkout missing directory; reconciled against exact HEAD, new acquisition legitimate, source writer RELEASED 5242. Original Linux 40/40 XML verified artifact 17920337909 preserved, Android original NOT_RUN due unresolved test import. Native Android SQLiteDatabase oracle now actually executes synthetic UPDATE, SELECT and WAL checkpoint. Local gate PASS and tree matches remote. Code guard 51971859856, CI directed 51971859858 and affected Home workflow 51971859872 pending. No PASS claimed. Writer RELEASED before CI.
+
+Next: verify actual results/XML, RED_FIX only if a distinct real cause within exact10; two same-cause reds STOP. R3-C1 material identity draft READ_ONLY dependent on B3B B7. No G15, production, owner grants, beta activation or paid services.
