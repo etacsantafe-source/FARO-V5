@@ -1,0 +1,201 @@
+name: FARO beta R3-C4A canonical Workspace local mutation DEV
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt'
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt'
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt'
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisWorkspaceMutationDev.kt'
+      - 'v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt'
+      - 'v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidWorkspaceAuthority.kt'
+      - 'v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidWorkspaceMutationApi35Test.kt'
+      - '.github/workflows/faro-v5-beta-r3c4a-workspace-mutation-directed.yml'
+permissions:
+  contents: read
+jobs:
+  api35-genesis:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3C4A_CANONICAL_WORKSPACE_MUTATION_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate exact permit
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 8
+          mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
+          test "${#changed[@]}" -gt 0
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_BETA_R3C4A_CANONICAL_WORKSPACE_MUTATION_DEV "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build native transport only for isolated V2CoreDev
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/v2CoreDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+      - name: Compile isolated APK and instrumentation before booting emulator
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+          -Pkotlin.compiler.execution.strategy=in-process
+          "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          -PfaroW05AndroidTest=true
+          :app:assembleV2CoreDev :app:assembleV2CoreDevAndroidTest
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Execute actual pointer owner tests on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c 'cd v5;
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroW05AndroidTest=true
+            -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e01FiveCanonicalHandlesUnderOneLeaseInitiallyDenied,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e06RealActivityPauseRotationAndExpiryRevoke,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e07OriginalPhasePointerReplacementAndConcurrentLeaseFailClosed,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e08ActualWorkspaceWalRowSameInodeVisible,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e09EscapedBorrowRevocationDuringQueryAndCloseQuarantine,ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test#d02RestartOriginalPhaseAllIdentitiesStable,ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test#d04PhysicalReplacementEvenSameBytesDeniesAllFiveAndOriginalRecords,ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test#d07ActualWalFramesVisibleAndInvalidSidecarsDenied,ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test#d08ActualLeaseExclusionAndQuarantineNoReissue
+            :app:connectedV2CoreDevAndroidTest'
+      - name: Verify original isolated API35 XML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          files=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          assert files
+          cases=[x for p in files for x in E.parse(p).getroot().iter("testcase")]
+          expected={
+              "ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test":{f'f{i:02d}' for i in range(1,9)},
+              "ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test":{"e01","e06","e07","e08","e09"},
+              "ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test":{"d02","d04","d07","d08"},
+          }
+          assert len(cases)==17
+          for cls,names in expected.items():
+              group=[x for x in cases if x.attrib["classname"]==cls]
+              assert len(group)==len(names) and {x.attrib["name"][:3] for x in group}==names
+          assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-beta-r3c4a-android-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+  linux-regressions:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3C4A_CANONICAL_WORKSPACE_MUTATION_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact READY preflight
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_BETA_R3C4A_CANONICAL_WORKSPACE_MUTATION_DEV
+          git show HEAD^:$permit | jq -er '.status=="READY" and (.paths|length==8)' >/dev/null
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -ge 1
+          args=()
+          for path in "${paths[@]}"; do
+            git show HEAD^:$permit | jq -er --arg p "$path" '.paths | index($p) != null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Directed first pointer and affected seal/custody/genesis regressions
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :store:generation:test
+          --tests 'ar.com.faro.v5.generation.FaroV5BetaGenesisFirstPointerTest'
+          --tests 'ar.com.faro.v5.generation.FaroV5BetaGenesisCustodyTest'
+      - name: Workspace existing schema and material admission regressions
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :workspace:test
+          --tests 'ar.com.faro.v5.workspace.ConversationComposerSendT2Test'
+          --tests 'ar.com.faro.v5.workspace.ConversationDraftStoreT2Test'
+          --tests 'ar.com.faro.v5.workspace.ConversationSelectionT2Test'
+          --tests 'ar.com.faro.v5.workspace.ConversationWorkspaceStoreT2Test'
+          --tests 'ar.com.faro.v5.workspace.WorkspaceExistingSchemaT2Test'
+          --tests 'ar.com.faro.v5.workspace.WorkspaceMaterialAdmissionT2Test'
+      - name: Require exact affected Linux cases
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          base=Path('v5/store/generation/build/test-results/test')
+          for suite,prefix in [('FaroV5BetaGenesisFirstPointerTest','p'),('FaroV5BetaGenesisCustodyTest','t')]:
+              p=base/('TEST-ar.com.faro.v5.generation.'+suite+'.xml')
+              s=E.parse(p).getroot()
+              assert tuple(int(s.attrib[k]) for k in ('tests','failures','errors','skipped'))==(10,0,0,0)
+              assert {x.attrib['name'][:3] for x in s.findall('testcase')}=={f'{prefix}{i:02d}' for i in range(1,11)}
+          ws=Path('v5/workspace/build/test-results/test')
+          for suite,count in [('ConversationComposerSendT2Test',3),('ConversationDraftStoreT2Test',16),('ConversationSelectionT2Test',5),('ConversationWorkspaceStoreT2Test',16),('WorkspaceExistingSchemaT2Test',4),('WorkspaceMaterialAdmissionT2Test',3)]:
+              s=E.parse(ws/('TEST-ar.com.faro.v5.workspace.'+suite+'.xml')).getroot()
+              assert tuple(int(s.attrib[k]) for k in ('tests','failures','errors','skipped'))==(count,0,0,0)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-beta-r3c4a-linux-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5BetaGenesisFirstPointerTest.xml
+            v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5BetaGenesisCustodyTest.xml
+            v5/workspace/build/test-results/test/TEST-ar.com.faro.v5.workspace.ConversationComposerSendT2Test.xml
+            v5/workspace/build/test-results/test/TEST-ar.com.faro.v5.workspace.ConversationDraftStoreT2Test.xml
+            v5/workspace/build/test-results/test/TEST-ar.com.faro.v5.workspace.ConversationSelectionT2Test.xml
+            v5/workspace/build/test-results/test/TEST-ar.com.faro.v5.workspace.ConversationWorkspaceStoreT2Test.xml
+            v5/workspace/build/test-results/test/TEST-ar.com.faro.v5.workspace.WorkspaceExistingSchemaT2Test.xml
+            v5/workspace/build/test-results/test/TEST-ar.com.faro.v5.workspace.WorkspaceMaterialAdmissionT2Test.xml

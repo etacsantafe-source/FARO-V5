@@ -39,6 +39,10 @@ object BetaGenesisMaterialAdmission {
         block: (BetaGenesisReadMaterialScope) -> Unit) =
         FileBetaGenesisFirstPointer.borrowAndroidDev(platform, gate, block)
 
+    internal fun borrowWorkspaceMutationAndroidDev(platform: BetaGenesisAndroidPlatform,
+        gate: SingleProcessMaterialWriteGate, block: (BetaGenesisWorkspaceMaterialScope) -> Unit) =
+        FileBetaGenesisFirstPointer.borrowWorkspaceMutationAndroidDev(platform, gate, block)
+
     private val dbNames = GenerationStoreFiles.WORKSPACE_V2.sorted()
     private val hex = Regex("[0-9a-f]{64}")
     private fun mac(p: BetaGenesisAndroidPlatform, bytes: ByteArray) =

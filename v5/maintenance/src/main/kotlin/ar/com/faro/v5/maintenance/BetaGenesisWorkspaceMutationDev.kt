@@ -1,0 +1,174 @@
+package ar.com.faro.v5.maintenance
+
+import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.kernel.runtime.CanonicalPreparedPlanEnvelopeVerifier
+import ar.com.faro.v5.workspace.BetaWorkspaceIntent
+import ar.com.faro.v5.workspace.BetaWorkspaceMutationResult
+import ar.com.faro.v5.workspace.ConversationWorkspaceStore
+import java.nio.file.Path
+import java.util.UUID
+
+/** Distinct from the read graph. The custodian passes only its authenticated original
+ * Workspace path privately, never a generic mutable generation or Reality handle. */
+internal class BetaGenesisWorkspaceMaterialScope(
+    private val workspaceFile: Path,
+    private val gate: SingleProcessMaterialWriteGate,
+    internal val evidence: BetaGenesisMaterialAdmission.Evidence,
+    private val fence: () -> Unit,
+    private val quarantine: (Throwable) -> Unit,
+) {
+    private val thread = Thread.currentThread()
+    private var live = true
+    private var used = false
+    fun requireLive() { check(live && Thread.currentThread() === thread); fence() }
+    fun invalidate() { check(Thread.currentThread() === thread); live = false }
+
+    internal fun execute(intent: BetaWorkspaceIntent, recoveryOnly: Boolean, current: () -> Unit,
+        commitFence: ProductChatCommitFence, beforeClose: () -> Unit): BetaWorkspaceMutationResult {
+        requireLive(); check(!used); used = true
+        current()
+        val handle = try {
+            ConversationWorkspaceStore.openBetaMutationExistingDev(workspaceFile.toString(),
+                CanonicalPreparedPlanEnvelopeVerifier, gate, ::requireLive, recoveryOnly)
+        } catch (failure: Throwable) {
+            if (failure.suppressed.isNotEmpty()) {
+                try { quarantine(failure) } catch (retention: Throwable) {
+                    if (retention !== failure) failure.addSuppressed(retention)
+                }
+            }
+            throw failure
+        }
+        var primary: Throwable? = null
+        try {
+            requireLive(); current()
+            val result = if (recoveryOnly) handle.reconcile(intent) else handle.execute(intent, commitFence)
+            requireLive(); current()
+            beforeClose()
+            return result
+        } catch (failure: Throwable) {
+            primary = failure
+            throw failure
+        } finally {
+            try { handle.close() } catch (failure: Throwable) {
+                val uncertain = StoreCloseUnverified(failure, handle)
+                try { quarantine(uncertain) } catch (retention: Throwable) {
+                    if (retention !== uncertain) uncertain.addSuppressed(retention)
+                }
+                if (primary == null) throw uncertain
+                primary.addSuppressed(uncertain)
+            }
+            try { requireLive() } catch (failure: Throwable) {
+                if (primary == null) throw failure
+                if (failure !== primary) primary.addSuppressed(failure)
+            }
+        }
+    }
+}
+
+/** Explicit local one-operation grant. Never derived from read consent, foreground,
+ * a model, a Review or an external intent. No owner-domain authority. */
+class BetaGenesisWorkspaceMutationDev private constructor(
+    private val platform: BetaGenesisAndroidPlatform,
+    private val gate: SingleProcessMaterialWriteGate,
+    private val phase: BetaGenesisMaterialAdmission.Evidence,
+) : AutoCloseable {
+    private val mutex = Any()
+    private var closed = false
+    private var foreground = false
+    private var session = UUID.randomUUID()
+    private class Grant(val session: UUID, val principal: String,
+        val phase: BetaGenesisMaterialAdmission.Evidence, val intent: BetaWorkspaceIntent,
+        val recoveryOnly: Boolean, val issuedNanos: Long, val lifetimeNanos: Long) {
+        var running = false
+    }
+    private var active: Grant? = null
+    private val principal = phase.material.platformIdentitySha256
+    private class Revoked : IllegalStateException("Local Workspace operation is not current")
+    internal enum class Edge { BEFORE_COMMIT, AFTER_COMMIT, BEFORE_CLOSE }
+
+    fun foregroundEnteredDev(): Unit = synchronized(mutex) {
+        check(!closed)
+        if (!foreground) {
+            session = UUID.randomUUID()
+            foreground = true
+            active = null
+        }
+    }
+    fun foregroundLostDev(): Unit = synchronized(mutex) {
+        foreground = false; session = UUID.randomUUID(); active = null
+    }
+    /** Called by the local foreground controller after explicit confirmation.
+     * Recovery requires a separate confirmation for the exact original request. */
+    fun confirmLocalMutationDev(intent: BetaWorkspaceIntent, recoveryOnly: Boolean = false,
+        validForMillis: Long = 60_000L): Unit = synchronized(mutex) {
+        check(!closed && foreground)
+        require(validForMillis in 1L..60_000L)
+        active = Grant(session, principal, phase, intent, recoveryOnly,
+            System.nanoTime(), validForMillis * 1_000_000L)
+    }
+    fun revokeDev(): Unit = synchronized(mutex) { active = null }
+    override fun close(): Unit = synchronized(mutex) {
+        closed = true; foreground = false; active = null; session = UUID.randomUUID()
+    }
+    private fun valid(grant: Grant): Boolean {
+        val age = System.nanoTime() - grant.issuedNanos
+        return !closed && foreground && active === grant && grant.session == session &&
+            grant.principal == principal && grant.phase == phase && age >= 0 && age < grant.lifetimeNanos
+    }
+
+    fun execute(intent: BetaWorkspaceIntent, recoveryOnly: Boolean = false): BetaWorkspaceMutationResult =
+        executeInternal(intent, recoveryOnly) {}
+
+    internal fun executeForTest(intent: BetaWorkspaceIntent, recoveryOnly: Boolean = false,
+        fault: (Edge) -> Unit): BetaWorkspaceMutationResult = executeInternal(intent, recoveryOnly, fault)
+
+    private fun executeInternal(intent: BetaWorkspaceIntent, recoveryOnly: Boolean,
+        fault: (Edge) -> Unit): BetaWorkspaceMutationResult {
+        val grant = synchronized(mutex) {
+            val g = active ?: return BetaWorkspaceMutationResult.Denied
+            if (!valid(g) || g.running || g.intent != intent || g.recoveryOnly != recoveryOnly)
+                return BetaWorkspaceMutationResult.Denied
+            g.running = true
+            g
+        }
+        fun current() = synchronized(mutex) { if (!valid(grant)) throw Revoked() }
+        var commitAttempted = false
+        var result: BetaWorkspaceMutationResult = BetaWorkspaceMutationResult.Unavailable
+        return try {
+            current()
+            BetaGenesisMaterialAdmission.borrowWorkspaceMutationAndroidDev(platform, gate) { material ->
+                check(material.evidence == phase)
+                current()
+                val commit = ProductChatCommitFence { action ->
+                    fault(Edge.BEFORE_COMMIT)
+                    synchronized(mutex) {
+                        if (!valid(grant)) throw Revoked()
+                        check(!recoveryOnly && !commitAttempted)
+                        material.requireLive()
+                        if (!valid(grant)) throw Revoked()
+                        commitAttempted = true
+                        action()
+                    }
+                    fault(Edge.AFTER_COMMIT)
+                }
+                result = material.execute(intent, recoveryOnly, ::current, commit) { fault(Edge.BEFORE_CLOSE) }
+                current()
+            }
+            current()
+            result
+        } catch (_: Revoked) {
+            if (commitAttempted) BetaWorkspaceMutationResult.Unknown else BetaWorkspaceMutationResult.Denied
+        } catch (_: Exception) {
+            if (commitAttempted) BetaWorkspaceMutationResult.Unknown else BetaWorkspaceMutationResult.Unavailable
+        } finally {
+            synchronized(mutex) { if (active === grant) active = null }
+        }
+    }
+
+    companion object {
+        fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisWorkspaceMutationDev =
+            BetaGenesisWorkspaceMutationDev(platform, gate, BetaGenesisMaterialAdmission.inspectAndroidDev(platform, gate))
+    }
+}

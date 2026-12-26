@@ -206,6 +206,45 @@ sealed interface WorkspaceWriteResult {
     ) : WorkspaceWriteResult
 }
 
+/** R3-C4A: an explicit local action, bound to the exact observed Workspace context.
+ * The stable operation key is independent of the ephemeral authorization session. */
+data class BetaWorkspaceContext(val revision: Long, val selected: ConversationId?) {
+    init { require(revision >= 0) }
+}
+
+sealed interface BetaWorkspaceIntent {
+    val context: BetaWorkspaceContext
+    val target: ConversationId
+    val key: IdempotencyKey
+    data class Create(override val context: BetaWorkspaceContext, override val target: ConversationId,
+        val atMillis: Long, override val key: IdempotencyKey) : BetaWorkspaceIntent
+    data class Select(override val context: BetaWorkspaceContext, override val target: ConversationId,
+        override val key: IdempotencyKey) : BetaWorkspaceIntent
+    data class Save(override val context: BetaWorkspaceContext, val request: ConversationDraftSaveRequest) : BetaWorkspaceIntent {
+        override val target get() = request.conversationId
+        override val key get() = request.idempotencyKey
+        init { require(context.selected == target) }
+    }
+    data class Send(override val context: BetaWorkspaceContext, val request: ConversationDraftSendRequest) : BetaWorkspaceIntent {
+        override val target get() = request.candidate.conversationId
+        override val key get() = request.idempotencyKey
+        init { require(context.selected == target) }
+    }
+}
+
+data class BetaWorkspaceReceipt(val key: IdempotencyKey, val committedRevision: Long,
+    val changed: Boolean, val replayed: Boolean, val currentRevision: Long,
+    // Only the exact affected conversation, and only if still selected.
+    val selectedDraft: ConversationDraftSnapshot?, val selectedTimeline: ConversationTimelineSnapshot?)
+
+sealed interface BetaWorkspaceMutationResult {
+    data class Committed(val receipt: BetaWorkspaceReceipt) : BetaWorkspaceMutationResult
+    data object Denied : BetaWorkspaceMutationResult
+    data object Rejected : BetaWorkspaceMutationResult
+    data object Unavailable : BetaWorkspaceMutationResult
+    data object Unknown : BetaWorkspaceMutationResult
+}
+
 internal enum class WorkspaceFaultPoint {
     AFTER_AUTHORITY_UPDATE,
 }
@@ -631,8 +670,9 @@ class ConversationWorkspaceStore private constructor(
     override suspend fun save(request: ConversationDraftSaveRequest): ConversationDraftWriteResult =
         saveDraft(request)
 
-    internal fun saveDraft(request: ConversationDraftSaveRequest): ConversationDraftWriteResult =
-        transaction {
+    internal fun saveDraft(request: ConversationDraftSaveRequest,
+        productFence: ProductChatCommitFence? = null, beta: BetaWorkspaceIntent.Save? = null): ConversationDraftWriteResult =
+        transaction(productFence) {
             validateIdentity(request.conversationId)
             validateIdempotencyKey(request.idempotencyKey)
             require(request.expectedRevision >= 0)
@@ -648,7 +688,7 @@ class ConversationWorkspaceStore private constructor(
                 return@transaction ConversationDraftWriteResult.Unavailable
             }
 
-            val fingerprint = requestFingerprint(
+            val fingerprint = beta?.let(::betaFingerprint) ?: requestFingerprint(
                 "draft.set.v2", request.conversationId.value,
                 request.expectedRevision, listOf(request.authorityToken, request.text),
             )
@@ -666,6 +706,8 @@ class ConversationWorkspaceStore private constructor(
                 }
             }
 
+            if (beta != null && !betaCurrent(beta))
+                return@transaction ConversationDraftWriteResult.Unavailable
             if (current.revision != request.expectedRevision) {
                 return@transaction ConversationDraftWriteResult.Stale(current)
             }
@@ -735,6 +777,7 @@ class ConversationWorkspaceStore private constructor(
     internal fun sendCommittedDraft(
         request: ConversationDraftSendRequest,
         productFence: ProductChatCommitFence? = null,
+        beta: BetaWorkspaceIntent.Send? = null,
     ): ConversationTimelineWriteResult = transaction(productFence) {
         val candidate = request.candidate
         validateIdentity(candidate.conversationId)
@@ -744,7 +787,7 @@ class ConversationWorkspaceStore private constructor(
         // Authority is checked before receipts, including receipts imported in a restore.
         if (before.authorityToken != candidate.authorityToken)
             return@transaction ConversationTimelineWriteResult.Unavailable
-        val fingerprint = requestFingerprint(
+        val fingerprint = beta?.let(::betaFingerprint) ?: requestFingerprint(
             if (productFence == null) "composer.send.v1" else "product.composer.send.v1",
             candidate.conversationId.value, candidate.draftRevision,
             listOf(candidate.authorityToken, candidate.text, request.messageId.value,
@@ -764,6 +807,7 @@ class ConversationWorkspaceStore private constructor(
                 return@transaction ConversationTimelineWriteResult.Saved(before, replayed = true)
             }
         }
+        if (beta != null && !betaCurrent(beta)) return@transaction ConversationTimelineWriteResult.Unavailable
         val persisted = readDraftInternal(candidate.conversationId)
             ?: return@transaction ConversationTimelineWriteResult.NotFound
         if (persisted.revision != candidate.draftRevision || persisted.text != candidate.text)
@@ -1827,6 +1871,7 @@ class ConversationWorkspaceStore private constructor(
     internal fun create(
         request: WorkspaceCreateRequest,
         productFence: ProductChatCommitFence? = null,
+        beta: BetaWorkspaceIntent.Create? = null,
     ): WorkspaceWriteResult = transaction(productFence) {
             require(request.expectedRevision >= 0) { "negative Workspace expected revision" }
             validateIdentity(request.entry.id)
@@ -1836,7 +1881,7 @@ class ConversationWorkspaceStore private constructor(
             }
             val title = request.entry.title.trim()
             require(validTitle(title)) { "new conversation title invalid" }
-            val fingerprint = requestFingerprint(
+            val fingerprint = beta?.let(::betaFingerprint) ?: requestFingerprint(
                 if (productFence != null) "product.create.select.v1"
                 else if (request.selectOnCreate) "create.select.v1" else "create",
                 request.entry.id.value, request.expectedRevision,
@@ -1845,7 +1890,7 @@ class ConversationWorkspaceStore private constructor(
             val replay = lookupReplay(request.idempotencyKey, fingerprint)
             if (replay != null) return@transaction replay
             val before = readCurrent()
-            if (before.revision != request.expectedRevision) {
+            if (before.revision != request.expectedRevision || (beta != null && !betaCurrent(beta))) {
                 return@transaction WorkspaceWriteResult.Stale(before)
             }
             // Preserve V4.4 empty-chat reuse without a second authority.
@@ -1896,6 +1941,7 @@ class ConversationWorkspaceStore private constructor(
         request: WorkspaceTransitionRequest,
         restoreGenerationStamp: String?,
         fence: ProductChatCommitFence?,
+        beta: BetaWorkspaceIntent.Select? = null,
     ): WorkspaceWriteResult =
         transaction(fence) {
             require(request.expectedRevision >= 0) { "negative Workspace expected revision" }
@@ -1913,7 +1959,7 @@ class ConversationWorkspaceStore private constructor(
                     is ConversationWorkspaceIntent.SetArchived ->
                         "conversation.archive.set.v1" to listOf(intent.archived.toString())
                 }
-            val fingerprint = requestFingerprint(
+            val fingerprint = beta?.let(::betaFingerprint) ?: requestFingerprint(
                 if (restoreGenerationStamp == null) operationCode else "product.archive.restore.v1",
                 request.intent.conversationId.value, request.expectedRevision,
                 if (restoreGenerationStamp == null) parameters else listOf(restoreGenerationStamp),
@@ -1921,7 +1967,8 @@ class ConversationWorkspaceStore private constructor(
             val replay = lookupReplay(request.idempotencyKey, fingerprint)
             if (replay != null) return@transaction replay
             val before = readCurrent()
-            if (restoreGenerationStamp == null && before.revision != request.expectedRevision) {
+            if ((restoreGenerationStamp == null && before.revision != request.expectedRevision) ||
+                (beta != null && !betaCurrent(beta))) {
                 return@transaction WorkspaceWriteResult.Stale(before)
             }
             val evaluation = ConversationWorkspaceTransitions.evaluate(before.workspace, request.intent)
@@ -1978,6 +2025,89 @@ class ConversationWorkspaceStore private constructor(
                 }
             }
         }
+
+    /** Separate beta receipt domain. Same canonical transaction and receipt table,
+     * with the full explicit selection and revision also included in the fingerprint. */
+    private fun betaFingerprint(intent: BetaWorkspaceIntent): String {
+        val fields = listOf(intent.context.selected?.value ?: "")
+        val (kind, extra) = when (intent) {
+            is BetaWorkspaceIntent.Create -> "create" to listOf(intent.atMillis.toString())
+            is BetaWorkspaceIntent.Select -> "select" to emptyList()
+            is BetaWorkspaceIntent.Save -> "draft" to listOf(intent.request.authorityToken,
+                intent.request.expectedRevision.toString(), intent.request.text)
+            is BetaWorkspaceIntent.Send -> "send" to listOf(intent.request.candidate.authorityToken,
+                intent.request.candidate.draftRevision.toString(), intent.request.candidate.text,
+                intent.request.messageId.value, intent.request.turnId.value, intent.request.createdAtEpochMillis.toString())
+        }
+        return requestFingerprint("beta.workspace.$kind.v1", intent.target.value, intent.context.revision, fields + extra)
+    }
+
+    private fun betaCurrent(intent: BetaWorkspaceIntent): Boolean {
+        val before = readCurrent()
+        return before.revision == intent.context.revision &&
+            before.workspace.activeConversationId == intent.context.selected
+    }
+
+    /** One matching authority receipt plus committed row evidence for sends.
+     * Absence is UNKNOWN, not permission to issue a new operation. */
+    private fun betaReceipt(intent: BetaWorkspaceIntent, replayed: Boolean): BetaWorkspaceMutationResult {
+        validateIdentity(intent.target)
+        validateIdempotencyKey(intent.key)
+        val lookup = lookupReplay(intent.key, betaFingerprint(intent))
+            ?: return BetaWorkspaceMutationResult.Unknown
+        if (lookup !is WorkspaceWriteResult.Committed) return BetaWorkspaceMutationResult.Rejected
+        if (lookup.committedRevision < 0 || lookup.committedRevision > lookup.snapshot.revision)
+            return BetaWorkspaceMutationResult.Unknown
+        val affected = if (intent is BetaWorkspaceIntent.Create && !lookup.changed)
+            intent.context.selected ?: return BetaWorkspaceMutationResult.Unknown else intent.target
+        if (lookup.snapshot.workspace.conversations.none { it.id == affected })
+            return BetaWorkspaceMutationResult.Unknown
+        when (intent) {
+            is BetaWorkspaceIntent.Save -> {
+                if (readDraftInternal(affected)?.authorityToken != intent.request.authorityToken)
+                    return BetaWorkspaceMutationResult.Rejected
+            }
+            is BetaWorkspaceIntent.Send -> {
+                val timeline = readTimelineInternal(affected) ?: return BetaWorkspaceMutationResult.Unknown
+                val r = intent.request
+                if (timeline.authorityToken != r.candidate.authorityToken)
+                    return BetaWorkspaceMutationResult.Rejected
+                val message = timeline.messages.singleOrNull { it.id == r.messageId }
+                if (message == null || message.turnId != r.turnId || message.role != ConversationMessageRole.USER ||
+                    message.text != r.candidate.text || message.createdAtEpochMillis != r.createdAtEpochMillis)
+                    return BetaWorkspaceMutationResult.Unknown
+            }
+            else -> Unit
+        }
+        val selected = lookup.snapshot.workspace.activeConversationId == affected
+        return BetaWorkspaceMutationResult.Committed(BetaWorkspaceReceipt(intent.key, lookup.committedRevision,
+            lookup.changed, replayed, lookup.snapshot.revision,
+            if (selected) readDraftInternal(affected) else null,
+            if (selected) readTimelineInternal(affected) else null))
+    }
+
+    private fun betaExecute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence): BetaWorkspaceMutationResult =
+        withMaterialAdmission { synchronized(mutex) {
+            checkOpen()
+            // Do not issue a second transaction for recovered or conflicting receipt.
+            val original = betaReceipt(intent, true)
+            if (original != BetaWorkspaceMutationResult.Unknown) return@synchronized original
+            // Unknown can mean corrupt/missing row with a surviving receipt. Never replay
+            // such a receipt as success, or perform a second mutation under its key.
+            if (lookupReplay(intent.key, betaFingerprint(intent)) != null)
+                return@synchronized BetaWorkspaceMutationResult.Unknown
+            val result = when (intent) {
+                is BetaWorkspaceIntent.Create -> create(WorkspaceCreateRequest(
+                    ConversationWorkspaceEntry(intent.target, "Nuevo chat", intent.atMillis),
+                    intent.context.revision, intent.key, true), fence, intent) is WorkspaceWriteResult.Committed
+                is BetaWorkspaceIntent.Select -> mutateTransition(WorkspaceTransitionRequest(
+                    ConversationWorkspaceIntent.Activate(intent.target), intent.context.revision, intent.key),
+                    null, fence, intent) is WorkspaceWriteResult.Committed
+                is BetaWorkspaceIntent.Save -> saveDraft(intent.request, fence, intent) is ConversationDraftWriteResult.Saved
+                is BetaWorkspaceIntent.Send -> sendCommittedDraft(intent.request, fence, intent) is ConversationTimelineWriteResult.Saved
+            }
+            if (!result) BetaWorkspaceMutationResult.Rejected else betaReceipt(intent, false)
+        } }
 
     private fun lookupReplay(
         key: IdempotencyKey,
@@ -2285,6 +2415,37 @@ class ConversationWorkspaceStore private constructor(
                 PreparedPlanEnvelopeVerificationPort { _, _ -> false }, betaReadFence = requireBound)
             return object : BetaReadHandle {
                 override fun snapshot() = store.snapshot()
+                override fun close() = store.close()
+            }
+        }
+
+        /** This handle has no generic SQL, Review, Apply or raw writable store access.
+         * Recovery is physically RO and never invokes a mutation transaction. */
+        interface BetaMutationHandle : AutoCloseable {
+            fun execute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence): BetaWorkspaceMutationResult
+            fun reconcile(intent: BetaWorkspaceIntent): BetaWorkspaceMutationResult
+        }
+
+        fun openBetaMutationExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBound: () -> Unit, recoveryOnly: Boolean): BetaMutationHandle {
+            val store = if (recoveryOnly) ConversationWorkspaceStore(fileName, BundledSQLiteDriver(),
+                {}, true, verifier, betaReadFence = requireBound)
+            else ConversationWorkspaceStore(fileName, BundledSQLiteDriver(), {}, true, verifier,
+                gate, recipeDevFence = requireBound)
+            return object : BetaMutationHandle {
+                override fun execute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence): BetaWorkspaceMutationResult {
+                    check(!recoveryOnly)
+                    requireBound()
+                    return store.betaExecute(intent, fence).also { requireBound() }
+                }
+                override fun reconcile(intent: BetaWorkspaceIntent): BetaWorkspaceMutationResult {
+                    check(recoveryOnly)
+                    requireBound()
+                    return synchronized(store.mutex) {
+                        store.checkOpen()
+                        store.betaReceipt(intent, true)
+                    }.also { requireBound() }
+                }
                 override fun close() = store.close()
             }
         }

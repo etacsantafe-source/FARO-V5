@@ -295,8 +295,10 @@ class FileBetaGenesisRootCustodian private constructor(
             materialMode: BetaGenesisMaterialPin.Mode = BetaGenesisMaterialPin.Mode.NONE,
             materialFault: (BetaGenesisMaterialPin.Fault) -> Unit = {},
             admissionFault: (BetaGenesisMaterialAdmission.Fault) -> Unit = {},
-            runtimeBorrow: ((BetaGenesisReadMaterialScope) -> Unit)? = null, block: (FirstPointerContext) -> T): T {
-            check(runtimeBorrow == null || materialMode == BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY)
+            runtimeBorrow: ((BetaGenesisReadMaterialScope) -> Unit)? = null,
+            workspaceBorrow: ((BetaGenesisWorkspaceMaterialScope) -> Unit)? = null, block: (FirstPointerContext) -> T): T {
+            check(runtimeBorrow == null || workspaceBorrow == null)
+            check((runtimeBorrow == null && workspaceBorrow == null) || materialMode == BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY)
             check(materialMode == BetaGenesisMaterialPin.Mode.NONE || (recovery && platform != null))
             val pinnedNames = setOf(BetaGenesisMaterialPin.RESERVATION, BetaGenesisMaterialPin.RECORD)
             val materialNames = when (materialMode) {
@@ -428,6 +430,15 @@ class FileBetaGenesisRootCustodian private constructor(
                             try {
                                 scope.requireLive()
                                 runtimeBorrow(scope)
+                                scope.requireLive()
+                            } finally { scope.invalidate() }
+                        }
+                        if (workspaceBorrow != null) {
+                            val scope = BetaGenesisWorkspaceMaterialScope(stage.resolve(GenerationStoreFiles.WORKSPACE),
+                                gate, evidence, ::fence) { cause -> lease.quarantineAfterUnverifiedClose(cause) }
+                            try {
+                                scope.requireLive()
+                                workspaceBorrow(scope)
                                 scope.requireLive()
                             } finally { scope.invalidate() }
                         }
