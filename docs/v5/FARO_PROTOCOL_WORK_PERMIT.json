@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "dbba3b11f24d5a0b9cb6814db0d600d258ca5faa",
-    "unit_id": "S4_BETA_R3B3B_ANDROID_AUTHENTIC_GENESIS_FIRST_POINTER_DEV",
+    "sha": "91e35b99c9d400237402a46f107aa9a73572921f",
+    "unit_id": "S4_BETA_R3C1_AUTHENTIC_MATERIAL_IDENTITY_PIN_DEV",
     "result": "PASS",
-    "scope": "R3B3B_ANDROID_AUTHENTIC_GENESIS_18_OF_18_API35_40_OF_40_LINUX",
+    "scope": "R3_C1_PRISTINE_ANDROID_MATERIAL_PIN_20_API35_40_LINUX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3B3B_ANDROID_AUTHENTIC_GENESIS_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "e4a1bcb941285ee92345fc0b25b7c612f3a6e740",
+        "path": "docs/v5/FARO_BETA_R3C1_MATERIAL_IDENTITY_B7_PASS_SCOPED_20261226.md",
+        "blob_sha": "d18ba9bb183206387618c7d329ca4d65efd70f43",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51974798582,
-  "next": "R3-C1 WAIT_CI original XML and B7; no functional permission"
+  "next": "R3-C2 exact8 READ_ONLY pending human approval; no READY"
 }
