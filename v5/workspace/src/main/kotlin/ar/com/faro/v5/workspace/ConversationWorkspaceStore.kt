@@ -6,6 +6,7 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import androidx.sqlite.execSQL
 import ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort
 import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
@@ -225,6 +226,7 @@ class ConversationWorkspaceStore private constructor(
     private val planEnvelopeVerifier: PreparedPlanEnvelopeVerificationPort,
     private val materialWriteGate: MaterialWriteGate? = null,
     private val recipeDevFence: (() -> Unit)? = null,
+    private val betaReadFence: (() -> Unit)? = null,
 ) : ConversationWorkspaceReadPort, ConversationComposerPort, ConversationTimelinePort, ConversationReviewPort, ConversationWorkspaceSelectionPort, TrustedConversationApplyReviewPort, TrustedCommittedConversationPlanReadPort, AutoCloseable {
     constructor(
         fileName: String,
@@ -238,10 +240,14 @@ class ConversationWorkspaceStore private constructor(
 
     private val mutex = Any()
     private fun <T> withMaterialAdmission(block: () -> T): T {
-        fun checked(): T { recipeDevFence?.invoke(); return block() }
+        fun checked(): T { recipeDevFence?.invoke(); betaReadFence?.invoke(); return block() }
         return materialWriteGate?.withMaterialWrite(::checked) ?: checked()
     }
-    private val connection: SQLiteConnection = if (recipeDevFence != null) {
+    private val connection: SQLiteConnection = if (betaReadFence != null) {
+        check(requireExistingSchema && recipeDevFence == null)
+        betaReadFence.invoke()
+        BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
+    } else if (recipeDevFence != null) {
         withMaterialAdmission {
             check(requireExistingSchema && materialWriteGate != null)
             BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
@@ -272,7 +278,8 @@ class ConversationWorkspaceStore private constructor(
 
     fun snapshot(): WorkspaceRevisionSnapshot = synchronized(mutex) {
         checkOpen()
-        readCurrent()
+        betaReadFence?.invoke()
+        readCurrent().also { betaReadFence?.invoke() }
     }
 
     /**
@@ -2083,9 +2090,10 @@ class ConversationWorkspaceStore private constructor(
 
     private fun configure(fileName: String) {
         connection.execSQL("PRAGMA foreign_keys = ON")
-        connection.execSQL("PRAGMA synchronous = FULL")
+        if (betaReadFence != null) connection.execSQL("PRAGMA query_only = ON")
+        else connection.execSQL("PRAGMA synchronous = FULL")
         if (fileName != ":memory:") {
-            connection.prepare("PRAGMA journal_mode = WAL").use { statement ->
+            connection.prepare(if (betaReadFence != null) "PRAGMA journal_mode" else "PRAGMA journal_mode = WAL").use { statement ->
                 check(statement.step() && statement.getText(0).equals("wal", ignoreCase = true)) {
                     "Workspace requires WAL"
                 }
@@ -2267,6 +2275,20 @@ class ConversationWorkspaceStore private constructor(
     }
 
     companion object {
+        /** Existing canonical Workspace, physically read-only. No mutation or raw connection exposed. */
+        interface BetaReadHandle : AutoCloseable {
+            fun snapshot(): WorkspaceRevisionSnapshot
+        }
+
+        fun openBetaReadOnlyExistingDev(fileName: String, requireBound: () -> Unit): BetaReadHandle {
+            val store = ConversationWorkspaceStore(fileName, BundledSQLiteDriver(), {}, true,
+                PreparedPlanEnvelopeVerificationPort { _, _ -> false }, betaReadFence = requireBound)
+            return object : BetaReadHandle {
+                override fun snapshot() = store.snapshot()
+                override fun close() = store.close()
+            }
+        }
+
         private const val MAX_PLAN_BYTES = 524_288
         /**
          * S2.A1.3b: V2 runtime can open only a previously materialized, versioned

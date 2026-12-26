@@ -1,0 +1,97 @@
+package ar.com.faro.v5.maintenance
+
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot
+import ar.com.faro.v5.owner.finance.api.FinanceSnapshot
+import ar.com.faro.v5.owner.objectives.api.ObjectiveSnapshot
+import ar.com.faro.v5.owner.matters.api.MatterSnapshot
+import ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot
+import java.util.UUID
+
+/** Scoped in-memory local decisions for one authenticated Android installation.
+ * All grants die on foreground loss, session close, or expiry. No persisted grant,
+ * no transferable bearer, and no authority to Apply or to select another root. */
+class BetaGenesisReadGrantOwner private constructor(
+    private val platform: BetaGenesisAndroidPlatform,
+    private val gate: SingleProcessMaterialWriteGate,
+    private val phase: BetaGenesisMaterialAdmission.Evidence,
+) : AutoCloseable {
+    private val mutex = Any()
+    private var closed = false
+    private var foreground = false
+    private var session = UUID.randomUUID()
+    private data class Grant(val scope: BetaGenesisReadScope, val session: UUID,
+        val phase: BetaGenesisMaterialAdmission.Evidence, val principal: String,
+        val nonce: UUID, val issuedNanos: Long, val lifetimeNanos: Long)
+    private val grants = mutableMapOf<BetaGenesisReadScope, Grant>()
+    private val principal = phase.material.platformIdentitySha256
+
+    /** Only the isolated trusted Android controller calls these lifecycle entries.
+     * Resume never restores previously approved grants. */
+    fun foregroundEnteredDev(): Unit = synchronized(mutex) {
+        check(!closed)
+        if (!foreground) { session = UUID.randomUUID(); grants.clear(); foreground = true }
+    }
+    fun foregroundLostDev() = synchronized(mutex) {
+        foreground = false; grants.clear(); session = UUID.randomUUID()
+    }
+    /** Explicit typed, local owner choice after confirmation. No discovery-based grant. */
+    fun confirmLocalReadDev(scope: BetaGenesisReadScope, validForMillis: Long = 30_000L): Unit = synchronized(mutex) {
+        check(!closed && foreground)
+        require(validForMillis in 1..60_000L)
+        grants[scope] = Grant(scope, session, phase, principal, UUID.randomUUID(), System.nanoTime(), validForMillis * 1_000_000L)
+    }
+    fun revokeDev(scope: BetaGenesisReadScope) = synchronized(mutex) { grants.remove(scope); Unit }
+    override fun close() = synchronized(mutex) {
+        closed = true; foreground = false; grants.clear(); session = UUID.randomUUID()
+    }
+
+    private fun admitted(scope: BetaGenesisReadScope, grant: Grant): Boolean = synchronized(mutex) {
+        val elapsed = System.nanoTime() - grant.issuedNanos
+        val valid = !closed && foreground && grants[scope] === grant &&
+            grant.scope == scope && grant.session == session && grant.principal == principal &&
+            grant.phase == phase && elapsed >= 0 && elapsed < grant.lifetimeNanos
+        if (!valid && grants[scope] === grant) grants.remove(scope)
+        valid
+    }
+    private class Revoked : IllegalStateException("Local read authority denied")
+    private fun <T> read(scope: BetaGenesisReadScope, select: (BetaGenesisCanonicalReadGraph.Readers) -> T,
+        fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit = {}): BetaGenesisReadResult<T> {
+        val grant = synchronized(mutex) { grants[scope] } ?: return BetaGenesisReadResult.Denied
+        fun requireAuthorized() { if (!admitted(scope, grant)) throw Revoked() }
+        if (!admitted(scope, grant)) return BetaGenesisReadResult.Denied
+        var result: BetaGenesisReadResult<T> = BetaGenesisReadResult.Unavailable
+        return try {
+            BetaGenesisMaterialAdmission.borrowAndroidDev(platform, gate) { material ->
+                requireAuthorized()
+                check(material.evidence == phase)
+                val value = BetaGenesisCanonicalReadGraph.read(material, scope, ::requireAuthorized, fault, select)
+                requireAuthorized()
+                result = BetaGenesisReadResult.Available(value)
+            }
+            requireAuthorized()
+            result
+        } catch (_: Revoked) {
+            BetaGenesisReadResult.Denied
+        } catch (_: Exception) {
+            // Corrupt/missing/foreign material is not empty data. Revoke all grants
+            // so an uncertain read never implicitly re-enters a new root or session.
+            foregroundLostDev()
+            BetaGenesisReadResult.Unavailable
+        }
+    }
+    fun workspace(): BetaGenesisReadResult<WorkspaceRevisionSnapshot> = read(BetaGenesisReadScope.WORKSPACE_READ, { it.workspace() })
+    fun finance(): BetaGenesisReadResult<FinanceSnapshot> = read(BetaGenesisReadScope.FINANCE_LEDGER_READ, { it.finance() })
+    fun household(): BetaGenesisReadResult<RealityHousehold16PlanningSnapshot> = read(BetaGenesisReadScope.HOUSEHOLD_PLANNING_READ, { it.household() })
+    fun objectives(): BetaGenesisReadResult<ObjectiveSnapshot> = read(BetaGenesisReadScope.OBJECTIVE_READ, { it.objectives() })
+    fun matters(): BetaGenesisReadResult<MatterSnapshot> = read(BetaGenesisReadScope.MATTER_READ, { it.matters() })
+
+    internal fun workspaceForTest(fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit) =
+        read(BetaGenesisReadScope.WORKSPACE_READ, { it.workspace() }, fault)
+
+    companion object {
+        /** No new material admission, no auto-re-enrollment, Android DEV only. */
+        fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisReadGrantOwner =
+            BetaGenesisReadGrantOwner(platform, gate, BetaGenesisMaterialAdmission.inspectAndroidDev(platform, gate))
+    }
+}

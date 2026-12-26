@@ -294,7 +294,9 @@ class FileBetaGenesisRootCustodian private constructor(
             key: SecretKey, gate: SingleProcessMaterialWriteGate, recovery: Boolean, platform: BetaGenesisAndroidPlatform? = null,
             materialMode: BetaGenesisMaterialPin.Mode = BetaGenesisMaterialPin.Mode.NONE,
             materialFault: (BetaGenesisMaterialPin.Fault) -> Unit = {},
-            admissionFault: (BetaGenesisMaterialAdmission.Fault) -> Unit = {}, block: (FirstPointerContext) -> T): T {
+            admissionFault: (BetaGenesisMaterialAdmission.Fault) -> Unit = {},
+            runtimeBorrow: ((BetaGenesisReadMaterialScope) -> Unit)? = null, block: (FirstPointerContext) -> T): T {
+            check(runtimeBorrow == null || materialMode == BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY)
             check(materialMode == BetaGenesisMaterialPin.Mode.NONE || (recovery && platform != null))
             val pinnedNames = setOf(BetaGenesisMaterialPin.RESERVATION, BetaGenesisMaterialPin.RECORD)
             val materialNames = when (materialMode) {
@@ -418,8 +420,18 @@ class FileBetaGenesisRootCustodian private constructor(
                             check(BetaGenesisMaterialAdmission.authenticate(phase.bytes, android, material, phase.pin.identity) == schemas)
                         }
                         fence()
-                        return BetaGenesisMaterialPin.Outcome(material, BetaGenesisMaterialAdmission.Evidence(material,
-                            BetaGenesisSeal.sha(phase.bytes), schemas.toMap()))
+                        val evidence = BetaGenesisMaterialAdmission.Evidence(material, BetaGenesisSeal.sha(phase.bytes), schemas.toMap())
+                        if (runtimeBorrow != null) {
+                            val scope = BetaGenesisReadMaterialScope(stage, gate, evidence, ::fence) { cause ->
+                                lease.quarantineAfterUnverifiedClose(cause)
+                            }
+                            try {
+                                scope.requireLive()
+                                runtimeBorrow(scope)
+                                scope.requireLive()
+                            } finally { scope.invalidate() }
+                        }
+                        return BetaGenesisMaterialPin.Outcome(material, evidence)
                     }
                     try {
                         bound(recovery)

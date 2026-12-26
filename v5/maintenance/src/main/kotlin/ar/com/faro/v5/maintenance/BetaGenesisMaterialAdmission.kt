@@ -34,6 +34,11 @@ object BetaGenesisMaterialAdmission {
     fun inspectAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): Evidence =
         FileBetaGenesisFirstPointer.admissionAndroidDev(platform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY) {}
 
+    /** Synchronous internal borrow; caller never receives an unbound path or store. */
+    internal fun borrowAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
+        block: (BetaGenesisReadMaterialScope) -> Unit) =
+        FileBetaGenesisFirstPointer.borrowAndroidDev(platform, gate, block)
+
     private val dbNames = GenerationStoreFiles.WORKSPACE_V2.sorted()
     private val hex = Regex("[0-9a-f]{64}")
     private fun mac(p: BetaGenesisAndroidPlatform, bytes: ByteArray) =
