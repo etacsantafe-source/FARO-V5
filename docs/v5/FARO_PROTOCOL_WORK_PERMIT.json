@@ -1,13 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisSeal.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaGenesisSealTest.kt",
-    ".github/workflows/faro-v5-beta-r3b2a-genesis-seal-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_DEV",
   "reviewed_head": "32ce149fb25f5ddaebb51f13326f2ebfaf48d804",
   "pre_audit_head": "32ce149fb25f5ddaebb51f13326f2ebfaf48d804",
@@ -62,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,5 +80,5 @@
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51892748368,
-  "next": "B6 exact5 after READY guard; no pointer selection or beta activation"
+  "next": "Verify exact CI 51959667507 original XML and guard 51959667446 before certifying R3-B2a. No first pointer."
 }
