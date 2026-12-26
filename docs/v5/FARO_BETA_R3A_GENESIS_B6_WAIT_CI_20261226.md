@@ -1,0 +1,3 @@
+# FARO R3-A B6 WAIT_CI
+
+R3-A B6 code 37869e88eda2d36a97af410461917a8dca7e4e2c exact4; local preflight PASS and local/remote tree verified. Directed CI 51888862792, code guard 51888862763; automatic affected workflows 51888862738, 51888862752, 51888862739. No XML observed yet; B7 PENDING. During static review detected test-only G07/G08 assumed generation directory literal id, but FileStorageGenerationLayout maps to generation-SHA256. Inspect original CI; if confirmed, RED_FIX exact subset test path, derive canonical directory through layout. No hidden PASS. R3-B remains READ_ONLY, no activation. Writer RELEASED 5156 prior to CI. Permit consumed.

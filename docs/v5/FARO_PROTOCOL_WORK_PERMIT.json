@@ -1,12 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/BetaGenesisEmptyStoreReadback.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt",
-    ".github/workflows/faro-v5-beta-r3a-genesis-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_DEV",
   "reviewed_head": "1d90926c870a61736c48502eb281383b9ea3fac4",
   "pre_audit_head": "1d90926c870a61736c48502eb281383b9ea3fac4",
@@ -61,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,6 +80,6 @@
     "NO_FIXTURES_OR_REAL_DATA",
     "NO_G15_NO_EGRESS_NO_AUTO_NOCHE"
   ],
-  "next": "Implement exact4 R3-A after READY guard; Linux directed tests and original XML B7; R3-B remains BLOCKED.",
+  "next": "Verify code guard and original CI XML for R3-A; resolve demonstrated failures within original authorization; no READY for another unit.",
   "pre_audit_guard_run_id": 51887983521
 }
