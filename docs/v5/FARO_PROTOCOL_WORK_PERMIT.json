@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
+    ".github/workflows/faro-v5-beta-r3c4b-finance-account-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_DEV",
-  "reviewed_head": "ec0a447d237c4bda10251e66dae04fdab4e8c606",
-  "pre_audit_head": "ec0a447d237c4bda10251e66dae04fdab4e8c606",
+  "reviewed_head": "35cba0caca1b7a3f5fa9f9f8bb9a5ffa2670fb1e",
+  "pre_audit_head": "35cba0caca1b7a3f5fa9f9f8bb9a5ffa2670fb1e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_EXACT11_NO_READY_20261226.md",
-          "blob_sha": "d7a9ebc9e3073d958c980ab1049fd8bb41b2df45",
+          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
+          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_EXACT11_NO_READY_20261226.md",
-          "blob_sha": "d7a9ebc9e3073d958c980ab1049fd8bb41b2df45",
+          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
+          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_EXACT11_NO_READY_20261226.md",
-          "blob_sha": "d7a9ebc9e3073d958c980ab1049fd8bb41b2df45",
+          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
+          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_EXACT11_NO_READY_20261226.md",
-          "blob_sha": "d7a9ebc9e3073d958c980ab1049fd8bb41b2df45",
+          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
+          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_EXACT11_NO_READY_20261226.md",
-          "blob_sha": "d7a9ebc9e3073d958c980ab1049fd8bb41b2df45",
+          "path": "docs/v5/FARO_BETA_R3C4B_ACK_BOUNDARY_RED_FIX_20261226.md",
+          "blob_sha": "36f7d49ffdbad46a4585721cf2d59851c54172f9",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "e9565e9b81b09cdb72acd6582b2d518b9aa26569",
@@ -78,6 +81,6 @@
     "NO_REAL_FUNDS_NO_INCOME_EXPENSE_TRANSFER_PAYMENT_AI_PROVIDER_BETA_ACTIVATION",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52014671365,
-  "next": "R3-C4B RED_FIX exact2 after D0 guard; prior exact11 human approval covers same scope"
+  "pre_audit_guard_run_id": 52022258535,
+  "next": "R3-C4B RED_FIX B6 exact2 after READY guard SUCCESS; original directed tests G04-G08"
 }
