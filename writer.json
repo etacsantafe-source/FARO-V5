@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-ajustes-drawer-redfix",
-  "token_hash": "1b6efce0b66676c9a11976522fc84101ac555ba3b917bbe5cf5ed43f9ef70dea",
-  "target_head": "c41ced439e4bfcf8f4ec875ea0574c6ebf326bef",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "dcb755eac2a6aeaaab8a331ba7a53495489aeca5",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5109,
-  "timestamp": 1798244369
+  "epoch": 5110,
+  "timestamp": 1798244377
 }
