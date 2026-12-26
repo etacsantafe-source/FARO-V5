@@ -26,11 +26,11 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"]''
+        exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="PASS" and .last_code_review.sha=="49eab5a7b31b0563da60a0655ae20bf3cdbabc22" and
-        .last_code_review.unit_id=="S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV"'' "$RUNNER_TEMP/d14-permit.json"
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="94aba9c8bba121de75f11ca378161d5d6daac2be" and
+        .last_code_review.unit_id==$unit'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=AJUSTES_M3_VISUAL_DIRECTED
 
@@ -40,9 +40,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor 49eab5a7b31b0563da60a0655ae20bf3cdbabc22 HEAD
+        git merge-base --is-ancestor 94aba9c8bba121de75f11ca378161d5d6daac2be HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 49eab5a7b31b0563da60a0655ae20bf3cdbabc22
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 94aba9c8bba121de75f11ca378161d5d6daac2be
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"
@@ -332,11 +332,11 @@ jobs:
 
         git show "HEAD^:$permit" > "$RUNNER_TEMP/d14-permit.json"
 
-        exact=''["v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt","v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt","v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"]''
+        exact=''["v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"]''
 
         jq -e --arg unit "$unit" --argjson exact "$exact" ''.status=="READY" and .unit_id==$unit and (.paths|sort)==($exact|sort)
-        and .last_code_review.result=="PASS" and .last_code_review.sha=="49eab5a7b31b0563da60a0655ae20bf3cdbabc22" and
-        .last_code_review.unit_id=="S4_PRODUCT_FIRST_AGENDA_M4_M5_CONNECTED_DEV"'' "$RUNNER_TEMP/d14-permit.json"
+        and .last_code_review.result=="RED_FIX" and .last_code_review.sha=="94aba9c8bba121de75f11ca378161d5d6daac2be" and
+        .last_code_review.unit_id==$unit'' "$RUNNER_TEMP/d14-permit.json"
 
         mode=AJUSTES_M3_VISUAL_DIRECTED
 
@@ -346,9 +346,9 @@ jobs:
 
         echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-        git merge-base --is-ancestor 49eab5a7b31b0563da60a0655ae20bf3cdbabc22 HEAD
+        git merge-base --is-ancestor 94aba9c8bba121de75f11ca378161d5d6daac2be HEAD
 
-        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 49eab5a7b31b0563da60a0655ae20bf3cdbabc22
+        diff -u <(jq -r ''.paths[]'' "$RUNNER_TEMP/d14-permit.json" | sort) <(git diff --name-only --no-renames 94aba9c8bba121de75f11ca378161d5d6daac2be
         HEAD -- v5 scripts/v5 .github/workflows | sort)
 
         git diff --name-only --no-renames HEAD^ HEAD | sort > "$RUNNER_TEMP/d14-paths"

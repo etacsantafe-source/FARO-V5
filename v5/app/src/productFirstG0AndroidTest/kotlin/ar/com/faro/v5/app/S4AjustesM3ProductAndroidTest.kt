@@ -91,7 +91,7 @@ class S4AjustesM3ProductAndroidTest {
 
     private fun openAjustes() {
         click("d14-nav-MORE")
-        tagged("ajustes-drawer").performScrollTo().assertIsDisplayed().performClick()
+        tagged("ajustes-drawer").assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
         expect(title("Ajustes"));expect(hasTestTag("ajustes-m3"))
     }
     private fun title(value:String)=hasTestTag("ux01-title") and hasText(value)
