@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "7e3878c3a6e4890d924e96ab0477175c59f00fdb",
+    "sha": "73b00a44a7ce59805e39662b7e2501d16c1886eb",
     "unit_id": "S4_BETA_R3B2B_FIRST_POINTER_RECOVERY_DEV",
-    "result": "RED_FIX",
-    "scope": "39/40 original; P04 fixture CHECK failure, same approved unit",
+    "result": "PASS",
+    "scope": "R3B2B_FIRST_POINTER_RECOVERY_DEV_LINUX_40_OF_40",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3B2B_ADVERSARIAL_ROW_ORACLE_RED_FIX_20261226.md",
-        "blob_sha": "4e18daefdccc4688da668837b505a25661d29d78",
-        "marker": "## B1"
+        "path": "docs/v5/FARO_BETA_R3B2B_FIRST_POINTER_RECOVERY_B7_PASS_SCOPED_20261226.md",
+        "blob_sha": "2f79b02890ac200cbf44cdbcd8447e0cf0853bf0",
+        "marker": "## B7"
       }
     ]
   },
@@ -80,5 +80,5 @@
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51961759287,
-  "next": "Verify RED_FIX CI 51962737156 original XML and guard 51962737250 before B7. No owner authority."
+  "next": "R3-B2b B7 PASS scoped. R3-B3A exact5 READ_ONLY, requires human approval and READY. No active beta."
 }
