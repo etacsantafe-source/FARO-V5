@@ -1,17 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/BetaGenesisEmptyStoreReadback.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt",
+    ".github/workflows/faro-v5-beta-r3a-genesis-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_DEV",
-  "reviewed_head": "1d90926c870a61736c48502eb281383b9ea3fac4",
-  "pre_audit_head": "1d90926c870a61736c48502eb281383b9ea3fac4",
+  "reviewed_head": "443d11ae21fe6c69a7038798eb3eac10453aa369",
+  "pre_audit_head": "443d11ae21fe6c69a7038798eb3eac10453aa369",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
-          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
+          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
           "marker": "## B1"
         }
       ]
@@ -20,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
-          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
+          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
           "marker": "## B2"
         }
       ]
@@ -30,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
-          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
+          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
           "marker": "## B3"
         }
       ]
@@ -40,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
-          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
+          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
           "marker": "## B4"
         }
       ]
@@ -50,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R0_REVIEW_RECONCILIATION_R3A_GENESIS_EXACT4_NO_READY_20261226.md",
-          "blob_sha": "7e3482b3e1e947362f537c4834f1fb1cc8f2ca45",
+          "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
+          "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "37869e88eda2d36a97af410461917a8dca7e4e2c",
@@ -72,7 +77,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT C1 y R3-A exact4 Sentinel_ad7f1a62ee388191b226b34e8dfa7e38 replying to Sentinel_45416112edc4819194c9d712042cab28",
+  "authorization": "USER_EXPLICIT C1 y R3-A exact4 Sentinel_ad7f1a62ee388191b226b34e8dfa7e38 replying to Sentinel_45416112edc4819194c9d712042cab28; same R3-A RED_FIX actual exact1 test only, original exact4 scope preserved for existing workflow invariant",
   "unit_scoped_restrictions": [
     "STAGED_EMPTY_FIVE_STORE_ONLY",
     "NO_ACTIVE_POINTER_OR_ADMISSION",
@@ -80,6 +85,6 @@
     "NO_FIXTURES_OR_REAL_DATA",
     "NO_G15_NO_EGRESS_NO_AUTO_NOCHE"
   ],
-  "next": "Same authorized unit test-only RED_FIX; first guard, then READY exact4 original, actual delta exact1 test.",
-  "pre_audit_guard_run_id": 51887983521
+  "next": "RED_FIX G07/G08 test path only; existing workflow revalidate all ten. No functional changes to engines.",
+  "pre_audit_guard_run_id": 51889612347
 }
