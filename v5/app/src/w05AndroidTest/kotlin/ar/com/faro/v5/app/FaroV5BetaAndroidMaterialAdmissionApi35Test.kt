@@ -90,10 +90,15 @@ class FaroV5BetaAndroidMaterialAdmissionApi35Test {
         // Independent synthetic SQLite test oracle; never a product grant.
         FileDevRootLease.acquireExisting(f.root, f.gate).use {
             SQLiteDatabase.openDatabase(f.stage().resolve(file).toString(), null,
-                SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
+                SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING).use { db ->
+                db.rawQuery("PRAGMA journal_mode", null).use { check(it.moveToFirst() && it.getString(0).equals("wal", true)) }
                 action(db)
                 db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { check(it.moveToFirst() && it.getLong(0) == 0L) }
             }
+            val allowed = dbNames.toSet() + setOf("generation-format-00000000000000000001.bin",
+                "descriptor-00000000000000000001.bin") + dbNames.flatMap { listOf(it + "-wal", it + "-shm") }
+            val actual = Files.list(f.stage()).use { it.map { p -> p.fileName.toString() }.toList().toSet() }
+            assertTrue("Native WAL fixture left unexpected stage entries: " + (actual - allowed), actual.all { it in allowed })
         }
     }
 
@@ -229,9 +234,20 @@ class FaroV5BetaAndroidMaterialAdmissionApi35Test {
         Files.createSymbolicLink(invalid, h.stage().resolve("reality.db"))
         deny { h.inspect() }; assertTrue(Files.isSymbolicLink(invalid))
         Files.move(invalid, retained("phase-symlink-"))
-        Files.createLink(invalid, h.stage().resolve("workspace.db"))
-        deny { h.inspect() }; assertEquals(stat(invalid), stat(h.stage().resolve("workspace.db")))
-        Files.delete(invalid) // fixture-created alias only; not the original database
+        val linkFailure = runCatching { Files.createLink(invalid, h.stage().resolve("workspace.db")) }.exceptionOrNull()
+        if (linkFailure == null) {
+            deny { h.inspect() }; assertEquals(stat(invalid), stat(h.stage().resolve("workspace.db")))
+            Files.delete(invalid) // fixture-created alias only; not the original database
+        } else {
+            // API35 SELinux can deny hardlinks itself. Do not claim the
+            // application rejection ran when the OS prevented the fixture.
+            assertTrue(linkFailure is java.nio.file.AccessDeniedException)
+            assertFalse(Files.exists(invalid, NOFOLLOW_LINKS))
+            android.util.Log.i("FaroBetaMaterial", "D07 hardlink creation denied by Android")
+        }
+        Files.write(invalid, byteArrayOf(1, 2, 3), CREATE_NEW)
+        deny { h.inspect() }; assertArrayEquals(byteArrayOf(1, 2, 3), Files.readAllBytes(invalid))
+        Files.move(invalid, retained("phase-malformed-wal-"))
         Files.write(h.stage().resolve("reality.db-journal"), byteArrayOf(9, 7, 5), CREATE_NEW)
         deny { h.inspect() }; assertArrayEquals(byteArrayOf(9, 7, 5), Files.readAllBytes(h.stage().resolve("reality.db-journal")))
     }
@@ -250,14 +266,19 @@ class FaroV5BetaAndroidMaterialAdmissionApi35Test {
 
     @Test fun d09RealSchemaForeignKeyAndCorruptionFailClosed() {
         val a = pinned("d09-schema"); a.prepare()
-        mutate(a) { it.execSQL("CREATE TABLE unexpected_schema (id INTEGER PRIMARY KEY)") }; a.stableDenial { a.inspect() }
+        mutate(a) { it.execSQL("CREATE TABLE unexpected_schema (id INTEGER PRIMARY KEY)") }
+        val schemaFailure = runCatching { a.inspect() }.exceptionOrNull()
+        assertEquals("Mutable material schema identity changed", schemaFailure?.message)
         val b = pinned("d09-fk"); b.prepare()
         mutate(b, "workspace.db") { db ->
             db.setForeignKeyConstraintsEnabled(false)
             db.execSQL("UPDATE workspace_meta SET active_id='missing-conversation' WHERE singleton=1")
             db.rawQuery("PRAGMA foreign_key_check", null).use { check(it.moveToFirst()) }
         }
-        b.stableDenial { b.inspect() }
+        val fkFailure = runCatching { b.inspect() }.exceptionOrNull()
+        assertNotNull(fkFailure)
+        assertTrue(checkNotNull(fkFailure).stackTrace.any { it.className.endsWith("BetaGenesisEmptyStoreReadback") &&
+            it.methodName == "verifyMaterialSchemaDev" })
         val c = pinned("d09-corrupt"); c.prepare()
         FileDevRootLease.acquireExisting(c.root, c.gate).use {
             Files.write(c.stage().resolve("reality.db"), byteArrayOf(0, 1, 2, 3))

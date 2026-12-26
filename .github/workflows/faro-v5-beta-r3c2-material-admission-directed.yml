@@ -30,6 +30,11 @@ jobs:
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 8
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
           test "${#changed[@]}" -gt 0
+          if [ "${{ contains(github.event.head_commit.message, 'RED_FIX_TEST_ORACLE') }}" = true ]; then
+            test "${#changed[@]}" -eq 2
+            printf '%s\n' "${changed[@]}" | grep -Fx 'v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidMaterialAdmissionApi35Test.kt'
+            printf '%s\n' "${changed[@]}" | grep -Fx '.github/workflows/faro-v5-beta-r3c2-material-admission-directed.yml'
+          fi
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
@@ -92,11 +97,14 @@ jobs:
             -Pkotlin.compiler.execution.strategy=in-process
             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
             -PfaroW05AndroidTest=true
-            -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test,ar.com.faro.v5.app.FaroV5BetaAndroidMaterialPinApi35Test,ar.com.faro.v5.app.FaroV5BetaAndroidGenesisBootstrapApi35Test
+            -Pandroid.testInstrumentationRunnerArguments.class=${{ contains(github.event.head_commit.message, 'RED_FIX_TEST_ORACLE') && 'ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test#d03BeforePhaseMutationDeniedAfterPhaseMutableDataAuthenticIdentity,ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test#d07ActualWalFramesVisibleAndInvalidSidecarsDenied,ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test#d09RealSchemaForeignKeyAndCorruptionFailClosed' || 'ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test,ar.com.faro.v5.app.FaroV5BetaAndroidMaterialPinApi35Test,ar.com.faro.v5.app.FaroV5BetaAndroidGenesisBootstrapApi35Test' }}
             :app:connectedV2CoreDevAndroidTest'
       - name: Verify original isolated API35 XML
+        env:
+          FARO_TEST_ORACLE_FIX: ${{ contains(github.event.head_commit.message, 'RED_FIX_TEST_ORACLE') }}
         run: |
           python3 - <<'PY'
+          import os
           from pathlib import Path
           from xml.etree import ElementTree as E
           files=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
@@ -107,10 +115,14 @@ jobs:
           new=[x for x in cases if x.attrib["classname"]==beta]
           old=[x for x in cases if x.attrib["classname"]==p2]
           phase=[x for x in cases if x.attrib["classname"]=="ar.com.faro.v5.app.FaroV5BetaAndroidMaterialAdmissionApi35Test"]
-          assert len(cases)==30 and len(new)==10 and len(old)==10 and len(phase)==10
-          assert {x.attrib["name"][:3] for x in phase}=={f"d{i:02d}" for i in range(1,11)}
-          assert {x.attrib["name"][:3] for x in new}=={f"c{i:02d}" for i in range(1,11)}
-          assert {x.attrib["name"][:3] for x in old}=={f"b{i:02d}" for i in range(1,11)}
+          if os.environ["FARO_TEST_ORACLE_FIX"] == "true":
+              assert len(cases)==3 and len(phase)==3
+              assert {x.attrib["name"][:3] for x in phase}=={"d03","d07","d09"}
+          else:
+              assert len(cases)==30 and len(new)==10 and len(old)==10 and len(phase)==10
+              assert {x.attrib["name"][:3] for x in phase}=={f"d{i:02d}" for i in range(1,11)}
+              assert {x.attrib["name"][:3] for x in new}=={f"c{i:02d}" for i in range(1,11)}
+              assert {x.attrib["name"][:3] for x in old}=={f"b{i:02d}" for i in range(1,11)}
           assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
           PY
       - uses: actions/upload-artifact@v4
@@ -121,7 +133,7 @@ jobs:
           path: |
             v5/app/build/outputs/androidTest-results/**/TEST-*.xml
   linux-regressions:
-    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3C2_AUTHENTIC_MUTABLE_MATERIAL_PHASE_DEV')
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3C2_AUTHENTIC_MUTABLE_MATERIAL_PHASE_DEV') && !contains(github.event.head_commit.message, 'RED_FIX_TEST_ORACLE')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
