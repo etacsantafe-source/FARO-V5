@@ -2,6 +2,7 @@ package ar.com.faro.v5.maintenance
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
+import ar.com.faro.v5.store.reality.BetaGenesisEmptyStoreReadback
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -47,6 +48,9 @@ class FileBetaGenesisRootCustodian private constructor(
     private val initial: Observation,
 ) : AutoCloseable {
     data class PriorIntentEvidence(val request: BetaGenesisInstallRequest, val root: Path, val sha256: String)
+    data class SealEvidence(val request: BetaGenesisInstallRequest, val root: Path, val priorSha256: String,
+        val sealSha256: String, val closedFingerprint: String, val sourceFingerprint: String, val finishedAtMillis: Long)
+    private var publishedSeal: EntryRead? = null
     private var started = false
     private var activeStamp: Any? = null
     private var activeThread: Thread? = null
@@ -62,6 +66,39 @@ class FileBetaGenesisRootCustodian private constructor(
             requireCurrentDevOnly()
         }
 
+        /** Only valid inside the once-only construction borrow. Recheck independent SQLite
+         * readback and exact physical bytes rather than trusting a returned builder Result. */
+        fun sealCompletedDev(source: String, closed: String, finished: Long, requireBuilderFence: () -> Unit): SealEvidence {
+            requireLive()
+            check(publishedSeal == null)
+            requireBuilderFence()
+            val header = BetaGenesisSeal.Header(source, closed, finished)
+            val before = BetaGenesisSeal.capture(root, request)
+            check(before.closedFingerprint() == closed)
+            fun fence() {
+                requireLive()
+                requireBuilderFence()
+                check(BetaGenesisSeal.capture(root, request) == before)
+            }
+            BetaGenesisEmptyStoreReadback.verify(BetaGenesisSeal.stagePath(root, request), request.operation.value, source, finished, ::fence)
+            fence()
+            check(BetaGenesisSeal.capture(root, request, sync = true) == before)
+            fence()
+            val prior = requireCurrentDevOnly()
+            val encoded = BetaGenesisSeal.encode(prior.sha256, initial.physicalPrior(), request, header, before, key)
+            val anchorPin = directory(anchor)
+            check(anchorPin.identity == initial.intent.anchorIdentity)
+            writeNew(anchor, anchorPin, BetaGenesisSeal.RECORD, encoded)
+            val observed = readBound(anchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
+            check(MessageDigest.isEqual(encoded, observed.bytes))
+            publishedSeal = observed
+            fence()
+            val verified = verifySealedDev(parent, anchor, request, key)
+            check(verified.sealSha256 == BetaGenesisSeal.sha(encoded) && verified.closedFingerprint == closed)
+            fence()
+            return verified
+        }
+
         fun quarantineAfterUnverifiedClose(cause: StoreCloseUnverified) {
             check(activeStamp === stamp && activeThread === Thread.currentThread())
             // Do not require still-valid path identities to retain an uncertain native resource.
@@ -71,7 +108,14 @@ class FileBetaGenesisRootCustodian private constructor(
 
     fun requireCurrentDevOnly(): PriorIntentEvidence = gate.withQuiescedMaterialWrites {
         lease.requireLive()
-        val observed = observe(parent, anchor, request, key)
+        val record = publishedSeal
+        val observed = observe(parent, anchor, request, key, sealed = record != null)
+        if (record != null) {
+            val current = readBound(anchor, directory(anchor), BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
+            check(current.pin == record.pin && MessageDigest.isEqual(current.bytes, record.bytes))
+            BetaGenesisSeal.authenticate(current.bytes, observed.evidence.sha256, observed.physicalPrior(), request,
+                BetaGenesisSeal.capture(root, request), key)
+        }
         check(observed.intent == initial.intent && observed.anchorRecord == initial.anchorRecord &&
             observed.marker == initial.marker && observed.evidence == initial.evidence) {
             "Genesis prior intent or physical custody changed"
@@ -109,11 +153,15 @@ class FileBetaGenesisRootCustodian private constructor(
     override fun close() = lease.close()
 
     private data class DirPin(val identity: Sql16DevUnixIdentity, val fileKey: Any)
-    private data class EntryPin(val fileKey: Any, val size: Long, val modified: FileTime)
+    private data class EntryPin(val fileKey: Any, val size: Long, val modified: FileTime, val identity: Sql16DevUnixIdentity)
     private data class EntryRead(val pin: EntryPin, val bytes: ByteArray)
     private data class Observation(
         val intent: BetaGenesisIntent, val anchorRecord: EntryPin, val marker: EntryPin, val evidence: PriorIntentEvidence,
-    )
+    ) {
+        fun physicalPrior(): String = listOf(anchorRecord, marker).joinToString(";") {
+            "${it.identity.device}:${it.identity.inode}:${it.size}:${it.modified}"
+        }
+    }
 
     companion object {
         private const val LOCK = "finance9-dev-root.lock"
@@ -172,6 +220,29 @@ class FileBetaGenesisRootCustodian private constructor(
             privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey,
         ): PriorIntentEvidence = observe(privateParent, privateAnchor, expected, key).evidence
 
+        /** Pure readback of a never-active sealed candidate, not an admission or recovery writer.
+         * No create, no delete, no reseal. Independent expected installation and key remain required. */
+        fun verifySealedDev(privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey): SealEvidence {
+            val prior = observe(privateParent, privateAnchor, expected, key, sealed = true)
+            val anchorPin = directory(privateAnchor)
+            check(anchorPin.identity == prior.intent.anchorIdentity)
+            val record = readBound(privateAnchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
+            val root = prior.evidence.root
+            val snapshot = BetaGenesisSeal.capture(root, expected)
+            val header = BetaGenesisSeal.authenticate(record.bytes, prior.evidence.sha256, prior.physicalPrior(), expected, snapshot, key)
+            fun fence() {
+                val again = observe(privateParent, privateAnchor, expected, key, sealed = true)
+                val seal = readBound(privateAnchor, anchorPin, BetaGenesisSeal.RECORD, BetaGenesisIntentCodec.MAX_BYTES)
+                check(again == prior && seal.pin == record.pin && MessageDigest.isEqual(seal.bytes, record.bytes))
+                check(BetaGenesisSeal.capture(root, expected) == snapshot)
+            }
+            BetaGenesisEmptyStoreReadback.verify(BetaGenesisSeal.stagePath(root, expected), expected.operation.value,
+                header.source, header.finished, ::fence)
+            fence()
+            return SealEvidence(expected, root, prior.evidence.sha256, BetaGenesisSeal.sha(record.bytes),
+                header.closed, header.source, header.finished)
+        }
+
         private fun requireLinuxDev() {
             check(System.getProperty("os.name") == "Linux" &&
                 System.getProperty("java.specification.version") == "21" &&
@@ -187,13 +258,13 @@ class FileBetaGenesisRootCustodian private constructor(
             }
         }
 
-        private fun observe(parent: Path, anchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey): Observation {
+        private fun observe(parent: Path, anchor: Path, expected: BetaGenesisInstallRequest, key: SecretKey, sealed: Boolean = false): Observation {
             requireLinuxDev()
             val parentPin = directory(parent)
             val anchorPin = directory(anchor)
             requireIndependent(parent, anchor)
             val root = parent.resolve(BetaGenesisNamespace.PREFIX + expected.installationId)
-            check(names(parent) == setOf(root.fileName.toString()) && names(anchor) == setOf(BetaGenesisNamespace.INTENT))
+            check(names(parent) == setOf(root.fileName.toString()) && names(anchor) == (setOf(BetaGenesisNamespace.INTENT) + if (sealed) setOf(BetaGenesisSeal.RECORD) else emptySet()))
             val rootPin = directory(root)
             check(Files.getOwner(root, NOFOLLOW_LINKS) == Files.getOwner(parent, NOFOLLOW_LINKS))
             val marker = readBound(root, rootPin, BetaGenesisNamespace.MARKER, BetaGenesisNamespace.markerBytes.size)
@@ -233,7 +304,10 @@ class FileBetaGenesisRootCustodian private constructor(
                 (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L &&
                 Files.getPosixFilePermissions(path, NOFOLLOW_LINKS) == privateFile &&
                 Files.getOwner(path, NOFOLLOW_LINKS) == Files.getOwner(directory, NOFOLLOW_LINKS))
-            return EntryPin(checkNotNull(a.fileKey()), a.size(), a.lastModifiedTime())
+            val unix = Files.readAttributes(path, "unix:dev,ino", NOFOLLOW_LINKS)
+            check(Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey() == a.fileKey())
+            val id = Sql16DevUnixIdentity((unix.getValue("dev") as Number).toLong(), (unix.getValue("ino") as Number).toLong())
+            return EntryPin(checkNotNull(a.fileKey()), a.size(), a.lastModifiedTime(), id)
         }
 
         private fun readBound(path: Path, pin: DirPin, name: String, max: Int): EntryRead {

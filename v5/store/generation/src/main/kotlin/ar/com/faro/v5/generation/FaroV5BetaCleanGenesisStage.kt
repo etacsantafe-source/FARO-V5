@@ -51,6 +51,24 @@ internal class FaroV5BetaCleanGenesisStage(
                 scope::quarantineAfterUnverifiedClose)
         }
 
+    /** The builder's physical member fence remains live until seal publication completes. */
+    fun buildAndSealAuthenticatedDev(custodian: FileBetaGenesisRootCustodian, finishedAtMillis: Long): FileBetaGenesisRootCustodian.SealEvidence =
+        custodian.withFreshStageBuild { scope ->
+            val request = scope.request
+            var evidence: FileBetaGenesisRootCustodian.SealEvidence? = null
+            buildUnderCustody(scope.root, request.descriptor, request.operation, finishedAtMillis,
+                setOf("finance9-dev-root.lock", scope.protectedMarkerName), scope::requireLive,
+                scope::quarantineAfterUnverifiedClose) { result, fence ->
+                afterClosedStep("before-genesis-seal", result.staged)
+                fence()
+                evidence = scope.sealCompletedDev(result.financeSourceFingerprint, result.closedStageFingerprint,
+                    result.finishedAtMillis, fence)
+                afterClosedStep("after-genesis-seal", result.staged)
+                fence()
+            }
+            checkNotNull(evidence)
+        }
+
     private fun buildUnderCustody(
         root: Path,
         descriptor: StorageGenerationDescriptor,
@@ -59,6 +77,7 @@ internal class FaroV5BetaCleanGenesisStage(
         initialNames: Set<String>,
         requireCustody: () -> Unit,
         quarantine: (StoreCloseUnverified) -> Unit,
+        afterVerified: (Result, () -> Unit) -> Unit = { _, _ -> },
     ): Result {
         requireCustody()
         check(root == root.toAbsolutePath().normalize() && root.toRealPath() == root)
@@ -162,7 +181,7 @@ internal class FaroV5BetaCleanGenesisStage(
             check(before == FaroV5Household13Evidence2DevJournaledCutover.fingerprint(staged, false)) {
                 "Genesis verification changed closed database bytes"
             }
-            Result(staged, operation, source, before, finishedAtMillis, versions)
+            Result(staged, operation, source, before, finishedAtMillis, versions).also { afterVerified(it, ::sealed) }
         } catch (failure: Throwable) {
             // The existing tracked connections surface StoreCloseUnverified even when suppressed.
             // Retain the original resource and fail closed; never retry a partial stage.
