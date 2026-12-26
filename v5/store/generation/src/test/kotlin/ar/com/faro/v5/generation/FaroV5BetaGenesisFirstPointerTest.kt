@@ -38,10 +38,11 @@ class FaroV5BetaGenesisFirstPointerTest {
         fun stage() = FileStorageGenerationLayout(root).requireStaged(req.descriptor.generationId).directory
         fun pointer() = FileActiveGenerationPointer(root).read()
     }
+    private fun freshFixture(n: String): Fixture = Fixture(privateDirectory(temp.resolve(n + "-r")), privateDirectory(temp.resolve(n + "-a")),
+        BetaGenesisInstallRequest(UUID.randomUUID().toString(), MaintenanceOperationId("beta-pointer-" + n),
+            StorageGenerationDescriptor(StorageGenerationId("pointer-" + n), "genesis-r3b2b", 1L)), key(), SingleProcessMaterialWriteGate())
     private fun fixture(n: String): Fixture {
-        val f = Fixture(privateDirectory(temp.resolve(n + "-r")), privateDirectory(temp.resolve(n + "-a")),
-            BetaGenesisInstallRequest(UUID.randomUUID().toString(), MaintenanceOperationId("beta-pointer-" + n),
-                StorageGenerationDescriptor(StorageGenerationId("pointer-" + n), "genesis-r3b2b", 1L)), key(), SingleProcessMaterialWriteGate())
+        val f = freshFixture(n)
         FileBetaGenesisRootCustodian.createFreshDev(f.parent, f.anchor, f.req, f.key, f.gate).use { c ->
             FaroV5BetaCleanGenesisStage().buildAndSealAuthenticatedDev(c, 2L)
         }
@@ -94,15 +95,40 @@ class FaroV5BetaGenesisFirstPointerTest {
         assertEquals(result, f.recover())
     }
 
+    private fun mutateProfile(file: Path) {
+        BundledSQLiteDriver().open(file.toString()).use { db ->
+            db.execSQL("UPDATE profile_state SET display_name='synthetic mutation', provenance='DECLARED_BY_USER', revision=1 WHERE singleton_id=1")
+            db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use { check(it.step() && it.getLong(0) == 0L) }
+            db.prepare("SELECT display_name,provenance,revision FROM profile_state WHERE singleton_id=1").use {
+                check(it.step() && it.getText(0) == "synthetic mutation" && it.getText(1) == "DECLARED_BY_USER" &&
+                    it.getLong(2) == 1L && !it.step())
+            }
+        }
+    }
+
     @Test fun p04StageSealAndDirectoryChangesDeniedWithoutRepair() {
+        // B2a E05's invalid SQL did not prove an actual row change. The mutation below
+        // must really complete before the expected failure, and no seal may be published.
+        val fresh = freshFixture("p04-before-seal")
+        var changed = false
+        FileBetaGenesisRootCustodian.createFreshDev(fresh.parent, fresh.anchor, fresh.req, fresh.key, fresh.gate).use { c ->
+            assertThrows(Exception::class.java) {
+                FaroV5BetaCleanGenesisStage { step, stage ->
+                    if (step == "before-genesis-seal") {
+                        mutateProfile(stage.directory.resolve("reality.db"))
+                        changed = true
+                    }
+                }.buildAndSealAuthenticatedDev(c, 2L)
+            }
+            assertTrue(changed, "Synthetic mutation must succeed before the seal rejection")
+            assertFalse(Files.exists(fresh.anchor.resolve(seal)))
+            assertTrue(names(fresh.active).isEmpty())
+        }
         for (kind in listOf("wal", "row", "member", "active-dir")) {
             val f = fixture("p04-" + kind)
             when (kind) {
                 "wal" -> Files.write(f.stage().resolve("reality.db-wal"), byteArrayOf(1, 2, 3))
-                "row" -> BundledSQLiteDriver().open(f.stage().resolve("reality.db").toString()).use { db ->
-                    db.execSQL("UPDATE profile_state SET display_name='synthetic mutation' WHERE singleton_id=1")
-                    db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use { check(it.step() && it.getLong(0) == 0L) }
-                }
+                "row" -> mutateProfile(f.stage().resolve("reality.db"))
                 "member" -> {
                     val q = f.stage().resolve("workspace.db")
                     val old = Files.move(q, temp.resolve("old-workspace"))
