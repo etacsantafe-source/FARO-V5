@@ -1,0 +1,66 @@
+name: FARO beta R3-A clean SQL16 genesis DEV
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - 'v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/BetaGenesisEmptyStoreReadback.kt'
+      - 'v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt'
+      - '.github/workflows/faro-v5-beta-r3a-genesis-directed.yml'
+permissions:
+  contents: read
+jobs:
+  genesis:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact READY preflight
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_DEV
+          git show HEAD^:$permit | jq -er '.status=="READY" and (.paths|length==4)' >/dev/null
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -ge 1
+          args=()
+          for path in "${paths[@]}"; do
+            git show HEAD^:$permit | jq -er --arg p "$path" '.paths | index($p) != null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Directed five-store genesis tests
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache
+          :store:generation:test
+          --tests 'ar.com.faro.v5.generation.FaroV5BetaCleanGenesisStageTest'
+      - name: Require all ten named original cases
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          p=Path('v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5BetaCleanGenesisStageTest.xml')
+          s=E.parse(p).getroot()
+          assert tuple(int(s.attrib[k]) for k in ('tests','failures','errors','skipped'))==(10,0,0,0)
+          n={x.attrib['name'].removesuffix('()')[:3] for x in s.findall('testcase')}
+          assert n=={f'g{i:02d}' for i in range(1,11)},n
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-beta-r3a-genesis-original-xml
+          if-no-files-found: warn
+          path: v5/store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5BetaCleanGenesisStageTest.xml

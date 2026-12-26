@@ -1,0 +1,169 @@
+package ar.com.faro.v5.generation
+
+import ar.com.faro.v5.evidence.CommercialEvidenceStore
+import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.maintenance.*
+import ar.com.faro.v5.store.reality.*
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+import java.security.MessageDigest
+
+/**
+ * R3-A: construction only, under a caller-owned, fresh DEV root lease.
+ * No active pointer, bootstrap enrollment, grant, host, recovery or production admission.
+ * A failed root is never adopted or cleaned up by this factory.
+ */
+internal class FaroV5BetaCleanGenesisStage(
+    private val afterClosedStep: (String, StagedStorageGeneration) -> Unit = { _, _ -> },
+) {
+    data class Result(
+        val staged: StagedStorageGeneration,
+        val operation: MaintenanceOperationId,
+        val financeSourceFingerprint: String,
+        val closedStageFingerprint: String,
+        val finishedAtMillis: Long,
+        val storeVersions: Map<String, Int>,
+    )
+
+    fun build(
+        root: Path,
+        gate: SingleProcessMaterialWriteGate,
+        lease: FileDevRootLease,
+        descriptor: StorageGenerationDescriptor,
+        operation: MaintenanceOperationId,
+        finishedAtMillis: Long,
+    ): Result = lease.withBorrowed(root, gate) {
+        check(root == root.toAbsolutePath().normalize() && root.toRealPath() == root)
+        check(operation.value.length <= 128 && finishedAtMillis >= descriptor.createdAtEpochMillis)
+        // Check BEFORE constructing FileActiveGenerationPointer or layout (which make directories).
+        check(names(root) == setOf("finance9-dev-root.lock")) {
+            "Genesis requires an unused DEV root; existing/partial roots require separate recovery"
+        }
+        try {
+            val pointer = FileActiveGenerationPointer(root)
+            check(pointer.read() == null)
+            val initialBootstrap = root.resolve("bootstrap")
+            val initialActive = initialBootstrap.resolve("active")
+            val bootstrapKey = directoryKey(initialBootstrap)
+            val activeKey = directoryKey(initialActive)
+            fun requireNoSelection() {
+                lease.requireLive()
+                check(directoryKey(initialBootstrap) == bootstrapKey &&
+                    directoryKey(initialActive) == activeKey && names(initialActive).isEmpty()) {
+                    "Genesis pointer namespace changed"
+                }
+                check(pointer.read() == null) { "Genesis may never select an active generation" }
+            }
+            requireNoSelection()
+            val staged = FaroV5WorkspaceV2StageOwner(root).stageFreshPlanning8AndVerify(descriptor)
+            val directory = staged.directory
+            val generations = root.resolve("generations")
+            check(directory.parent == generations && directory.toRealPath() == directory)
+            val generationsKey = directoryKey(generations)
+            val stageKey = directoryKey(directory)
+            val stores = GenerationStoreFiles.WORKSPACE_V2
+            val markers = listOf("generation-format-00000000000000000001.bin", "descriptor-00000000000000000001.bin")
+            val members = (stores + markers).associateWith { fileKey(directory.resolve(it)) }
+            check(members.values.toSet().size == members.size)
+            val markerHashes = markers.associateWith { digest(directory.resolve(it)) }
+            val exactNames = members.keys
+            fun fence() {
+                requireNoSelection()
+                check(names(root) == setOf("finance9-dev-root.lock", "bootstrap", "generations") &&
+                    names(initialBootstrap) == setOf("active") &&
+                    directoryKey(generations) == generationsKey &&
+                    directoryKey(directory) == stageKey &&
+                    names(generations) == setOf(directory.fileName.toString())) {
+                    "Genesis generation namespace changed"
+                }
+                members.forEach { (name, key) ->
+                    check(fileKey(directory.resolve(name)) == key) { "Genesis member identity changed: " + name }
+                }
+                markerHashes.forEach { (name, hash) ->
+                    check(digest(directory.resolve(name)) == hash) { "Genesis marker changed" }
+                }
+                val allowedSidecars = stores.flatMap { listOf(it + "-wal", it + "-shm", it + "-journal") }.toSet()
+                val observed = names(directory)
+                check(observed.containsAll(exactNames) && observed.all { it in exactNames || it in allowedSidecars })
+                (observed - exactNames).forEach { fileKey(directory.resolve(it)) }
+                check(FileStorageGenerationLayout(root).requireStaged(descriptor.generationId) == staged &&
+                    ExistingGenerationFormatReader.requireAndRead(staged) == GenerationStoreFormat.WORKSPACE_V2)
+            }
+            fun sealed() {
+                fence()
+                check(names(directory) == exactNames) { "Genesis closed step has an unexpected SQLite sidecar" }
+            }
+            fun step(name: String, action: () -> Unit) {
+                sealed()
+                action()
+                sealed()
+                afterClosedStep(name, staged)
+                sealed()
+            }
+            sealed()
+            afterClosedStep("planning8", staged)
+            sealed()
+            val source = FaroV5Household13Evidence2DevJournaledCutover.fingerprint(staged, false)
+            val db = directory.resolve(GenerationStoreFiles.REALITY)
+            step("finance9") { RealityFinance9StagedFilePort.migrateTrustedStagedEight(db, operation.value, source, finishedAtMillis) }
+            step("auxiliary4") {
+                FaroV5GenerationStoreGraph.openQuarantinedAuxiliaryReceiptV4Stage(staged, pointer)
+                    .useVerifiedStagedOwner { }
+            }
+            step("evidence2") {
+                CommercialEvidenceStore(
+                    fileName = directory.resolve(GenerationStoreFiles.COMMERCIAL_EVIDENCE).toString(),
+                    stagedTypedTermsV2 = true, stagedSemanticBackupV2 = true,
+                ).useVerifiedStagedOwner { }
+            }
+            step("household10") { RealityHousehold10StagedFilePort.migrateTrustedStagedNine(db) }
+            step("household11") { RealityHousehold11StagedFilePort.migrateTrustedStagedTen(db) }
+            step("household12") { RealityHousehold12StagedFilePort.migrateTrustedStagedEleven(db, ::fence) }
+            step("household13") { RealityHousehold13StagedFilePort.migrateTrustedStagedTwelve(db, ::fence) }
+            step("household14") { RealityHousehold14StagedFilePort.migrateTrustedStagedThirteen(db, ::fence) }
+            step("household15") { RealityHousehold15StagedFilePort.migrateTrustedStagedFourteen(db, ::fence) }
+            step("household16") { RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(db, ::fence) }
+            sealed()
+            val before = FaroV5Household13Evidence2DevJournaledCutover.fingerprint(staged, false)
+            FaroV5GenerationStoreGraph.requireSealedHousehold16ArchiveStage(staged, evidence2 = true)
+            sealed()
+            val versions = BetaGenesisEmptyStoreReadback.verify(directory, operation.value, source, finishedAtMillis, ::sealed)
+            sealed()
+            check(before == FaroV5Household13Evidence2DevJournaledCutover.fingerprint(staged, false)) {
+                "Genesis verification changed closed database bytes"
+            }
+            Result(staged, operation, source, before, finishedAtMillis, versions)
+        } catch (failure: Throwable) {
+            // The existing tracked connections surface StoreCloseUnverified even when suppressed.
+            // Retain the original resource and fail closed; never retry a partial stage.
+            failure.terminalUnverifiedDevClose()?.let { uncertain ->
+                try {
+                    lease.quarantineAfterUnverifiedClose(uncertain)
+                } catch (retentionFailure: Throwable) {
+                    if (retentionFailure !== failure) failure.addSuppressed(retentionFailure)
+                }
+            }
+            throw failure
+        }
+    }
+
+    private fun names(path: Path): Set<String> =
+        Files.newDirectoryStream(path).use { entries -> entries.map { it.fileName.toString() }.toSet() }
+
+    private fun directoryKey(path: Path): Any {
+        val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        check(attrs.isDirectory && path.toRealPath() == path)
+        return checkNotNull(attrs.fileKey())
+    }
+
+    private fun fileKey(path: Path): Any {
+        val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        check(attrs.isRegularFile && (Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) as Number).toLong() == 1L)
+        return checkNotNull(attrs.fileKey())
+    }
+
+    private fun digest(path: Path): String = MessageDigest.getInstance("SHA-256")
+        .digest(Files.readAllBytes(path)).joinToString("") { "%02x".format(it) }
+}
