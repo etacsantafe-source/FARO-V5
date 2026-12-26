@@ -116,7 +116,7 @@ class S4AjustesM4M5ProductAndroidTest {
             foreground(); expect(title("FARO")); environment()
             for ((system, choice, expectedDark) in listOf(Triple("no",2,true),Triple("yes",1,false))) {
                 shell("cmd uimode night $system")
-                awaitTheme(system=="yes"); rule.activityRule.scenario.recreate()
+                awaitTheme(system=="yes"); repeat(2) { rule.activityRule.scenario.recreate() }
                 foreground(); expect(title("FARO")); openAjustes(); selected(0)
                 var old: FaroV5ProductFirstDevActivity?=null
                 rule.activityRule.scenario.onActivity { old=it }

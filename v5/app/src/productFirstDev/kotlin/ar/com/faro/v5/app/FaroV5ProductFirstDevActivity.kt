@@ -31,6 +31,11 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
     companion object {
         internal const val PACKAGE_ID = "ar.com.faro.alpha.productfirstdev"
         internal const val PRIVATE_ROOT = "faro-product-first-dev-root"
+        // Main-thread in-process reservation during asynchronous Workspace handover.
+        // This is not a root lease or authority; the existing interprocess lease remains mandatory.
+        private var workspaceHolder: FaroV5ProductFirstDevActivity? = null
+        private var workspaceWaiter: java.lang.ref.WeakReference<FaroV5ProductFirstDevActivity>? = null
+        @Volatile private var workspaceCloseUnverified = false
     }
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -139,6 +144,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
 
     private fun recreateForTheme() {
         themeRecreatePending = false
+        themeResumed = false
         // Revoke existing owners and verify the close before creating another Activity.
         revokeObjectiveRadar()
         synchronized(commitMonitor) { generation.incrementAndGet() }
@@ -146,7 +152,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             session = null
             closeVerified(active)
         }
-        if (quarantined) {
+        releaseWorkspaceIfSettled()
+        if (quarantined || workspaceCloseUnverified) {
             showStatus("FARO", "Sesión bloqueada. Volvé a revisar los datos locales.")
             return
         }
@@ -169,13 +176,40 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
         else if (themeLoaded) openWorkspaceOnly()
     }
 
+    /** Main-thread only. A new Activity waits for the prior candidate's verified close. */
+    private fun releaseWorkspaceIfSettled() {
+        if (workspaceHolder !== this || opening.get() || session != null) return
+        workspaceHolder = null
+        val next = workspaceWaiter?.get()
+        workspaceWaiter = null
+        if (next != null) android.os.Handler(android.os.Looper.getMainLooper()).post {
+            next.openWorkspaceOnly()
+        }
+    }
+
     private fun openWorkspaceOnly() {
-        if (!themeLoaded || !themeResumed || !opening.compareAndSet(false, true)) return
+        check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper())
+        if (!themeLoaded || !themeResumed || destroyed || quarantined || isFinishing || session != null) return
+        if (workspaceCloseUnverified) {
+            quarantined = true
+            showStatus("Chat no disponible", "No se pudo verificar el cierre anterior. No se cambiaron los datos.")
+            return
+        }
+        if (workspaceHolder != null && workspaceHolder !== this) {
+            workspaceWaiter = java.lang.ref.WeakReference(this)
+            showStatus("FARO", "Esperando el cierre verificado del Chat local…")
+            return
+        }
+        if (!opening.compareAndSet(false, true)) return
+        workspaceHolder = this
         val ticket = generation.incrementAndGet()
         showStatus("FARO", "Abriendo Chat local…")
         executor.execute {
             // This is intentionally a new private root; never copy/adopt any W11, W01 or V4 store.
             val candidate = runCatching {
+                check(!destroyed && !quarantined && !workspaceCloseUnverified && generation.get() == ticket) {
+                    "Workspace admission cancelled before opening"
+                }
                 val privateParent = noBackupFilesDir.toPath().toRealPath()
                 val fence = ProductChatCommitFence { commit ->
                     synchronized(commitMonitor) {
@@ -192,14 +226,15 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                 ).open()
                 try {
                     val launch = synchronized(commitMonitor) {
-                        if (generation.get() == ticket && !destroyed && !quarantined) pendingStartup.getAndSet(null)
+                        if (generation.get() == ticket && !destroyed && !quarantined) pendingStartup.get()
                         else null
                     }
                     if (launch != null) {
-                        // Not issued twice on resume or recreation; read canonical state after reopening.
+                        // Retain the original key until Saved; a racing recreation can only replay that same identity.
                         val result = opened.resolveProductColdStart(ConversationId("p0-chat-${launch.id}"),
                             launch.time, IdempotencyKey("p0:d08:${launch.id}"))
                         check(result is ConversationSelectionResult.Saved)
+                        pendingStartup.compareAndSet(launch, null)
                     }
                     Triple(opened, FaroV5ProductObjectiveSyntheticEnrollment.isOffered(applicationContext),
                         FaroV5ProductFinanceSyntheticRead.isOffered(applicationContext))
@@ -210,12 +245,16 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             }
             runOnUiThread {
                 opening.set(false)
-                val current = !destroyed && !isFinishing && !isDestroyed && !quarantined &&
-                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                    generation.get() == ticket
+                candidate.exceptionOrNull()?.let {
+                    if (FaroV5ActiveGenerationGraphOwner.terminalDevClose(it) != null) workspaceCloseUnverified = true
+                }
+                val current = !destroyed && !isFinishing && !isDestroyed && !quarantined && !workspaceCloseUnverified &&
+                    themeLoaded && themeResumed && workspaceHolder === this &&
+                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && generation.get() == ticket
                 if (!current) {
                     // Close a stale result before any new launch. A failed close quarantines G0.
                     candidate.getOrNull()?.let { closeVerified(it.first) }
+                    releaseWorkspaceIfSettled()
                     if (!quarantined && !destroyed && !isFinishing &&
                         lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         openWorkspaceOnly()
@@ -223,7 +262,11 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
                 } else {
                     val loaded = candidate.getOrNull()
                     if (loaded == null) {
+                        candidate.exceptionOrNull()?.let {
+                            android.util.Log.w("FaroProductFirst", "Workspace admission failed: " + it.javaClass.simpleName)
+                        }
                         quarantined = true
+                        releaseWorkspaceIfSettled()
                         showStatus("Chat no disponible", "No se pudo verificar el almacenamiento local. No se cambiaron los datos.")
                     } else {
                         val (opened, objectiveImageOffered, financeImageOffered) = loaded
@@ -475,6 +518,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             active.close()
         } catch (_: Throwable) {
             // An unverified close is not safe to retry or replace with a new lease.
+            workspaceCloseUnverified = true
             quarantined = true
         }
     }
@@ -585,6 +629,7 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             session = null
             closeVerified(active)
         }
+        releaseWorkspaceIfSettled()
         showStatus("FARO", if (quarantined) "Sesión bloqueada. Volvé a revisar los datos locales." else "Chat local en pausa")
         super.onPause()
     }
@@ -599,6 +644,8 @@ class FaroV5ProductFirstDevActivity : ComponentActivity() {
             session = null
             closeVerified(active)
         }
+        if (workspaceWaiter?.get() === this) workspaceWaiter = null
+        releaseWorkspaceIfSettled()
         executor.shutdown()
         super.onDestroy()
     }
