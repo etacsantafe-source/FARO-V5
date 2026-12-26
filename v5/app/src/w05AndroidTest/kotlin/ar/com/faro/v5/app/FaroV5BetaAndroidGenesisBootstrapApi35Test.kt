@@ -6,8 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.system.Os
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import androidx.sqlite.execSQL
+import android.database.sqlite.SQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ar.com.faro.v5.generation.FaroV5BetaCleanGenesisStage
@@ -142,11 +141,16 @@ class FaroV5BetaAndroidGenesisBootstrapApi35Test {
     }
 
     private fun mutate(file: Path) {
-        BundledSQLiteDriver().open(file.toString()).use { db ->
+        // Independent Android framework SQLite oracle; the app's test classpath
+        // deliberately does not export the bundled driver's implementation API.
+        check(Files.isRegularFile(file, NOFOLLOW_LINKS))
+        SQLiteDatabase.openDatabase(file.toString(), null,
+            SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
             db.execSQL("UPDATE profile_state SET display_name='synthetic mutation', provenance='DECLARED_BY_USER', revision=1 WHERE singleton_id=1")
-            db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use { check(it.step() && it.getLong(0) == 0L) }
-            db.prepare("SELECT display_name,provenance,revision FROM profile_state WHERE singleton_id=1").use {
-                check(it.step() && it.getText(0) == "synthetic mutation" && it.getText(1) == "DECLARED_BY_USER" && it.getLong(2) == 1L)
+            db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { check(it.moveToFirst() && it.getLong(0) == 0L) }
+            db.rawQuery("SELECT display_name,provenance,revision FROM profile_state WHERE singleton_id=1", null).use {
+                check(it.moveToFirst() && it.getString(0) == "synthetic mutation" && it.getString(1) == "DECLARED_BY_USER" &&
+                    it.getLong(2) == 1L && !it.moveToNext())
             }
         }
     }
