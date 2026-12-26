@@ -1,14 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisIntent.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPointerRoot.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaGenesisCustodyTest.kt",
-    ".github/workflows/faro-v5-beta-r3b1-custody-intent-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3B1_GENESIS_CUSTODY_INTENT_DEV",
   "reviewed_head": "33c976ed9f6d29350738ff82f0d018efa235ddbe",
   "pre_audit_head": "33c976ed9f6d29350738ff82f0d018efa235ddbe",
@@ -63,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,5 +80,5 @@
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51891864543,
-  "next": "Correct literal newline only in Sql16DevPointerRoot.kt. All twenty directed tests."
+  "next": "Verify corrected 51892216571 and guard 51892216610; original 20 cases, fix real errors only. R3-B2 remains blocked."
 }

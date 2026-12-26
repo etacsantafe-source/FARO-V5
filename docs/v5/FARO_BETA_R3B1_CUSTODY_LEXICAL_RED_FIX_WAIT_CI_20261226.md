@@ -1,0 +1,3 @@
+# FARO R3-B1 lexical RED_FIX WAIT_CI
+
+Source ff3301971210f214d1ddd5c9d75af6dac1d91530. Exact1 file Sql16DevPointerRoot.kt; original exact6 authorization. Diff verified: replaces literal backslash-n with actual newline, both Boolean operands preserved. Local preflight and local/remote tree PASS. Original CI 51891491031, historical M1/M2 51891490985 both failed same syntax before tests. No XML, NOT_RUN. Directed recheck 51892216571 and code guard 51892216610 in flight, require B1 T01-T10 and affected R3-A G01-G10 original XML. No repeat of unrelated historical tests; prior M1/M2 Android OOM remains separate. Writer released, permission consumed/BLOCKED. B2 seal, pointer, recovery only READ_ONLY.
