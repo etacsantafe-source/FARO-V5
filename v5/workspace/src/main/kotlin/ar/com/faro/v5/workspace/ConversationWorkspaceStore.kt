@@ -1249,6 +1249,13 @@ class ConversationWorkspaceStore private constructor(
         return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
     }
 
+    fun advanceBetaFinanceEntry(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("beta-finance-entry:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
     fun advanceProductAccount(
         intent: ConversationPlanReviewIntent, key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
@@ -2475,6 +2482,19 @@ class ConversationWorkspaceStore private constructor(
             gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
             expectedReviewId: String, expectedFingerprint: ar.com.faro.v5.kernel.contracts.PlanFingerprint): BetaFinanceReviewHandle {
             check(expectedReviewId.matches(Regex("beta-finance-account:[a-f0-9]{64}")))
+            return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId, expectedFingerprint, false)
+        }
+
+        fun openBetaFinanceEntryReviewExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
+            expectedReviewId: String, expectedFingerprint: ar.com.faro.v5.kernel.contracts.PlanFingerprint): BetaFinanceReviewHandle {
+            check(expectedReviewId.matches(Regex("beta-finance-entry:[a-f0-9]{64}")))
+            return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId, expectedFingerprint, true)
+        }
+
+        private fun openExactBetaFinanceReview(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
+            expectedReviewId: String, expectedFingerprint: ar.com.faro.v5.kernel.contracts.PlanFingerprint, entry: Boolean): BetaFinanceReviewHandle {
             val store = ConversationWorkspaceStore(fileName, BundledSQLiteDriver(), {}, true, verifier,
                 gate, recipeDevFence = requireBound)
             fun requireReview(id: String) { requireBound(); check(id == expectedReviewId) }
@@ -2506,7 +2526,8 @@ class ConversationWorkspaceStore private constructor(
                 override fun advance(intent: ConversationPlanReviewIntent, key: IdempotencyKey, attempts: ApplyAttemptLookupPort,
                     receipts: ExecutionReceiptLookupPort, revision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
                     requireContext(intent.context)
-                    return store.advanceBetaFinanceAccount(intent, key, attempts, receipts, revision, fence).also { requireBound() }
+                    return (if (entry) store.advanceBetaFinanceEntry(intent, key, attempts, receipts, revision, fence)
+                        else store.advanceBetaFinanceAccount(intent, key, attempts, receipts, revision, fence)).also { requireBound() }
                 }
                 override fun close() = store.close()
             }

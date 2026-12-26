@@ -6,8 +6,9 @@ import ar.com.faro.v5.owner.finance.api.*
 import java.nio.file.Path
 
 /** Explicit ProductFirst DEV only. A physical borrow is evidence, not Finance approval. */
-class Sql16DevFinanceExpenseAdmission(
-    private val physical: FileDevRootLease.W06RealityWitness,
+class Sql16DevFinanceExpenseAdmission private constructor(
+    private val physical: FileDevRootLease.W06RealityWitness?,
+    private val betaPhysical: FileDevRootLease.BetaRealityWitness?,
     private val gate: SingleProcessMaterialWriteGate,
     private val generation: String,
     private val sequence: Long,
@@ -16,8 +17,22 @@ class Sql16DevFinanceExpenseAdmission(
     internal val expectedRevision: Long,
     private val current: () -> Unit,
     private val onQuarantine: (Throwable) -> Unit,
-    private val write: Write? = null,
+    private val write: Write?,
 ) {
+    constructor(physical: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
+        generation: String, sequence: Long, contract: OperationContractDescriptor, command: FinanceEntryRecord,
+        expectedRevision: Long, current: () -> Unit, onQuarantine: (Throwable) -> Unit, write: Write? = null) :
+        this(physical, null, gate, generation, sequence, contract, command, expectedRevision, current, onQuarantine, write)
+
+    internal val isBeta get() = betaPhysical != null
+    private val betaLedger = if (isBeta) BetaFinanceEntryLedger(command, expectedRevision) else null
+    internal fun betaBefore(before: FinanceSnapshot): Boolean = checkNotNull(betaLedger).checkBefore(before)
+    internal fun betaAfter(after: FinanceSnapshot) = checkNotNull(betaLedger).checkAfter(after)
+
+    private fun requirePhysical(): Path = if (betaPhysical != null)
+        betaPhysical.requireRealityFile(gate, generation, sequence)
+    else checkNotNull(physical).requireRealityFile(gate, generation, sequence)
+
     class Write internal constructor(
         internal val commitFence: ProductChatCommitFence,
         internal val witness: (ExecutionReceipt, String) -> Unit,
@@ -25,17 +40,23 @@ class Sql16DevFinanceExpenseAdmission(
 
     internal val writable get() = write != null
     init {
-        require(generation == "p004d2-product-expense-sql16" && sequence == 32L)
-        require(command == exactCommand() && expectedRevision == SEED_REVISION)
+        if (isBeta) {
+            require(physical == null && sequence == 1L && expectedRevision in 0L until Long.MAX_VALUE &&
+                command.kind == FinanceEntryKind.EXPENSE && command.effectiveAtEpochMillis >= 0L && command.provenanceLabel == "beta-local-synthetic-dev")
+        } else {
+            require(physical != null)
+            require(generation == "p004d2-product-expense-sql16" && sequence == 32L)
+            require(command == exactCommand() && expectedRevision == SEED_REVISION)
+        }
     }
 
     internal fun requireFile(file: Path, actualGate: Any?) {
-        check(gate === actualGate && physical.requireRealityFile(gate, generation, sequence) == file)
+        check(gate === actualGate && requirePhysical() == file)
     }
 
     internal fun checkLive() {
         current()
-        physical.requireRealityFile(gate, generation, sequence)
+        requirePhysical()
     }
 
     internal fun checkPlan(plan: PreparedPlanView) {
@@ -68,6 +89,13 @@ class Sql16DevFinanceExpenseAdmission(
     internal fun quarantine(cause: Throwable) = onQuarantine(cause)
 
     companion object {
+        fun betaDev(physical: FileDevRootLease.BetaRealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: String, sequence: Long, contract: OperationContractDescriptor, command: FinanceEntryRecord,
+            expectedRevision: Long, current: () -> Unit, onQuarantine: (Throwable) -> Unit, write: Write):
+            Sql16DevFinanceExpenseAdmission =
+            Sql16DevFinanceExpenseAdmission(null, physical, gate, generation, sequence, contract, command,
+                expectedRevision, current, onQuarantine, write)
+
         const val SEED_REVISION = 1L
         const val SEED_BALANCE_MINOR = 5000L
         fun exactCommand() = FinanceEntryRecord(

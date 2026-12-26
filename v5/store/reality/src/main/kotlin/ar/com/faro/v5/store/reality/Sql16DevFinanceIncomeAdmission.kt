@@ -6,8 +6,9 @@ import ar.com.faro.v5.owner.finance.api.*
 import java.nio.file.Path
 
 /** Explicit ProductFirst DEV only. A physical borrow is evidence, not Finance approval. */
-class Sql16DevFinanceIncomeAdmission(
-    private val physical: FileDevRootLease.W06RealityWitness,
+class Sql16DevFinanceIncomeAdmission private constructor(
+    private val physical: FileDevRootLease.W06RealityWitness?,
+    private val betaPhysical: FileDevRootLease.BetaRealityWitness?,
     private val gate: SingleProcessMaterialWriteGate,
     private val generation: String,
     private val sequence: Long,
@@ -16,8 +17,22 @@ class Sql16DevFinanceIncomeAdmission(
     internal val expectedRevision: Long,
     private val current: () -> Unit,
     private val onQuarantine: (Throwable) -> Unit,
-    private val write: Write? = null,
+    private val write: Write?,
 ) {
+    constructor(physical: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
+        generation: String, sequence: Long, contract: OperationContractDescriptor, command: FinanceEntryRecord,
+        expectedRevision: Long, current: () -> Unit, onQuarantine: (Throwable) -> Unit, write: Write? = null) :
+        this(physical, null, gate, generation, sequence, contract, command, expectedRevision, current, onQuarantine, write)
+
+    internal val isBeta get() = betaPhysical != null
+    private val betaLedger = if (isBeta) BetaFinanceEntryLedger(command, expectedRevision) else null
+    internal fun betaBefore(before: FinanceSnapshot): Boolean = checkNotNull(betaLedger).checkBefore(before)
+    internal fun betaAfter(after: FinanceSnapshot) = checkNotNull(betaLedger).checkAfter(after)
+
+    private fun requirePhysical(): Path = if (betaPhysical != null)
+        betaPhysical.requireRealityFile(gate, generation, sequence)
+    else checkNotNull(physical).requireRealityFile(gate, generation, sequence)
+
     class Write internal constructor(
         internal val commitFence: ProductChatCommitFence,
         internal val witness: (ExecutionReceipt, String) -> Unit,
@@ -25,17 +40,23 @@ class Sql16DevFinanceIncomeAdmission(
 
     internal val writable get() = write != null
     init {
-        require(generation == "p0b-product-income-sql16" && sequence == 32L)
-        require(command == exactCommand() && expectedRevision == SEED_REVISION)
+        if (isBeta) {
+            require(physical == null && sequence == 1L && expectedRevision in 0L until Long.MAX_VALUE &&
+                command.kind == FinanceEntryKind.INCOME && command.effectiveAtEpochMillis >= 0L && command.provenanceLabel == "beta-local-synthetic-dev")
+        } else {
+            require(physical != null)
+            require(generation == "p0b-product-income-sql16" && sequence == 32L)
+            require(command == exactCommand() && expectedRevision == SEED_REVISION)
+        }
     }
 
     internal fun requireFile(file: Path, actualGate: Any?) {
-        check(gate === actualGate && physical.requireRealityFile(gate, generation, sequence) == file)
+        check(gate === actualGate && requirePhysical() == file)
     }
 
     internal fun checkLive() {
         current()
-        physical.requireRealityFile(gate, generation, sequence)
+        requirePhysical()
     }
 
     internal fun checkPlan(plan: PreparedPlanView) {
@@ -68,6 +89,13 @@ class Sql16DevFinanceIncomeAdmission(
     internal fun quarantine(cause: Throwable) = onQuarantine(cause)
 
     companion object {
+        fun betaDev(physical: FileDevRootLease.BetaRealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: String, sequence: Long, contract: OperationContractDescriptor, command: FinanceEntryRecord,
+            expectedRevision: Long, current: () -> Unit, onQuarantine: (Throwable) -> Unit, write: Write):
+            Sql16DevFinanceIncomeAdmission =
+            Sql16DevFinanceIncomeAdmission(null, physical, gate, generation, sequence, contract, command,
+                expectedRevision, current, onQuarantine, write)
+
         const val SEED_REVISION = 1L
         const val SEED_BALANCE_MINOR = 5000L
         fun exactCommand() = FinanceEntryRecord(
@@ -80,5 +108,46 @@ class Sql16DevFinanceIncomeAdmission(
         )
         fun oneCommit(fence: ProductChatCommitFence, witness: (ExecutionReceipt, String) -> Unit): Write =
             Write(fence, witness)
+    }
+}
+
+/** Immutable admission image scoped to one authenticated beta entry. No fixture assumptions. */
+internal class BetaFinanceEntryLedger(private val command: FinanceEntryRecord, private val revision: Long) {
+    private var before: FinanceSnapshot? = null
+    private var expectedBalance: Long? = null
+
+    fun checkBefore(current: FinanceSnapshot): Boolean {
+        val previous = before
+        if (previous != null && previous != current) return false
+        val account = current.accounts.singleOrNull { it.accountId == command.accountId } ?: return false
+        if (current.revision != revision || current.entries.any { it.entryId == command.entryId } ||
+            account.currency != FinanceCurrencyCode.of("ARS") || account.nature != FinanceAccountNature.CASH ||
+            account.openingBalanceMinor != 0L || command.amountMinor <= 0L ||
+            command.provenanceLabel != "beta-local-synthetic-dev") return false
+        val balance = runCatching {
+            val present = current.ledgerMinor(command.accountId)
+            check(present >= 0)
+            when (command.kind) {
+                FinanceEntryKind.INCOME -> Math.addExact(present, command.amountMinor)
+                FinanceEntryKind.EXPENSE -> Math.subtractExact(present, command.amountMinor).also { check(it >= 0) }
+            }
+        }.getOrNull() ?: return false
+        if (previous == null) {
+            before = current.copy(accounts = current.accounts.toList(), entries = current.entries.toList())
+            expectedBalance = balance
+        }
+        return expectedBalance == balance
+    }
+
+    fun checkAfter(after: FinanceSnapshot) {
+        val original = checkNotNull(before)
+        val expected = FinanceEntrySnapshot(command.entryId, command.accountId, command.amountMinor, command.kind,
+            FinanceCurrencyCode.of("ARS"), command.concept, command.category,
+            command.effectiveAtEpochMillis, command.recordedAtEpochMillis, command.provenanceLabel)
+        check(after.revision == Math.addExact(revision, 1L) && after.accounts == original.accounts &&
+            after.entries.size == original.entries.size + 1 &&
+            after.entries.filterNot { it.entryId == command.entryId } == original.entries &&
+            after.entries.singleOrNull { it.entryId == command.entryId } == expected &&
+            after.ledgerMinor(command.accountId) == expectedBalance)
     }
 }

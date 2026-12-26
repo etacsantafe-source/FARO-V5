@@ -247,6 +247,7 @@ class RealityStore(
             it.checkLive()
         }
         financeIncomeSql16Dev?.let {
+            if (it.isBeta) check(smartCompraSql16Dev == null)
             check(planningStage8 && !financeStage9 && !financeActive9 &&
                 householdActive16DevReadOnly != null && householdRecipeSaveWriteDev == null &&
                 w06AtomicDev == null && objectiveCreateSql16Dev == null && matterCreateSql16Dev == null &&
@@ -266,6 +267,16 @@ class RealityStore(
             it.checkLive()
         }
         financeExpenseSql16Dev?.let {
+            if (it.isBeta) check(planningStage8 && !financeStage9 && !financeActive9 &&
+                financeIncomeSql16Dev == null && financeTransferSql16Dev == null && smartCompraSql16Dev == null &&
+                householdActive10Dev == null && householdActive12DevReadOnly == null &&
+                householdActive13DevReadOnly == null && householdActive14DevReadOnly == null &&
+                householdActive15DevReadOnly == null && !householdStage10ReadOnly &&
+                !householdStage12ReadOnly && !householdStage13ReadOnly && !householdStage14ReadOnly &&
+                !householdStage15ReadOnly && !householdStage16ReadOnly && !householdNeedsWritableDev &&
+                !household12WritableDev && !householdStockCompensationWritableDev &&
+                !householdStockReservationWritableDev && !householdStockReservation15WritableDev &&
+                !householdStockConsumptionWritableDev && !householdStockConsumptionUndoWritableDev)
             check(householdActive16DevReadOnly != null && householdRecipeSaveWriteDev == null &&
                 w06AtomicDev == null && objectiveCreateSql16Dev == null && matterCreateSql16Dev == null &&
                 financeBudgetSql16Dev == null && financeAccountSql16Dev == null)
@@ -645,11 +656,13 @@ class RealityStore(
                     if (expense != null) {
                         expense.checkPlan(plan)
                         check(canRecordExactSql16FinanceExpense(expense.command))
+                        if (expense.isBeta) check(findAttemptByPlan(plan.planFingerprint) == null)
                     }
                     val income = financeIncomeSql16Dev
                     if (income != null) {
                         income.checkPlan(plan)
                         check(canRecordExactSql16FinanceIncome(income.command))
+                        if (income.isBeta) check(findAttemptByPlan(plan.planFingerprint) == null)
                     }
                     val transfer = financeTransferSql16Dev
                     if (transfer != null) {
@@ -820,6 +833,7 @@ class RealityStore(
         val admission = checkNotNull(financeExpenseSql16Dev)
         admission.checkLive()
         val before = readFinance()
+        if (admission.isBeta) return@synchronized admission.writable && command == admission.command && admission.betaBefore(before)
         val account = before.accounts.singleOrNull()
         admission.writable && command == admission.command && before.revision == admission.expectedRevision &&
             account != null && account.accountId == command.accountId && account.currency == FinanceCurrencyCode.of("ARS") &&
@@ -859,6 +873,7 @@ class RealityStore(
         val admission = checkNotNull(financeIncomeSql16Dev)
         admission.checkLive()
         val before = readFinance()
+        if (admission.isBeta) return@synchronized admission.writable && command == admission.command && admission.betaBefore(before)
         val account = before.accounts.singleOrNull()
         admission.writable && command == admission.command && before.revision == admission.expectedRevision &&
             account != null && account.accountId == command.accountId && account.currency == FinanceCurrencyCode.of("ARS") &&
@@ -3744,26 +3759,38 @@ class RealityStore(
                         val expense = financeExpenseSql16Dev
                         val command = expense.command
                         val after = readFinance()
-                        val row = after.entries.single()
-                        check(expenseRecordedInTransaction == transactionId &&
-                            after.revision == Math.addExact(expense.expectedRevision, 1L) &&
-                            row == FinanceEntrySnapshot(command.entryId, command.accountId, command.amountMinor,
-                                command.kind, FinanceCurrencyCode.of("ARS"), command.concept, command.category,
-                                command.effectiveAtEpochMillis, command.recordedAtEpochMillis, command.provenanceLabel))
+                        if (expense.isBeta) {
+                            check(expenseRecordedInTransaction == transactionId)
+                            expense.betaAfter(after)
+                            check(checkNotNull(findReceipt(transactionId)).planFingerprint == planningCreateAttempt?.planFingerprint)
+                        } else {
+                            val row = after.entries.single()
+                            check(expenseRecordedInTransaction == transactionId &&
+                                after.revision == Math.addExact(expense.expectedRevision, 1L) &&
+                                row == FinanceEntrySnapshot(command.entryId, command.accountId, command.amountMinor,
+                                    command.kind, FinanceCurrencyCode.of("ARS"), command.concept, command.category,
+                                    command.effectiveAtEpochMillis, command.recordedAtEpochMillis, command.provenanceLabel))
+                        }
                         val receipt = checkNotNull(findReceipt(transactionId))
                         expense.commit(receipt, exactProductDigest()) { connection.execSQL("COMMIT TRANSACTION") }
                     } else if (financeIncomeSql16Dev != null) {
                         val income = financeIncomeSql16Dev
                         val command = income.command
                         val after = readFinance()
-                        val row = after.entries.single()
-                        check(incomeRecordedInTransaction == transactionId &&
-                            after.revision == Math.addExact(income.expectedRevision, 1L) &&
-                            after.ledgerMinor(command.accountId) == Math.addExact(
-                                Sql16DevFinanceIncomeAdmission.SEED_BALANCE_MINOR, command.amountMinor) &&
-                            row == FinanceEntrySnapshot(command.entryId, command.accountId, command.amountMinor,
-                                command.kind, FinanceCurrencyCode.of("ARS"), command.concept, command.category,
-                                command.effectiveAtEpochMillis, command.recordedAtEpochMillis, command.provenanceLabel))
+                        if (income.isBeta) {
+                            check(incomeRecordedInTransaction == transactionId)
+                            income.betaAfter(after)
+                            check(checkNotNull(findReceipt(transactionId)).planFingerprint == planningCreateAttempt?.planFingerprint)
+                        } else {
+                            val row = after.entries.single()
+                            check(incomeRecordedInTransaction == transactionId &&
+                                after.revision == Math.addExact(income.expectedRevision, 1L) &&
+                                after.ledgerMinor(command.accountId) == Math.addExact(
+                                    Sql16DevFinanceIncomeAdmission.SEED_BALANCE_MINOR, command.amountMinor) &&
+                                row == FinanceEntrySnapshot(command.entryId, command.accountId, command.amountMinor,
+                                    command.kind, FinanceCurrencyCode.of("ARS"), command.concept, command.category,
+                                    command.effectiveAtEpochMillis, command.recordedAtEpochMillis, command.provenanceLabel))
+                        }
                         val receipt = checkNotNull(findReceipt(transactionId))
                         income.commit(receipt, exactProductDigest()) { connection.execSQL("COMMIT TRANSACTION") }
                     } else if (finance?.witnessesProductCommit == true) {
