@@ -10,8 +10,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
-          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
+          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
-          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
+          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
-          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
+          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
-          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
+          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
-          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
+          "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
           "marker": "## B5"
         }
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "6b5c2cf8208854c60647012502268650566fd625",
+    "sha": "5de1915e7bad2e25e35d8be7d49aba6091de89ec",
     "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
     "result": "RED_FIX",
-    "scope": "20_PASS_NATIVE_MOUNT_EVIDENCE_GAP_ONLY",
+    "scope": "M04_NATIVE_1_PASS_1_FAIL_WORKSPACE_RECREATE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
-        "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
+        "path": "docs/v5/FARO_AJUSTES_M4_M5_WORKSPACE_RECREATE_RED_FIX_EXACT3_20261226.md",
+        "blob_sha": "e99f4daf43f39d9d7067a537f917a7768e8bba36",
         "marker": "## B7 RED_FIX"
       }
     ]
@@ -81,17 +81,6 @@
     "NO_G15_W11_PRODUCTION",
     "NO_CHANGES_TO_FINANCE_OR_INICIO_FUNCTIONAL_ROUTES"
   ],
-  "next": "Verify native Finance directed m04 both scales; original 20/20 retained, then final B7/M6 and audit.",
-  "pre_audit_guard_run_id": 51876657970,
-  "pending_code_review": {
-    "sha": "5de1915e7bad2e25e35d8be7d49aba6091de89ec",
-    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
-    "status": "WAIT_CI",
-    "scope": [
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
-      ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
-    ],
-    "ci_run_id": 51877216607,
-    "guard_run_id": 51877216559
-  }
+  "next": "Workspace recreation RED_FIX exact3 within original exact7; guard then READY; test lifecycle and native mounts.",
+  "pre_audit_guard_run_id": 51876657970
 }
