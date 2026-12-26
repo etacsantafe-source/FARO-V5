@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_AJUSTES_LIFECYCLE_RED_FIX",
-  "token_hash": "bcc74fa1ef72b0775cb4c828f8f637565311fcf425acc7e6ccae46e1c369d911",
-  "target_head": "b8ab1028bba58a932967acf362d1024cdad6621e",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "4e0c6be21d55c1491e1526cc245d01a82cbaeb9b",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5137,
-  "timestamp": 1798249655
+  "epoch": 5138,
+  "timestamp": 1798249662
 }
