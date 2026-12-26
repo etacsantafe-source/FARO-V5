@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "ff3301971210f214d1ddd5c9d75af6dac1d91530",
-    "unit_id": "S4_BETA_R3B1_GENESIS_CUSTODY_INTENT_DEV",
+    "sha": "ded55d2a78b74fb0e4eee9cdbdc38af48a527fd0",
+    "unit_id": "S4_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_DEV",
     "result": "PASS",
-    "scope": "R3B1_AUTHENTIC_PRIOR_INTENT_AND_CUSTODY_DEV_LINUX_20_OF_20",
+    "scope": "R3B2A_AUTHENTIC_GENESIS_SEAL_DEV_LINUX_30_OF_30",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3B1_GENESIS_CUSTODY_INTENT_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "42d324e60d2263c84df7f1ef3c96772fbd9ce04e",
+        "path": "docs/v5/FARO_BETA_R3B2A_AUTHENTIC_GENESIS_SEAL_B7_PASS_SCOPED_20261226.md",
+        "blob_sha": "eaf21243826c690d8a6d7a5cc2b1857f8671bbdd",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51892748368,
-  "next": "Verify exact CI 51959667507 original XML and guard 51959667446 before certifying R3-B2a. No first pointer."
+  "next": "R3-B2a B7 PASS scoped. R3-B2b exact5 READ_ONLY, pending human approval and READY. No active beta."
 }
