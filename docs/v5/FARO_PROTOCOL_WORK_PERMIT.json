@@ -10,8 +10,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
+          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
+          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
+          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
+          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
           "marker": "## B4"
         }
       ]
@@ -50,25 +50,25 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_AJUSTES_M4_M5_N039_THEME_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "dd20a9a605c197c7e781618b6285b50fc5a5fbe7",
+          "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
+          "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
           "marker": "## B5"
         }
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "267c4d65c4e10f3120d32b4e1be6d1bd91a02d17",
-    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
-    "result": "PASS",
-    "scope": "AJUSTES_M3_VISUAL_SCOPED_DEV_14_JVM_6_ANDROID",
+    "sha": "6b5c2cf8208854c60647012502268650566fd625",
+    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
+    "result": "RED_FIX",
+    "scope": "20_PASS_NATIVE_MOUNT_EVIDENCE_GAP_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_AJUSTES_M3_B7_VISUAL_SCOPED_DEV_20261226.md",
-        "blob_sha": "569bb5055cd821f003d9b70710c1fd8151ce1a8f",
-        "marker": "## B7"
+        "path": "docs/v5/FARO_AJUSTES_M4_M5_NATIVE_FINANCE_ACCEPTANCE_EXACT2_20261226.md",
+        "blob_sha": "e8e356aced4673214e0dad8d9a63756bd3264e35",
+        "marker": "## B7 RED_FIX"
       }
     ]
   },
@@ -81,22 +81,6 @@
     "NO_G15_W11_PRODUCTION",
     "NO_CHANGES_TO_FINANCE_OR_INICIO_FUNCTIONAL_ROUTES"
   ],
-  "next": "Ajustes M4/M5 WAIT_CI; verify exact SHA and originals before B7/M6. Then independent Sol Alta capability audit before Inicio; updater R3 separately authorized; clean beta not certified.",
-  "pre_audit_guard_run_id": 51873241683,
-  "pending_code_review": {
-    "sha": "6b5c2cf8208854c60647012502268650566fd625",
-    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
-    "status": "WAIT_CI",
-    "scope": [
-      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
-      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5Theme.kt",
-      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
-      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAjustesController.kt",
-      "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFirstDevActivity.kt",
-      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM4M5ProductAndroidTest.kt",
-      ".github/workflows/faro-v5-product-first-ajustes-m4-m5-android.yml"
-    ],
-    "ci_run_id": 51874215583,
-    "guard_run_id": 51874215521
-  }
+  "next": "Native Finance acceptance test-only exact2; guard then READY; prior 20/20 retained.",
+  "pre_audit_guard_run_id": 51873241683
 }
