@@ -1,12 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",
-    ".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
   "reviewed_head": "9febb53a582488bc27c0eff7aad1e19391e9695e",
   "pre_audit_head": "9febb53a582488bc27c0eff7aad1e19391e9695e",
@@ -61,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,6 +81,19 @@
     "INICIO_FINANZAS_FROZEN",
     "NO_G15_W11_PRODUCTION_AUTO_NOCHE"
   ],
-  "next": "Ajustes M3 exact4 B6 after READY guard; original Android 100/200 and M4 separate",
-  "pre_audit_guard_run_id": 51867558826
+  "next": "Ajustes M3 WAIT_CI; verify originals B7; M4 theme connection and P5 updater distinct scope",
+  "pre_audit_guard_run_id": 51867558826,
+  "pending_code_review": {
+    "sha": "94aba9c8bba121de75f11ca378161d5d6daac2be",
+    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M3_VISUAL_DEV",
+    "status": "WAIT_CI",
+    "scope": [
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
+      "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+      "v5/app/src/productFirstG0AndroidTest/kotlin/ar/com/faro/v5/app/S4AjustesM3ProductAndroidTest.kt",
+      ".github/workflows/faro-v5-product-first-ajustes-m3-android.yml"
+    ],
+    "ci_run_id": 51868122601,
+    "guard_run_id": 51868122607
+  }
 }
