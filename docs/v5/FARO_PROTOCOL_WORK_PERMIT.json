@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "79094ec1744983e88441b1064721ecb44b678831",
-    "unit_id": "S4_PRODUCT_FIRST_AJUSTES_M4_M5_THEME_DEV",
-    "result": "PASS",
-    "scope": "AJUSTES_M4_M5_SCOPED_DEV_8_ANDROID_PLUS_14_UNAFFECTED_JVM",
+    "sha": "37869e88eda2d36a97af410461917a8dca7e4e2c",
+    "unit_id": "S4_BETA_R3A_CLEAN_SQL16_GENESIS_STAGE_DEV",
+    "result": "RED_FIX",
+    "scope": "GENESIS_8_PASS_2_TEST_ORACLE_FAILURE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_AJUSTES_M4_M5_B7_M6_SCOPED_DEV_20261226.md",
-        "blob_sha": "7f7bc79ac51fb515222e83889087ed3a4ee40de3",
-        "marker": "## B7"
+        "path": "docs/v5/FARO_BETA_R3A_GENESIS_PATH_ORACLE_RED_FIX_20261226.md",
+        "blob_sha": "8c22949162ea1c6ebb4a597a9404be017cfd148a",
+        "marker": "## B7 RED_FIX"
       }
     ]
   },
@@ -80,6 +80,6 @@
     "NO_FIXTURES_OR_REAL_DATA",
     "NO_G15_NO_EGRESS_NO_AUTO_NOCHE"
   ],
-  "next": "Verify code guard and original CI XML for R3-A; resolve demonstrated failures within original authorization; no READY for another unit.",
+  "next": "Same authorized unit test-only RED_FIX; first guard, then READY exact4 original, actual delta exact1 test.",
   "pre_audit_guard_run_id": 51887983521
 }
