@@ -1,14 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisIntent.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevPointerRoot.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaGenesisCustodyTest.kt",
-    ".github/workflows/faro-v5-beta-r3b1-custody-intent-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3B1_GENESIS_CUSTODY_INTENT_DEV",
   "reviewed_head": "a69a1d2c498830f2ad7ae3034292c099eabd68bb",
   "pre_audit_head": "a69a1d2c498830f2ad7ae3034292c099eabd68bb",
@@ -63,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,5 +80,5 @@
     "NO_G15_PRODUCTION_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 51890676719,
-  "next": "R3-B1 exact6 custody and prior authenticated intent; no active pointer or domain admission; Linux directed CI and original XML."
+  "next": "Check original B1 directed CI logs/XML, fix confirmed defects in approved paths, B7. No seal or pointer."
 }

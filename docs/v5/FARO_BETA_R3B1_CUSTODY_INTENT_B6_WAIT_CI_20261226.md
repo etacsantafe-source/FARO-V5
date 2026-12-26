@@ -1,0 +1,3 @@
+# FARO R3-B1 B6 WAIT_CI
+
+Source 552849bc437860a85b4874e768df5157e9dbd341 exact6, local preflight PASS, local/remote tree verified. Directed CI 51891491031, guard 51891491006. M1/M2 51891490985 triggered automatically, R3-A historical workflow 51891491019 skipped by exact unit guard; B1 dedicated CI includes affected A G01–G10. Await original XML; no B7. Postpublication static check identified literal backslash-n inserted instead of line break at Sql16DevPointerRoot.kt line 50 central denial; syntax needs RED_FIX if compilation confirms. Preserve run logs; no weakening denial. R3-B2 READ_ONLY. Writer RELEASED before CI; permission consumed.
