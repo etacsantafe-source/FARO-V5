@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_R3B3B_RED_FIX_WAIT",
+  "token_hash": "01e1e1c0c826c484585c7bb3e362cf5e3d09ff1769710881534c8ccbffadb395",
   "target_head": "dbba3b11f24d5a0b9cb6814db0d600d258ca5faa",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5242,
-  "timestamp": 1798300775
+  "epoch": 5243,
+  "timestamp": 1798300805
 }
