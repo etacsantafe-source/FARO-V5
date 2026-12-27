@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_N031_CAPACITY_B6",
-  "token_hash": "010d7cde809f31d1483511107252f2f9f5ffa07062def4efdd4b10867c5de30a",
-  "target_head": "9fa1b415f9031233a3c6155edb6d0f0594132e86",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "c1ac2a1c238b1ed3cdc9527f56fdafaf312e0b65",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5379,
-  "timestamp": 1798375673
+  "epoch": 5380,
+  "timestamp": 1798375689
 }
