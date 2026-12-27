@@ -1,17 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_DEV",
-  "reviewed_head": "8f46abc5a2a8d58587a54cc6ed5f81ccfb75f74f",
-  "pre_audit_head": "8f46abc5a2a8d58587a54cc6ed5f81ccfb75f74f",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCombinedPurchaseDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4f1-canonical-w07-paid-terms-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_DEV",
+  "reviewed_head": "4d1234c0b16e288c4661491ecfd3dc4113bc2e9b",
+  "pre_audit_head": "4d1234c0b16e288c4661491ecfd3dc4113bc2e9b",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
+          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
+          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
           "marker": "## B1"
         }
       ]
@@ -20,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
+          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
+          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
           "marker": "## B2"
         }
       ]
@@ -30,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
+          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
+          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
           "marker": "## B3"
         }
       ]
@@ -40,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
+          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
+          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
           "marker": "## B4"
         }
       ]
@@ -50,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
+          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
+          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "86f8e2de498167ca186b2579f8f1379beb5a8618",
@@ -74,10 +79,10 @@
   },
   "authorization": "USER_EXPLICIT CI exact1 y R3-C4F1 exact4 encadenados Sentinel_fcd9eb6cec4c819196b8a4e61ef52093 replying to Sentinel_b43a23a90a448191a32e537284a58929; after C4E B7",
   "unit_scoped_restrictions": [
-    "CI_HISTORICAL_SCOPE_DISPATCH_ORIGINAL_THREE_XML_ONLY",
-    "NO_TEST_FILTER_OR_PRODUCT_CHANGES",
-    "NO_GUARD_CAS_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
+    "W07_LOCAL_SYNTHETIC_DECLARED_PAID_TERMS_AND_EXPECTED_BENEFIT_ONLY",
+    "NO_PROVIDER_MERCHANT_QUOTE_REAL_PAYMENT_FINANCING_REBATE_CREDIT_STOCK",
+    "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52127082601,
-  "next": "CI W06 historical dispatch PASS; C4F1 exact4 human authorized, READY after guard"
+  "pre_audit_guard_run_id": 52128792173,
+  "next": "C4F1 exact4 mount authenticated W07 local paid terms, tests P01–P04 and affected legacy, original XML and B7"
 }
