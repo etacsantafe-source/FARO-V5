@@ -1,12 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCombinedPurchaseDev.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3c4f1-canonical-w07-paid-terms-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_DEV",
   "reviewed_head": "4d1234c0b16e288c4661491ecfd3dc4113bc2e9b",
   "pre_audit_head": "4d1234c0b16e288c4661491ecfd3dc4113bc2e9b",
@@ -61,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +79,5 @@
     "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52128792173,
-  "next": "C4F1 exact4 mount authenticated W07 local paid terms, tests P01–P04 and affected legacy, original XML and B7"
+  "next": "C4F1 exact4 CI: P01-P04 plus W06 M03 Android and 19 donor Linux cases, original XML and B7; then financing candidate separate"
 }
