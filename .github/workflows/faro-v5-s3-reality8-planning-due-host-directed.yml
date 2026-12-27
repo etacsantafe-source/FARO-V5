@@ -43,11 +43,11 @@ jobs:
       - name: Compile app and run real host plus canonical source regressions
         working-directory: v5
         run: |
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:compileDebugKotlin :app:testDebugUnitTest --tests "ar.com.faro.v5.app.FaroV5Reality8PlanningDueHostBindingT2Test" --tests "ar.com.faro.v5.app.FaroV5RealityPlanningDueReadSourceTest"
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" :app:compileDebugKotlin :app:testDebugUnitTest --tests "ar.com.faro.v5.app.FaroV5Reality8PlanningDueHostBindingT2Test" --tests "ar.com.faro.v5.app.FaroV5RealityPlanningDueReadSourceTest"
       - name: Real Reality8 owner SPI regression
         working-directory: v5
         run: |
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :store:reality:test --tests "ar.com.faro.v5.store.reality.RealityPlanningOwnerSpiT2Test"
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" :store:reality:test --tests "ar.com.faro.v5.store.reality.RealityPlanningOwnerSpiT2Test"
       - name: Require all three JUnit suite XML counts
         run: |
           python3 - <<'PY'
@@ -70,3 +70,13 @@ jobs:
               print('N031_REALITY8_HOST_XML_PASS '+cls+' 6/6')
           print('N031_REALITY8_DUE_HOST_AND_REGRESSIONS_PASS 18/18')
           PY
+      - name: Upload original N031 XML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: n031-reality8-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/app/build/test-results/testDebugUnitTest/TEST-*FaroV5Reality8PlanningDueHostBindingT2Test.xml
+            v5/app/build/test-results/testDebugUnitTest/TEST-*FaroV5RealityPlanningDueReadSourceTest.xml
+            v5/store/reality/build/test-results/test/TEST-*RealityPlanningOwnerSpiT2Test.xml
