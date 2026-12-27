@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "86f8e2de498167ca186b2579f8f1379beb5a8618",
-    "unit_id": "S4_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_DEV",
+    "sha": "7b1cce041c4d3a42f9ebf27601f26b4fcf659434",
+    "unit_id": "S4_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_DEV",
     "result": "PASS",
-    "scope": "HISTORICAL_W06_UNDO_ORIGIN_3_ORIGINAL_XML_DEV",
+    "scope": "W07_LOCAL_SYNTHETIC_PAID_TERMS_AUTHENTIC_BETA_BACKEND_24_ORIGINAL_XML_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_B7_PASS_20261227.md",
-        "blob_sha": "811c28590f86a396dcc43e52a1b6c5b2a5f72b21",
+        "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_B7_PASS_SCOPED_20261227.md",
+        "blob_sha": "8ba919f98df40b929bab0d9bb57a3bd53b25fdb4",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52128792173,
-  "next": "C4F1 exact4 CI: P01-P04 plus W06 M03 Android and 19 donor Linux cases, original XML and B7; then financing candidate separate"
+  "next": "R3-C4F2 canonical W07 financed obligation exact6 NO_READY: require human exact approval and this checkpoint guard, then individual READY, preflight, B6, original XML/B7; C4F3 later; no UI/global beta claim."
 }
