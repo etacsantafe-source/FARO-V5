@@ -43,7 +43,9 @@ jobs:
       - name: Verify objective history and Review Apply regression with SQLite
         working-directory: v5
         run: |
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
             :app:testDebugUnitTest --tests ar.com.faro.v5.app.S4W02ObjectiveHistoryTest --tests ar.com.faro.v5.app.S4W02ObjectiveReviewHostTest
       - name: Verify precise Objective Review XML
         run: |
