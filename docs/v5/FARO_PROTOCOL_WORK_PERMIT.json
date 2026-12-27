@@ -79,5 +79,5 @@
     "NO_TEST_SELECTION_OR_XML_REDUCTION"
   ],
   "pre_audit_guard_run_id": 52149117315,
-  "next": "C4G1 exact11 remains READ_ONLY, explicit user decision only CI exact1. C4F3B generation transition OPEN; no next functional authorization."
+  "next": "C4G1 exact11 remains READ_ONLY; C4F3B explicitly deferred to unified SQL17, see docs/v5/FARO_BETA_SQL16_SQL17_UNIFIED_STORAGE_DECISION_20261227.md"
 }
