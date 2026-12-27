@@ -1,0 +1,214 @@
+name: FARO beta R3-C4D4 canonical Finance commitment payment DEV
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentPaymentAdmission.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt'
+      - 'v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt'
+      - 'v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceCommitmentPaymentAuthority.kt'
+      - 'v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test.kt'
+      - '.github/workflows/faro-v5-beta-r3c4d4-finance-commitment-payment-directed.yml'
+permissions:
+  contents: read
+jobs:
+  api35-genesis:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - shard: A
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l01ReviewAndIndependentGrantsNoRealityWrite,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l02PartialPaymentExactAtomicExpenseLinkAndReceipt'
+          - shard: B
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l03CompleteRemainderAndRecoverBothOriginalReceipts'
+          - shard: C
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l04DebtPaymentExistingManualItemOnly,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l05WrongAccountPriorRevisionAmountAndConflictingReview'
+          - shard: D
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l06PaidItemCannotCancelOrRetire,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l07CancelledItemCannotBePaid'
+          - shard: E
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l08EitherGrantRevokedBeforeCommitRollsBackBothEffects'
+          - shard: F
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l09LostAckAndPreparedUnknownNeverReplay,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test#l10LifecycleExpiryWrongRootAndNoEgress'
+    env:
+      FARO_TEST_CLASSES: ${{ matrix.selectors }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate exact permit
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          count=7
+          if git log -1 --format=%B | grep -Fq RED_FIX_ANDROID_SHARDS; then count=1; fi
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
+          mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
+          test "${#changed[@]}" -gt 0
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build native transport only for isolated V2CoreDev
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/v2CoreDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+      - name: Compile isolated APK and instrumentation before booting emulator
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+          -Pkotlin.compiler.execution.strategy=in-process
+          "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          -PfaroW05AndroidTest=true
+          :app:assembleV2CoreDev :app:assembleV2CoreDevAndroidTest
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Execute actual pointer owner tests on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: >-
+            bash -euo pipefail -c 'cd v5;
+            ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroW05AndroidTest=true
+            -Pandroid.testInstrumentationRunnerArguments.class="$FARO_TEST_CLASSES"
+            :app:connectedV2CoreDevAndroidTest'
+      - name: Verify original isolated API35 XML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          files=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          assert files
+          cases=[x for p in files for x in E.parse(p).getroot().iter("testcase")]
+          import os
+          selectors=os.environ["FARO_TEST_CLASSES"].split(",")
+          expected={tuple(x.split("#",1)) for x in selectors}
+          actual={(x.attrib["classname"],x.attrib["name"]) for x in cases}
+          assert len(expected)==len(selectors)==len(cases) and actual==expected, (expected,actual)
+          assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-beta-r3c4d4-android-original-xml-${{ matrix.shard }}
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+  linux-regressions:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV') && !contains(github.event.head_commit.message, 'RED_FIX_ANDROID_SHARDS')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact READY preflight
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          unit=S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV
+          git show HEAD^:$permit | jq -er '.status=="READY" and (.paths|length==7)' >/dev/null
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -ge 1
+          args=()
+          for path in "${paths[@]}"; do
+            git show HEAD^:$permit | jq -er --arg p "$path" '.paths | index($p) != null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Workspace canonical review regressions
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+          :workspace:test --tests 'ar.com.faro.v5.workspace.WorkspacePlanReviewT2Test'
+      - name: Legacy commitments and affected budget regressions
+        working-directory: v5
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            :store:reality:test \
+            --tests 'ar.com.faro.v5.store.reality.RealityFinance9CommitmentApplyTest' \
+            --tests 'ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest.editsAndPausesTemplatesWithoutDisturbingPaidOccurrences' \
+            --tests 'ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest.derivesDueAndPaidStatesFromCivilDateAndRealLinks' \
+            --tests 'ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest.cancelsUnpaidAndRetiresOnlyUnusedScheduleWithOriginalReceipt' \
+            --tests 'ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest.rejectsMalformedPayloadAndRevokedCalendarRead' \
+            --tests 'ar.com.faro.v5.store.reality.RealityFinance9CommitmentPaymentTest' \
+            --tests 'ar.com.faro.v5.store.reality.RealityFinance9BudgetTest'
+      - name: Require exact affected Linux cases
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          suites=[
+            ('workspace','ar.com.faro.v5.workspace.WorkspacePlanReviewT2Test',19),
+            ('store/reality','ar.com.faro.v5.store.reality.RealityFinance9BudgetTest',4),
+            ('store/reality','ar.com.faro.v5.store.reality.RealityFinance9CommitmentApplyTest',4),
+            ('store/reality','ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest',4),
+            ('store/reality','ar.com.faro.v5.store.reality.RealityFinance9CommitmentPaymentTest',4),
+          ]
+          for module,cls,count in suites:
+              s=E.parse(Path('v5')/module/'build/test-results/test'/('TEST-'+cls+'.xml')).getroot()
+              assert tuple(int(s.attrib[k]) for k in ('tests','failures','errors','skipped'))==(count,0,0,0), cls
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-beta-r3c4d4-linux-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/workspace/build/test-results/test/TEST-ar.com.faro.v5.workspace.WorkspacePlanReviewT2Test.xml
+            v5/store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityFinance9BudgetTest.xml
+            v5/store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityFinance9CommitmentApplyTest.xml
+            v5/store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityFinance9CommitmentLifecycleTest.xml
+            v5/store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityFinance9CommitmentPaymentTest.xml

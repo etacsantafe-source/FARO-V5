@@ -15,6 +15,8 @@ import ar.com.faro.v5.store.reality.Sql16DevFinanceTransferAdmission
 import ar.com.faro.v5.store.reality.Sql16DevFinanceBudgetAdmission
 import ar.com.faro.v5.store.reality.Sql16DevFinanceCommitmentAdmission
 import ar.com.faro.v5.store.reality.BetaFinanceCommitmentCommand
+import ar.com.faro.v5.store.reality.BetaFinanceCommitmentPaymentCommand
+import ar.com.faro.v5.store.reality.Sql16DevFinanceCommitmentPaymentAdmission
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest
 import ar.com.faro.v5.workspace.WorkspacePlanReviewTransitionRequest
@@ -119,6 +121,24 @@ data class BetaFinanceCommitmentAction(val intent: BetaFinanceCommitmentIntent, 
     val requiresFinance get() = gesture == BetaFinanceGesture.APPLY || gesture == BetaFinanceGesture.RECOVER
 }
 
+/** Explicit local commitment payment command and reviewed ledger revision. */
+data class BetaFinanceCommitmentPaymentIntent(val requestId: String,val chat: ConversationId,
+    val command: BetaFinanceCommitmentPaymentCommand,val expectedFinanceRevision: Long) {
+    init {
+        require(requestId.matches(Regex("[A-Za-z0-9:_-]{1,90}")))
+        require(expectedFinanceRevision in 0L until Long.MAX_VALUE)
+    }
+}
+data class BetaFinanceCommitmentPaymentAction(val intent: BetaFinanceCommitmentPaymentIntent, val gesture: BetaFinanceGesture,
+    val expectedWorkspaceRevision: Long, val reviewContext: ConversationPlanReviewContext? = null) {
+    init {
+        require(expectedWorkspaceRevision >= 0L)
+        require((gesture == BetaFinanceGesture.OPEN_REVIEW) == (reviewContext == null))
+        require(reviewContext == null || reviewContext.conversationId == intent.chat)
+    }
+    val requiresFinance get() = gesture == BetaFinanceGesture.APPLY || gesture == BetaFinanceGesture.RECOVER
+}
+
 /** Closed typed internal action; no external resolver, plan or write callback. */
 internal sealed interface BetaFinanceExactIntent {
     val chat: ConversationId
@@ -149,6 +169,11 @@ internal sealed interface BetaFinanceExactIntent {
         override val requestId get() = value.requestId
         override val expectedFinanceRevision get() = value.expectedFinanceRevision
     }
+    data class CommitmentPayment(val value: BetaFinanceCommitmentPaymentIntent) : BetaFinanceExactIntent {
+        override val chat get() = value.chat
+        override val requestId get() = value.requestId
+        override val expectedFinanceRevision get() = value.expectedFinanceRevision
+    }
 }
 internal data class BetaFinanceExactAction(val intent: BetaFinanceExactIntent, val gesture: BetaFinanceGesture,
     val expectedWorkspaceRevision: Long, val reviewContext: ConversationPlanReviewContext?) {
@@ -163,6 +188,8 @@ private fun BetaFinanceTransferAction.exact() = BetaFinanceExactAction(BetaFinan
 private fun BetaFinanceBudgetAction.exact() = BetaFinanceExactAction(BetaFinanceExactIntent.Budget(intent), gesture,
     expectedWorkspaceRevision, reviewContext)
 private fun BetaFinanceCommitmentAction.exact() = BetaFinanceExactAction(BetaFinanceExactIntent.Commitment(intent), gesture,
+    expectedWorkspaceRevision, reviewContext)
+private fun BetaFinanceCommitmentPaymentAction.exact() = BetaFinanceExactAction(BetaFinanceExactIntent.CommitmentPayment(intent), gesture,
     expectedWorkspaceRevision, reviewContext)
 
 data class BetaFinanceDisplay(val context: ConversationPlanReviewContext, val workspaceRevision: Long,
@@ -201,7 +228,7 @@ internal class BetaGenesisFinanceMaterialScope(
         private fun contract(operation: OperationId) = checkNotNull(catalog.current(operation)).also {
             check(it.capabilityId == (when (operation) {
                 FinanceOperations.BUDGET_SET, FinanceOperations.BUDGET_CLEAR -> CapabilityId("N-029")
-                FinanceOperations.SCHEDULE_CREATE, FinanceOperations.SCHEDULE_UPDATE, FinanceOperations.SCHEDULE_SET_ACTIVE, FinanceOperations.SCHEDULE_DELETE, FinanceOperations.PLAN_ITEM_CREATE, FinanceOperations.PLAN_ITEM_CANCEL -> CapabilityId("N-027")
+                FinanceOperations.SCHEDULE_CREATE, FinanceOperations.SCHEDULE_UPDATE, FinanceOperations.SCHEDULE_SET_ACTIVE, FinanceOperations.SCHEDULE_DELETE, FinanceOperations.PLAN_ITEM_CREATE, FinanceOperations.PLAN_ITEM_CANCEL, FinanceOperations.PLAN_ITEM_EXECUTE -> CapabilityId("N-027")
                 else -> FinanceOperations.CAPABILITY_ID
             }) && it.canonicalExecutor == FinanceOperations.EXECUTOR_ID &&
                 it.executionProfile == ExecutionProfile.REALITY_MUTATION)
@@ -265,6 +292,17 @@ internal class BetaGenesisFinanceMaterialScope(
             .string("chat", intent.chat.value)
             .string("request", intent.requestId).sha256Hex()
 
+    private fun commitmentPaymentReviewId(intent: BetaFinanceCommitmentPaymentIntent): String =
+        "beta-finance-commitment-payment:" + CanonicalHashBuilder.domain("faro.beta.finance.commitment.payment.review.v1")
+            .string("installation", evidence.material.request.installationId)
+            .string("operation", evidence.material.request.operation.value)
+            .string("principal", evidence.material.platformIdentitySha256)
+            .string("phase", evidence.phaseSha256)
+            .string("generation", pointer.generationId.value)
+            .string("sequence", pointer.sequence.toString())
+            .string("chat", intent.chat.value)
+            .string("request", intent.requestId).sha256Hex()
+
     private fun entrySnapshot(intent: BetaFinanceEntryIntent): FinanceEntrySnapshot {
         val c = intent.command
         return FinanceEntrySnapshot(c.entryId, c.accountId, c.amountMinor, c.kind, intent.currency,
@@ -299,11 +337,13 @@ internal class BetaGenesisFinanceMaterialScope(
         val transferIntent = (requested as? BetaFinanceExactIntent.Transfer)?.value
         val budgetIntent = (requested as? BetaFinanceExactIntent.Budget)?.value
         val commitmentIntent = (requested as? BetaFinanceExactIntent.Commitment)?.value
+        val paymentIntent = (requested as? BetaFinanceExactIntent.CommitmentPayment)?.value
         val operation = when {
             accountIntent != null -> FinanceOperations.ACCOUNT_CREATE
             transferIntent != null -> FinanceOperations.TRANSFER_RECORD
             budgetIntent != null -> if (budgetIntent.command.limitMinor == null) FinanceOperations.BUDGET_CLEAR else FinanceOperations.BUDGET_SET
             commitmentIntent != null -> commitmentIntent.command.operation
+            paymentIntent != null -> paymentIntent.command.operation
             else -> FinanceOperations.ENTRY_RECORD
         }
         val contract = contract(operation)
@@ -312,6 +352,7 @@ internal class BetaGenesisFinanceMaterialScope(
             transferIntent != null -> transferReviewId(transferIntent)
             budgetIntent != null -> budgetReviewId(budgetIntent)
             commitmentIntent != null -> commitmentReviewId(commitmentIntent)
+            paymentIntent != null -> commitmentPaymentReviewId(paymentIntent)
             else -> entryReviewId(checkNotNull(entryIntent))
         }
         // Entry review identity is stable for a request; canonical payload/currency/revision
@@ -321,10 +362,12 @@ internal class BetaGenesisFinanceMaterialScope(
             transferIntent != null -> FinanceTransferRecordPayload.payload(transferIntent.command)
             budgetIntent != null -> FinanceBudgetChangePayload.payload(budgetIntent.command)
             commitmentIntent != null -> commitmentIntent.command.payload
+            paymentIntent != null -> paymentIntent.command.payload
             else -> FinanceEntryRecordPayload.payload(checkNotNull(entryIntent).command)
         }
         val key = if (accountIntent != null) id
         else if (commitmentIntent != null) id + ":" + CanonicalHashBuilder.domain("faro.beta.finance.commitment.intent.v1").string("operation",operation.value).string("revision",commitmentIntent.expectedFinanceRevision.toString()).bytes("payload",payload.copyBytes()).sha256Hex()
+        else if (paymentIntent != null) id + ":" + CanonicalHashBuilder.domain("faro.beta.finance.commitment.payment.intent.v1").string("operation",operation.value).string("revision",paymentIntent.expectedFinanceRevision.toString()).bytes("payload",payload.copyBytes()).sha256Hex()
         else if (budgetIntent != null) id + ":" + CanonicalHashBuilder.domain("faro.beta.finance.budget.intent.v1").bytes("budget", payload.copyBytes()).sha256Hex()
         else if (transferIntent != null) id + ":" + CanonicalHashBuilder.domain("faro.beta.finance.transfer.intent.v1")
             .string("revision", transferIntent.expectedFinanceRevision.toString())
@@ -339,6 +382,7 @@ internal class BetaGenesisFinanceMaterialScope(
             transferIntent != null -> "beta-finance-transfer-record"
             budgetIntent != null -> "beta-finance-budget-change"
             commitmentIntent != null -> "beta-finance-commitment-change"
+            paymentIntent != null -> "beta-finance-commitment-payment"
             else -> "beta-finance-entry-record"
         }
         val plan = PreparedPlan.of(ApplyPlanNode(PlanNodeId(nodeId),
@@ -383,6 +427,8 @@ internal class BetaGenesisFinanceMaterialScope(
                 else if (budgetIntent != null) ConversationWorkspaceStore.openBetaFinanceBudgetReviewExistingDev(
                     file, CanonicalPreparedPlanEnvelopeVerifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
                 else if (commitmentIntent != null) ConversationWorkspaceStore.openBetaFinanceCommitmentReviewExistingDev(
+                    file, CanonicalPreparedPlanEnvelopeVerifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
+                else if (paymentIntent != null) ConversationWorkspaceStore.openBetaFinanceCommitmentPaymentReviewExistingDev(
                     file, CanonicalPreparedPlanEnvelopeVerifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
                 else ConversationWorkspaceStore.openBetaFinanceEntryReviewExistingDev(
                     file, CanonicalPreparedPlanEnvelopeVerifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
@@ -433,12 +479,17 @@ internal class BetaGenesisFinanceMaterialScope(
                     contract, t.command, t.expectedFinanceRevision, ::current, quarantine,
                     if (writable) realityFence else null, if (writable) ::witness else null)
             }
+            val paymentAdmission = paymentIntent?.let { t ->
+                Sql16DevFinanceCommitmentPaymentAdmission(physical, gate, pointer.generationId.value, pointer.sequence,
+                    contract, t.command, t.expectedFinanceRevision, ::current, quarantine,
+                    if (writable) realityFence else null, if (writable) ::witness else null)
+            }
             val reality = opened {
                 RealityStore(directory.resolve(GenerationStoreFiles.REALITY).toString(),
                     planningStage8 = true, materialWriteGate = gate,
                     householdActive16DevReadOnly = { requirePhysical(); true },
                     financeAccountSql16Dev = writeAdmission, financeIncomeSql16Dev = incomeAdmission,
-                    financeExpenseSql16Dev = expenseAdmission, financeTransferSql16Dev = transferAdmission, financeBudgetSql16Dev = budgetAdmission, financeCommitmentSql16Dev = commitmentAdmission)
+                    financeExpenseSql16Dev = expenseAdmission, financeTransferSql16Dev = transferAdmission, financeBudgetSql16Dev = budgetAdmission, financeCommitmentSql16Dev = commitmentAdmission, financeCommitmentPaymentSql16Dev = paymentAdmission)
             }
             val inspection = reality.maintenance.inspect()
             check(inspection.schemaVersion == 16 && inspection.integrityHealthy && inspection.foreignKeysHealthy)
@@ -458,6 +509,7 @@ internal class BetaGenesisFinanceMaterialScope(
                 } else if (transferIntent != null) reality.provesBetaSql16FinanceTransferEffect(transferIntent.command)
                 else if (budgetIntent != null) reality.provesBetaSql16FinanceBudgetEffect(budgetIntent.command)
                 else if (commitmentIntent != null) reality.provesBetaSql16FinanceCommitmentEffect(commitmentIntent.command)
+                else if (paymentIntent != null) reality.provesBetaSql16FinanceCommitmentPaymentEffect(paymentIntent.command)
                 else {
                     val entry = checkNotNull(entryIntent)
                     val account = currentLedger.accounts.singleOrNull { it.accountId == entry.command.accountId } ?: return false
@@ -483,6 +535,7 @@ internal class BetaGenesisFinanceMaterialScope(
                 else if (transferIntent != null) reality.canReviewBetaSql16FinanceTransfer(transferIntent.command)
                 else if (budgetIntent != null) reality.canReviewBetaSql16FinanceBudget(budgetIntent.command)
                 else if (commitmentIntent != null) reality.canReviewBetaSql16FinanceCommitment(commitmentIntent.command)
+                else if (paymentIntent != null) reality.canReviewBetaSql16FinanceCommitmentPayment(paymentIntent.command)
                 else canReviewEntry(checkNotNull(entryIntent), ledger)
                 if (!admitted) return BetaFinanceResult.Denied
                 val description = if (accountIntent != null)
@@ -500,6 +553,7 @@ internal class BetaGenesisFinanceMaterialScope(
                         " · " + b.key.period + " · " + b.key.category.value + ". Sin movimiento de dinero."
                 }
                 else if (commitmentIntent != null) reality.describeBetaSql16FinanceCommitment(commitmentIntent.command)
+                else if (paymentIntent != null) reality.describeBetaSql16FinanceCommitmentPayment(paymentIntent.command)
                 else checkNotNull(entryIntent).let { e ->
                     val account = ledger.accounts.single { it.accountId == e.command.accountId }
                     val amount = e.command.amountMinor
@@ -555,6 +609,7 @@ internal class BetaGenesisFinanceMaterialScope(
                 else if (transferIntent != null) reality.canRecordExactSql16FinanceTransfer(transferIntent.command)
                 else if (budgetIntent != null) reality.canChangeExactSql16FinanceBudget(budgetIntent.command)
                 else if (commitmentIntent != null) reality.canChangeExactSql16FinanceCommitment(commitmentIntent.command)
+                else if (paymentIntent != null) reality.canRecordExactSql16FinanceCommitmentPayment(paymentIntent.command)
                 else checkNotNull(entryIntent).let { e ->
                     if (e.command.kind == FinanceEntryKind.INCOME) reality.canRecordExactSql16FinanceIncome(e.command)
                     else reality.canRecordExactSql16FinanceExpense(e.command)
@@ -567,6 +622,7 @@ internal class BetaGenesisFinanceMaterialScope(
                     is BetaFinanceCommitmentCommand.Create -> FinanceCommitmentCreateBinding.all(reality.exactBetaFinanceCommitmentCreateDevOnly())
                     is BetaFinanceCommitmentCommand.Lifecycle -> FinanceCommitmentLifecycleBinding.all(reality.exactBetaFinanceCommitmentLifecycleDevOnly())
                 }).single { it.descriptor.operationId == operation }
+                else if (paymentIntent != null) FinanceCommitmentPaymentBinding.all(reality.exactBetaFinanceCommitmentPaymentDevOnly()).single { it.descriptor.operationId == operation }
                 else FinanceEntryRecordBinding(reality.financePersistence)
             val revalidator = object : OperationRevalidationPort {
                 override val operationId = operation
@@ -641,6 +697,7 @@ internal class BetaGenesisFinanceMaterialScope(
                         transferAdmission != null -> reality.promoteSql16FinanceTransferDevOnly(identity)
                         budgetAdmission != null -> reality.promoteSql16FinanceBudgetDevOnly(identity)
                         commitmentAdmission != null -> reality.promoteSql16FinanceCommitmentDevOnly(identity)
+                        paymentAdmission != null -> reality.promoteSql16FinanceCommitmentPaymentDevOnly(identity)
                         else -> { checkNotNull(expenseAdmission); reality.promoteSql16FinanceExpenseDevOnly(identity) }
                     }
                     promoted = identity
@@ -869,5 +926,25 @@ class BetaGenesisFinanceCommitmentDev private constructor(private val delegate: 
     companion object {
         fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisFinanceCommitmentDev =
             BetaGenesisFinanceCommitmentDev(BetaGenesisFinanceAccountDev.openAndroidDev(platform, gate))
+    }
+}
+
+/** Independent commitment payment gesture authority. */
+class BetaGenesisFinanceCommitmentPaymentDev private constructor(private val delegate: BetaGenesisFinanceAccountDev) : AutoCloseable {
+    fun foregroundEnteredDev() = delegate.foregroundEnteredDev()
+    fun foregroundLostDev() = delegate.foregroundLostDev()
+    fun confirmWorkspaceGestureDev(action: BetaFinanceCommitmentPaymentAction, validForMillis: Long = 120_000L) =
+        delegate.confirmWorkspaceExact(action.exact(), validForMillis)
+    fun confirmFinanceGestureDev(action: BetaFinanceCommitmentPaymentAction, validForMillis: Long = 120_000L) =
+        delegate.confirmFinanceExact(action.exact(), validForMillis)
+    fun revokeWorkspaceDev() = delegate.revokeWorkspaceDev()
+    fun revokeFinanceDev() = delegate.revokeFinanceDev()
+    fun execute(action: BetaFinanceCommitmentPaymentAction): BetaFinanceResult = delegate.executeExact(action.exact()) {}
+    internal fun executeForTest(action: BetaFinanceCommitmentPaymentAction, fault: (BetaGenesisFinanceAccountDev.Edge) -> Unit): BetaFinanceResult =
+        delegate.executeExact(action.exact(), fault)
+    override fun close() = delegate.close()
+    companion object {
+        fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisFinanceCommitmentPaymentDev =
+            BetaGenesisFinanceCommitmentPaymentDev(BetaGenesisFinanceAccountDev.openAndroidDev(platform, gate))
     }
 }
