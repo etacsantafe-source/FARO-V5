@@ -85,23 +85,29 @@ class RealityW06Sql16PinnedCore private constructor(
     fun reconcileReviewed(
         context: ConversationPlanReviewContext, workspace: TrustedConversationApplyReviewPort,
         decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
+        expectedBetaScheduleAccount: FinanceAccountId? = null,
     ): ReviewedConversationApplyResult {
         requireLive()
-        if (beta && betaWritable) return ReviewedConversationApplyResult.Denied("beta_w06_recovery_read_only")
-        return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).reconcile(context)
+        if (beta && (betaWritable || w07FinancedMode != (expectedBetaScheduleAccount != null)))
+            return ReviewedConversationApplyResult.Denied("beta_w06_recovery_scope")
+        val reviewed = RealityW06Sql16ReviewedApply(store, workspace, decode, selected)
+        return if (beta && w07FinancedMode) reviewed.reconcile(context) { plan, key, tx ->
+            store.findHistoricalW06Sql16Commit(plan, key, tx, checkNotNull(expectedBetaScheduleAccount))
+        } else reviewed.reconcile(context)
     }
 
-    fun canReviewBetaPurchase(plan: PreparedPlanView, currency: FinanceCurrencyCode, revision: Long): Boolean {
+    fun canReviewBetaPurchase(plan: PreparedPlanView, currency: FinanceCurrencyCode, revision: Long,
+        account: FinanceAccountId? = null): Boolean {
         requireLive()
-        return beta && store.canReviewBetaW06Purchase(plan, currency, revision)
+        return beta && store.canReviewBetaW06Purchase(plan, currency, revision, account)
     }
 
     fun proveBetaCommitted(
         context: ConversationPlanReviewContext, history: TrustedCommittedConversationPlanReadPort,
-        decode: (ByteArray) -> PreparedPlanView,
+        decode: (ByteArray) -> PreparedPlanView, expectedBetaScheduleAccount: FinanceAccountId? = null,
     ): ExecutionReceipt? {
         requireLive()
-        if (!beta || betaWritable || w07PaidMode) return null
+        if (!beta || betaWritable || w07PaidMode || w07FinancedMode != (expectedBetaScheduleAccount != null)) return null
         val loaded = history.loadCommitted(context) ?: return null
         val review = loaded.review
         val receipt = review.receipt ?: return null
@@ -109,7 +115,7 @@ class RealityW06Sql16PinnedCore private constructor(
             review.transactionId != receipt.transactionId || receipt.planFingerprint != context.planFingerprint) return null
         val plan = decode(loaded.envelope())
         if (plan.planFingerprint != context.planFingerprint) return null
-        return receipt.takeIf { store.findHistoricalW06Sql16Commit(plan, context.reviewId, receipt.transactionId) == it }
+        return receipt.takeIf { store.findHistoricalW06Sql16Commit(plan, context.reviewId, receipt.transactionId, expectedBetaScheduleAccount) == it }
     }
 
     fun changeCreditPolicy(
@@ -202,8 +208,9 @@ class RealityW06Sql16PinnedCore private constructor(
             adminFence: ProductChatCommitFence? = null,
             beforeFinanceFixture: () -> Unit = {}, beforeCommitFixture: () -> Unit = {},
             afterCommitFixture: () -> Unit = {},
-            w07PaidMode: Boolean = false,
+            w07PaidMode: Boolean = false, w07FinancedMode: Boolean = false,
         ): RealityW06Sql16PinnedCore {
+            check(!w07PaidMode || !w07FinancedMode)
             check((reservationFence == null) == (commitFence == null))
             check(adminFence == null || (commitFence == null && !w07PaidMode))
             check(principal.matches(Regex("[0-9a-f]{64}")))
@@ -222,14 +229,14 @@ class RealityW06Sql16PinnedCore private constructor(
                 householdActive16DevReadOnly = { requireLive(); true },
                 w06AtomicDev = RealityW06Sql16AtomicAdmission(generation, principal, { requireLive(); true },
                     historicalSeal = true, beforeCommitFixture = beforeCommitFixture, quarantine = quarantine,
-                    beta = true, writable = writable, betaReservationFence = reservation,
+                    financedMode = w07FinancedMode, beta = true, writable = writable, betaReservationFence = reservation,
                     betaCommitFence = commit, beforeFinanceFixture = beforeFinanceFixture),
                 receiptClockEpochMillis = clock)
             return try {
                 val health = store.maintenance.inspect()
                 check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
                 requireLive()
-                RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture, w07PaidMode, false,
+                RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture, w07PaidMode, w07FinancedMode,
                     beta = true, betaWritable = writable, betaAdminFence = adminFence)
             } catch (failure: Throwable) {
                 failure.suppressResourceClose(store)

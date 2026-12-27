@@ -19,6 +19,10 @@ import ar.com.faro.v5.workspace.*
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
 import java.util.UUID
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneOffset
+import ar.com.faro.v5.owner.finance.api.W07DeferredFinance as DeferredFinance
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -143,8 +147,8 @@ class FaroV5BetaAndroidCombinedPurchaseApi35Test {
         }
         return display(r)
     }
-    private fun BetaGenesisCombinedPurchaseDev.policy():Long {
-        val a=BetaCombinedPurchasePolicyAction(account.accountId,RealityW06Sql16PinnedCore.PolicyChange.Admit(null,System.currentTimeMillis()+800_000L))
+    private fun BetaGenesisCombinedPurchaseDev.policy(financed:Boolean=false):Long {
+        val a=BetaCombinedPurchasePolicyAction(account.accountId,RealityW06Sql16PinnedCore.PolicyChange.Admit(null,System.currentTimeMillis()+800_000L),financed)
         assertNull(changePolicy(a));confirmFinanceAdminDev(a);return checkNotNull(changePolicy(a))
     }
     private fun BetaGenesisCombinedPurchaseDev.approved(i:BetaCombinedPurchaseIntent,rev:Long):BetaFinanceDisplay {
@@ -399,5 +403,114 @@ class FaroV5BetaAndroidCombinedPurchaseApi35Test {
         assertEquals(0L,foreign.purchases());assertEquals(1L,foreign.receipts())
         assertEquals(1L,f.purchases());assertEquals(3L,f.receipts());assertEquals(6500L,f.ledger().ledgerMinor(account.accountId))
         assertEquals(PackageManager.PERMISSION_DENIED,app.checkSelfPermission(Manifest.permission.INTERNET));f.noStock()
+    }
+
+    private fun financedIntent(id:String="financed",rev:Long=2L,lifetime:Long=900_000L):BetaCombinedPurchaseIntent {
+        val now=System.currentTimeMillis()
+        val accepted=YearMonth.from(Instant.ofEpochMilli(now).atZone(ZoneOffset.UTC))
+        return intent(id,rev,3000L).copy(effectiveAt=now,recordedAt=now,financedTerms=BetaW07FinancedTermsDeclaration(
+            account.currency,3000L,3,DeferredFinance.Observation("beta-local:manual-financing",1L,now),
+            accepted,accepted.plusMonths(1),now+lifetime))
+    }
+    private fun Fixture.exactFinancing(before:FinanceSnapshot, i:BetaCombinedPurchaseIntent, receiptCount:Long) {
+        val terms=checkNotNull(i.financedTerms)
+        assertEquals(before.copy(revision=before.revision+1L),ledger())
+        assertEquals(1L,purchases());assertEquals(receiptCount,receipts());assertEquals(receiptCount,committed())
+        assertEquals(1L,count("SELECT count(*) FROM finance_schedule"))
+        assertEquals(1L,count("SELECT count(*) FROM finance_schedule WHERE schedule_id LIKE 'w07-installments:%' AND debt_id IS NULL AND currency_code='ARS' AND installment_minor=1000 AND total_count=3 AND recurrence='MONTHLY' AND version=1 AND active=1 AND start_period='"+terms.firstDuePeriod+"'"))
+        assertEquals(0L,count("SELECT count(*) FROM finance_plan_item"))
+        assertEquals(0L,count("SELECT count(*) FROM finance_entry WHERE kind='EXPENSE'"))
+        assertEquals(1L,count("SELECT count(*) FROM finance_apply_grant WHERE operation_id='finance.schedule.create' AND receipt_id IS NOT NULL AND used_at_ms IS NOT NULL"))
+        noStock()
+    }
+    @Test fun q01ZeroCashFinancedPurchaseOneScheduleNoExpense() {
+        val f=Fixture();val d=f.createAccount();val before=f.ledger();val i=financedIntent(rev=1L)
+        assertEquals(0L,before.ledgerMinor(account.accountId))
+        f.owner().use { o ->
+            val epoch=o.policy(financed=true);val p=display(o.perform(open(i,d.workspaceRevision)))
+            val text=f.reviewText(p.context.reviewId)
+            assertTrue(text.contains("ARS 3000 en 3 cuotas de 1000")&&text.contains("no se debita ni se paga"))
+            assertTrue(text.contains("Fuente local declarada beta-local:manual-financing"))
+            val a=display(o.perform(action(i,p,BetaFinanceGesture.APPROVE)))
+            assertEquals(1L,f.receipts());assertEquals(0L,f.purchases())
+            val c=o.commitObserved(action(i,a,BetaFinanceGesture.APPLY,epoch),f)
+            assertEquals(ConversationPlanReviewState.COMMITTED,c.state);assertNotNull(c.receipt)
+            assertEquals(a.context.planFingerprint,c.receipt?.planFingerprint)
+            assertEquals(c.receipt,display(o.perform(action(i,c,BetaFinanceGesture.RECOVER))).receipt)
+        }
+        f.exactFinancing(before,i,2L)
+        assertEquals(PackageManager.PERMISSION_DENIED,app.checkSelfPermission(Manifest.permission.INTERNET))
+    }
+    @Test fun q02CashPolicyCannotGrantScheduleAndSharedIdentityRejectsSecondTender() {
+        val f=Fixture();val d=f.funded();val before=f.ledger();val i=financedIntent()
+        f.owner().use { o ->
+            val cash=o.policy();val a=o.approved(i,d.workspaceRevision)
+            denied(o.perform(action(i,a,BetaFinanceGesture.APPLY,cash)))
+            assertEquals(0L,f.purchases());assertEquals(0L,f.count("SELECT count(*) FROM finance_schedule"))
+            val schedule=o.policy(financed=true);assertNotEquals(cash,schedule)
+            denied(o.perform(action(i,a,BetaFinanceGesture.APPLY,cash)))
+            val c=o.commitObserved(action(i,a,BetaFinanceGesture.APPLY,schedule),f)
+            assertNotNull(c.receipt)
+            val other=i.copy(financedTerms=null,expectedFinanceRevision=3L)
+            denied(o.perform(open(other,c.workspaceRevision)))
+            denied(o.perform(open(i,c.workspaceRevision)))
+            // A new cash Review cannot use the schedule policy either.
+            val cashOnly=intent("other-cash",rev=3L)
+            val ca=o.approved(cashOnly,c.workspaceRevision)
+            denied(o.perform(action(cashOnly,ca,BetaFinanceGesture.APPLY,schedule)))
+        }
+        f.exactFinancing(before,i,3L)
+    }
+    @Test fun q03InvalidTermsStaleScopeAndLateRevocationRollBackBoth() {
+        val f=Fixture();val d=f.funded();val before=f.ledger();val i=financedIntent()
+        val terms=checkNotNull(i.financedTerms)
+        f.owner().use { o ->
+            val epoch=o.policy(financed=true)
+            val bad=listOf(i.copy(amountMinor=2999L),i.copy(expectedFinanceRevision=1L),
+                i.copy(account=FinanceAccountId.of("missing")),i.copy(chat=ConversationId("wrong-chat")),
+                i.copy(financedTerms=terms.copy(currency=FinanceCurrencyCode.of("USD"))),
+                i.copy(financedTerms=terms.copy(firstDuePeriod=terms.acceptedPeriod)),
+                i.copy(financedTerms=terms.copy(installments=7)),
+                i.copy(financedTerms=terms.copy(expiresAt=i.effectiveAt-1L)),
+                i.copy(financedTerms=terms.copy(source=terms.source.copy(source="external-finance"))))
+            bad.forEach { denied(o.perform(open(it,d.workspaceRevision))) }
+            val p=display(o.perform(open(i,d.workspaceRevision)))
+            val changed=i.copy(financedTerms=terms.copy(source=terms.source.copy(source="beta-local:other")))
+            denied(o.perform(open(changed,p.workspaceRevision)))
+            denied(o.perform(open(i.copy(financedTerms=null),p.workspaceRevision)))
+            val a=display(o.perform(action(i,p,BetaFinanceGesture.APPROVE)))
+            val apply=action(i,a,BetaFinanceGesture.APPLY,epoch);o.grant(apply);var reached=false
+            assertEquals(BetaFinanceResult.Unknown,o.executeForTest(apply) {
+                if(it==BetaGenesisCombinedPurchaseDev.Edge.BEFORE_REALITY_COMMIT){reached=true;o.revokeFinanceDev()}
+            });assertTrue(reached)
+        }
+        f.unchanged(before);assertEquals(0L,f.count("SELECT count(*) FROM finance_schedule"))
+    }
+    @Test fun q04LostAckFinancingAfterRealExpiryNoReplayAndForeignRoot() {
+        val f=Fixture();val d=f.funded();val before=f.ledger()
+        lateinit var i:BetaCombinedPurchaseIntent;lateinit var a:BetaFinanceDisplay
+        f.owner().use { o ->
+            val epoch=o.policy(financed=true);i=financedIntent(lifetime=300_000L);a=o.approved(i,d.workspaceRevision)
+            val apply=action(i,a,BetaFinanceGesture.APPLY,epoch);o.grant(apply);var reached=false
+            assertEquals(BetaFinanceResult.Unknown,o.executeForTest(apply) {
+                if(it==BetaGenesisCombinedPurchaseDev.Edge.AFTER_REALITY_COMMIT){reached=true;error("lost acknowledgement")}
+            });assertTrue(reached);denied(o.execute(apply));assertFalse(o.perform(apply) is BetaFinanceResult.Observed)
+        }
+        f.exactFinancing(before,i,3L)
+        val terms=checkNotNull(i.financedTerms);val remaining=terms.expiresAt-System.currentTimeMillis()
+        if(remaining>=0L)Thread.sleep(remaining+10L)
+        assertTrue(System.currentTimeMillis()>=terms.expiresAt)
+        val recovered=f.owner().use { o ->
+            val r=display(o.perform(action(i,a,BetaFinanceGesture.RECOVER,rev=f.workspaceRevision())))
+            assertNotNull(r.receipt);assertEquals(r.receipt,display(o.perform(action(i,r,BetaFinanceGesture.RECOVER))).receipt)
+            val changed=i.copy(financedTerms=terms.copy(source=terms.source.copy(source="beta-local:changed")))
+            denied(o.perform(action(changed,r,BetaFinanceGesture.RECOVER)))
+            r
+        }
+        val foreign=Fixture();val foreignAccount=foreign.createAccount()
+        foreign.owner().use { o -> denied(o.perform(action(i,recovered,BetaFinanceGesture.RECOVER,rev=foreignAccount.workspaceRevision))) }
+        f.exactFinancing(before,i,3L)
+        assertEquals(0L,foreign.purchases());assertEquals(0L,foreign.count("SELECT count(*) FROM finance_schedule"))
+        assertEquals(1L,foreign.receipts())
     }
 }

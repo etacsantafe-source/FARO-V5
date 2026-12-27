@@ -3583,25 +3583,32 @@ class RealityStore(
     } }
 
     /** A logical one-use reservation, never reconstructed from the PREPARED journal. */
-    private fun betaW06Before(shape: RealityW06Sql16Shape, currency: FinanceCurrencyCode, revision: Long): Boolean {
-        if (shape.schedule != null || currency.value != "ARS") return false
+    private fun betaW06Before(shape: RealityW06Sql16Shape, currency: FinanceCurrencyCode, revision: Long,
+        expectedAccount: FinanceAccountId? = null): Boolean {
+        if (currency.value != "ARS") return false
+        val schedule = shape.schedule
+        val accountId = if (schedule != null) expectedAccount ?: return false else shape.expense.accountId
+        if (expectedAccount != null && expectedAccount != accountId) return false
         val ledger = readFinance()
-        val account = ledger.accounts.singleOrNull { it.accountId == shape.expense.accountId } ?: return false
-        return ledger.revision == revision && account.currency == currency && account.nature == FinanceAccountNature.CASH &&
-            account.openingBalanceMinor == 0L && hasConfirmedFinanceOpening(account.accountId) &&
-            ledger.entries.none { it.entryId == shape.expense.entryId } &&
-            RealityHousehold12PurchaseRowsWriter(connection).find(shape.purchase.purchaseRef) == null &&
+        val account = ledger.accounts.singleOrNull { it.accountId == accountId } ?: return false
+        if (ledger.revision != revision || account.currency != currency || account.nature != FinanceAccountNature.CASH ||
+            account.openingBalanceMinor != 0L || !hasConfirmedFinanceOpening(account.accountId) ||
+            RealityHousehold12PurchaseRowsWriter(connection).find(shape.purchase.purchaseRef) != null) return false
+        if (schedule != null)
+            return schedule.currency == currency && betaCommitmentImage().changed(BetaFinanceCommitmentCommand.Create(schedule)) != null
+        return ledger.entries.none { it.entryId == shape.expense.entryId } &&
             runCatching { ledger.ledgerMinor(account.accountId) >= shape.expense.amountMinor }.getOrDefault(false)
     }
 
-    internal fun canReviewBetaW06Purchase(plan: PreparedPlanView, currency: FinanceCurrencyCode, revision: Long): Boolean =
+    internal fun canReviewBetaW06Purchase(plan: PreparedPlanView, currency: FinanceCurrencyCode, revision: Long,
+        expectedAccount: FinanceAccountId? = null): Boolean =
         withMaterialAdmission { synchronized(lock) {
             checkOpen()
             val owner = checkNotNull(w06AtomicDev)
             check(owner.beta && activeTransactionId == null)
             owner.checkLive()
             val shape = RealityW06Sql16Shape.fromCanonicalPlan(plan, owner) ?: return@synchronized false
-            betaW06Before(shape, currency, revision).also { owner.checkLive() }
+            betaW06Before(shape, currency, revision, expectedAccount).also { owner.checkLive() }
         } }
 
     internal fun applyW06Sql16Atomic(
@@ -3621,7 +3628,7 @@ class RealityStore(
                 return@withMaterialAdmission denied("w06_household_or_clock_denied")
             if (findAttemptByPlan(plan.planFingerprint) != null)
                 return@withMaterialAdmission denied("w06_prior_attempt_requires_reconciliation")
-            if (owner.beta && !betaW06Before(shape, approval.currency, approval.financeRevision))
+            if (owner.beta && !betaW06Before(shape, approval.currency, approval.financeRevision, approval.scheduleAccount))
                 return@withMaterialAdmission denied("beta_w06_funds_or_identity_stale")
             val fence = owner.betaReservationFence
             val identity = if (fence == null) resolveAttemptIdentity(plan) else {
@@ -3711,13 +3718,14 @@ class RealityStore(
         fun betaExactEffects(): Boolean {
             if (!owner.beta) return true
             val before = betaBefore ?: return false
-            val expected = betaExpense ?: return false
             val after = betaCommitmentImage()
             val purchase = purchaseWriter.find(shape.purchase.purchaseRef) ?: return false
-            return purchase == RealityHousehold12PurchaseRow(shape.purchase.purchaseRef, shape.purchase.itemRef,
+            if (purchase != RealityHousehold12PurchaseRow(shape.purchase.purchaseRef, shape.purchase.itemRef,
                 shape.purchase.quantity.thousandths.toInt(), shape.purchase.quantity.unit.name,
-                shape.purchase.principal, approval.issuedAt, ar.com.faro.v5.owner.household.api.HouseholdManualPurchaseReview.PROVENANCE, 1L) &&
-                after.rows == before.rows && after.budgets == before.budgets && after.transfers == before.transfers &&
+                shape.purchase.principal, approval.issuedAt, ar.com.faro.v5.owner.household.api.HouseholdManualPurchaseReview.PROVENANCE, 1L)) return false
+            if (schedule != null) return before.changed(BetaFinanceCommitmentCommand.Create(schedule)) == after
+            val expected = betaExpense ?: return false
+            return after.rows == before.rows && after.budgets == before.budgets && after.transfers == before.transfers &&
                 after.ledger.accounts == before.ledger.accounts &&
                 after.ledger.revision == Math.addExact(before.ledger.revision, 1L) &&
                 after.ledger.entries.associateBy { it.entryId } ==
@@ -3730,7 +3738,7 @@ class RealityStore(
                 check(wanted == identity)
             }
         val purchaseBinding = binding(shape.nodes[0]) {
-            if (owner.beta && !betaW06Before(shape, approval.currency, approval.financeRevision))
+            if (owner.beta && !betaW06Before(shape, approval.currency, approval.financeRevision, approval.scheduleAccount))
                 return@binding "beta_w06_before_stale"
             if (owner.beta) betaBefore = betaCommitmentImage()
             if (!exactFinance(approval.financeRevision) || !purchaseWriter.insert(shape.purchase, approval.issuedAt))
@@ -3752,7 +3760,11 @@ class RealityStore(
                 if (schedule == null) {
                     val expense = recordFinanceEntry(shape.expense, scope)
                     if (owner.beta) betaExpense = expense
-                } else RealityFinance9CommitmentWriter(connection).create(schedule)
+                } else {
+                    val commitments = RealityFinance9CommitmentWriter(connection)
+                    commitments.create(schedule)
+                    if (owner.beta) commitments.advanceBetaRevision(approval.financeRevision)
+                }
                 recordedFinancialEffect = true
                 null
             }
@@ -3765,7 +3777,7 @@ class RealityStore(
             requireExact(scope)
             if (checkedPlan !== plan || attempt != identity || nodes != shape.nodes ||
                 !recordedPurchase || !recordedFinancialEffect || !householdCurrent() || !approval.financeLeaseAllows() ||
-                !exactFinance(approval.financeRevision + if (schedule == null) 1L else 0L) || !betaExactEffects() ||
+                !exactFinance(approval.financeRevision + if (schedule == null || owner.beta) 1L else 0L) || !betaExactEffects() ||
                 !financeGate(scope).consume(claim, receipt, approval.clock())) {
                 false
             } else {
@@ -3846,6 +3858,10 @@ class RealityStore(
     /** No current clock, grants, owner quote or attempt identity resolution. Same generation only. */
     internal fun findHistoricalW06Sql16Commit(
         plan: PreparedPlanView, reviewId: String, tx: TransactionId,
+    ): ExecutionReceipt? = findHistoricalW06Sql16Commit(plan, reviewId, tx, null)
+
+    internal fun findHistoricalW06Sql16Commit(
+        plan: PreparedPlanView, reviewId: String, tx: TransactionId, expectedScheduleAccount: FinanceAccountId?,
     ): ExecutionReceipt? = withMaterialAdmission { synchronized(lock) {
         checkOpen()
         val owner = checkNotNull(w06AtomicDev)
@@ -3853,9 +3869,12 @@ class RealityStore(
         val shape = RealityW06Sql16Shape.fromCanonicalPlan(plan, owner) ?: return@synchronized null
         if (reviewId != shape.intent) return@synchronized null
         val receipt = findReceipt(tx) ?: return@synchronized null
-        if (shape.schedule != null)
-            return@synchronized receipt.takeIf { w07ExactFinancedCommit(plan, shape, it, owner) && it.transactionId == tx }
+        if (shape.schedule != null) {
+            if (owner.beta && expectedScheduleAccount == null) return@synchronized null
+            return@synchronized receipt.takeIf { w07ExactFinancedCommit(plan, shape, it, owner, expectedScheduleAccount) && it.transactionId == tx }
                 .also { owner.checkLive() }
+        }
+        if (expectedScheduleAccount != null) return@synchronized null
         val (purchase, expense) = readW06Effects(plan, shape, receipt) ?: return@synchronized null
         val committedAt = w06ReceiptTime(receipt) ?: return@synchronized null
         if (purchase.confirmedAtMs < 0L || committedAt < purchase.confirmedAtMs ||

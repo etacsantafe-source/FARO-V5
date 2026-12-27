@@ -24,7 +24,7 @@ class RealityW06Sql16AtomicAdmission internal constructor(
     internal val quarantine: (Throwable) -> Unit,
 ) {
     init {
-        require(!beta || !financedMode)
+        require(!beta || !financedMode || historicalSeal)
         require(!beta || (writable == (betaReservationFence != null) && writable == (betaCommitFence != null)))
         require(beta || writable)
     }
