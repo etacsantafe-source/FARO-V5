@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV",
-  "reviewed_head": "da17f256437e86199fe74c18ca95b1d2189d0b74",
-  "pre_audit_head": "da17f256437e86199fe74c18ca95b1d2189d0b74",
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-s3-reality8-planning-due-host-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4D4_HISTORICAL_N031_OOM_DEV",
+  "reviewed_head": "7e7f9102ceddb80cd36accb694f65484d471bfe1",
+  "pre_audit_head": "7e7f9102ceddb80cd36accb694f65484d471bfe1",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_PAYMENT_RESERVATION_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "89906d74c5a4d7822f591185ef3aabf44ed02ad7",
+          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_PAYMENT_RESERVATION_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "89906d74c5a4d7822f591185ef3aabf44ed02ad7",
+          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_PAYMENT_RESERVATION_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "89906d74c5a4d7822f591185ef3aabf44ed02ad7",
+          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_PAYMENT_RESERVATION_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "89906d74c5a4d7822f591185ef3aabf44ed02ad7",
+          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_PAYMENT_RESERVATION_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "89906d74c5a4d7822f591185ef3aabf44ed02ad7",
+          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "86c23a6f668237c6a96735d473c1eb6c17334dab",
@@ -72,12 +74,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-C4D4 exact7 y encadenamiento Sentinel_62fa39708ad88191878f85ffa5bfcfc0 replying to Sentinel_79f96931e0d48191a573cc82a02ba3f8",
+  "authorization": "USER_EXPLICIT CI exact1 y R3-C4E exact11 encadenados Sentinel_010b953908808191ab3f52cf8f217042 replying to Sentinel_7eb4cecea57481919981638a4b5660af",
   "unit_scoped_restrictions": [
-    "CANONICAL_BETA_ARS_SYNTHETIC_LOCAL_COMMITMENT_PAYMENT_ONLY",
-    "NO_REAL_FUNDS_EXTERNAL_PAYMENT_OR_OTHER_OWNER_WRITE",
-    "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
+    "N031_HISTORICAL_CI_CAPACITY_AND_ORIGINAL_XML_ONLY",
+    "NO_TEST_FILTER_OR_PRODUCT_CHANGES",
+    "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52064869357,
-  "next": "Historical N031 compile-capacity exact1 and R3-C4E W06 cash purchase exact11 READ_ONLY, human exact approval required; no READY"
+  "pre_audit_guard_run_id": 52070233393,
+  "next": "Exact1 capacity and original XML upload, CI N031 18/18, B7 then R3-C4E exact11 separately READY"
 }
