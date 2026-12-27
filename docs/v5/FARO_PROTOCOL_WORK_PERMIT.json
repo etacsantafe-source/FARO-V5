@@ -1,17 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_DEV",
-  "reviewed_head": "dfb8d1568f7bf7aba6e3301e513c0020d4a98a90",
-  "pre_audit_head": "dfb8d1568f7bf7aba6e3301e513c0020d4a98a90",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9CommitmentWriter.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceCommitmentAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceCommitmentApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4d3-finance-commitment-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_DEV",
+  "reviewed_head": "626fa84b5fc9faa37acfdc90e0eb738c3507177b",
+  "pre_audit_head": "626fa84b5fc9faa37acfdc90e0eb738c3507177b",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
+          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
           "marker": "## B1"
         }
       ]
@@ -20,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
+          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
           "marker": "## B2"
         }
       ]
@@ -30,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
+          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
           "marker": "## B3"
         }
       ]
@@ -40,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
+          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
           "marker": "## B4"
         }
       ]
@@ -50,14 +59,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
+          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "38766eaa3c1ad6b79aa86a87300b50ece25381d2",
@@ -74,10 +83,10 @@
   },
   "authorization": "USER_EXPLICIT CI exact1 y R3-C4D3 exact8 Sentinel_88eaba68e3f081918988b7400c7fe78b replying to Sentinel_ff2f76af95e081918b63bc967fc77ed1",
   "unit_scoped_restrictions": [
-    "WORKFLOW_ONLY_SINGLE_ROUTE_REALITY8_OOM",
-    "NO_CHANGE_TEST_SCOPE_OR_GUARD",
+    "CANONICAL_BETA_ARS_COMMITMENT_DECLARATION_LIFECYCLE_DEV_ONLY",
+    "NO_PAYMENT_OR_REAL_MONEY_NO_LEDGER_MUTATION",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52051991833,
-  "next": "R3-C4D3 authorized exact8, preaudit revalidate no code delta in CI repair, separate READY after guard"
+  "pre_audit_guard_run_id": 52053598169,
+  "next": "R3-C4D3 exact8 preflight and B6 after READY guard SUCCESS"
 }
