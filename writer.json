@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-w02c-oom-wait",
+  "token_hash": "d3a7e9d306da73e270a6e74da25c61d29195a8a46a805924915b747e0a3f4971",
   "target_head": "826b2839ab0bd9468ebb28446c786fa2f6b7e1de",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5446,
-  "timestamp": 1798394956
+  "epoch": 5447,
+  "timestamp": 1798394970
 }
