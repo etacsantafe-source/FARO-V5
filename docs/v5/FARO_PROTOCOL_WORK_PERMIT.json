@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_DEV",
-  "reviewed_head": "b4447033ca71252c413f016391229e32bd458aec",
-  "pre_audit_head": "b4447033ca71252c413f016391229e32bd458aec",
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-s4-w02-c-objective-history.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4F3A_HISTORICAL_W02C_OOM_DEV",
+  "reviewed_head": "a6744b46a06b182a4297665edcf0d01f94d8ec85",
+  "pre_audit_head": "a6744b46a06b182a4297665edcf0d01f94d8ec85",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "a113f7053e3389c329a867d7046b74228e484bea",
@@ -72,12 +74,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-C4F3A exact7 y encadenamiento Sentinel_7781cde43b048191922143dbb31f385c replying to Sentinel_39cf0b749b9c819194cb68b50f8c2a20",
+  "authorization": "USER_EXPLICIT Sólo CI exact1 Sentinel_678e3134dd288191ad30f5c3e005a814 replying to Sentinel_79228d05bd2481918cba1ff12ed2085b; C4G1 remains READ_ONLY",
   "unit_scoped_restrictions": [
-    "W07_LOCAL_SYNTHETIC_ACCREDITED_LINKED_CREDIT_ONLY",
-    "NO_EXPECTED_BENEFIT_REAL_PAYMENT_RETURN_UNDO_STOCK",
-    "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
+    "CI_ONLY_EXACT1_NO_PRODUCT_SOURCE_CHANGES",
+    "NO_C4G1_NO_EXTERNAL_PROVIDER",
+    "NO_TEST_SELECTION_OR_XML_REDUCTION"
   ],
-  "pre_audit_guard_run_id": 52139222472,
-  "next": "CI W02-C exact1 NO_READY (two OOM, not run), then R3-C4G1 exact11 NO_READY; C4F3B generation transition remains OPEN."
+  "pre_audit_guard_run_id": 52149117315,
+  "next": "B6 exact1 W02-C compile heap after READY guard"
 }
