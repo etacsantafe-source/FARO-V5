@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "86c23a6f668237c6a96735d473c1eb6c17334dab",
-    "unit_id": "S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV",
+    "sha": "c1ac2a1c238b1ed3cdc9527f56fdafaf312e0b65",
+    "unit_id": "S4_BETA_R3C4D4_HISTORICAL_N031_OOM_DEV",
     "result": "PASS",
-    "scope": "R3C4D4_SCOPED_DEV_10_API35_35_LINUX_HISTORICAL_N031_INFRA_PENDING",
+    "scope": "N031_18_ORIGINAL_XML_HISTORICAL_RECOVERY_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "77f03aabf2ad3dccf7148fd8f85748157ef66036",
+        "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_B7_PASS_20261227.md",
+        "blob_sha": "561209001bc1922a5c407315eb5a0e76a4202b99",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52070233393,
-  "next": "Wait N031 exact source CI 18/18 originals and guard, publish B7; C4E exact11 user authorization already received, READY separate thereafter"
+  "next": "R3-C4E exact11 authorized; separate READY after B7 guard"
 }
