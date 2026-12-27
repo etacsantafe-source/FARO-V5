@@ -3413,9 +3413,19 @@ class RealityStore(
         block: (RealityW06Sql16FinancePolicyOwner) -> T,
     ): T = withMaterialAdmission { synchronized(lock) {
         val owner = requireIdleW06PolicyOwner()
-        check(!owner.financedMode && owner.historicalSeal)
+        check(!owner.financedMode && owner.historicalSeal && (!owner.beta || owner.betaCreditMode))
         block(RealityW06Sql16FinancePolicyOwner(connection, w07CreditScope(owner, account), currency,
             owner::checkLive, allowed, clock, owner.quarantine))
+    } }
+
+    internal fun canReviewBetaW07Credit(credit: RealityW07AfterSaleCredit): Boolean = withMaterialAdmission { synchronized(lock) {
+        val owner = requireIdleW06PolicyOwner()
+        val ledger = readFinance()
+        owner.betaCreditMode && !owner.writable && owner.principal == credit.scope.principal &&
+            owner.generation.id == credit.scope.generation && owner.generation.sequence == credit.scope.sequence &&
+            ledger.revision == credit.financeRevision && hasConfirmedFinanceOpening(credit.record.accountId) &&
+            ledger.accounts.singleOrNull { it.accountId == credit.record.accountId }?.currency == credit.scope.currency &&
+            ledger.entries.none { it.entryId == credit.record.entryId }
     } }
 
     internal fun applyW07Credit(
@@ -3425,7 +3435,7 @@ class RealityStore(
     ): ApplyTransactionExecution = withMaterialAdmission {
         fun deny(code: String) = ApplyTransactionExecution.Rejected(ApplyTransactionRejection.AUTHORIZATION_REJECTED, code = code)
         val owner = checkNotNull(w06AtomicDev)
-        val expires = Math.addExact(issued, 5_000L)
+        val expires = Math.addExact(issued, if (owner.beta) 30_000L else 5_000L)
         val record = credit.record
         fun current(): Boolean {
             owner.checkLive()
@@ -3436,7 +3446,7 @@ class RealityStore(
             if (activeApplyScope != null || w06Reserved != null || w06InFlight != null)
                 return@withMaterialAdmission deny("w06_existing_reservation")
             owner.checkLive()
-            if (owner.financedMode || !owner.historicalSeal || owner.principal != credit.scope.principal ||
+            if (!owner.writable || (owner.beta && !owner.betaCreditMode) || owner.financedMode || !owner.historicalSeal || owner.principal != credit.scope.principal ||
                 owner.generation.id != credit.scope.generation || owner.generation.sequence != credit.scope.sequence ||
                 credit.fact.evidence.at > issued || !current()) return@withMaterialAdmission deny("w07_credit_scope")
             val (node, _) = RealityW07AfterSaleCredit.parse(plan, credit.key) ?: return@withMaterialAdmission deny("w07_credit_shape")
@@ -3456,7 +3466,17 @@ class RealityStore(
                 return@withMaterialAdmission deny("w06_prior_attempt_requires_reconciliation")
             if (readFinance().entries.any { it.entryId == record.entryId })
                 return@withMaterialAdmission deny("w07_credit_already_recorded")
-            val flight = RealityW06Sql16InFlight(resolveAttemptIdentity(plan))
+            if (owner.beta && (!hasConfirmedFinanceOpening(record.accountId) ||
+                readFinance().revision != credit.financeRevision ||
+                readFinance().accounts.singleOrNull { it.accountId == record.accountId }?.currency != credit.scope.currency))
+                return@withMaterialAdmission deny("beta_w07_credit_account_stale")
+            val fence = owner.betaReservationFence
+            val identity = if (fence == null) resolveAttemptIdentity(plan) else {
+                var result: ApplyAttemptIdentity? = null
+                fence.commitWhileCurrent { check(current()); result = resolveAttemptIdentity(plan) }
+                checkNotNull(result)
+            }
+            val flight = RealityW06Sql16InFlight(identity)
             w06Reserved = flight
             Triple(node, source, flight)
         }
@@ -3488,6 +3508,21 @@ class RealityStore(
                     val state = readFinance()
                     return state.revision == revision && state.accounts.singleOrNull { it.accountId == record.accountId }?.currency == credit.scope.currency
                 }
+                var imageBefore: BetaCommitmentImage? = null
+                var added: FinanceEntrySnapshot? = null
+                fun exactCreditEffects(): Boolean {
+                    if (!owner.beta) return true
+                    val beforeImage = imageBefore ?: return false
+                    val expected = added ?: return false
+                    val after = betaCommitmentImage()
+                    return after.rows == beforeImage.rows && after.budgets == beforeImage.budgets &&
+                        after.transfers == beforeImage.transfers && after.ledger.accounts == beforeImage.ledger.accounts &&
+                        after.ledger.revision == Math.addExact(beforeImage.ledger.revision, 1L) &&
+                        after.ledger.entries.associateBy { it.entryId } ==
+                            (beforeImage.ledger.entries + expected).associateBy { it.entryId } &&
+                        after.ledger.ledgerMinor(record.accountId) ==
+                            Math.addExact(beforeImage.ledger.ledgerMinor(record.accountId), record.amountMinor)
+                }
                 val binding = ResolvedApplyBinding(node.nodeId, object : OperationBindingPort {
                     override val descriptor = OperationBindingDescriptor(FinanceOperations.ENTRY_RECORD,
                         FinanceOperations.EXECUTOR_ID, ExecutionProfile.REALITY_MUTATION)
@@ -3496,7 +3531,13 @@ class RealityStore(
                         if (preparedOperation != node.preparedOperation || !current() || !financeAt(credit.financeRevision) ||
                             !w07CreditSourceCurrent(source, credit.original, credit.scope.currency) || !grant(transactionScope).reserve(claim))
                             return OperationBindingExecutionResult.Rejected("w07_credit_gate")
-                        recordFinanceEntry(record, transactionScope)
+                        if (owner.beta) {
+                            owner.beforeFinanceFixture()
+                            if (!current() || !hasConfirmedFinanceOpening(record.accountId) ||
+                                !financeAt(credit.financeRevision)) return OperationBindingExecutionResult.Rejected("beta_w07_credit_revoked")
+                            imageBefore = betaCommitmentImage()
+                        }
+                        added = recordFinanceEntry(record, transactionScope)
                         return OperationBindingExecutionResult.Completed
                     }
                 })
@@ -3507,13 +3548,13 @@ class RealityStore(
                 val final = ApplyTransactionFinalCommitGate { p, a, receipt, nodes, scope ->
                     exact(scope)
                     if (p !== plan || a != identity || nodes != listOf(node) || !current() ||
-                        !financeAt(credit.financeRevision + 1) || !w07CreditSourceCurrent(source, credit.original, credit.scope.currency) ||
+                        !financeAt(credit.financeRevision + 1) || !exactCreditEffects() || !w07CreditSourceCurrent(source, credit.original, credit.scope.currency) ||
                         !grant(scope).consume(claim, receipt, clock())) false
                     else {
                         flight.finalized = true
                         flight.revalidateBeforeCommit = {
                             exact(scope)
-                            current() && w07CreditSourceCurrent(source, credit.original, credit.scope.currency) &&
+                            current() && exactCreditEffects() && w07CreditSourceCurrent(source, credit.original, credit.scope.currency) &&
                                 grant(scope).spentStillCurrent(claim, receipt, clock())
                         }
                         owner.beforeCommitFixture()
@@ -3555,7 +3596,7 @@ class RealityStore(
         original: ExecutionReceipt,
     ): ExecutionReceipt? = withMaterialAdmission { synchronized(lock) {
         val owner = requireIdleW06PolicyOwner()
-        if (owner.financedMode || !owner.historicalSeal) return@synchronized null
+        if (owner.financedMode || !owner.historicalSeal || (owner.beta && !owner.betaCreditMode)) return@synchronized null
         val (_, record) = RealityW07AfterSaleCredit.parse(plan, key) ?: return@synchronized null
         if (record.provenanceLabel != RealityW07AfterSaleCredit.sourceLink(original, key)) return@synchronized null
         val source = RealityW06Sql16Shape.fromCanonicalPlan(sourcePlan, owner) ?: return@synchronized null
@@ -3619,7 +3660,7 @@ class RealityStore(
         val owner = checkNotNull(w06AtomicDev)
         val (shape, reserved) = synchronized(lock) {
             checkOpen()
-            if (!owner.writable || activeApplyScope != null || w06InFlight != null || w06Reserved != null)
+            if (!owner.writable || owner.betaCreditMode || activeApplyScope != null || w06InFlight != null || w06Reserved != null)
                 return@withMaterialAdmission denied("w06_existing_reservation")
             owner.checkLive()
             val shape = RealityW06Sql16Shape.verify(plan, owner, approval)
@@ -3829,6 +3870,7 @@ class RealityStore(
         block: (RealityW06Sql16FinancePolicyOwner) -> T,
     ): T = withMaterialAdmission { synchronized(lock) {
         val owner = requireIdleW06PolicyOwner()
+        check(!owner.betaCreditMode)
         val operation = if (owner.financedMode) FinanceOperations.SCHEDULE_CREATE else FinanceOperations.ENTRY_RECORD
         val key = Finance9AclScope(owner.financePrincipalHash(), owner.generation.id,
             owner.generation.sequence, operation.value, account.value)

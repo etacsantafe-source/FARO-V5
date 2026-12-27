@@ -17,6 +17,7 @@ class RealityW06Sql16PinnedCore private constructor(
     private val w07FinancedMode: Boolean,
     private val beta: Boolean = false,
     private val betaWritable: Boolean = true,
+    private val betaCreditMode: Boolean = false,
     private val betaAdminFence: ProductChatCommitFence? = null,
 ) : AutoCloseable {
     data class AccountFact(val account: FinanceAccountSnapshot, val revision: Long)
@@ -37,7 +38,7 @@ class RealityW06Sql16PinnedCore private constructor(
         hasIndependentAdminLease: () -> Boolean,
     ): Long? {
         requireLive()
-        if (beta && (!betaWritable || betaAdminFence == null || !hasIndependentAdminLease())) return null
+        if (beta && (betaCreditMode || !betaWritable || betaAdminFence == null || !hasIndependentAdminLease())) return null
         val command = when (change) {
             is PolicyChange.Admit -> RealityW06Sql16FinancePolicyOwner.Change.Admit(change.expectedRevokedEpoch, change.expiresAt)
             is PolicyChange.Revoke -> RealityW06Sql16FinancePolicyOwner.Change.Revoke(change.expectedEpoch)
@@ -63,7 +64,7 @@ class RealityW06Sql16PinnedCore private constructor(
         householdLeaseAllows: (HouseholdManualPurchaseReview) -> Boolean,
     ): ReviewedConversationApplyResult {
         requireLive()
-        if (beta && (!betaWritable || betaAdminFence != null))
+        if (beta && (betaCreditMode || !betaWritable || betaAdminFence != null))
             return ReviewedConversationApplyResult.Denied("beta_w06_read_or_admin_only")
         if (w07PaidMode != (paidTermsSeal != null) || w07FinancedMode != (scheduleTermsSeal != null))
             return ReviewedConversationApplyResult.Denied("dev_tender_mode_mismatch")
@@ -88,7 +89,7 @@ class RealityW06Sql16PinnedCore private constructor(
         expectedBetaScheduleAccount: FinanceAccountId? = null,
     ): ReviewedConversationApplyResult {
         requireLive()
-        if (beta && (betaWritable || w07FinancedMode != (expectedBetaScheduleAccount != null)))
+        if (beta && (betaCreditMode || betaWritable || w07FinancedMode != (expectedBetaScheduleAccount != null)))
             return ReviewedConversationApplyResult.Denied("beta_w06_recovery_scope")
         val reviewed = RealityW06Sql16ReviewedApply(store, workspace, decode, selected)
         return if (beta && w07FinancedMode) reviewed.reconcile(context) { plan, key, tx ->
@@ -99,7 +100,7 @@ class RealityW06Sql16PinnedCore private constructor(
     fun canReviewBetaPurchase(plan: PreparedPlanView, currency: FinanceCurrencyCode, revision: Long,
         account: FinanceAccountId? = null): Boolean {
         requireLive()
-        return beta && store.canReviewBetaW06Purchase(plan, currency, revision, account)
+        return beta && !betaCreditMode && store.canReviewBetaW06Purchase(plan, currency, revision, account)
     }
 
     fun proveBetaCommitted(
@@ -107,7 +108,7 @@ class RealityW06Sql16PinnedCore private constructor(
         decode: (ByteArray) -> PreparedPlanView, expectedBetaScheduleAccount: FinanceAccountId? = null,
     ): ExecutionReceipt? {
         requireLive()
-        if (!beta || betaWritable || w07PaidMode || w07FinancedMode != (expectedBetaScheduleAccount != null)) return null
+        if (!beta || betaCreditMode || betaWritable || w07PaidMode || w07FinancedMode != (expectedBetaScheduleAccount != null)) return null
         val loaded = history.loadCommitted(context) ?: return null
         val review = loaded.review
         val receipt = review.receipt ?: return null
@@ -122,27 +123,36 @@ class RealityW06Sql16PinnedCore private constructor(
         account: FinanceAccountId, currency: FinanceCurrencyCode, change: PolicyChange, independentlyAllowed: () -> Boolean,
     ): Long? {
         requireLive()
-        if (beta || !w07PaidMode) return null
+        if (!w07PaidMode || (beta && (!betaCreditMode || !betaWritable || betaAdminFence == null || !independentlyAllowed()))) return null
         val ask = when (change) {
             is PolicyChange.Admit -> RealityW06Sql16FinancePolicyOwner.Change.Admit(change.expectedRevokedEpoch, change.expiresAt)
             is PolicyChange.Revoke -> RealityW06Sql16FinancePolicyOwner.Change.Revoke(change.expectedEpoch)
         }
-        return store.withW07CreditPolicy(account, currency, { independentlyAllowed() }, clock) { it.transition(ask) }
+        fun transition() = store.withW07CreditPolicy(account, currency, { independentlyAllowed() }, clock) { it.transition(ask) }
+        if (!beta) return transition()
+        var result: Long? = null
+        checkNotNull(betaAdminFence).commitWhileCurrent {
+            requireLive(); check(independentlyAllowed()); result = transition()
+        }
+        return result
     }
 
     fun applyCredit(
         context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext, credit: RealityW07AfterSaleCredit,
         seal: String, workspace: TrustedConversationApplyReviewPort, history: TrustedCommittedConversationPlanReadPort,
-        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean, current: () -> Boolean,
+        decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
+        expectedBetaPolicyEpoch: Long? = null, current: () -> Boolean,
     ): ReviewedConversationApplyResult {
         requireLive()
         fun deny(reason: String) = ReviewedConversationApplyResult.Denied(reason)
-        if (beta || !w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId) ||
-            !current() || proveW07CashOrigin(origin, history, decode, seal) != credit.original) return deny("w07_credit_origin")
+        if (!w07PaidMode || (beta && (!betaCreditMode || !betaWritable || betaAdminFence != null)) ||
+            origin.conversationId != context.conversationId || !selected(context.conversationId) ||
+            !current() || proveCashOrigin(origin, history, decode, seal) != credit.original) return deny("w07_credit_origin")
         val source = history.loadCommitted(origin) ?: return deny("w07_credit_origin")
         val plan = decode(source.envelope())
         val epoch = store.withW07CreditPolicy(credit.scope.account, credit.scope.currency, { false }, clock) { it.currentEpoch() }
             ?: return deny("w07_credit_policy_unavailable")
+        if (beta && expectedBetaPolicyEpoch != epoch) return deny("beta_w07_exact_credit_policy_unavailable")
         val now = clock()
         return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).applyCanonical(context, context.planFingerprint,
             "w07-credit", ":credit",
@@ -158,7 +168,7 @@ class RealityW06Sql16PinnedCore private constructor(
     ): ReviewedConversationApplyResult {
         requireLive()
         fun deny() = ReviewedConversationApplyResult.Denied("w07_credit_origin")
-        if (beta || !w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId)) return deny()
+        if (!w07PaidMode || (beta && (!betaCreditMode || betaWritable)) || origin.conversationId != context.conversationId || !selected(context.conversationId)) return deny()
         val source = history.loadCommitted(origin) ?: return deny()
         val original = source.review.receipt ?: return deny()
         if (source.review.context() != origin || source.review.state != ConversationPlanReviewState.COMMITTED) return deny()
@@ -180,7 +190,42 @@ class RealityW06Sql16PinnedCore private constructor(
         expectedTermsSeal: String,
     ): ExecutionReceipt? {
         requireLive()
-        if (!w07PaidMode || (beta && betaWritable) || !Regex("[0-9a-f]{64}").matches(expectedTermsSeal)) return null
+        if (beta && betaWritable) return null
+        return proveCashOrigin(context, history, decode, expectedTermsSeal)
+    }
+
+    fun canReviewBetaCredit(credit: RealityW07AfterSaleCredit): Boolean {
+        requireLive()
+        return beta && betaCreditMode && !betaWritable && store.canReviewBetaW07Credit(credit)
+    }
+
+    fun proveBetaCreditCommitted(
+        context: ConversationPlanReviewContext, origin: ConversationPlanReviewContext,
+        credit: RealityW07AfterSaleCredit, seal: String, history: TrustedCommittedConversationPlanReadPort,
+        creditHistory: TrustedCommittedConversationPlanReadPort, decode: (ByteArray) -> PreparedPlanView,
+    ): ExecutionReceipt? {
+        requireLive()
+        if (!beta || !betaCreditMode || betaWritable || context.conversationId != origin.conversationId ||
+            proveCashOrigin(origin, history, decode, seal) != credit.original) return null
+        val source = history.loadCommitted(origin) ?: return null
+        val loaded = creditHistory.loadCommitted(context) ?: return null
+        val review = loaded.review
+        val receipt = review.receipt ?: return null
+        if (review.context() != context || review.state != ConversationPlanReviewState.COMMITTED ||
+            review.transactionId != receipt.transactionId || receipt.planFingerprint != context.planFingerprint ||
+            context.reviewId != credit.key) return null
+        val plan = decode(loaded.envelope())
+        if (plan.planFingerprint != context.planFingerprint) return null
+        return receipt.takeIf { store.findW07Credit(plan, context.reviewId, receipt.transactionId,
+            decode(source.envelope()), origin.reviewId, credit.original) == it }
+    }
+
+    private fun proveCashOrigin(
+        context: ConversationPlanReviewContext, history: TrustedCommittedConversationPlanReadPort,
+        decode: (ByteArray) -> PreparedPlanView, expectedTermsSeal: String,
+    ): ExecutionReceipt? {
+        requireLive()
+        if (!w07PaidMode || !Regex("[0-9a-f]{64}").matches(expectedTermsSeal)) return null
         val proof = history.loadCommitted(context) ?: return null
         val review = proof.review
         val receipt = review.receipt ?: return null
@@ -208,11 +253,12 @@ class RealityW06Sql16PinnedCore private constructor(
             adminFence: ProductChatCommitFence? = null,
             beforeFinanceFixture: () -> Unit = {}, beforeCommitFixture: () -> Unit = {},
             afterCommitFixture: () -> Unit = {},
-            w07PaidMode: Boolean = false, w07FinancedMode: Boolean = false,
+            w07PaidMode: Boolean = false, w07FinancedMode: Boolean = false, betaCreditMode: Boolean = false,
         ): RealityW06Sql16PinnedCore {
             check(!w07PaidMode || !w07FinancedMode)
+            check(!betaCreditMode || (w07PaidMode && !w07FinancedMode))
             check((reservationFence == null) == (commitFence == null))
-            check(adminFence == null || (commitFence == null && !w07PaidMode))
+            check(adminFence == null || (commitFence == null && (!w07PaidMode || betaCreditMode)))
             check(principal.matches(Regex("[0-9a-f]{64}")))
             val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
             fun requireLive() {
@@ -229,7 +275,7 @@ class RealityW06Sql16PinnedCore private constructor(
                 householdActive16DevReadOnly = { requireLive(); true },
                 w06AtomicDev = RealityW06Sql16AtomicAdmission(generation, principal, { requireLive(); true },
                     historicalSeal = true, beforeCommitFixture = beforeCommitFixture, quarantine = quarantine,
-                    financedMode = w07FinancedMode, beta = true, writable = writable, betaReservationFence = reservation,
+                    financedMode = w07FinancedMode, beta = true, betaCreditMode = betaCreditMode, writable = writable, betaReservationFence = reservation,
                     betaCommitFence = commit, beforeFinanceFixture = beforeFinanceFixture),
                 receiptClockEpochMillis = clock)
             return try {
@@ -237,7 +283,7 @@ class RealityW06Sql16PinnedCore private constructor(
                 check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
                 requireLive()
                 RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture, w07PaidMode, w07FinancedMode,
-                    beta = true, betaWritable = writable, betaAdminFence = adminFence)
+                    beta = true, betaWritable = writable, betaCreditMode = betaCreditMode, betaAdminFence = adminFence)
             } catch (failure: Throwable) {
                 failure.suppressResourceClose(store)
                 throw failure

@@ -513,4 +513,127 @@ class FaroV5BetaAndroidCombinedPurchaseApi35Test {
         assertEquals(0L,foreign.purchases());assertEquals(0L,foreign.count("SELECT count(*) FROM finance_schedule"))
         assertEquals(1L,foreign.receipts())
     }
+
+    private fun creditClaim(i:BetaCombinedPurchaseIntent, paid:BetaFinanceDisplay,f:Fixture):BetaW07LinkedCreditDeclaration {
+        val t=checkNotNull(i.paidTerms?.deferred)
+        val now=System.currentTimeMillis()
+        assertTrue(now>=t.earliestAt && now<t.deadlineExclusive)
+        return BetaW07LinkedCreditDeclaration(paid.context,checkNotNull(paid.receipt).receiptId,t.campaign,t.amountMinor,
+            now,DeferredFinance.Observation("beta-local:accredited-manual",1L,now),f.ledger().revision)
+    }
+    private fun BetaGenesisCombinedPurchaseDev.creditPolicy():Long {
+        val a=BetaCombinedPurchasePolicyAction(account.accountId,RealityW06Sql16PinnedCore.PolicyChange.Admit(null,System.currentTimeMillis()+800_000L),credit=true)
+        assertNull(changePolicy(a));confirmFinanceAdminDev(a);return checkNotNull(changePolicy(a))
+    }
+    private fun BetaGenesisCombinedPurchaseDev.creditReview(i:BetaCombinedPurchaseIntent,c:BetaW07LinkedCreditDeclaration,rev:Long):BetaFinanceDisplay {
+        val pending=display(perform(open(i,rev).copy(linkedCredit=c)))
+        assertEquals(ConversationPlanReviewState.PENDING,pending.state)
+        return display(perform(action(i,pending,BetaFinanceGesture.APPROVE).copy(linkedCredit=c)))
+    }
+    private fun Fixture.assertLinkedCredit(before:FinanceSnapshot) {
+        val after=ledger()
+        assertEquals(before.accounts,after.accounts)
+        assertEquals(before.revision+1,after.revision)
+        assertEquals(before.ledgerMinor(account.accountId)+300L,after.ledgerMinor(account.accountId))
+        assertTrue(after.entries.containsAll(before.entries))
+        assertEquals(before.entries.size+1,after.entries.size)
+        val added=after.entries.single{ it !in before.entries }
+        assertEquals(FinanceEntryKind.INCOME,added.kind)
+        assertEquals(300L,added.amountMinor)
+        assertTrue(checkNotNull(added.provenanceLabel).startsWith("w07-credit:v1:"))
+        assertEquals(1L,purchases());assertEquals(4L,receipts());assertEquals(4L,committed());noStock()
+    }
+    @Test fun r01AccreditedBenefitOneIncomeAndOriginalReceipt() {
+        val f=Fixture();val d=f.funded()
+        f.owner().use { o ->
+            val i=paidIntent(benefit=true);val cash=o.policy()
+            val paid=o.commitObserved(action(i,o.approved(i,d.workspaceRevision),BetaFinanceGesture.APPLY,cash),f)
+            val before=f.ledger();val claim=creditClaim(i,paid,f)
+            val a=o.creditReview(i,claim,paid.workspaceRevision)
+            val label=f.reviewText(a.context.reviewId)
+            assertTrue(label.contains("Reintegro local sintético acreditado")&&label.contains(claim.originalReceipt.value))
+            assertEquals(before,f.ledger())
+            val epoch=o.creditPolicy()
+            val c=o.commitObserved(action(i,a,BetaFinanceGesture.APPLY,epoch).copy(linkedCredit=claim),f)
+            assertNotNull(c.receipt);assertNotEquals(paid.receipt,c.receipt)
+            f.assertLinkedCredit(before)
+            val recovered=display(o.perform(action(i,c,BetaFinanceGesture.RECOVER).copy(linkedCredit=claim)))
+            assertEquals(c.receipt,recovered.receipt)
+            val origin=display(o.perform(action(i,paid,BetaFinanceGesture.RECOVER,rev=f.workspaceRevision())))
+            assertEquals(paid.receipt,origin.receipt)
+            denied(o.perform(open(i,f.workspaceRevision()).copy(linkedCredit=claim)))
+            f.assertLinkedCredit(before)
+        }
+    }
+    @Test fun r02OriginAccreditationAndPolicyStrictlyScoped() {
+        val f=Fixture();val d=f.funded()
+        f.owner().use { o ->
+            val i=paidIntent(benefit=true);val cash=o.policy()
+            val paid=o.commitObserved(action(i,o.approved(i,d.workspaceRevision),BetaFinanceGesture.APPLY,cash),f)
+            val before=f.ledger();val claim=creditClaim(i,paid,f)
+            val invalid=listOf(claim.copy(campaign="other"),claim.copy(amountMinor=301),
+                claim.copy(originalReceipt=ReceiptId("foreign-receipt")),
+                claim.copy(expectedFinanceRevision=claim.expectedFinanceRevision+1),
+                claim.copy(receivedAt=checkNotNull(i.paidTerms?.deferred).deadlineExclusive),
+                claim.copy(evidence=claim.evidence.copy(source="external-unverified")))
+            invalid.forEach{denied(o.perform(open(i,paid.workspaceRevision).copy(linkedCredit=it)))}
+            val changed=i.copy(paidTerms=checkNotNull(i.paidTerms).copy(priceSource=checkNotNull(i.paidTerms).priceSource.copy(reference="beta-local:changed")))
+            denied(o.perform(open(changed,paid.workspaceRevision).copy(linkedCredit=claim)))
+            denied(o.perform(open(i,paid.workspaceRevision)))
+            val a=o.creditReview(i,claim,paid.workspaceRevision)
+            val apply=action(i,a,BetaFinanceGesture.APPLY,cash).copy(linkedCredit=claim)
+            o.confirmWorkspaceGestureDev(apply);o.confirmHouseholdGestureDev(apply)
+            denied(o.execute(apply))
+            denied(o.perform(apply))
+            assertEquals(before,f.ledger());assertEquals(3L,f.receipts());assertEquals(1L,f.purchases())
+            val epoch=o.creditPolicy()
+            val c=o.commitObserved(apply.copy(expectedPolicyEpoch=epoch),f)
+            assertNotNull(c.receipt);f.assertLinkedCredit(before)
+        }
+    }
+    @Test fun r03LateRevocationRollbackCreditOnly() {
+        val f=Fixture();val d=f.funded()
+        f.owner().use { o ->
+            val i=paidIntent(benefit=true);val cash=o.policy()
+            val paid=o.commitObserved(action(i,o.approved(i,d.workspaceRevision),BetaFinanceGesture.APPLY,cash),f)
+            val before=f.ledger();val claim=creditClaim(i,paid,f)
+            val a=o.creditReview(i,claim,paid.workspaceRevision);val epoch=o.creditPolicy()
+            val apply=action(i,a,BetaFinanceGesture.APPLY,epoch).copy(linkedCredit=claim)
+            o.grant(apply);var reached=false
+            assertEquals(BetaFinanceResult.Unknown,o.executeForTest(apply){
+                if(it==BetaGenesisCombinedPurchaseDev.Edge.BEFORE_REALITY_COMMIT){reached=true;o.revokeHouseholdDev()}
+            })
+            assertTrue(reached);assertEquals(before,f.ledger());assertEquals(3L,f.receipts())
+            assertEquals(3L,f.committed());assertEquals(1L,f.purchases())
+            assertFalse(o.perform(apply.copy(expectedWorkspaceRevision=f.workspaceRevision())) is BetaFinanceResult.Observed)
+            assertFalse(o.perform(action(i,a,BetaFinanceGesture.RECOVER,rev=f.workspaceRevision()).copy(linkedCredit=claim)) is BetaFinanceResult.Observed)
+            assertEquals(before,f.ledger());f.noStock()
+        }
+    }
+    @Test fun r04LostCreditAckReopenRecoverNoReplayAndForeignRoot() {
+        val f=Fixture();val d=f.funded();val i=paidIntent(benefit=true,lifetime=900_000L)
+        lateinit var before:FinanceSnapshot;lateinit var claim:BetaW07LinkedCreditDeclaration;lateinit var a:BetaFinanceDisplay
+        f.owner().use { o ->
+            val cash=o.policy();val paid=o.commitObserved(action(i,o.approved(i,d.workspaceRevision),BetaFinanceGesture.APPLY,cash),f)
+            before=f.ledger();claim=creditClaim(i,paid,f);a=o.creditReview(i,claim,paid.workspaceRevision)
+            val apply=action(i,a,BetaFinanceGesture.APPLY,o.creditPolicy()).copy(linkedCredit=claim)
+            o.grant(apply);var reached=false
+            assertEquals(BetaFinanceResult.Unknown,o.executeForTest(apply){if(it==BetaGenesisCombinedPurchaseDev.Edge.AFTER_REALITY_COMMIT){reached=true;error("lost credit acknowledgement")}})
+            assertTrue(reached);denied(o.execute(apply));f.assertLinkedCredit(before)
+        }
+        val recovered=f.owner().use { o ->
+            val r=display(o.perform(action(i,a,BetaFinanceGesture.RECOVER,rev=f.workspaceRevision()).copy(linkedCredit=claim)))
+            assertNotNull(r.receipt)
+            assertEquals(r.receipt,display(o.perform(action(i,r,BetaFinanceGesture.RECOVER).copy(linkedCredit=claim))).receipt)
+            r
+        }
+        val foreign=Fixture();val foreignAccount=foreign.createAccount()
+        foreign.owner().use { o ->
+            denied(o.perform(action(i,recovered,BetaFinanceGesture.RECOVER,rev=foreignAccount.workspaceRevision).copy(linkedCredit=claim)))
+        }
+        assertEquals(1L,foreign.receipts());assertEquals(0L,foreign.purchases())
+        f.assertLinkedCredit(before)
+        assertEquals(PackageManager.PERMISSION_DENIED,app.checkSelfPermission(Manifest.permission.INTERNET))
+    }
+
 }

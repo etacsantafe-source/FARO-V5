@@ -17,6 +17,7 @@ class RealityW06Sql16AtomicAdmission internal constructor(
     internal val beforeCommitFixture: () -> Unit = {},
     internal val financedMode: Boolean = false,
     internal val beta: Boolean = false,
+    internal val betaCreditMode: Boolean = false,
     internal val writable: Boolean = true,
     internal val betaReservationFence: ProductChatCommitFence? = null,
     internal val betaCommitFence: ProductChatCommitFence? = null,
@@ -25,6 +26,7 @@ class RealityW06Sql16AtomicAdmission internal constructor(
 ) {
     init {
         require(!beta || !financedMode || historicalSeal)
+        require(!betaCreditMode || (beta && historicalSeal && !financedMode))
         require(!beta || (writable == (betaReservationFence != null) && writable == (betaCommitFence != null)))
         require(beta || writable)
     }

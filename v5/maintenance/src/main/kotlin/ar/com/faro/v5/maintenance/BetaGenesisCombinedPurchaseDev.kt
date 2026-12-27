@@ -56,13 +56,23 @@ data class BetaCombinedPurchaseIntent(
             quoteRevision >= 0 && effectiveAt >= 0 && recordedAt >= 0)
     }
 }
+/** Explicit local accreditation tied to the exact committed paid Review. */
+data class BetaW07LinkedCreditDeclaration(
+    val originalContext: ConversationPlanReviewContext, val originalReceipt: ReceiptId,
+    val campaign: String, val amountMinor: Long, val receivedAt: Long,
+    val evidence: DeferredFinance.Observation, val expectedFinanceRevision: Long,
+)
+
 data class BetaCombinedPurchaseAction(
     val intent: BetaCombinedPurchaseIntent, val gesture: BetaFinanceGesture,
     val expectedWorkspaceRevision: Long, val reviewContext: ConversationPlanReviewContext? = null,
     val expectedPolicyEpoch: Long? = null,
+    val linkedCredit: BetaW07LinkedCreditDeclaration? = null,
 ) {
     init {
         require(expectedWorkspaceRevision >= 0)
+        require(linkedCredit == null || (intent.paidTerms != null && intent.financedTerms == null &&
+            linkedCredit.originalContext.conversationId == intent.chat))
         require((gesture == BetaFinanceGesture.OPEN_REVIEW) == (reviewContext == null))
         require(reviewContext == null || reviewContext.conversationId == intent.chat)
         require((gesture == BetaFinanceGesture.APPLY) == (expectedPolicyEpoch != null))
@@ -76,8 +86,8 @@ data class BetaCombinedPurchaseAction(
 /** Distinct administrative declaration: never obtained from approving a purchase. */
 data class BetaCombinedPurchasePolicyAction(
     val account: FinanceAccountId, val change: RealityW06Sql16PinnedCore.PolicyChange,
-    val financed: Boolean = false,
-)
+    val financed: Boolean = false, val credit: Boolean = false,
+) { init { require(!financed || !credit) } }
 
 internal class BetaGenesisCombinedPurchaseMaterialScope(
     private val directory: Path, private val gate: SingleProcessMaterialWriteGate,
@@ -110,13 +120,14 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
         begin(); current()
         val core = RealityW06Sql16PinnedCore.openBeta(physical, gate, generation, principal,
             System::currentTimeMillis, { requireLive(); current() }, quarantine, adminFence = adminFence,
-            w07FinancedMode = action.financed)
+            w07FinancedMode = action.financed, w07PaidMode = action.credit, betaCreditMode = action.credit)
         var primary: Throwable? = null
         try {
             val fact = core.account(action.account) ?: return null
             if (fact.account.currency != currency || fact.account.nature != FinanceAccountNature.CASH ||
                 fact.account.openingBalanceMinor != 0L) return null
-            return core.changePolicy(action.account, currency, action.change) { current(); true }
+            return if (action.credit) core.changeCreditPolicy(action.account, currency, action.change) { current(); true }
+            else core.changePolicy(action.account, currency, action.change) { current(); true }
         } catch (failure: Throwable) {
             primary = failure; throw failure
         } finally {
@@ -131,6 +142,7 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
         afterBegin: () -> Unit, afterCommit: () -> Unit): BetaFinanceResult {
         begin(); current()
         val intent = action.intent
+        val linked = action.linkedCredit
         val purchaseRef = "beta-w06:" + CanonicalHashBuilder.domain("faro.beta.w06.purchase.v1")
             .string("principal", principal).string("request", intent.requestId).sha256Hex()
         val purchase = HouseholdManualPurchaseReview(generation, principal,
@@ -147,7 +159,7 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
             System::currentTimeMillis, current, quarantine,
             reservationFence = reserveFence.takeUnless { readOnly }, commitFence = commitFence.takeUnless { readOnly },
             beforeFinanceFixture = beforeFinance, afterCommitFixture = afterCommit,
-            w07PaidMode = intent.paidTerms != null, w07FinancedMode = intent.financedTerms != null)
+            w07PaidMode = intent.paidTerms != null, w07FinancedMode = intent.financedTerms != null, betaCreditMode = linked != null)
         val resources = mutableListOf<AutoCloseable>()
         var primary: Throwable? = null
         fun <T : AutoCloseable> opened(block: () -> T): T {
@@ -165,7 +177,7 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
             // The Finance fact is derived from the separately consented exact
             // local declaration AND the actual authenticated ARS cash account.
             // It is not a claim that a merchant or external bank was consulted.
-            fun paidReview(at: Long): Sql16DevW07PaidTerms.Review? {
+            fun paidDeclaration(at: Long): Pair<Sql16DevW07PaidTerms.Offer, Sql16DevW07PaidTerms.ConfirmedLocal>? {
                 val terms = intent.paidTerms ?: return null
                 val sources = listOfNotNull(terms.priceSource, terms.eligibility.source,
                     terms.immediate?.source, terms.deferred?.source)
@@ -183,12 +195,16 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
                 val local = Sql16DevW07PaidTerms.ConfirmedLocal(purchaseRef, purchaseRef, principal, generation,
                     account.account.accountId, account.account.currency, intent.amountMinor, intent.effectiveAt,
                     terms.paymentValidUntil, terms.eligibility)
+                return offer to local
+            }
+            fun paidReview(at: Long): Sql16DevW07PaidTerms.Review? {
+                val (offer, local) = paidDeclaration(at) ?: return null
                 return Sql16DevW07PaidTerms.review(purchase, expense, purchaseRef, offer, local, at)
             }
             // Historical recovery must use the sealed paid-time terms, even when
             // commercial terms have since expired. A mismatch never falls back to W06.
             val paid = intent.paidTerms?.let {
-                paidReview(if (action.gesture in setOf(BetaFinanceGesture.RECOVER, BetaFinanceGesture.DISCARD))
+                paidReview(if (linked != null || action.gesture in setOf(BetaFinanceGesture.RECOVER, BetaFinanceGesture.DISCARD))
                     intent.effectiveAt else System.currentTimeMillis()) ?: return BetaFinanceResult.Denied
             }
             fun financedReview(at: Long): Sql16DevW07FinancedTerms.Review? {
@@ -209,7 +225,7 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
                 financedReview(if (action.gesture in setOf(BetaFinanceGesture.RECOVER, BetaFinanceGesture.DISCARD))
                     intent.effectiveAt else System.currentTimeMillis()) ?: return BetaFinanceResult.Denied
             }
-            fun termsStillCurrent() = (paid == null || paidReview(System.currentTimeMillis())?.seal == paid.seal) &&
+            fun termsStillCurrent() = (paid == null || paidReview(if (linked != null) intent.effectiveAt else System.currentTimeMillis())?.seal == paid.seal) &&
                 (financed == null || financedReview(System.currentTimeMillis())?.seal == financed.seal)
             val termsReviewFence = ProductChatCommitFence { commit ->
                 workspaceFence.commitWhileCurrent {
@@ -219,15 +235,50 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
             }
             val reviews = Sql16DevW06CanonicalReview(catalog)
             val householdFact = Sql16DevW06CanonicalReview.HouseholdFact(purchase, currency, intent.amountMinor, intent.quoteRevision)
-            val canonical = (if (financed != null) reviews.prepareFinanced(householdFact, account.account,
+            val originalCanonical = (if (financed != null) reviews.prepareFinanced(householdFact, account.account,
                 intent.expectedFinanceRevision, financed) else reviews.prepare(householdFact,
                 Sql16DevW06CanonicalReview.FinanceFact(principal, generation, account.account,
                     intent.expectedFinanceRevision, expense), paidTermsSeal = paid?.seal)) ?: return BetaFinanceResult.Denied
+            var originHistory: TrustedCommittedConversationPlanReadPort? = null
+            val credit = linked?.let { claim ->
+                val origin = claim.originalContext
+                if (origin.reviewId != originalCanonical.key.value ||
+                    origin.planFingerprint != originalCanonical.plan.planFingerprint ||
+                    !claim.evidence.source.startsWith("beta-local:") || claim.expectedFinanceRevision !in 0L until Long.MAX_VALUE)
+                    return BetaFinanceResult.Denied
+                val source = opened {
+                    ConversationWorkspaceStore.openBetaCombinedPurchaseReviewExistingDev(
+                        directory.resolve(GenerationStoreFiles.WORKSPACE).toString(), CanonicalPreparedPlanEnvelopeVerifier,
+                        gate, ::requirePhysical, intent.chat, origin.reviewId, origin.planFingerprint)
+                }
+                val history = TrustedCommittedConversationPlanReadPort { supplied ->
+                    fullCurrent()
+                    if (supplied != origin) null else source.loadCommitted(supplied)?.takeIf {
+                        it.envelope().contentEquals(originalCanonical.envelope())
+                    }
+                }
+                originHistory = history
+                val (offer, local) = paidDeclaration(intent.effectiveAt) ?: return BetaFinanceResult.Denied
+                var originalReceipt: ExecutionReceipt? = null
+                val benefit = Sql16DevW07AfterSaleTerms.inspect(Sql16DevW06PurchaseExpense(purchase, expense, purchaseRef),
+                    offer, local, System.currentTimeMillis()) { seal ->
+                    read.proveW07CashOrigin(origin, history, PreparedPlanEnvelopeCodec::decode, seal)
+                        ?.takeIf { it.receiptId == claim.originalReceipt }?.also { originalReceipt = it }
+                } ?: return BetaFinanceResult.Denied
+                val accredited = DeferredFinance.benefit(benefit, benefit.origin.purchase.scope, System.currentTimeMillis(),
+                    DeferredFinance.Accreditation(benefit.origin, claim.campaign, claim.amountMinor, claim.receivedAt, claim.evidence))
+                    as? DeferredFinance.BenefitAssessment.AccreditedCandidate ?: return BetaFinanceResult.Denied
+                ar.com.faro.v5.store.reality.RealityW07AfterSaleCredit(accredited, checkNotNull(originalReceipt), claim.expectedFinanceRevision)
+            }
+            val canonical = if (credit == null) originalCanonical else reviews.prepareCredit(credit) ?: return BetaFinanceResult.Denied
             val plan = canonical.plan
             val id = canonical.key.value
             val envelope = canonical.envelope()
             val workspace = opened {
-                ConversationWorkspaceStore.openBetaCombinedPurchaseReviewExistingDev(
+                if (credit == null) ConversationWorkspaceStore.openBetaCombinedPurchaseReviewExistingDev(
+                    directory.resolve(GenerationStoreFiles.WORKSPACE).toString(), CanonicalPreparedPlanEnvelopeVerifier,
+                    gate, ::requirePhysical, intent.chat, id, plan.planFingerprint)
+                else ConversationWorkspaceStore.openBetaW07CreditReviewExistingDev(
                     directory.resolve(GenerationStoreFiles.WORKSPACE).toString(), CanonicalPreparedPlanEnvelopeVerifier,
                     gate, ::requirePhysical, intent.chat, id, plan.planFingerprint)
             }
@@ -246,12 +297,19 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
                 fullCurrent()
                 return BetaFinanceResult.Observed(BetaFinanceDisplay(row.context(), workspace.snapshot().revision, row.state, receipt))
             }
+            fun canReview() = if (credit == null) read.canReviewBetaPurchase(plan, currency, intent.expectedFinanceRevision, intent.account)
+                else read.canReviewBetaCredit(credit)
             if (action.gesture == BetaFinanceGesture.OPEN_REVIEW) {
                 if (prior != null) return if (prior.state == ConversationPlanReviewState.COMMITTED)
                     BetaFinanceResult.Denied else observed(prior)
-                if (!read.canReviewBetaPurchase(plan, currency, intent.expectedFinanceRevision, intent.account)) return BetaFinanceResult.Denied
+                if (!canReview()) return BetaFinanceResult.Denied
                 if (!termsStillCurrent()) return BetaFinanceResult.Denied
-                val description = if (financed != null) {
+                val description = if (credit != null) {
+                    "Reintegro local sintético acreditado " + credit.fact.amountMinor + " unidades menores ARS · campaña " +
+                        credit.fact.campaign + " · recibo original " + credit.original.receiptId.value +
+                        " · fuente " + credit.fact.evidence.source + " · acreditado " + Instant.ofEpochMilli(credit.fact.receivedAt) +
+                        ". Cuenta " + account.account.displayName.value + ". Sin movimiento externo ni stock."
+                } else if (financed != null) {
                     val terms = checkNotNull(intent.financedTerms)
                     "Declaración manual DEV, pendiente de recepción: " + financed.description +
                         " · Cantidad " + intent.quantity.thousandths + "/1000 " + intent.quantity.unit.name +
@@ -321,22 +379,29 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
                     val history = TrustedCommittedConversationPlanReadPort { supplied ->
                         workspace.loadCommitted(supplied)?.takeIf { it.envelope().contentEquals(envelope) }
                     }
-                    val receipt = (if (paid == null) read.proveBetaCommitted(context, history, PreparedPlanEnvelopeCodec::decode, intent.account.takeIf { financed != null })
+                    val receipt = (if (credit != null) read.proveBetaCreditCommitted(context, checkNotNull(linked).originalContext, credit,
+                        checkNotNull(paid).seal, checkNotNull(originHistory), history, PreparedPlanEnvelopeCodec::decode)
+                        else if (paid == null) read.proveBetaCommitted(context, history, PreparedPlanEnvelopeCodec::decode, intent.account.takeIf { financed != null })
                         else read.proveW07CashOrigin(context, history, PreparedPlanEnvelopeCodec::decode, paid.seal))
                         ?: return BetaFinanceResult.Unknown
                     return observed(row, receipt)
                 }
                 if (row.state !in setOf(ConversationPlanReviewState.APPLYING, ConversationPlanReviewState.RECOVERING_UNKNOWN))
                     return BetaFinanceResult.Unknown
-                return result(read.reconcileReviewed(context, trusted, PreparedPlanEnvelopeCodec::decode, ::selectedNow, intent.account.takeIf { financed != null }))
+                return result(if (credit == null) read.reconcileReviewed(context, trusted, PreparedPlanEnvelopeCodec::decode,
+                    ::selectedNow, intent.account.takeIf { financed != null }) else read.reconcileCredit(context,
+                    checkNotNull(linked).originalContext, trusted, checkNotNull(originHistory), PreparedPlanEnvelopeCodec::decode, ::selectedNow))
             }
             if (row.state != ConversationPlanReviewState.APPROVED) return BetaFinanceResult.Unknown
-            if (!termsStillCurrent() || !read.canReviewBetaPurchase(plan, currency, intent.expectedFinanceRevision, intent.account) ||
+            if (!termsStillCurrent() || !canReview() ||
                 trusted.load(context) == null) return BetaFinanceResult.Denied
             resources.remove(read)
             closePinnedHouseholdStoresDevOnly(listOf(read), null, quarantine)
             fullCurrent()
             val core = opened { open(false) }
+            if (credit != null) return result(core.applyCredit(context, checkNotNull(linked).originalContext, credit,
+                checkNotNull(paid).seal, trusted, checkNotNull(originHistory), PreparedPlanEnvelopeCodec::decode,
+                ::selectedNow, expectedBetaPolicyEpoch = action.expectedPolicyEpoch) { current(); true })
             return result(core.applyReviewed(context, trusted, PreparedPlanEnvelopeCodec::decode, ::selectedNow,
                 intent.account, currency, intent.amountMinor, intent.quoteRevision, intent.expectedFinanceRevision,
                 { current(); termsStillCurrent() }, paidTermsSeal = paid?.seal, scheduleTermsSeal = financed?.seal,
