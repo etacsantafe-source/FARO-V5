@@ -1,17 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4F3A_HISTORICAL_W02C_OOM_DEV",
-  "reviewed_head": "a6744b46a06b182a4297665edcf0d01f94d8ec85",
-  "pre_audit_head": "a6744b46a06b182a4297665edcf0d01f94d8ec85",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisKitchenMenuDev.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16RecipeSave.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidKitchenMenuAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidKitchenMenuApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4g1-kitchen-menu-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_DEV",
+  "reviewed_head": "746fd60ed674d34274c5f57aec6f3a8400f3e7d3",
+  "pre_audit_head": "746fd60ed674d34274c5f57aec6f3a8400f3e7d3",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
+          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
           "marker": "## B1"
         }
       ]
@@ -20,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
+          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
           "marker": "## B2"
         }
       ]
@@ -30,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
+          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
           "marker": "## B3"
         }
       ]
@@ -40,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
+          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
           "marker": "## B4"
         }
       ]
@@ -50,14 +62,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "5ac9693d6396d822e201e8ce3a12dbfd5b622c22",
+          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "826b2839ab0bd9468ebb28446c786fa2f6b7e1de",
@@ -72,12 +84,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sólo CI exact1 Sentinel_678e3134dd288191ad30f5c3e005a814 replying to Sentinel_79228d05bd2481918cba1ff12ed2085b; C4G1 remains READ_ONLY",
+  "authorization": "USER_EXPLICIT 'Te doy autorización para seguir con lo que sigue' Sentinel_e0a21c423284819199dda10eeec8c68a, reconciled to the only next defined unit C4G1 exact11 offered Sentinel_c1dc0e88e6408191bbd5af0966a4a9b7; no broader scope",
   "unit_scoped_restrictions": [
-    "CI_ONLY_EXACT1_NO_PRODUCT_SOURCE_CHANGES",
-    "NO_C4G1_NO_EXTERNAL_PROVIDER",
-    "NO_TEST_SELECTION_OR_XML_REDUCTION"
+    "SQL16_BETA_AUTHENTIC_LOCAL_SYNTHETIC_RECIPE_MENU_ONLY",
+    "NO_STOCK_CONSUMPTION_UNDO_PRODUCTION",
+    "NO_EGRESS_G15_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52149117315,
-  "next": "C4G1 exact11 remains READ_ONLY; C4F3B explicitly deferred to unified SQL17, see docs/v5/FARO_BETA_SQL16_SQL17_UNIFIED_STORAGE_DECISION_20261227.md"
+  "pre_audit_guard_run_id": 52153516197,
+  "next": "Exact11 C4G1 B6 after READY guard, CI API35 and original XML"
 }
