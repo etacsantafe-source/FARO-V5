@@ -118,6 +118,22 @@ class FaroV5BetaAndroidCombinedPurchaseApi35Test {
         confirmWorkspaceGestureDev(a);if(a.requiresOwners){confirmHouseholdGestureDev(a);confirmFinanceGestureDev(a)}
     }
     private fun BetaGenesisCombinedPurchaseDev.perform(a:BetaCombinedPurchaseAction):BetaFinanceResult { grant(a);return execute(a) }
+    /** On unexpected UNKNOWN report stage timings and actual durable counts; never replay Apply. */
+    private fun BetaGenesisCombinedPurchaseDev.commitObserved(a:BetaCombinedPurchaseAction,f:Fixture):BetaFinanceDisplay {
+        grant(a)
+        val start=System.nanoTime()
+        val edges=mutableListOf<String>()
+        val r=executeForTest(a) { edge -> edges.add(edge.name + ":" + ((System.nanoTime()-start)/1_000_000L) + "ms") }
+        if(r !is BetaFinanceResult.Observed) {
+            val image=runCatching {
+                "prepared="+f.prepared()+" committed="+f.committed()+" purchases="+f.purchases()+
+                    " receipts="+f.receipts()+" balance="+f.ledger().ledgerMinor(account.accountId)
+            }.getOrElse { "material unavailable: "+it::class.simpleName }
+            fail("Exact Apply expected COMMITTED; got "+r::class.simpleName+" elapsedMs="+
+                ((System.nanoTime()-start)/1_000_000L)+" stages="+edges+" "+image)
+        }
+        return display(r)
+    }
     private fun BetaGenesisCombinedPurchaseDev.policy():Long {
         val a=BetaCombinedPurchasePolicyAction(account.accountId,RealityW06Sql16PinnedCore.PolicyChange.Admit(null,System.currentTimeMillis()+800_000L))
         assertNull(changePolicy(a));confirmFinanceAdminDev(a);return checkNotNull(changePolicy(a))
@@ -161,7 +177,7 @@ class FaroV5BetaAndroidCombinedPurchaseApi35Test {
         val f=Fixture();val d=f.funded();val i=intent()
         f.owner().use { o ->
             val epoch=o.policy();val a=o.approved(i,d.workspaceRevision)
-            val c=display(o.perform(action(i,a,BetaFinanceGesture.APPLY,epoch)))
+            val c=o.commitObserved(action(i,a,BetaFinanceGesture.APPLY,epoch),f)
             assertEquals(ConversationPlanReviewState.COMMITTED,c.state);assertNotNull(c.receipt)
             assertEquals(a.context.planFingerprint,c.receipt?.planFingerprint)
             assertEquals(c.receipt,display(o.perform(action(i,c,BetaFinanceGesture.RECOVER))).receipt)
@@ -218,7 +234,7 @@ class FaroV5BetaAndroidCombinedPurchaseApi35Test {
         val f=Fixture();val d=f.funded();val i=intent()
         f.owner().use { o ->
             val epoch=o.policy();val a=o.approved(i,d.workspaceRevision);val apply=action(i,a,BetaFinanceGesture.APPLY,epoch)
-            val c=display(o.perform(apply));denied(o.execute(apply))
+            val c=o.commitObserved(apply,f);denied(o.execute(apply))
             assertNotEquals(BetaFinanceResult.Observed(c),o.perform(apply))
             denied(o.perform(open(i.copy(amountMinor=1600L),c.workspaceRevision)))
             denied(o.perform(open(i,c.workspaceRevision)))

@@ -107,8 +107,11 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
             FinanceEntryKind.EXPENSE, FinanceEntryConcept.of("Compra sintética " + intent.itemRef),
             FinanceEntryCategory.of("beta-dev"), intent.effectiveAt, intent.recordedAt, "beta-local-synthetic-dev")
         fun fullCurrent() { requireLive(); current() }
+        // PinnedCore uses the authenticated physical witness itself at every kernel admission check.
+        // Supply only the exact live grant check, not a recursively repeated material proof.
+        // Full material custody is still checked at the open/close, Workspace, reservation and COMMIT boundaries.
         fun open(readOnly: Boolean) = RealityW06Sql16PinnedCore.openBeta(physical, gate, generation, principal,
-            System::currentTimeMillis, ::fullCurrent, quarantine,
+            System::currentTimeMillis, current, quarantine,
             reservationFence = reserveFence.takeUnless { readOnly }, commitFence = commitFence.takeUnless { readOnly },
             beforeFinanceFixture = beforeFinance, afterCommitFixture = afterCommit)
         val resources = mutableListOf<AutoCloseable>()
@@ -221,8 +224,8 @@ internal class BetaGenesisCombinedPurchaseMaterialScope(
             val core = opened { open(false) }
             return result(core.applyReviewed(context, trusted, PreparedPlanEnvelopeCodec::decode, ::selectedNow,
                 intent.account, currency, intent.amountMinor, intent.quoteRevision, intent.expectedFinanceRevision,
-                { fullCurrent(); true }, expectedBetaPolicyEpoch = action.expectedPolicyEpoch) { declared ->
-                    fullCurrent(); declared == purchase
+                { current(); true }, expectedBetaPolicyEpoch = action.expectedPolicyEpoch) { declared ->
+                    current(); declared == purchase
                 })
         } catch (failure: Throwable) {
             primary = failure; throw failure
