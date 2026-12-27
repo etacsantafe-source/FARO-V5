@@ -47,7 +47,7 @@ sealed interface Sql16DevSmartCompraCommand {
 
 /** A leased physical witness is not human approval. Receipt-only never opens a writable Reality. */
 class Sql16DevSmartCompraWriteAdmission(
-    private val physical: FileDevRootLease.W06RealityWitness,
+    private val physical: FileDevRootLease.W06RealityWitness?,
     private val gate: SingleProcessMaterialWriteGate,
     internal val command: Sql16DevSmartCompraCommand,
     private val contract: OperationContractDescriptor,
@@ -55,10 +55,22 @@ class Sql16DevSmartCompraWriteAdmission(
     private val current: () -> Unit,
     private val onQuarantine: (Throwable) -> Unit,
     private val fence: ProductChatCommitFence?,
+    private val betaPhysical: FileDevRootLease.BetaRealityWitness? = null,
+    private val betaReservationFence: ProductChatCommitFence? = null,
+    private val betaBeforeCommit: () -> Unit = {},
 ) {
     internal val writable get() = fence != null
+    internal val beta get() = betaPhysical != null
+    internal var betaReserved: ApplyAttemptIdentity? = null
+        private set
     init {
-        require(command.principal == PRINCIPAL && command.generation == GENERATION && command.epoch > 0)
+        require((physical == null) == beta)
+        if (beta) {
+            require(command is Sql16DevSmartCompraCommand.Receive &&
+                command.principal.matches(Regex("[a-f0-9]{64}")) && command.epoch == command.generation.sequence)
+            require((betaReservationFence != null) == writable)
+        } else require(command.principal == PRINCIPAL && command.generation == GENERATION && command.epoch > 0 &&
+            betaReservationFence == null)
         require(contract.operationId == command.operation && contract.capabilityId == CapabilityId(when (command) {
             is Sql16DevSmartCompraCommand.Purchase -> "N-036"
             is Sql16DevSmartCompraCommand.Receive -> "N-035"
@@ -67,15 +79,25 @@ class Sql16DevSmartCompraWriteAdmission(
         require(contract.canonicalExecutor == ExecutorId(
             if (command is Sql16DevSmartCompraCommand.Undo) "undo-coordinator" else "household") &&
             contract.executionProfile == ExecutionProfile.REALITY_MUTATION && contract.exposure == ContractExposure.BINDABLE)
-        require(reviewId.matches(Regex("smartcompra:[a-f0-9]{64}")))
+        require(reviewId.matches(Regex(if (beta) "beta-stock-receipt:[a-f0-9]{64}" else "smartcompra:[a-f0-9]{64}")))
     }
     internal fun requireFile(file: Path, actualGate: Any?) {
-        check(gate === actualGate && physical.requireRealityFile(gate, GENERATION.id, GENERATION.sequence) == file)
-        check(file.parent.parent.parent.fileName.toString() == ROOT)
+        check(gate === actualGate && boundFile() == file)
+        if (!beta) check(file.parent.parent.parent.fileName.toString() == ROOT)
     }
     internal fun checkLive() {
         current()
-        physical.requireRealityFile(gate, GENERATION.id, GENERATION.sequence)
+        boundFile()
+    }
+    private fun boundFile(): Path =
+        betaPhysical?.requireRealityFile(gate, command.generation.id, command.generation.sequence)
+            ?: checkNotNull(physical).requireRealityFile(gate, GENERATION.id, GENERATION.sequence)
+    internal fun reserveBeta(create: () -> ApplyAttemptIdentity): ApplyAttemptIdentity {
+        check(beta && writable && betaReserved == null); checkLive()
+        checkNotNull(betaReservationFence).commitWhileCurrent {
+            checkLive(); check(betaReserved == null); betaReserved = create()
+        }
+        return checkNotNull(betaReserved)
     }
     internal fun checkPlan(plan: PreparedPlanView) {
         checkLive(); check(writable)
@@ -87,6 +109,7 @@ class Sql16DevSmartCompraWriteAdmission(
     }
     internal fun commit(action: () -> Unit) {
         checkLive()
+        if (beta) { check(betaReserved != null); betaBeforeCommit(); checkLive() }
         var committed = false
         checkNotNull(fence).commitWhileCurrent {
             check(!committed); checkLive(); action(); committed = true

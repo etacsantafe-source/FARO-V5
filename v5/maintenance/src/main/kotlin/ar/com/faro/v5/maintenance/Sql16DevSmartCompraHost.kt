@@ -386,3 +386,212 @@ private class ExactSmartCompraHost(
         }
     }
 }
+
+/** Beta N035 uses the existing SQL16 receiver and exact AtomicApply path.
+ * The independently pinned W06/W07 read core proves the original compound
+ * receipt before the narrow stock admission is opened under the same lease. */
+internal fun useBetaStockReceiptHost(
+    directory: Path, gate: SingleProcessMaterialWriteGate, physical: FileDevRootLease.BetaRealityWitness,
+    action: BetaStockReceiptAction, command: Sql16DevSmartCompraCommand.Receive, reviewId: String,
+    requireHost: () -> Unit, quarantine: (Throwable) -> Unit,
+    workspaceFence: ProductChatCommitFence, reserveFence: ProductChatCommitFence,
+    realityFence: ProductChatCommitFence, afterBegin: () -> Unit, beforeCommit: () -> Unit,
+    afterCommit: () -> Unit,
+): BetaStockReceiptResult {
+    val resources=mutableListOf<AutoCloseable>()
+    var primary:Throwable?=null
+    fun <R:AutoCloseable> opened(open:()->R):R {
+        requireHost()
+        val r=open();resources.add(r);requireHost();return r
+    }
+    fun retire(r:AutoCloseable) {
+        resources.remove(r);closePinnedHouseholdStoresDevOnly(listOf(r),null,quarantine)
+        requireHost()
+    }
+    try {
+        val catalog=BuiltInContractCatalog.create()
+        val workspaceFile=directory.resolve(GenerationStoreFiles.WORKSPACE).toString()
+        val origin=action.sourceContext
+        val historyHandle=opened {
+            ConversationWorkspaceStore.openBetaCombinedPurchaseReviewExistingDev(workspaceFile,
+                CanonicalPreparedPlanEnvelopeVerifier,gate,requireHost,action.chat,origin.reviewId,origin.planFingerprint)
+        }
+        val originPlan=historyHandle.loadCommitted(origin) ?: return BetaStockReceiptResult.Denied
+        val receipt=originPlan.review.receipt ?: return BetaStockReceiptResult.Denied
+        if(receipt.receiptId!=action.sourceReceipt || originPlan.review.context()!=origin ||
+            originPlan.review.state!=ConversationPlanReviewState.COMMITTED ||
+            originPlan.review.transactionId!=receipt.transactionId || receipt.planFingerprint!=origin.planFingerprint)
+            return BetaStockReceiptResult.Denied
+        val plan=PreparedPlanEnvelopeCodec.decode(originPlan.envelope())
+        if(plan.planFingerprint!=origin.planFingerprint)return BetaStockReceiptResult.Denied
+        val nodes=plan.applyPlan.nodesInTopologicalOrder()
+        val purchaseNode=nodes.singleOrNull { it.nodeId==PlanNodeId("w06.purchase") } ?: return BetaStockReceiptResult.Denied
+        val op=purchaseNode.preparedOperation
+        if(op.contract!=catalog.current(HouseholdManualPurchaseReview.OPERATION))return BetaStockReceiptResult.Denied
+        val purchase=HouseholdManualPurchaseReview.decode(op.payload) ?: return BetaStockReceiptResult.Denied
+        val request=command.review.request
+        if(purchase.generation!=command.generation || purchase.principal!=command.principal ||
+            purchase.purchaseRef!=request.purchaseReference || purchase.itemRef!=request.stockItem ||
+            purchase.quantity.unit!=request.quantity.unit || request.quantity.thousandths>purchase.quantity.thousandths)
+            return BetaStockReceiptResult.Denied
+        val paid=op.dependencyStamps.asCanonicalList().singleOrNull {
+            it.authorityBoundary.value=="w07-paid-terms" && it.dependencyKey.value==origin.reviewId+":settled"
+        }
+        val financed=nodes.any { it.preparedOperation.contract.operationId.value=="finance.schedule.create" }
+        if(financed!=(action.sourceScheduleAccount!=null) || (financed && paid!=null))
+            return BetaStockReceiptResult.Denied
+        val core=opened { RealityW06Sql16PinnedCore.openBeta(physical,gate,command.generation,command.principal,
+            System::currentTimeMillis,requireHost,quarantine,w07PaidMode=paid!=null,w07FinancedMode=financed) }
+        val history=TrustedCommittedConversationPlanReadPort {
+            supplied -> requireHost()
+            if(supplied!=origin)null else historyHandle.loadCommitted(supplied)?.takeIf {
+                it.envelope().contentEquals(originPlan.envelope()) && it.review.receipt==receipt
+            }
+        }
+        val proved=if(paid==null)core.proveBetaCommitted(origin,history,PreparedPlanEnvelopeCodec::decode,action.sourceScheduleAccount)
+            else core.proveW07CashOrigin(origin,history,PreparedPlanEnvelopeCodec::decode,paid.observedValue.value)
+        if(proved!=receipt)return BetaStockReceiptResult.Denied
+        retire(core);retire(historyHandle)
+        val contract=checkNotNull(catalog.current(command.operation))
+        val writable=action.gesture==BetaStockReceiptGesture.APPLY
+        val admission=Sql16DevSmartCompraWriteAdmission(null,gate,command,contract,reviewId,requireHost,quarantine,
+            realityFence.takeIf { writable },betaPhysical=physical,betaReservationFence=reserveFence.takeIf { writable },
+            betaBeforeCommit=beforeCommit)
+        val workspace=opened { ConversationWorkspaceStore.openSql16SmartCompraDevExisting(workspaceFile,
+            CanonicalPreparedPlanEnvelopeVerifier,gate,requireHost) }
+        val reality=opened { RealityStore(directory.resolve(GenerationStoreFiles.REALITY).toString(),planningStage8=true,
+            materialWriteGate=gate,householdActive16DevReadOnly={requireHost();true},smartCompraSql16Dev=admission) }
+        val health=reality.maintenance.inspect()
+        check(health.schemaVersion==16 && health.integrityHealthy && health.foreignKeysHealthy)
+        if(!reality.smartCompraSourceMatches(purchase))return BetaStockReceiptResult.Denied
+        var revision=action.expectedWorkspaceRevision
+        val node=ApplyPlanNode(PlanNodeId("smartcompra-exact"),
+            PreparedOperation(contract,command.payload,DependencyStampSet.empty(),command.exactIdempotencyKey(reviewId)),emptySet())
+        val canonical=PreparedPlan.of(node)
+        val envelope=PreparedPlanEnvelopeCodec.encode(canonical)
+        fun selected():Boolean {
+            requireHost();val snap=workspace.snapshot()
+            return snap.revision==revision && snap.workspace.activeConversationId==action.chat
+        }
+        fun canApply()=reality.smartCompraSourceMatches(purchase) && reality.canApplyExactSmartCompraDevOnly()
+        if(!selected())return BetaStockReceiptResult.Denied
+        val selected=workspace.snapshotSelectedPlanReview(action.chat,reviewId,revision) ?: return BetaStockReceiptResult.Denied
+        val token=selected.first
+        val previous=selected.second
+        fun observed(row:ConversationPlanReviewSnapshot,r:ExecutionReceipt?=null):BetaStockReceiptResult {
+            requireHost()
+            return BetaStockReceiptResult.Observed(BetaStockReceiptDisplay(row.context(),workspace.snapshot().revision,row.state,r))
+        }
+        if(action.gesture==BetaStockReceiptGesture.OPEN_REVIEW) {
+            if(previous!=null)return if(previous.planFingerprint==canonical.planFingerprint &&
+                previous.state in setOf(ConversationPlanReviewState.PENDING,ConversationPlanReviewState.APPROVED))
+                observed(previous) else BetaStockReceiptResult.Denied
+            if(!canApply())return BetaStockReceiptResult.Denied
+            val label="Recepción DEV de "+java.math.BigDecimal.valueOf(request.quantity.thousandths,3)
+                .stripTrailingZeros().toPlainString()+" "+request.quantity.unit.name+" de "+request.stockItem+
+                " · Compra "+request.purchaseReference+" · Sin movimiento financiero"
+            val saved=workspace.createPlanReviewForSelected(WorkspacePlanReviewCreateRequest(action.chat,reviewId,token,revision,
+                canonical.planFingerprint,label,envelope,IdempotencyKey("draft:"+reviewId)),workspaceFence)
+                as? WorkspacePlanReviewWriteResult.Saved ?: return BetaStockReceiptResult.Denied
+            return observed(saved.review)
+        }
+        val row=previous ?: return BetaStockReceiptResult.Denied
+        val ctx=row.context()
+        val supplied=checkNotNull(action.reviewContext)
+        if(supplied.reviewId!=reviewId || supplied.authorityToken!=token || supplied.planFingerprint!=canonical.planFingerprint ||
+            row.planFingerprint!=canonical.planFingerprint ||
+            (action.gesture!=BetaStockReceiptGesture.RECOVER && supplied!=ctx))return BetaStockReceiptResult.Denied
+        if(action.gesture==BetaStockReceiptGesture.APPROVE || action.gesture==BetaStockReceiptGesture.DISCARD) {
+            if(row.state!=ConversationPlanReviewState.PENDING ||
+                (action.gesture==BetaStockReceiptGesture.APPROVE && !canApply()))return BetaStockReceiptResult.Denied
+            val transition=if(action.gesture==BetaStockReceiptGesture.APPROVE)ConversationPlanReviewIntent.Approve(ctx)
+                else ConversationPlanReviewIntent.Discard(ctx)
+            val changed=workspace.transitionPlanReviewForSelected(WorkspacePlanReviewTransitionRequest(transition,
+                IdempotencyKey("beta-stock:"+CanonicalHashBuilder.domain("faro.beta.stock.transition.v1")
+                    .string("gesture",action.gesture.name).string("id",reviewId)
+                    .string("revision",ctx.expectedRevision.toString()).sha256Hex())),revision,workspaceFence)
+                as? WorkspacePlanReviewWriteResult.Saved ?: return BetaStockReceiptResult.Denied
+            return observed(changed.review)
+        }
+        val verified=ExecutionReceiptLookupPort { tx -> reality.proveBetaStockReceipt(tx,canonical.planFingerprint) }
+        val saved=if(row.state==ConversationPlanReviewState.COMMITTED) workspace.loadCommitted(ctx)?.envelope()
+            else workspace.load(ctx)?.envelope()
+        if(saved?.contentEquals(envelope)!=true)return BetaStockReceiptResult.Denied
+        if(action.gesture==BetaStockReceiptGesture.RECOVER && row.state==ConversationPlanReviewState.COMMITTED) {
+            val original=row.receipt ?: return BetaStockReceiptResult.Unknown
+            return if(verified.find(original.transactionId)==original)observed(row,original)else BetaStockReceiptResult.Unknown
+        }
+        if(action.gesture==BetaStockReceiptGesture.RECOVER &&
+            row.state !in setOf(ConversationPlanReviewState.APPLYING,ConversationPlanReviewState.RECOVERING_UNKNOWN))
+            return BetaStockReceiptResult.Unknown
+        if(writable && (row.state!=ConversationPlanReviewState.APPROVED || !canApply()))
+            return BetaStockReceiptResult.Denied
+        var promoted:ApplyAttemptIdentity?=null
+        var finalized=false
+        val trusted=object:TrustedConversationApplyReviewPort by workspace {
+            override fun load(context:ConversationPlanReviewContext):TrustedApprovedConversationPlan? {
+                if(!selected() || context.reviewId!=reviewId)return null
+                return workspace.load(context)?.takeIf { it.envelope().contentEquals(envelope) }
+            }
+            override fun advance(intent:ConversationPlanReviewIntent,key:IdempotencyKey,
+                attempts:ApplyAttemptLookupPort,receipts:ExecutionReceiptLookupPort):ConversationReviewDecision {
+                requireHost()
+                if(!selected() || intent.context.reviewId!=reviewId)return ConversationReviewDecision.StaleOrUnavailable
+                if(intent is ConversationPlanReviewIntent.ObserveCommitted && writable)afterCommit()
+                val result=workspace.advanceBetaStockReceipt(intent,key,attempts,receipts,revision,workspaceFence)
+                if(result is ConversationReviewDecision.Saved && !result.replayed) {
+                    val newRevision=workspace.snapshot().revision;check(newRevision>revision);revision=newRevision
+                    if(intent is ConversationPlanReviewIntent.BeginApply)afterBegin()
+                }
+                return result
+            }
+        }
+        val binding=object:OperationBindingPort,OperationRevalidationPort {
+            override val operationId=command.operation
+            override val descriptor=OperationBindingDescriptor(operationId,contract.canonicalExecutor,ExecutionProfile.REALITY_MUTATION)
+            override fun revalidate(preparedOperation:PreparedOperation):OperationRevalidationResult {
+                requireHost()
+                return if(writable && preparedOperation==node.preparedOperation && canApply())OperationRevalidationResult.Valid
+                    else OperationRevalidationResult.Rejected(OperationRevalidationFailure.PRECONDITION_FAILED,"beta_stock_stale")
+            }
+            override fun execute(preparedOperation:PreparedOperation,transactionScope:RealityTransactionScope):OperationBindingExecutionResult {
+                requireHost()
+                return if(writable && preparedOperation==node.preparedOperation &&
+                    reality.applyExactSmartCompraDevOnly(transactionScope,System.currentTimeMillis()))OperationBindingExecutionResult.Completed
+                    else OperationBindingExecutionResult.Rejected("beta_stock_stale")
+            }
+        }
+        val authorize=ApplyTransactionAuthorizationPort { candidate,identity,n,scope ->
+            requireHost();writable && !finalized && promoted==identity && candidate.planFingerprint==canonical.planFingerprint &&
+                n==node && scope.transactionId==identity.transactionId
+        }
+        val final=ApplyTransactionFinalCommitGate { candidate,identity,r,nodesInScope,scope ->
+            (nodesInScope.singleOrNull()==node && r.transactionId==identity.transactionId &&
+                r.planFingerprint==candidate.planFingerprint && authorize.isAuthorized(candidate,identity,node,scope))
+                .also { if(it)finalized=true }
+        }
+        val identities=ApplyAttemptIdentityPort { candidate ->
+            check(writable && selected() && candidate.planFingerprint==canonical.planFingerprint && canApply())
+            val current=workspace.load(ctx);check(current?.review?.state==ConversationPlanReviewState.APPROVED &&
+                current.envelope().contentEquals(envelope))
+            reality.reserveBetaStockReceipt(candidate)
+        }
+        val coordinator=ReviewedConversationApplyCoordinator(trusted,PreparedPlanEnvelopeCodec::decode,
+            ApplyRetryReceiptGate(identities,verified),ApplyPreflightGate(catalog,reality,listOf(binding)),
+            ApplyBindingResolutionGate(listOf(binding)),ApplyTransactionExecutor(reality,reality,authorize,final),
+            reality.applyAttemptLookup,verified) { applying,identity ->
+            requireHost()
+            val loaded=workspace.load(applying.context())
+            val ok=writable && selected() && canApply() && applying.state==ConversationPlanReviewState.APPLYING &&
+                applying.transactionId==identity.transactionId && applying.planFingerprint==canonical.planFingerprint &&
+                loaded?.review==applying && loaded.envelope().contentEquals(envelope)
+            if(ok){reality.promoteSql16SmartCompraDevOnly(identity);promoted=identity};ok
+        }
+        return when(val r=if(writable)coordinator.apply(ctx) else coordinator.reconcileCommittedOnly(ctx)) {
+            is ReviewedConversationApplyResult.Committed -> observed(r.review,r.receipt)
+            is ReviewedConversationApplyResult.Denied -> BetaStockReceiptResult.Denied
+            ReviewedConversationApplyResult.RecoveryRequired -> BetaStockReceiptResult.Unknown
+        }
+    } catch(failure:Throwable) { primary=failure;throw failure }
+    finally { closePinnedHouseholdStoresDevOnly(resources,primary,quarantine) }
+}

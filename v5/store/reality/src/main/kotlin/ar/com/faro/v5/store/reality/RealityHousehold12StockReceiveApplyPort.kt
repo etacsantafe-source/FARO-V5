@@ -27,14 +27,18 @@ internal class RealityHousehold12StockReceiveRows(
     private val principal: String,
     private val generation: HouseholdReviewGeneration,
     private val exactSmartCompra16: Boolean = false,
+    private val betaStockReceipt16: Boolean = false,
 ) {
     private val purchases = RealityHousehold12PurchaseRowsWriter(db)
 
     private fun compensationHistory(): RealityHousehold13CompensationRows? =
-        if (exactSmartCompra16) {
-            check(principal == Sql16DevSmartCompraWriteAdmission.PRINCIPAL &&
-                generation == Sql16DevSmartCompraWriteAdmission.GENERATION)
-            RealityHousehold13CompensationRowsPort.captureHistoryOnSixteen(db)
+        if (exactSmartCompra16 || betaStockReceipt16) {
+            check(!exactSmartCompra16 || (principal == Sql16DevSmartCompraWriteAdmission.PRINCIPAL &&
+                generation == Sql16DevSmartCompraWriteAdmission.GENERATION))
+            check(!betaStockReceipt16 || (!exactSmartCompra16 && principal.matches(Regex("[a-f0-9]{64}"))))
+            RealityHousehold13CompensationRowsPort.captureHistoryOnSixteen(db).also {
+                if (betaStockReceipt16) check(it.compensations.isEmpty())
+            }
         } else null
 
     fun position(purchaseRef: String): RealityHousehold12StockReceiptPosition? {
@@ -106,7 +110,7 @@ internal class RealityHousehold12StockReceiveRows(
             it.bindLong(9, row.revision)
             it.step()
         }
-        if (exactSmartCompra16) checkNotNull(compensationHistory())
+        if (exactSmartCompra16 || betaStockReceipt16) checkNotNull(compensationHistory())
         return true
     }
 

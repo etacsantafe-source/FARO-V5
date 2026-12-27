@@ -679,8 +679,31 @@ class RealityStore(
         checkOpen()
         val owner = checkNotNull(smartCompraSql16Dev)
         check(owner.writable); owner.checkLive()
+        if (owner.beta) check(owner.betaReserved == identity)
         promoteSql16PlanningCreate(identity)
     }
+
+    fun reserveBetaStockReceipt(plan: PreparedPlanView): ApplyAttemptIdentity = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val owner = checkNotNull(smartCompraSql16Dev)
+        check(owner.beta && owner.writable && planningCreateAttempt == null && activeTransactionId == null)
+        owner.checkPlan(plan)
+        check(canApplyExactSmartCompraDevOnly() && findAttemptByPlan(plan.planFingerprint) == null)
+        owner.reserveBeta {
+            resolveAttemptIdentity(plan).also { planningCreateAttempt = it; planningCreateEditedAt = 0L }
+        }
+    } }
+
+    fun proveBetaStockReceipt(tx: TransactionId, fingerprint: PlanFingerprint): ExecutionReceipt? =
+        withMaterialAdmission { synchronized(lock) {
+            checkOpen()
+            val owner = checkNotNull(smartCompraSql16Dev); check(owner.beta); owner.checkLive()
+            val attempt=findAttempt(tx) ?: return@synchronized null
+            val receipt=findReceipt(tx) ?: return@synchronized null
+            if(attempt.state!=ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint!=fingerprint ||
+                receipt.planFingerprint!=fingerprint || !smartCompraEffectMatches()) return@synchronized null
+            owner.checkLive(); receipt
+        } }
 
     private fun promoteSql16PlanningCreate(identity: ApplyAttemptIdentity) {
         check(activeTransactionId == null && planningCreateAttempt == identity && !planningCreatePromoted)
@@ -698,6 +721,7 @@ class RealityStore(
     val applyAttemptIdentities: ApplyAttemptIdentityPort =
         ApplyAttemptIdentityPort { plan ->
             check(w06AtomicDev == null) { "W06 attempt creation requires its exact two-owner admission" }
+            check(smartCompraSql16Dev?.beta != true) { "Beta stock uses exact fenced reservation" }
             check(householdRecipeSaveWriteDev?.betaMenu == null) { "Beta Menu uses only exact fenced attempt reservation" }
             check(objectiveCreateSql16Dev?.writable != false && matterCreateSql16Dev?.writable != false && financeBudgetSql16Dev?.writable != false && financeAccountSql16Dev?.writable != false &&
                 financeExpenseSql16Dev?.writable != false && financeTransferSql16Dev?.writable != false &&
@@ -1976,6 +2000,7 @@ class RealityStore(
             } == true
         })
         check(history.compensations.all { it.compensationId == it.intentKey })
+        if (owner.beta) check(history.compensations.isEmpty())
         val ids = receipts.map { it.receiptId } + history.compensations.map { it.compensationId }
         check(ids.distinct().size == ids.size)
         owner.checkLive()
@@ -2034,7 +2059,7 @@ class RealityStore(
     fun canApplyExactSmartCompraDevOnly(): Boolean = withMaterialAdmission { synchronized(lock) {
         checkOpen()
         val owner = checkNotNull(smartCompraSql16Dev)
-        if (!owner.writable) return@synchronized false
+        if (!owner.writable && !owner.beta) return@synchronized false
         val history = smartCompraHistory()
         val ledger = history.historical
         when (val command = owner.command) {
@@ -2043,7 +2068,7 @@ class RealityStore(
             is Sql16DevSmartCompraCommand.Receive -> {
                 val review = command.review
                 val request = review.request
-                val position = RealityHousehold12StockReceiveRows(connection, command.principal, command.generation, exactSmartCompra16 = true)
+                val position = RealityHousehold12StockReceiveRows(connection, command.principal, command.generation, exactSmartCompra16 = !owner.beta, betaStockReceipt16 = owner.beta)
                     .position(request.purchaseReference) ?: return@synchronized false
                 val line = position.purchase
                 position.ledgerRevision == review.ledgerRevision && line.revision == request.purchaseRevision &&
@@ -2076,7 +2101,7 @@ class RealityStore(
             is Sql16DevSmartCompraCommand.Purchase ->
                 RealityHousehold12PurchaseRowsWriter(connection).insert(command.review, atMs)
             is Sql16DevSmartCompraCommand.Receive ->
-                RealityHousehold12StockReceiveRows(connection, command.principal, command.generation, exactSmartCompra16 = true)
+                RealityHousehold12StockReceiveRows(connection, command.principal, command.generation, exactSmartCompra16 = !owner.beta, betaStockReceipt16 = owner.beta)
                     .receive(command.review, java.time.Instant.ofEpochMilli(atMs).atZone(java.time.ZoneOffset.UTC)
                         .toLocalDate().toEpochDay(), atMs)
             is Sql16DevSmartCompraCommand.Undo -> {
@@ -4086,6 +4111,7 @@ class RealityStore(
         activeApplyScope = scope
 
         try {
+            val betaStockFinanceBefore = if (smartCompraSql16Dev?.beta == true) readFinance() else null
             when (val decision = block(scope)) {
                 is AtomicApplyTransactionDecision.Commit -> {
                     check(householdActive10Dev?.invoke() != false &&
@@ -4125,6 +4151,8 @@ class RealityStore(
                         val receipt = checkNotNull(findReceipt(transactionId))
                         check(smartCompraEffectInTransaction == transactionId && smartCompraEffectMatches() &&
                             receipt.planFingerprint == planningCreateAttempt?.planFingerprint)
+                        if (smartCompraSql16Dev.beta) check(betaStockFinanceBefore == readFinance() &&
+                            smartCompraSql16Dev.betaReserved == planningCreateAttempt)
                         smartCompraSql16Dev.commit { connection.execSQL("COMMIT TRANSACTION") }
                     } else if (account != null) {
                         val receipt = checkNotNull(findReceipt(transactionId))
