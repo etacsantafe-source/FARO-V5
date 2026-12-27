@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4F2_CANONICAL_W07_FINANCED_DEV",
-  "reviewed_head": "d147375b4a00af10eabb8364b14bc05b0c5ddf5e",
-  "pre_audit_head": "d147375b4a00af10eabb8364b14bc05b0c5ddf5e",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCombinedPurchaseDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4f3a-linked-credit-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_DEV",
+  "reviewed_head": "b4447033ca71252c413f016391229e32bd458aec",
+  "pre_audit_head": "b4447033ca71252c413f016391229e32bd458aec",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
-          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
           "marker": "## B1"
         }
       ]
@@ -20,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
-          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
           "marker": "## B2"
         }
       ]
@@ -30,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
-          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
           "marker": "## B3"
         }
       ]
@@ -40,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
-          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
           "marker": "## B4"
         }
       ]
@@ -50,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
-          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
+          "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "eded48fa3cd9e94a16c9335a62a3c36e0dc08015",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "67279751199f4d3465aee20c599ab22b39780c01",
@@ -72,12 +80,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-C4F2 exact6 y encadenamiento Sentinel_2e383a2033e08191ae9006a0aedbdfcc replying to Sentinel_6ff35e50bc5881919161b3990b49df54",
+  "authorization": "USER_EXPLICIT R3-C4F3A exact7 y encadenamiento Sentinel_7781cde43b048191922143dbb31f385c replying to Sentinel_39cf0b749b9c819194cb68b50f8c2a20",
   "unit_scoped_restrictions": [
-    "W07_LOCAL_SYNTHETIC_FINANCED_OBLIGATION_ONLY",
-    "NO_PROVIDER_REAL_DEBIT_PAYMENT_CREDIT_STOCK",
+    "W07_LOCAL_SYNTHETIC_ACCREDITED_LINKED_CREDIT_ONLY",
+    "NO_EXPECTED_BENEFIT_REAL_PAYMENT_RETURN_UNDO_STOCK",
     "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52133026428,
-  "next": "R3-C4F3A W07 linked credit exact7 NO_READY: human exact approval and checkpoint guard, individual READY/preflight, B6/CI/XML/B7; C4F3B return/Undo separate."
+  "pre_audit_guard_run_id": 52139222472,
+  "next": "B6 exact7 preflight after READY guard, directed CI and original XML B7"
 }
