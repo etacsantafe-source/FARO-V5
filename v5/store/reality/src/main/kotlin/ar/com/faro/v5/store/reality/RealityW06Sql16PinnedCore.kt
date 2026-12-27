@@ -101,7 +101,7 @@ class RealityW06Sql16PinnedCore private constructor(
         decode: (ByteArray) -> PreparedPlanView,
     ): ExecutionReceipt? {
         requireLive()
-        if (!beta || betaWritable) return null
+        if (!beta || betaWritable || w07PaidMode) return null
         val loaded = history.loadCommitted(context) ?: return null
         val review = loaded.review
         val receipt = review.receipt ?: return null
@@ -116,7 +116,7 @@ class RealityW06Sql16PinnedCore private constructor(
         account: FinanceAccountId, currency: FinanceCurrencyCode, change: PolicyChange, independentlyAllowed: () -> Boolean,
     ): Long? {
         requireLive()
-        if (!w07PaidMode) return null
+        if (beta || !w07PaidMode) return null
         val ask = when (change) {
             is PolicyChange.Admit -> RealityW06Sql16FinancePolicyOwner.Change.Admit(change.expectedRevokedEpoch, change.expiresAt)
             is PolicyChange.Revoke -> RealityW06Sql16FinancePolicyOwner.Change.Revoke(change.expectedEpoch)
@@ -131,7 +131,7 @@ class RealityW06Sql16PinnedCore private constructor(
     ): ReviewedConversationApplyResult {
         requireLive()
         fun deny(reason: String) = ReviewedConversationApplyResult.Denied(reason)
-        if (!w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId) ||
+        if (beta || !w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId) ||
             !current() || proveW07CashOrigin(origin, history, decode, seal) != credit.original) return deny("w07_credit_origin")
         val source = history.loadCommitted(origin) ?: return deny("w07_credit_origin")
         val plan = decode(source.envelope())
@@ -152,7 +152,7 @@ class RealityW06Sql16PinnedCore private constructor(
     ): ReviewedConversationApplyResult {
         requireLive()
         fun deny() = ReviewedConversationApplyResult.Denied("w07_credit_origin")
-        if (!w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId)) return deny()
+        if (beta || !w07PaidMode || origin.conversationId != context.conversationId || !selected(context.conversationId)) return deny()
         val source = history.loadCommitted(origin) ?: return deny()
         val original = source.review.receipt ?: return deny()
         if (source.review.context() != origin || source.review.state != ConversationPlanReviewState.COMMITTED) return deny()
@@ -174,7 +174,7 @@ class RealityW06Sql16PinnedCore private constructor(
         expectedTermsSeal: String,
     ): ExecutionReceipt? {
         requireLive()
-        if (!w07PaidMode || !Regex("[0-9a-f]{64}").matches(expectedTermsSeal)) return null
+        if (!w07PaidMode || (beta && betaWritable) || !Regex("[0-9a-f]{64}").matches(expectedTermsSeal)) return null
         val proof = history.loadCommitted(context) ?: return null
         val review = proof.review
         val receipt = review.receipt ?: return null
@@ -202,9 +202,10 @@ class RealityW06Sql16PinnedCore private constructor(
             adminFence: ProductChatCommitFence? = null,
             beforeFinanceFixture: () -> Unit = {}, beforeCommitFixture: () -> Unit = {},
             afterCommitFixture: () -> Unit = {},
+            w07PaidMode: Boolean = false,
         ): RealityW06Sql16PinnedCore {
             check((reservationFence == null) == (commitFence == null))
-            check(adminFence == null || commitFence == null)
+            check(adminFence == null || (commitFence == null && !w07PaidMode))
             check(principal.matches(Regex("[0-9a-f]{64}")))
             val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
             fun requireLive() {
@@ -228,7 +229,7 @@ class RealityW06Sql16PinnedCore private constructor(
                 val health = store.maintenance.inspect()
                 check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
                 requireLive()
-                RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture, false, false,
+                RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture, w07PaidMode, false,
                     beta = true, betaWritable = writable, betaAdminFence = adminFence)
             } catch (failure: Throwable) {
                 failure.suppressResourceClose(store)
