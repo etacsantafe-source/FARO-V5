@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "27f4cb0a0f051cfbd9ef7f7392cf865bfbf05266",
-    "unit_id": "S4_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_DEV",
-    "result": "PASS",
-    "scope": "R3C4C_CANONICAL_FINANCE_ENTRY_16_API35_37_LINUX",
+    "sha": "8958b7c7d9e65aa826e831873c17e43a7c34e917",
+    "unit_id": "S4_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_DEV",
+    "result": "RED_FIX",
+    "scope": "R3C4D1_ANDROID_CAPACITY_SHARDS_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "923bc8e306d7f2df4bbc901354fdf08df3ab7608",
+        "path": "docs/v5/FARO_BETA_R3C4D1_ANDROID_CAPACITY_RED_FIX_EXACT1_20261226.md",
+        "blob_sha": "f79fbac1ebf40570ec5a522ac20647ad39e3ff89",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52032103395,
-  "next": "WAIT_CI R3-C4D1 source 8958b7c7d9e65aa826e831873c17e43a7c34e917 CI52033271642 and guard52033271845; verify original XML"
+  "next": "R3-C4D1 RED_FIX workflow exact1 after guard; original prior exact7 authorization covers same route"
 }
