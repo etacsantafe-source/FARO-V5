@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_C4E_CUSTODY_RED_FIX_AUDIT",
-  "token_hash": "179996baf89d3157143534a94d20ce9aa395d56f322d06ec7e7771f3ccc414a5",
-  "target_head": "ba671041f2b7297b0e78648625fae6da74e73b0b",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "4e4c696c6d2ebd9aeede3cff44a982891d9fcec2",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5401,
-  "timestamp": 1798381321
+  "epoch": 5402,
+  "timestamp": 1798381342
 }
