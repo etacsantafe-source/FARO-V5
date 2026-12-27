@@ -41,10 +41,22 @@ internal class RealityHousehold12StockReceiveRows(
             }
         } else null
 
+    /** The receipt state CAS remains its own revision. Only canonical beta
+     * takes the chronological high-water across receipts and consumption. */
+    private fun globalRevision(ledger: RealityHousehold11ReceiptRows): Long {
+        if(!betaStockReceipt16)return ledger.revision
+        val rows=RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(db)
+        check(rows.historical.historical.historical.receipts==ledger &&
+            rows.historical.historical.compensations.isEmpty() && rows.historical.reservations.isEmpty() &&
+            rows.consumptions.all { it.principal==principal && it.type==RealityHousehold15ConsumptionType.CONSUME })
+        return maxOf(ledger.revision,rows.consumptions.lastOrNull()?.revision ?: 0L)
+    }
+
     fun position(purchaseRef: String): RealityHousehold12StockReceiptPosition? {
         val history = compensationHistory()
-        return position(purchaseRef, history?.historical?.receipts ?: Household11ReceiptRowsSql.readRows(db),
-            history?.compensations.orEmpty())
+        val ledger=history?.historical?.receipts ?: Household11ReceiptRowsSql.readRows(db)
+        return position(purchaseRef,ledger,history?.compensations.orEmpty())
+            ?.copy(ledgerRevision=globalRevision(ledger))
     }
 
     private fun position(
@@ -74,7 +86,8 @@ internal class RealityHousehold12StockReceiveRows(
         val history = compensationHistory()
         val ledger = history?.historical?.receipts ?: Household11ReceiptRowsSql.readRows(db)
         val compensations = history?.compensations.orEmpty()
-        if (ledger.revision != review.ledgerRevision || ledger.revision == Long.MAX_VALUE ||
+        val currentRevision=globalRevision(ledger)
+        if (currentRevision != review.ledgerRevision || currentRevision == Long.MAX_VALUE ||
             ledger.receipts.any { it.intentKey == request.intentKey || it.receiptId == request.intentKey } ||
             compensations.any { it.intentKey == request.intentKey || it.compensationId == request.intentKey }) return false
         val purchase = position(request.purchaseReference, ledger, compensations)?.purchase ?: return false
@@ -83,7 +96,7 @@ internal class RealityHousehold12StockReceiveRows(
             purchase.purchaseReference, purchase.purchased, purchase.receivedThousandths, request.quantity,
         ))
         if (preview !is HouseholdStockReceiptDecision.Ready) return false
-        val next = ledger.revision + 1
+        val next = Math.addExact(currentRevision,1L)
         val row = RealityHousehold11ReceiptRow(
             request.intentKey, request.intentKey, request.purchaseReference, request.stockItem,
             request.quantity.thousandths.toInt(), request.quantity.unit.name, day, atMs, next,
@@ -111,6 +124,7 @@ internal class RealityHousehold12StockReceiveRows(
             it.step()
         }
         if (exactSmartCompra16 || betaStockReceipt16) checkNotNull(compensationHistory())
+        if(betaStockReceipt16)check(globalRevision(candidate)==next)
         return true
     }
 

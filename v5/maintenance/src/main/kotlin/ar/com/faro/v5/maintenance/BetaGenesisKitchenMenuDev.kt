@@ -6,10 +6,27 @@ import ar.com.faro.v5.store.reality.BetaKitchenMenuGate
 import java.nio.file.Path
 import java.util.UUID
 
-/** Typed local declaration. No stock, Finance, preparation or arbitrary owner operation. */
+/** Typed local declaration. Recipe/menu and exact preparation only; no general stock, Finance, food use or Undo. */
 sealed interface BetaKitchenMenuCommand {
     data class Save(val recipe: HouseholdRecipe) : BetaKitchenMenuCommand
     data class Change(val change: HouseholdKitchenLifecycleChange) : BetaKitchenMenuCommand
+    /** Immutable lot allocation declaration, copied before issuing either grant. */
+    class Prepare(val recipe: HouseholdRecipeId, val recipeRevision: Long, val servings: Int,
+        val mealRef: String?, val mealRevision: Long?, val ledgerRevision: Long,
+        allocations: List<HouseholdPreparationAllocation>) : BetaKitchenMenuCommand {
+        val allocations: List<HouseholdPreparationAllocation> = java.util.Collections.unmodifiableList(
+            allocations.sortedWith(compareBy({it.item.value},{it.quantity.unit.name},{it.lot.value})))
+        init {
+            require(recipeRevision>0L && servings>0 && ledgerRevision>=0L && (mealRef==null)==(mealRevision==null))
+            require(mealRevision==null || mealRevision>0L)
+            require(this.allocations.size in 1..64 && this.allocations.distinctBy {
+                Triple(it.item,it.quantity.unit,it.lot)
+            }.size==this.allocations.size)
+        }
+        private fun key()=listOf(recipe,recipeRevision,servings,mealRef,mealRevision,ledgerRevision,allocations)
+        override fun equals(other:Any?)=other is Prepare && key()==other.key()
+        override fun hashCode()=key().hashCode()
+    }
 }
 enum class BetaKitchenMenuGesture { OPEN_REVIEW, APPROVE, DISCARD, APPLY, RECOVER }
 data class BetaKitchenMenuAction(
@@ -69,7 +86,7 @@ internal class BetaGenesisKitchenMenuMaterialScope(
     internal fun invalidate() { check(Thread.currentThread() === thread); live = false }
     internal fun execute(a: BetaKitchenMenuAction, current: () -> Unit, workspaceFence: ProductChatCommitFence,
         reserveFence: ProductChatCommitFence, realityFence: ProductChatCommitFence,
-        afterBegin: () -> Unit, beforeCommit: () -> Unit, afterCommit: () -> Unit): BetaKitchenMenuResult {
+        afterBegin: () -> Unit, afterLine: (Int) -> Unit, beforeCommit: () -> Unit, afterCommit: () -> Unit): BetaKitchenMenuResult {
         requireLive(); current(); check(!used); used = true
         val command = a.command
         val operation: OperationId
@@ -86,6 +103,12 @@ internal class BetaGenesisKitchenMenuMaterialScope(
                 operation = command.change.action.operationId
                 payload = HouseholdKitchenLifecycleReview(principal, a.chat.value, generation, epoch, a.requestId, command.change).payload
             }
+            is BetaKitchenMenuCommand.Prepare -> {
+                operation = HouseholdKitchenPreparationReview.OPERATION
+                payload = HouseholdKitchenPreparationReview(principal,a.chat.value,generation,epoch,
+                    command.recipe,command.recipeRevision,command.servings,command.mealRef,command.mealRevision,
+                    command.ledgerRevision,command.allocations).payload
+            }
         }
         val writable = a.gesture == BetaKitchenMenuGesture.APPLY
         val realityGate = BetaKitchenMenuGate(operation, payload, writable,
@@ -93,8 +116,12 @@ internal class BetaGenesisKitchenMenuMaterialScope(
         val review = BetaKitchenMenuReviewScope(a,payload,operation,workspaceFence,realityGate,afterBegin)
         val actor = Sql16DevRecipeActor(principal,epoch,{ current(); epoch },{ current(); true },
             { id -> current(); command is BetaKitchenMenuCommand.Save && id == command.recipe.id },
-            { op, ref -> current(); command is BetaKitchenMenuCommand.Change && op == operation && ref == command.change.ref },
-            betaMenu = review)
+            { op, ref -> current(); op==operation && when(command) {
+                is BetaKitchenMenuCommand.Change -> ref==command.change.ref
+                is BetaKitchenMenuCommand.Prepare -> ref==command.recipe.value
+                else -> false
+            } },
+            afterBatchLineFixture = afterLine, betaMenu = review)
         return useSql16DevRecipeSaveHost(directory,pointer,gate,actor,{ physicalCurrent(); current() },quarantine,
             afterCommit) { host -> host.executeBetaMenu(a) }.also { requireLive(); current() }
     }
@@ -115,7 +142,7 @@ class BetaGenesisKitchenMenuDev private constructor(
     private var workspace: Grant? = null
     private var household: Grant? = null
     private class Revoked : IllegalStateException("Beta exact kitchen/menu authority lost")
-    internal enum class Edge { AFTER_BEGIN, BEFORE_REALITY_COMMIT, AFTER_REALITY_COMMIT }
+    internal enum class Edge { AFTER_BEGIN, AFTER_PREPARATION_LINE, BEFORE_REALITY_COMMIT, AFTER_REALITY_COMMIT }
     private fun reset() { session = UUID.randomUUID(); workspace = null; household = null }
     fun foregroundEnteredDev() = synchronized(mutex) { check(!closed); if (!foreground) { reset(); foreground = true } }
     fun foregroundLostDev() = synchronized(mutex) { foreground = false; reset() }
@@ -160,7 +187,7 @@ class BetaGenesisKitchenMenuDev private constructor(
                     current();material.requireLive();current();c();committed=true
                 } }
                 result=material.execute(a,::current,wf,rf,cf,
-                    { fault(Edge.AFTER_BEGIN) },{ fault(Edge.BEFORE_REALITY_COMMIT) },
+                    { fault(Edge.AFTER_BEGIN) },{ fault(Edge.AFTER_PREPARATION_LINE) },{ fault(Edge.BEFORE_REALITY_COMMIT) },
                     { check(committed);fault(Edge.AFTER_REALITY_COMMIT) })
                 current()
             }

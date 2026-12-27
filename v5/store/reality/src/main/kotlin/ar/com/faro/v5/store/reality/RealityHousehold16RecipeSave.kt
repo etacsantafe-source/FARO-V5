@@ -6,6 +6,7 @@ import ar.com.faro.v5.owner.household.api.HouseholdRecipeSaveReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleAction
 import ar.com.faro.v5.owner.household.api.HouseholdReviewGeneration
+import ar.com.faro.v5.owner.household.api.HouseholdKitchenPreparationReview
 
 /** Exact beta-only admission from the physical Kitchen scope. Never broadens legacy recipe hosts. */
 class BetaKitchenMenuGate(
@@ -15,7 +16,8 @@ class BetaKitchenMenuGate(
 ) {
     init {
         require(operation == HouseholdRecipeSaveReview.OPERATION ||
-            HouseholdKitchenLifecycleAction.entries.any { it.operationId == operation })
+            HouseholdKitchenLifecycleAction.entries.any { it.operationId == operation } ||
+            (operation==HouseholdKitchenPreparationReview.OPERATION && HouseholdKitchenPreparationReview.decode(payload)!=null))
         require(writable == (reserveFence != null) && writable == (commitFence != null))
     }
     internal var reserved: ApplyAttemptIdentity? = null
@@ -210,6 +212,10 @@ internal class RealityHousehold16RecipeSave(private val db: SQLiteConnection) {
     }
 
     fun provesExactMenuEffect(beta: BetaKitchenMenuGate, transaction: TransactionId): Boolean {
+        if(beta.operation==HouseholdKitchenPreparationReview.OPERATION) {
+            val prepare=HouseholdKitchenPreparationReview.decode(beta.payload) ?: return false
+            return RealityHousehold16KitchenPreparationApplyPort(db).provesExactPreparation(prepare,transaction)
+        }
         val rows = RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(db)
         val recipes = rows.recipes.filter { it.transactionRef == transaction.value }
         val meals = rows.meals.filter { it.transactionRef == transaction.value }

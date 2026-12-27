@@ -1987,7 +1987,8 @@ class RealityStore(
         val owner = checkNotNull(smartCompraSql16Dev)
         owner.checkLive()
         val rows = RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection)
-        check(rows.consumptions.isEmpty() && rows.historical.reservations.isEmpty()) {
+        if(owner.beta) requireCanonicalBetaConsumptionHistory(rows,owner.command.principal)
+        else check(rows.consumptions.isEmpty() && rows.historical.reservations.isEmpty()) {
             "SmartCompra root has unsupported stock effects"
         }
         val history = rows.historical.historical
@@ -2005,6 +2006,41 @@ class RealityStore(
         check(ids.distinct().size == ids.size)
         owner.checkLive()
         return history
+    }
+
+    /** Existing beta only: every consumed line belongs to an authentic
+     * committed preparation receipt, never a standalone or foreign event.
+     * Preserve the independent legacy SmartCompra prohibition unchanged. */
+    private fun requireCanonicalBetaConsumptionHistory(rows: RealityHousehold15ConsumptionRows, principal:String) {
+        check(rows.historical.reservations.isEmpty() && rows.historical.historical.compensations.isEmpty())
+        val ledger=rows.historical.historical.historical
+        check(ledger.purchases.all { it.confirmedBy==principal } && ledger.receipts.receipts.all {
+            it.receiptId==it.intentKey && it.receiptId.matches(Regex("beta-stock-receipt:[a-f0-9]{64}"))
+        })
+        val kitchen=RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(connection)
+        val events=rows.consumptions.associateBy { it.eventId }
+        check(events.size==rows.consumptions.size && kitchen.consumptionLinks.size==events.size &&
+            kitchen.consumptionLinks.map { it.stockEventRef }.toSet()==events.keys)
+        for(prep in kitchen.preparations) {
+            check(prep.type==KitchenPreparationChange.PREPARED && prep.principal==principal)
+            val tx=TransactionId(prep.transactionRef)
+            val expectedPrep="kit-prep-"+CanonicalHashBuilder.domain("w05.kitchen.batch.preparation.v1")
+                .string("transaction",tx.value).sha256Hex()
+            val attempt=checkNotNull(findAttempt(tx));val receipt=checkNotNull(findReceipt(tx))
+            check(prep.eventRef==expectedPrep && attempt.state==ApplyAttemptJournalState.COMMITTED &&
+                receipt.transactionId==tx && receipt.planFingerprint==attempt.planFingerprint)
+            val linked=kitchen.consumptionLinks.filter { it.preparationEventRef==prep.eventRef }
+            check(linked.isNotEmpty() && linked.all { it.principal==principal && it.type==KitchenPreparationChange.PREPARED })
+            val batch=linked.map { events.getValue(it.stockEventRef) }.sortedBy { it.revision }
+            batch.forEachIndexed { index,row ->
+                val id="kit-consume-"+CanonicalHashBuilder.domain("w05.kitchen.batch.consumption.v1")
+                    .string("transaction",tx.value).string("index",index.toString()).sha256Hex()
+                check(row.eventId==id && row.intentKey==id && row.consumptionRef==id &&
+                    row.principal==principal && row.type==RealityHousehold15ConsumptionType.CONSUME &&
+                    row.reservationRef==null && row.revision==Math.addExact(batch.first().revision,index.toLong()))
+            }
+        }
+        check(kitchen.consumptionLinks.all { link -> kitchen.preparations.any { it.eventRef==link.preparationEventRef } })
     }
 
     private fun smartCompraLedger() = smartCompraHistory().historical
@@ -2341,6 +2377,7 @@ class RealityStore(
         checkOpen()
         val admission = checkNotNull(householdRecipeSaveWriteDev)
         admission.checkLive()
+        if(admission.betaMenu!=null)return@synchronized false
         val receipt = review.receipt
         if (review.principal != admission.principal || review.generation != admission.generation ||
             review.epoch != admission.epoch || findReceipt(receipt.transactionId) != receipt) return@synchronized false
@@ -2379,6 +2416,11 @@ class RealityStore(
         checkOpen()
         val admission = checkNotNull(householdRecipeSaveWriteDev)
         admission.checkLive()
+        val beta=admission.betaMenu
+        if(beta!=null) {
+            if(beta.operation!=HouseholdKitchenPreparationReview.OPERATION || beta.payload!=review.payload)return false
+            requireCanonicalBetaConsumptionHistory(RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection),admission.principal)
+        }
         return review.principal == admission.principal && review.generation == admission.generation &&
             review.epoch == admission.epoch
     }
@@ -2405,6 +2447,7 @@ class RealityStore(
         checkOpen()
         val admission = checkNotNull(householdRecipeSaveWriteDev)
         admission.checkLive()
+        if(admission.betaMenu!=null)return false
         return review.principal == admission.principal && review.generation == admission.generation &&
             review.epoch == admission.epoch
     }
@@ -4111,7 +4154,8 @@ class RealityStore(
         activeApplyScope = scope
 
         try {
-            val betaStockFinanceBefore = if (smartCompraSql16Dev?.beta == true) readFinance() else null
+            val betaStockFinanceBefore = if (smartCompraSql16Dev?.beta == true ||
+                householdRecipeSaveWriteDev?.betaMenu?.operation==HouseholdKitchenPreparationReview.OPERATION) readFinance() else null
             when (val decision = block(scope)) {
                 is AtomicApplyTransactionDecision.Commit -> {
                     check(householdActive10Dev?.invoke() != false &&
@@ -4254,6 +4298,11 @@ class RealityStore(
                         beta.beforeCommit()
                         checkNotNull(beta.commitFence).commitWhileCurrent {
                             admission.checkLive()
+                            if(beta.operation==HouseholdKitchenPreparationReview.OPERATION) {
+                                check(betaStockFinanceBefore==readFinance())
+                                requireCanonicalBetaConsumptionHistory(
+                                    RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection),admission.principal)
+                            }
                             check(recipeSavedInTransaction==transactionId &&
                                 RealityHousehold16RecipeSave(connection).provesExactMenuEffect(beta,transactionId))
                             connection.execSQL("COMMIT TRANSACTION")

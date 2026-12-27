@@ -184,7 +184,10 @@ private class RecipeHost(
             val ctx=ConversationPlanReviewContext(action.chat,id,token,0L,plan.planFingerprint)
             val decoded=decode(ctx,envelope,exactEpoch=true) ?: return BetaKitchenMenuResult.Denied
             if(!canApply(decoded)) return BetaKitchenMenuResult.Denied
-            val label=decoded.save?.let { "Guardar receta: "+it.recipe.name } ?: checkNotNull(decoded.lifecycle).change.let {
+            val label=decoded.save?.let { "Guardar receta: "+it.recipe.name }
+                ?: decoded.preparation?.let { "Preparar "+it.recipe.value+" · "+it.servings+" porciones · "+
+                    it.allocations.size+" lotes · consumo confirmado y sin movimiento financiero" }
+                ?: checkNotNull(decoded.lifecycle).change.let {
                 when(it.action) {
                     HouseholdKitchenLifecycleAction.DELETE_RECIPE -> "Eliminar receta: "
                     HouseholdKitchenLifecycleAction.PLAN_MEAL -> "Planificar menú: "

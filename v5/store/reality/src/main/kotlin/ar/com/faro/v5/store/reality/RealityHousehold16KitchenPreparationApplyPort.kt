@@ -121,6 +121,41 @@ internal class RealityHousehold16KitchenPreparationApplyPort(private val db: SQL
         return true
     }
 
+    /** Historical, transaction-bound proof: later receipts or consumption do not
+     * invalidate an original PREPARED event. Never re-resolve a live meal to prove history. */
+    fun provesExactPreparation(review: HouseholdKitchenPreparationReview, transaction: TransactionId): Boolean {
+        val kitchen=RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(db)
+        val stock=RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(db)
+        val recipe=kitchen.recipes.singleOrNull { it.principal==review.principal && it.recipeRef==review.recipe.value &&
+            it.revision==review.recipeRevision && it.type==KitchenRecipeChange.SAVE } ?: return false
+        val meal=if(review.mealRef==null)null else {
+            kitchen.meals.singleOrNull {
+                it.principal==review.principal && it.mealRef==review.mealRef && it.revision==review.mealRevision &&
+                    it.type==KitchenMealChange.PLAN && it.recipeEventRef==recipe.eventRef && it.servings==review.servings
+            } ?: return false
+        }
+        val event="kit-prep-"+CanonicalHashBuilder.domain("w05.kitchen.batch.preparation.v1")
+            .string("transaction",transaction.value).sha256Hex()
+        val actual=kitchen.preparations.singleOrNull { it.transactionRef==transaction.value } ?: return false
+        if(actual!=KitchenPreparationRow(event,review.principal,KitchenPreparationChange.PREPARED,recipe.eventRef,
+                meal?.eventRef,null,review.servings,transaction.value) ||
+            kitchen.recipes.any { it.transactionRef==transaction.value } ||
+            kitchen.meals.any { it.transactionRef==transaction.value } ||
+            kitchen.preparedFood.any { it.transactionRef==transaction.value })return false
+        val expected=review.allocations.mapIndexed { i,a ->
+            val id="kit-consume-"+CanonicalHashBuilder.domain("w05.kitchen.batch.consumption.v1")
+                .string("transaction",transaction.value).string("index",i.toString()).sha256Hex()
+            val row=stock.consumptions.singleOrNull { it.eventId==id } ?: return false
+            if(row.type!=RealityHousehold15ConsumptionType.CONSUME || row.intentKey!=id || row.consumptionRef!=id ||
+                row.principal!=review.principal || row.sourceRef!=a.lot.value || row.stockItemRef!=a.item.value ||
+                row.unit!=a.quantity.unit.name || row.quantityThousandths.toLong()!=a.quantity.thousandths ||
+                row.reservationRef!=null || row.revision!=Math.addExact(review.ledgerRevision,i.toLong()+1L) ||
+                row.occurredAtMs!=row.recordedAtMs || row.recordedAtMs<0L)return false
+            KitchenConsumptionLink(id,event,review.principal,KitchenPreparationChange.PREPARED)
+        }.toSet()
+        return kitchen.consumptionLinks.filter { it.preparationEventRef==event }.toSet()==expected
+    }
+
     private data class UndoSelection(
         val prep: KitchenPreparationRow,
         val linked: List<RealityHousehold15ConsumptionRow>,
