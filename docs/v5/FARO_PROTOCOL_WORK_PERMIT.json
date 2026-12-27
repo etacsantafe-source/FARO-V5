@@ -1,17 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4D4_HISTORICAL_N031_OOM_DEV",
-  "reviewed_head": "7e7f9102ceddb80cd36accb694f65484d471bfe1",
-  "pre_audit_head": "7e7f9102ceddb80cd36accb694f65484d471bfe1",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCombinedPurchaseDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4e-canonical-w06-cash-purchase-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_DEV",
+  "reviewed_head": "68e46292fe986ffbbda35f1679e0592bc1b873c4",
+  "pre_audit_head": "68e46292fe986ffbbda35f1679e0592bc1b873c4",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
+          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
           "marker": "## B1"
         }
       ]
@@ -20,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
+          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
           "marker": "## B2"
         }
       ]
@@ -30,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
+          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
           "marker": "## B3"
         }
       ]
@@ -40,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
+          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
           "marker": "## B4"
         }
       ]
@@ -50,14 +62,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "4b39e803f172961d4e29fe258ce84bcd21a37023",
+          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
+          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "c1ac2a1c238b1ed3cdc9527f56fdafaf312e0b65",
@@ -74,10 +86,10 @@
   },
   "authorization": "USER_EXPLICIT CI exact1 y R3-C4E exact11 encadenados Sentinel_010b953908808191ab3f52cf8f217042 replying to Sentinel_7eb4cecea57481919981638a4b5660af",
   "unit_scoped_restrictions": [
-    "N031_HISTORICAL_CI_CAPACITY_AND_ORIGINAL_XML_ONLY",
-    "NO_TEST_FILTER_OR_PRODUCT_CHANGES",
-    "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
+    "CANONICAL_BETA_W06_CASH_PURCHASE_SYNTHETIC_LOCAL_ONLY",
+    "NO_W07_DEFERRED_OR_REAL_MONEY_STOCK_OTHER_OWNER_WRITE",
+    "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52070233393,
-  "next": "R3-C4E exact11 authorized; separate READY after B7 guard"
+  "pre_audit_guard_run_id": 52111798304,
+  "next": "C4E exact11 B6 canonical authenticated W06 Household and Finance cash purchase, exact two-owner grants and receipt, CI API35 and focused Linux, B7"
 }
