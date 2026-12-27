@@ -1,17 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_DEV",
-  "reviewed_head": "4d1234c0b16e288c4661491ecfd3dc4113bc2e9b",
-  "pre_audit_head": "4d1234c0b16e288c4661491ecfd3dc4113bc2e9b",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCombinedPurchaseDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4f2-canonical-w07-financed-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4F2_CANONICAL_W07_FINANCED_DEV",
+  "reviewed_head": "d147375b4a00af10eabb8364b14bc05b0c5ddf5e",
+  "pre_audit_head": "d147375b4a00af10eabb8364b14bc05b0c5ddf5e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
-          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
+          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
+          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
           "marker": "## B1"
         }
       ]
@@ -20,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
-          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
+          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
+          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
           "marker": "## B2"
         }
       ]
@@ -30,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
-          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
+          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
+          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
           "marker": "## B3"
         }
       ]
@@ -40,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
-          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
+          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
+          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
           "marker": "## B4"
         }
       ]
@@ -50,14 +57,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
-          "blob_sha": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
+          "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_EXACT6_NO_READY_20261227.md",
+          "blob_sha": "5a3403d2522dfc33708cf315f61ec37835474c76",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "7b1cce041c4d3a42f9ebf27601f26b4fcf659434",
@@ -72,12 +79,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT CI exact1 y R3-C4F1 exact4 encadenados Sentinel_fcd9eb6cec4c819196b8a4e61ef52093 replying to Sentinel_b43a23a90a448191a32e537284a58929; after C4E B7",
+  "authorization": "USER_EXPLICIT R3-C4F2 exact6 y encadenamiento Sentinel_2e383a2033e08191ae9006a0aedbdfcc replying to Sentinel_6ff35e50bc5881919161b3990b49df54",
   "unit_scoped_restrictions": [
-    "W07_LOCAL_SYNTHETIC_DECLARED_PAID_TERMS_AND_EXPECTED_BENEFIT_ONLY",
-    "NO_PROVIDER_MERCHANT_QUOTE_REAL_PAYMENT_FINANCING_REBATE_CREDIT_STOCK",
+    "W07_LOCAL_SYNTHETIC_FINANCED_OBLIGATION_ONLY",
+    "NO_PROVIDER_REAL_DEBIT_PAYMENT_CREDIT_STOCK",
     "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52128792173,
-  "next": "R3-C4F2 canonical W07 financed obligation exact6 NO_READY: require human exact approval and this checkpoint guard, then individual READY, preflight, B6, original XML/B7; C4F3 later; no UI/global beta claim."
+  "pre_audit_guard_run_id": 52133026428,
+  "next": "C4F2: exact6 preflight, B6, directed original CI then B7; no C4F3 code."
 }
