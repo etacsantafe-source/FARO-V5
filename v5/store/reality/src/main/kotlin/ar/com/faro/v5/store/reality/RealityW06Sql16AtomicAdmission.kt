@@ -16,8 +16,18 @@ class RealityW06Sql16AtomicAdmission internal constructor(
     internal val historicalSeal: Boolean = false,
     internal val beforeCommitFixture: () -> Unit = {},
     internal val financedMode: Boolean = false,
+    internal val beta: Boolean = false,
+    internal val writable: Boolean = true,
+    internal val betaReservationFence: ProductChatCommitFence? = null,
+    internal val betaCommitFence: ProductChatCommitFence? = null,
+    internal val beforeFinanceFixture: () -> Unit = {},
     internal val quarantine: (Throwable) -> Unit,
 ) {
+    init {
+        require(!beta || !financedMode)
+        require(!beta || (writable == (betaReservationFence != null) && writable == (betaCommitFence != null)))
+        require(beta || writable)
+    }
     internal fun checkLive() = check(rootLive()) { "W06 SQL16 root custody lost" }
 
     internal fun financePrincipalHash(): String = CanonicalHashBuilder.domain("faro.w06.finance.principal.v1")

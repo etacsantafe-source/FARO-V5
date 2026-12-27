@@ -297,8 +297,9 @@ class FileBetaGenesisRootCustodian private constructor(
             admissionFault: (BetaGenesisMaterialAdmission.Fault) -> Unit = {},
             runtimeBorrow: ((BetaGenesisReadMaterialScope) -> Unit)? = null,
             workspaceBorrow: ((BetaGenesisWorkspaceMaterialScope) -> Unit)? = null,
-            financeBorrow: ((BetaGenesisFinanceMaterialScope) -> Unit)? = null, block: (FirstPointerContext) -> T): T {
-            val borrowCount = listOf(runtimeBorrow, workspaceBorrow, financeBorrow).count { it != null }
+            financeBorrow: ((BetaGenesisFinanceMaterialScope) -> Unit)? = null,
+            combinedPurchaseBorrow: ((BetaGenesisCombinedPurchaseMaterialScope) -> Unit)? = null, block: (FirstPointerContext) -> T): T {
+            val borrowCount = listOf(runtimeBorrow, workspaceBorrow, financeBorrow, combinedPurchaseBorrow).count { it != null }
             check(borrowCount <= 1)
             check(borrowCount == 0 || materialMode == BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY)
             check(materialMode == BetaGenesisMaterialPin.Mode.NONE || (recovery && platform != null))
@@ -458,6 +459,23 @@ class FileBetaGenesisRootCustodian private constructor(
                             try {
                                 scope.requireLive()
                                 financeBorrow(scope)
+                                scope.requireLive()
+                            } finally { scope.invalidate() }
+                        }
+                        if (combinedPurchaseBorrow != null) {
+                            fence()
+                            val challenge = lease.prepareBetaRealityChallenge(gate, expected.installationId,
+                                selected.pointer.generationId.value, selected.pointer.sequence, evidence.phaseSha256,
+                                material.materialPinSha256)
+                            val signature = javax.crypto.Mac.getInstance("HmacSHA256").apply { init(android.key) }
+                                .doFinal(challenge.bytesToAuthenticate())
+                            val witness = lease.issueBetaRealityWitness(gate, challenge, signature)
+                            val scope = BetaGenesisCombinedPurchaseMaterialScope(stage, gate, evidence, witness, ::fence) {
+                                cause -> lease.quarantineAfterUnverifiedClose(cause)
+                            }
+                            try {
+                                scope.requireLive()
+                                combinedPurchaseBorrow(scope)
                                 scope.requireLive()
                             } finally { scope.invalidate() }
                         }

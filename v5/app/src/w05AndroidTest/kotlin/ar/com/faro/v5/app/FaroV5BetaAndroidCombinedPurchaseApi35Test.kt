@@ -1,0 +1,267 @@
+@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
+package ar.com.faro.v5.app
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.database.sqlite.SQLiteDatabase
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.maintenance.*
+import ar.com.faro.v5.owner.finance.api.*
+import ar.com.faro.v5.owner.household.api.*
+import ar.com.faro.v5.store.reality.RealityW06Sql16PinnedCore
+import ar.com.faro.v5.workspace.*
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
+import java.util.UUID
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class FaroV5BetaAndroidCombinedPurchaseApi35Test {
+    private val app: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val chat = ConversationId("beta-c4e-chat")
+    private val account = FinanceAccountCreate(FinanceAccountId.of("beta-c4e-cash"),
+        FinanceAccountDisplayName.of("Caja beta"), FinanceCurrencyCode.of("ARS"), FinanceAccountNature.CASH, 0L)
+    private val date = 4102488000000L
+    private fun display(r: BetaFinanceResult): BetaFinanceDisplay {
+        assertTrue("Authentic review/result expected; actual " + r::class.simpleName, r is BetaFinanceResult.Observed)
+        return (r as BetaFinanceResult.Observed).display
+    }
+    private fun denied(r: BetaFinanceResult) = assertEquals(BetaFinanceResult.Denied,r)
+
+    private inner class Fixture {
+        val req=BetaGenesisInstallRequest(UUID.randomUUID().toString(), MaintenanceOperationId("beta-c4e"),
+            StorageGenerationDescriptor(StorageGenerationId("beta-"+UUID.randomUUID()),"beta-genesis-api35",1L))
+        val gate=SingleProcessMaterialWriteGate()
+        val revision: Long
+        init {
+            FaroV5BetaAndroidGenesisProvisioner.buildFreshDev(app,req,gate,2L)
+            FaroV5BetaAndroidGenesisProvisioner.selectSealedDev(app,req,gate)
+            BetaGenesisMaterialPin.certifyAndroidDev(proof(),gate)
+            BetaGenesisMaterialAdmission.prepareAndroidDev(proof(),gate)
+            revision=BetaGenesisWorkspaceMutationDev.openAndroidDev(proof(),gate).use { o ->
+                o.foregroundEnteredDev()
+                val c=BetaWorkspaceIntent.Create(BetaWorkspaceContext(0L,null),chat,100L,IdempotencyKey("beta-c4e-chat"))
+                o.confirmLocalMutationDev(c)
+                (o.execute(c) as BetaWorkspaceMutationResult.Committed).receipt.currentRevision
+            }
+        }
+        fun proof()=FaroV5BetaAndroidGenesisIdentity.platformDev(app,req)
+        val root get()=FaroV5BetaAndroidGenesisIdentity.verifyExistingDev(app,req).expectedRoot
+        val stage get()=FileStorageGenerationLayout(root).requireStaged(req.descriptor.generationId).directory
+        val reality get()=stage.resolve("reality.db")
+        fun owner()=BetaGenesisCombinedPurchaseDev.openAndroidDev(proof(),gate).also { it.foregroundEnteredDev() }
+        fun createAccount(): BetaFinanceDisplay = BetaGenesisFinanceAccountDev.openAndroidDev(proof(),gate).use { o ->
+            o.foregroundEnteredDev()
+            val i=BetaFinanceAccountIntent("cash-create",chat,account,0L)
+            fun run(a:BetaFinanceAction):BetaFinanceDisplay {
+                o.confirmWorkspaceGestureDev(a); if(a.requiresFinance)o.confirmFinanceGestureDev(a); return display(o.execute(a))
+            }
+            val p=run(BetaFinanceAction(i,BetaFinanceGesture.OPEN_REVIEW,revision))
+            val a=run(BetaFinanceAction(i,BetaFinanceGesture.APPROVE,p.workspaceRevision,p.context))
+            run(BetaFinanceAction(i,BetaFinanceGesture.APPLY,a.workspaceRevision,a.context))
+        }
+        fun funded(): BetaFinanceDisplay {
+            val c=createAccount()
+            val i=BetaFinanceEntryIntent("fund",chat,FinanceEntryRecord(FinanceEntryId.of("fund"),account.accountId,8000L,
+                FinanceEntryKind.INCOME,FinanceEntryConcept.of("Fondo sintético"),FinanceEntryCategory.of("beta-dev"),
+                date,date,"beta-local-synthetic-dev"),1L,account.currency)
+            return BetaGenesisFinanceEntryDev.openAndroidDev(proof(),gate).use { o ->
+                o.foregroundEnteredDev()
+                fun run(a:BetaFinanceEntryAction):BetaFinanceDisplay {
+                    o.confirmWorkspaceGestureDev(a);if(a.requiresFinance)o.confirmFinanceGestureDev(a);return display(o.execute(a))
+                }
+                val p=run(BetaFinanceEntryAction(i,BetaFinanceGesture.OPEN_REVIEW,c.workspaceRevision))
+                val a=run(BetaFinanceEntryAction(i,BetaFinanceGesture.APPROVE,p.workspaceRevision,p.context))
+                run(BetaFinanceEntryAction(i,BetaFinanceGesture.APPLY,a.workspaceRevision,a.context))
+            }
+        }
+        fun count(sql:String):Long=FileDevRootLease.acquireExisting(root,gate).use {
+            SQLiteDatabase.openDatabase(reality.toString(),null,SQLiteDatabase.OPEN_READONLY or
+                SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
+                db.rawQuery(sql,null).use { c -> check(c.moveToFirst());c.getLong(0) }
+            }
+        }
+        fun ledger():FinanceSnapshot=BetaGenesisReadGrantOwner.openAndroidDev(proof(),gate).use { o ->
+            o.foregroundEnteredDev();o.confirmLocalReadDev(BetaGenesisReadScope.FINANCE_LEDGER_READ,60_000L)
+            (o.finance() as BetaGenesisReadResult.Available<FinanceSnapshot>).value
+        }
+        fun workspaceRevision():Long=BetaGenesisReadGrantOwner.openAndroidDev(proof(),gate).use { o ->
+            o.foregroundEnteredDev();o.confirmLocalReadDev(BetaGenesisReadScope.WORKSPACE_READ,60_000L)
+            (o.workspace() as BetaGenesisReadResult.Available<WorkspaceRevisionSnapshot>).value.revision
+        }
+        fun purchases()=count("SELECT count(*) FROM household_confirmed_purchase")
+        fun receipts()=count("SELECT count(*) FROM execution_receipt")
+        fun committed()=count("SELECT count(*) FROM apply_attempt WHERE state='COMMITTED'")
+        fun prepared()=count("SELECT count(*) FROM apply_attempt WHERE state='PREPARED'")
+        fun noStock() {
+            assertEquals(0L,count("SELECT count(*) FROM household_stock_receipt"))
+            assertEquals(0L,count("SELECT count(*) FROM reality_outbox"))
+        }
+        fun unchanged(before:FinanceSnapshot) {
+            assertEquals(before,ledger());assertEquals(0L,purchases());assertEquals(2L,receipts());assertEquals(2L,committed());noStock()
+        }
+    }
+    private fun intent(id:String="buy",rev:Long=2L,amount:Long=1500L)=
+        BetaCombinedPurchaseIntent(id,chat,"synthetic-apple",HouseholdNeedQuantity(2000L,HouseholdNeedUnit.UNIT),
+            account.accountId,amount,rev,1L,date,date)
+    private fun open(i:BetaCombinedPurchaseIntent,rev:Long)=BetaCombinedPurchaseAction(i,BetaFinanceGesture.OPEN_REVIEW,rev)
+    private fun action(i:BetaCombinedPurchaseIntent,d:BetaFinanceDisplay,g:BetaFinanceGesture,epoch:Long?=null,rev:Long=d.workspaceRevision)=
+        BetaCombinedPurchaseAction(i,g,rev,d.context,epoch)
+    private fun BetaGenesisCombinedPurchaseDev.grant(a:BetaCombinedPurchaseAction) {
+        confirmWorkspaceGestureDev(a);if(a.requiresOwners){confirmHouseholdGestureDev(a);confirmFinanceGestureDev(a)}
+    }
+    private fun BetaGenesisCombinedPurchaseDev.perform(a:BetaCombinedPurchaseAction):BetaFinanceResult { grant(a);return execute(a) }
+    private fun BetaGenesisCombinedPurchaseDev.policy():Long {
+        val a=BetaCombinedPurchasePolicyAction(account.accountId,RealityW06Sql16PinnedCore.PolicyChange.Admit(null,System.currentTimeMillis()+800_000L))
+        assertNull(changePolicy(a));confirmFinanceAdminDev(a);return checkNotNull(changePolicy(a))
+    }
+    private fun BetaGenesisCombinedPurchaseDev.approved(i:BetaCombinedPurchaseIntent,rev:Long):BetaFinanceDisplay {
+        val p=display(perform(open(i,rev)));assertEquals(ConversationPlanReviewState.PENDING,p.state)
+        return display(perform(action(i,p,BetaFinanceGesture.APPROVE))).also {
+            assertEquals(ConversationPlanReviewState.APPROVED,it.state);assertNull(it.receipt)
+        }
+    }
+    @Test fun m01FreshAndUnfundedDenied() {
+        val f=Fixture();f.owner().use { o ->
+            val a=open(intent(rev=0),f.revision);denied(o.execute(a));denied(o.perform(a))
+        }
+        assertEquals(0L,f.receipts());val c=f.createAccount()
+        f.owner().use { denied(it.perform(open(intent(rev=1),c.workspaceRevision))) }
+        assertEquals(0L,f.purchases());assertEquals(1L,f.receipts());f.noStock()
+    }
+    @Test fun m02ReviewIndependentOwnersAndExplicitPolicy() {
+        val f=Fixture();val d=f.funded();val before=f.ledger();val i=intent()
+        f.owner().use { o ->
+            val a=open(i,d.workspaceRevision);o.confirmWorkspaceGestureDev(a);o.confirmFinanceGestureDev(a);denied(o.execute(a))
+            o.confirmHouseholdGestureDev(a);o.revokeFinanceDev();denied(o.execute(a))
+            val p=o.approved(i,d.workspaceRevision)
+            denied(o.perform(action(i,p,BetaFinanceGesture.APPLY,1L)))
+            assertTrue(o.policy()>0L)
+        };f.unchanged(before)
+    }
+    @Test fun m03OnePurchaseOneExpenseOneReceipt() {
+        val f=Fixture();val d=f.funded();val i=intent()
+        f.owner().use { o ->
+            val epoch=o.policy();val a=o.approved(i,d.workspaceRevision)
+            val c=display(o.perform(action(i,a,BetaFinanceGesture.APPLY,epoch)))
+            assertEquals(ConversationPlanReviewState.COMMITTED,c.state);assertNotNull(c.receipt)
+            assertEquals(a.context.planFingerprint,c.receipt?.planFingerprint)
+            assertEquals(c.receipt,display(o.perform(action(i,c,BetaFinanceGesture.RECOVER))).receipt)
+        }
+        assertEquals(6500L,f.ledger().ledgerMinor(account.accountId))
+        assertEquals(1L,f.purchases());assertEquals(3L,f.receipts());assertEquals(3L,f.committed())
+        assertEquals(1L,f.count("SELECT count(*) FROM household_confirmed_purchase WHERE stock_item_ref='synthetic-apple' AND quantity_thousandths=2000 AND unit='UNIT' AND revision=1"))
+        assertEquals(1L,f.count("SELECT count(*) FROM finance_entry WHERE amount_minor=1500 AND kind='EXPENSE' AND provenance_label LIKE 'w06:v2:%'"))
+        f.noStock()
+    }
+    @Test fun m04IndependentRevocationAtRealCommitRollsBack() {
+        val f=Fixture();val d=f.funded();val before=f.ledger();var wr=d.workspaceRevision
+        f.owner().use { o ->
+            val epoch=o.policy()
+            for(owner in listOf("household","finance","workspace")) {
+                val i=intent(owner);val a=o.approved(i,wr);val apply=action(i,a,BetaFinanceGesture.APPLY,epoch);o.grant(apply)
+                var reached=false
+                assertEquals(BetaFinanceResult.Unknown,o.executeForTest(apply) { edge ->
+                    if(edge==BetaGenesisCombinedPurchaseDev.Edge.BEFORE_REALITY_COMMIT) {
+                        reached=true
+                        when(owner){"household"->o.revokeHouseholdDev();"finance"->o.revokeFinanceDev();else->o.revokeWorkspaceDev()}
+                    }
+                });assertTrue(reached);wr=f.workspaceRevision();f.unchanged(before)
+            }
+        }
+    }
+    @Test fun m05SecondEffectDeniedAfterPurchaseRollsBack() {
+        val f=Fixture();val d=f.funded();val before=f.ledger();val i=intent()
+        f.owner().use { o ->
+            val epoch=o.policy();val a=o.approved(i,d.workspaceRevision);val apply=action(i,a,BetaFinanceGesture.APPLY,epoch)
+            o.grant(apply);var reached=false
+            assertEquals(BetaFinanceResult.Unknown,o.executeForTest(apply) {
+                if(it==BetaGenesisCombinedPurchaseDev.Edge.BEFORE_FINANCE_EFFECT){reached=true;o.revokeFinanceDev()}
+            });assertTrue(reached)
+        };f.unchanged(before);assertEquals(1L,f.prepared())
+    }
+    @Test fun m06StaleAndWrongScopeOrPolicy() {
+        val f=Fixture();val d=f.funded();val i=intent();val before=f.ledger()
+        f.owner().use { o ->
+            for(bad in listOf(i.copy(amountMinor=8001L),i.copy(expectedFinanceRevision=1L),
+                i.copy(account=FinanceAccountId.of("missing")),i.copy(chat=ConversationId("foreign"))))
+                denied(o.perform(open(bad,d.workspaceRevision)))
+            val epoch=o.policy();val a=o.approved(i,d.workspaceRevision)
+            denied(o.perform(action(i,a,BetaFinanceGesture.APPLY,epoch+1)))
+            val revoke=BetaCombinedPurchasePolicyAction(account.accountId,RealityW06Sql16PinnedCore.PolicyChange.Revoke(epoch))
+            o.confirmFinanceAdminDev(revoke);val revoked=checkNotNull(o.changePolicy(revoke))
+            val refresh=BetaCombinedPurchasePolicyAction(account.accountId,RealityW06Sql16PinnedCore.PolicyChange.Admit(revoked,System.currentTimeMillis()+800_000L))
+            o.confirmFinanceAdminDev(refresh);assertNotEquals(epoch,checkNotNull(o.changePolicy(refresh)))
+            denied(o.perform(action(i,a,BetaFinanceGesture.APPLY,epoch)))
+            denied(o.perform(action(i.copy(quantity=HouseholdNeedQuantity(3000L,HouseholdNeedUnit.UNIT)),a,BetaFinanceGesture.APPLY,epoch)))
+        };f.unchanged(before)
+    }
+    @Test fun m07DuplicateOrConflictingReferenceNeverReapplies() {
+        val f=Fixture();val d=f.funded();val i=intent()
+        f.owner().use { o ->
+            val epoch=o.policy();val a=o.approved(i,d.workspaceRevision);val apply=action(i,a,BetaFinanceGesture.APPLY,epoch)
+            val c=display(o.perform(apply));denied(o.execute(apply))
+            assertNotEquals(BetaFinanceResult.Observed(c),o.perform(apply))
+            denied(o.perform(open(i.copy(amountMinor=1600L),c.workspaceRevision)))
+            denied(o.perform(open(i,c.workspaceRevision)))
+        };assertEquals(1L,f.purchases());assertEquals(3L,f.receipts());assertEquals(3L,f.committed())
+    }
+    @Test fun m08LostAckAndPreparedUnknownNeverReplay() {
+        val f=Fixture();val d=f.funded();val i=intent();lateinit var approved:BetaFinanceDisplay
+        f.owner().use { o ->
+            val epoch=o.policy();approved=o.approved(i,d.workspaceRevision);val a=action(i,approved,BetaFinanceGesture.APPLY,epoch)
+            o.grant(a);var reached=false
+            assertEquals(BetaFinanceResult.Unknown,o.executeForTest(a){
+                if(it==BetaGenesisCombinedPurchaseDev.Edge.AFTER_REALITY_COMMIT){reached=true;error("lost ack")}
+            });assertTrue(reached)
+        }
+        f.owner().use { o ->
+            val recovered=display(o.perform(action(i,approved,BetaFinanceGesture.RECOVER,rev=f.workspaceRevision())))
+            assertNotNull(recovered.receipt);assertEquals(recovered.receipt,display(o.perform(action(i,recovered,BetaFinanceGesture.RECOVER))).receipt)
+            // Existing policy remains active; query exact persisted epoch solely through fixture.
+            val epoch=f.count("SELECT policy_epoch FROM finance_acl_policy WHERE revoked=0")
+            val j=intent("prepared",3L,500L);val a=o.approved(j,recovered.workspaceRevision)
+            val apply=action(j,a,BetaFinanceGesture.APPLY,epoch);o.grant(apply)
+            assertEquals(BetaFinanceResult.Unknown,o.executeForTest(apply){if(it==BetaGenesisCombinedPurchaseDev.Edge.AFTER_BEGIN)error("interrupted")})
+            assertEquals(BetaFinanceResult.Unknown,o.perform(action(j,a,BetaFinanceGesture.RECOVER,rev=f.workspaceRevision())))
+        }
+        assertEquals(1L,f.purchases());assertEquals(3L,f.receipts());assertEquals(1L,f.prepared())
+    }
+    @Test fun m09ReopenLifecycleAndForeignMaterialDenied() {
+        val f=Fixture();val d=f.funded();val i=intent();val c=f.owner().use { o ->
+            val epoch=o.policy();val a=o.approved(i,d.workspaceRevision)
+            display(o.perform(action(i,a,BetaFinanceGesture.APPLY,epoch)))
+        }
+        val recover=action(i,c,BetaFinanceGesture.RECOVER)
+        f.owner().use { o ->
+            assertEquals(c.receipt,display(o.perform(recover)).receipt)
+            o.grant(recover);o.foregroundLostDev();o.foregroundEnteredDev();denied(o.execute(recover))
+            o.grant(recover)
+            val foreign=app.noBackupFilesDir.toPath().toRealPath().resolve("retained-c4e-"+UUID.randomUUID())
+            Files.move(f.reality,foreign);Files.copy(foreign,f.reality,COPY_ATTRIBUTES)
+            assertEquals(BetaFinanceResult.Unavailable,o.execute(recover))
+        }
+    }
+    @Test fun m10NoInternetAndAndroidLifecycle() {
+        val f=Fixture();val a=open(intent(rev=0),f.revision)
+        assertEquals(PackageManager.PERMISSION_DENIED,app.checkSelfPermission(Manifest.permission.INTERNET))
+        ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->
+            lateinit var controller:FaroV5BetaAndroidCombinedPurchaseAuthority
+            scenario.onActivity {
+                controller=FaroV5BetaAndroidCombinedPurchaseAuthority.openDev(it,f.req,f.gate)
+                controller.confirmWorkspace(a);controller.confirmHousehold(a);controller.confirmFinance(a)
+            }
+            scenario.moveToState(Lifecycle.State.CREATED);denied(controller.execute(a))
+            scenario.moveToState(Lifecycle.State.RESUMED);denied(controller.execute(a))
+            scenario.onActivity {controller.confirmWorkspace(a);controller.confirmHousehold(a);controller.confirmFinance(a)}
+            scenario.recreate();denied(controller.execute(a))
+        };assertEquals(0L,f.receipts());assertEquals(0L,f.purchases());f.noStock()
+    }
+}

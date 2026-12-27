@@ -1284,6 +1284,13 @@ class ConversationWorkspaceStore private constructor(
         return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
     }
 
+    fun advanceBetaCombinedPurchase(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("w06:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
     fun advanceProductAccount(
         intent: ConversationPlanReviewIntent, key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
@@ -2548,7 +2555,15 @@ class ConversationWorkspaceStore private constructor(
             return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId, expectedFingerprint, BetaFinanceReviewKind.COMMITMENT_PAYMENT)
         }
 
-        private enum class BetaFinanceReviewKind { ACCOUNT, ENTRY, TRANSFER, BUDGET, COMMITMENT, COMMITMENT_PAYMENT }
+        fun openBetaCombinedPurchaseReviewExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
+            expectedReviewId: String, expectedFingerprint: ar.com.faro.v5.kernel.contracts.PlanFingerprint): BetaFinanceReviewHandle {
+            check(expectedReviewId.matches(Regex("w06:[a-f0-9]{64}")))
+            return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId,
+                expectedFingerprint, BetaFinanceReviewKind.COMBINED_PURCHASE)
+        }
+
+        private enum class BetaFinanceReviewKind { ACCOUNT, ENTRY, TRANSFER, BUDGET, COMMITMENT, COMMITMENT_PAYMENT, COMBINED_PURCHASE }
 
         private fun openExactBetaFinanceReview(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
             gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
@@ -2591,6 +2606,7 @@ class ConversationWorkspaceStore private constructor(
                         BetaFinanceReviewKind.BUDGET -> store.advanceBetaFinanceBudget(intent, key, attempts, receipts, revision, fence)
                         BetaFinanceReviewKind.COMMITMENT -> store.advanceBetaFinanceCommitment(intent, key, attempts, receipts, revision, fence)
                         BetaFinanceReviewKind.COMMITMENT_PAYMENT -> store.advanceBetaFinanceCommitmentPayment(intent, key, attempts, receipts, revision, fence)
+                        BetaFinanceReviewKind.COMBINED_PURCHASE -> store.advanceBetaCombinedPurchase(intent, key, attempts, receipts, revision, fence)
                     }.also { requireBound() }
                 }
                 override fun close() = store.close()

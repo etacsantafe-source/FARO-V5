@@ -15,6 +15,9 @@ class RealityW06Sql16PinnedCore private constructor(
     private val afterCommitFixture: () -> Unit,
     private val w07PaidMode: Boolean,
     private val w07FinancedMode: Boolean,
+    private val beta: Boolean = false,
+    private val betaWritable: Boolean = true,
+    private val betaAdminFence: ProductChatCommitFence? = null,
 ) : AutoCloseable {
     data class AccountFact(val account: FinanceAccountSnapshot, val revision: Long)
     sealed interface PolicyChange {
@@ -34,11 +37,18 @@ class RealityW06Sql16PinnedCore private constructor(
         hasIndependentAdminLease: () -> Boolean,
     ): Long? {
         requireLive()
+        if (beta && (!betaWritable || betaAdminFence == null || !hasIndependentAdminLease())) return null
         val command = when (change) {
             is PolicyChange.Admit -> RealityW06Sql16FinancePolicyOwner.Change.Admit(change.expectedRevokedEpoch, change.expiresAt)
             is PolicyChange.Revoke -> RealityW06Sql16FinancePolicyOwner.Change.Revoke(change.expectedEpoch)
         }
-        return store.withW06FinancePolicy(account, currency, { hasIndependentAdminLease() }, clock) { it.transition(command) }
+        fun transition() = store.withW06FinancePolicy(account, currency, { hasIndependentAdminLease() }, clock) { it.transition(command) }
+        if (!beta) return transition()
+        var result: Long? = null
+        checkNotNull(betaAdminFence).commitWhileCurrent {
+            requireLive(); check(hasIndependentAdminLease()); result = transition()
+        }
+        return result
     }
 
     fun applyReviewed(
@@ -49,20 +59,25 @@ class RealityW06Sql16PinnedCore private constructor(
         financeLeaseAllows: () -> Boolean,
         paidTermsSeal: String? = null,
         scheduleTermsSeal: String? = null,
+        expectedBetaPolicyEpoch: Long? = null,
         householdLeaseAllows: (HouseholdManualPurchaseReview) -> Boolean,
     ): ReviewedConversationApplyResult {
         requireLive()
+        if (beta && (!betaWritable || betaAdminFence != null))
+            return ReviewedConversationApplyResult.Denied("beta_w06_read_or_admin_only")
         if (w07PaidMode != (paidTermsSeal != null) || w07FinancedMode != (scheduleTermsSeal != null))
             return ReviewedConversationApplyResult.Denied("dev_tender_mode_mismatch")
         if (!financeLeaseAllows()) return ReviewedConversationApplyResult.Denied("w06_finance_runtime_lease_unavailable")
         val epoch = store.withW06FinancePolicy(account, currency, { false }, clock) { it.currentEpoch() }
             ?: return ReviewedConversationApplyResult.Denied("w06_finance_policy_unavailable")
+        if (beta && (!betaWritable || betaAdminFence != null || expectedBetaPolicyEpoch != epoch))
+            return ReviewedConversationApplyResult.Denied("beta_w06_exact_policy_unavailable")
         val now = clock()
         val grantId = "w06:" + CanonicalHashBuilder.domain("faro.w06.pinned-grant.v1")
             .string("review", context.reviewId).string("plan", context.planFingerprint.value)
             .string("epoch", epoch.toString()).sha256Hex()
         val approval = RealityW06Sql16Authorization(context.planFingerprint, currency, amountMinor, quoteRevision,
-            financeRevision, epoch, grantId, now, Math.addExact(now, 5_000L), householdLeaseAllows, clock, financeLeaseAllows,
+            financeRevision, epoch, grantId, now, Math.addExact(now, if (beta) 30_000L else 5_000L), householdLeaseAllows, clock, financeLeaseAllows,
             paidTermsSeal, account.takeIf { w07FinancedMode }, scheduleTermsSeal)
         return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).apply(context, approval, afterCommitFixture)
     }
@@ -72,7 +87,29 @@ class RealityW06Sql16PinnedCore private constructor(
         decode: (ByteArray) -> PreparedPlanView, selected: (ConversationId) -> Boolean,
     ): ReviewedConversationApplyResult {
         requireLive()
+        if (beta && betaWritable) return ReviewedConversationApplyResult.Denied("beta_w06_recovery_read_only")
         return RealityW06Sql16ReviewedApply(store, workspace, decode, selected).reconcile(context)
+    }
+
+    fun canReviewBetaPurchase(plan: PreparedPlanView, currency: FinanceCurrencyCode, revision: Long): Boolean {
+        requireLive()
+        return beta && store.canReviewBetaW06Purchase(plan, currency, revision)
+    }
+
+    fun proveBetaCommitted(
+        context: ConversationPlanReviewContext, history: TrustedCommittedConversationPlanReadPort,
+        decode: (ByteArray) -> PreparedPlanView,
+    ): ExecutionReceipt? {
+        requireLive()
+        if (!beta || betaWritable) return null
+        val loaded = history.loadCommitted(context) ?: return null
+        val review = loaded.review
+        val receipt = review.receipt ?: return null
+        if (review.context() != context || review.state != ConversationPlanReviewState.COMMITTED ||
+            review.transactionId != receipt.transactionId || receipt.planFingerprint != context.planFingerprint) return null
+        val plan = decode(loaded.envelope())
+        if (plan.planFingerprint != context.planFingerprint) return null
+        return receipt.takeIf { store.findHistoricalW06Sql16Commit(plan, context.reviewId, receipt.transactionId) == it }
     }
 
     fun changeCreditPolicy(
@@ -157,6 +194,48 @@ class RealityW06Sql16PinnedCore private constructor(
     override fun close() = store.close()
 
     companion object {
+        fun openBeta(
+            witness: FileDevRootLease.BetaRealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: HouseholdReviewGeneration, principal: String, clock: () -> Long,
+            current: () -> Unit, quarantine: (Throwable) -> Unit,
+            reservationFence: ProductChatCommitFence? = null, commitFence: ProductChatCommitFence? = null,
+            adminFence: ProductChatCommitFence? = null,
+            beforeFinanceFixture: () -> Unit = {}, beforeCommitFixture: () -> Unit = {},
+            afterCommitFixture: () -> Unit = {},
+        ): RealityW06Sql16PinnedCore {
+            check((reservationFence == null) == (commitFence == null))
+            check(adminFence == null || commitFence == null)
+            check(principal.matches(Regex("[0-9a-f]{64}")))
+            val file = witness.requireRealityFile(gate, generation.id, generation.sequence)
+            fun requireLive() {
+                current()
+                check(witness.requireRealityFile(gate, generation.id, generation.sequence) == file)
+                current()
+            }
+            val writable = commitFence != null || adminFence != null
+            // An administrative session opens Reality writable but cannot reserve an Apply.
+            val reservation = reservationFence ?: adminFence
+            val commit = commitFence ?: adminFence
+            requireLive()
+            val store = RealityStore(file.toString(), planningStage8 = true, materialWriteGate = gate,
+                householdActive16DevReadOnly = { requireLive(); true },
+                w06AtomicDev = RealityW06Sql16AtomicAdmission(generation, principal, { requireLive(); true },
+                    historicalSeal = true, beforeCommitFixture = beforeCommitFixture, quarantine = quarantine,
+                    beta = true, writable = writable, betaReservationFence = reservation,
+                    betaCommitFence = commit, beforeFinanceFixture = beforeFinanceFixture),
+                receiptClockEpochMillis = clock)
+            return try {
+                val health = store.maintenance.inspect()
+                check(health.schemaVersion == 16 && health.integrityHealthy && health.foreignKeysHealthy)
+                requireLive()
+                RealityW06Sql16PinnedCore(store, ::requireLive, clock, afterCommitFixture, false, false,
+                    beta = true, betaWritable = writable, betaAdminFence = adminFence)
+            } catch (failure: Throwable) {
+                failure.suppressResourceClose(store)
+                throw failure
+            }
+        }
+
         fun open(
             witness: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
             generation: HouseholdReviewGeneration, principal: String, clock: () -> Long,

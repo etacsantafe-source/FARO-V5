@@ -514,7 +514,8 @@ class RealityStore(
                 }
                 if (w06AtomicDev != null) {
                     w06AtomicDev.checkLive()
-                    BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
+                    if (w06AtomicDev.writable) BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
+                    else openHouseholdActiveRead(Path.of(fileName))
                 } else if (exactWriteSql16) {
                     checkExactWriteSql16Live()
                     BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
@@ -1866,7 +1867,8 @@ class RealityStore(
                             if (w06AtomicDev != null) {
                                 w06AtomicDev.checkLive()
                                 validateExistingFinanceLayout(16)
-                                configure(fileName)
+                                if (w06AtomicDev.writable) configure(fileName)
+                                else connection.execSQL("PRAGMA query_only = ON")
                                 w06AtomicDev.checkLive()
                             } else if (exactWriteSql16) {
                                 checkExactWriteSql16Live()
@@ -3581,6 +3583,27 @@ class RealityStore(
     } }
 
     /** A logical one-use reservation, never reconstructed from the PREPARED journal. */
+    private fun betaW06Before(shape: RealityW06Sql16Shape, currency: FinanceCurrencyCode, revision: Long): Boolean {
+        if (shape.schedule != null || currency.value != "ARS") return false
+        val ledger = readFinance()
+        val account = ledger.accounts.singleOrNull { it.accountId == shape.expense.accountId } ?: return false
+        return ledger.revision == revision && account.currency == currency && account.nature == FinanceAccountNature.CASH &&
+            account.openingBalanceMinor == 0L && hasConfirmedFinanceOpening(account.accountId) &&
+            ledger.entries.none { it.entryId == shape.expense.entryId } &&
+            RealityHousehold12PurchaseRowsWriter(connection).find(shape.purchase.purchaseRef) == null &&
+            runCatching { ledger.ledgerMinor(account.accountId) >= shape.expense.amountMinor }.getOrDefault(false)
+    }
+
+    internal fun canReviewBetaW06Purchase(plan: PreparedPlanView, currency: FinanceCurrencyCode, revision: Long): Boolean =
+        withMaterialAdmission { synchronized(lock) {
+            checkOpen()
+            val owner = checkNotNull(w06AtomicDev)
+            check(owner.beta && activeTransactionId == null)
+            owner.checkLive()
+            val shape = RealityW06Sql16Shape.fromCanonicalPlan(plan, owner) ?: return@synchronized false
+            betaW06Before(shape, currency, revision).also { owner.checkLive() }
+        } }
+
     internal fun applyW06Sql16Atomic(
         plan: PreparedPlanView, approval: RealityW06Sql16Authorization,
         beforeBusiness: ((ApplyAttemptIdentity) -> Boolean)? = null,
@@ -3589,7 +3612,7 @@ class RealityStore(
         val owner = checkNotNull(w06AtomicDev)
         val (shape, reserved) = synchronized(lock) {
             checkOpen()
-            if (activeApplyScope != null || w06InFlight != null || w06Reserved != null)
+            if (!owner.writable || activeApplyScope != null || w06InFlight != null || w06Reserved != null)
                 return@withMaterialAdmission denied("w06_existing_reservation")
             owner.checkLive()
             val shape = RealityW06Sql16Shape.verify(plan, owner, approval)
@@ -3598,7 +3621,20 @@ class RealityStore(
                 return@withMaterialAdmission denied("w06_household_or_clock_denied")
             if (findAttemptByPlan(plan.planFingerprint) != null)
                 return@withMaterialAdmission denied("w06_prior_attempt_requires_reconciliation")
-            val reservation = RealityW06Sql16InFlight(resolveAttemptIdentity(plan))
+            if (owner.beta && !betaW06Before(shape, approval.currency, approval.financeRevision))
+                return@withMaterialAdmission denied("beta_w06_funds_or_identity_stale")
+            val fence = owner.betaReservationFence
+            val identity = if (fence == null) resolveAttemptIdentity(plan) else {
+                var result: ApplyAttemptIdentity? = null
+                fence.commitWhileCurrent {
+                    owner.checkLive()
+                    check(approval.householdAllows(shape.purchase) && approval.financeLeaseAllows() &&
+                        approval.clock() in approval.issuedAt until approval.expiresAt)
+                    result = resolveAttemptIdentity(plan)
+                }
+                checkNotNull(result)
+            }
+            val reservation = RealityW06Sql16InFlight(identity)
             w06Reserved = reservation
             shape to reservation
         }
@@ -3670,12 +3706,33 @@ class RealityStore(
 
         var recordedPurchase = false
         var recordedFinancialEffect = false
+        var betaBefore: BetaCommitmentImage? = null
+        var betaExpense: FinanceEntrySnapshot? = null
+        fun betaExactEffects(): Boolean {
+            if (!owner.beta) return true
+            val before = betaBefore ?: return false
+            val expected = betaExpense ?: return false
+            val after = betaCommitmentImage()
+            val purchase = purchaseWriter.find(shape.purchase.purchaseRef) ?: return false
+            return purchase == RealityHousehold12PurchaseRow(shape.purchase.purchaseRef, shape.purchase.itemRef,
+                shape.purchase.quantity.thousandths.toInt(), shape.purchase.quantity.unit.name,
+                shape.purchase.principal, approval.issuedAt, ar.com.faro.v5.owner.household.api.HouseholdManualPurchaseReview.PROVENANCE, 1L) &&
+                after.rows == before.rows && after.budgets == before.budgets && after.transfers == before.transfers &&
+                after.ledger.accounts == before.ledger.accounts &&
+                after.ledger.revision == Math.addExact(before.ledger.revision, 1L) &&
+                after.ledger.entries.associateBy { it.entryId } ==
+                    (before.ledger.entries + expected).associateBy { it.entryId } &&
+                after.ledger.ledgerMinor(account) == Math.subtractExact(before.ledger.ledgerMinor(account), shape.expense.amountMinor)
+        }
         fun financeGate(scope: RealityTransactionScope) =
             RealityW06Sql16FinanceGrant(connection) { wanted ->
                 requireExact(scope)
                 check(wanted == identity)
             }
         val purchaseBinding = binding(shape.nodes[0]) {
+            if (owner.beta && !betaW06Before(shape, approval.currency, approval.financeRevision))
+                return@binding "beta_w06_before_stale"
+            if (owner.beta) betaBefore = betaCommitmentImage()
             if (!exactFinance(approval.financeRevision) || !purchaseWriter.insert(shape.purchase, approval.issuedAt))
                 "w06_purchase_or_finance_stale"
             else {
@@ -3687,8 +3744,15 @@ class RealityStore(
             if (!recordedPurchase || !exactFinance(approval.financeRevision) || !financeGate(scope).reserve(claim))
                 "w06_finance_policy_denied"
             else {
-                if (schedule == null) recordFinanceEntry(shape.expense, scope)
-                else RealityFinance9CommitmentWriter(connection).create(schedule)
+                if (owner.beta) {
+                    owner.beforeFinanceFixture()
+                    if (!householdCurrent() || !approval.financeLeaseAllows() || approval.clock() !in approval.issuedAt until approval.expiresAt)
+                        return@binding "beta_w06_second_effect_denied"
+                }
+                if (schedule == null) {
+                    val expense = recordFinanceEntry(shape.expense, scope)
+                    if (owner.beta) betaExpense = expense
+                } else RealityFinance9CommitmentWriter(connection).create(schedule)
                 recordedFinancialEffect = true
                 null
             }
@@ -3701,7 +3765,7 @@ class RealityStore(
             requireExact(scope)
             if (checkedPlan !== plan || attempt != identity || nodes != shape.nodes ||
                 !recordedPurchase || !recordedFinancialEffect || !householdCurrent() || !approval.financeLeaseAllows() ||
-                !exactFinance(approval.financeRevision + if (schedule == null) 1L else 0L) ||
+                !exactFinance(approval.financeRevision + if (schedule == null) 1L else 0L) || !betaExactEffects() ||
                 !financeGate(scope).consume(claim, receipt, approval.clock())) {
                 false
             } else {
@@ -3912,7 +3976,7 @@ class RealityStore(
             }
         }
         val w06 = if (w06AtomicDev == null) null else checkNotNull(w06InFlight).also {
-            check(!it.started && it.identity.transactionId == transactionId) { "W06 transaction was not admitted" }
+            check(w06AtomicDev.writable && !it.started && it.identity.transactionId == transactionId) { "W06 transaction was not admitted" }
             it.started = true
             w06AtomicDev.checkLive()
         }
@@ -4059,6 +4123,11 @@ class RealityStore(
                         // A witness without the matching durable attempt is not a receipt.
                         finance.witnessProductCommit(checkNotNull(findReceipt(transactionId)), exactProductDigest())
                         finance.finishWhileCurrent { connection.execSQL("COMMIT TRANSACTION") }
+                    } else if (w06 != null && checkNotNull(w06AtomicDev).beta) {
+                        checkNotNull(w06AtomicDev.betaCommitFence).commitWhileCurrent {
+                            check(w06.revalidateBeforeCommit?.invoke() == true)
+                            connection.execSQL("COMMIT TRANSACTION")
+                        }
                     } else connection.execSQL("COMMIT TRANSACTION")
                     decision.value
                 }
