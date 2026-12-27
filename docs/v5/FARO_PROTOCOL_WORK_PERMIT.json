@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentPaymentAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceCommitmentPaymentAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3c4d4-finance-commitment-payment-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV",
   "reviewed_head": "f2473544dfdfb1c7d68b42b178c86435015a8026",
   "pre_audit_head": "f2473544dfdfb1c7d68b42b178c86435015a8026",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52058365493,
-  "next": "R3-C4D4 B6 exact7 after READY guard and preflight"
+  "next": "WAIT_CI R3-C4D4 directed API35/Linux 52060383644 and guard 52060383638; verify original XML and same SHA fanout before B7"
 }
