@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4D2_CANONICAL_FINANCE_BUDGET_DEV",
-  "reviewed_head": "33a6cbde152d084ed16795479f5015c1d3d56af5",
-  "pre_audit_head": "33a6cbde152d084ed16795479f5015c1d3d56af5",
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-s3-a4-n033c2b4-reality8-transaction-host-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_DEV",
+  "reviewed_head": "dfb8d1568f7bf7aba6e3301e513c0020d4a98a90",
+  "pre_audit_head": "dfb8d1568f7bf7aba6e3301e513c0020d4a98a90",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_CANONICAL_FINANCE_BUDGET_EXACT8_NO_READY_20261226.md",
-          "blob_sha": "fd73ce1e2a20dfa26c31d0848bcd26a6c9fa9325",
+          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_CANONICAL_FINANCE_BUDGET_EXACT8_NO_READY_20261226.md",
-          "blob_sha": "fd73ce1e2a20dfa26c31d0848bcd26a6c9fa9325",
+          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_CANONICAL_FINANCE_BUDGET_EXACT8_NO_READY_20261226.md",
-          "blob_sha": "fd73ce1e2a20dfa26c31d0848bcd26a6c9fa9325",
+          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_CANONICAL_FINANCE_BUDGET_EXACT8_NO_READY_20261226.md",
-          "blob_sha": "fd73ce1e2a20dfa26c31d0848bcd26a6c9fa9325",
+          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D2_CANONICAL_FINANCE_BUDGET_EXACT8_NO_READY_20261226.md",
-          "blob_sha": "fd73ce1e2a20dfa26c31d0848bcd26a6c9fa9325",
+          "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "5fa8a81c743e16ae0ad2f8c0a0308173d0028a69",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "f27b8072ba2e938e5f736afcdcb3e2dd6ba6dd64",
@@ -72,12 +74,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT R3-C4D2 exact8 y encadenamiento Sentinel_a9ddfa21c10c819192685c5cde39407c replying to Sentinel_2488e50f716c819183e88617be39daed",
+  "authorization": "USER_EXPLICIT CI exact1 y R3-C4D3 exact8 Sentinel_88eaba68e3f081918988b7400c7fe78b replying to Sentinel_ff2f76af95e081918b63bc967fc77ed1",
   "unit_scoped_restrictions": [
-    "ANDROID_API35_ISOLATED_DEV_CANONICAL_FINANCE_ARS_BUDGET_SET_CLEAR_ONLY",
-    "NO_REAL_FUNDS_NO_EXTERNAL_TRANSFER_PAYMENT_AI_PROVIDER_BETA_ACTIVATION",
+    "WORKFLOW_ONLY_SINGLE_ROUTE_REALITY8_OOM",
+    "NO_CHANGE_TEST_SCOPE_OR_GUARD",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52047253945,
-  "next": "STOP historical Reality8 OOM; exact1 repair NO READY human approval. R3-C4D3 READ_ONLY prepared after CI recovery."
+  "pre_audit_guard_run_id": 52051991833,
+  "next": "Historical Reality8 exact1 preflight and B6 after READY guard SUCCESS; C4D3 authorized waiting CI"
 }
