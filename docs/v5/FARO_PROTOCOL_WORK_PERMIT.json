@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "f27b8072ba2e938e5f736afcdcb3e2dd6ba6dd64",
-    "unit_id": "S4_BETA_R3C4D2_CANONICAL_FINANCE_BUDGET_DEV",
+    "sha": "38766eaa3c1ad6b79aa86a87300b50ece25381d2",
+    "unit_id": "S4_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_DEV",
     "result": "PASS",
-    "scope": "R3C4D2_DIRECTED_47_ORIGINAL_DEV_SCOPED; HISTORICAL_INFRA_RED_OPEN",
+    "scope": "HISTORICAL_REALITY8_CI_ONLY_56_ORIGINAL",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4D2_CANONICAL_FINANCE_BUDGET_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "c98bfad69e351f036035b8f9e47d0e745eaef684",
+        "path": "docs/v5/FARO_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_B7_PASS_20261227.md",
+        "blob_sha": "6eac39384f5df95624253ba5e67e94e9db7eeb41",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52051991833,
-  "next": "Verify historical CI 52052675724 original host and kernel XML; B7 then C4D3 authorized exact8"
+  "next": "R3-C4D3 authorized exact8, preaudit revalidate no code delta in CI repair, separate READY after guard"
 }
