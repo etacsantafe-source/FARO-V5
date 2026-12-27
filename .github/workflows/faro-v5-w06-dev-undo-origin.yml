@@ -25,22 +25,38 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          unit=S4_W06_3E1_UNDO_ORIGIN_VERIFICATION_DEV
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          original_unit=S4_W06_3E1_UNDO_ORIGIN_VERIFICATION_DEV
+          repair_unit=S4_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_DEV
+          mapfile -t markers < <(git log -1 --format=%B | grep '^FARO-UNIT:' || true)
+          test "${#markers[@]}" -eq 1
+          unit="${markers[0]#FARO-UNIT:}"
+          [[ "$unit" =~ ^[A-Z0-9_]+$ ]]
+          git show "HEAD^:$permit" | jq -e --arg u "$unit" '.status=="READY" and .unit_id==$u and (.paths|length>0)' >/dev/null
           mapfile -t permitted < <(git show "HEAD^:$permit" | jq -r '.paths[]' | sort)
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD | sort)
-          test "${#permitted[@]}" -eq 4
           test "${#changed[@]}" -gt 0
-          if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
-            test "${#changed[@]}" -eq 4
+          if [[ "$unit" == "$original_unit" ]]; then
+            test "${#permitted[@]}" -eq 4
+            if [[ "$(git show "HEAD^:$permit" | jq -r '.last_code_review.result')" != RED_FIX ]]; then
+              test "${#changed[@]}" -eq 4
+            fi
+          elif [[ "$unit" == "$repair_unit" ]]; then
+            test "${#permitted[@]}" -eq 1
+            test "${#changed[@]}" -eq 1
+            test "${changed[0]}" = ".github/workflows/faro-v5-w06-dev-undo-origin.yml"
           fi
           for route in "${changed[@]}"; do
             grep -Fxq "$route" <(printf '%s\n' "${permitted[@]}")
           done
           args=()
-          for route in "${permitted[@]}"; do
-            args+=(--path "$route")
-          done
+          # Historical exact4 checks all permitted routes as before. Other changes
+          # use the actual READY parent unit, never pretend a later change is 3E1.
+          if [[ "$unit" == "$original_unit" ]]; then
+            for route in "${permitted[@]}"; do args+=(--path "$route"); done
+          else
+            for route in "${changed[@]}"; do args+=(--path "$route"); done
+          fi
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit "$unit" "${args[@]}"
       - uses: actions/setup-java@v4
         with:
@@ -60,7 +76,7 @@ jobs:
       - name: Run exact W06 Undo origin checks
         working-directory: v5
         run: |
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
             :store:reality:test --tests "ar.com.faro.v5.store.reality.RealityW06Sql16AtomicCoreTest.w06UndoOrigin*"
       - name: Verify the three original JUnit cases
         run: |
