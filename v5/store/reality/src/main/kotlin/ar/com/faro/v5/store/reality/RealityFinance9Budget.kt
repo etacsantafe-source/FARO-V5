@@ -18,6 +18,11 @@ import java.math.BigInteger
 data class RealityProductFinanceBudgetRow(val period: YearMonth, val category: String, val observation: FinanceBudgetObservation)
 
 internal class RealityFinance9Budget(private val connection: SQLiteConnection) {
+    fun betaRows(): List<BetaBudgetRow> = connection.prepare(
+        "SELECT period,category,currency_code,limit_minor,revision,updated_at_ms,source FROM finance_budget_limit ORDER BY period,category,currency_code"
+    ).use { row -> buildList {
+        while (row.step()) add(BetaBudgetRow(row.getText(0),row.getText(1),row.getText(2),row.getLong(3),row.getLong(4),row.getLong(5),row.getText(6)))
+    } }
     fun change(command: FinanceBudgetChange) {
         val previous = financeRevision()
         check(previous == command.expectedFinanceRevision) { "Budget review is stale" }
