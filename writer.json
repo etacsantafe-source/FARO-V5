@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_C4E_READ_GRANT_B6",
+  "token_hash": "644bb1dddcecc7782f8938711b586dad258968513e7b5ffcce8faeae9bb31cb6",
   "target_head": "85abfe420aaa52975bbfdd3cc7b968b0d32e3efd",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5394,
-  "timestamp": 1798379661
+  "epoch": 5395,
+  "timestamp": 1798379861
 }
