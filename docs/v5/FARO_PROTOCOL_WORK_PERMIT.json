@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "4eacd1b4f26f1c9ac7d6971a63b3e438a61cc244",
+    "sha": "50212c96a9203ee8dc68032d7438ac92b05622c3",
     "unit_id": "S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV",
     "result": "RED_FIX",
-    "scope": "COMPILER_REDECLARATION",
+    "scope": "PAYMENT_ATTEMPT_RESERVATION_DISPATCH",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4D4_PAYMENT_COMPILE_RED_FIX_EXACT2_20261227.md",
-        "blob_sha": "608249d8d3e6cd080a80002d77a0e934a4dba36c",
+        "path": "docs/v5/FARO_BETA_R3C4D4_PAYMENT_RESERVATION_RED_FIX_EXACT2_20261227.md",
+        "blob_sha": "89906d74c5a4d7822f591185ef3aabf44ed02ad7",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52061444663,
-  "next": "WAIT_CI RED_FIX_PAYMENT_COMPILE exact2 source 50212c96a9203ee8dc68032d7438ac92b05622c3 CI52062024672 guard52062023732; verify XML and fanout, old reds retained"
+  "next": "R3-C4D4 RED_FIX_PAYMENT_RESERVATION exact2 after guard and READY"
 }
