@@ -1,19 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisKitchenMenuDev.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16RecipeSave.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidKitchenMenuAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidKitchenMenuApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3c4g1-kitchen-menu-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_DEV",
   "reviewed_head": "746fd60ed674d34274c5f57aec6f3a8400f3e7d3",
   "pre_audit_head": "746fd60ed674d34274c5f57aec6f3a8400f3e7d3",
@@ -68,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -91,5 +79,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52153516197,
-  "next": "Exact11 C4G1 B6 after READY guard, CI API35 and original XML"
+  "next": "C4G1 WAIT_CI exact source Android+Linux, verify original XML and historical affected gates. C4G2 READ_ONLY until preaudited."
 }
