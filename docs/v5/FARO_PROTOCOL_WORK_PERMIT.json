@@ -1,14 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCombinedPurchaseDev.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16AtomicAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3c4f2-canonical-w07-financed-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4F2_CANONICAL_W07_FINANCED_DEV",
   "reviewed_head": "d147375b4a00af10eabb8364b14bc05b0c5ddf5e",
   "pre_audit_head": "d147375b4a00af10eabb8364b14bc05b0c5ddf5e",
@@ -63,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,5 +79,5 @@
     "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52133026428,
-  "next": "C4F2: exact6 preflight, B6, directed original CI then B7; no C4F3 code."
+  "next": "C4F2 source 67279751199f: CI 52134348969 Q01-Q04 + M03/P01 Android, 50 directed JVM, affected historical fanout, original XML/B7. Next C4F3 preaudit only."
 }
