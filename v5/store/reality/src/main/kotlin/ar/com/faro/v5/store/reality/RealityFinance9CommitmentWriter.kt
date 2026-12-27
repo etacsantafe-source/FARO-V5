@@ -19,6 +19,30 @@ import java.time.YearMonth
 
 /** Uses the single Reality connection inside the caller's active AtomicApply transaction. */
 internal class RealityFinance9CommitmentWriter(private val connection: SQLiteConnection) {
+    /** Exact typed image for the authenticated beta profile. Includes retired/cancelled rows. */
+    fun betaRows(): BetaCommitmentRows {
+        val debts=connection.prepare("SELECT debt_id,title,creditor,currency_code,principal_minor,revision,created_at_ms,updated_at_ms FROM finance_debt ORDER BY debt_id").use { st ->
+            buildList { while(st.step()) add(BetaDebtRow(st.getText(0),st.getText(1),st.getText(2),st.getText(3),st.getLong(4),st.getLong(5),st.getLong(6),st.getLong(7))) }.associateBy { it.id }
+        }
+        val schedules=connection.prepare("SELECT schedule_id,debt_id,currency_code,installment_minor,start_period,total_count,recurrence,version,active,updated_at_ms FROM finance_schedule ORDER BY schedule_id").use { st ->
+            buildList { while(st.step()) add(BetaScheduleRow(st.getText(0),if(st.isNull(1))null else st.getText(1),st.getText(2),st.getLong(3),st.getText(4),if(st.isNull(5))null else st.getLong(5),st.getText(6),st.getLong(7),st.getLong(8),st.getLong(9))) }.associateBy { it.id }
+        }
+        val items=connection.prepare("SELECT plan_item_id,schedule_id,schedule_version,debt_id,period,ordinal,due_local_date,currency_code,expected_minor,state,updated_at_ms FROM finance_plan_item ORDER BY plan_item_id").use { st ->
+            buildList { while(st.step()) add(BetaPlanItemRow(st.getText(0),if(st.isNull(1))null else st.getText(1),if(st.isNull(2))null else st.getLong(2),if(st.isNull(3))null else st.getText(3),st.getText(4),st.getLong(5),st.getText(6),st.getText(7),st.getLong(8),st.getText(9),st.getLong(10))) }.associateBy { it.id }
+        }
+        val payments=connection.prepare("SELECT plan_item_id,entry_id,amount_minor FROM finance_plan_item_payment ORDER BY plan_item_id,entry_id").use { st ->
+            buildList { while(st.step()) add(BetaPaymentRow(st.getText(0),st.getText(1),st.getLong(2))) }
+        }
+        return BetaCommitmentRows(debts,schedules,items,payments)
+    }
+    /** Beta-only revision publication, in the same owner transaction. Legacy ACTIVE9 unchanged. */
+    fun advanceBetaRevision(expected: Long) {
+        connection.prepare("UPDATE finance_state SET revision=? WHERE singleton_id=1 AND revision=?").use { st ->
+            st.bindLong(1,Math.incrementExact(expected)); st.bindLong(2,expected); st.step()
+        }
+        check(connection.prepare("SELECT changes()").use { it.step() && it.getLong(0)==1L })
+    }
+
     fun create(command: FinanceCommitmentCreate) {
         when (command) {
             is FinanceCommitmentCreate.Debt -> insertDebt(command)

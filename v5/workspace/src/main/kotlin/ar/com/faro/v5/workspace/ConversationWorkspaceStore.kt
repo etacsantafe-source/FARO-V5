@@ -1270,6 +1270,13 @@ class ConversationWorkspaceStore private constructor(
         return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
     }
 
+    fun advanceBetaFinanceCommitment(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("beta-finance-commitment:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
     fun advanceProductAccount(
         intent: ConversationPlanReviewIntent, key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
@@ -2520,7 +2527,14 @@ class ConversationWorkspaceStore private constructor(
             return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId, expectedFingerprint, BetaFinanceReviewKind.BUDGET)
         }
 
-        private enum class BetaFinanceReviewKind { ACCOUNT, ENTRY, TRANSFER, BUDGET }
+        fun openBetaFinanceCommitmentReviewExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
+            expectedReviewId: String, expectedFingerprint: ar.com.faro.v5.kernel.contracts.PlanFingerprint): BetaFinanceReviewHandle {
+            check(expectedReviewId.matches(Regex("beta-finance-commitment:[a-f0-9]{64}")))
+            return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId, expectedFingerprint, BetaFinanceReviewKind.COMMITMENT)
+        }
+
+        private enum class BetaFinanceReviewKind { ACCOUNT, ENTRY, TRANSFER, BUDGET, COMMITMENT }
 
         private fun openExactBetaFinanceReview(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
             gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
@@ -2561,6 +2575,7 @@ class ConversationWorkspaceStore private constructor(
                         BetaFinanceReviewKind.ENTRY -> store.advanceBetaFinanceEntry(intent, key, attempts, receipts, revision, fence)
                         BetaFinanceReviewKind.TRANSFER -> store.advanceBetaFinanceTransfer(intent, key, attempts, receipts, revision, fence)
                         BetaFinanceReviewKind.BUDGET -> store.advanceBetaFinanceBudget(intent, key, attempts, receipts, revision, fence)
+                        BetaFinanceReviewKind.COMMITMENT -> store.advanceBetaFinanceCommitment(intent, key, attempts, receipts, revision, fence)
                     }.also { requireBound() }
                 }
                 override fun close() = store.close()
