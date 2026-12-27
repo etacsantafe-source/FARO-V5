@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCombinedPurchaseDev.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseApi35Test.kt"
+  ],
   "unit_id": "S4_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_DEV",
-  "reviewed_head": "68e46292fe986ffbbda35f1679e0592bc1b873c4",
-  "pre_audit_head": "68e46292fe986ffbbda35f1679e0592bc1b873c4",
+  "reviewed_head": "284bb62c34735a62ef2364b54a3ba669bd9e07bd",
+  "pre_audit_head": "284bb62c34735a62ef2364b54a3ba669bd9e07bd",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
+          "path": "docs/v5/FARO_BETA_R3C4E_READ_GRANT_RED_FIX_EXACT2_20261227.md",
+          "blob_sha": "99ffc1aade96279cf53168d9e84caa9b7d601333",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
+          "path": "docs/v5/FARO_BETA_R3C4E_READ_GRANT_RED_FIX_EXACT2_20261227.md",
+          "blob_sha": "99ffc1aade96279cf53168d9e84caa9b7d601333",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
+          "path": "docs/v5/FARO_BETA_R3C4E_READ_GRANT_RED_FIX_EXACT2_20261227.md",
+          "blob_sha": "99ffc1aade96279cf53168d9e84caa9b7d601333",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
+          "path": "docs/v5/FARO_BETA_R3C4E_READ_GRANT_RED_FIX_EXACT2_20261227.md",
+          "blob_sha": "99ffc1aade96279cf53168d9e84caa9b7d601333",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "7c053c7f478387191f8dcbdc0b7e535eda413471",
+          "path": "docs/v5/FARO_BETA_R3C4E_READ_GRANT_RED_FIX_EXACT2_20261227.md",
+          "blob_sha": "99ffc1aade96279cf53168d9e84caa9b7d601333",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "8bbdf958d0a0e163a3d5e7900ec77ae285996dea",
@@ -78,6 +81,6 @@
     "NO_W07_DEFERRED_OR_REAL_MONEY_STOCK_OTHER_OWNER_WRITE",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52111798304,
-  "next": "C4E exact2 RED_FIX same previously authorized routes; independent read grants on APPROVE/DISCARD; READY separately after guard"
+  "pre_audit_guard_run_id": 52118277103,
+  "next": "C4E same-unit exact2 RED_FIX, independent owner read grants for all gestures that read material; CI and B7"
 }
