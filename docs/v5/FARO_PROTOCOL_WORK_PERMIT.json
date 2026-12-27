@@ -1,17 +1,30 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_DEV",
-  "reviewed_head": "cec899c6d1cc5736dbe44615b5fc4c5cddff4c62",
-  "pre_audit_head": "cec899c6d1cc5736dbe44615b5fc4c5cddff4c62",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisStockReceiptDev.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevSmartCompraHost.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevSmartCompraWriteAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold12StockReceiveApplyPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidStockReceiptAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidStockReceiptApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4g2a-stock-receipt-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_DEV",
+  "reviewed_head": "35f68db110148758eb1fee1d884486398d28b8ee",
+  "pre_audit_head": "35f68db110148758eb1fee1d884486398d28b8ee",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
+          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
           "marker": "## B1"
         }
       ]
@@ -20,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
+          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
           "marker": "## B2"
         }
       ]
@@ -30,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
+          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
           "marker": "## B3"
         }
       ]
@@ -40,8 +53,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
+          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
           "marker": "## B4"
         }
       ]
@@ -50,14 +63,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
+          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "PENDING",
+    "B7": "PENDING"
   },
   "last_code_review": {
     "sha": "b91412c00e242f3444d9c791c0ff4cfce1690a68",
@@ -72,12 +85,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT 'Te doy autorización para seguir con lo que sigue' Sentinel_e0a21c423284819199dda10eeec8c68a, reconciled to the only next defined unit C4G1 exact11 offered Sentinel_c1dc0e88e6408191bbd5af0966a4a9b7; no broader scope",
+  "authorization": "USER_EXPLICIT C4G2A exact12 y encadenamiento Sentinel_edaee4907e348191941161aa216c4d8d",
   "unit_scoped_restrictions": [
-    "SQL16_BETA_AUTHENTIC_LOCAL_SYNTHETIC_RECIPE_MENU_ONLY",
-    "NO_STOCK_CONSUMPTION_UNDO_PRODUCTION",
+    "SQL16_BETA_AUTHENTIC_LOCAL_SYNTHETIC_STOCK_RECEIVE_ONLY",
+    "NO_FINANCE_DELTA_OR_STOCK_CONSUMPTION_UNDO",
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52158180809,
-  "next": "C4G1 B7 PASS 13/13 final original; C4G2A exact12 preaudited NO READY; authorize routes after checkpoint guard"
+  "pre_audit_guard_run_id": 52162757622,
+  "next": "C4G2A READY exact12; guard then preflight B6"
 }
