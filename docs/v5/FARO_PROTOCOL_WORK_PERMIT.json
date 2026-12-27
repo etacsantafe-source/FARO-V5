@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "6fded58011771a4ada7dae52491ea180a82b8194",
-    "unit_id": "S4_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_DEV",
+    "sha": "27f4cb0a0f051cfbd9ef7f7392cf865bfbf05266",
+    "unit_id": "S4_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_DEV",
     "result": "PASS",
-    "scope": "R3C4B_CANONICAL_FINANCE_ACCOUNT_18_API35_56_LINUX_COMBINED",
+    "scope": "R3C4C_CANONICAL_FINANCE_ENTRY_16_API35_37_LINUX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4B_CANONICAL_FINANCE_ACCOUNT_B7_PASS_SCOPED_20261226.md",
-        "blob_sha": "98c735996ee4606e88a757ed44eda0527f37a105",
+        "path": "docs/v5/FARO_BETA_R3C4C_CANONICAL_FINANCE_ENTRY_B7_PASS_SCOPED_20261226.md",
+        "blob_sha": "1935d7e8480cf74a1259d2b84b08f483e437d4cc",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52024847349,
-  "next": "WAIT_CI R3-C4C source 27f4cb0a0f051cfbd9ef7f7392cf865bfbf05266 CI52027642985 and guard52027643101; verify original XML"
+  "next": "R3-C4D1 exact7 READ_ONLY pending human approval; no READY"
 }
