@@ -45,11 +45,11 @@ jobs:
       - name: JVM real SQLite Workspace and Reality8 host integration
         working-directory: v5
         run: |
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :app:testDebugUnitTest --tests "ar.com.faro.v5.app.FaroV5Planning8ReviewedApplyHostT2Test"
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" :app:testDebugUnitTest --tests "ar.com.faro.v5.app.FaroV5Planning8ReviewedApplyHostT2Test"
       - name: JVM kernel Apply regressions
         working-directory: v5
         run: |
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache :kernel:apply:test
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" :kernel:apply:test
       - name: Validate exact host XML and all kernel Apply XML
         run: |
           python3 - <<'PY'
@@ -76,3 +76,11 @@ jobs:
           print('A4_REALITY8_KERNEL_XML_PASS '+str(total)+'/'+str(total))
           print('A4_REALITY8_TRANSACTION_HOST_PASS 12/12 PLUS_KERNEL')
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-reality8-transaction-host-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/app/build/test-results/testDebugUnitTest/TEST-*FaroV5Planning8ReviewedApplyHostT2Test.xml
+            v5/kernel/apply/build/test-results/test/TEST-*.xml
