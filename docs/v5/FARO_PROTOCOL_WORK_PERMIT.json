@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    ".github/workflows/faro-v5-beta-r3c4d4-finance-commitment-payment-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV",
   "reviewed_head": "da17f256437e86199fe74c18ca95b1d2189d0b74",
   "pre_audit_head": "da17f256437e86199fe74c18ca95b1d2189d0b74",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52064869357,
-  "next": "R3-C4D4 RED_FIX_PAYMENT_RESERVATION B6 exact2 only after READY guard SUCCESS"
+  "next": "WAIT_CI RED_FIX_PAYMENT_RESERVATION exact2 source 86c23a6f668237c6a96735d473c1eb6c17334dab CI52065552476 guard52065551751; verify original XML and fanout; preserve earlier red"
 }
