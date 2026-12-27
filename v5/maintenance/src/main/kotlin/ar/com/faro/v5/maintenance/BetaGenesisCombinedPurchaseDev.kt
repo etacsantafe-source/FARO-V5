@@ -37,7 +37,9 @@ data class BetaCombinedPurchaseAction(
         require((gesture == BetaFinanceGesture.APPLY) == (expectedPolicyEpoch != null))
         require(expectedPolicyEpoch == null || expectedPolicyEpoch > 0)
     }
-    val requiresOwners get() = gesture in setOf(BetaFinanceGesture.OPEN_REVIEW, BetaFinanceGesture.APPLY, BetaFinanceGesture.RECOVER)
+    // Every gesture on this material path reconstructs both owners' facts.
+    // APPROVE/DISCARD use read decisions only and cannot mint Apply/admin authority.
+    val requiresOwners: Boolean get() = true
 }
 
 /** Distinct administrative declaration: never obtained from approving a purchase. */
