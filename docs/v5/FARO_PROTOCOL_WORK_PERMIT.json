@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "49e8ed634635df90f3433ba4d97f9f1e0c602bf8",
-    "unit_id": "S4_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_DEV",
+    "sha": "86f8e2de498167ca186b2579f8f1379beb5a8618",
+    "unit_id": "S4_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_DEV",
     "result": "PASS",
-    "scope": "R3C4E_AUTHENTIC_BETA_W06_CASH_SCOPED_DEV_10_API35_67_LINUX",
+    "scope": "HISTORICAL_W06_UNDO_ORIGIN_3_ORIGINAL_XML_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "f49ce6924099ee51c499adf177cb48f91e0c6d3c",
+        "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_B7_PASS_20261227.md",
+        "blob_sha": "811c28590f86a396dcc43e52a1b6c5b2a5f72b21",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_GUARD_CAS_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52127082601,
-  "next": "Historic W06 Undo origin exact1 original CI three tests, B7 then C4F1 exact4 authorized"
+  "next": "CI W06 historical dispatch PASS; C4F1 exact4 human authorized, READY after guard"
 }
