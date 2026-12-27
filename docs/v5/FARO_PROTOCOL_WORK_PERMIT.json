@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_DEV",
-  "reviewed_head": "35f68db110148758eb1fee1d884486398d28b8ee",
-  "pre_audit_head": "35f68db110148758eb1fee1d884486398d28b8ee",
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-s3-home-notice-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_DEV",
+  "reviewed_head": "7819f1ded378102373a2ae7bf5496ee17b9c255d",
+  "pre_audit_head": "7819f1ded378102373a2ae7bf5496ee17b9c255d",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
-          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
-          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
-          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
-          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_EXACT12_NO_READY_20261227.md",
-          "blob_sha": "a50dfa669302807bdb8564dc3aea4c4048a42a1a",
+          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "edc5c2f3812ed39b2e1add78751655671abeaf1c",
@@ -72,12 +74,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT C4G2A exact12 y encadenamiento Sentinel_edaee4907e348191941161aa216c4d8d",
+  "authorization": "USER_EXPLICIT CI exact1 y C4G2B exact8 encadenados Sentinel_646792fd4ab481919a451ee1e1f8b6a3; initialize only Home CI exact1",
   "unit_scoped_restrictions": [
-    "SQL16_BETA_AUTHENTIC_LOCAL_SYNTHETIC_STOCK_RECEIVE_ONLY",
-    "NO_FINANCE_DELTA_OR_STOCK_CONSUMPTION_UNDO",
-    "NO_EGRESS_G15_AUTO_NOCHE"
+    "CI_ONLY_NO_PRODUCT_CHANGE",
+    "PRESERVE_ALL_ORIGINAL_SELECTORS_XML_MANIFEST",
+    "NO_G15_PRODUCTION_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52162757622,
-  "next": "C4G2A B7 scoped 17/17; STOP Home infra OOM two attempts; CI exact1 and then C4G2B exact8 NO READY"
+  "pre_audit_guard_run_id": 52181849912,
+  "next": "Home notice READY exact1; guard then B6"
 }
