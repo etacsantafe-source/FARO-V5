@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-s4-w02-c-objective-history.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4F3A_HISTORICAL_W02C_OOM_DEV",
   "reviewed_head": "a6744b46a06b182a4297665edcf0d01f94d8ec85",
   "pre_audit_head": "a6744b46a06b182a4297665edcf0d01f94d8ec85",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "NO_TEST_SELECTION_OR_XML_REDUCTION"
   ],
   "pre_audit_guard_run_id": 52149117315,
-  "next": "B6 exact1 W02-C compile heap after READY guard"
+  "next": "Wait W02-C exact source CI + original XML; C4G1 remains READ_ONLY per Diego"
 }
