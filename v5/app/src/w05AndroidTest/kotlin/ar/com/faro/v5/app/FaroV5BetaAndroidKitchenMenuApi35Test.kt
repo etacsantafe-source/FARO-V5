@@ -15,6 +15,9 @@ import ar.com.faro.v5.owner.household.api.*
 import ar.com.faro.v5.owner.finance.api.FinanceSnapshot
 import ar.com.faro.v5.store.reality.*
 import ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot
+import ar.com.faro.v5.workspace.BetaWorkspaceIntent
+import ar.com.faro.v5.workspace.BetaWorkspaceContext
+import ar.com.faro.v5.workspace.BetaWorkspaceMutationResult
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
