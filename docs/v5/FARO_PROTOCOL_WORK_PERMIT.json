@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "c1ac2a1c238b1ed3cdc9527f56fdafaf312e0b65",
-    "unit_id": "S4_BETA_R3C4D4_HISTORICAL_N031_OOM_DEV",
-    "result": "PASS",
-    "scope": "N031_18_ORIGINAL_XML_HISTORICAL_RECOVERY_DEV",
+    "sha": "8bbdf958d0a0e163a3d5e7900ec77ae285996dea",
+    "unit_id": "S4_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_DEV",
+    "result": "RED_FIX",
+    "scope": "C4E_77_ORIGINAL_PASS_ADVERSARIAL_READ_GRANT_GAP",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4D4_HISTORICAL_N031_OOM_B7_PASS_20261227.md",
-        "blob_sha": "561209001bc1922a5c407315eb5a0e76a4202b99",
+        "path": "docs/v5/FARO_BETA_R3C4E_READ_GRANT_RED_FIX_EXACT2_20261227.md",
+        "blob_sha": "99ffc1aade96279cf53168d9e84caa9b7d601333",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52111798304,
-  "next": "Verify exact C4E API35 M01–M10 and affected 67 Linux original XML, guards and affected historical runs, RED_FIX if required, B7 only after original proof"
+  "next": "C4E exact2 RED_FIX same previously authorized routes; independent read grants on APPROVE/DISCARD; READY separately after guard"
 }
