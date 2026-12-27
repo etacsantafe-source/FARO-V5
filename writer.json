@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_W06_UNDO_ORIGIN_CI_B7",
+  "token_hash": "f56ec2bcdd2dfa3477ab7239e3c8e42d6d1e104b67538dc700f6b2473ff6aa23",
   "target_head": "290e48f34fc30d806d238861309f89cbd383bf71",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5416,
-  "timestamp": 1798384227
+  "epoch": 5417,
+  "timestamp": 1798384587
 }
