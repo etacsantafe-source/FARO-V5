@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCombinedPurchaseDev.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseApi35Test.kt"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_DEV",
   "reviewed_head": "284bb62c34735a62ef2364b54a3ba669bd9e07bd",
   "pre_audit_head": "284bb62c34735a62ef2364b54a3ba669bd9e07bd",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52118277103,
-  "next": "C4E same-unit exact2 RED_FIX, independent owner read grants for all gestures that read material; CI and B7"
+  "next": "C4E exact2 hardening CI, original API35 and Linux XML, B7, C4F1 W07 paid terms candidate separate exact scope"
 }
