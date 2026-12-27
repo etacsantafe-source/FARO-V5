@@ -717,10 +717,10 @@ class RealityStore(
                         check(canChangeExactSql16FinanceCommitment(commitment.command))
                         check(findAttemptByPlan(plan.planFingerprint)==null)
                     }
-                    val commitment=financeCommitmentPaymentSql16Dev
-                    if(commitment!=null) {
-                        commitment.checkPlan(plan)
-                        check(canRecordExactSql16FinanceCommitmentPayment(commitment.command))
+                    val paymentAdmission=financeCommitmentPaymentSql16Dev
+                    if(paymentAdmission!=null) {
+                        paymentAdmission.checkPlan(plan)
+                        check(canRecordExactSql16FinanceCommitmentPayment(paymentAdmission.command))
                         check(findAttemptByPlan(plan.planFingerprint)==null)
                     }
                     val budget = financeBudgetSql16Dev?.checkPlan(plan)
