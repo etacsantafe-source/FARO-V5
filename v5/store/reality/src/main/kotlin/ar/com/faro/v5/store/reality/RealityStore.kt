@@ -519,7 +519,7 @@ class RealityStore(
                 } else if (exactWriteSql16) {
                     checkExactWriteSql16Live()
                     BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
-                } else if (householdRecipeSaveWriteDev == null) openHouseholdActiveRead(Path.of(fileName))
+                } else if (householdRecipeSaveWriteDev == null || householdRecipeSaveWriteDev.betaMenu?.writable == false) openHouseholdActiveRead(Path.of(fileName))
                 else {
                     householdRecipeSaveWriteDev.checkLive()
                     BundledSQLiteDriver().open(fileName, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
@@ -698,6 +698,7 @@ class RealityStore(
     val applyAttemptIdentities: ApplyAttemptIdentityPort =
         ApplyAttemptIdentityPort { plan ->
             check(w06AtomicDev == null) { "W06 attempt creation requires its exact two-owner admission" }
+            check(householdRecipeSaveWriteDev?.betaMenu == null) { "Beta Menu uses only exact fenced attempt reservation" }
             check(objectiveCreateSql16Dev?.writable != false && matterCreateSql16Dev?.writable != false && financeBudgetSql16Dev?.writable != false && financeAccountSql16Dev?.writable != false &&
                 financeExpenseSql16Dev?.writable != false && financeTransferSql16Dev?.writable != false &&
                 financeIncomeSql16Dev?.writable != false && smartCompraSql16Dev?.writable != false && financeCommitmentSql16Dev?.writable != false && financeCommitmentPaymentSql16Dev?.writable != false) {
@@ -1875,7 +1876,7 @@ class RealityStore(
                                 validateExistingFinanceLayout(16)
                                 configure(fileName)
                                 checkExactWriteSql16Live()
-                            } else if (householdRecipeSaveWriteDev == null) connection.execSQL("PRAGMA query_only = ON")
+                            } else if (householdRecipeSaveWriteDev == null || householdRecipeSaveWriteDev.betaMenu?.writable == false) connection.execSQL("PRAGMA query_only = ON")
                             else {
                                 householdRecipeSaveWriteDev.checkLive()
                                 validateExistingFinanceLayout(16)
@@ -2246,6 +2247,30 @@ class RealityStore(
             }
         }
     }
+
+    fun reserveBetaKitchenMenu(plan: PreparedPlanView): ApplyAttemptIdentity = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val admission=checkNotNull(householdRecipeSaveWriteDev)
+        val beta=checkNotNull(admission.betaMenu)
+        admission.checkLive();beta.checkPlan(plan)
+        check(beta.writable && beta.reserved==null && findAttemptByPlan(plan.planFingerprint)==null && activeTransactionId==null)
+        var result: ApplyAttemptIdentity?=null
+        checkNotNull(beta.reserveFence).commitWhileCurrent {
+            admission.checkLive();result=resolveAttemptIdentity(plan);beta.remember(checkNotNull(result))
+        }
+        checkNotNull(result)
+    } }
+
+    fun proveBetaKitchenMenuReceipt(tx: TransactionId, fingerprint: PlanFingerprint): ExecutionReceipt? = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        val admission=checkNotNull(householdRecipeSaveWriteDev);val beta=checkNotNull(admission.betaMenu)
+        admission.checkLive()
+        val attempt=findAttempt(tx) ?: return@synchronized null
+        val receipt=findReceipt(tx) ?: return@synchronized null
+        if(attempt.state!=ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint!=fingerprint || receipt.planFingerprint!=fingerprint ||
+            !RealityHousehold16RecipeSave(connection).provesExactMenuEffect(beta,tx)) return@synchronized null
+        admission.checkLive();receipt
+    } }
 
     fun canSaveHousehold16RecipeDev(review: HouseholdRecipeSaveReview): Boolean = withMaterialAdmission { synchronized(lock) {
         checkOpen()
@@ -4047,8 +4072,11 @@ class RealityStore(
                 "Isolated SQL16 transaction was not promoted by its pinned Review"
             }
         }
-        if (householdActive16DevReadOnly != null && w06 == null && !exactWriteSql16)
-            checkNotNull(householdRecipeSaveWriteDev).checkLive()
+        if (householdActive16DevReadOnly != null && w06 == null && !exactWriteSql16) {
+            val admission=checkNotNull(householdRecipeSaveWriteDev)
+            admission.checkLive()
+            admission.betaMenu?.let { check(it.writable && it.reserved?.transactionId==transactionId) }
+        }
         connection.execSQL("BEGIN IMMEDIATE TRANSACTION")
         activeTransactionId = transactionId
         val scope = SqliteRealityTransactionScope(
@@ -4187,6 +4215,19 @@ class RealityStore(
                     } else if (w06 != null && checkNotNull(w06AtomicDev).beta) {
                         checkNotNull(w06AtomicDev.betaCommitFence).commitWhileCurrent {
                             check(w06.revalidateBeforeCommit?.invoke() == true)
+                            connection.execSQL("COMMIT TRANSACTION")
+                        }
+                    } else if (householdRecipeSaveWriteDev?.betaMenu != null) {
+                        val admission=checkNotNull(householdRecipeSaveWriteDev)
+                        val beta=checkNotNull(admission.betaMenu)
+                        val r=checkNotNull(findReceipt(transactionId))
+                        check(beta.reserved?.planFingerprint==r.planFingerprint &&
+                            RealityHousehold16RecipeSave(connection).provesExactMenuEffect(beta,transactionId))
+                        beta.beforeCommit()
+                        checkNotNull(beta.commitFence).commitWhileCurrent {
+                            admission.checkLive()
+                            check(recipeSavedInTransaction==transactionId &&
+                                RealityHousehold16RecipeSave(connection).provesExactMenuEffect(beta,transactionId))
                             connection.execSQL("COMMIT TRANSACTION")
                         }
                     } else connection.execSQL("COMMIT TRANSACTION")

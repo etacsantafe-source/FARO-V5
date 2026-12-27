@@ -102,15 +102,21 @@ object FileBetaGenesisFirstPointer {
         withMaterial(platform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY, {}, {}, combinedPurchaseBorrow = block)
     }
 
+    internal fun borrowKitchenMenuAndroidDev(platform: BetaGenesisAndroidPlatform,
+        gate: SingleProcessMaterialWriteGate, block: (BetaGenesisKitchenMenuMaterialScope) -> Unit) {
+        withMaterial(platform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY, {}, {}, kitchenMenuBorrow = block)
+    }
+
     private fun withMaterial(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
         mode: BetaGenesisMaterialPin.Mode, fault: (BetaGenesisMaterialPin.Fault) -> Unit,
         admissionFault: (BetaGenesisMaterialAdmission.Fault) -> Unit,
         runtimeBorrow: ((BetaGenesisReadMaterialScope) -> Unit)? = null,
         workspaceBorrow: ((BetaGenesisWorkspaceMaterialScope) -> Unit)? = null,
         financeBorrow: ((BetaGenesisFinanceMaterialScope) -> Unit)? = null,
-        combinedPurchaseBorrow: ((BetaGenesisCombinedPurchaseMaterialScope) -> Unit)? = null): BetaGenesisMaterialPin.Outcome =
+        combinedPurchaseBorrow: ((BetaGenesisCombinedPurchaseMaterialScope) -> Unit)? = null,
+        kitchenMenuBorrow: ((BetaGenesisKitchenMenuMaterialScope) -> Unit)? = null): BetaGenesisMaterialPin.Outcome =
         FileBetaGenesisRootCustodian.withFirstPointerCustody(platform.parent, platform.anchor, platform.request,
-            platform.key, gate, true, platform, mode, fault, admissionFault, runtimeBorrow, workspaceBorrow, financeBorrow, combinedPurchaseBorrow) { context ->
+            platform.key, gate, true, platform, mode, fault, admissionFault, runtimeBorrow, workspaceBorrow, financeBorrow, combinedPurchaseBorrow, kitchenMenuBorrow) { context ->
             var material: BetaGenesisMaterialPin.Outcome? = null
             execute(context, platform.key, recovery = true, fixtureFault = {}, finalMaterial = { material = it })
             checkNotNull(material)

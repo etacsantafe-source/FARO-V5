@@ -15,6 +15,7 @@ import ar.com.faro.v5.store.reality.RealityStore
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import ar.com.faro.v5.workspace.WorkspacePlanReviewCreateRequest
 import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
+import ar.com.faro.v5.workspace.WorkspacePlanReviewTransitionRequest
 import java.nio.file.Path
 
 /** Trusted foreground binding, never derived from text, a persisted plan or SQLite state. */
@@ -31,11 +32,13 @@ internal class Sql16DevRecipeActor(
     val mayMeasureLeftover: (String) -> Boolean = { false },
     val productFoodTarget: Sql16DevFoodTarget? = null,
     val productFoodReceiptOnly: Boolean = false,
+    val betaMenu: BetaKitchenMenuReviewScope? = null,
 ) {
     init { require(principal.isNotBlank() && epoch > 0L) }
 }
 
 internal interface Sql16DevRecipeSaveHost {
+    fun executeBetaMenu(action: BetaKitchenMenuAction): BetaKitchenMenuResult
     suspend fun submit(chat: ConversationId, requestId: String, recipe: HouseholdRecipe): ConversationPlanReviewSnapshot?
     suspend fun submitLifecycle(chat: ConversationId, requestId: String, change: HouseholdKitchenLifecycleChange): ConversationPlanReviewSnapshot?
     suspend fun submitUndo(source: ConversationPlanReviewContext, requestId: String): ConversationPlanReviewSnapshot?
@@ -112,7 +115,7 @@ internal fun <T> useSql16DevRecipeSaveHost(
                 planningStage8 = true, materialWriteGate = gate,
                 householdActive16DevReadOnly = { requireHost(); true },
                 householdRecipeSaveWriteDev = Household16RecipeDevWriteAdmission(
-                    actor.principal, generation, actor.epoch, ::requireHost,
+                    actor.principal, generation, actor.epoch, ::requireHost, actor.betaMenu?.realityGate,
                 ),
             )
         }
@@ -149,11 +152,92 @@ private class RecipeHost(
 
     private fun selected(chat: ConversationId): Boolean {
         requireHost()
-        return workspace.snapshot().workspace.activeConversationId == chat
+        val snapshot = workspace.snapshot()
+        return snapshot.workspace.activeConversationId == chat && (actor.betaMenu?.let { snapshot.revision == it.revision } ?: true)
     }
 
     private fun owns(context: ConversationPlanReviewContext) =
         context.reviewId.startsWith(prefix) && selected(context.conversationId)
+
+    /** Uses the existing canonical review builder, command decoder and Apply coordinator.
+     * All beta actions reconstruct the exact immutable payload and context. Legacy recipe APIs unchanged. */
+    override fun executeBetaMenu(action: BetaKitchenMenuAction): BetaKitchenMenuResult {
+        val beta=actor.betaMenu ?: return BetaKitchenMenuResult.Denied
+        requireHost()
+        if(action!=beta.action || !selected(action.chat))return BetaKitchenMenuResult.Denied
+        val descriptor=descriptor(beta.operation) ?: return BetaKitchenMenuResult.Denied
+        val id=prefix+CanonicalHashBuilder.domain("w05.recipe.review.v1")
+            .string("chat",action.chat.value).string("request",action.requestId).sha256Hex()
+        val plan=draftPlan(descriptor,beta.payload,id)
+        val envelope=PreparedPlanEnvelopeCodec.encode(plan)
+        val selected=workspace.snapshotSelectedPlanReview(action.chat,id,beta.revision) ?: return BetaKitchenMenuResult.Denied
+        val token=selected.first
+        val prior=selected.second
+        fun observed(row:ConversationPlanReviewSnapshot,receipt:ExecutionReceipt?=null):BetaKitchenMenuResult {
+            requireHost()
+            return BetaKitchenMenuResult.Observed(BetaKitchenMenuDisplay(row.context(),workspace.snapshot().revision,row.state,receipt))
+        }
+        if(action.gesture==BetaKitchenMenuGesture.OPEN_REVIEW) {
+            if(prior!=null) return if(prior.planFingerprint==plan.planFingerprint && prior.state in setOf(
+                    ConversationPlanReviewState.PENDING,ConversationPlanReviewState.APPROVED)) observed(prior)
+                else BetaKitchenMenuResult.Denied
+            val ctx=ConversationPlanReviewContext(action.chat,id,token,0L,plan.planFingerprint)
+            val decoded=decode(ctx,envelope,exactEpoch=true) ?: return BetaKitchenMenuResult.Denied
+            if(!canApply(decoded)) return BetaKitchenMenuResult.Denied
+            val label=decoded.save?.let { "Guardar receta: "+it.recipe.name } ?: checkNotNull(decoded.lifecycle).change.let {
+                when(it.action) {
+                    HouseholdKitchenLifecycleAction.DELETE_RECIPE -> "Eliminar receta: "
+                    HouseholdKitchenLifecycleAction.PLAN_MEAL -> "Planificar menú: "
+                    HouseholdKitchenLifecycleAction.CANCEL_MEAL -> "Cancelar menú: "
+                }+it.ref
+            }
+            val created=workspace.createPlanReviewForSelected(WorkspacePlanReviewCreateRequest(action.chat,id,token,beta.revision,
+                plan.planFingerprint,label,envelope,IdempotencyKey("draft:"+id)),beta.workspaceFence)
+                as? WorkspacePlanReviewWriteResult.Saved ?: return BetaKitchenMenuResult.Denied
+            return observed(created.review)
+        }
+        val row=prior ?: return BetaKitchenMenuResult.Denied
+        val supplied=checkNotNull(action.reviewContext)
+        val ctx=row.context()
+        if(supplied.reviewId!=id || supplied.authorityToken!=token || supplied.planFingerprint!=plan.planFingerprint ||
+            row.planFingerprint!=plan.planFingerprint || (action.gesture!=BetaKitchenMenuGesture.RECOVER && supplied!=ctx))
+            return BetaKitchenMenuResult.Denied
+        val decoded=decode(ctx,envelope,exactEpoch=true) ?: return BetaKitchenMenuResult.Denied
+        if(action.gesture==BetaKitchenMenuGesture.APPROVE || action.gesture==BetaKitchenMenuGesture.DISCARD) {
+            if(row.state!=ConversationPlanReviewState.PENDING ||
+                (action.gesture==BetaKitchenMenuGesture.APPROVE && !canApply(decoded)))return BetaKitchenMenuResult.Denied
+            val transition=if(action.gesture==BetaKitchenMenuGesture.APPROVE) ConversationPlanReviewIntent.Approve(ctx)
+                else ConversationPlanReviewIntent.Discard(ctx)
+            val result=workspace.transitionPlanReviewForSelected(WorkspacePlanReviewTransitionRequest(transition,
+                IdempotencyKey("beta-menu:"+CanonicalHashBuilder.domain("faro.beta.menu.transition.v1")
+                    .string("gesture",action.gesture.name).string("id",id).string("revision",ctx.expectedRevision.toString()).sha256Hex())),beta.revision,beta.workspaceFence)
+                as? WorkspacePlanReviewWriteResult.Saved ?: return BetaKitchenMenuResult.Denied
+            return observed(result.review)
+        }
+        fun convert(result:ReviewedConversationApplyResult):BetaKitchenMenuResult=when(result) {
+            is ReviewedConversationApplyResult.Committed -> observed(result.review,result.receipt)
+            is ReviewedConversationApplyResult.Denied -> BetaKitchenMenuResult.Denied
+            ReviewedConversationApplyResult.RecoveryRequired -> BetaKitchenMenuResult.Unknown
+        }
+        if(action.gesture==BetaKitchenMenuGesture.RECOVER) {
+            if(row.state==ConversationPlanReviewState.COMMITTED) {
+                val loaded=workspace.loadCommitted(ctx) ?: return BetaKitchenMenuResult.Unknown
+                val r=loaded.review.receipt ?: return BetaKitchenMenuResult.Unknown
+                if(!loaded.envelope().contentEquals(envelope) ||
+                    reality.proveBetaKitchenMenuReceipt(r.transactionId,plan.planFingerprint)!=r) return BetaKitchenMenuResult.Unknown
+                return observed(row,r)
+            }
+            if(row.state !in setOf(ConversationPlanReviewState.APPLYING,ConversationPlanReviewState.RECOVERING_UNKNOWN))
+                return BetaKitchenMenuResult.Unknown
+            val loaded=workspace.load(ctx) ?: return BetaKitchenMenuResult.Unknown
+            if(!loaded.envelope().contentEquals(envelope))return BetaKitchenMenuResult.Denied
+            return convert(coordinator(ctx,decoded,envelope).reconcileCommittedOnly(ctx))
+        }
+        if(row.state!=ConversationPlanReviewState.APPROVED)return BetaKitchenMenuResult.Unknown
+        val loaded=workspace.load(ctx) ?: return BetaKitchenMenuResult.Denied
+        if(!loaded.envelope().contentEquals(envelope) || !canApply(decoded)) return BetaKitchenMenuResult.Denied
+        return convert(coordinator(ctx,decoded,envelope).apply(ctx))
+    }
 
     override suspend fun submit(
         chat: ConversationId, requestId: String, recipe: HouseholdRecipe,
@@ -380,6 +464,7 @@ private class RecipeHost(
         val node = plan.applyPlan.nodesInTopologicalOrder().singleOrNull() ?: return null
         val prepared = node.preparedOperation
         val operation = prepared.contract.operationId
+        actor.betaMenu?.let { if (operation!=it.operation || prepared.payload!=it.payload) return null }
         if (node.dependsOn.isNotEmpty() || prepared.contract != descriptor(operation) ||
             prepared.idempotencyKey != IdempotencyKey(context.reviewId) ||
             prepared.dependencyStamps != DependencyStampSet.empty()) return null
@@ -601,14 +686,29 @@ private class RecipeHost(
             return decoded.food?.let(::foodAllowed) ?: decoded.save?.let { actor.maySave(it.recipe.id) }
                 ?: actor.mayChange(operation, decoded.undo?.target ?: decoded.preparation?.recipe?.value ?: checkNotNull(decoded.lifecycle).change.ref)
         }
+        val beta=actor.betaMenu
+        val verifiedReceipts=if(beta==null) reality.executionReceiptLookup else ExecutionReceiptLookupPort { tx ->
+            reality.proveBetaKitchenMenuReceipt(tx,context.planFingerprint)
+        }
         val trusted = object : TrustedConversationApplyReviewPort by workspace {
+            override fun load(context: ConversationPlanReviewContext): TrustedApprovedConversationPlan? {
+                if(beta!=null) { requireHost(); if(!selected(context.conversationId))return null }
+                return workspace.load(context)?.takeIf { beta==null || it.envelope().contentEquals(envelope) }
+            }
             override fun advance(
                 intent: ConversationPlanReviewIntent, key: IdempotencyKey,
                 attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
             ): ConversationReviewDecision {
                 requireHost()
-                if (intent is ConversationPlanReviewIntent.ObserveCommitted) afterRealityCommitFixture()
-                return workspace.advance(intent, key, attempts, receipts)
+                if (intent is ConversationPlanReviewIntent.ObserveCommitted &&
+                    (beta==null || beta.action.gesture==BetaKitchenMenuGesture.APPLY)) afterRealityCommitFixture()
+                if(beta==null)return workspace.advance(intent,key,attempts,receipts)
+                val result=workspace.advanceBetaKitchenMenu(intent,key,attempts,receipts,beta.revision,beta.workspaceFence)
+                if(result is ConversationReviewDecision.Saved && !result.replayed) {
+                    beta.advanced(workspace.snapshot().revision)
+                    if(intent is ConversationPlanReviewIntent.BeginApply)beta.afterBegin()
+                }
+                return result
             }
         }
         val binding = object : OperationBindingPort, OperationRevalidationPort {
@@ -640,14 +740,14 @@ private class RecipeHost(
             val current = workspace.load(context)
             check(current?.review?.state == ConversationPlanReviewState.APPROVED && current.envelope().contentEquals(envelope))
             check(decoded.undo?.let(::verifiedUndo) != false)
-            reality.applyAttemptIdentities.resolve(plan)
+            if(beta==null) reality.applyAttemptIdentities.resolve(plan) else reality.reserveBetaKitchenMenu(plan)
         }
         return ReviewedConversationApplyCoordinator(
             trusted, PreparedPlanEnvelopeCodec::decode,
-            ApplyRetryReceiptGate(identityPort, reality.executionReceiptLookup),
+            ApplyRetryReceiptGate(identityPort, verifiedReceipts),
             ApplyPreflightGate(catalog, reality, listOf(binding)), ApplyBindingResolutionGate(listOf(binding)),
             ApplyTransactionExecutor(reality, reality, authorized, final),
-            reality.applyAttemptLookup, reality.executionReceiptLookup,
+            reality.applyAttemptLookup, verifiedReceipts,
         ) { applying, identity ->
             val current = workspace.load(applying.context())
             val ok = applying.state == ConversationPlanReviewState.APPLYING &&

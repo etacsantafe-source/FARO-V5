@@ -1,12 +1,32 @@
 package ar.com.faro.v5.store.reality
 
 import androidx.sqlite.SQLiteConnection
-import ar.com.faro.v5.kernel.contracts.CanonicalHashBuilder
-import ar.com.faro.v5.kernel.contracts.TransactionId
+import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.owner.household.api.HouseholdRecipeSaveReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleReview
 import ar.com.faro.v5.owner.household.api.HouseholdKitchenLifecycleAction
 import ar.com.faro.v5.owner.household.api.HouseholdReviewGeneration
+
+/** Exact beta-only admission from the physical Kitchen scope. Never broadens legacy recipe hosts. */
+class BetaKitchenMenuGate(
+    internal val operation: OperationId, internal val payload: CanonicalPayload, internal val writable: Boolean,
+    internal val reserveFence: ProductChatCommitFence?, internal val commitFence: ProductChatCommitFence?,
+    internal val beforeCommit: () -> Unit,
+) {
+    init {
+        require(operation == HouseholdRecipeSaveReview.OPERATION ||
+            HouseholdKitchenLifecycleAction.entries.any { it.operationId == operation })
+        require(writable == (reserveFence != null) && writable == (commitFence != null))
+    }
+    internal var reserved: ApplyAttemptIdentity? = null
+        private set
+    internal fun remember(identity: ApplyAttemptIdentity) { check(writable && reserved == null); reserved=identity }
+    internal fun checkPlan(plan: PreparedPlanView) {
+        val node=plan.applyPlan.nodesInTopologicalOrder().single()
+        check(node.dependsOn.isEmpty() && node.preparedOperation.contract.operationId==operation &&
+            node.preparedOperation.payload==payload)
+    }
+}
 
 /** Trusted DEV host binding. This is not a plan approval or a production grant. */
 class Household16RecipeDevWriteAdmission(
@@ -14,14 +34,19 @@ class Household16RecipeDevWriteAdmission(
     val generation: HouseholdReviewGeneration,
     val epoch: Long,
     private val requireLive: () -> Unit,
+    internal val betaMenu: BetaKitchenMenuGate?,
 ) {
+    constructor(principal: String, generation: HouseholdReviewGeneration, epoch: Long, requireLive: () -> Unit) :
+        this(principal,generation,epoch,requireLive,null)
     init { require(principal.isNotBlank() && epoch > 0L) }
 
     internal fun checkLive() = requireLive()
     internal fun matches(review: HouseholdRecipeSaveReview): Boolean =
-        review.principal == principal && review.generation == generation && review.epoch == epoch
+        review.principal == principal && review.generation == generation && review.epoch == epoch &&
+            (betaMenu == null || betaMenu.payload == review.payload)
     internal fun matches(review: HouseholdKitchenLifecycleReview): Boolean =
-        review.principal == principal && review.generation == generation && review.epoch == epoch
+        review.principal == principal && review.generation == generation && review.epoch == epoch &&
+            (betaMenu == null || betaMenu.payload == review.payload)
 }
 
 internal class RealityHousehold16RecipeSave(private val db: SQLiteConnection) {
@@ -182,5 +207,49 @@ internal class RealityHousehold16RecipeSave(private val db: SQLiteConnection) {
             }
         }
         return true
+    }
+
+    fun provesExactMenuEffect(beta: BetaKitchenMenuGate, transaction: TransactionId): Boolean {
+        val rows = RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(db)
+        val recipes = rows.recipes.filter { it.transactionRef == transaction.value }
+        val meals = rows.meals.filter { it.transactionRef == transaction.value }
+        if (rows.preparations.any { it.transactionRef == transaction.value } ||
+            rows.preparedFood.any { it.transactionRef == transaction.value }) return false
+        val save = HouseholdRecipeSaveReview.decode(beta.payload)
+        if (save != null) {
+            if (beta.operation != HouseholdRecipeSaveReview.OPERATION || meals.isNotEmpty()) return false
+            val r = recipes.singleOrNull() ?: return false
+            val recipe = save.recipe
+            val event = "recipe-save-" + CanonicalHashBuilder.domain("w05.household.recipe.save.event.v1")
+                .string("principal",save.principal).string("transaction",transaction.value).sha256Hex()
+            return r == KitchenRecipeRow(event,recipe.id.value,save.principal,Math.addExact(recipe.revision,1L),
+                KitchenRecipeChange.SAVE,recipe.name,recipe.baseServings,transaction.value) &&
+                rows.ingredients.filter { it.recipeEventRef==event }.sortedBy { it.line } ==
+                recipe.ingredients.mapIndexed { index, i -> KitchenIngredientRow(event,save.principal,index,i.stockItemRef.value,
+                    i.quantity.unit,i.quantity.thousandths.toInt(),i.sourceRef?.value) }
+        }
+        val review=HouseholdKitchenLifecycleReview.decode(beta.payload) ?: return false
+        val c=review.change
+        if(c.action.operationId!=beta.operation)return false
+        val event="kitchen-change-"+CanonicalHashBuilder.domain("w05.household.kitchen.lifecycle.event.v1")
+            .string("principal",review.principal).string("transaction",transaction.value).sha256Hex()
+        val next=Math.addExact(c.expectedRevision,1L)
+        if(c.action==HouseholdKitchenLifecycleAction.DELETE_RECIPE) {
+            return meals.isEmpty() && recipes.singleOrNull()==KitchenRecipeRow(event,c.ref,review.principal,next,
+                KitchenRecipeChange.DELETE,null,null,transaction.value) &&
+                rows.ingredients.none { it.recipeEventRef==event }
+        }
+        if(recipes.isNotEmpty())return false
+        val meal=meals.singleOrNull() ?: return false
+        if(c.action==HouseholdKitchenLifecycleAction.PLAN_MEAL) {
+            val recipe=rows.recipes.singleOrNull{it.principal==review.principal &&
+                it.recipeRef==c.recipe?.value && it.revision==c.recipeRevision && it.type==KitchenRecipeChange.SAVE} ?: return false
+            return meal==KitchenMealRow(event,c.ref,review.principal,next,KitchenMealChange.PLAN,
+                recipe.eventRef,checkNotNull(c.day),checkNotNull(c.servings),transaction.value)
+        }
+        val old=rows.meals.singleOrNull { it.principal==review.principal && it.mealRef==c.ref &&
+             it.revision==c.expectedRevision && it.type==KitchenMealChange.PLAN } ?: return false
+        return meal==KitchenMealRow(event,c.ref,review.principal,next,KitchenMealChange.CANCEL,
+            old.recipeEventRef,old.day,old.servings,transaction.value)
     }
 }
