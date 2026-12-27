@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_W06_UNDO_ORIGIN_CI_READY",
-  "token_hash": "c8af47b9183b4343f61faf9a63b1a6bb539d8e30c2ce5c5c33fdcf6f8fc843d2",
-  "target_head": "8f46abc5a2a8d58587a54cc6ed5f81ccfb75f74f",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "285ef20579c555525c7f5263331822b4821ac87b",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5411,
-  "timestamp": 1798383940
+  "epoch": 5412,
+  "timestamp": 1798383960
 }
