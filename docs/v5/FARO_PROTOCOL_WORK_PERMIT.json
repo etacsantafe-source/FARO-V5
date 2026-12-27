@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "8bbdf958d0a0e163a3d5e7900ec77ae285996dea",
+    "sha": "6e6144e478e1dfe074cf118e13b8b57dc7da7d04",
     "unit_id": "S4_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_DEV",
     "result": "RED_FIX",
-    "scope": "C4E_77_ORIGINAL_PASS_ADVERSARIAL_READ_GRANT_GAP",
+    "scope": "C4E_ORIGINAL_RED_UNKNOWN_M03_M07_CUSTODY_LATENCY_HYPOTHESIS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4E_READ_GRANT_RED_FIX_EXACT2_20261227.md",
-        "blob_sha": "99ffc1aade96279cf53168d9e84caa9b7d601333",
+        "path": "docs/v5/FARO_BETA_R3C4E_CUSTODY_LATENCY_RED_FIX_EXACT2_20261227.md",
+        "blob_sha": "0e95f5c18c2399d2db71e17a51f0a1b6a2ce48a4",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52118277103,
-  "next": "C4E exact2 hardening CI, original API35 and Linux XML, B7, C4F1 W07 paid terms candidate separate exact scope"
+  "next": "C4E custody latency exact2 RED_FIX, same authorized routes. Guard, READY, preflight, test diagnostics, B7. Then newly authorized CI exact1 and C4F1 exact4."
 }
