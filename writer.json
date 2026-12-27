@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-unified-sql17-decision",
-  "token_hash": "8553138377d30cae4cb679906a42a2dd825c1917015e7bc67af1ba1aa99ee6b5",
-  "target_head": "9b5142d288fedda1b294d1e9a47c3e05df1e4116",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "746fd60ed674d34274c5f57aec6f3a8400f3e7d3",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5451,
-  "timestamp": 1798396575
+  "epoch": 5452,
+  "timestamp": 1798396599
 }
