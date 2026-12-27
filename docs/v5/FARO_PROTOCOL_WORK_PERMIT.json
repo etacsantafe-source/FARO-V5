@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "826b2839ab0bd9468ebb28446c786fa2f6b7e1de",
-    "unit_id": "S4_BETA_R3C4F3A_HISTORICAL_W02C_OOM_DEV",
-    "result": "PASS",
-    "scope": "HISTORICAL_W02C_CI_ONLY_8_ORIGINAL_XML",
+    "sha": "220370d74885e1f0e29b84a67510833d0c99e879",
+    "unit_id": "S4_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_DEV",
+    "result": "RED_FIX",
+    "scope": "TEST_IMPORT_ONLY_ANDROID_NOT_RUN_LINUX_8_ORIGINAL_PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_B7_PASS_20261227.md",
-        "blob_sha": "c96f3b210e2d642a2635214c60133dacb8681beb",
+        "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
+        "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52153516197,
-  "next": "C4G1 WAIT_CI exact source Android+Linux, verify original XML and historical affected gates. C4G2 READ_ONLY until preaudited."
+  "next": "C4G1 red fix exact1 same authorized unit; emit READY separately after guard"
 }
