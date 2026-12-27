@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5398
+    "epoch": 5400
   },
   "automation": {
     "activation_authorized": false,
@@ -848,7 +848,7 @@
     "status": "completed",
     "conclusion": "success"
   },
-  "last_writer_epoch_observed": 5398,
+  "last_writer_epoch_observed": 5400,
   "protocol_guard": {
     "status": "A1C3_CODE_GUARD_SUCCESS_B7_CHECKPOINT_GUARD_BY_SHA",
     "guard_workflow": ".github/workflows/faro-v5-protocol-guard.yml",
@@ -2555,7 +2555,7 @@
   "block_status": "B7_PASS_REVIEW_CANONICAL_ONLY_5_OF_5",
   "expected_head": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
   "blocker": "Aún no existe host de dos owners bajo custodia SQL16 ni READY W06-2.",
-  "writer_release_epoch": 5398,
+  "writer_release_epoch": 5400,
   "last_observed_at": "2026-12-04T10:24:03.178Z",
   "work_m03": {
     "status": "DONE_VERIFIED",
@@ -19976,5 +19976,31 @@
         "conclusion": null
       }
     ]
+  },
+  "product_recovery_beta_r3c4e_historical_undo_origin_dispatch_candidate_20261227": {
+    "status": "READ_ONLY_NO_READY_AWAIT_EXACT1_AND_C4E_B7",
+    "unit": "S4_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_DEV",
+    "doc": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
+    "blob": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
+    "paths": [
+      ".github/workflows/faro-v5-w06-dev-undo-origin.yml"
+    ],
+    "base": "2381245f4875d49b4853aa11579000f6b18ee51d",
+    "writer_epoch": 5400,
+    "failed_run": 52113329387
+  },
+  "product_recovery_beta_r3c4f1_candidate_20261227": {
+    "status": "READ_ONLY_NO_READY_AWAIT_EXACT4_AND_C4E_B7",
+    "unit": "S4_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_DEV",
+    "doc": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_EXACT4_NO_READY_20261227.md",
+    "blob": "b201b6cb6cfec5158232b3632d6e643ffb02e593",
+    "paths": [
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCombinedPurchaseDev.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW06Sql16PinnedCore.kt",
+      "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCombinedPurchaseApi35Test.kt",
+      ".github/workflows/faro-v5-beta-r3c4f1-canonical-w07-paid-terms-directed.yml"
+    ],
+    "base": "2381245f4875d49b4853aa11579000f6b18ee51d",
+    "writer_epoch": 5400
   }
 }

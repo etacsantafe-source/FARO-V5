@@ -1,0 +1,12 @@
+# FARO beta historical W06-3E1 Undo origin scope-aware CI exact1 NO READY
+## B1
+Historical workflow .github/workflows/faro-v5-w06-dev-undo-origin.yml triggered by change to RealityW06Sql16AtomicAdmission in C4E source 8bbdf958d0a0e163a3d5e7900ec77ae285996dea. Run 52113329387 job161141137482 red at "Verify exact scope and READY parent" (old expected four paths and old unit ID, actual C4E approved exact11). No XML in this historical run. C4E original same SHA direct Linux artifact 17978406374, RealityW06Sql16AtomicCoreTest XML a6af20578f9a368938ac6d143f3255a169fcd757e2c20cb507ab210b30ae8e83 34/34 original, including the same three Undo origin cases. The old red is a scope dispatch defect, not a passed historical workflow or functional regression. No repeat blind historical run on same SHA.
+## B2
+Correct only this workflow: retain strict old four-path preflight for commits explicitly marked FARO-UNIT:S4_W06_3E1_UNDO_ORIGIN_VERIFICATION_DEV. For other triggering functional commits, require exactly one literal FARO-UNIT marker in commit message, exact match to parent READY unit and paths, and preflight ALL actual changed literal routes against actual unit and parent with existing guard; no arbitrary permit selection, no skip of tests/validators. For scoped CI repair unit, parent READY exact1 own workflow; run original three cases on actual SHA. Keep unchanged trigger paths, three original names/XML counts, timeout, SDK37/JDK21, artifact upload; avoid memory weakness by same certified N031 Gradle single worker/in-process 4096m settings. No changes to functional engine, global guard, lock or test invocations.
+## B3
+Use dynamic exact parent verification pattern already demonstrated by later scoped directed workflows, not deleting guard step or changing automatic trigger to hide failure. Old exact4 route lock stays intact. Actual regressions remain executed for shared core source deltas.
+## B4
+Exact1 candidate: .github/workflows/faro-v5-w06-dev-undo-origin.yml.
+Verify current B7 C4E, human exact1 approval, separate READY and guard; check old unit-specific branch and generic unit branch fail closed, source original CI 3/3 XML + artifact identity verified. Preserve old red and new original.
+## B5
+No test skip, no weakening of protocol, no change to product/permissions/main/V4.4/production/G15/Auto/Noche. STOP if additional route needed or scope marker ambiguous. Group approval with next W07 paid terms exact4 if convenient; separate READY and writer for each.
