@@ -69,8 +69,8 @@
         }
       ]
     },
-    "B6": "PENDING",
-    "B7": "PENDING"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "b91412c00e242f3444d9c791c0ff4cfce1690a68",
