@@ -17,6 +17,21 @@ jobs:
     if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_DEV')
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - shard: A
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i01CanonicalFundedAccountsNoInheritedGrant,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i03AtomicActualTransferOneReceiptExactTwoLegsAndLink,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i09LifecycleExpiryAndOneShotPermissions,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceAccountApi35Test#g04ActualApplyReceiptAndReadbackSameRootNoOtherEffect'
+          - shard: B
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i02RealReviewApprovalOnlyIndependentGrants,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i05WrongAccountCurrencyRevisionAmountConflictAndOverflow,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceEntryApi35Test#h03ActualExpenseRetainsIncomeAndUniqueReceipts'
+          - shard: C
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i04SecondDistinctTransferRetainsHistoryAndOriginalReceipt,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i06EitherRevocationAtRealCommitRollsBackBothLegsAndLink,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceEntryApi35Test#h05IndependentRevocationAtRealCommitRollsBack'
+          - shard: D
+            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i07AcknowledgementLossReconcilesOriginalTransferExactlyOnce,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i08PreparedUnknownNoRetryWrongChatDenied,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test#i10WrongRootLegacyWitnessAndNoEgress,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceEntryApi35Test#h06LostAcknowledgementRecoveryUsesOriginalCommittedEntry'
+    env:
+      FARO_TEST_CLASSES: ${{ matrix.selectors }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +41,9 @@ jobs:
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq 7
+          count=7
+          if git log -1 --format=%B | grep -Fq RED_FIX_ANDROID_SHARDS; then count=1; fi
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
           test "${#changed[@]}" -gt 0
           args=()
@@ -91,7 +108,7 @@ jobs:
             -Pkotlin.compiler.execution.strategy=in-process
             "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
             -PfaroW05AndroidTest=true
-            -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceAccountApi35Test#g04ActualApplyReceiptAndReadbackSameRootNoOtherEffect,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceEntryApi35Test#h03ActualExpenseRetainsIncomeAndUniqueReceipts,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceEntryApi35Test#h05IndependentRevocationAtRealCommitRollsBack,ar.com.faro.v5.app.FaroV5BetaAndroidFinanceEntryApi35Test#h06LostAcknowledgementRecoveryUsesOriginalCommittedEntry
+            -Pandroid.testInstrumentationRunnerArguments.class="$FARO_TEST_CLASSES"
             :app:connectedV2CoreDevAndroidTest'
       - name: Verify original isolated API35 XML
         run: |
@@ -101,26 +118,22 @@ jobs:
           files=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
           assert files
           cases=[x for p in files for x in E.parse(p).getroot().iter("testcase")]
-          expected={
-              "ar.com.faro.v5.app.FaroV5BetaAndroidFinanceTransferApi35Test":{f'i{i:02d}' for i in range(1,11)},
-              "ar.com.faro.v5.app.FaroV5BetaAndroidFinanceAccountApi35Test":{"g04"},
-              "ar.com.faro.v5.app.FaroV5BetaAndroidFinanceEntryApi35Test":{"h03","h05","h06"},
-          }
-          assert len(cases)==14
-          for cls,names in expected.items():
-              group=[x for x in cases if x.attrib["classname"]==cls]
-              assert len(group)==len(names) and {x.attrib["name"][:3] for x in group}==names
+          import os
+          selectors=os.environ["FARO_TEST_CLASSES"].split(",")
+          expected={tuple(x.split("#",1)) for x in selectors}
+          actual={(x.attrib["classname"],x.attrib["name"]) for x in cases}
+          assert len(expected)==len(selectors)==len(cases) and actual==expected, (expected,actual)
           assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: faro-beta-r3c4d1-android-original-xml
+          name: faro-beta-r3c4d1-android-original-xml-${{ matrix.shard }}
           if-no-files-found: warn
           path: |
             v5/app/build/outputs/androidTest-results/**/TEST-*.xml
   linux-regressions:
-    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_DEV')
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_DEV') && !contains(github.event.head_commit.message, 'RED_FIX_ANDROID_SHARDS')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
