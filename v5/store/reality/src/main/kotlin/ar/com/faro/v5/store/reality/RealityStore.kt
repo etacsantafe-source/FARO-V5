@@ -750,7 +750,7 @@ class RealityStore(
                         check(canRecordExactSql16FinanceTransfer(transfer.command))
                         if (transfer.isBeta) check(findAttemptByPlan(plan.planFingerprint) == null)
                     }
-                    val editedAt = if (account != null || expense != null || transfer != null || income != null || smart != null || commitment != null) 0L else
+                    val editedAt = if (account != null || expense != null || transfer != null || income != null || smart != null || commitment != null || paymentAdmission != null) 0L else
                         budget?.recordedAtEpochMillis ?: objectiveCreateSql16Dev?.checkPlan(plan)
                             ?: checkNotNull(matterCreateSql16Dev).checkPlan(plan)
                     if (budget != null) {

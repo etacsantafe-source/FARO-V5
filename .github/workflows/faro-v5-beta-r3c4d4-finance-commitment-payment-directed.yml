@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           count=7
-          if git log -1 --format=%B | grep -Fq RED_FIX_PAYMENT_COMPILE; then count=2; fi
+          if git log -1 --format=%B | grep -Eq 'RED_FIX_PAYMENT_(COMPILE|RESERVATION)'; then count=2; fi
           if git log -1 --format=%B | grep -Fq RED_FIX_ANDROID_SHARDS; then count=1; fi
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
@@ -152,7 +152,7 @@ jobs:
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           unit=S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV
           count=7
-          if git log -1 --format=%B | grep -Fq RED_FIX_PAYMENT_COMPILE; then count=2; fi
+          if git log -1 --format=%B | grep -Eq 'RED_FIX_PAYMENT_(COMPILE|RESERVATION)'; then count=2; fi
           git show HEAD^:$permit | jq -er --argjson count "$count" '.status=="READY" and (.paths|length==$count)' >/dev/null
           mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
           test "${#paths[@]}" -ge 1
