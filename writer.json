@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_REALITY8_OOM_WAIT",
+  "token_hash": "9582219fe460c4ccbaecf725a12923e1e25f2ba3e2f5016f400c3c6a6df72644",
   "target_head": "38766eaa3c1ad6b79aa86a87300b50ece25381d2",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5338,
-  "timestamp": 1798343260
+  "epoch": 5339,
+  "timestamp": 1798343279
 }
