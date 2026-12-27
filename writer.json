@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-c4g1-redfix-doc",
-  "token_hash": "afd42b7f776b8976f89919958e9c961f54baa80ef777424df19a5dc90e58fa35",
-  "target_head": "ea387e01afaec330773c19b4907d9261f5784ed9",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "cec899c6d1cc5736dbe44615b5fc4c5cddff4c62",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5459,
-  "timestamp": 1798398883
+  "epoch": 5460,
+  "timestamp": 1798398904
 }
