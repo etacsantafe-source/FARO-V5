@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-beta-r3c4d1-finance-transfer-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_DEV",
-  "reviewed_head": "40d42e0feeebc7dccd77490abef67afe1222eba8",
-  "pre_audit_head": "40d42e0feeebc7dccd77490abef67afe1222eba8",
+  "reviewed_head": "f4869e1fdf5871c18d2a262bc873f80565ea28f9",
+  "pre_audit_head": "f4869e1fdf5871c18d2a262bc873f80565ea28f9",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "fbb62954b403b5de57c45f1f5232148b210185ac",
+          "path": "docs/v5/FARO_BETA_R3C4D1_ANDROID_CAPACITY_RED_FIX_EXACT1_20261226.md",
+          "blob_sha": "f79fbac1ebf40570ec5a522ac20647ad39e3ff89",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "fbb62954b403b5de57c45f1f5232148b210185ac",
+          "path": "docs/v5/FARO_BETA_R3C4D1_ANDROID_CAPACITY_RED_FIX_EXACT1_20261226.md",
+          "blob_sha": "f79fbac1ebf40570ec5a522ac20647ad39e3ff89",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "fbb62954b403b5de57c45f1f5232148b210185ac",
+          "path": "docs/v5/FARO_BETA_R3C4D1_ANDROID_CAPACITY_RED_FIX_EXACT1_20261226.md",
+          "blob_sha": "f79fbac1ebf40570ec5a522ac20647ad39e3ff89",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "fbb62954b403b5de57c45f1f5232148b210185ac",
+          "path": "docs/v5/FARO_BETA_R3C4D1_ANDROID_CAPACITY_RED_FIX_EXACT1_20261226.md",
+          "blob_sha": "f79fbac1ebf40570ec5a522ac20647ad39e3ff89",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D1_CANONICAL_FINANCE_TRANSFER_EXACT7_NO_READY_20261226.md",
-          "blob_sha": "fbb62954b403b5de57c45f1f5232148b210185ac",
+          "path": "docs/v5/FARO_BETA_R3C4D1_ANDROID_CAPACITY_RED_FIX_EXACT1_20261226.md",
+          "blob_sha": "f79fbac1ebf40570ec5a522ac20647ad39e3ff89",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "8958b7c7d9e65aa826e831873c17e43a7c34e917",
@@ -78,6 +80,6 @@
     "NO_REAL_FUNDS_NO_EXTERNAL_TRANSFER_PAYMENT_AI_PROVIDER_BETA_ACTIVATION",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52032103395,
-  "next": "R3-C4D1 RED_FIX workflow exact1 after guard; original prior exact7 authorization covers same route"
+  "pre_audit_guard_run_id": 52043437104,
+  "next": "R3-C4D1 RED_FIX B6 workflow exact1 after READY guard SUCCESS; original 14 Android shards, retain Linux"
 }
