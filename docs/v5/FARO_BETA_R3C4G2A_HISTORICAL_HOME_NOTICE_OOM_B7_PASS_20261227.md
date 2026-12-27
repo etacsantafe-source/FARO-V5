@@ -1,0 +1,16 @@
+# B7 PASS scoped DEV · Home notice CI historical OOM exact1
+## B7
+Original source edc5c2f3812ed39b2e1add78751655671abeaf1c; original CI Home52172401530 job161330347011 Java heap space, attempt2 job161357434299 GC overhead limit exceeded :surface:compileDebugKotlin; both NOT_RUN, retained. Approval Sentinel_646792fd4ab481919a451ee1e1f8b6a3, preaudit checkpoint7819f1ded378102373a2ae7bf5496ee17b9c255d guard52181849912 SUCCESS; READY909d574afb8eaa39b5207b08088357b1b16f38b8 guard52182387554 SUCCESS, preflight exact1 PASS.
+Repair source ae7417f32c5376e31bdb536c6281708b110fe5b2 tree5b85b18ff8538c8359fbdd787da83211824e82fa guard52182730554 SUCCESS; WAIT40469c7e7f11bc7f0127dd22ee5e979730e59058 guard52182818678 SUCCESS. Only workflow .github/workflows/faro-v5-s3-home-notice-directed.yml: workers1, in-process heap4096m/metaspace1024m, cache and original XML upload, timeout45; all existing ten selectors and manifest gates unchanged. No functional changes.
+CI52182730634 SUCCESS job161363775113, original ZIP18005097740 SHA256 1c932189d21ee2ce86b188eb4b20aaf9f09c9af0db5984eb28ac87cdb2b71f22; independently downloaded, digest confirmed, CRC intact, 10 original XML, 68 unique testcases PASS, 0 failures/errors/skips. Manifest gate log S3_G1_SINGLE_PROCESS_MERGED_MANIFEST_PASS 2 (two merged manifests checked for allowBackup false and no separate process). Static 2/2 anchor printed message not counted.
+- TEST-ar.com.faro.v5.app.FaroV5ActiveAvisosBindingFactoryTest.xml 4/ PASS SHA256 3e4732c30644cd1785307efd76a5da86450823addf1e2efdd457f12ab684830f
+- TEST-ar.com.faro.v5.app.FaroV5ActiveChatReadSessionT2Test.xml 6/ PASS SHA256 e1000abb818fc942bafdc180566963bc9d27090fd4d984b19e9f4b221518b750
+- TEST-ar.com.faro.v5.app.FaroV5ActiveHostPointerABATest.xml 1/ PASS SHA256 51fe4e99fa3ab6c9ba7cf572e390f5590ecf1bfd425adc73a535189d8ff36016
+- TEST-ar.com.faro.v5.app.FaroV5ActiveWorkspaceSearchGrantOwnerTest.xml 10/ PASS SHA256 ee6b1df2b0ab077cb7d5675f56308454aa829fec3021eefcc84594b4743dd4c4
+- TEST-ar.com.faro.v5.app.FaroV5HomeNoticeBindingFactoryTest.xml 11/ PASS SHA256 6d32592c6cb117103981ed7e9c406ee1f3f1fd94ad66b9a1c6ed1487a4a48c6a
+- TEST-ar.com.faro.v5.app.FaroV5FinanceSearchReadSourceTest.xml 6/ PASS SHA256 ab501cd0728940da8b0295ecca6cb998a7811d5ec2257d2ccec7fd2a125ab6d7
+- TEST-ar.com.faro.v5.app.FaroV5RealityTimedActivityReadSourceTest.xml 6/ PASS SHA256 199b833dfac653a47936ce111a70813decb89a2bb9ff6a71c635db72b847e5c1
+- TEST-ar.com.faro.v5.app.FaroV5SearchHostPortAdmissionTest.xml 10/ PASS SHA256 0eda27471ae30223e63bd3a23c902c1d7115e80ad8150244ad4f145e7c55697c
+- TEST-ar.com.faro.v5.app.FaroV5WorkspaceSearchReadSourceTest.xml 7/ PASS SHA256 a3c4009a7c72d7de5a2902964761d01aedf3f77a49f3f1c175b4bed8b1eae7e9
+- TEST-ar.com.faro.v5.app.FaroV5WorkspaceSearchSurfaceAdapterTest.xml 7/ PASS SHA256 a1e9f080eb4ccc6cad5b42ad0245dbbe5430bc7d63104be62ba9f70b81e5f2d0
+Historical Home infra disposition RESOLVED via CI-only source; no need to replay C4G2A 17/17 directed original evidence. Other historical source runs remained 59 SUCCESS/45 SKIPPED and old failed Home 1 resolved by separate workflow repair (do not rewrite old run). C4G2B exact8 human approved by same picker; rebase differential restricted to document and Home workflow, guard and READY separately. Writer expected RELEASED 5486, permission consumed BLOCKED.

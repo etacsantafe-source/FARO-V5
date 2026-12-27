@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "edc5c2f3812ed39b2e1add78751655671abeaf1c",
-    "unit_id": "S4_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_DEV",
+    "sha": "ae7417f32c5376e31bdb536c6281708b110fe5b2",
+    "unit_id": "S4_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_DEV",
     "result": "PASS",
-    "scope": "AUTHENTIC_BETA_DEV_STOCK_RECEIVE_ONLY_17_ORIGINAL_HISTORICAL_HOME_INFRA_OPEN",
+    "scope": "CI_ONLY_HISTORICAL_HOME_68_ORIGINAL_XML_AND_MANIFEST_GATE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "0f1ca4c1957f1b04dac3f92781ec772ced5f305c",
+        "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_B7_PASS_20261227.md",
+        "blob_sha": "6ad479d56e238c836cee164143ba243eb30a61a3",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_NOCHE"
   ],
   "pre_audit_guard_run_id": 52181849912,
-  "next": "Home CI WAIT original XML 68 tests; then authorized C4G2B"
+  "next": "Home CI B7 68/68, C4G2A scoped 17/17; C4G2B exact8 authorized guard then READY"
 }
