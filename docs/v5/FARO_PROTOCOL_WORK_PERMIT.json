@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidKitchenMenuApi35Test.kt"
+  ],
   "unit_id": "S4_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_DEV",
-  "reviewed_head": "746fd60ed674d34274c5f57aec6f3a8400f3e7d3",
-  "pre_audit_head": "746fd60ed674d34274c5f57aec6f3a8400f3e7d3",
+  "reviewed_head": "cec899c6d1cc5736dbe44615b5fc4c5cddff4c62",
+  "pre_audit_head": "cec899c6d1cc5736dbe44615b5fc4c5cddff4c62",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
+          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
+          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
+          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
+          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "00b89f7ed28fea77ed6df960bf0f6b1f8dd3f8d9",
+          "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "220370d74885e1f0e29b84a67510833d0c99e879",
@@ -78,6 +80,6 @@
     "NO_STOCK_CONSUMPTION_UNDO_PRODUCTION",
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52153516197,
-  "next": "C4G1 red fix exact1 same authorized unit; emit READY separately after guard"
+  "pre_audit_guard_run_id": 52158180809,
+  "next": "C4G1 exact1 test import RED_FIX, same authorized unit"
 }
