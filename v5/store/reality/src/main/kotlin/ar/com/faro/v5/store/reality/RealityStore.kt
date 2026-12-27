@@ -284,6 +284,7 @@ class RealityStore(
             it.checkLive()
         }
         financeTransferSql16Dev?.let {
+            if (it.isBeta) check(financeIncomeSql16Dev == null && smartCompraSql16Dev == null)
             check(householdActive16DevReadOnly != null && householdRecipeSaveWriteDev == null &&
                 w06AtomicDev == null && objectiveCreateSql16Dev == null && matterCreateSql16Dev == null &&
                 financeBudgetSql16Dev == null && financeAccountSql16Dev == null && financeExpenseSql16Dev == null)
@@ -668,6 +669,7 @@ class RealityStore(
                     if (transfer != null) {
                         transfer.checkPlan(plan)
                         check(canRecordExactSql16FinanceTransfer(transfer.command))
+                        if (transfer.isBeta) check(findAttemptByPlan(plan.planFingerprint) == null)
                     }
                     val editedAt = if (account != null || expense != null || transfer != null || income != null || smart != null) 0L else
                         budget?.recordedAtEpochMillis ?: objectiveCreateSql16Dev?.checkPlan(plan)
@@ -903,6 +905,8 @@ class RealityStore(
         val admission = checkNotNull(financeTransferSql16Dev)
         admission.checkLive()
         val before = readFinance()
+        if (admission.isBeta) return@synchronized admission.writable && command == admission.command &&
+            betaTransferConfirmedOpenings(command) && admission.betaBefore(before, readBetaTransferLinks())
         admission.writable && command == admission.command && before.revision == admission.expectedRevision &&
             before.entries.isEmpty() && before.accounts.size == 2 && command.matchesAccounts(before) &&
             before.accounts.all { it.nature == FinanceAccountNature.CASH && hasConfirmedFinanceOpening(it.accountId) } &&
@@ -911,6 +915,42 @@ class RealityStore(
             before.ledgerMinor(command.fromAccountId) >= command.amountMinor &&
             connection.prepare("SELECT count(*) FROM finance_transfer").use { it.step() && it.getLong(0) == 0L }
     }
+
+    private fun betaTransferConfirmedOpenings(command: FinanceTransferRecord): Boolean =
+        hasConfirmedFinanceOpening(command.fromAccountId) && hasConfirmedFinanceOpening(command.toAccountId)
+
+    /** Exact read-only review admission. No widening to arbitrary link queries or writes. */
+    fun canReviewBetaSql16FinanceTransfer(command: FinanceTransferRecord): Boolean = synchronized(lock) {
+        checkOpen()
+        val admission = checkNotNull(financeTransferSql16Dev)
+        check(admission.isBeta && !admission.writable && activeTransactionId == null)
+        admission.checkLive()
+        (command == admission.command && betaTransferConfirmedOpenings(command) &&
+            admission.betaBefore(readFinance(), readBetaTransferLinks())).also { admission.checkLive() }
+    }
+
+    /** Reconcile only the exact command under the original material witness.
+     * The caller independently verifies the canonical COMMITTED attempt and receipt. */
+    fun provesBetaSql16FinanceTransferEffect(command: FinanceTransferRecord): Boolean = synchronized(lock) {
+        checkOpen()
+        val admission = checkNotNull(financeTransferSql16Dev)
+        check(admission.isBeta && activeTransactionId == null)
+        admission.checkLive()
+        (command == admission.command && betaTransferConfirmedOpenings(command) &&
+            admission.betaEffect(readFinance(), readBetaTransferLinks())).also { admission.checkLive() }
+    }
+
+    private fun readBetaTransferLinks(): List<BetaTransferLink> =
+        connection.prepare("""
+            SELECT transfer_id, from_account_id, to_account_id, debit_entry_id, credit_entry_id,
+                   currency_code, amount_minor, effective_at_epoch_millis, recorded_at_epoch_millis
+            FROM finance_transfer ORDER BY transfer_id
+        """.trimIndent()).use { row ->
+            buildList {
+                while (row.step()) add(BetaTransferLink(row.getText(0), row.getText(1), row.getText(2),
+                    row.getText(3), row.getText(4), row.getText(5), row.getLong(6), row.getLong(7), row.getLong(8)))
+            }
+        }
 
     fun productFinanceTransferDigestDevOnly(): String = synchronized(lock) {
         checkOpen()
@@ -3736,7 +3776,11 @@ class RealityStore(
                     } else if (financeTransferSql16Dev != null) {
                         val transfer = financeTransferSql16Dev
                         check(transferRecordedInTransaction == transactionId)
-                        verifyExactProductTransfer(transfer.command, transfer.expectedRevision)
+                        if (transfer.isBeta) {
+                            check(betaTransferConfirmedOpenings(transfer.command))
+                            transfer.betaAfter(readFinance(), readBetaTransferLinks())
+                            check(checkNotNull(findReceipt(transactionId)).planFingerprint == planningCreateAttempt?.planFingerprint)
+                        } else verifyExactProductTransfer(transfer.command, transfer.expectedRevision)
                         val receipt = checkNotNull(findReceipt(transactionId))
                         transfer.commit(receipt, exactProductDigest()) { connection.execSQL("COMMIT TRANSACTION") }
                     } else if (objectiveCreateSql16Dev?.isProduct == true) {
