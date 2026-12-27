@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "b91412c00e242f3444d9c791c0ff4cfce1690a68",
-    "unit_id": "S4_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_DEV",
+    "sha": "edc5c2f3812ed39b2e1add78751655671abeaf1c",
+    "unit_id": "S4_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_DEV",
     "result": "PASS",
-    "scope": "ACTUAL_CANONICAL_BETA_KITCHEN_MENU_DEV_BACKEND_13_ORIGINAL_UI_PENDING",
+    "scope": "AUTHENTIC_BETA_DEV_STOCK_RECEIVE_ONLY_17_ORIGINAL_HISTORICAL_HOME_INFRA_OPEN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "b60722f1693d49d5f755d71d2fc0eb705bc8cff2",
+        "path": "docs/v5/FARO_BETA_R3C4G2A_CANONICAL_STOCK_RECEIPT_B7_PASS_SCOPED_20261227.md",
+        "blob_sha": "0f1ca4c1957f1b04dac3f92781ec772ced5f305c",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52162757622,
-  "next": "C4G2A WAIT_CI exact12 consumed; verify 5 API35 + 12 affected JVM originals"
+  "next": "C4G2A B7 scoped 17/17; STOP Home infra OOM two attempts; CI exact1 and then C4G2B exact8 NO READY"
 }
