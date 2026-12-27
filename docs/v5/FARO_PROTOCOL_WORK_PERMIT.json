@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "220370d74885e1f0e29b84a67510833d0c99e879",
+    "sha": "b91412c00e242f3444d9c791c0ff4cfce1690a68",
     "unit_id": "S4_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_DEV",
-    "result": "RED_FIX",
-    "scope": "TEST_IMPORT_ONLY_ANDROID_NOT_RUN_LINUX_8_ORIGINAL_PASS",
+    "result": "PASS",
+    "scope": "ACTUAL_CANONICAL_BETA_KITCHEN_MENU_DEV_BACKEND_13_ORIGINAL_UI_PENDING",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4G1_ANDROID_IMPORT_RED_FIX_EXACT1_20261227.md",
-        "blob_sha": "cbfbc5561b0a903776793b990b248ef6e56ad46e",
+        "path": "docs/v5/FARO_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_B7_PASS_SCOPED_20261227.md",
+        "blob_sha": "b60722f1693d49d5f755d71d2fc0eb705bc8cff2",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52158180809,
-  "next": "C4G1 RED_FIX WAIT_CI original Android tests; no product delta"
+  "next": "C4G1 B7 PASS 13/13 final original; C4G2A exact12 preaudited NO READY; authorize routes after checkpoint guard"
 }
