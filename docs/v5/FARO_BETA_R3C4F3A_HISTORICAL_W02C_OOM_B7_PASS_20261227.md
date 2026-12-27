@@ -1,0 +1,10 @@
+# R3-C4F3A · historical W02-C CI-only recovery
+
+## B7
+PASS scoped CI-only. User explicitly approved only exact1, not C4G1; READY 22ea1ea8a21f5d8edd80e3aecbab0b8d23ff8a45 guard52149673646 SUCCESS, local exact preflight and gate PASS. Source 826b2839ab0bd9468ebb28446c786fa2f6b7e1de tree 06ea1ef8b4b3f500bedf0c54568cee090cce5185, guard52150108749 SUCCESS, CI52150108751 SUCCESS; WAIT_CI 9ee52d4d150e7476bbee38a7d6a01e4c73434489 guard52150181163 SUCCESS. Single route .github/workflows/faro-v5-s4-w02-c-objective-history.yml 3 insertions, 1 deletion, unchanged test targets and XML checks. Serialized compiler in-process heap4096m/metaspace1024m; no Kotlin/app/owner changes, no extra provider. Only W02-C and guard triggered.
+
+Original artifact17992229197 SHA256 e2b7f34c8a1cec3d787b9eda93370bac6b1378a164712aa356d07c517562966b verified, ZIP integrity and XML exact8/8, no failure/error/skipped.
+- testDebugUnitTest/TEST-ar.com.faro.v5.app.S4W02ObjectiveHistoryTest.xml 4/4 SHA256 83ef797b160010a85da334089d92ebe3caf079a2982ffdf6a7d25f768e872fee; cases rejectsDanglingCorrectionsAndSupportsQualitativeHistory(), appliesProgressAndCompensatingCorrectionWithReceiptsAndRoundTrip(), lifecycleIsExplicitAndEditsKeepTheJournal(), staleOrRevokedProgressCannotAppendAnEvent()
+- testDebugUnitTest/TEST-ar.com.faro.v5.app.S4W02ObjectiveReviewHostTest.xml 4/4 SHA256 86471be51fffacfa551fb957cf35439747d27c754ba8c49f105195759c772a9e; cases deniedOrNonForegroundOrUnselectedReviewCannotCommit(), createsAndEditsOnlyOnceWithRealReceipts(), discardAndReceiptOnlyPathLeaveRealityUntouched(), staleEditsDoNotReplaceTheFirstCommittedIntent()
+
+Prior run52142301731 jobs161233845143 and 161239371171 remain failed infrastructure (OOM before tests). New successful same-product-tree CI exact1 closes that specific regression gap without repeating C4F3A 61/61. C4F3A remains B7 scoped authentic beta backend, not global closure; 97 old workflow results not rewritten. C4G1 Cocina explicitly not authorized (READ_ONLY); C4F3B still depends on authenticated generation transition. No other work started per Diego. Writer release predicted 5450, verify remotely.

@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "a113f7053e3389c329a867d7046b74228e484bea",
-    "unit_id": "S4_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_DEV",
+    "sha": "826b2839ab0bd9468ebb28446c786fa2f6b7e1de",
+    "unit_id": "S4_BETA_R3C4F3A_HISTORICAL_W02C_OOM_DEV",
     "result": "PASS",
-    "scope": "W07_LINKED_LOCAL_ACCREDITED_BETA_BACKEND_61_ORIGINAL_XML_DEV_HISTORICAL_W02C_INFRA_OPEN",
+    "scope": "HISTORICAL_W02C_CI_ONLY_8_ORIGINAL_XML",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4F3A_CANONICAL_W07_LINKED_CREDIT_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "09e954c88f66e7f6c91cd950b5c0f09c4d9ecc32",
+        "path": "docs/v5/FARO_BETA_R3C4F3A_HISTORICAL_W02C_OOM_B7_PASS_20261227.md",
+        "blob_sha": "c96f3b210e2d642a2635214c60133dacb8681beb",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_TEST_SELECTION_OR_XML_REDUCTION"
   ],
   "pre_audit_guard_run_id": 52149117315,
-  "next": "Wait W02-C exact source CI + original XML; C4G1 remains READ_ONLY per Diego"
+  "next": "C4G1 exact11 remains READ_ONLY, explicit user decision only CI exact1. C4F3B generation transition OPEN; no next functional authorization."
 }
