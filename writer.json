@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_C4G2A_HOME_WAIT",
+  "token_hash": "ae75d64d7c7237b44b41d1b4e66e728c8fe0dfab32980824cdb021297bf80827",
   "target_head": "ae7417f32c5376e31bdb536c6281708b110fe5b2",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5482,
-  "timestamp": 1798411269
+  "epoch": 5483,
+  "timestamp": 1798411288
 }
