@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_DEV",
-  "reviewed_head": "626fa84b5fc9faa37acfdc90e0eb738c3507177b",
-  "pre_audit_head": "626fa84b5fc9faa37acfdc90e0eb738c3507177b",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentPaymentAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceCommitmentPaymentAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceCommitmentPaymentApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4d4-finance-commitment-payment-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_DEV",
+  "reviewed_head": "f2473544dfdfb1c7d68b42b178c86435015a8026",
+  "pre_audit_head": "f2473544dfdfb1c7d68b42b178c86435015a8026",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
+          "path": "docs/v5/FARO_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "9ec41b459ff6500a3285ef58750e63bc0d0ea5b2",
           "marker": "## B1"
         }
       ]
@@ -20,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
+          "path": "docs/v5/FARO_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "9ec41b459ff6500a3285ef58750e63bc0d0ea5b2",
           "marker": "## B2"
         }
       ]
@@ -30,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
+          "path": "docs/v5/FARO_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "9ec41b459ff6500a3285ef58750e63bc0d0ea5b2",
           "marker": "## B3"
         }
       ]
@@ -40,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
+          "path": "docs/v5/FARO_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "9ec41b459ff6500a3285ef58750e63bc0d0ea5b2",
           "marker": "## B4"
         }
       ]
@@ -50,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4D3_CANONICAL_FINANCE_COMMITMENTS_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "c758df9fd2a13cd439e88abe3cef02bcb1e72803",
+          "path": "docs/v5/FARO_BETA_R3C4D4_CANONICAL_FINANCE_COMMITMENT_PAYMENT_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "9ec41b459ff6500a3285ef58750e63bc0d0ea5b2",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "204b90cfef78bc61b8f7edffdb882d909490569b",
@@ -72,12 +80,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT CI exact1 y R3-C4D3 exact8 Sentinel_88eaba68e3f081918988b7400c7fe78b replying to Sentinel_ff2f76af95e081918b63bc967fc77ed1",
+  "authorization": "USER_EXPLICIT R3-C4D4 exact7 y encadenamiento Sentinel_62fa39708ad88191878f85ffa5bfcfc0 replying to Sentinel_79f96931e0d48191a573cc82a02ba3f8",
   "unit_scoped_restrictions": [
-    "CANONICAL_BETA_ARS_COMMITMENT_DECLARATION_LIFECYCLE_DEV_ONLY",
-    "NO_PAYMENT_OR_REAL_MONEY_NO_LEDGER_MUTATION",
+    "CANONICAL_BETA_ARS_SYNTHETIC_LOCAL_COMMITMENT_PAYMENT_ONLY",
+    "NO_REAL_FUNDS_EXTERNAL_PAYMENT_OR_OTHER_OWNER_WRITE",
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52053598169,
-  "next": "R3-C4D4 payment local synthetic exact7 READ_ONLY pending human authorization; no READY"
+  "pre_audit_guard_run_id": 52058365493,
+  "next": "R3-C4D4 B6 exact7 after READY guard and preflight"
 }
