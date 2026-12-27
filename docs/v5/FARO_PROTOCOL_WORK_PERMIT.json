@@ -1,17 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_DEV",
-  "reviewed_head": "7819f1ded378102373a2ae7bf5496ee17b9c255d",
-  "pre_audit_head": "7819f1ded378102373a2ae7bf5496ee17b9c255d",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisKitchenMenuDev.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16RecipeSave.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16KitchenPreparationApplyPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold12StockReceiveApplyPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidKitchenPreparationApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4g2b-kitchen-preparation-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_DEV",
+  "reviewed_head": "2438ab534008088822d5916ee5184697a16d7f6e",
+  "pre_audit_head": "2438ab534008088822d5916ee5184697a16d7f6e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
+          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
           "marker": "## B1"
         }
       ]
@@ -20,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
+          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
           "marker": "## B2"
         }
       ]
@@ -30,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
+          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
           "marker": "## B3"
         }
       ]
@@ -40,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
+          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
           "marker": "## B4"
         }
       ]
@@ -50,14 +59,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_EXACT1_NO_READY_20261227.md",
-          "blob_sha": "79641042f2f7a400e3d9726fdec3a86dbf86ac0d",
+          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ae7417f32c5376e31bdb536c6281708b110fe5b2",
@@ -72,12 +81,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT CI exact1 y C4G2B exact8 encadenados Sentinel_646792fd4ab481919a451ee1e1f8b6a3; initialize only Home CI exact1",
+  "authorization": "USER_EXPLICIT C4G2B exact8 y encadenados Sentinel_646792fd4ab481919a451ee1e1f8b6a3; dependent on Home B7 and revalidation",
   "unit_scoped_restrictions": [
-    "CI_ONLY_NO_PRODUCT_CHANGE",
-    "PRESERVE_ALL_ORIGINAL_SELECTORS_XML_MANIFEST",
-    "NO_G15_PRODUCTION_NOCHE"
+    "SQL16_BETA_AUTHENTIC_LOCAL_SYNTHETIC_PREPARATION_AND_BATCH_CONSUMPTION_ONLY",
+    "N035_RECEIPT_GLOBAL_REVISION_AND_ORIGINAL_PROOF_ONLY",
+    "NO_STOCK_RESERVE_OR_UNDO_OR_FOOD_USE_OR_FINANCE_OR_PRODUCTION",
+    "NO_EGRESS_G15_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52181849912,
-  "next": "Home CI B7 68/68, C4G2A scoped 17/17; C4G2B exact8 authorized guard then READY"
+  "pre_audit_guard_run_id": 52183442989,
+  "next": "C4G2B READY exact8; guard then preflight B6"
 }
