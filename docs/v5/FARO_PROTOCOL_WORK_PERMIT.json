@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "7b1cce041c4d3a42f9ebf27601f26b4fcf659434",
-    "unit_id": "S4_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_DEV",
+    "sha": "67279751199f4d3465aee20c599ab22b39780c01",
+    "unit_id": "S4_BETA_R3C4F2_CANONICAL_W07_FINANCED_DEV",
     "result": "PASS",
-    "scope": "W07_LOCAL_SYNTHETIC_PAID_TERMS_AUTHENTIC_BETA_BACKEND_24_ORIGINAL_XML_DEV",
+    "scope": "W07_LOCAL_SYNTHETIC_FINANCED_OBLIGATION_AUTHENTIC_BETA_BACKEND_56_ORIGINAL_XML_DEV",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4F1_CANONICAL_W07_PAID_TERMS_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "8ba919f98df40b929bab0d9bb57a3bd53b25fdb4",
+        "path": "docs/v5/FARO_BETA_R3C4F2_CANONICAL_W07_FINANCED_B7_PASS_SCOPED_20261227.md",
+        "blob_sha": "2be96eba4b9c0649d285b51165cd630ad5499f1f",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52133026428,
-  "next": "C4F2 source 67279751199f: CI 52134348969 Q01-Q04 + M03/P01 Android, 50 directed JVM, affected historical fanout, original XML/B7. Next C4F3 preaudit only."
+  "next": "R3-C4F3A W07 linked credit exact7 NO_READY: human exact approval and checkpoint guard, individual READY/preflight, B6/CI/XML/B7; C4F3B return/Undo separate."
 }
