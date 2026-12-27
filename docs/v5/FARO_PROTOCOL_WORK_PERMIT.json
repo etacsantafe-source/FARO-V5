@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidKitchenMenuApi35Test.kt"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4G1_CANONICAL_KITCHEN_MENU_DEV",
   "reviewed_head": "cec899c6d1cc5736dbe44615b5fc4c5cddff4c62",
   "pre_audit_head": "cec899c6d1cc5736dbe44615b5fc4c5cddff4c62",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52158180809,
-  "next": "C4G1 exact1 test import RED_FIX, same authorized unit"
+  "next": "C4G1 RED_FIX WAIT_CI original Android tests; no product delta"
 }
