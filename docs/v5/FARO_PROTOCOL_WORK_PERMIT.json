@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-s3-home-notice-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4G2A_HISTORICAL_HOME_NOTICE_OOM_DEV",
   "reviewed_head": "7819f1ded378102373a2ae7bf5496ee17b9c255d",
   "pre_audit_head": "7819f1ded378102373a2ae7bf5496ee17b9c255d",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "NO_G15_PRODUCTION_NOCHE"
   ],
   "pre_audit_guard_run_id": 52181849912,
-  "next": "Home notice READY exact1; guard then B6"
+  "next": "Home CI WAIT original XML 68 tests; then authorized C4G2B"
 }
