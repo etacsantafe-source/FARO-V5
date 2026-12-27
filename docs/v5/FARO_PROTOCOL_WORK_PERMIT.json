@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-s3-a4-n033c2b4-reality8-transaction-host-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4D2_HISTORICAL_REALITY8_OOM_DEV",
   "reviewed_head": "dfb8d1568f7bf7aba6e3301e513c0020d4a98a90",
   "pre_audit_head": "dfb8d1568f7bf7aba6e3301e513c0020d4a98a90",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52051991833,
-  "next": "Historical Reality8 exact1 preflight and B6 after READY guard SUCCESS; C4D3 authorized waiting CI"
+  "next": "Verify historical CI 52052675724 original host and kernel XML; B7 then C4D3 authorized exact8"
 }
