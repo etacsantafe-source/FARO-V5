@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_DEV",
-  "reviewed_head": "4e4c696c6d2ebd9aeede3cff44a982891d9fcec2",
-  "pre_audit_head": "4e4c696c6d2ebd9aeede3cff44a982891d9fcec2",
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-w06-dev-undo-origin.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_DEV",
+  "reviewed_head": "8f46abc5a2a8d58587a54cc6ed5f81ccfb75f74f",
+  "pre_audit_head": "8f46abc5a2a8d58587a54cc6ed5f81ccfb75f74f",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CUSTODY_LATENCY_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "0e95f5c18c2399d2db71e17a51f0a1b6a2ce48a4",
+          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CUSTODY_LATENCY_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "0e95f5c18c2399d2db71e17a51f0a1b6a2ce48a4",
+          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CUSTODY_LATENCY_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "0e95f5c18c2399d2db71e17a51f0a1b6a2ce48a4",
+          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CUSTODY_LATENCY_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "0e95f5c18c2399d2db71e17a51f0a1b6a2ce48a4",
+          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4E_CUSTODY_LATENCY_RED_FIX_EXACT2_20261227.md",
-          "blob_sha": "0e95f5c18c2399d2db71e17a51f0a1b6a2ce48a4",
+          "path": "docs/v5/FARO_BETA_R3C4E_HISTORICAL_W06_UNDO_ORIGIN_DISPATCH_EXACT1_NO_READY_20261227.md",
+          "blob_sha": "2751da0e3b9ebc23d8be2b8e58865fd7f5536cc5",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "49e8ed634635df90f3433ba4d97f9f1e0c602bf8",
@@ -72,12 +74,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT CI exact1 y R3-C4E exact11 encadenados Sentinel_010b953908808191ab3f52cf8f217042 replying to Sentinel_7eb4cecea57481919981638a4b5660af",
+  "authorization": "USER_EXPLICIT CI exact1 y R3-C4F1 exact4 encadenados Sentinel_fcd9eb6cec4c819196b8a4e61ef52093 replying to Sentinel_b43a23a90a448191a32e537284a58929; after C4E B7",
   "unit_scoped_restrictions": [
-    "CANONICAL_BETA_W06_CASH_PURCHASE_SYNTHETIC_LOCAL_ONLY",
-    "NO_W07_DEFERRED_OR_REAL_MONEY_STOCK_OTHER_OWNER_WRITE",
-    "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
+    "CI_HISTORICAL_SCOPE_DISPATCH_ORIGINAL_THREE_XML_ONLY",
+    "NO_TEST_FILTER_OR_PRODUCT_CHANGES",
+    "NO_GUARD_CAS_PRODUCTION_G15_EGRESS_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52122106830,
-  "next": "C4E B7 PASS scoped, historical CI exact1 and C4F1 exact4 authorized, next READY after final guard"
+  "pre_audit_guard_run_id": 52127082601,
+  "next": "Historic W06 Undo origin exact1; truthful exact parent dispatch, original three cases; B7 then already authorized C4F1 exact4"
 }
