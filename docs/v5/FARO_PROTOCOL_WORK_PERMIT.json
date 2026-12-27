@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "6e6144e478e1dfe074cf118e13b8b57dc7da7d04",
+    "sha": "49e8ed634635df90f3433ba4d97f9f1e0c602bf8",
     "unit_id": "S4_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_DEV",
-    "result": "RED_FIX",
-    "scope": "C4E_ORIGINAL_RED_UNKNOWN_M03_M07_CUSTODY_LATENCY_HYPOTHESIS",
+    "result": "PASS",
+    "scope": "R3C4E_AUTHENTIC_BETA_W06_CASH_SCOPED_DEV_10_API35_67_LINUX",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4E_CUSTODY_LATENCY_RED_FIX_EXACT2_20261227.md",
-        "blob_sha": "0e95f5c18c2399d2db71e17a51f0a1b6a2ce48a4",
+        "path": "docs/v5/FARO_BETA_R3C4E_CANONICAL_W06_CASH_PURCHASE_B7_PASS_SCOPED_20261227.md",
+        "blob_sha": "f49ce6924099ee51c499adf177cb48f91e0c6d3c",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_G15_PRODUCTION_REAL_DATA_EGRESS_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52122106830,
-  "next": "C4E custody correction original Android and Linux CI evidence then B7; next exact1 and C4F1 exact4 already human authorized"
+  "next": "C4E B7 PASS scoped, historical CI exact1 and C4F1 exact4 authorized, next READY after final guard"
 }
