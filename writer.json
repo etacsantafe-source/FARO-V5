@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-planning-mutation-b7",
+  "token_hash": "7194b2bdee82c4737b550fdd1e1a11d59da68890efd112e0fd8712153386f084",
   "target_head": "d8c8779785ea32a43bccf96475421e87b0dce8d7",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5654,
-  "timestamp": 1798490695
+  "epoch": 5655,
+  "timestamp": 1798493110
 }
