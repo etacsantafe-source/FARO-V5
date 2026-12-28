@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-beta-chat-search-b7-next-planning",
+  "token_hash": "2566667ae56c6427c902a5b0e636955a40b4b0295bcc95102902a23af154628b",
   "target_head": "d69dcfe78f90b9aec057138828da5a358184bc25",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5600,
-  "timestamp": 1798471488
+  "epoch": 5601,
+  "timestamp": 1798472617
 }
