@@ -1,16 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReadAuthority.kt",
-    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStoreT2Test.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCanonicalReadGraphApi35Test.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidWorkspaceMutationApi35Test.kt",
-    ".github/workflows/faro-v5-beta-chat-workspace-readback-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_CHAT_WORKSPACE_READBACK_DEV",
   "reviewed_head": "19d93463da6b4198224ceb6ac6df92aca4a43b91",
   "pre_audit_head": "19d93463da6b4198224ceb6ac6df92aca4a43b91",
@@ -65,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -89,5 +80,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52202260639,
-  "next": "Chat Workspace READBACK READY exact8; await guard and exact preflight before B6"
+  "next": "Chat READBACK WAIT_CI exact8 consumed; verify sealed APK pair, 11 API35 across 2 shards and 48 original JVM"
 }
