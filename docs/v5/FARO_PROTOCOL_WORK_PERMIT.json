@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3_BOOKMARKS_DEV",
-  "reviewed_head": "9a962e6b842ea86c75a90196fbc8eab4e33b3570",
-  "pre_audit_head": "9a962e6b842ea86c75a90196fbc8eab4e33b3570",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidHistoryAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidHistoryApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3-history-receipt-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3_HISTORY_RECEIPT_DEV",
+  "reviewed_head": "c694974fd2e236696182ae89fd9878d3e6ddb7a8",
+  "pre_audit_head": "c694974fd2e236696182ae89fd9878d3e6ddb7a8",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
           "marker": "## B1"
         }
       ]
@@ -20,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
           "marker": "## B2"
         }
       ]
@@ -30,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
           "marker": "## B3"
         }
       ]
@@ -40,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
           "marker": "## B4"
         }
       ]
@@ -50,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "020a46eb3758d411e2bbbc17cb4a2ab31dcdcadc",
@@ -72,14 +80,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Autorizo Sentinel_7872f0ba1a4481918aa2db2fddc2dc68 following exact12 Guardados question Sentinel_054de1e2adb08191af34ac37321767a9",
+  "authorization": "USER_EXPLICIT Autorizo Actividad exact7 y encadenamiento Sentinel_5f76dc4be7348191b9af98df5d83378c following Sentinel_5bb2147d10b88191b74b6c41b7dbfec8",
   "unit_scoped_restrictions": [
     "AUTHENTIC_FRESH_BETA_DEV_ONLY",
-    "REUSE_CANONICAL_AUXILIARY_AND_WORKSPACE",
-    "NO_NEW_OWNER_SCHEMA_GENERIC_GRANT_OR_UNDO",
+    "REUSE_CANONICAL_FEDERATED_HISTORY",
+    "INDEPENDENT_EXACT_READ_GRANTS_NO_MUTATION",
     "NO_UI_PRODUCTION_G15_SQL17",
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
-  "pre_audit_guard_run_id": 52388884868,
-  "next": "History and exact receipt native Beta exact7 PREAUDITED_NO_READY; final guard then explicit human exact7 authorization and separate READY."
+  "pre_audit_guard_run_id": 52403654351,
+  "next": "Wait READY guard SUCCESS; exact7 preflight, B6 history and exact receipt native Beta DEV, real compiler and original API35 CI then B7."
 }
