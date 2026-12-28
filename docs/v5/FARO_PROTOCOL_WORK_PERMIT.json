@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-beta-r3-chat-federated-search-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV",
   "reviewed_head": "56620fc4dd553e7c22a647e9f401d85fe8c6d8d8",
   "pre_audit_head": "56620fc4dd553e7c22a647e9f401d85fe8c6d8d8",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "OBJECTIVE_MATTER_POPULATED_NATIVE_ORACLES_NOT_RUN_DEPENDENCY_SEARCH_QUERY_PARTIAL"
   ],
   "pre_audit_guard_run_id": 52324566031,
-  "next": "Exact1 workflow correction; no product delta; original source reuse."
+  "next": "CI52325329572, guard52325329555; original executable a2c81261647eaa4dd39e8482efba59bdb4da0e66 (no recompilation), verify four API35 originals + original 34 JVM."
 }
