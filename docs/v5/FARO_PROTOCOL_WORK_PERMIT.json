@@ -1,17 +1,24 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
-  "reviewed_head": "d0ea3ce7a78f8cd8669d4d1d7fc8836e7d2ba6f9",
-  "pre_audit_head": "d0ea3ce7a78f8cd8669d4d1d7fc8836e7d2ba6f9",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlanningCreateDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningMutationApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3-planning-mutation-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3_PLANNING_MUTATION_DEV",
+  "reviewed_head": "3141d201d1abf40e1f8c398f332584f74b81795b",
+  "pre_audit_head": "3141d201d1abf40e1f8c398f332584f74b81795b",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
+          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
           "marker": "## B1"
         }
       ]
@@ -20,8 +27,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
+          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
           "marker": "## B2"
         }
       ]
@@ -30,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
+          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
           "marker": "## B3"
         }
       ]
@@ -40,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
+          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
           "marker": "## B4"
         }
       ]
@@ -50,14 +57,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
+          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "33a00f567f667ee507e76440319817b1d836c798",
@@ -72,13 +79,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact10 Sentinel_c49b982c39548191afe7ef394b6d5f55 plus publish corrections Sentinel_93c56b0f425481918592684a78fc530b; RED_FIX4 strict exact1 subset",
+  "authorization": "USER_EXPLICIT Autorizo exact6 y encadenamiento Sentinel_eb0e51e32440819191c7e4b77c195b54 (reply Sentinel_04249648effc8191856348706f632dc6)",
   "unit_scoped_restrictions": [
-    "CI_ONLY",
-    "NO_TEST_OR_PRODUCT_DELTA",
-    "KEEP_ALL_ORIGINAL_EVIDENCE",
-    "REUSE_42_JVM_AND_5_ANDROID"
+    "AUTHENTIC_FRESH_BETA_DEV_ONLY",
+    "REUSE_CANONICAL_OWNER_ENGINES",
+    "NO_NEW_OWNER_OR_SCHEMA",
+    "NO_LINK_UNDO_PRODUCTION_G15_SQL17",
+    "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
-  "pre_audit_guard_run_id": 52355530875,
-  "next": "Objective/Matter grouped five mutations exact6 NO READY; human exact-route authorization, doc guard, separate READY."
+  "pre_audit_guard_run_id": 52360415861,
+  "next": "Wait READY guard SUCCESS; preflight exact6, B6 and directed Android API35, original XML, B7."
 }
