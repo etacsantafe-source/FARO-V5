@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-beta-search-dependency-reconcile",
-  "token_hash": "d7fbba09a6d9a93537369bd8ed4e474252e2ad76d89e4c90a73b527b96b25cb7",
-  "target_head": "65f9fbd3ed861602bad56718c15c29347aa4cc06",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "bc870f543d2024ed45b8316f889366e0acd47372",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5585,
-  "timestamp": 1798469859
+  "epoch": 5586,
+  "timestamp": 1798469880
 }
