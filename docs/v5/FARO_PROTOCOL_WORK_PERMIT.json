@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt",
+    ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
-  "reviewed_head": "92a59b48c4a3c46633a310b3af7de6e97f70f145",
-  "pre_audit_head": "92a59b48c4a3c46633a310b3af7de6e97f70f145",
+  "reviewed_head": "3ec6f8331f8153ec7d082cdce00176a9aad0a1ac",
+  "pre_audit_head": "3ec6f8331f8153ec7d082cdce00176a9aad0a1ac",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "1043f725e688dffa0cfbe45114337af6f5318b7b",
@@ -72,13 +75,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Autorizo RED_FIX exact10 y encadenamiento Sentinel_c49b982c39548191afe7ef394b6d5f55 (reply Sentinel_b8dbca37af7081918b77b5f95f209cec)",
+  "authorization": "USER_EXPLICIT exact10 and encadenamiento Sentinel_c49b982c39548191afe7ef394b6d5f55; RED_FIX2 strict two-path approved subset, no expanded route",
   "unit_scoped_restrictions": [
-    "FRESH_DEV_GENESIS_ONLY_PLANNING_EMPTY_TABLES_BEFORE_SEAL",
-    "NO_RUNTIME_DDL_NO_EXISTING_ROOT_MIGRATION",
-    "READ_GRANT_TTL_TEST_ONLY",
-    "NO_G15_PROD_MAIN_SQL17_AUTO_NOCHE"
+    "TEST_AND_CI_ONLY",
+    "NO_PRODUCT_OR_SEAL_DELTA",
+    "KEEP_ORIGINAL_RED_XML",
+    "REUSE_20_UNCHANGED_JVM"
   ],
-  "pre_audit_guard_run_id": 52341505809,
+  "pre_audit_guard_run_id": 52347334446,
   "next": "RED_FIX2 exact2 already authorized subset; guard then separate READY"
 }
