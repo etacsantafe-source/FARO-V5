@@ -302,8 +302,9 @@ class FileBetaGenesisRootCustodian private constructor(
             kitchenMenuBorrow: ((BetaGenesisKitchenMenuMaterialScope) -> Unit)? = null,
             stockReceiptBorrow: ((BetaGenesisStockReceiptMaterialScope) -> Unit)? = null,
             householdNeedsBorrow: ((BetaGenesisHouseholdNeedsMaterialScope) -> Unit)? = null,
-            planningBorrow: ((BetaGenesisPlanningMaterialScope) -> Unit)? = null, block: (FirstPointerContext) -> T): T {
-            val borrowCount = listOf(runtimeBorrow, workspaceBorrow, financeBorrow, combinedPurchaseBorrow, kitchenMenuBorrow, stockReceiptBorrow, householdNeedsBorrow, planningBorrow).count { it != null }
+            planningBorrow: ((BetaGenesisPlanningMaterialScope) -> Unit)? = null,
+            bookmarkBorrow: ((BetaGenesisBookmarkMaterialScope) -> Unit)? = null, block: (FirstPointerContext) -> T): T {
+            val borrowCount = listOf(runtimeBorrow, workspaceBorrow, financeBorrow, combinedPurchaseBorrow, kitchenMenuBorrow, stockReceiptBorrow, householdNeedsBorrow, planningBorrow, bookmarkBorrow).count { it != null }
             check(borrowCount <= 1)
             check(borrowCount == 0 || materialMode == BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY)
             check(materialMode == BetaGenesisMaterialPin.Mode.NONE || (recovery && platform != null))
@@ -548,6 +549,23 @@ class FileBetaGenesisRootCustodian private constructor(
                             try {
                                 scope.requireLive()
                                 householdNeedsBorrow(scope)
+                                scope.requireLive()
+                            } finally { scope.invalidate() }
+                        }
+                        if (bookmarkBorrow != null) {
+                            fence()
+                            val challenge = lease.prepareBetaAuxiliaryChallenge(gate, expected.installationId,
+                                selected.pointer.generationId.value, selected.pointer.sequence, evidence.phaseSha256,
+                                material.materialPinSha256)
+                            val signature = javax.crypto.Mac.getInstance("HmacSHA256").apply { init(android.key) }
+                                .doFinal(challenge.bytesToAuthenticate())
+                            val witness = lease.issueBetaAuxiliaryWitness(gate, challenge, signature)
+                            val scope = BetaGenesisBookmarkMaterialScope(stage.resolve(GenerationStoreFiles.WORKSPACE), gate, evidence, witness, ::fence) {
+                                cause -> lease.quarantineAfterUnverifiedClose(cause)
+                            }
+                            try {
+                                scope.requireLive()
+                                bookmarkBorrow(scope)
                                 scope.requireLive()
                             } finally { scope.invalidate() }
                         }

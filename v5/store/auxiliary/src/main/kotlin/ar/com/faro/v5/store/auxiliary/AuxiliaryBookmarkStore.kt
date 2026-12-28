@@ -146,7 +146,14 @@ class AuxiliaryBookmarkStore internal constructor(
         BookmarkRemovedPage(candidates.take(request.limit), exactId == null && candidates.size > request.limit, before?.revision ?: 0)
     }
 
-    override suspend fun read(request: BookmarkReadRequest): BookmarkReadResult =
+    override suspend fun read(request: BookmarkReadRequest): BookmarkReadResult = readSync(request, false)
+    internal fun readBeta(request: BookmarkReadRequest): Pair<BookmarkReadResult, Long> = synchronized(ownerLock) {
+        val before = scope()
+        val result = readSync(request, true)
+        if (before != scope()) BookmarkReadResult.Stale to 0L
+        else result to (if (result is BookmarkReadResult.Available) before?.revision ?: 0L else 0L)
+    }
+    private fun readSync(request: BookmarkReadRequest, strict: Boolean): BookmarkReadResult =
         synchronized(ownerLock) {
             if (!ownerIsOpen() || !scopeAllowed(request.generationId, request.authorityToken)) {
                 return@synchronized BookmarkReadResult.Unavailable
@@ -185,7 +192,7 @@ class AuxiliaryBookmarkStore internal constructor(
                 }
             }
             val visible = bookmarks.take(request.limit)
-            if (visible.any { !targetAllowed(it.target) } ||
+            if ((if (strict) bookmarks else visible).any { !targetAllowed(it.target) } ||
                 !scopeAllowed(request.generationId, request.authorityToken)
             ) {
                 return@synchronized BookmarkReadResult.Unavailable
@@ -198,17 +205,39 @@ class AuxiliaryBookmarkStore internal constructor(
                     )
                 }
             }
+            if (strict && (!ownerIsOpen() || current != scope() ||
+                bookmarks.any { !targetAllowed(it.target) } ||
+                !scopeAllowed(request.generationId, request.authorityToken))) return@synchronized BookmarkReadResult.Unavailable
             BookmarkReadResult.Available(
                 BookmarkReadPage(visible, folders, hasMore = bookmarks.size > request.limit)
             )
         }
 
-    override suspend fun mutate(request: BookmarkMutationRequest): BookmarkMutationResult {
-        val operation = { synchronized(ownerLock) { mutateLocked(request) } }
+    override suspend fun mutate(request: BookmarkMutationRequest): BookmarkMutationResult = mutateSync(request, null)
+
+    internal fun mutateBeta(request: BookmarkMutationRequest, fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence): BookmarkMutationResult =
+        mutateSync(request, fence)
+
+    internal fun reconcileBeta(request: BookmarkMutationRequest): BookmarkMutationResult = synchronized(ownerLock) {
+        if (!ownerIsOpen() || !scopeAllowed(request.generationId, request.authorityToken) || !requestAllowed(request))
+            return@synchronized BookmarkMutationResult.Unavailable
+        val currentScope = scope() ?: return@synchronized BookmarkMutationResult.Unavailable
+        if (!sameScope(currentScope, request.generationId, request.authorityToken)) return@synchronized BookmarkMutationResult.IdentityConflict
+        val previous = receipt(request.idempotencyKey.value) ?: return@synchronized BookmarkMutationResult.Unavailable
+        if (previous.fingerprint != fingerprint(request)) return@synchronized BookmarkMutationResult.IdentityConflict
+        if (request.expectedRevision == Long.MAX_VALUE || previous.revision != request.expectedRevision + 1 ||
+            previous.revision > currentScope.revision || currentScope != scope() ||
+            !scopeAllowed(request.generationId, request.authorityToken) || !requestAllowed(request))
+            return@synchronized BookmarkMutationResult.Unavailable
+        BookmarkMutationResult.Saved(previous.revision, replayed = true)
+    }
+
+    private fun mutateSync(request: BookmarkMutationRequest, fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence?): BookmarkMutationResult {
+        val operation = { synchronized(ownerLock) { mutateLocked(request, fence) } }
         return writeGate?.withMaterialWrite(operation) ?: operation()
     }
 
-    private fun mutateLocked(request: BookmarkMutationRequest): BookmarkMutationResult {
+    private fun mutateLocked(request: BookmarkMutationRequest, fence: ar.com.faro.v5.kernel.contracts.ProductChatCommitFence?): BookmarkMutationResult {
         val mutation = request.mutation
         if (!ownerIsOpen() || !scopeAllowed(request.generationId, request.authorityToken) ||
             !requestAllowed(request)
@@ -248,6 +277,7 @@ class AuxiliaryBookmarkStore internal constructor(
                 )
             }
             val revision = current?.revision ?: 0L
+            if (revision == Long.MAX_VALUE) return abort(BookmarkMutationResult.Unavailable)
             if (request.expectedRevision != revision) {
                 return abort(BookmarkMutationResult.Stale(revision))
             }
@@ -287,7 +317,11 @@ class AuxiliaryBookmarkStore internal constructor(
                 !requestAllowed(request) ||
                 (mutation is BookmarkMutation.Add && !targetAllowed(mutation.bookmark.target))
             ) return abort(BookmarkMutationResult.Unavailable)
-            db.execSQL("COMMIT TRANSACTION")
+            if (fence == null) db.execSQL("COMMIT TRANSACTION")
+            else fence.commitWhileCurrent {
+                check(ownerIsOpen() && scopeAllowed(request.generationId, request.authorityToken) && requestAllowed(request))
+                db.execSQL("COMMIT TRANSACTION")
+            }
             return BookmarkMutationResult.Saved(next, replayed = false)
         } catch (failure: Throwable) {
             runCatching { db.execSQL("ROLLBACK TRANSACTION") }

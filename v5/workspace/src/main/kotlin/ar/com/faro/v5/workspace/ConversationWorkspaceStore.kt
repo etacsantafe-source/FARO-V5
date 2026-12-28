@@ -2586,6 +2586,7 @@ class ConversationWorkspaceStore private constructor(
             fun snapshot(): WorkspaceRevisionSnapshot
             fun selectedReadback(target: ConversationId, expectedRevision: Long): BetaWorkspaceSelectedReadback?
             fun searchSnapshot(maxDocuments:Int):WorkspaceSearchSnapshot
+            fun bookmarkAdmission(conversation: ConversationId?, message: ConversationMessageId?): WorkspaceBookmarkReadAdmission
         }
 
         fun openBetaReadOnlyExistingDev(fileName: String, requireBound: () -> Unit): BetaReadHandle {
@@ -2596,6 +2597,8 @@ class ConversationWorkspaceStore private constructor(
                 override fun selectedReadback(target: ConversationId, expectedRevision: Long) =
                     store.betaSelectedReadback(target,expectedRevision)
                 override fun searchSnapshot(maxDocuments:Int)=store.searchSnapshot(maxDocuments)
+                override fun bookmarkAdmission(conversation: ConversationId?, message: ConversationMessageId?) =
+                    store.bookmarkReadAdmission(conversation, message).also { requireBound() }
                 override fun close() = store.close()
             }
         }

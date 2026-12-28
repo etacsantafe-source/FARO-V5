@@ -213,6 +213,34 @@ class FileDevRootLease private constructor(
      * A signed challenge is not a grant, nor is it durable or reusable. */
     internal data class BetaPhysical(val ids: Map<String, Pair<Long, Long>>, val hashes: Map<String, String>)
 
+    class BetaAuxiliaryChallenge internal constructor(
+        internal val lease: FileDevRootLease, internal val stamp: Any,
+        internal val generation: String, internal val sequence: Long,
+        internal val phaseSha: String, internal val pinSha: String,
+        internal val installation: String, internal val snapshot: BetaPhysical,
+        internal val payload: ByteArray,
+    ) {
+        internal var used = false
+        fun bytesToAuthenticate(): ByteArray = payload.clone()
+    }
+
+    class BetaAuxiliaryWitness internal constructor(
+        private val owner: FileDevRootLease,
+        private val challenge: BetaAuxiliaryChallenge,
+        private val gate: SingleProcessMaterialWriteGate,
+    ) {
+        fun requireAuxiliaryFile(expectedGate: SingleProcessMaterialWriteGate,
+            generation: String, sequence: Long): Path {
+            check(expectedGate === gate && generation == challenge.generation && sequence == challenge.sequence)
+            owner.requireBetaBorrow(challenge.stamp, expectedGate)
+            check(owner.betaPhysical(challenge.installation, generation, sequence) == challenge.snapshot) {
+                "Original beta material identity changed"
+            }
+            owner.requireBetaBorrow(challenge.stamp, expectedGate)
+            return owner.betaStage(generation).resolve("auxiliary.db")
+        }
+    }
+
     class BetaRealityChallenge internal constructor(
         internal val lease: FileDevRootLease, internal val stamp: Any,
         internal val generation: String, internal val sequence: Long,
@@ -370,6 +398,43 @@ class FileDevRootLease private constructor(
             check(d.readInt() == dbs.size)
             dbs.forEach { check(d.readUTF() == it && d.readUTF().matches(Regex("[0-9a-f]{64}"))) }
             check(d.read() == -1)
+        }
+    }
+
+    fun prepareBetaAuxiliaryChallenge(expectedGate: SingleProcessMaterialWriteGate,
+        installation: String, generation: String, sequence: Long, phaseSha: String, pinSha: String): BetaAuxiliaryChallenge {
+        val stamp = checkNotNull(borrowStamp)
+        requireBetaBorrow(stamp, expectedGate)
+        check(stamp.betaChallenge == null)
+        val observed = betaPhysical(installation, generation, sequence)
+        betaAuthenticateOriginal(installation, generation, sequence, observed, phaseSha, pinSha)
+        check(betaPhysical(installation, generation, sequence) == observed)
+        val bytes = ByteArrayOutputStream().use { b ->
+            DataOutputStream(b).use { d ->
+                d.writeUTF("FARO_BETA_AUXILIARY_LEASE_CHALLENGE_ANDROID_DEV_V1")
+                d.writeUTF(stamp.betaNonce); d.writeUTF(root.toString()); d.writeUTF(installation)
+                d.writeUTF(generation); d.writeLong(sequence); d.writeUTF(phaseSha); d.writeUTF(pinSha)
+                d.writeInt(observed.ids.size)
+                observed.ids.toSortedMap().forEach { (name, id) -> d.writeUTF(name); d.writeLong(id.first); d.writeLong(id.second) }
+                d.writeInt(observed.hashes.size)
+                observed.hashes.toSortedMap().forEach { (name, digest) -> d.writeUTF(name); d.writeUTF(digest) }
+            }; b.toByteArray()
+        }
+        return BetaAuxiliaryChallenge(this, stamp, generation, sequence, phaseSha, pinSha, installation, observed, bytes)
+            .also { stamp.betaChallenge = it }
+    }
+
+    fun issueBetaAuxiliaryWitness(expectedGate: SingleProcessMaterialWriteGate,
+        challenge: BetaAuxiliaryChallenge, signature: ByteArray): BetaAuxiliaryWitness {
+        requireBetaBorrow(challenge.stamp, expectedGate)
+        val stamp = checkNotNull(borrowStamp)
+        check(challenge.lease === this && stamp.betaChallenge === challenge && !challenge.used)
+        challenge.used = true
+        check(MessageDigest.isEqual(betaMac(betaKey(challenge.installation), challenge.payload), signature)) {
+            "Beta lease challenge MAC denied"
+        }
+        return BetaAuxiliaryWitness(this, challenge, expectedGate).also {
+            it.requireAuxiliaryFile(expectedGate, challenge.generation, challenge.sequence)
         }
     }
 

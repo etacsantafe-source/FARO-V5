@@ -7,6 +7,9 @@ import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
+import ar.com.faro.v5.maintenance.FileDevRootLease
+import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.delivery.api.DeliveryDesiredAction
 import ar.com.faro.v5.delivery.api.DeliveryEffectState
 import ar.com.faro.v5.delivery.api.DeliveryIntent
@@ -95,6 +98,8 @@ class AuxiliaryDeliveryStore private constructor(
     private val bookmarkAuthorityGate: BookmarkAuthorityGate?,
     private val receiptAuthorityFence: (() -> Boolean)?,
     private val stagedReceiptOwner: Boolean = false,
+    private val betaBookmarkOnly: Boolean = false,
+    private val betaBookmarkReadOnly: Boolean = false,
 ) : DeliveryPersistencePort,
     DeliveryDispatchPersistencePort,
     DeliveryProjectionPersistencePort,
@@ -257,9 +262,23 @@ class AuxiliaryDeliveryStore private constructor(
                         check(fence()) { "Auxiliary4 owner lost generation authority" }
                         if (!stagedReceiptOwner) validateSchema4ReceiptTable()
                     }
-                    configure(fileName)
-                    if (receiptAuthorityFence == null) initializeSchema()
-                    else initializeReceiptSchema4()
+                    if (betaBookmarkOnly) {
+                        checkNotNull(receiptAuthorityFence)
+                        if (betaBookmarkReadOnly) connection.execSQL("PRAGMA query_only = ON")
+                        else {
+                            connection.execSQL("PRAGMA foreign_keys = ON")
+                            connection.execSQL("PRAGMA synchronous = FULL")
+                        }
+                        check(connection.prepare("PRAGMA journal_mode").use { it.step() && it.getText(0).equals("wal", true) })
+                        validateRequiredSchema()
+                        validateNoticeResolutionRows()
+                        check(readForeignKeysHealthy() && readIntegrityCheck().equals("ok", true))
+                        check(receiptAuthorityFence.invoke())
+                    } else {
+                        configure(fileName)
+                        if (receiptAuthorityFence == null) initializeSchema()
+                        else initializeReceiptSchema4()
+                    }
                 }
             }
         } catch (failure: Throwable) {
@@ -1887,6 +1906,44 @@ class AuxiliaryDeliveryStore private constructor(
     )
 
     companion object {
+        // Exact authenticated Auxiliary4 borrow; no generic writable store escapes.
+        interface BetaBookmarkHandle : AutoCloseable {
+            fun read(request: BookmarkReadRequest): Pair<BookmarkReadResult, Long>
+            fun apply(request: BookmarkMutationRequest, fence: ProductChatCommitFence): BookmarkMutationResult
+            fun reconcile(request: BookmarkMutationRequest): BookmarkMutationResult
+        }
+
+        fun openBetaBookmarksExistingDev(witness: FileDevRootLease.BetaAuxiliaryWitness,
+            gate: SingleProcessMaterialWriteGate, generation: String, sequence: Long,
+            authority: RequestScopedBookmarkAuthorityGate, readOnly: Boolean): BetaBookmarkHandle {
+            val file = witness.requireAuxiliaryFile(gate, generation, sequence)
+            fun bound(): Boolean = witness.requireAuxiliaryFile(gate, generation, sequence) == file
+            val driver = object : SQLiteDriver {
+                override fun open(fileName: String): SQLiteConnection {
+                    check(bound() && fileName == file.toString())
+                    val flags = if (readOnly) SQLITE_OPEN_READONLY else SQLITE_OPEN_READWRITE
+                    return BundledSQLiteDriver().open(fileName, flags or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
+                }
+            }
+            val store = AuxiliaryDeliveryStore(file.toString(), driver, {}, gate, authority, ::bound,
+                betaBookmarkOnly = true, betaBookmarkReadOnly = readOnly)
+            return object : BetaBookmarkHandle {
+                override fun read(request: BookmarkReadRequest): Pair<BookmarkReadResult, Long> {
+                    check(readOnly && bound() && request.generationId == generation)
+                    return store.bookmarks.readBeta(request).also { check(bound()) }
+                }
+                override fun apply(request: BookmarkMutationRequest, fence: ProductChatCommitFence): BookmarkMutationResult {
+                    check(!readOnly && bound() && request.generationId == generation)
+                    return store.bookmarks.mutateBeta(request, fence).also { check(bound()) }
+                }
+                override fun reconcile(request: BookmarkMutationRequest): BookmarkMutationResult {
+                    check(readOnly && bound() && request.generationId == generation)
+                    return store.bookmarks.reconcileBeta(request).also { check(bound()) }
+                }
+                override fun close() = store.close()
+            }
+        }
+
         /**
          * Only from generation owner AFTER sealed STAGED preflight.
          * Not registered for startup, active generation or shipping UI.
