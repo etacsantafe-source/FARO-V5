@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "Dot-CHAT-RED-FIX-B6",
+  "token_hash": "9883a7e8d0f207dc26054ec6027c68a5f66ebca38429faecaabb2a76e0a30014",
   "target_head": "e475b0c406447f989d396aabe718542ee7c80d3f",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5512,
-  "timestamp": 1798423141
+  "epoch": 5513,
+  "timestamp": 1798423393
 }
