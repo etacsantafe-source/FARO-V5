@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "S4_BETA_R3_HISTORY_RECEIPT_DEV_WAIT_CI",
-  "token_hash": "0fd06f54d1d6ad1e75640bb9f9ed986c46d66c854ecadc59475c8406c4961f58",
-  "target_head": "dc002644f6268e45bbaef0dad1bf5ca3c550f7d5",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "a161f18e3696e1e33c6e2121c195021b2358d008",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5669,
-  "timestamp": 1798499452
+  "epoch": 5670,
+  "timestamp": 1798499478
 }
