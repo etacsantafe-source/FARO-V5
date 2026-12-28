@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "Dot-C4G2C-READY",
+  "token_hash": "48689a7bec9ff5a24a1d4f76a924427db06b2d947fb40153fd656f80bf5d43b2",
   "target_head": "e149aca2bc0db02db7dfe227016b66448293cabb",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5494,
-  "timestamp": 1798416059
+  "epoch": 5495,
+  "timestamp": 1798418826
 }
