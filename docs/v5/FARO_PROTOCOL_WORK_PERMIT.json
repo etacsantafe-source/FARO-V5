@@ -1,14 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlanningCreateDev.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningMutationApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3-planning-mutation-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_PLANNING_MUTATION_DEV",
   "reviewed_head": "3141d201d1abf40e1f8c398f332584f74b81795b",
   "pre_audit_head": "3141d201d1abf40e1f8c398f332584f74b81795b",
@@ -63,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +81,5 @@
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
   "pre_audit_guard_run_id": 52360415861,
-  "next": "Wait READY guard SUCCESS; preflight exact6, B6 and directed Android API35, original XML, B7."
+  "next": "CI52381652684 directed native 9 selectors; code guard52381652256; verify original XML and B7, no other code until disposition."
 }
