@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "188aca991478eb974b3e2d958887d5940c315661",
+    "sha": "374074b2225d0ccb57f1eb2a1e8bb28453c03097",
     "unit_id": "S4_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_DEV",
     "result": "RED_FIX",
-    "scope": "KITCHEN_TEST_COMPILER_EXACT1",
+    "scope": "FINANCE_NATIVE_ARS_ONLY_FIXTURE_EXACT1",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_RED_FIX_EXACT1_20261228.md",
-        "blob_sha": "9778841f166660727f9e4674ca81306dcf7b70ff",
+        "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
+        "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_NEW_OWNER_NO_PRODUCTFIRST_GATE_CHANGE_NO_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52304987999,
-  "next": "CI52306038480 (RED_FIX source 374074b2225d0ccb57f1eb2a1e8bb28453c03097), guard52306038452; validate 30 JVM + 6 API35 originals"
+  "next": "Finance fixture exact1 RED_FIX after guard; preserve 35 passing and 1 red XML, no B7 PASS"
 }
