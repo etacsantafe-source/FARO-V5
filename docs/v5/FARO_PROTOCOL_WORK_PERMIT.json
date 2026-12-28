@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "c616ca8b23b43da3f78f0f66b638a65d33b5206c",
-    "unit_id": "S4_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_DEV",
-    "result": "PASS",
-    "scope": "CANONICAL_SQL16_BETA_MEASURED_LEFTOVER_AND_PREPARED_FOOD_USE_SCOPED_DEV_15_ORIGINAL_XML",
+    "sha": "611dc550ba894db84cc93a27a3524c6b32f96d0f",
+    "unit_id": "S4_BETA_R3_CHAT_WORKSPACE_READBACK_DEV",
+    "result": "RED_FIX",
+    "scope": "CI_ONLY_PREINSTRUMENTATION_FOCUS_ORACLE_NO_ANDROID_EXECUTION",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "1f2ca1a585337a7058b135233b1112117990edf4",
+        "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md",
+        "blob_sha": "ce983d8e9a346701d4bb6691d626e9b9d238a5fe",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52202260639,
-  "next": "Chat READBACK WAIT_CI exact8 consumed; verify sealed APK pair, 11 API35 across 2 shards and 48 original JVM"
+  "next": "Chat RED_FIX workflow exact1 NO READY; guard then separate READY (subset previously authorized); reuse sealed APKs/JVM source, 11 original Android pending"
 }
