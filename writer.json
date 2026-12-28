@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "Dot-C4G2B-B7-G2C-PREAUDIT",
-  "token_hash": "98308e2bc8225bc27933b6e527bbff39528f32d0a74da07ee71731800ad707dd",
-  "target_head": "1d3fe2015db8acaf5b017b51a0fc74c4a87347da",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "e149aca2bc0db02db7dfe227016b66448293cabb",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5493,
-  "timestamp": 1798416039
+  "epoch": 5494,
+  "timestamp": 1798416059
 }
