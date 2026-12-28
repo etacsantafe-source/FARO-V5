@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-beta-chat-search-ci-redfix-wait",
+  "token_hash": "61a00d89add8d22d1030d9cdd5c1e959dcfc1f3390b6ffca367a6cea9c51b26b",
   "target_head": "d5c18fc023f220651912ac93baaabe8fd5b689cc",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5598,
-  "timestamp": 1798471439
+  "epoch": 5599,
+  "timestamp": 1798471465
 }
