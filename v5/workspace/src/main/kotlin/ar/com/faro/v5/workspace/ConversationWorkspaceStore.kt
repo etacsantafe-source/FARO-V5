@@ -1338,6 +1338,13 @@ class ConversationWorkspaceStore private constructor(
         return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
     }
 
+    fun advanceBetaHouseholdNeeds(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("beta-needs:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
     fun advanceBetaKitchenMenu(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
         expectedRevision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {

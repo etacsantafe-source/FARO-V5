@@ -59,6 +59,10 @@ object BetaGenesisMaterialAdmission {
         gate: SingleProcessMaterialWriteGate, block: (BetaGenesisStockReceiptMaterialScope) -> Unit) =
         FileBetaGenesisFirstPointer.borrowStockReceiptAndroidDev(platform, gate, block)
 
+    internal fun borrowHouseholdNeedsAndroidDev(platform: BetaGenesisAndroidPlatform,
+        gate: SingleProcessMaterialWriteGate, block: (BetaGenesisHouseholdNeedsMaterialScope) -> Unit) =
+        FileBetaGenesisFirstPointer.borrowHouseholdNeedsAndroidDev(platform, gate, block)
+
     private val dbNames = GenerationStoreFiles.WORKSPACE_V2.sorted()
     private val hex = Regex("[0-9a-f]{64}")
     private fun mac(p: BetaGenesisAndroidPlatform, bytes: ByteArray) =
