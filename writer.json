@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "Dot-FINANCE-KITCHEN-READ-READY",
-  "token_hash": "2b819ca1310b4d29f0ab34fa6392bd63b00f422942dbf6d1e127099a921f3a6c",
-  "target_head": "d99f179c56269285905fcad56f47b1efc61fa096",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "a8f978534ca6569b011938c7c9b14c029456a114",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5559,
-  "timestamp": 1798462495
+  "epoch": 5560,
+  "timestamp": 1798462517
 }
