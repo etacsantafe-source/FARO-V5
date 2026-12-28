@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_DIAGNOSTIC_DEV",
-  "reviewed_head": "e93fff2052dae4793f6a8dbc1bf71f72f13cbc98",
-  "pre_audit_head": "e93fff2052dae4793f6a8dbc1bf71f72f13cbc98",
+  "status": "READY",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReadAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidSmartCompraProductReadApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3-smartcompra-product-read-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3_SMARTCOMPRA_PRODUCT_READ_DEV",
+  "reviewed_head": "003d045f7c92566b443ab2bba3ba6ca282ee4525",
+  "pre_audit_head": "003d045f7c92566b443ab2bba3ba6ca282ee4525",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
-          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_PRODUCT_READ_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "4da86896fd2b07cbd53b39c4dee3676a4642881d",
           "marker": "## B1"
         }
       ]
@@ -20,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
-          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_PRODUCT_READ_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "4da86896fd2b07cbd53b39c4dee3676a4642881d",
           "marker": "## B2"
         }
       ]
@@ -30,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
-          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_PRODUCT_READ_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "4da86896fd2b07cbd53b39c4dee3676a4642881d",
           "marker": "## B3"
         }
       ]
@@ -40,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
-          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_PRODUCT_READ_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "4da86896fd2b07cbd53b39c4dee3676a4642881d",
           "marker": "## B4"
         }
       ]
@@ -50,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
-          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_PRODUCT_READ_EXACT7_NO_READY_20261228.md",
+          "blob_sha": "4da86896fd2b07cbd53b39c4dee3676a4642881d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "8085b93b386badbddf07fec580f7ca20bc8703d3",
@@ -74,10 +82,10 @@
   },
   "authorization": "USER_EXPLICIT exact7, exact1 y exact2 encadenados Sentinel_dc1bd909d97081919fb7946f1ab4f7bc",
   "unit_scoped_restrictions": [
-    "LEGACY_S3_NATIVE_TEST_DIAGNOSTIC_AND_DIRECTED_CI_ONLY",
-    "PRESERVE_NATIVE_EXACT_MESSAGE_AND_ALL_REOPEN_CHECKS",
-    "NO_RESEND_NO_PRODUCT_SOURCE_G15_PRODUCTION"
+    "CANONICAL_SQL16_NEEDS_STOCK_PURCHASE_READ_ONLY",
+    "SMARTCOMPRA_SCOPE_INDEPENDENT_NO_NEW_WRITE_OWNER_OR_GRANT_INHERITANCE",
+    "NO_KITCHEN_FINANCE_MUTATION_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
-  "pre_audit_guard_run_id": 52285907684,
-  "next": "SmartCompra product read exact7 authorized; distinct READY after guard."
+  "pre_audit_guard_run_id": 52289208967,
+  "next": "Implement exact7 authentic same-root read of three operations, original API35 and affected JVM tests."
 }
