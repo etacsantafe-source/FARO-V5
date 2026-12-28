@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "Dot-W03-OOM-B7",
-  "token_hash": "72a6d0592c2f98f517b2dc02e03028ddf7fc024ae4d2ce67cdc252f979ac2172",
-  "target_head": "1ba5cf1a5414545f23b05a6e562b54bc293a5ab4",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "e93fff2052dae4793f6a8dbc1bf71f72f13cbc98",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5541,
-  "timestamp": 1798457435
+  "epoch": 5542,
+  "timestamp": 1798457460
 }
