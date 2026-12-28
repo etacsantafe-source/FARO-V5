@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   integrated-host:
-    if: ${{ !contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_S3_INTEGRATED_ANDROID_CANONICAL_REGRESSION_TEST_ONLY') }}
+    if: ${{ !contains(github.event.head_commit.message, 'FARO-UNIT:S4_W05_A3_P1_G1B1_S3_INTEGRATED_ANDROID_CANONICAL_REGRESSION_TEST_ONLY') && !contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_DIAGNOSTIC_DEV') }}
     runs-on: ubuntu-latest
     timeout-minutes: 65
     strategy:
@@ -218,3 +218,118 @@ jobs:
             faro-s3-native-original.xml
             faro-s3-integrated-dev-api35.apk
             faro-s3-integrated-dev-api35.apk.sha256
+  historical-timeline-native-api35:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_DIAGNOSTIC_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact B5 and two READY paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t paths < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#paths[@]}" -eq 2
+          args=()
+          for path in "${paths[@]}"; do args+=(--path "$path"); done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit 'S4_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_DIAGNOSTIC_DEV' "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android SDK for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Enable KVM
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; else echo KVM_UNAVAILABLE; fi
+      - name: Run only affected native S3 timeline case with Gradle original
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -eu; adb shell getprop ro.build.version.sdk | tr -d '\r' > faro-s3-api-sdk.txt; test "$(cat faro-s3-api-sdk.txt)" = 35
+            adb shell svc wifi disable; adb shell svc data disable; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell settings put system font_scale 1.0; adb logcat -c
+            status=0; ( cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' :app:connectedS3IntegratedDevAndroidTest -PfaroS3IntegratedAndroidTest=true -Pandroid.testInstrumentationRunnerArguments.class=ar.com.faro.v5.app.FaroV5S3IntegratedHostUiTest#nativeSourcesShareCanonicalWorkspaceRealityAndGeneration ) || status=$?; if [ -d v5/app/build/outputs/androidTest-results/connected ] && [ "$(find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' | wc -l)" -eq 1 ]; then find v5/app/build/outputs/androidTest-results/connected -type f -name 'TEST-*.xml' -exec cp -- {} faro-s3-native-original.xml \;; fi; if [ "$status" -eq 0 ] && [ ! -s faro-s3-native-original.xml ]; then status=1; fi; adb logcat -d -s FARO_S3_TIMELINE:I > faro-s3-timeline-diagnostic.log; cat faro-s3-timeline-diagnostic.log; exit "$status"
+      - name: Verify Gradle XML, SDK, and paired APK
+        run: |
+          set -euo pipefail
+          python3 - <<'CHECK_XML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          assert Path("faro-s3-api-sdk.txt").read_text().strip() == "35"
+          cases=list(E.parse("faro-s3-native-original.xml").getroot().iter("testcase"))
+          assert len(cases)==1, len(cases)
+          assert {c.attrib["name"] for c in cases} == {
+              "nativeSourcesShareCanonicalWorkspaceRealityAndGeneration",
+          }
+          assert all(c.attrib["classname"] == "ar.com.faro.v5.app.FaroV5S3IntegratedHostUiTest" for c in cases)
+          assert not any(c.find(k) is not None for c in cases for k in ("failure","error","skipped"))
+          CHECK_XML
+          apk="$(find v5/app/build/outputs/apk/s3IntegratedDev -type f -name '*.apk' -print -quit)"
+          test -n "$apk"
+          cp "$apk" faro-s3-integrated-dev-api35.apk
+          testapk="$(find v5/app/build/outputs/apk/androidTest/s3IntegratedDev -type f -name '*.apk' -print -quit)"
+          test -n "$testapk"
+          cp "$testapk" faro-s3-integrated-dev-api35-test.apk
+          sha256sum faro-s3-integrated-dev-api35.apk faro-s3-integrated-dev-api35-test.apk > faro-s3-integrated-dev-api35.apk.sha256
+          git rev-parse HEAD > faro-s3-source-sha.txt
+          ANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -name apkanalyzer -print -quit)"
+          "$ANALYZER" manifest print "$apk" > faro-s3-app-manifest.xml
+          "$ANALYZER" manifest print "$testapk" > faro-s3-test-manifest.xml
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" > faro-s3-app-signer.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$testapk" > faro-s3-test-signer.txt
+          python3 - <<'CHECK_IDENTITY'
+          import xml.etree.ElementTree as E
+          from pathlib import Path
+          a='{http://schemas.android.com/apk/res/android}'
+          r=E.parse('faro-s3-app-manifest.xml').getroot(); app=r.find('application')
+          assert r.get('package')=='ar.com.faro.alpha.s3integrateddev'
+          assert r.get(a+'sharedUserId') is None and app.get(a+'allowBackup')=='false'
+          assert app.get(a+'debuggable')=='true'
+          assert not any(app.findall(t) for t in ['service','receiver','provider','activity-alias'])
+          acts=app.findall('activity'); launch=[v for v in acts if v.get(a+'exported')=='true']
+          assert len(launch)==1 and len(acts)==2 and app.get(a+'name')=='android.app.Application'
+          assert launch[0].get(a+'name')=='ar.com.faro.v5.app.FaroV5S3IntegratedDevActivity'
+          assert all(v.get(a+'exported')=='false' for v in acts if v not in launch)
+          assert {v.get(a+'name') for v in r.findall('uses-permission')}=={'android.permission.INTERNET',r.get('package')+'.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
+          assert E.parse('faro-s3-test-manifest.xml').getroot().find('instrumentation').get(a+'targetPackage')==r.get('package')
+          def cert(name):
+              return [l.split(': ',1)[1] for l in Path(name).read_text().splitlines() if 'certificate SHA-256 digest:' in l]
+          assert cert('faro-s3-app-signer.txt') and cert('faro-s3-app-signer.txt')==cert('faro-s3-test-signer.txt')
+          CHECK_IDENTITY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-s3-historical-timeline-native-api35-originals
+          if-no-files-found: warn
+          path: |
+            faro-s3-api-sdk.txt
+            faro-s3-native-original.xml
+            faro-s3-integrated-dev-api35.apk
+            faro-s3-integrated-dev-api35.apk.sha256
+            faro-s3-integrated-dev-api35-test.apk
+            faro-s3-source-sha.txt
+            faro-s3-app-manifest.xml
+            faro-s3-test-manifest.xml
+            faro-s3-app-signer.txt
+            faro-s3-test-signer.txt
+            faro-s3-timeline-diagnostic.log

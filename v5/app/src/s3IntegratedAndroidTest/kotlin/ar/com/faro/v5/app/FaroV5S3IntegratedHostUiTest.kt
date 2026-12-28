@@ -186,10 +186,49 @@ class FaroV5S3IntegratedHostUiTest {
 
     @Test fun nativeSourcesShareCanonicalWorkspaceRealityAndGeneration() = fixture { s ->
         val current = open(s)
-        send("SameRootIntegrated")
+        // A visible bubble is not proof of a committed canonical message. Capture selection
+        // before the single send, then observe only the same selected native timeline.
+        waitText("Enviar")
         val w = checkNotNull(graph(current).workspace)
-        val chat = checkNotNull(runBlocking { current.workspaceReadPort.readSnapshot() }.activeConversationId)
-        val message = checkNotNull(runBlocking { w.readTimeline(chat) }).messages.single { it.text == "SameRootIntegrated" }
+        val before = runBlocking { w.snapshot() }
+        val selectedBefore = before.workspace.activeConversationId
+        selectedBefore?.let { id ->
+            assertTrue(checkNotNull(runBlocking { w.readTimeline(id) }).messages.none { it.text == "SameRootIntegrated" })
+        }
+        val start = SystemClock.elapsedRealtime()
+        send("SameRootIntegrated")
+        var selected = selectedBefore
+        var messageFound: ConversationMessage? = null
+        var lastDiagnostic = "before_revision=${before.revision}, before=${selectedBefore?.value}"
+        try {
+            compose.waitUntil(30_000L) {
+                val snapshot = runBlocking { w.snapshot() }
+                val active = runBlocking { current.workspaceReadPort.readSnapshot() }.activeConversationId
+                lastDiagnostic = "revision=${snapshot.revision}, owner=${snapshot.workspace.activeConversationId?.value}, host=${active?.value}, elapsed=${SystemClock.elapsedRealtime()-start}"
+                if (active == null || snapshot.workspace.activeConversationId == null) return@waitUntil false
+                assertEquals("Host and native owner selection differ: $lastDiagnostic", snapshot.workspace.activeConversationId, active)
+                if (selected == null) {
+                    assertTrue("Selection cannot move to a prior unselected chat: $lastDiagnostic",
+                        before.workspace.conversations.none { it.id == active })
+                    selected = active
+                }
+                assertEquals("Selection changed after one send: $lastDiagnostic", selected, active)
+                val timeline = runBlocking { w.readTimeline(active) } ?: return@waitUntil false
+                val matches = timeline.messages.filter { it.text == "SameRootIntegrated" }
+                lastDiagnostic += ", timeline_revision=${timeline.revision}, message_ids=${timeline.messages.map { it.id.value }}, matches=${matches.size}"
+                assertTrue("Duplicate canonical text: $lastDiagnostic", matches.size <= 1)
+                messageFound = matches.singleOrNull()
+                messageFound != null
+            }
+        } finally {
+            android.util.Log.i("FARO_S3_TIMELINE", lastDiagnostic)
+        }
+        val chat = checkNotNull(selected)
+        val message = checkNotNull(messageFound)
+        assertEquals(chat, message.conversationId)
+        assertEquals(ConversationMessageRole.USER, message.role)
+        assertEquals(ConversationMessageState.ACCEPTED, message.state)
+        assertEquals(message, checkNotNull(runBlocking { w.readTimeline(chat) }).messages.single { it.text == "SameRootIntegrated" })
         val actions = current.bookmarkChatActions(context.applicationContext as Application) { true }
         val review = checkNotNull(runBlocking { actions.prepare(chat, message.id, FaroV5BookmarkChatAction.SAVE_OR_REMOVE) })
         runBlocking { actions.confirm(review) }
