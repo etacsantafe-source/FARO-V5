@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-finance-kitchen-red-fix-wait",
-  "token_hash": "e4889593823960eb942aa05aba20a2b11027263e126a32244ca18f9efdc8d78f",
-  "target_head": "374074b2225d0ccb57f1eb2a1e8bb28453c03097",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "df7e94c64f576e82fc3cbdc5445cbc208be336c9",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5573,
-  "timestamp": 1798464924
+  "epoch": 5574,
+  "timestamp": 1798464947
 }
