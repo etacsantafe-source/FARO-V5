@@ -13,6 +13,7 @@ on:
       - '.github/workflows/faro-v5-beta-chat-workspace-readback-directed.yml'
 permissions:
   contents: read
+  actions: read
 jobs:
   build-and-jvm:
     if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3_CHAT_WORKSPACE_READBACK_DEV')
@@ -20,6 +21,9 @@ jobs:
     timeout-minutes: 45
     outputs:
       suffix: ${{ steps.identity.outputs.suffix }}
+      original_run: ${{ steps.identity.outputs.original_run }}
+      original_sha: ${{ steps.identity.outputs.original_sha }}
+      reuse: ${{ steps.identity.outputs.reuse }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,9 +48,33 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          echo "suffix=$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          if git log -1 --format=%B | grep -Fxq RED_FIX_CHAT_READBACK; then
+            original=611dc550ba894db84cc93a27a3524c6b32f96d0f
+            git merge-base --is-ancestor "$original" "$GITHUB_SHA"
+            test "$(git rev-parse "$original^{tree}")" = 923beac8b5d88c025911518318ca68ee12b1946e
+            # Only these documents plus the exact workflow changed; all binary inputs identical.
+            mapfile -t delta < <(git diff --name-only --no-renames "$original" "$GITHUB_SHA")
+            test "${#delta[@]}" -gt 0
+            for p in "${delta[@]}"; do
+              case "$p" in
+                .github/workflows/faro-v5-beta-chat-workspace-readback-directed.yml|docs/v5/FARO_CONTINUITY_POINTER.json|docs/v5/FARO_PROTOCOL_WORK_PERMIT.json|docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md) ;;
+                *) echo "Unexpected binary input delta: $p"; exit 1 ;;
+              esac
+            done
+            echo "suffix=$original-52203592441-1" >> "$GITHUB_OUTPUT"
+            echo "original_run=52203592441" >> "$GITHUB_OUTPUT"
+            echo "original_sha=$original" >> "$GITHUB_OUTPUT"
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+            echo "FARO_REUSE_ORIGINAL_APK_AND_JVM 52203592441 $original $GITHUB_SHA"
+          else
+            echo "suffix=$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+            echo "original_run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+            echo "original_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
           mkdir -p chat-evidence
       - uses: actions/setup-java@v4
+        if: steps.identity.outputs.reuse != 'true'
         with:
           distribution: temurin
           java-version: '21'
@@ -55,6 +83,7 @@ jobs:
             v5/gradle/wrapper/gradle-wrapper.properties
             v5/gradle/libs.versions.toml
       - name: Prepare Android compile SDK
+        if: steps.identity.outputs.reuse != 'true'
         run: |
           set -euo pipefail
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
@@ -63,6 +92,7 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
           if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
       - name: Build native transport only for isolated V2CoreDev
+        if: steps.identity.outputs.reuse != 'true'
         run: |
           set -euo pipefail
           bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
@@ -78,6 +108,7 @@ jobs:
             test -s "$out/libfaro_sql16_android_noreplace.so"
           done
       - name: Compile isolated APK and instrumentation before booting emulator
+        if: steps.identity.outputs.reuse != 'true'
         working-directory: v5
         run: >-
           ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
@@ -86,6 +117,7 @@ jobs:
           -PfaroW05AndroidTest=true
           :app:assembleV2CoreDev :app:assembleV2CoreDevAndroidTest
       - name: Verify affected Workspace JVM originals
+        if: steps.identity.outputs.reuse != 'true'
         working-directory: v5
         run: >-
           ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
@@ -99,6 +131,7 @@ jobs:
           --tests 'ar.com.faro.v5.workspace.WorkspaceExistingSchemaT2Test'
           --tests 'ar.com.faro.v5.workspace.WorkspaceMaterialAdmissionT2Test'
       - name: Verify exact original Workspace XML counts
+        if: steps.identity.outputs.reuse != 'true'
         run: |
           python3 - <<'PYXML'
           from pathlib import Path
@@ -114,12 +147,13 @@ jobs:
           assert sum(expected.values())==48
           PYXML
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.identity.outputs.reuse != 'true'
         with:
           name: faro-beta-chat-jvm-original-xml
           if-no-files-found: warn
           path: v5/workspace/build/test-results/test/TEST-*.xml
       - name: Prepare original AGP UTP runtime for independent offline runners
+        if: steps.identity.outputs.reuse != 'true'
         run: |
           set -euo pipefail
           export FARO_PILOT_GRADLE_ROOT="$GITHUB_WORKSPACE/v5"
@@ -168,12 +202,14 @@ jobs:
           grep '^FARO_UTP_' chat-evidence/utp-offline.log | sort > chat-evidence/utp-verified.txt
           diff -u chat-evidence/utp-prepared.txt chat-evidence/utp-verified.txt
       - uses: actions/cache/save@v4
+        if: steps.identity.outputs.reuse != 'true'
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: faro-beta-chat-utp-${{ steps.identity.outputs.suffix }}
       - name: Seal one exact V2CoreDev APK pair and AGP output
+        if: steps.identity.outputs.reuse != 'true'
         run: |
           set -euo pipefail
           app=v5/app/build/outputs/apk/v2CoreDev/app-v2CoreDev.apk
@@ -188,6 +224,7 @@ jobs:
           tar -czf sealed/app-build.tar.gz v5/app/build
           (cd sealed && sha256sum app-build.tar.gz apk-pair-sha256.txt source-sha.txt variant.txt utp-prepared.txt > manifest.sha256)
       - uses: actions/upload-artifact@v4
+        if: steps.identity.outputs.reuse != 'true'
         with:
           name: faro-beta-chat-sealed-${{ steps.identity.outputs.suffix }}
           path: sealed/
@@ -242,14 +279,24 @@ jobs:
         with:
           name: faro-beta-chat-sealed-${{ needs.build-and-jvm.outputs.suffix }}
           path: sealed/
+          run-id: ${{ needs.build-and-jvm.outputs.original_run }}
+          github-token: ${{ github.token }}
       - name: Verify original APK source, variant and hashes
         run: |
           set -euo pipefail
           (cd sealed && sha256sum -c manifest.sha256)
-          test "$(cat sealed/source-sha.txt)" = "$GITHUB_SHA"
+          test "$(cat sealed/source-sha.txt)" = "${{ needs.build-and-jvm.outputs.original_sha }}"
           test "$(cat sealed/variant.txt)" = v2CoreDev
+          if [[ "${{ needs.build-and-jvm.outputs.reuse }}" == true ]]; then
+            test "${{ needs.build-and-jvm.outputs.original_run }}" = 52203592441
+            printf '%s\n' '24fdc842efd77dc19db8e646c6f677a78c6ffe009fa644829a394a779f553745  sealed/manifest.sha256' | sha256sum -c -
+          fi
           tar -xzf sealed/app-build.tar.gz
           sha256sum -c sealed/apk-pair-sha256.txt
+          mkdir -p chat-evidence
+          cp sealed/source-sha.txt chat-evidence/executable-source-sha.txt
+          cp sealed/apk-pair-sha256.txt chat-evidence/apk-pair-sha256.txt
+          printf '%s\n' "$GITHUB_SHA" > chat-evidence/harness-sha.txt
       - name: Prepare Android compile SDK
         run: |
           set -euo pipefail
@@ -350,13 +397,26 @@ jobs:
           for attempt in 1 2 3; do
             adb shell dumpsys window windows > "chat-evidence/windows-$attempt.txt"
             adb shell dumpsys activity activities > "chat-evidence/activities-$attempt.txt"
-            if grep -E 'mCurrentFocus=.*Window\{' "chat-evidence/windows-$attempt.txt" | grep -Ev 'Application Not Responding|ANR|Application Error' >/dev/null &&
-              ! grep -E 'mCurrentFocus=.*(Application Not Responding|ANR|Application Error)' "chat-evidence/windows-$attempt.txt"; then
+            # API35 runner supplies mCurrentFocus in the activity dump. Require matching
+            # resumed package and real focus, screen awake and lockscreen not showing.
+            if python3 - "chat-evidence/activities-$attempt.txt" <<'PYFOCUS'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text()
+          focus=re.findall(r'mCurrentFocus=Window\{[^\n]*?\bu\d+\s+([^/\s}]+)/[^\n]*?\}',s)
+          resumed=re.findall(r'topResumedActivity=ActivityRecord\{[^\n]*?\bu\d+\s+([^/\s}]+)/[^\n]*?\}',s)
+          healthy=bool(focus and resumed and focus[-1]==resumed[-1] and 'mAwake=true' in s and
+              'mKeyguardShowing=false' in s and not re.search(r'mCurrentFocus=.*(?:Application Not Responding|ANR|Application Error)',s))
+          print("FARO_API35_FOCUS",focus,resumed,healthy)
+          sys.exit(0 if healthy else 1)
+          PYFOCUS
+            then
               health=1;break
             fi
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
-            sleep 3
+            adb shell input keyevent KEYCODE_HOME
+            sleep 4
           done
           test "$health" = 1
           adb logcat -b crash -c
