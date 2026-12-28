@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
-    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5Household16KitchenPlanningRead.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReadAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidSmartCompraProductReadApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3-smartcompra-product-read-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_SMARTCOMPRA_PRODUCT_READ_DEV",
   "reviewed_head": "003d045f7c92566b443ab2bba3ba6ca282ee4525",
   "pre_audit_head": "003d045f7c92566b443ab2bba3ba6ca282ee4525",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,5 +79,5 @@
     "NO_KITCHEN_FINANCE_MUTATION_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52289208967,
-  "next": "Implement exact7 authentic same-root read of three operations, original API35 and affected JVM tests."
+  "next": "SmartCompra read CI52290880847, source guard52290879927; validate 21 JVM and 4 API35 originals on sealed same APK pair. No UI/global beta."
 }
