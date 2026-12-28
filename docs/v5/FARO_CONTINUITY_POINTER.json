@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5620
+    "epoch": 5622
   },
   "automation": {
     "activation_authorized": false,
@@ -848,7 +848,7 @@
     "status": "completed",
     "conclusion": "success"
   },
-  "last_writer_epoch_observed": 5620,
+  "last_writer_epoch_observed": 5622,
   "protocol_guard": {
     "status": "A1C3_CODE_GUARD_SUCCESS_B7_CHECKPOINT_GUARD_BY_SHA",
     "guard_workflow": ".github/workflows/faro-v5-protocol-guard.yml",
@@ -2555,7 +2555,7 @@
   "block_status": "B7_PASS_REVIEW_CANONICAL_ONLY_5_OF_5",
   "expected_head": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
   "blocker": null,
-  "writer_release_epoch": 5620,
+  "writer_release_epoch": 5622,
   "last_observed_at": "2026-12-04T10:24:03.178Z",
   "work_m03": {
     "status": "DONE_VERIFIED",
@@ -21366,7 +21366,7 @@
     "b7_blob": "216485abf590d7bb5765f776a8f796fdd25d0cfa"
   },
   "product_recovery_beta_r3_planning_create_search_candidate_20261228": {
-    "status": "WAIT_CI_RED_FIX",
+    "status": "RED_FIX2_NO_READY",
     "unit": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
     "blob": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
@@ -21386,7 +21386,7 @@
     ],
     "base": "d69dcfe78f90b9aec057138828da5a358184bc25",
     "writer_epoch": 5602,
-    "next": "Verify source guard and new original XML; no new matrix count until B7.",
+    "next": "RED_FIX2 exact2 already authorized subset; guard then separate READY",
     "authorization": "USER_EXPLICIT Autorizo Objetivos+Asuntos exact12 y encadenamiento Sentinel_4d879d745fc88191b990969ea43c6c5c (reply Sentinel_1562e3e017ec8191af6cd8d9e109a887)",
     "guard": 52328936683,
     "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
@@ -21417,6 +21417,13 @@
     "red_fix_ci": 52343745365,
     "red_fix_code_guard": 52343742340,
     "red_fix_ready": "71b9cc5d17b5ad9298513b8a71e0ad219cd9c91b",
-    "red_fix_ready_guard": 52343060865
+    "red_fix_ready_guard": 52343060865,
+    "red_fix2_doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
+    "red_fix2_blob": "52abd72fd6a1c773f33e701423d23c23e46da47a",
+    "red_fix2_paths": [
+      "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt",
+      ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
+    ],
+    "red_fix2_original_xml": 18071397014
   }
 }

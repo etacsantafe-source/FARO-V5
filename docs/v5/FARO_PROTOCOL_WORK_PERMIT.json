@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "68daed2c159a4f1e2845fd2cfaaa4ee0eac28d58",
+    "sha": "1043f725e688dffa0cfbe45114337af6f5318b7b",
     "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "result": "RED_FIX",
-    "scope": "32 PASS 4 FAIL, schema drift plus test TTL",
+    "scope": "JVM g11 test oracle only; original bytes equal, sidecars only",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
-        "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
-        "marker": "## B7 RED_FIX original evidence"
+        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
+        "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
+        "marker": "## B7 RED_FIX evidence"
       }
     ]
   },
@@ -80,5 +80,5 @@
     "NO_G15_PROD_MAIN_SQL17_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52341505809,
-  "next": "CI 52343745365; code guard 52343742340 pending; 32 JVM and six Android original XML expected, plus reuse ten unaffected owner model JVM originals from CI52336776061."
+  "next": "RED_FIX2 exact2 already authorized subset; guard then separate READY"
 }
