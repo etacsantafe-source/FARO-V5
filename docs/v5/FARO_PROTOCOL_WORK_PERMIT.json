@@ -1,23 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-beta-r3-chat-federated-search-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV",
-  "reviewed_head": "bc870f543d2024ed45b8316f889366e0acd47372",
-  "pre_audit_head": "bc870f543d2024ed45b8316f889366e0acd47372",
+  "reviewed_head": "56620fc4dd553e7c22a647e9f401d85fe8c6d8d8",
+  "pre_audit_head": "56620fc4dd553e7c22a647e9f401d85fe8c6d8d8",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
           "marker": "## B1"
-        },
-        {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
-          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
@@ -25,14 +22,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
           "marker": "## B2"
-        },
-        {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
-          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
@@ -40,14 +32,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
           "marker": "## B3"
-        },
-        {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
-          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
@@ -55,14 +42,9 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
           "marker": "## B4"
-        },
-        {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
-          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
@@ -70,19 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
           "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
-          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
-          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "a2c81261647eaa4dd39e8482efba59bdb4da0e66",
@@ -103,6 +80,6 @@
     "NO_PRODUCT_UI_NAVIGATION_NO_RAW_IDS_IN_HITS_NO_WRITES_NO_INDEX",
     "OBJECTIVE_MATTER_POPULATED_NATIVE_ORACLES_NOT_RUN_DEPENDENCY_SEARCH_QUERY_PARTIAL"
   ],
-  "pre_audit_guard_run_id": 52320562745,
-  "next": "Workflow-only exact1 recovery from verified original APK pair; exact READY after guard."
+  "pre_audit_guard_run_id": 52324566031,
+  "next": "Exact1 workflow correction; no product delta; original source reuse."
 }
