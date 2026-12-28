@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_DEV",
-  "reviewed_head": "0096a2ada3089cc8f282206ac789da27d844aa27",
-  "pre_audit_head": "0096a2ada3089cc8f282206ac789da27d844aa27",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/s3IntegratedAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5S3IntegratedHostUiTest.kt",
+    ".github/workflows/faro-v5-s3-final-integrated-host-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_DIAGNOSTIC_DEV",
+  "reviewed_head": "e93fff2052dae4793f6a8dbc1bf71f72f13cbc98",
+  "pre_audit_head": "e93fff2052dae4793f6a8dbc1bf71f72f13cbc98",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
-          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
+          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
-          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
+          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
-          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
+          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
-          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
+          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
-          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_EXACT2_NO_READY_20261228.md",
+          "blob_sha": "42fff9164ae05ae10617013152b224c3a154292d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "6ba41223d91127281b67ef475f9d642ca1478321",
@@ -74,10 +77,10 @@
   },
   "authorization": "USER_EXPLICIT exact7, exact1 y exact2 encadenados Sentinel_dc1bd909d97081919fb7946f1ab4f7bc",
   "unit_scoped_restrictions": [
-    "HISTORICAL_W03_D1_WORKFLOW_GRADLE_INVOCATION_ONLY",
-    "PRESERVE_EXACT_9_XML_CASES",
-    "NO_PRODUCT_SOURCE_G15_PRODUCTION"
+    "LEGACY_S3_NATIVE_TEST_DIAGNOSTIC_AND_DIRECTED_CI_ONLY",
+    "PRESERVE_NATIVE_EXACT_MESSAGE_AND_ALL_REOPEN_CHECKS",
+    "NO_RESEND_NO_PRODUCT_SOURCE_G15_PRODUCTION"
   ],
-  "pre_audit_guard_run_id": 52220414496,
-  "next": "S3 timeline diagnostic exact2 authorized, then SmartCompra product read exact7 authorized; separate READY after guard."
+  "pre_audit_guard_run_id": 52285907684,
+  "next": "Implement exact bounded same-chat canonical read diagnostic and single selected API35 original case."
 }
