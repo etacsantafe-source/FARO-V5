@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "Dot-NEEDS-B6",
+  "token_hash": "2c58947db850b4aff340ea462889b6fa70c4bb05eacef48d6e2d5704ab0d38ac",
   "target_head": "6182af525d5fd16a3bd013e18cc5df2c9b6055d8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5528,
-  "timestamp": 1798427585
+  "epoch": 5529,
+  "timestamp": 1798427991
 }
