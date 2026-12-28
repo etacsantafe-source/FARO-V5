@@ -73,6 +73,9 @@ import ar.com.faro.v5.owner.profile.spi.ProfilePersistencePort
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetChange
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetCoverage
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetObservation
+import ar.com.faro.v5.owner.finance.api.FinanceBudgetKey
+import ar.com.faro.v5.owner.finance.api.FinanceBudgetQuery
+import ar.com.faro.v5.owner.finance.api.FinanceCommitmentCalendar
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetReadPort
 import ar.com.faro.v5.owner.finance.api.FinanceBudgetWritePort
 import ar.com.faro.v5.owner.finance.api.FinanceAccountCreate
@@ -149,6 +152,31 @@ data class RealitySmartCompraReadSnapshot(
     val needs: HouseholdNeedsSnapshot,
     val stock: RealityHousehold15ConsumptionRows,
     val asOfMs: Long,
+)
+
+/** Explicit read request; no caller-supplied principal, generation or clock. */
+data class RealityBetaFinanceProductQuery(
+    val currency: FinanceCurrencyCode,
+    val zone: java.time.ZoneId,
+    val from: YearMonth,
+    val through: YearMonth,
+    val budgetKey: FinanceBudgetKey? = null,
+) {
+    init {
+        require(currency.value in setOf("ARS","USD"))
+        require(from.year in 1..9999 && through.year in 1..9999 &&
+            java.time.temporal.ChronoUnit.MONTHS.between(from,through) in 0L..120L)
+        require(budgetKey == null || (budgetKey.currency == currency && budgetKey.period in from..through))
+    }
+}
+
+/** All native projections captured in one authenticated SQL16 Reality read transaction.
+ * The budget query is a native civil-month observation of this cut, not historical reconstruction. */
+data class RealityBetaFinanceProductReadSnapshot(
+    val query: RealityBetaFinanceProductQuery,
+    val dashboard: RealityProductFinanceDashboard,
+    val calendar: FinanceCommitmentCalendar,
+    val budget: FinanceBudgetObservation?,
 )
 
 class RealityStore(
@@ -1442,6 +1470,66 @@ class RealityStore(
         require(request.offsetMonths == 0)
         return snapshotPinnedSql16BoundFinance(generation, sequence, request, false, currentFinanceRead)
     }
+
+    /** Authenticated beta-only read called by the fixed canonical graph.
+     * The ProductFirst synthetic dashboard gate remains exactly as before. */
+    fun snapshotActiveBetaFinanceProductForTrustedHost(
+        generation: String, sequence: Long, query: RealityBetaFinanceProductQuery,
+        current: () -> Unit,
+    ): RealityBetaFinanceProductReadSnapshot = withMaterialAdmission { synchronized(lock) {
+        checkOpen()
+        check(activeTransactionId == null && activeApplyScope == null && readSchemaVersion() == 16 &&
+            householdRecipeSaveWriteDev == null && w06AtomicDev == null &&
+            objectiveCreateSql16Dev == null && matterCreateSql16Dev == null &&
+            financeBudgetSql16Dev == null && financeAccountSql16Dev == null &&
+            financeExpenseSql16Dev == null && financeTransferSql16Dev == null &&
+            financeIncomeSql16Dev == null && smartCompraSql16Dev == null &&
+            householdNeedsSql16Dev == null && financeCommitmentSql16Dev == null &&
+            financeCommitmentPaymentSql16Dev == null)
+        require(generation.isNotBlank() && sequence > 0)
+        val fence = checkNotNull(householdActive16DevReadOnly)
+        fun live():Boolean { check(fence()); current(); return true }
+        live()
+        connection.execSQL("BEGIN DEFERRED TRANSACTION")
+        try {
+            val asOf = System.currentTimeMillis()
+            val today = java.time.Instant.ofEpochMilli(asOf).atZone(query.zone).toLocalDate()
+            RealityW08ProjectionSources(connection).requireBoundedLedger()
+            val ledger = readFinance()
+            val dashboard = checkNotNull(productFinanceDashboard(connection,generation,sequence,
+                ledger,query.currency,query.zone,asOf,::live))
+            check(dashboard.currency == query.currency && dashboard.stamp.revision == ledger.revision &&
+                dashboard.stamp.asOfMillis == asOf && dashboard.stamp.generation == generation &&
+                dashboard.stamp.sequence == sequence && dashboard.zone == query.zone)
+            live()
+            val calendar = RealityFinance9CommitmentWriter(connection).readCalendar(
+                FinanceCommitmentCalendarQuery(query.from,query.through,today,query.currency))
+            check(calendar.debts.all { it.currency == query.currency } &&
+                calendar.schedules.all { it.definition.currency == query.currency })
+            check(calendar.items.all { YearMonth.from(it.dueDate) in query.from..query.through })
+            live()
+            val budget = query.budgetKey?.let { key ->
+                val exact = RealityFinance9Budget(connection).observe(FinanceBudgetQuery(key,query.zone))
+                check(exact.sourceRevision == ledger.revision)
+                // The native dashboard observation has explicit asOf and source-coverage semantics.
+                // Prefer that row if present; otherwise retain the exact native civil-month query,
+                // but never infer safe capacity when the commitment projection is partial.
+                val row = dashboard.budgets?.singleOrNull { it.period == key.period && it.category == key.category.value }
+                val result = row?.observation ?: exact
+                check(result.sourceRevision == ledger.revision)
+                if (dashboard.projection.commitmentSource != ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Source.COMPLETE ||
+                    dashboard.budgets == null)
+                    result.copy(coverage=FinanceBudgetCoverage.PARTIAL,uncategorizedCommitmentsMinor=null,estimatedAvailableMinor=null)
+                else result
+            }
+            fun <T> frozen(rows:List<T>):List<T> = java.util.Collections.unmodifiableList(ArrayList(rows))
+            RealityBetaFinanceProductReadSnapshot(query,dashboard,
+                calendar.copy(debts=frozen(calendar.debts),schedules=frozen(calendar.schedules),items=frozen(calendar.items)),budget)
+                .also { live(); check(readFinance().revision == ledger.revision) }
+        } finally {
+            connection.execSQL("ROLLBACK TRANSACTION")
+        }
+    } }
 
     /** Separate ProductFirst inventory read; callers must hold its live owner ticket. */
     fun snapshotPinnedSql16ProductFinanceInventoryDevOnly(

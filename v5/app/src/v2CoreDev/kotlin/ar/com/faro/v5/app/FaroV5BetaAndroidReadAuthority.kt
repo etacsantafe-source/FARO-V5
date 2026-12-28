@@ -18,6 +18,23 @@ import ar.com.faro.v5.generation.FaroV5StockPosition
 import ar.com.faro.v5.generation.SmartCompraPurchaseHistory
 import ar.com.faro.v5.generation.FaroV5StockHistoryEntry
 import ar.com.faro.v5.generation.projectSmartCompraStockAndHistory
+import ar.com.faro.v5.generation.projectKitchenProductRead
+import ar.com.faro.v5.generation.KitchenMenuPreview
+import ar.com.faro.v5.generation.KitchenIngredientForecast
+import ar.com.faro.v5.generation.KitchenProductRecipe
+import ar.com.faro.v5.generation.KitchenProductPrepared
+import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
+import ar.com.faro.v5.store.reality.RealityBetaFinanceProductQuery
+import ar.com.faro.v5.store.reality.RealityBetaFinanceProductReadSnapshot
+import java.time.ZoneId
+
+/** Inert kitchen projection, not the raw workspace/Reality store or a stock write grant. */
+internal data class FaroV5BetaKitchenProductRead(
+    val pointer:ActiveGenerationPointer,val asOfMs:Long,val ledgerRevision:Long,
+    val coverage:FaroV5StockCoverage,val menus:List<KitchenMenuPreview>,
+    val ingredients:List<KitchenIngredientForecast>,val recipes:List<KitchenProductRecipe>,
+    val stock:List<FaroV5StockPosition>,val prepared:List<KitchenProductPrepared>,
+)
 
 /** Inert product read only. Coverage distinguishes authenticated empty lists
  * from denial/unavailability in the enclosing result. */
@@ -53,6 +70,11 @@ internal class FaroV5BetaAndroidReadAuthority private constructor(
         check(!closed && activity.lifecycle.currentState == Lifecycle.State.RESUMED && !activity.isFinishing)
         owner.confirmLocalReadDev(scope, validForMillis)
     }
+    fun confirmFinanceProductRead(currency:FinanceCurrencyCode,zone:ZoneId,validForMillis:Long=30_000L) {
+        mainThread()
+        check(!closed && activity.lifecycle.currentState==Lifecycle.State.RESUMED && !activity.isFinishing)
+        owner.confirmFinanceProductReadDev(currency,zone,validForMillis)
+    }
     fun revoke(scope: BetaGenesisReadScope) { mainThread(); owner.revokeDev(scope) }
     fun workspace() = owner.workspace()
     fun selectedReadback(target: ConversationId, expectedRevision: Long) = owner.selectedReadback(target,expectedRevision)
@@ -83,6 +105,50 @@ internal class FaroV5BetaAndroidReadAuthority private constructor(
     }
 
     internal fun smartCompraForTest(afterProjection: () -> Unit) = smartCompraImpl(afterProjection)
+    fun financeProduct(query:RealityBetaFinanceProductQuery):BetaGenesisReadResult<RealityBetaFinanceProductReadSnapshot> =
+        financeProductImpl(query) {}
+    private fun financeProductImpl(query:RealityBetaFinanceProductQuery,
+        beforePublication:()->Unit):BetaGenesisReadResult<RealityBetaFinanceProductReadSnapshot> {
+        val cut=when(val result=owner.financeProductCut(query)) {
+            is BetaGenesisReadResult.Available -> result.value
+            BetaGenesisReadResult.Denied -> return BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Unavailable -> return BetaGenesisReadResult.Unavailable
+        }
+        beforePublication()
+        return when(owner.validateFinanceProduct(cut)) {
+            is BetaGenesisReadResult.Available -> BetaGenesisReadResult.Available(cut.rows)
+            BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
+        }
+    }
+    fun kitchenProduct(from:Long,through:Long):BetaGenesisReadResult<FaroV5BetaKitchenProductRead> =
+        kitchenProductImpl(from,through) {}
+    private fun kitchenProductImpl(from:Long,through:Long,afterProjection:()->Unit):
+        BetaGenesisReadResult<FaroV5BetaKitchenProductRead> {
+        if(from !in -719162L..2932896L || through !in from..2932896L || through-from>=31L)
+            return BetaGenesisReadResult.Unavailable
+        val cut=when(val result=owner.kitchenProductCut()) {
+            is BetaGenesisReadResult.Available -> result.value
+            BetaGenesisReadResult.Denied -> return BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Unavailable -> return BetaGenesisReadResult.Unavailable
+        }
+        val projected=projectKitchenProductRead(cut.rows,cut.principal,cut.pointer,cut.asOfMs,from,through)
+            ?: return BetaGenesisReadResult.Unavailable
+        fun <T> frozen(rows:List<T>):List<T> = java.util.Collections.unmodifiableList(ArrayList(rows))
+        val display=FaroV5BetaKitchenProductRead(cut.pointer,cut.asOfMs,projected.plan.ledgerRevision,
+            projected.plan.coverage,frozen(projected.plan.menus),frozen(projected.plan.ingredients),
+            frozen(projected.recipes),frozen(projected.stock),frozen(projected.prepared))
+        afterProjection()
+        return when(owner.validateKitchenProduct(cut)) {
+            is BetaGenesisReadResult.Available -> BetaGenesisReadResult.Available(display)
+            BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
+        }
+    }
+    internal fun financeProductForTest(query:RealityBetaFinanceProductQuery,beforePublication:()->Unit) =
+        financeProductImpl(query,beforePublication)
+    internal fun kitchenProductForTest(from:Long,through:Long,afterProjection:()->Unit) =
+        kitchenProductImpl(from,through,afterProjection)
     override fun close() {
         mainThread()
         if (!closed) { closed = true; owner.close(); activity.lifecycle.removeObserver(this) }

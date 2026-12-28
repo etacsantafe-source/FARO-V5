@@ -8,6 +8,8 @@ import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.store.reality.RealityStore
 import ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot
 import ar.com.faro.v5.store.reality.RealitySmartCompraReadSnapshot
+import ar.com.faro.v5.store.reality.RealityBetaFinanceProductQuery
+import ar.com.faro.v5.store.reality.RealityBetaFinanceProductReadSnapshot
 import ar.com.faro.v5.owner.finance.api.FinanceSnapshot
 import ar.com.faro.v5.owner.objectives.api.ObjectiveSnapshot
 import ar.com.faro.v5.owner.matters.api.MatterSnapshot
@@ -35,7 +37,7 @@ internal class BetaGenesisReadMaterialScope(
 }
 
 enum class BetaGenesisReadScope {
-    WORKSPACE_READ, FINANCE_LEDGER_READ, HOUSEHOLD_PLANNING_READ, OBJECTIVE_READ, MATTER_READ, SMARTCOMPRA_PRODUCT_READ
+    WORKSPACE_READ, FINANCE_LEDGER_READ, HOUSEHOLD_PLANNING_READ, OBJECTIVE_READ, MATTER_READ, SMARTCOMPRA_PRODUCT_READ, FINANCE_PRODUCT_READ, KITCHEN_PRODUCT_READ
 }
 
 sealed interface BetaGenesisReadResult<out T> {
@@ -52,7 +54,9 @@ internal object BetaGenesisCanonicalReadGraph {
     internal class Readers(val workspace: () -> WorkspaceRevisionSnapshot,
         val selectedReadback: (ConversationId,Long) -> BetaWorkspaceSelectedReadback?, val finance: () -> FinanceSnapshot,
         val household: () -> RealityHousehold16PlanningSnapshot, val objectives: () -> ObjectiveSnapshot,
-        val matters: () -> MatterSnapshot, val smartCompra: () -> RealitySmartCompraReadSnapshot)
+        val matters: () -> MatterSnapshot, val smartCompra: () -> RealitySmartCompraReadSnapshot,
+        val financeProduct: (RealityBetaFinanceProductQuery) -> RealityBetaFinanceProductReadSnapshot,
+        val kitchenProduct: () -> RealityHousehold16PlanningSnapshot)
 
     internal fun <T> read(material: BetaGenesisReadMaterialScope, scope: BetaGenesisReadScope, requireAuthorized: () -> Unit,
         fault: (Edge) -> Unit = {}, block: (Readers) -> T): T {
@@ -122,7 +126,12 @@ internal object BetaGenesisCanonicalReadGraph {
                 { query(BetaGenesisReadScope.HOUSEHOLD_PLANNING_READ) { reality.snapshotActiveHousehold16PlanningForTrustedHost() } },
                 { query(BetaGenesisReadScope.OBJECTIVE_READ) { reality.objectivePersistence.read() } },
                 { query(BetaGenesisReadScope.MATTER_READ) { reality.matterPersistence.read() } },
-                { query(BetaGenesisReadScope.SMARTCOMPRA_PRODUCT_READ) { reality.snapshotActiveSmartCompra16ForTrustedHost() } }))
+                { query(BetaGenesisReadScope.SMARTCOMPRA_PRODUCT_READ) { reality.snapshotActiveSmartCompra16ForTrustedHost() } },
+                { request -> query(BetaGenesisReadScope.FINANCE_PRODUCT_READ) {
+                    reality.snapshotActiveBetaFinanceProductForTrustedHost(material.evidence.material.pointer.generationId.value,
+                        material.evidence.material.pointer.sequence,request,::authorized)
+                } },
+                { query(BetaGenesisReadScope.KITCHEN_PRODUCT_READ) { reality.snapshotActiveHousehold16PlanningForTrustedHost() } }))
             authorized()
             fault(Edge.BEFORE_CLOSE)
             return result

@@ -5,6 +5,10 @@ import ar.com.faro.v5.kernel.contracts.CanonicalHashBuilder
 import ar.com.faro.v5.store.reality.RealitySmartCompraReadSnapshot
 import ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot
 import ar.com.faro.v5.owner.finance.api.FinanceSnapshot
+import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
+import ar.com.faro.v5.store.reality.RealityBetaFinanceProductQuery
+import ar.com.faro.v5.store.reality.RealityBetaFinanceProductReadSnapshot
+import java.time.ZoneId
 import ar.com.faro.v5.owner.objectives.api.ObjectiveSnapshot
 import ar.com.faro.v5.owner.matters.api.MatterSnapshot
 import ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot
@@ -22,6 +26,22 @@ class BetaGenesisSmartCompraReadCut internal constructor(
     internal val stamp: UUID,
 )
 
+/** Cut stamps are inert, scope-specific and only valid for the original live grant. */
+class BetaGenesisFinanceProductReadCut internal constructor(
+    val rows:RealityBetaFinanceProductReadSnapshot,
+    val pointer:ActiveGenerationPointer,
+    internal val phase:BetaGenesisMaterialAdmission.Evidence,
+    internal val stamp:UUID,
+)
+class BetaGenesisKitchenProductReadCut internal constructor(
+    val rows:RealityHousehold16PlanningSnapshot,
+    val pointer:ActiveGenerationPointer,
+    val principal:String,
+    val asOfMs:Long,
+    internal val phase:BetaGenesisMaterialAdmission.Evidence,
+    internal val stamp:UUID,
+)
+
 /** Scoped in-memory local decisions for one authenticated Android installation.
  * All grants die on foreground loss, session close, or expiry. No persisted grant,
  * no transferable bearer, and no authority to Apply or to select another root. */
@@ -36,7 +56,8 @@ class BetaGenesisReadGrantOwner private constructor(
     private var session = UUID.randomUUID()
     private data class Grant(val scope: BetaGenesisReadScope, val session: UUID,
         val phase: BetaGenesisMaterialAdmission.Evidence, val principal: String,
-        val nonce: UUID, val issuedNanos: Long, val lifetimeNanos: Long)
+        val nonce: UUID, val issuedNanos: Long, val lifetimeNanos: Long,
+        val currency: FinanceCurrencyCode? = null, val zone: ZoneId? = null)
     private val grants = mutableMapOf<BetaGenesisReadScope, Grant>()
     private val principal = phase.material.platformIdentitySha256
     private val smartCompraPrincipal = CanonicalHashBuilder.domain("faro.beta.w06.principal.v1")
@@ -57,7 +78,14 @@ class BetaGenesisReadGrantOwner private constructor(
     fun confirmLocalReadDev(scope: BetaGenesisReadScope, validForMillis: Long = 30_000L): Unit = synchronized(mutex) {
         check(!closed && foreground)
         require(validForMillis in 1..60_000L)
+        require(scope != BetaGenesisReadScope.FINANCE_PRODUCT_READ) { "Finance product confirmation must bind currency and zone" }
         grants[scope] = Grant(scope, session, phase, principal, UUID.randomUUID(), System.nanoTime(), validForMillis * 1_000_000L)
+    }
+    fun confirmFinanceProductReadDev(currency:FinanceCurrencyCode,zone:ZoneId,validForMillis:Long=30_000L):Unit = synchronized(mutex) {
+        check(!closed && foreground)
+        require(currency.value in setOf("ARS","USD") && validForMillis in 1..60_000L)
+        val scope=BetaGenesisReadScope.FINANCE_PRODUCT_READ
+        grants[scope]=Grant(scope,session,phase,principal,UUID.randomUUID(),System.nanoTime(),validForMillis*1_000_000L,currency,zone)
     }
     fun revokeDev(scope: BetaGenesisReadScope) = synchronized(mutex) { grants.remove(scope); Unit }
     override fun close() = synchronized(mutex) {
@@ -151,6 +179,62 @@ class BetaGenesisReadGrantOwner private constructor(
 
     internal fun smartCompraCutForTest(fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit) =
         smartCompraCutImpl(fault)
+
+    fun financeProductCut(query:RealityBetaFinanceProductQuery):BetaGenesisReadResult<BetaGenesisFinanceProductReadCut> =
+        financeProductCutImpl(query) {}
+    private fun financeProductCutImpl(query:RealityBetaFinanceProductQuery,
+        fault:(BetaGenesisCanonicalReadGraph.Edge)->Unit):BetaGenesisReadResult<BetaGenesisFinanceProductReadCut> {
+        val scope=BetaGenesisReadScope.FINANCE_PRODUCT_READ
+        val grant=synchronized(mutex){grants[scope]} ?: return BetaGenesisReadResult.Denied
+        if(grant.currency!=query.currency || grant.zone!=query.zone) return BetaGenesisReadResult.Denied
+        return read(scope,{ readers -> BetaGenesisFinanceProductReadCut(readers.financeProduct(query),
+            phase.material.pointer,phase,grant.nonce) },fault,grant)
+    }
+    fun kitchenProductCut():BetaGenesisReadResult<BetaGenesisKitchenProductReadCut> = kitchenProductCutImpl {}
+    private fun kitchenProductCutImpl(fault:(BetaGenesisCanonicalReadGraph.Edge)->Unit):
+        BetaGenesisReadResult<BetaGenesisKitchenProductReadCut> {
+        val scope=BetaGenesisReadScope.KITCHEN_PRODUCT_READ
+        val grant=synchronized(mutex){grants[scope]} ?: return BetaGenesisReadResult.Denied
+        return read(scope,{ readers ->
+            val rows=readers.kitchenProduct()
+            fun <T> frozen(values:List<T>):List<T> = java.util.Collections.unmodifiableList(ArrayList(values))
+            val k=rows.kitchen
+            val r14=rows.stock.historical; val r13=r14.historical; val r12=r13.historical
+            val immutable=rows.copy(kitchen=k.copy(recipes=frozen(k.recipes),ingredients=frozen(k.ingredients),
+                meals=frozen(k.meals),preparations=frozen(k.preparations),consumptionLinks=frozen(k.consumptionLinks),
+                preparedFood=frozen(k.preparedFood)),
+                stock=rows.stock.copy(consumptions=frozen(rows.stock.consumptions),
+                    historical=r14.copy(reservations=frozen(r14.reservations),
+                        historical=r13.copy(compensations=frozen(r13.compensations),
+                            historical=r12.copy(purchases=frozen(r12.purchases),
+                                receipts=r12.receipts.copy(receipts=frozen(r12.receipts.receipts)))))))
+            BetaGenesisKitchenProductReadCut(immutable,phase.material.pointer,smartCompraPrincipal,
+                System.currentTimeMillis(),phase,grant.nonce)
+        },fault,grant)
+    }
+    private fun validateProductStamp(scope:BetaGenesisReadScope,stamp:UUID,observedPhase:BetaGenesisMaterialAdmission.Evidence,
+        pointer:ActiveGenerationPointer,query:RealityBetaFinanceProductQuery?=null,kitchenPrincipal:String?=null):BetaGenesisReadResult<Unit> {
+        val grant=synchronized(mutex){grants[scope]} ?: return BetaGenesisReadResult.Denied
+        if(stamp!=grant.nonce || observedPhase!=phase || pointer!=phase.material.pointer ||
+            (query!=null && (grant.currency!=query.currency || grant.zone!=query.zone)) ||
+            (kitchenPrincipal!=null && kitchenPrincipal!=smartCompraPrincipal) || !admitted(scope,grant))
+            return BetaGenesisReadResult.Denied
+        return try {
+            if(BetaGenesisMaterialAdmission.inspectAndroidDev(platform,gate)!=phase) {
+                foregroundLostDev(); BetaGenesisReadResult.Unavailable
+            } else if(!admitted(scope,grant)) BetaGenesisReadResult.Denied
+            else BetaGenesisReadResult.Available(Unit)
+        } catch (_:Exception) {
+            foregroundLostDev(); BetaGenesisReadResult.Unavailable
+        }
+    }
+    fun validateFinanceProduct(cut:BetaGenesisFinanceProductReadCut):BetaGenesisReadResult<Unit> =
+        validateProductStamp(BetaGenesisReadScope.FINANCE_PRODUCT_READ,cut.stamp,cut.phase,cut.pointer,query=cut.rows.query)
+    fun validateKitchenProduct(cut:BetaGenesisKitchenProductReadCut):BetaGenesisReadResult<Unit> =
+        validateProductStamp(BetaGenesisReadScope.KITCHEN_PRODUCT_READ,cut.stamp,cut.phase,cut.pointer,kitchenPrincipal=cut.principal)
+    internal fun financeProductCutForTest(query:RealityBetaFinanceProductQuery,fault:(BetaGenesisCanonicalReadGraph.Edge)->Unit) =
+        financeProductCutImpl(query,fault)
+    internal fun kitchenProductCutForTest(fault:(BetaGenesisCanonicalReadGraph.Edge)->Unit) = kitchenProductCutImpl(fault)
 
     internal fun workspaceForTest(fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit) =
         read(BetaGenesisReadScope.WORKSPACE_READ, { it.workspace() }, fault)
