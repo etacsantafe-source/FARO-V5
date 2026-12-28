@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "6ba41223d91127281b67ef475f9d642ca1478321",
-    "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_DEV",
+    "sha": "8085b93b386badbddf07fec580f7ca20bc8703d3",
+    "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_DIAGNOSTIC_DEV",
     "result": "PASS",
-    "scope": "HISTORICAL_W03_D1_CI_MEMORY_ONLY_9_ORIGINAL_XML",
+    "scope": "HISTORICAL_S3_NATIVE_TIMELINE_DIAGNOSTIC_1_ORIGINAL_API35",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_B7_PASS_20261228.md",
-        "blob_sha": "bddae52ad97affb136ba5da9f0ae0cf4f72a83eb",
+        "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_B7_PASS_20261228.md",
+        "blob_sha": "4a9bb1ca81fe2a5a76c447c2a71b9bf0caa2200a",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_RESEND_NO_PRODUCT_SOURCE_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52285907684,
-  "next": "S3 CI 52287177269, source guard 52287177416; verify exact native original XML and identity; historical Home notice 52287177305 automatically triggered. Then SmartCompra read exact7 already authorized."
+  "next": "SmartCompra product read exact7 authorized; distinct READY after guard."
 }
