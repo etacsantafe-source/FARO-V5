@@ -51,10 +51,36 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          echo "suffix=$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-          echo "original_run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
-          echo "original_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          echo "reuse=false" >> "$GITHUB_OUTPUT"
+          if git log -1 --format=%B | grep -Fxq REUSE_CHAT_SEARCH_EXECUTABLE; then
+            # Exact original producer already passed JVM+compile; only harness may differ.
+            original=a2c81261647eaa4dd39e8482efba59bdb4da0e66
+            original_run=52322201430
+            git merge-base --is-ancestor "$original" HEAD
+            test "$(git diff --name-only "$original" HEAD -- .github/workflows)" = ".github/workflows/faro-v5-beta-r3-chat-federated-search-directed.yml"
+            git diff --quiet "$original" HEAD -- v5 scripts
+            git diff --name-only "$original" HEAD | while IFS= read -r path; do
+              case "$path" in
+                docs/v5/*|.github/workflows/faro-v5-beta-r3-chat-federated-search-directed.yml) ;;
+                *) echo "Unexpected original executable delta: $path" >&2; exit 1 ;;
+              esac
+            done
+            git log -1 --format=%B "$original" | grep -Fx FARO-UNIT:S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV
+            test "$(git show "$original^:docs/v5/FARO_PROTOCOL_WORK_PERMIT.json" | jq '.paths | length')" -eq 10
+            mapfile -t original_paths < <(git diff --name-only "$original^" "$original")
+            test "${#original_paths[@]}" -eq 10
+            args=()
+            for path in "${original_paths[@]}"; do args+=(--path "$path"); done
+            python3 scripts/quality/faro-protocol-gate.py --mode preflight --head "$original^" --unit S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV "${args[@]}"
+            echo "suffix=$original-$original_run-1" >> "$GITHUB_OUTPUT"
+            echo "original_run=$original_run" >> "$GITHUB_OUTPUT"
+            echo "original_sha=$original" >> "$GITHUB_OUTPUT"
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "suffix=$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+            echo "original_run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+            echo "original_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
           echo 'matrix={"include":[{"shard":"empty","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s01AuthenticEmptyScopesAndLifecycle"},{"shard":"workspace","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s02ArchivedCanonicalTextBoundsAndDraftExclusion"},{"shard":"federation","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s03TwoPopulatedOwnersFederationIndependentAndMinimal"},{"shard":"revalidation","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s04NativeRevisionForeignRootExpiryAndFinalRevocation"}]}' >> "$GITHUB_OUTPUT"
           mkdir -p read-evidence
       - uses: actions/setup-java@v4
@@ -101,6 +127,7 @@ jobs:
           -PfaroW05AndroidTest=true
           :app:assembleV2CoreDev :app:assembleV2CoreDevAndroidTest
       - name: Verify canonical coordinator and native source adapter JVM originals
+        if: steps.identity.outputs.reuse != 'true'
         working-directory: v5
         run: >-
           ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
@@ -110,6 +137,7 @@ jobs:
           :control:test --tests 'ar.com.faro.v5.control.search.CanonicalSearchCoordinatorTest' --tests 'ar.com.faro.v5.control.search.FederatedCanonicalSearchCoordinatorTest'
           :app:testV2CoreDevUnitTest --tests 'ar.com.faro.v5.app.FaroV5FinanceSearchReadSourceTest' --tests 'ar.com.faro.v5.app.FaroV5MattersSearchReadSourceTest' --tests 'ar.com.faro.v5.app.FaroV5ObjectivesSearchReadSourceTest' --tests 'ar.com.faro.v5.app.FaroV5WorkspaceSearchReadSourceTest'
       - name: Verify exact original JVM XML counts
+        if: steps.identity.outputs.reuse != 'true'
         run: |
           python3 - <<'PYXML'
           from pathlib import Path
@@ -122,7 +150,7 @@ jobs:
           assert sum(expected.values())==34
           PYXML
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.identity.outputs.reuse != 'true'
         with:
           name: faro-beta-chat-federated-search-jvm-original-xml
           if-no-files-found: warn
@@ -225,7 +253,7 @@ jobs:
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          count=7
+          count=10
           if git log -1 --format=%B | grep -Fxq RED_FIX_CHAT_SEARCH_READ; then count="$(git show HEAD^:$permit | jq '.paths | length')"; fi
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
