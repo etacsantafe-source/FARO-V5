@@ -10,8 +10,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
           "marker": "## B4"
         }
       ]
@@ -50,36 +50,35 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "PENDING_READY",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "c4c7262bb800cd2b415255e179b76211f1a30c8b",
+    "sha": "d194020202453cf24d11e4a0178ae0340ca846fa",
     "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "result": "RED_FIX",
-    "scope": "p01 duplicate-ID vs changed payload under same request identity, no product delta",
+    "scope": "CI original MatterReview XML SHA transcription only",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
-        "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
+        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
+        "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
         "marker": "## B7 RED_FIX evidence"
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact10 and encadenamiento Sentinel_c49b982c39548191afe7ef394b6d5f55; RED_FIX3 strict two-path subset",
+  "authorization": "USER_EXPLICIT exact10 Sentinel_c49b982c39548191afe7ef394b6d5f55 plus publish corrections Sentinel_93c56b0f425481918592684a78fc530b; RED_FIX4 strict exact1 subset",
   "unit_scoped_restrictions": [
-    "TEST_AND_CI_ONLY",
-    "NO_PRODUCT_OR_VERIFIER_DELTA",
-    "KEEP_ALL_ORIGINAL_XML",
-    "REUSE_42_JVM_AND_UNCHANGED_GREEN_ANDROID",
-    "K02_PENDING_VERIFY"
+    "CI_ONLY",
+    "NO_TEST_OR_PRODUCT_DELTA",
+    "KEEP_ALL_ORIGINAL_EVIDENCE",
+    "REUSE_42_JVM_AND_5_ANDROID"
   ],
   "pre_audit_guard_run_id": 52353036494,
-  "next": "CI52354832769 targeted p01; code guard52354832639; prior CI52348172779 kitchen k02 still independently pending, four PASS original and 42 JVM originals reused. No B7 before k02 and p01 exact originals."
+  "next": "Guard document, separate READY exact1, verify actual extracted ZIP and retry p01 only."
 }
