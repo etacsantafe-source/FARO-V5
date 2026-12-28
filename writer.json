@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-planning-create-wait",
-  "token_hash": "4e88dd40e204cd01e87382905393eb812c05a813aa1a5c77c97f9860c4e5cac8",
-  "target_head": "68daed2c159a4f1e2845fd2cfaaa4ee0eac28d58",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "e551d8afdd58458000dbcc5475808857c1aa6825",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5609,
-  "timestamp": 1798475276
+  "epoch": 5610,
+  "timestamp": 1798475300
 }
