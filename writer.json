@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-planning-schema-oracle-audit",
-  "token_hash": "fdb08dbfdb766b8540e1b76c43526c0479c0c944b776783e26eadcd9d616b06b",
-  "target_head": "8668a64dff127948b4a977772b94540f810746d6",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "3ec6f8331f8153ec7d082cdce00176a9aad0a1ac",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5621,
-  "timestamp": 1798478759
+  "epoch": 5622,
+  "timestamp": 1798478782
 }
