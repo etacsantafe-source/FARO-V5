@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "020a46eb3758d411e2bbbc17cb4a2ab31dcdcadc",
-    "unit_id": "S4_BETA_R3_BOOKMARKS_DEV",
-    "result": "PASS",
-    "scope": "AUTHENTIC_BETA_DEV_BACKEND_SCOPED_EIGHT_BOOKMARK_OPERATIONS_17_ORIGINALS_UI_PENDING",
+    "sha": "dc002644f6268e45bbaef0dad1bf5ca3c550f7d5",
+    "unit_id": "S4_BETA_R3_HISTORY_RECEIPT_DEV",
+    "result": "RED_FIX",
+    "scope": "FOUR_AUTHORIZED_READ_DENIALS_SAME_UNIT_EXACT4_OPTIMIZE_BORROW_NO_TTL_CHANGE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_B7_PASS_SCOPED_20261228.md",
-        "blob_sha": "eea8f364fef6e1e59c0aa402e0d7cf302ccc1d81",
+        "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_RED_FIX_EXACT4_20261228.md",
+        "blob_sha": "17456aa12364fba74de0965b83e7f968f57145c5",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
   "pre_audit_guard_run_id": 52403654351,
-  "next": "WAIT_CI 52405658907: verify sealed original API35 XML exact8, code guard 52405659186, then B7 with matrix delta two operations. Additional independent preparation: group Recordatorios/Avisos only within owner authority boundaries and max20 routes."
+  "next": "History RED_FIX exact4 subset of prior exact7; guard then separate READY, preflight, local build and CI 7 affected selectors; reuse original h08."
 }
