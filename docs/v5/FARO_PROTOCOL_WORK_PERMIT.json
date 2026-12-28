@@ -1,10 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
-  "reviewed_head": "3ec6f8331f8153ec7d082cdce00176a9aad0a1ac",
-  "pre_audit_head": "3ec6f8331f8153ec7d082cdce00176a9aad0a1ac",
+  "reviewed_head": "16941d5418411cc9122ff6deaa3820254cd52e09",
+  "pre_audit_head": "16941d5418411cc9122ff6deaa3820254cd52e09",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +59,8 @@
         }
       ]
     },
-    "B6": "PENDING_READY",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "c4c7262bb800cd2b415255e179b76211f1a30c8b",
@@ -80,6 +83,6 @@
     "REUSE_42_JVM_AND_UNCHANGED_GREEN_ANDROID",
     "K02_PENDING_VERIFY"
   ],
-  "pre_audit_guard_run_id": 52347334446,
-  "next": "Guard documentary SUCCESS, verify pending kitchen k02, separate READY exact2; p01 only retry if k02 PASS; no PASS until originals."
+  "pre_audit_guard_run_id": 52353036494,
+  "next": "Run p01 duplicate identity corrected test only, independently of still-running kitchen k02. Preserve all 42 JVM and four PASS Android original evidence. No B7 until k02 original PASS separately verified (if red affected correction required). No product change."
 }
