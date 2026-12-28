@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-beta-chat-search-ci-redfix-doc",
-  "token_hash": "922182e0d51fb4a8ef55127b6f47663cacb45d82c7ca2522e5c6df7a2c3b7eba",
-  "target_head": "0b0d05d646bbb5915b6fb943c582d8dc821f3dd7",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "56620fc4dd553e7c22a647e9f401d85fe8c6d8d8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5593,
-  "timestamp": 1798471165
+  "epoch": 5594,
+  "timestamp": 1798471189
 }
