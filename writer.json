@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "S4_BETA_R3_HISTORY_RECEIPT_RED_FIX_WAIT_CI",
-  "token_hash": "e515b359cc877c2b81d1206ee9d123a07b76671e6ccc3ff90b8119896099154f",
-  "target_head": "5ffd17377f981cc901d349b2be13d4e10ddd6220",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "66681a5e0bd869b1477b6a6c6b9745b8b8ac21d0",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5679,
-  "timestamp": 1798501588
+  "epoch": 5680,
+  "timestamp": 1798501616
 }
