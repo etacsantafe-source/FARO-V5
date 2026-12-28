@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "8085b93b386badbddf07fec580f7ca20bc8703d3",
-    "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_DIAGNOSTIC_DEV",
+    "sha": "a33a1c70b437b003a5e389ceace69ebf1f5f078f",
+    "unit_id": "S4_BETA_R3_SMARTCOMPRA_PRODUCT_READ_DEV",
     "result": "PASS",
-    "scope": "HISTORICAL_S3_NATIVE_TIMELINE_DIAGNOSTIC_1_ORIGINAL_API35",
+    "scope": "AUTHENTIC_BETA_SMARTCOMPRA_READ_3_OPERATIONS_25_ORIGINALS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_B7_PASS_20261228.md",
-        "blob_sha": "4a9bb1ca81fe2a5a76c447c2a71b9bf0caa2200a",
+        "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_PRODUCT_READ_B7_PASS_SCOPED_20261228.md",
+        "blob_sha": "5a8d6a53e2e93e6c2d81b8271b710842a873eb7e",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_KITCHEN_FINANCE_MUTATION_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52289208967,
-  "next": "SmartCompra read CI52290880847, source guard52290879927; validate 21 JVM and 4 API35 originals on sealed same APK pair. No UI/global beta."
+  "next": "Finance + Cocina authentic typed product read exact7 preaudited NO READY; separate approval and guard required."
 }
