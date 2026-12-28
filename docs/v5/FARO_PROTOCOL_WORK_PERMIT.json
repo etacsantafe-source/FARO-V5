@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "33a00f567f667ee507e76440319817b1d836c798",
-    "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
+    "sha": "e7f793f412d8ce3e174d2d0908fc2b3620fcba57",
+    "unit_id": "S4_BETA_R3_PLANNING_MUTATION_DEV",
     "result": "PASS",
-    "scope": "AUTHENTIC_BETA_DEV_BACKEND_SCOPED_OBJECTIVE_CREATE_MATTER_CREATE_SEARCH_QUERY_48_ORIGINALS_UI_PENDING",
+    "scope": "AUTHENTIC_BETA_DEV_BACKEND_SCOPED_FIVE_PLANNING_MUTATIONS_9_ORIGINAL_ANDROID_UI_PENDING",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_B7_PASS_SCOPED_20261228.md",
-        "blob_sha": "2be84fda7adaa930733618346e78e00790633224",
+        "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_B7_PASS_SCOPED_20261228.md",
+        "blob_sha": "a9a5b9f79b4da928ec713d3b813a3de793e078bb",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
   "pre_audit_guard_run_id": 52360415861,
-  "next": "CI52381652684 directed native 9 selectors; code guard52381652256; verify original XML and B7, no other code until disposition."
+  "next": "Guardados native Beta exact12 PREAUDITED_NO_READY; verify final guard and explicit human exact12 approval, then separate READY."
 }
