@@ -147,9 +147,26 @@ class FaroV5BetaAndroidPlanningCreateApi35Test {
         assertEquals(unaffected,f.unaffected())
         assertEquals(schema,BetaGenesisMaterialAdmission.inspectAndroidDev(f.proof(),f.gate).schemaFingerprints)
         f.owner().use { o ->
-            assertEquals(BetaPlanningResult.Denied,o.perform(BetaPlanningAction(objective("one",2L),
+            // Same request identity with changed revision/payload cannot authenticate
+            // the original sealed envelope. It is unavailable, not a new Review.
+            val collision = objective("one",2L)
+            assertEquals(BetaPlanningResult.Unavailable,o.perform(BetaPlanningAction(collision,
+                BetaPlanningGesture.OPEN_REVIEW,rev)))
+            // With a fresh request identity the envelope is valid but the existing
+            // ObjectiveId makes a new CREATE explicitly denied.
+            val duplicate = collision.copy(requestId = "request-o-duplicate-one")
+            assertEquals(BetaPlanningResult.Denied,o.perform(BetaPlanningAction(duplicate,
                 BetaPlanningGesture.OPEN_REVIEW,rev)))
         }
+        val (finalRevision,finalObjectives,finalMatters)=f.snapshot()
+        assertEquals(rev,finalRevision)
+        assertEquals(objectiveSnap,finalObjectives)
+        assertEquals(matterSnap,finalMatters)
+        assertEquals(4L,f.count("SELECT count(*) FROM execution_receipt"))
+        assertEquals(4L,f.count("SELECT count(*) FROM apply_attempt"))
+        assertEquals(0L,f.count("SELECT count(*) FROM finance_account"))
+        assertEquals(unaffected,f.unaffected())
+        assertEquals(schema,BetaGenesisMaterialAdmission.inspectAndroidDev(f.proof(),f.gate).schemaFingerprints)
     }
 
     @Test fun p02ExactIndependentGrantsWrongRootChatRevisionAndReplay() {

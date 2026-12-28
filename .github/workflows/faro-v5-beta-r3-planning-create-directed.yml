@@ -61,7 +61,22 @@ jobs:
           echo "original_run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
           echo "original_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           echo "reuse=false" >> "$GITHUB_OUTPUT"
-          echo 'matrix={"include":[{"shard":"creation","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged"},{"shard":"grants","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p02ExactIndependentGrantsWrongRootChatRevisionAndReplay"},{"shard":"recovery","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p03AckLossReopenAndRecoverActualReceiptWithoutSecondApply"},{"shard":"lifecycle","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p04RevokedBeforeCommitAndAndroidLifecycle"},{"shard":"search","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s05FourPopulatedOwnersAuthenticAndRevocable"},{"shard":"kitchen-root","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidKitchenProductReadApi35Test#k02NativePlanKnownShortageReceiptPreparationCancelNoReadWrites"}]}' >> "$GITHUB_OUTPUT"
+          echo 'matrix={"include":[{"shard":"creation","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged"}]}' >> "$GITHUB_OUTPUT"
+          git diff --name-only c4c7262bb800cd2b415255e179b76211f1a30c8b HEAD -- v5 .github/workflows scripts/v5 scripts/quality > /tmp/faro-redfix3-paths
+          printf '%s\n' '.github/workflows/faro-v5-beta-r3-planning-create-directed.yml' 'v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt' > /tmp/faro-redfix3-exact
+          diff -u /tmp/faro-redfix3-exact /tmp/faro-redfix3-paths
+          python3 - <<'PYDIFF'
+          from pathlib import Path
+          import subprocess
+          p='v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt'
+          original=subprocess.check_output(['git','show','c4c7262bb800cd2b415255e179b76211f1a30c8b:'+p],text=True)
+          new=Path(p).read_text()
+          def outside_p01(s):
+              a=s.index('    @Test fun p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged')
+              b=s.index('    @Test fun p02ExactIndependentGrantsWrongRootChatRevisionAndReplay',a)
+              return s[:a],s[b:]
+          assert outside_p01(original)==outside_p01(new)
+          PYDIFF
           mkdir -p read-evidence
       - uses: actions/setup-java@v4
         if: steps.identity.outputs.reuse != 'true'
@@ -97,37 +112,35 @@ jobs:
               v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
             test -s "$out/libfaro_sql16_android_noreplace.so"
           done
-      - name: Verify affected owner and Reality original JVM regressions
-        working-directory: v5
-        run: >-
-          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
-          -Pkotlin.compiler.execution.strategy=in-process
-          "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
-          -PfaroW05AndroidTest=true -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false
-          :store:generation:test --tests 'ar.com.faro.v5.generation.FaroV5BetaCleanGenesisStageTest.g11PlanningDefinitionsPresentBeforeSealAndNoSecondInstallation'
-          :store:reality:test --tests 'ar.com.faro.v5.store.reality.RealityObjectiveDetailsTest' --tests 'ar.com.faro.v5.store.reality.RealityPlanningOwnerSpiT2Test'
-          :app:testV2CoreDevUnitTest --tests 'ar.com.faro.v5.app.S4W02ObjectiveReviewHostTest' --tests 'ar.com.faro.v5.app.S4W03MatterReviewHostTest'
-      - name: Verify exact original JVM XML counts
+      - uses: actions/download-artifact@v4
+        with:
+          name: faro-beta-planning-create-jvm-original-xml
+          run-id: 52348172779
+          github-token: ${{ github.token }}
+          path: original-jvm/
+      - name: Verify reused original 22 JVM XML from unchanged sources
         run: |
           python3 - <<'PYXML'
           from pathlib import Path
           from xml.etree import ElementTree as E
-          expected={"store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityObjectiveDetailsTest.xml": 3, "store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityPlanningOwnerSpiT2Test.xml": 6, "app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W02ObjectiveReviewHostTest.xml": 4, "app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W03MatterReviewHostTest.xml": 8, "store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5BetaCleanGenesisStageTest.xml": 1}
-          for path,n in expected.items():
-              t=E.parse(Path('v5')/path).getroot()
-              assert tuple(int(t.attrib[k]) for k in ('tests','failures','errors','skipped'))==(n,0,0,0),path
-              assert len(t.findall('testcase'))==n
-          assert sum(expected.values())==22
+          import hashlib
+          expected={
+              'acec354b721d3eb8b24b695037efc2a31d0eb3990a8a7cce57cf9d121903711e':1,
+              '5ff6009b2a58ce18802890a3b95e20fd68a4c44d86f26ab094d36c71ef1a62ff':3,
+              '54d1217691ae7ab50a9ff110ad55732c7dcbff0b2b54a42e4919cf884e83e152':6,
+              'f8f60081b595dae1f920a47b463b3f42c42ed8ebeb9bdb12d2b70dc8267a5b27':4,
+              '4e56c7b6fc571b7b14a91605cc4af9a560dca854cfdeb8ba59':8}
+          actual={}
+          for p in Path('original-jvm').rglob('TEST-*.xml'):
+              raw=p.read_bytes(); root=E.fromstring(raw)
+              digest=hashlib.sha256(raw).hexdigest()
+              assert digest not in actual and digest in expected
+              n=expected[digest]
+              assert tuple(int(root.attrib[k]) for k in ('tests','failures','errors','skipped'))==(n,0,0,0)
+              assert len(root.findall('testcase'))==n
+              actual[digest]=n
+          assert actual==expected and sum(actual.values())==22
           PYXML
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: faro-beta-planning-create-jvm-original-xml
-          if-no-files-found: warn
-          path: |
-            v5/store/generation/build/test-results/test/TEST-*.xml
-            v5/store/reality/build/test-results/test/TEST-*.xml
-            v5/app/build/test-results/testV2CoreDevUnitTest/TEST-*.xml
       - name: Compile isolated APK and instrumentation before booting emulator
         if: steps.identity.outputs.reuse != 'true'
         working-directory: v5
@@ -524,6 +537,7 @@ jobs:
             v5/app/build/outputs/androidTest-results/**/TEST-*.xml
             read-evidence/
   acceptance:
+    name: Differential p01 acceptance (kitchen B7 tracked separately)
     needs: [build-and-jvm, android-shards]
     runs-on: ubuntu-latest
     env:
@@ -533,7 +547,13 @@ jobs:
         with:
           pattern: faro-beta-planning-create-*-originals-*
           path: originals
-      - name: Check aggregate original XML and shard identity
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: faro-beta-planning-create-*-originals-1
+          path: prior-originals
+          run-id: 52348172779
+          github-token: ${{ github.token }}
+      - name: Check differential original XML and shard identity
         run: |
           python3 - <<'PYXML'
           from pathlib import Path
@@ -542,8 +562,8 @@ jobs:
           expected=set(["ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p02ExactIndependentGrantsWrongRootChatRevisionAndReplay", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p03AckLossReopenAndRecoverActualReceiptWithoutSecondApply", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p04RevokedBeforeCommitAndAndroidLifecycle", "ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s05FourPopulatedOwnersAuthenticAndRevocable", "ar.com.faro.v5.app.FaroV5BetaAndroidKitchenProductReadApi35Test#k02NativePlanKnownShortageReceiptPreparationCancelNoReadWrites"])
           import os
           source=os.environ['APK_SOURCE']
-          def latest(name):
-              attempts=list(root.glob("faro-beta-planning-create-"+name+"-originals-*"))
+          def latest(name,base=root):
+              attempts=list(base.glob("faro-beta-planning-create-"+name+"-originals-*"))
               assert attempts
               lane=max(attempts,key=lambda p:int(p.name.rsplit("-",1)[1]))
               print("original selected lane",lane.name)
@@ -557,8 +577,8 @@ jobs:
               assert len(c)==len(expected)
               assert set(x.attrib["classname"]+"#"+x.attrib["name"] for x in c)==expected
               assert all(x.find(k) is None for x in c for k in ("failure","error","skipped"))
-          def verify_before(lane):
-              assert one(lane,"executable-source-sha.txt").read_text().strip()==source
+          def verify_before(lane,expected_source):
+              assert one(lane,"executable-source-sha.txt").read_text().strip()==expected_source
               before_app=one(lane,"before-app.txt").read_text().strip()
               before_test=one(lane,"before-test.txt").read_text().strip()
               assert before_app.startswith("FARO_DEVICE_APK_VERIFIED ar.com.faro.alpha.v2coredev ")
@@ -570,9 +590,30 @@ jobs:
               for name,package,original in [("app","ar.com.faro.alpha.v2coredev",before[0]),("test","ar.com.faro.alpha.v2coredev.test",before[1])]:
                   text=one(lane,"after-"+name+".txt").read_text().strip()
                   assert text==original or text.startswith("FARO_DEVICE_APK_ABSENT_AFTER_UTP "+package+" pm-list-success pm-path-rc="),(name,text)
-          lanes=[latest("creation"),latest("grants"),latest("recovery"),latest("lifecycle"),latest("search"),latest("kitchen-root")]
-          exact(cases(lanes),expected)
-          pairs=[verify_before(lane) for lane in lanes]
-          assert len(set(pairs))==1
-          for lane,pair in zip(lanes,pairs):verify_after(lane,pair)
+          # New p01 and preserved original PASS from unchanged production tree.
+          creation=latest("creation")
+          exact(cases([creation]),{x for x in expected if '#p01' in x})
+          now_pair=verify_before(creation,source)
+          verify_after(creation,now_pair)
+          prior=Path("prior-originals")
+          old_names=["grants","recovery","lifecycle","search"]
+          old_lanes=[latest(name,prior) for name in old_names]
+          old_expected={x for x in expected if '#p01' not in x and '#k02' not in x}
+          exact(cases(old_lanes),old_expected)
+          expected_xml={
+              "grants":"cae1118533fa22594cdc46136297cad1536d7930c794201a6b87544798d738fe",
+              "recovery":"253bfdd47cbbebbfa922a429fd45d5ff3604ba6141991bb0051e79dc46cbb530",
+              "lifecycle":"854a74e5088cbcf9d710dca938f5bcbc46184d16b0fddf0e4404e7c877b1676a",
+              "search":"0cad68784f460694ba76482077278906b3ee80137b5154183e139b9f3f68f456"}
+          import hashlib
+          old_source="c4c7262bb800cd2b415255e179b76211f1a30c8b"
+          old_pairs=[]
+          for name,lane in zip(old_names,old_lanes):
+              files=list(lane.rglob("TEST-*.xml"));assert len(files)==1
+              assert hashlib.sha256(files[0].read_bytes()).hexdigest()==expected_xml[name]
+              pair=verify_before(lane,old_source);verify_after(lane,pair);old_pairs.append(pair)
+          assert len(set(old_pairs))==1
+          assert old_pairs[0][0].endswith("dbbed718ba4199bf4ed595ac3514790b1708b426cbeddfb57bb27a198c434d05")
+          assert old_pairs[0][1].endswith("eef2df67b172aef5facb2955e6a3ba0685329994ab27065945322160aa879f20")
+          print("p01 new and four prior original PASS; k02 original from run 52348172779 separately required for B7")
           PYXML
