@@ -10,7 +10,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.*
+import ar.com.faro.v5.workspace.*
 import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import java.nio.file.Files
@@ -241,5 +242,63 @@ class FaroV5BetaAndroidCanonicalReadGraphApi35Test {
         }
         assertEquals(before, bytes(f.stage)); assertEquals(history, bytes(f.identity.anchor))
         assertEquals(PackageManager.PERMISSION_DENIED, app.checkSelfPermission(Manifest.permission.INTERNET))
+    }
+
+    @Test fun e11SelectedReadbackActualTimelineDraftAndRevocation() {
+        val f=Fixture();val first=ConversationId("beta-read-first");val second=ConversationId("beta-read-second")
+        fun key(s:String)=IdempotencyKey("rb-"+s)
+        fun context(r:BetaWorkspaceReceipt)=BetaWorkspaceContext(r.currentRevision,r.selectedDraft?.conversationId)
+        var firstRev=0L
+        var secondRev=0L
+        BetaGenesisWorkspaceMutationDev.openAndroidDev(f.proof(),f.gate).use { o ->
+            o.foregroundEnteredDev()
+            fun run(i:BetaWorkspaceIntent):BetaWorkspaceReceipt {
+                o.confirmLocalMutationDev(i,validForMillis=60_000L)
+                return (o.execute(i) as BetaWorkspaceMutationResult.Committed).receipt
+            }
+            fun save(r:BetaWorkspaceReceipt,text:String,k:String):BetaWorkspaceReceipt {
+                val draft=checkNotNull(r.selectedDraft)
+                return run(BetaWorkspaceIntent.Save(context(r),ConversationDraftSaveRequest(
+                    draft.conversationId,draft.authorityToken,draft.revision,text,key(k))))
+            }
+            val created=run(BetaWorkspaceIntent.Create(BetaWorkspaceContext(0,null),first,100,key("create")))
+            val draft=save(created,"Mensaje local persistido","draft")
+            val candidate=checkNotNull(draft.selectedDraft)
+            val sent=run(BetaWorkspaceIntent.Send(context(draft),ConversationDraftSendRequest(
+                ConversationDraftSendCandidate(first,candidate.authorityToken,candidate.revision,candidate.text),
+                ConversationMessageId("rb-message"),ConversationTurnId("rb-turn"),200,key("send"))))
+            val firstSaved=save(sent,"Borrador uno","draft-first")
+            val next=run(BetaWorkspaceIntent.Create(context(firstSaved),second,300,key("second")))
+            val secondSaved=save(next,"Borrador dos","draft-second");secondRev=secondSaved.currentRevision
+            f.confirmed(workspace).use { r ->
+                denied(r.selectedReadback(first,secondRev))
+                val actual=value(r.selectedReadback(second,secondRev))
+                assertEquals("Borrador dos",actual.draft.text);assertTrue(actual.timeline.messages.isEmpty())
+            }
+            firstRev=run(BetaWorkspaceIntent.Select(context(secondSaved),first,key("select"))).currentRevision
+        }
+        val before=bytes(f.stage);val anchor=bytes(f.identity.anchor)
+        f.open().use { o ->
+            o.foregroundEnteredDev();denied(o.selectedReadback(first,firstRev))
+            o.confirmLocalReadDev(finance,60_000);denied(o.selectedReadback(first,firstRev))
+            o.confirmLocalReadDev(workspace,60_000)
+            val read=value(o.selectedReadback(first,firstRev))
+            assertEquals(firstRev,read.workspaceRevision);assertEquals("Borrador uno",read.draft.text)
+            val msg=read.timeline.messages.single()
+            assertEquals("Mensaje local persistido",msg.text);assertEquals(ConversationMessageId("rb-message"),msg.id)
+            denied(o.selectedReadback(first,secondRev));denied(o.selectedReadback(second,firstRev))
+            denied(o.selectedReadbackForTest(first,firstRev) {
+                if(it==BetaGenesisCanonicalReadGraph.Edge.AFTER_QUERY)o.revokeDev(workspace)
+            })
+            denied(o.selectedReadback(first,firstRev))
+        }
+        assertEquals(before,bytes(f.stage));assertEquals(anchor,bytes(f.identity.anchor))
+        ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { sc ->
+            lateinit var c:FaroV5BetaAndroidReadAuthority
+            sc.onActivity { c=FaroV5BetaAndroidReadAuthority.openDev(it,f.req,f.gate);c.confirmLocalRead(workspace,60_000) }
+            assertEquals("Borrador uno",value(c.selectedReadback(first,firstRev)).draft.text)
+            sc.moveToState(Lifecycle.State.CREATED);denied(c.selectedReadback(first,firstRev))
+            sc.moveToState(Lifecycle.State.RESUMED);denied(c.selectedReadback(first,firstRev))
+        }
     }
 }

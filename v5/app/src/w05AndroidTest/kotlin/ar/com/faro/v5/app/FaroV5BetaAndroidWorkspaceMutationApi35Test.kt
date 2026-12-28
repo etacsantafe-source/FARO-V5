@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.workspace.*
+import ar.com.faro.v5.owner.finance.api.*
 import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -289,5 +290,71 @@ class FaroV5BetaAndroidWorkspaceMutationApi35Test {
             .exceptionOrNull() is OverlappingFileLockException)
         assertEquals(other, g.untouched())
         assertEquals(PackageManager.PERMISSION_DENIED, app.checkSelfPermission(Manifest.permission.INTERNET))
+    }
+
+    @Test fun f09MetadataCyclePendingReviewAndLostAckOriginalReceipt() {
+        val f=Fixture();val untouched=f.untouched()
+        lateinit var rename:BetaWorkspaceIntent.Rename
+        var renameRev=0L
+        f.owner().use { o ->
+            val first=committed(o.perform(create()))
+            rename=BetaWorkspaceIntent.Rename(context(first),chat,"Proyecto beta",key("rename"))
+            o.confirmLocalMutationDev(rename)
+            var edge=false
+            assertEquals(BetaWorkspaceMutationResult.Unknown,o.executeForTest(rename) {
+                if(it==BetaGenesisWorkspaceMutationDev.Edge.AFTER_COMMIT){edge=true;error("lost ack")}
+            });assertTrue(edge)
+            denied(o.execute(rename))
+        }
+        f.owner().use { o ->
+            val recovered=committed(o.perform(rename,true));renameRev=recovered.committedRevision
+            assertTrue(recovered.replayed);assertEquals(2L,renameRev)
+            assertEquals(BetaWorkspaceMutationResult.Rejected,o.perform(rename.copy(title="Distinto")))
+            assertEquals(BetaWorkspaceMutationResult.Rejected,o.perform(rename.copy(key=key("stale"))))
+            val pin=BetaWorkspaceIntent.Pin(context(recovered),chat,true,key("pin"))
+            val pinned=committed(o.perform(pin));assertEquals(3L,pinned.committedRevision)
+            val bad=BetaWorkspaceIntent.Pin(context(pinned),second,true,key("unknown"))
+            assertEquals(BetaWorkspaceMutationResult.Rejected,o.perform(bad))
+            val revoked=BetaWorkspaceIntent.Rename(context(pinned),chat,"No aplicar",key("revoked"))
+            o.confirmLocalMutationDev(revoked)
+            denied(o.executeForTest(revoked){
+                if(it==BetaGenesisWorkspaceMutationDev.Edge.BEFORE_COMMIT)o.revokeDev()
+            })
+            assertEquals(0L,f.receipts(revoked.key))
+        }
+        val snapshot=f.read()
+        assertTrue(snapshot.workspace.conversations.single().pinned)
+        // Real canonical finance Review only; no Finance Apply or money movement.
+        val intent=BetaFinanceAccountIntent("chat-review",chat,
+            FinanceAccountCreate(FinanceAccountId.of("chat-review-account"),FinanceAccountDisplayName.of("Prueba"),
+                FinanceCurrencyCode.of("ARS"),FinanceAccountNature.CASH,0L),0L)
+        val pending=BetaGenesisFinanceAccountDev.openAndroidDev(f.proof(),f.gate).use { o ->
+            o.foregroundEnteredDev();val a=BetaFinanceAction(intent,BetaFinanceGesture.OPEN_REVIEW,snapshot.revision)
+            o.confirmWorkspaceGestureDev(a);(o.execute(a) as BetaFinanceResult.Observed).display
+        }
+        assertEquals(ConversationPlanReviewState.PENDING,pending.state)
+        f.owner().use { o ->
+            val blocked=BetaWorkspaceIntent.Archive(BetaWorkspaceContext(pending.workspaceRevision,chat),chat,true,key("blocked"))
+            assertEquals(BetaWorkspaceMutationResult.Rejected,o.perform(blocked));assertEquals(0L,f.receipts(blocked.key))
+            assertTrue(f.read().workspace.conversations.single().hasPendingReview)
+        }
+        val discarded=BetaGenesisFinanceAccountDev.openAndroidDev(f.proof(),f.gate).use { o ->
+            o.foregroundEnteredDev();val a=BetaFinanceAction(intent,BetaFinanceGesture.DISCARD,pending.workspaceRevision,pending.context)
+            o.confirmWorkspaceGestureDev(a);(o.execute(a) as BetaFinanceResult.Observed).display
+        }
+        f.owner().use { o ->
+            val archive=BetaWorkspaceIntent.Archive(BetaWorkspaceContext(discarded.workspaceRevision,chat),chat,true,key("archive"))
+            val archived=committed(o.perform(archive));assertNull(archived.selectedDraft)
+            assertTrue(f.read().workspace.conversations.single().archived)
+            val restore=BetaWorkspaceIntent.Archive(BetaWorkspaceContext(archived.currentRevision,null),chat,false,key("restore"))
+            val restored=committed(o.perform(restore));assertNull(restored.selectedDraft)
+            val selected=committed(o.perform(BetaWorkspaceIntent.Select(BetaWorkspaceContext(restored.currentRevision,null),chat,key("reactivate"))))
+            assertEquals(chat,selected.selectedDraft?.conversationId)
+            val original=committed(o.perform(rename,true));assertEquals(renameRev,original.committedRevision);assertTrue(original.replayed)
+        }
+        val final=f.read();assertEquals("Proyecto beta",final.workspace.conversations.single().title)
+        assertFalse(final.workspace.conversations.single().archived);assertFalse(final.workspace.conversations.single().pinned)
+        assertEquals(1L,f.receipts(rename.key));assertEquals(0L,f.count("SELECT count(*) FROM workspace_message"))
+        assertEquals(untouched,f.untouched())
     }
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.ConversationId
 import ar.com.faro.v5.maintenance.BetaGenesisInstallRequest
 import ar.com.faro.v5.maintenance.BetaGenesisReadGrantOwner
 import ar.com.faro.v5.maintenance.BetaGenesisReadScope
@@ -32,6 +33,7 @@ internal class FaroV5BetaAndroidReadAuthority private constructor(
     }
     fun revoke(scope: BetaGenesisReadScope) { mainThread(); owner.revokeDev(scope) }
     fun workspace() = owner.workspace()
+    fun selectedReadback(target: ConversationId, expectedRevision: Long) = owner.selectedReadback(target,expectedRevision)
     fun finance() = owner.finance()
     fun household() = owner.household()
     fun objectives() = owner.objectives()

@@ -317,4 +317,44 @@ class ConversationWorkspaceStoreT2Test {
             store.snapshot()
         }
     }
+
+    @Test fun betaSelectedReadbackAndMetadataReceiptWithoutReplay() {
+        val file=path();ConversationWorkspaceStore(file).use { }
+        val gate=ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate()
+        val verifier=ar.com.faro.v5.kernel.contracts.PreparedPlanEnvelopeVerificationPort { _,_ -> false }
+        val fence=ar.com.faro.v5.kernel.contracts.ProductChatCommitFence { it() }
+        val id=ConversationId("local-chat")
+        fun k(v:String)=IdempotencyKey("beta-"+v)
+        val old=BetaWorkspaceIntent.Create(BetaWorkspaceContext(0,null),id,100,k("create"))
+        val rename=BetaWorkspaceIntent.Rename(BetaWorkspaceContext(1,id),id,"Proyecto",k("rename"))
+        ConversationWorkspaceStore.openBetaMutationExistingDev(file,verifier,gate,{},false).use { h ->
+            assertTrue(h.execute(old,fence) is BetaWorkspaceMutationResult.Committed)
+            assertTrue(h.execute(rename,fence) is BetaWorkspaceMutationResult.Committed)
+            assertEquals(BetaWorkspaceMutationResult.Rejected,h.execute(rename.copy(title="Otro"),fence))
+            val pinned=BetaWorkspaceIntent.Pin(BetaWorkspaceContext(2,id),id,true,k("pin"))
+            assertTrue(h.execute(pinned,fence) is BetaWorkspaceMutationResult.Committed)
+        }
+        ConversationWorkspaceStore.openBetaReadOnlyExistingDev(file) {}.use { h ->
+            val r=checkNotNull(h.selectedReadback(id,3))
+            assertEquals(3L,r.workspaceRevision);assertEquals("",r.draft.text);assertTrue(r.timeline.messages.isEmpty())
+            assertEquals(null,h.selectedReadback(id,1));assertEquals(null,h.selectedReadback(ConversationId("foreign"),3))
+            assertTrue(h.snapshot().workspace.conversations.single().pinned)
+        }
+        ConversationWorkspaceStore.openBetaMutationExistingDev(file,verifier,gate,{},false).use { h ->
+            val arc=BetaWorkspaceIntent.Archive(BetaWorkspaceContext(3,id),id,true,k("archive"))
+            val a=(h.execute(arc,fence) as BetaWorkspaceMutationResult.Committed).receipt
+            assertEquals(null,a.selectedDraft);assertEquals(4L,a.committedRevision)
+            val restore=BetaWorkspaceIntent.Archive(BetaWorkspaceContext(4,null),id,false,k("restore"))
+            assertTrue(h.execute(restore,fence) is BetaWorkspaceMutationResult.Committed)
+        }
+        ConversationWorkspaceStore.openBetaMutationExistingDev(file,verifier,gate,{},true).use { h ->
+            val r=(h.reconcile(rename) as BetaWorkspaceMutationResult.Committed).receipt
+            assertTrue(r.replayed);assertEquals(2L,r.committedRevision);assertEquals(5L,r.currentRevision)
+            assertEquals(null,r.selectedDraft)
+        }
+        ConversationWorkspaceStore.openBetaReadOnlyExistingDev(file) {}.use { h ->
+            assertEquals(null,h.selectedReadback(id,5));assertEquals(null,h.snapshot().workspace.activeConversationId)
+            assertEquals("Proyecto",h.snapshot().workspace.conversations.single().title)
+        }
+    }
 }

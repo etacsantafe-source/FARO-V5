@@ -12,6 +12,8 @@ import ar.com.faro.v5.owner.objectives.api.ObjectiveSnapshot
 import ar.com.faro.v5.owner.matters.api.MatterSnapshot
 import ar.com.faro.v5.workspace.ConversationWorkspaceStore
 import ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot
+import ar.com.faro.v5.workspace.BetaWorkspaceSelectedReadback
+import ar.com.faro.v5.kernel.contracts.ConversationId
 import java.nio.file.Path
 
 /** Only the original material custodian can construct this lease-local borrow.
@@ -46,7 +48,8 @@ sealed interface BetaGenesisReadResult<out T> {
 internal object BetaGenesisCanonicalReadGraph {
     internal enum class Edge { OPENED_ALL, BEFORE_QUERY, AFTER_QUERY, BEFORE_CLOSE }
 
-    internal class Readers(val workspace: () -> WorkspaceRevisionSnapshot, val finance: () -> FinanceSnapshot,
+    internal class Readers(val workspace: () -> WorkspaceRevisionSnapshot,
+        val selectedReadback: (ConversationId,Long) -> BetaWorkspaceSelectedReadback?, val finance: () -> FinanceSnapshot,
         val household: () -> RealityHousehold16PlanningSnapshot, val objectives: () -> ObjectiveSnapshot,
         val matters: () -> MatterSnapshot)
 
@@ -113,6 +116,7 @@ internal object BetaGenesisCanonicalReadGraph {
             authorized(); fault(Edge.OPENED_ALL); authorized()
             val result = block(Readers(
                 { query(BetaGenesisReadScope.WORKSPACE_READ) { workspace.snapshot() } },
+                { id,revision -> query(BetaGenesisReadScope.WORKSPACE_READ) { workspace.selectedReadback(id,revision) } },
                 { query(BetaGenesisReadScope.FINANCE_LEDGER_READ) { reality.financePersistence.read() } },
                 { query(BetaGenesisReadScope.HOUSEHOLD_PLANNING_READ) { reality.snapshotActiveHousehold16PlanningForTrustedHost() } },
                 { query(BetaGenesisReadScope.OBJECTIVE_READ) { reality.objectivePersistence.read() } },

@@ -218,8 +218,15 @@ sealed interface BetaWorkspaceIntent {
     val key: IdempotencyKey
     data class Create(override val context: BetaWorkspaceContext, override val target: ConversationId,
         val atMillis: Long, override val key: IdempotencyKey) : BetaWorkspaceIntent
+    sealed interface Transition : BetaWorkspaceIntent
     data class Select(override val context: BetaWorkspaceContext, override val target: ConversationId,
-        override val key: IdempotencyKey) : BetaWorkspaceIntent
+        override val key: IdempotencyKey) : Transition
+    data class Rename(override val context: BetaWorkspaceContext, override val target: ConversationId,
+        val title: String, override val key: IdempotencyKey) : Transition
+    data class Pin(override val context: BetaWorkspaceContext, override val target: ConversationId,
+        val pinned: Boolean, override val key: IdempotencyKey) : Transition
+    data class Archive(override val context: BetaWorkspaceContext, override val target: ConversationId,
+        val archived: Boolean, override val key: IdempotencyKey) : Transition
     data class Save(override val context: BetaWorkspaceContext, val request: ConversationDraftSaveRequest) : BetaWorkspaceIntent {
         override val target get() = request.conversationId
         override val key get() = request.idempotencyKey
@@ -231,6 +238,10 @@ sealed interface BetaWorkspaceIntent {
         init { require(context.selected == target) }
     }
 }
+
+/** One exact selected, revision-consistent canonical cut. Not a mutation grant. */
+data class BetaWorkspaceSelectedReadback(val workspaceRevision: Long,
+    val draft: ConversationDraftSnapshot, val timeline: ConversationTimelineSnapshot)
 
 data class BetaWorkspaceReceipt(val key: IdempotencyKey, val committedRevision: Long,
     val changed: Boolean, val replayed: Boolean, val currentRevision: Long,
@@ -320,6 +331,28 @@ class ConversationWorkspaceStore private constructor(
         betaReadFence?.invoke()
         readCurrent().also { betaReadFence?.invoke() }
     }
+
+    /** The beta RO handle may read only the explicit, still-selected chat of the
+     * given Workspace revision. Never expose another conversation's message/draft.
+     * The closed material borrow fences all access including the final read. */
+    private fun betaSelectedReadback(target: ConversationId, expectedRevision: Long): BetaWorkspaceSelectedReadback? =
+        synchronized(mutex) {
+            checkOpen()
+            require(expectedRevision>=0)
+            val fence=checkNotNull(betaReadFence)
+            fence()
+            val before=readCurrent()
+            if(before.revision!=expectedRevision || before.workspace.activeConversationId!=target) {
+                fence();return@synchronized null
+            }
+            val draft=checkNotNull(readDraftInternal(target))
+            val timeline=checkNotNull(readTimelineInternal(target))
+            check(draft.conversationId==target && timeline.conversationId==target &&
+                draft.authorityToken==timeline.authorityToken && timeline.revision==expectedRevision)
+            check(readCurrent()==before)
+            fence()
+            BetaWorkspaceSelectedReadback(expectedRevision,draft,timeline)
+        }
 
     /**
      * Canonical SQL read over committed Workspace messages. A host must still
@@ -2012,7 +2045,7 @@ class ConversationWorkspaceStore private constructor(
         request: WorkspaceTransitionRequest,
         restoreGenerationStamp: String?,
         fence: ProductChatCommitFence?,
-        beta: BetaWorkspaceIntent.Select? = null,
+        beta: BetaWorkspaceIntent.Transition? = null,
     ): WorkspaceWriteResult =
         transaction(fence) {
             require(request.expectedRevision >= 0) { "negative Workspace expected revision" }
@@ -2104,6 +2137,9 @@ class ConversationWorkspaceStore private constructor(
         val (kind, extra) = when (intent) {
             is BetaWorkspaceIntent.Create -> "create" to listOf(intent.atMillis.toString())
             is BetaWorkspaceIntent.Select -> "select" to emptyList()
+            is BetaWorkspaceIntent.Rename -> "rename" to listOf(intent.title)
+            is BetaWorkspaceIntent.Pin -> "pin" to listOf(intent.pinned.toString())
+            is BetaWorkspaceIntent.Archive -> "archive" to listOf(intent.archived.toString())
             is BetaWorkspaceIntent.Save -> "draft" to listOf(intent.request.authorityToken,
                 intent.request.expectedRevision.toString(), intent.request.text)
             is BetaWorkspaceIntent.Send -> "send" to listOf(intent.request.candidate.authorityToken,
@@ -2171,9 +2207,16 @@ class ConversationWorkspaceStore private constructor(
                 is BetaWorkspaceIntent.Create -> create(WorkspaceCreateRequest(
                     ConversationWorkspaceEntry(intent.target, "Nuevo chat", intent.atMillis),
                     intent.context.revision, intent.key, true), fence, intent) is WorkspaceWriteResult.Committed
-                is BetaWorkspaceIntent.Select -> mutateTransition(WorkspaceTransitionRequest(
-                    ConversationWorkspaceIntent.Activate(intent.target), intent.context.revision, intent.key),
-                    null, fence, intent) is WorkspaceWriteResult.Committed
+                is BetaWorkspaceIntent.Transition -> {
+                    val transition=when(intent) {
+                        is BetaWorkspaceIntent.Select -> ConversationWorkspaceIntent.Activate(intent.target)
+                        is BetaWorkspaceIntent.Rename -> ConversationWorkspaceIntent.Rename(intent.target,intent.title)
+                        is BetaWorkspaceIntent.Pin -> ConversationWorkspaceIntent.SetPinned(intent.target,intent.pinned)
+                        is BetaWorkspaceIntent.Archive -> ConversationWorkspaceIntent.SetArchived(intent.target,intent.archived)
+                    }
+                    mutateTransition(WorkspaceTransitionRequest(transition,intent.context.revision,intent.key),
+                        null,fence,intent) is WorkspaceWriteResult.Committed
+                }
                 is BetaWorkspaceIntent.Save -> saveDraft(intent.request, fence, intent) is ConversationDraftWriteResult.Saved
                 is BetaWorkspaceIntent.Send -> sendCommittedDraft(intent.request, fence, intent) is ConversationTimelineWriteResult.Saved
             }
@@ -2479,6 +2522,7 @@ class ConversationWorkspaceStore private constructor(
         /** Existing canonical Workspace, physically read-only. No mutation or raw connection exposed. */
         interface BetaReadHandle : AutoCloseable {
             fun snapshot(): WorkspaceRevisionSnapshot
+            fun selectedReadback(target: ConversationId, expectedRevision: Long): BetaWorkspaceSelectedReadback?
         }
 
         fun openBetaReadOnlyExistingDev(fileName: String, requireBound: () -> Unit): BetaReadHandle {
@@ -2486,6 +2530,8 @@ class ConversationWorkspaceStore private constructor(
                 PreparedPlanEnvelopeVerificationPort { _, _ -> false }, betaReadFence = requireBound)
             return object : BetaReadHandle {
                 override fun snapshot() = store.snapshot()
+                override fun selectedReadback(target: ConversationId, expectedRevision: Long) =
+                    store.betaSelectedReadback(target,expectedRevision)
                 override fun close() = store.close()
             }
         }

@@ -6,6 +6,8 @@ import ar.com.faro.v5.owner.finance.api.FinanceSnapshot
 import ar.com.faro.v5.owner.objectives.api.ObjectiveSnapshot
 import ar.com.faro.v5.owner.matters.api.MatterSnapshot
 import ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot
+import ar.com.faro.v5.workspace.BetaWorkspaceSelectedReadback
+import ar.com.faro.v5.kernel.contracts.ConversationId
 import java.util.UUID
 
 /** Scoped in-memory local decisions for one authenticated Android installation.
@@ -81,6 +83,24 @@ class BetaGenesisReadGrantOwner private constructor(
         }
     }
     fun workspace(): BetaGenesisReadResult<WorkspaceRevisionSnapshot> = read(BetaGenesisReadScope.WORKSPACE_READ, { it.workspace() })
+    fun selectedReadback(target: ConversationId, expectedRevision: Long): BetaGenesisReadResult<BetaWorkspaceSelectedReadback> =
+        selectedReadbackImpl(target,expectedRevision) {}
+
+    private fun selectedReadbackImpl(target: ConversationId, expectedRevision: Long,
+        fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit): BetaGenesisReadResult<BetaWorkspaceSelectedReadback> {
+        require(expectedRevision>=0)
+        return when(val result=read(BetaGenesisReadScope.WORKSPACE_READ,
+            { it.selectedReadback(target,expectedRevision) },fault)) {
+            is BetaGenesisReadResult.Available -> result.value?.let { BetaGenesisReadResult.Available(it) }
+                ?: BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
+        }
+    }
+
+    internal fun selectedReadbackForTest(target: ConversationId, expectedRevision: Long,
+        fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit) = selectedReadbackImpl(target,expectedRevision,fault)
+
     fun finance(): BetaGenesisReadResult<FinanceSnapshot> = read(BetaGenesisReadScope.FINANCE_LEDGER_READ, { it.finance() })
     fun household(): BetaGenesisReadResult<RealityHousehold16PlanningSnapshot> = read(BetaGenesisReadScope.HOUSEHOLD_PLANNING_READ, { it.household() })
     fun objectives(): BetaGenesisReadResult<ObjectiveSnapshot> = read(BetaGenesisReadScope.OBJECTIVE_READ, { it.objectives() })
