@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "S4_BETA_R3_HISTORY_RECEIPT_RED_FIX_DOC",
-  "token_hash": "58accf3ea6a850039400b52e7517dcd20087b447c48641f3a22e72a171d8304b",
-  "target_head": "41eedb269a67f8e658e655d1a19547b4828f2c47",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "c160c7c439252dc0ef0bdca00cfbef07f15bbdc8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5673,
-  "timestamp": 1798500987
+  "epoch": 5674,
+  "timestamp": 1798501016
 }
