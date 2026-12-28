@@ -74,42 +74,30 @@ internal class FaroV5BetaAndroidHistoryAuthority private constructor(
         mainThread()
         if (!resumed() || limit !in 1..100 || (before != null && before !== issued)) return BetaGenesisReadResult.Denied
         issued = null
-        if (before != null) {
-            when (owner.validateHistoryCut(before.cut)) {
-                is BetaGenesisReadResult.Available -> Unit
-                BetaGenesisReadResult.Denied -> return BetaGenesisReadResult.Denied
-                BetaGenesisReadResult.Unavailable -> return BetaGenesisReadResult.Unavailable
-            }
-        }
         val wq = WorkspaceHistoryQuery(before=before?.native?.workspaceBefore,limit=limit)
         val rq = RealityTimedReceiptQuery(before=before?.native?.realityBefore,limit=limit)
-        val cut = when (val read = owner.historyCut(wq,rq)) {
-            is BetaGenesisReadResult.Available -> read.value
-            BetaGenesisReadResult.Denied -> return BetaGenesisReadResult.Denied
-            BetaGenesisReadResult.Unavailable -> return BetaGenesisReadResult.Unavailable
+        val projected = owner.projectHistoryCut(wq,rq,before?.cut) { cut ->
+            // The existing federator remains the only merger. Its adapters are
+            // frozen to the exact queries under the original authenticated lease.
+            val generation = cut.pointer.generationId.value
+            val pointerEpoch = cut.pointer.sequence.toString()
+            val merged = checkNotNull(FaroV5FederatedHistoryReadSource(generation,
+                RealityTimedReceiptHistoryReadPort { request -> check(request == cut.realityQuery); cut.reality },
+                FaroV5WorkspaceHistoryReadPort { request -> check(request == cut.workspaceQuery); cut.workspace },
+                { generation }, { true }, { pointerEpoch }, { cut.realityEpoch }, { cut.workspaceEpoch },
+                { true }, { true }).readAuthorized(limit,before?.native))
+            beforePublication()
+            val next=merged.nextCursor?.let { FaroBetaHistoryCursor(it,cut) }
+            FaroBetaHistoryPage(java.util.Collections.unmodifiableList(ArrayList(merged.items)),next,
+                merged.completeWithinTwoSources,merged.legacyUndatedReality)
         }
-        if (before != null && (before.cut.pointer != cut.pointer ||
-                before.cut.workspaceEpoch != cut.workspaceEpoch || before.cut.realityEpoch != cut.realityEpoch ||
-                before.cut.workspace.ownerRevision != cut.workspace.ownerRevision ||
-                before.cut.realityIdentity != cut.realityIdentity)) return BetaGenesisReadResult.Unavailable
-        // The existing federator remains the only merger. Each frozen adapter accepts
-        // only its exact captured query; both were acquired under one material lease.
-        val generation = cut.pointer.generationId.value
-        val pointerEpoch = cut.pointer.sequence.toString()
-        val merged = FaroV5FederatedHistoryReadSource(generation,
-            RealityTimedReceiptHistoryReadPort { request -> check(request == cut.realityQuery); cut.reality },
-            FaroV5WorkspaceHistoryReadPort { request -> check(request == cut.workspaceQuery); cut.workspace },
-            { generation }, { true }, { pointerEpoch }, { cut.realityEpoch }, { cut.workspaceEpoch },
-            { true }, { true }).readAuthorized(limit,before?.native) ?: return BetaGenesisReadResult.Unavailable
-        beforePublication()
         if (!resumed()) return BetaGenesisReadResult.Denied
-        return when (owner.validateHistoryCut(cut)) {
+        // Only a successful post-cut, post-close original-grant revalidation
+        // publishes the immutable page and issues the next cursor.
+        return when(projected) {
             is BetaGenesisReadResult.Available -> {
-                val next=merged.nextCursor?.let { FaroBetaHistoryCursor(it,cut) }
-                issued=next
-                BetaGenesisReadResult.Available(FaroBetaHistoryPage(
-                    java.util.Collections.unmodifiableList(ArrayList(merged.items)),next,
-                    merged.completeWithinTwoSources,merged.legacyUndatedReality))
+                issued=projected.value.next
+                projected
             }
             BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
             BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable

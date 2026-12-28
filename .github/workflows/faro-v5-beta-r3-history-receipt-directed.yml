@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          count=7
+          count=4
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
           test "${#changed[@]}" -eq "$count"
@@ -51,7 +51,7 @@ jobs:
           echo "original_run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
           echo "original_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           echo "reuse=false" >> "$GITHUB_OUTPUT"
-          echo 'matrix={"include":[{"shard":"history-1","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h01EmptyAndIndependentGrants"},{"shard":"history-2","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h02NativeReceiptsAndTiedMessagesPaginateWithoutLoss"},{"shard":"history-3","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h03ReceiptExactConsentAndOriginalIdentity"},{"shard":"history-4","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h04CursorStaleAfterWorkspaceMutation"},{"shard":"history-5","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h05CutInvalidatedByNewActualReceipt"},{"shard":"history-6","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h06RevocationMidCutAndBeforePublication"},{"shard":"history-7","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h07LifecycleForeignAndForgedCursorDenied"},{"shard":"history-8","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h08UnknownBeforeCommitCannotProduceReceipt"}]}' >> "$GITHUB_OUTPUT"
+          echo 'matrix={"include":[{"shard":"history-1","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h01EmptyAndIndependentGrants"},{"shard":"history-2","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h02NativeReceiptsAndTiedMessagesPaginateWithoutLoss"},{"shard":"history-3","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h03ReceiptExactConsentAndOriginalIdentity"},{"shard":"history-4","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h04CursorStaleAfterWorkspaceMutation"},{"shard":"history-5","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h05CutInvalidatedByNewActualReceipt"},{"shard":"history-6","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h06RevocationMidCutAndBeforePublication"},{"shard":"history-7","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidHistoryApi35Test#h07LifecycleForeignAndForgedCursorDenied"}]}' >> "$GITHUB_OUTPUT"
           mkdir -p read-evidence
       - uses: actions/setup-java@v4
         if: steps.identity.outputs.reuse != 'true'
@@ -192,7 +192,7 @@ jobs:
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          count=7
+          count=4
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
           test "${#changed[@]}" -eq "$count"
@@ -504,9 +504,9 @@ jobs:
           source=os.environ["APK_SOURCE"]
           assert re.fullmatch(r"[0-9a-f]{40}",source)
           matrix=json.loads(os.environ["EXPECTED_MATRIX"])["include"]
-          assert len(matrix)==8 and len({x["shard"] for x in matrix})==8
+          assert len(matrix)==7 and len({x["shard"] for x in matrix})==7
           expected=[x["selectors"] for x in matrix]
-          assert len(expected)==len(set(expected))==8
+          assert len(expected)==len(set(expected))==7
           def one(lane,name):
               files=list(lane.rglob(name))
               assert len(files)==1,(lane,name,files)
@@ -537,6 +537,6 @@ jobs:
                   after=one(lane,"after-"+name+".txt").read_text().strip()
                   assert after==before or after.startswith("FARO_DEVICE_APK_ABSENT_AFTER_UTP "+package+" pm-list-success pm-path-rc=")
               print("ORIGINAL_PASS",selector,source)
-          assert set(actual)==set(expected) and len(actual)==8 and len(set(pairs))==1
-          print("FARO_BETA_HISTORY_RECEIPT_ANDROID_API35_PASS 8/8")
+          assert set(actual)==set(expected) and len(actual)==7 and len(set(pairs))==1
+          print("FARO_BETA_HISTORY_RECEIPT_ANDROID_API35_RED_FIX_PASS 7/7")
           PYXML

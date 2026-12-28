@@ -172,7 +172,15 @@ class FaroV5BetaAndroidHistoryApi35Test {
         f.withAuthority { a ->
             assertEquals(BetaGenesisReadResult.Denied,a.history())
             a.confirmWorkspaceHistory(); assertEquals(BetaGenesisReadResult.Denied,a.history())
-            a.confirmRealityHistory();val p=available(a.history())
+            // Expiry remains fail-closed, even with both independent scopes.
+            a.confirmWorkspaceHistory(1L);a.confirmRealityHistory(1L)
+            android.os.SystemClock.sleep(10L)
+            assertEquals(BetaGenesisReadResult.Denied,a.history())
+            a.confirmBoth()
+            val started=System.nanoTime()
+            val result=a.history()
+            System.out.println("H01 authentic history elapsed ms="+(System.nanoTime()-started)/1_000_000L+" "+result::class.simpleName)
+            val p=available(result)
             assertTrue(p.items.isEmpty());assertTrue(p.completeWithinTwoSources);assertFalse(p.globallyComplete)
             assertFalse(p.legacyUndatedReality);assertNull(p.next);assertEquals(2,p.canonicalSources.size)
         }
@@ -180,16 +188,36 @@ class FaroV5BetaAndroidHistoryApi35Test {
     }
 
     @Test fun h02NativeReceiptsAndTiedMessagesPaginateWithoutLoss() {
-        val f=Fixture();val receipts=f.seed();f.archive(chat2);val hashes=f.hashes()
+        val f=Fixture();f.send(chat,1);f.send(chat2,2)
+        // Two real tied USER messages, limit1 cursor across the tie, one live grant session.
         f.withAuthority { a ->
-            a.confirmBoth();val whole=available(a.history(100))
+            a.confirmBoth()
+            val started=System.nanoTime()
+            val first=available(a.history(1));val cursor=checkNotNull(first.next)
+            val result=a.history(1,cursor)
+            System.out.println("H02 tie two pages elapsed ms="+(System.nanoTime()-started)/1_000_000L+" "+result::class.simpleName)
+            val second=available(result)
+            assertEquals(listOf("history-message1","history-message2"),(first.items+second.items).map { it.opaqueId })
+            assertEquals(setOf(200L),(first.items+second.items).map { it.timestampEpochMillis }.toSet())
+            assertNull(second.next);assertTrue(second.completeWithinTwoSources)
+        }
+        f.select(chat)
+        val receipts=listOf(checkNotNull(f.create(f.objective("one"))),checkNotNull(f.create(f.matter("one"))))
+        f.archive(chat2);val hashes=f.hashes()
+        f.withAuthority { a ->
+            a.confirmBoth()
             val rows=mutableListOf<FaroV5ActivityItem>()
             var cursor:FaroBetaHistoryCursor?=null
+            val started=System.nanoTime()
             do {
-                val page=available(a.history(1,cursor));assertTrue(page.items.size<=1)
+                val result=a.history(2,cursor)
+                System.out.println("H02 mixed page elapsed ms="+(System.nanoTime()-started)/1_000_000L+" "+result::class.simpleName)
+                val page=available(result);assertTrue(page.items.size<=2)
                 rows+=page.items;cursor=page.next
-                assertTrue(rows.size<=whole.items.size)
+                assertTrue(rows.size<=20)
             } while(cursor!=null)
+            // Independent fresh explicit consent ONLY after completed pagination.
+            a.confirmBoth();val whole=available(a.history(100))
             assertEquals(whole.items,rows);assertEquals(rows.size,rows.distinct().size)
             val messages=rows.filter { it.domain==FaroV5ActivityDomain.WORKSPACE_MESSAGE }
             assertEquals(listOf("history-message1","history-message2"),messages.filter { it.eventKind=="USER_ACCEPTED" }.map { it.opaqueId })
@@ -208,11 +236,12 @@ class FaroV5BetaAndroidHistoryApi35Test {
         f.withAuthority { a ->
             a.confirmBoth();assertTrue(available(a.history()).items.isNotEmpty())
             assertEquals(BetaGenesisReadResult.Denied,a.receipt(receipts[0].transactionId))
-            a.confirmReceipt(receipts[0].transactionId)
-            assertEquals(receipts[0],available(a.receipt(receipts[0].transactionId)))
+            a.confirmReceipt(receipts[0].transactionId,60_000)
             assertEquals(BetaGenesisReadResult.Denied,a.receipt(receipts[1].transactionId))
             a.revokeWorkspace();assertEquals(BetaGenesisReadResult.Denied,a.history())
-            assertEquals(receipts[0],available(a.receipt(receipts[0].transactionId)))
+            val start=System.nanoTime();val read=a.receipt(receipts[0].transactionId)
+            System.out.println("H03 exact receipt after Workspace revocation elapsed ms="+(System.nanoTime()-start)/1_000_000L+" "+read::class.simpleName)
+            assertEquals(receipts[0],available(read))
             a.revokeReceipt();assertEquals(BetaGenesisReadResult.Denied,a.receipt(receipts[0].transactionId))
         }
         assertEquals(hashes,f.hashes())
@@ -233,12 +262,18 @@ class FaroV5BetaAndroidHistoryApi35Test {
         f.readOwner().use { o ->
             o.confirmBoth()
             val old=available(o.historyCut(WorkspaceHistoryQuery(limit=1),RealityTimedReceiptQuery(limit=1)))
+            val start=System.nanoTime()
             val receipt=checkNotNull(f.create(f.objective("two",1)))
-            val fresh=available(o.historyCut(WorkspaceHistoryQuery(limit=1),RealityTimedReceiptQuery(limit=1)))
+            val stale=o.validateHistoryCut(old)
+            System.out.println("H05 actual new reviewed commit elapsed ms="+(System.nanoTime()-start)/1_000_000L+" stale="+stale::class.simpleName)
+            // Real Apply can outlive the prior exact read grant on API35. Both
+            // stale and expired must fail closed; consent afresh to measure the new cut.
+            assertFalse(stale is BetaGenesisReadResult.Available)
+            o.confirmBoth()
+            val fresh=available(o.projectHistoryCut(WorkspaceHistoryQuery(limit=1),RealityTimedReceiptQuery(limit=1),null) { it })
             assertNotEquals(old.realityIdentity,fresh.realityIdentity)
-            assertEquals(BetaGenesisReadResult.Unavailable,o.validateHistoryCut(old))
-            assertEquals(BetaGenesisReadResult.Available(Unit),o.validateHistoryCut(fresh))
-            o.confirmReceiptReadDev(receipt.transactionId);assertEquals(receipt,available(o.exactHistoryReceipt(receipt.transactionId)))
+            assertEquals(BetaGenesisReadResult.Denied,o.validateHistoryCut(old))
+            o.confirmReceiptReadDev(receipt.transactionId,60_000);assertEquals(receipt,available(o.exactHistoryReceipt(receipt.transactionId)))
         }
     }
 

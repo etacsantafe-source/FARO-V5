@@ -349,6 +349,8 @@ class BetaGenesisReadGrantOwner private constructor(
         return read(scope, { it.exactHistoryReceipt(transaction) }, expectedGrant=grant)
     }
 
+    private class HistoryCutChanged : IllegalStateException("Canonical history cut changed")
+
     private fun <T> historyRead(expected: BetaGenesisHistoryCut? = null,
         fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit = {},
         block: (BetaGenesisCanonicalReadGraph.Readers, UUID, UUID) -> T): BetaGenesisReadResult<T> {
@@ -378,6 +380,7 @@ class BetaGenesisReadGrantOwner private constructor(
             current()
             result
         } catch (_: Revoked) { BetaGenesisReadResult.Denied }
+        catch (_: HistoryCutChanged) { BetaGenesisReadResult.Unavailable }
         catch (_: Exception) { foregroundLostDev(); BetaGenesisReadResult.Unavailable }
     }
 
@@ -390,10 +393,35 @@ class BetaGenesisReadGrantOwner private constructor(
             val w = readers.workspaceHistory(workspaceQuery)
             val r = readers.realityHistory(realityQuery)
             val identity = readers.realityHistoryIdentity()
-            BetaGenesisHistoryCut(phase.material.pointer,
-                w.copy(events=java.util.Collections.unmodifiableList(ArrayList(w.events))),
-                r.copy(receipts=java.util.Collections.unmodifiableList(ArrayList(r.receipts))),
-                workspaceQuery, realityQuery, identity, phase, wNonce, rNonce)
+            freezeHistoryCut(workspaceQuery,realityQuery,w,r,identity,wNonce,rNonce)
+        }
+
+    private fun freezeHistoryCut(workspaceQuery: WorkspaceHistoryQuery, realityQuery: RealityTimedReceiptQuery,
+        w: WorkspaceHistoryPage, r: RealityTimedReceiptPage, identity: String, wNonce: UUID, rNonce: UUID) =
+        BetaGenesisHistoryCut(phase.material.pointer,
+            w.copy(events=java.util.Collections.unmodifiableList(ArrayList(w.events))),
+            r.copy(receipts=java.util.Collections.unmodifiableList(ArrayList(r.receipts))),
+            workspaceQuery, realityQuery, identity, phase, wNonce, rNonce)
+
+    /** A bounded pure projection over frozen owner pages, with the original
+     * grants/root and a pre/post native cut inside ONE physical material lease.
+     * No native handle, grant, path or mutation port is handed to the projector.
+     * The trusted Android controller performs only its existing canonical merge;
+     * do not make network calls or enter another material lease in the callback. */
+    fun <T> projectHistoryCut(workspaceQuery: WorkspaceHistoryQuery, realityQuery: RealityTimedReceiptQuery,
+        previous: BetaGenesisHistoryCut?, project: (BetaGenesisHistoryCut) -> T): BetaGenesisReadResult<T> =
+        historyRead(previous) { readers,wNonce,rNonce ->
+            val identity = readers.realityHistoryIdentity()
+            if (previous != null && (previous.realityIdentity != identity ||
+                previous.workspace.ownerRevision != readers.workspaceHistoryRevision())) throw HistoryCutChanged()
+            val w = readers.workspaceHistory(workspaceQuery)
+            val r = readers.realityHistory(realityQuery)
+            if (previous != null && w.ownerRevision != previous.workspace.ownerRevision) throw HistoryCutChanged()
+            val cut = freezeHistoryCut(workspaceQuery,realityQuery,w,r,identity,wNonce,rNonce)
+            val output = project(cut)
+            if (readers.workspaceHistoryRevision() != w.ownerRevision ||
+                readers.realityHistoryIdentity() != identity) throw HistoryCutChanged()
+            output
         }
 
     fun validateHistoryCut(cut: BetaGenesisHistoryCut): BetaGenesisReadResult<Unit> =
