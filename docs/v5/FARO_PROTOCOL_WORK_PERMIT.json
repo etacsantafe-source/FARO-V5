@@ -1,18 +1,34 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_DEV",
-  "reviewed_head": "ae4bdbf750162de6a79d69dfbaa00a65f2d4d850",
-  "pre_audit_head": "ae4bdbf750162de6a79d69dfbaa00a65f2d4d850",
+  "status": "READY",
+  "paths": [
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReadAuthority.kt",
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5WorkspaceSearchReadSource.kt",
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5FinanceSearchReadSource.kt",
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5ObjectivesSearchReadSource.kt",
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5MattersSearchReadSource.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFederatedSearchApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3-chat-federated-search-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV",
+  "reviewed_head": "bc870f543d2024ed45b8316f889366e0acd47372",
+  "pre_audit_head": "bc870f543d2024ed45b8316f889366e0acd47372",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
           "marker": "## B1"
+        },
+        {
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
@@ -20,9 +36,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
           "marker": "## B2"
+        },
+        {
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
@@ -30,9 +51,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
           "marker": "## B3"
+        },
+        {
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
@@ -40,9 +66,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
           "marker": "## B4"
+        },
+        {
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
@@ -50,14 +81,19 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
           "marker": "## B5"
+        },
+        {
+          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_READ_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "f15f35ee4fa45d54fd3f656db3f3de0876c892d3",
+          "marker": "## B1–B5 dependency reconciliation"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "b81954c9ffa41dea3baea0b5821de449122bb79b",
@@ -72,12 +108,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Finanzas+Cocina exact7 y encadenamiento Sentinel_d429d346c48081918d79dfa09c8f35c2",
+  "authorization": "USER_EXPLICIT Autorizo Sentinel_dd57f87d9c8881918f7e992ea94ef5b5 (answer to exact10 proposal Sentinel_e7708eb3f088819191b19afc0f8ad01d)",
   "unit_scoped_restrictions": [
-    "CANONICAL_SQL16_FINANCE_AND_KITCHEN_TYPED_READ_ONLY",
-    "CURRENCY_BOUND_FINANCE_GRANT_INDEPENDENT_KITCHEN_GRANT",
-    "NO_NEW_OWNER_NO_PRODUCTFIRST_GATE_CHANGE_NO_UI_MOUNT_EGRESS_G15_PRODUCTION"
+    "CANONICAL_SEARCH_READ_ONLY_4_EXPLICIT_SEPARATE_SCOPES",
+    "NO_PRODUCT_UI_NAVIGATION_NO_RAW_IDS_IN_HITS_NO_WRITES_NO_INDEX",
+    "OBJECTIVE_MATTER_POPULATED_NATIVE_ORACLES_NOT_RUN_DEPENDENCY_SEARCH_QUERY_PARTIAL"
   ],
-  "pre_audit_guard_run_id": 52310572769,
-  "next": "Chat/federated search exact10 candidate NO READY; separate human exact approval after guard."
+  "pre_audit_guard_run_id": 52320562745,
+  "next": "Exact10 preflight, B6, directed XML/B7; no new routes."
 }
