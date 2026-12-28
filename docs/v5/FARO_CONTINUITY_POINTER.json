@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5610
+    "epoch": 5614
   },
   "automation": {
     "activation_authorized": false,
@@ -848,7 +848,7 @@
     "status": "completed",
     "conclusion": "success"
   },
-  "last_writer_epoch_observed": 5610,
+  "last_writer_epoch_observed": 5614,
   "protocol_guard": {
     "status": "A1C3_CODE_GUARD_SUCCESS_B7_CHECKPOINT_GUARD_BY_SHA",
     "guard_workflow": ".github/workflows/faro-v5-protocol-guard.yml",
@@ -2555,7 +2555,7 @@
   "block_status": "B7_PASS_REVIEW_CANONICAL_ONLY_5_OF_5",
   "expected_head": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
   "blocker": null,
-  "writer_release_epoch": 5610,
+  "writer_release_epoch": 5614,
   "last_observed_at": "2026-12-04T10:24:03.178Z",
   "work_m03": {
     "status": "DONE_VERIFIED",
@@ -21366,7 +21366,7 @@
     "b7_blob": "216485abf590d7bb5765f776a8f796fdd25d0cfa"
   },
   "product_recovery_beta_r3_planning_create_search_candidate_20261228": {
-    "status": "WAIT_CI",
+    "status": "RED_FIX_NO_READY",
     "unit": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
     "blob": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
@@ -21386,7 +21386,7 @@
     ],
     "base": "d69dcfe78f90b9aec057138828da5a358184bc25",
     "writer_epoch": 5602,
-    "next": "Review source guard and directed CI originals before B7; no new operations counted yet",
+    "next": "Human exact10 RED_FIX fresh genesis planning schema, new routes, no existing root migration",
     "authorization": "USER_EXPLICIT Autorizo Objetivos+Asuntos exact12 y encadenamiento Sentinel_4d879d745fc88191b990969ea43c6c5c (reply Sentinel_1562e3e017ec8191af6cd8d9e109a887)",
     "guard": 52328936683,
     "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
@@ -21395,6 +21395,21 @@
     "ci": 52336776061,
     "ready": "46b339cca2151ee10616ea7eb880ea6986f36b40",
     "ready_guard": 52335271828,
-    "scope": "CREATE objective/matter; populated search, no UI mount"
+    "scope": "CREATE objective/matter; populated search, no UI mount",
+    "red_fix_doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
+    "red_fix_blob": "a4625649f2727743ee1c806c5b7062f5d2886ece",
+    "red_fix_paths": [
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityObjectiveDetails.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityMatterDetails.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityBetaPlanningGenesisSchemaDev.kt",
+      "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+      "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
+      "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt",
+      ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
+    ],
+    "originals": "31 JVM PASS, 1 Android PASS, 4 Android FAIL; acceptance skipped"
   }
 }

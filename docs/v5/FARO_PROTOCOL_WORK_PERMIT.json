@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "d5c18fc023f220651912ac93baaabe8fd5b689cc",
-    "unit_id": "S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV",
-    "result": "PASS",
-    "scope": "CANONICAL_CONVERSATION_SEARCH_B7_SCOPED_FEDERATED_QUERY_PARTIAL_38_ORIGINALS",
+    "sha": "68daed2c159a4f1e2845fd2cfaaa4ee0eac28d58",
+    "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
+    "result": "RED_FIX",
+    "scope": "32 PASS 4 FAIL, schema drift plus test TTL",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_B7_PASS_SCOPED_20261228.md",
-        "blob_sha": "216485abf590d7bb5765f776a8f796fdd25d0cfa",
-        "marker": "## B7"
+        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
+        "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
+        "marker": "## B7 RED_FIX original evidence"
       }
     ]
   },
@@ -80,5 +80,5 @@
     "NO_PRODUCT_UI_PRODUCTION_G15_SQL17"
   ],
   "pre_audit_guard_run_id": 52328936683,
-  "next": "CI 52336776061; code guard 52336778581 pending; verify 31 JVM and five Android original XML, exact APK checks, B7."
+  "next": "Human exact10 RED_FIX fresh genesis planning schema, new routes, no existing root migration"
 }
