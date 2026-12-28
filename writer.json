@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-planning-schema-red-wait",
+  "token_hash": "82044da8b425deef3384689649ef23e1561fe7d7480133d1e0e662e1bd6af790",
   "target_head": "1043f725e688dffa0cfbe45114337af6f5318b7b",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5618,
-  "timestamp": 1798477583
+  "epoch": 5619,
+  "timestamp": 1798477611
 }
