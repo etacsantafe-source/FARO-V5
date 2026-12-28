@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "Dot-C4G2C-B7-CHAT-PREAUDIT",
-  "token_hash": "2a8cf6affe5233328638ca29b09935c3f08cadf9d387d15b2fee7e3c34db0b30",
-  "target_head": "066c76bac441c4e98d47d7fe0f742349a1015aa1",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "19d93463da6b4198224ceb6ac6df92aca4a43b91",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5501,
-  "timestamp": 1798421176
+  "epoch": 5502,
+  "timestamp": 1798421198
 }
