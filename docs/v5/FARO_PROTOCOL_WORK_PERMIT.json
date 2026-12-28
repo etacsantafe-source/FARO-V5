@@ -10,8 +10,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
           "marker": "## B4"
         }
       ]
@@ -50,35 +50,36 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "PENDING_READY",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "1043f725e688dffa0cfbe45114337af6f5318b7b",
+    "sha": "c4c7262bb800cd2b415255e179b76211f1a30c8b",
     "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "result": "RED_FIX",
-    "scope": "JVM g11 test oracle only; original bytes equal, sidecars only",
+    "scope": "p01 duplicate-ID vs changed payload under same request identity, no product delta",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_WAL_ORACLE_RED_FIX_EXACT2_20261228.md",
-        "blob_sha": "52abd72fd6a1c773f33e701423d23c23e46da47a",
+        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_DUPLICATE_IDENTITY_RED_FIX_EXACT2_20261228.md",
+        "blob_sha": "716a0b960fec4110972401159e1b38890f94a42f",
         "marker": "## B7 RED_FIX evidence"
       }
     ]
   },
-  "authorization": "USER_EXPLICIT exact10 and encadenamiento Sentinel_c49b982c39548191afe7ef394b6d5f55; RED_FIX2 strict two-path approved subset, no expanded route",
+  "authorization": "USER_EXPLICIT exact10 and encadenamiento Sentinel_c49b982c39548191afe7ef394b6d5f55; RED_FIX3 strict two-path subset",
   "unit_scoped_restrictions": [
     "TEST_AND_CI_ONLY",
-    "NO_PRODUCT_OR_SEAL_DELTA",
-    "KEEP_ORIGINAL_RED_XML",
-    "REUSE_20_UNCHANGED_JVM"
+    "NO_PRODUCT_OR_VERIFIER_DELTA",
+    "KEEP_ALL_ORIGINAL_XML",
+    "REUSE_42_JVM_AND_UNCHANGED_GREEN_ANDROID",
+    "K02_PENDING_VERIFY"
   ],
   "pre_audit_guard_run_id": 52347334446,
-  "next": "CI52348172779 and source guard52348172777; new original 22 JVM and six Android, reuse 20 unchanged originals (10 model CI52336776061, 10 genesis CI52343745365)."
+  "next": "Guard documentary SUCCESS, verify pending kitchen k02, separate READY exact2; p01 only retry if k02 PASS; no PASS until originals."
 }
