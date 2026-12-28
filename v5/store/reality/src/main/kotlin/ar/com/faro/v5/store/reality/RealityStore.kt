@@ -405,7 +405,7 @@ class RealityStore(
             it.requireFile(Path.of(fileName), materialWriteGate)
             it.checkLive()
         }
-        objectiveCreateSql16Dev?.takeIf { it.isProduct }?.let {
+        objectiveCreateSql16Dev?.takeIf { it.isScoped }?.let {
             check(planningStage8 && !financeStage9 && !financeActive9 && householdActive16DevReadOnly != null &&
                 householdRecipeSaveWriteDev == null && w06AtomicDev == null && matterCreateSql16Dev == null &&
                 financeBudgetSql16Dev == null && financeAccountSql16Dev == null && financeExpenseSql16Dev == null &&
@@ -420,7 +420,7 @@ class RealityStore(
             it.requireFile(Path.of(fileName), materialWriteGate)
             it.checkLive()
         }
-        matterCreateSql16Dev?.takeIf { it.isProduct }?.let {
+        matterCreateSql16Dev?.takeIf { it.isScoped }?.let {
             check(planningStage8 && !financeStage9 && !financeActive9 && householdActive16DevReadOnly != null &&
                 householdRecipeSaveWriteDev == null && w06AtomicDev == null && objectiveCreateSql16Dev == null &&
                 financeBudgetSql16Dev == null && financeAccountSql16Dev == null && financeExpenseSql16Dev == null &&
@@ -843,11 +843,11 @@ class RealityStore(
                             check(findAttemptByPlan(plan.planFingerprint) == null)
                         } else check(RealityFinance9Budget(connection).exactW10Status().canSet(budget))
                     }
-                    if (objectiveCreateSql16Dev?.isProduct == true) {
+                    if (objectiveCreateSql16Dev?.isScoped == true) {
                         objectiveCreateSql16Dev.checkBefore(readObjectives())
                         check(planningCreateAttempt != null || findAttemptByPlan(plan.planFingerprint) == null)
                     }
-                    if (matterCreateSql16Dev?.isProduct == true) {
+                    if (matterCreateSql16Dev?.isScoped == true) {
                         matterCreateSql16Dev.checkBefore(readMatters())
                         check(planningCreateAttempt != null || findAttemptByPlan(plan.planFingerprint) == null)
                     }
@@ -4472,19 +4472,21 @@ class RealityStore(
                         } else verifyExactProductTransfer(transfer.command, transfer.expectedRevision)
                         val receipt = checkNotNull(findReceipt(transactionId))
                         transfer.commit(receipt, exactProductDigest()) { connection.execSQL("COMMIT TRANSACTION") }
-                    } else if (objectiveCreateSql16Dev?.isProduct == true) {
+                    } else if (objectiveCreateSql16Dev?.isScoped == true) {
                         val objective = objectiveCreateSql16Dev
                         val after = readObjectives()
                         check(objectiveCreatedInTransaction == transactionId)
                         objective.checkAfter(after, checkNotNull(planningCreateEditedAt))
+                        check(checkNotNull(findReceipt(transactionId)).planFingerprint == planningCreateAttempt?.planFingerprint)
                         objective.commitProduct(checkNotNull(findReceipt(transactionId)), exactProductDigest()) {
                             connection.execSQL("COMMIT TRANSACTION")
                         }
-                    } else if (matterCreateSql16Dev?.isProduct == true) {
+                    } else if (matterCreateSql16Dev?.isScoped == true) {
                         val matter = matterCreateSql16Dev
                         val after = readMatters()
                         check(matterCreatedInTransaction == transactionId)
                         matter.checkAfter(after, checkNotNull(planningCreateEditedAt))
+                        check(checkNotNull(findReceipt(transactionId)).planFingerprint == planningCreateAttempt?.planFingerprint)
                         matter.commitProduct(checkNotNull(findReceipt(transactionId)), exactProductDigest()) {
                             connection.execSQL("COMMIT TRANSACTION")
                         }
@@ -6059,7 +6061,7 @@ class RealityStore(
         val existing = readObjectives().objectives.firstOrNull { it.id == record.id }
         objectiveCreateSql16Dev?.let {
             it.checkEffect(record, checkNotNull(planningCreateEditedAt))
-            if (it.isProduct) it.checkBefore(readObjectives()) else check(existing == null)
+            if (it.isScoped) it.checkBefore(readObjectives()) else check(existing == null)
             check(planningCreatePromoted && objectiveCreatedInTransaction == null)
         }
         if (existing == record) return@synchronized record
@@ -6105,7 +6107,7 @@ class RealityStore(
         val existing = readMatters().matters.firstOrNull { it.id == record.id }
         matterCreateSql16Dev?.let {
             it.checkEffect(record, checkNotNull(planningCreateEditedAt))
-            if (it.isProduct) it.checkBefore(readMatters()) else check(existing == null)
+            if (it.isScoped) it.checkBefore(readMatters()) else check(existing == null)
             check(planningCreatePromoted && matterCreatedInTransaction == null)
         }
         if (existing == record) return@synchronized record

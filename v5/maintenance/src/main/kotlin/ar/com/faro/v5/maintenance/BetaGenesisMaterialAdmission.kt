@@ -47,6 +47,10 @@ object BetaGenesisMaterialAdmission {
         gate: SingleProcessMaterialWriteGate, block: (BetaGenesisFinanceMaterialScope) -> Unit) =
         FileBetaGenesisFirstPointer.borrowFinanceAccountAndroidDev(platform, gate, block)
 
+    internal fun borrowPlanningCreateAndroidDev(platform: BetaGenesisAndroidPlatform,
+        gate: SingleProcessMaterialWriteGate, block: (BetaGenesisPlanningMaterialScope) -> Unit) =
+        FileBetaGenesisFirstPointer.borrowPlanningCreateAndroidDev(platform, gate, block)
+
     internal fun borrowCombinedPurchaseAndroidDev(platform: BetaGenesisAndroidPlatform,
         gate: SingleProcessMaterialWriteGate, block: (BetaGenesisCombinedPurchaseMaterialScope) -> Unit) =
         FileBetaGenesisFirstPointer.borrowCombinedPurchaseAndroidDev(platform, gate, block)

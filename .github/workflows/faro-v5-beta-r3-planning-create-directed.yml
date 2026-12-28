@@ -1,0 +1,577 @@
+name: FARO beta R3 Objetivos Asuntos CREATE search DEV
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - '.github/workflows/faro-v5-beta-r3-planning-create-directed.yml'
+      - 'v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateAuthority.kt'
+      - 'v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFederatedSearchApi35Test.kt'
+      - 'v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt'
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt'
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlanningCreateDev.kt'
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt'
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt'
+      - 'v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build-and-jvm:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      suffix: ${{ steps.identity.outputs.suffix }}
+      original_run: ${{ steps.identity.outputs.original_run }}
+      original_sha: ${{ steps.identity.outputs.original_sha }}
+      reuse: ${{ steps.identity.outputs.reuse }}
+      matrix: ${{ steps.identity.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate exact permit
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          count=12
+          if git log -1 --format=%B | grep -Fxq RED_FIX_PLANNING_CREATE; then count="$(git show HEAD^:$permit | jq '.paths | length')"; fi
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
+          mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
+          test "${#changed[@]}" -gt 0
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV "${args[@]}"
+      - id: identity
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "suffix=$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "original_run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "original_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          echo "reuse=false" >> "$GITHUB_OUTPUT"
+          echo 'matrix={"include":[{"shard":"creation","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged"},{"shard":"grants","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p02ExactIndependentGrantsWrongRootChatRevisionAndReplay"},{"shard":"recovery","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p03AckLossReopenAndRecoverActualReceiptWithoutSecondApply"},{"shard":"lifecycle","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p04RevokedBeforeCommitAndAndroidLifecycle"},{"shard":"search","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s05FourPopulatedOwnersAuthenticAndRevocable"}]}' >> "$GITHUB_OUTPUT"
+          mkdir -p read-evidence
+      - uses: actions/setup-java@v4
+        if: steps.identity.outputs.reuse != 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare Android compile SDK
+        if: steps.identity.outputs.reuse != 'true'
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build native transport only for isolated V2CoreDev
+        if: steps.identity.outputs.reuse != 'true'
+        run: |
+          set -euo pipefail
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/v2CoreDev/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+      - name: Compile isolated APK and instrumentation before booting emulator
+        if: steps.identity.outputs.reuse != 'true'
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+          -Pkotlin.compiler.execution.strategy=in-process
+          "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          -PfaroW05AndroidTest=true
+          :app:assembleV2CoreDev :app:assembleV2CoreDevAndroidTest
+      - name: Verify affected owner and Reality original JVM regressions
+        working-directory: v5
+        run: >-
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+          -Pkotlin.compiler.execution.strategy=in-process
+          "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          -PfaroW05AndroidTest=true -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false
+          :owner:objectives:test --tests 'ar.com.faro.v5.owner.objectives.ObjectiveModelTest'
+          :owner:matters:test --tests 'ar.com.faro.v5.owner.matters.MatterModelTest'
+          :store:reality:test --tests 'ar.com.faro.v5.store.reality.RealityObjectiveDetailsTest' --tests 'ar.com.faro.v5.store.reality.RealityPlanningOwnerSpiT2Test'
+          :app:testV2CoreDevUnitTest --tests 'ar.com.faro.v5.app.S4W02ObjectiveReviewHostTest' --tests 'ar.com.faro.v5.app.S4W03MatterReviewHostTest'
+      - name: Verify exact original JVM XML counts
+        run: |
+          python3 - <<'PYXML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          expected={"owner/objectives/build/test-results/test/TEST-ar.com.faro.v5.owner.objectives.ObjectiveModelTest.xml": 4, "owner/matters/build/test-results/test/TEST-ar.com.faro.v5.owner.matters.MatterModelTest.xml": 6, "store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityObjectiveDetailsTest.xml": 3, "store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityPlanningOwnerSpiT2Test.xml": 6, "app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W02ObjectiveReviewHostTest.xml": 4, "app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W03MatterReviewHostTest.xml": 8}
+          for path,n in expected.items():
+              t=E.parse(Path('v5')/path).getroot()
+              assert tuple(int(t.attrib[k]) for k in ('tests','failures','errors','skipped'))==(n,0,0,0),path
+              assert len(t.findall('testcase'))==n
+          assert sum(expected.values())==31
+          PYXML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-beta-planning-create-jvm-original-xml
+          if-no-files-found: warn
+          path: |
+            v5/owner/objectives/build/test-results/test/TEST-*.xml
+            v5/owner/matters/build/test-results/test/TEST-*.xml
+            v5/store/reality/build/test-results/test/TEST-*.xml
+            v5/app/build/test-results/testV2CoreDevUnitTest/TEST-*.xml
+      - name: Prepare original AGP UTP runtime for independent offline runners
+        if: steps.identity.outputs.reuse != 'true'
+        run: |
+          set -euo pipefail
+          export FARO_PILOT_GRADLE_ROOT="$GITHUB_WORKSPACE/v5"
+          cat > "$RUNNER_TEMP/faro-pilot-utp.init.gradle" <<'FARO_UTP'
+          gradle.projectsEvaluated { g ->
+              if (g.parent != null) return
+              def root = g.rootProject
+              if (root.name != 'faro-v5' ||
+                  root.projectDir.canonicalFile != new File(System.getenv('FARO_PILOT_GRADLE_ROOT')).canonicalFile) return
+              def app = root.findProject(':app')
+              if (app == null || !app.pluginManager.hasPlugin('com.android.application')) {
+                  throw new GradleException('FARO pilot expected Android app missing')
+              }
+              app.tasks.register('faroResolveUtpRuntime') {
+                  doLast {
+                      def configs = app.configurations.findAll {
+                          it.canBeResolved && it.name.startsWith('unified-test-platform-')
+                      }.sort { it.name }
+                      def required = 'unified-test-platform-android-test-plugin-result-listener-gradle'
+                      if (!configs.any { it.name == required }) throw new GradleException('Required UTP configuration absent')
+                      configs.each { cfg ->
+                          def files = cfg.resolve().sort { it.absolutePath }
+                          if (cfg.name == required &&
+                              (files.isEmpty() || !cfg.incoming.resolutionResult.allComponents.any {
+                                  it.id.displayName == 'com.android.tools.utp:android-test-plugin-result-listener-gradle:32.3.1'
+                              })) throw new GradleException('Expected UTP listener missing')
+                          println('FARO_UTP_CONFIGURATION ' + cfg.name + ' ' + files.size())
+                          files.each { f ->
+                              if (!f.isFile()) throw new GradleException('UTP artifact is not a file')
+                              def md = java.security.MessageDigest.getInstance('SHA-256')
+                              f.withInputStream { stream ->
+                                  byte[] buf = new byte[65536]
+                                  int n
+                                  while ((n = stream.read(buf)) > 0) md.update(buf, 0, n)
+                              }
+                              println('FARO_UTP_ARTIFACT ' + cfg.name + ' ' + f.name + ' ' + md.digest().encodeHex())
+                          }
+                      }
+                  }
+              }
+          }
+          FARO_UTP
+          (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -PfaroW05AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime) > read-evidence/utp-online.log 2>&1
+          (cd v5 && ./gradlew --offline --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -PfaroW05AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime) > read-evidence/utp-offline.log 2>&1
+          grep '^FARO_UTP_' read-evidence/utp-online.log | sort > read-evidence/utp-prepared.txt
+          grep '^FARO_UTP_' read-evidence/utp-offline.log | sort > read-evidence/utp-verified.txt
+          diff -u read-evidence/utp-prepared.txt read-evidence/utp-verified.txt
+      - uses: actions/cache/save@v4
+        if: steps.identity.outputs.reuse != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: faro-beta-planning-create-utp-${{ steps.identity.outputs.suffix }}
+      - name: Seal one exact V2CoreDev APK pair and AGP output
+        if: steps.identity.outputs.reuse != 'true'
+        run: |
+          set -euo pipefail
+          app=v5/app/build/outputs/apk/v2CoreDev/app-v2CoreDev.apk
+          test=v5/app/build/outputs/apk/androidTest/v2CoreDev/app-v2CoreDev-androidTest.apk
+          test -s "$app" && test -s "$test"
+          mkdir -p sealed
+          git rev-parse HEAD > sealed/source-sha.txt
+          printf '%s\n' v2CoreDev > sealed/variant.txt
+          sha256sum "$app" "$test" > sealed/apk-pair-sha256.txt
+          sha256sum -c sealed/apk-pair-sha256.txt
+          cp read-evidence/utp-prepared.txt sealed/
+          tar -czf sealed/app-build.tar.gz v5/app/build
+          (cd sealed && sha256sum app-build.tar.gz apk-pair-sha256.txt source-sha.txt variant.txt utp-prepared.txt > manifest.sha256)
+      - uses: actions/upload-artifact@v4
+        if: steps.identity.outputs.reuse != 'true'
+        with:
+          name: faro-beta-planning-create-sealed-${{ steps.identity.outputs.suffix }}
+          path: sealed/
+          if-no-files-found: error
+          compression-level: 0
+  android-shards:
+    needs: build-and-jvm
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build-and-jvm.outputs.matrix) }}
+    env:
+      FARO_TEST_CLASSES: ${{ matrix.selectors }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate exact permit
+        run: |
+          set -euo pipefail
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          count=12
+          if git log -1 --format=%B | grep -Fxq RED_FIX_PLANNING_CREATE; then count="$(git show HEAD^:$permit | jq '.paths | length')"; fi
+          test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
+          mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
+          test "${#changed[@]}" -gt 0
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV "${args[@]}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: faro-beta-planning-create-utp-${{ needs.build-and-jvm.outputs.suffix }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: faro-beta-planning-create-sealed-${{ needs.build-and-jvm.outputs.suffix }}
+          path: sealed/
+          run-id: ${{ needs.build-and-jvm.outputs.original_run }}
+          github-token: ${{ github.token }}
+      - name: Verify original APK source, variant and hashes
+        run: |
+          set -euo pipefail
+          (cd sealed && sha256sum -c manifest.sha256)
+          test "$(cat sealed/source-sha.txt)" = "${{ needs.build-and-jvm.outputs.original_sha }}"
+          test "$(cat sealed/variant.txt)" = v2CoreDev
+          tar -xzf sealed/app-build.tar.gz
+          sha256sum -c sealed/apk-pair-sha256.txt
+          mkdir -p read-evidence
+          cp sealed/source-sha.txt read-evidence/executable-source-sha.txt
+          cp sealed/apk-pair-sha256.txt read-evidence/apk-pair-sha256.txt
+          printf '%s\n' "$GITHUB_SHA" > read-evidence/harness-sha.txt
+      - name: Prepare Android compile SDK
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Verify sealed UTP cache on independent offline runner
+        run: |
+          set -euo pipefail
+          export FARO_PILOT_GRADLE_ROOT="$GITHUB_WORKSPACE/v5"
+          cat > "$RUNNER_TEMP/faro-pilot-utp.init.gradle" <<'FARO_UTP'
+          gradle.projectsEvaluated { g ->
+              if (g.parent != null) return
+              def root = g.rootProject
+              if (root.name != 'faro-v5' ||
+                  root.projectDir.canonicalFile != new File(System.getenv('FARO_PILOT_GRADLE_ROOT')).canonicalFile) return
+              def app = root.findProject(':app')
+              if (app == null || !app.pluginManager.hasPlugin('com.android.application')) {
+                  throw new GradleException('FARO pilot expected Android app missing')
+              }
+              app.tasks.register('faroResolveUtpRuntime') {
+                  doLast {
+                      def configs = app.configurations.findAll {
+                          it.canBeResolved && it.name.startsWith('unified-test-platform-')
+                      }.sort { it.name }
+                      def required = 'unified-test-platform-android-test-plugin-result-listener-gradle'
+                      if (!configs.any { it.name == required }) throw new GradleException('Required UTP configuration absent')
+                      configs.each { cfg ->
+                          def files = cfg.resolve().sort { it.absolutePath }
+                          if (cfg.name == required &&
+                              (files.isEmpty() || !cfg.incoming.resolutionResult.allComponents.any {
+                                  it.id.displayName == 'com.android.tools.utp:android-test-plugin-result-listener-gradle:32.3.1'
+                              })) throw new GradleException('Expected UTP listener missing')
+                          println('FARO_UTP_CONFIGURATION ' + cfg.name + ' ' + files.size())
+                          files.each { f ->
+                              if (!f.isFile()) throw new GradleException('UTP artifact is not a file')
+                              def md = java.security.MessageDigest.getInstance('SHA-256')
+                              f.withInputStream { stream ->
+                                  byte[] buf = new byte[65536]
+                                  int n
+                                  while ((n = stream.read(buf)) > 0) md.update(buf, 0, n)
+                              }
+                              println('FARO_UTP_ARTIFACT ' + cfg.name + ' ' + f.name + ' ' + md.digest().encodeHex())
+                          }
+                      }
+                  }
+              }
+          }
+          FARO_UTP
+          mkdir -p read-evidence
+          (cd v5 && ./gradlew --offline --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -PfaroW05AndroidTest=true -I "$RUNNER_TEMP/faro-pilot-utp.init.gradle" :app:faroResolveUtpRuntime) > read-evidence/utp-offline.log 2>&1
+          grep '^FARO_UTP_' read-evidence/utp-offline.log | sort > read-evidence/utp-verified.txt
+          diff -u sealed/utp-prepared.txt read-evidence/utp-verified.txt
+      - name: Prepare connected-only task graph and byte verification
+        run: |
+          set -euo pipefail
+          mkdir -p read-evidence
+          cat > "$RUNNER_TEMP/faro-chat-search-prebuilt.init.gradle" <<'FARO_GRAPH'
+          gradle.taskGraph.whenReady { graph ->
+              if (gradle.parent != null) return
+              def root = gradle.rootProject
+              if (root.name != 'faro-v5' || root.projectDir.canonicalFile != new File(System.getenv('GITHUB_WORKSPACE'), 'v5').canonicalFile) {
+                  throw new GradleException('FARO prebuilt root mismatch')
+              }
+              def target = ':app:connectedV2CoreDevAndroidTest'
+              def paths = graph.allTasks.collect { it.path }
+              if (paths.count { it == target } != 1 ||
+                  !paths.contains(':app:packageV2CoreDev') ||
+                  !paths.contains(':app:packageV2CoreDevAndroidTest')) {
+                  throw new GradleException('FARO required provider tasks missing')
+              }
+              graph.allTasks.each { task ->
+                  if (task.path != target) task.onlyIf('FARO original APK producer actions forbidden') { false }
+              }
+              println('FARO_PREBUILT_GRAPH_OK ' + paths.size() + ' nodes')
+          }
+          FARO_GRAPH
+          cat > "$RUNNER_TEMP/faro-needs-run.sh" <<'RUN'
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE"
+          cd "$root"
+          sha256sum -c sealed/apk-pair-sha256.txt
+          app=v5/app/build/outputs/apk/v2CoreDev/app-v2CoreDev.apk
+          test=v5/app/build/outputs/apk/androidTest/v2CoreDev/app-v2CoreDev-androidTest.apk
+          app_pkg=ar.com.faro.alpha.v2coredev
+          test_pkg=ar.com.faro.alpha.v2coredev.test
+          mkdir -p read-evidence
+          adb get-state | grep -Fx device
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell dumpsys power > read-evidence/power.txt
+          adb shell dumpsys window policy > read-evidence/keyguard.txt
+          health=0
+          for attempt in 1 2 3; do
+            adb shell dumpsys window windows > "read-evidence/windows-$attempt.txt"
+            adb shell dumpsys activity activities > "read-evidence/activities-$attempt.txt"
+            # API35 runner supplies mCurrentFocus in the activity dump. Require matching
+            # resumed package and real focus, screen awake and lockscreen not showing.
+            if python3 - "read-evidence/activities-$attempt.txt" <<'PYFOCUS'
+          import re,sys
+          from pathlib import Path
+          s=Path(sys.argv[1]).read_text()
+          focus=re.findall(r'mCurrentFocus=Window\{[^\n]*?\bu\d+\s+([^/\s}]+)/[^\n]*?\}',s)
+          resumed=re.findall(r'topResumedActivity=ActivityRecord\{[^\n]*?\bu\d+\s+([^/\s}]+)/[^\n]*?\}',s)
+          healthy=bool(focus and resumed and focus[-1]==resumed[-1] and 'mAwake=true' in s and
+              'mKeyguardShowing=false' in s and not re.search(r'mCurrentFocus=.*(?:Application Not Responding|ANR|Application Error)',s))
+          print("FARO_API35_FOCUS",focus,resumed,healthy)
+          sys.exit(0 if healthy else 1)
+          PYFOCUS
+            then
+              health=1;break
+            fi
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell input keyevent KEYCODE_HOME
+            sleep 4
+          done
+          test "$health" = 1
+          adb logcat -b crash -c
+          adb shell svc wifi disable
+          adb install -r -t "$app"
+          adb install -r -t "$test"
+          verify_apk() {
+            local pkg="$1" local_apk="$2" installed expected actual pulled device attempt
+            expected="$(sha256sum "$local_apk" | cut -d' ' -f1)"
+            for attempt in 1 2 3; do
+              installed="$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p' | head -1 || true)"
+              if [ -z "$installed" ]; then
+                echo "FARO_APK_VERIFY_RETRY package path unavailable $pkg attempt=$attempt" >&2
+                sleep 2; continue
+              fi
+              device="$(adb shell sha256sum "$installed" | tr -d '\r' | cut -d' ' -f1 || true)"
+              if ! [[ "$device" =~ ^[0-9a-f]{64}$ ]]; then
+                echo "FARO_APK_VERIFY_RETRY on-device digest unavailable $pkg attempt=$attempt" >&2
+                sleep 2; continue
+              fi
+              if [ "$device" != "$expected" ]; then
+                echo "FARO_APK_IDENTITY_MISMATCH $pkg expected=$expected device=$device" >&2; return 1
+              fi
+              actual="$(adb exec-out cat "$installed" | sha256sum | cut -d' ' -f1 || true)"
+              pulled="$(mktemp)"
+              rm -f "$pulled"
+              if adb pull "$installed" "$pulled" >/dev/null && [ "$actual" = "$expected" ] &&
+                 [ "$(sha256sum "$pulled" | cut -d' ' -f1)" = "$expected" ]; then
+                rm -f "$pulled"
+                printf 'FARO_DEVICE_APK_VERIFIED %s %s\n' "$pkg" "$expected"
+                return 0
+              fi
+              rm -f "$pulled"
+              echo "FARO_APK_VERIFY_RETRY stream or pull transport $pkg attempt=$attempt device=$device stream=$actual" >&2
+              sleep 2
+            done
+            return 1
+          }
+          verify_apk "$app_pkg" "$app" | tee read-evidence/before-app.txt
+          verify_apk "$test_pkg" "$test" | tee read-evidence/before-test.txt
+          cd "$root/v5"
+          args=(--offline --no-daemon --max-workers=1 --no-parallel --no-configuration-cache
+            -Pkotlin.compiler.execution.strategy=in-process
+            "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+            -PfaroW05AndroidTest=true "-Pandroid.testInstrumentationRunnerArguments.class=$FARO_TEST_CLASSES"
+            :app:connectedV2CoreDevAndroidTest)
+          ./gradlew --console=plain "${args[@]}" --dry-run > "$root/read-evidence/dry-run.log" 2>&1
+          ./gradlew --console=plain "${args[@]}" -I "$RUNNER_TEMP/faro-chat-search-prebuilt.init.gradle" --dry-run > "$root/read-evidence/retained.log" 2>&1
+          grep -F FARO_PREBUILT_GRAPH_OK "$root/read-evidence/retained.log"
+          diff -u <(grep -E '^:[^ ]+ SKIPPED$' "$root/read-evidence/dry-run.log" | sort) <(grep -E '^:[^ ]+ SKIPPED$' "$root/read-evidence/retained.log" | sort)
+          result=0
+          ./gradlew --console=plain "${args[@]}" -I "$RUNNER_TEMP/faro-chat-search-prebuilt.init.gradle" > "$root/read-evidence/actual.log" 2>&1 || result=$?
+          cat "$root/read-evidence/actual.log"
+          cd "$root"
+          sha256sum -c sealed/apk-pair-sha256.txt
+          test "$result" = 0
+          python3 - <<'PYGRAPH'
+          import re
+          from pathlib import Path
+          log=Path("read-evidence/actual.log").read_text()
+          assert "FARO_PREBUILT_GRAPH_OK" in log
+          rows=re.findall(r"^> Task (:[^\s]+)(?: +([^\n]+))?$",log,re.M)
+          assert rows
+          observed={name:state.strip() for name,state in rows}
+          target=":app:connectedV2CoreDevAndroidTest"
+          assert observed.get(target)==""
+          for name in (":app:packageV2CoreDev",":app:packageV2CoreDevAndroidTest"):
+              assert observed.get(name)=="SKIPPED",(name,observed.get(name))
+          for path,state in rows:
+              state=state.strip()
+              if path==target: assert state==""
+              elif path.startswith((":spec-build-logic:",":build-logic:")):
+                  assert state in ("UP-TO-DATE","FROM-CACHE","NO-SOURCE","SKIPPED"),(path,state)
+              else: assert state=="SKIPPED",(path,state)
+          PYGRAPH
+          # UTP may uninstall app and/or instrumentation. Distinguish proved absence
+          # from failed ADB calls. If still installed, verify device bytes again.
+          verify_after() {
+            local pkg="$1" local_apk="$2" list paths rc=0
+            adb get-state | grep -Fx device >/dev/null
+            list="$(adb shell pm list packages --user 0 "$pkg" | tr -d '\r')"
+            if grep -Fxq "package:$pkg" <<< "$list"; then
+              verify_apk "$pkg" "$local_apk"
+            else
+              paths="$(adb shell pm path --user 0 "$pkg" 2>&1)" || rc=$?
+              adb get-state | grep -Fx device >/dev/null
+              test "$rc" -le 1
+              test -z "$(printf '%s' "$paths" | tr -d '\r\n')"
+              printf 'FARO_DEVICE_APK_ABSENT_AFTER_UTP %s pm-list-success pm-path-rc=%s; preinstalled original verified\n' "$pkg" "$rc"
+            fi
+          }
+          verify_after "$app_pkg" "$app" | tee read-evidence/after-app.txt
+          verify_after "$test_pkg" "$test" | tee read-evidence/after-test.txt
+          adb logcat -d -b crash > read-evidence/crash.txt
+          RUN
+          bash -n "$RUNNER_TEMP/faro-needs-run.sh"
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Execute sealed original APKs on API35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash "$RUNNER_TEMP/faro-needs-run.sh"
+      - name: Verify shard original XML exact selector coverage
+        run: |
+          python3 - <<'PYXML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          import os
+          files=list(Path("v5/app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          assert files
+          cases=[x for p in files for x in E.parse(p).getroot().iter("testcase")]
+          selectors=os.environ["FARO_TEST_CLASSES"].split(",")
+          expected={tuple(x.split("#",1)) for x in selectors}
+          actual={(x.attrib["classname"],x.attrib["name"]) for x in cases}
+          assert len(expected)==len(selectors)==len(cases) and actual==expected,(expected,actual)
+          assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
+          PYXML
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: faro-beta-planning-create-${{ matrix.shard }}-originals-${{ github.run_attempt }}
+          if-no-files-found: warn
+          path: |
+            v5/app/build/outputs/androidTest-results/**/TEST-*.xml
+            read-evidence/
+  acceptance:
+    needs: [build-and-jvm, android-shards]
+    runs-on: ubuntu-latest
+    env:
+      APK_SOURCE: ${{ needs.build-and-jvm.outputs.original_sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: faro-beta-planning-create-*-originals-*
+          path: originals
+      - name: Check aggregate original XML and shard identity
+        run: |
+          python3 - <<'PYXML'
+          from pathlib import Path
+          from xml.etree import ElementTree as E
+          root=Path("originals")
+          expected=set(["ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p02ExactIndependentGrantsWrongRootChatRevisionAndReplay", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p03AckLossReopenAndRecoverActualReceiptWithoutSecondApply", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p04RevokedBeforeCommitAndAndroidLifecycle", "ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s05FourPopulatedOwnersAuthenticAndRevocable"])
+          import os
+          source=os.environ['APK_SOURCE']
+          def latest(name):
+              attempts=list(root.glob("faro-beta-planning-create-"+name+"-originals-*"))
+              assert attempts
+              lane=max(attempts,key=lambda p:int(p.name.rsplit("-",1)[1]))
+              print("original selected lane",lane.name)
+              return lane
+          def one(lane,name):
+              files=list(lane.rglob(name));assert len(files)==1,(lane,name,files)
+              return files[0]
+          def cases(lanes):
+              return [c for lane in lanes for p in lane.rglob("TEST-*.xml") for c in E.parse(p).getroot().iter("testcase")]
+          def exact(c,expected):
+              assert len(c)==len(expected)
+              assert set(x.attrib["classname"]+"#"+x.attrib["name"] for x in c)==expected
+              assert all(x.find(k) is None for x in c for k in ("failure","error","skipped"))
+          def verify_before(lane):
+              assert one(lane,"executable-source-sha.txt").read_text().strip()==source
+              before_app=one(lane,"before-app.txt").read_text().strip()
+              before_test=one(lane,"before-test.txt").read_text().strip()
+              assert before_app.startswith("FARO_DEVICE_APK_VERIFIED ar.com.faro.alpha.v2coredev ")
+              assert before_test.startswith("FARO_DEVICE_APK_VERIFIED ar.com.faro.alpha.v2coredev.test ")
+              pair=one(lane,"apk-pair-sha256.txt").read_text().splitlines()
+              assert len(pair)==2 and before_app.split()[-1]==pair[0].split()[0] and before_test.split()[-1]==pair[1].split()[0]
+              return (before_app,before_test)
+          def verify_after(lane,before):
+              for name,package,original in [("app","ar.com.faro.alpha.v2coredev",before[0]),("test","ar.com.faro.alpha.v2coredev.test",before[1])]:
+                  text=one(lane,"after-"+name+".txt").read_text().strip()
+                  assert text==original or text.startswith("FARO_DEVICE_APK_ABSENT_AFTER_UTP "+package+" pm-list-success pm-path-rc="),(name,text)
+          lanes=[latest("creation"),latest("grants"),latest("recovery"),latest("lifecycle"),latest("search")]
+          exact(cases(lanes),expected)
+          pairs=[verify_before(lane) for lane in lanes]
+          assert len(set(pairs))==1
+          for lane,pair in zip(lanes,pairs):verify_after(lane,pair)
+          PYXML

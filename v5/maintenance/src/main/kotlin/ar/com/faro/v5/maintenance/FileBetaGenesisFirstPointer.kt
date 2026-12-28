@@ -97,6 +97,11 @@ object FileBetaGenesisFirstPointer {
         withMaterial(platform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY, {}, {}, financeBorrow = block)
     }
 
+    internal fun borrowPlanningCreateAndroidDev(platform: BetaGenesisAndroidPlatform,
+        gate: SingleProcessMaterialWriteGate, block: (BetaGenesisPlanningMaterialScope) -> Unit) {
+        withMaterial(platform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY, {}, {}, planningBorrow = block)
+    }
+
     internal fun borrowCombinedPurchaseAndroidDev(platform: BetaGenesisAndroidPlatform,
         gate: SingleProcessMaterialWriteGate, block: (BetaGenesisCombinedPurchaseMaterialScope) -> Unit) {
         withMaterial(platform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY, {}, {}, combinedPurchaseBorrow = block)
@@ -126,9 +131,10 @@ object FileBetaGenesisFirstPointer {
         combinedPurchaseBorrow: ((BetaGenesisCombinedPurchaseMaterialScope) -> Unit)? = null,
         kitchenMenuBorrow: ((BetaGenesisKitchenMenuMaterialScope) -> Unit)? = null,
         stockReceiptBorrow: ((BetaGenesisStockReceiptMaterialScope) -> Unit)? = null,
-        householdNeedsBorrow: ((BetaGenesisHouseholdNeedsMaterialScope) -> Unit)? = null): BetaGenesisMaterialPin.Outcome =
+        householdNeedsBorrow: ((BetaGenesisHouseholdNeedsMaterialScope) -> Unit)? = null,
+        planningBorrow: ((BetaGenesisPlanningMaterialScope) -> Unit)? = null): BetaGenesisMaterialPin.Outcome =
         FileBetaGenesisRootCustodian.withFirstPointerCustody(platform.parent, platform.anchor, platform.request,
-            platform.key, gate, true, platform, mode, fault, admissionFault, runtimeBorrow, workspaceBorrow, financeBorrow, combinedPurchaseBorrow, kitchenMenuBorrow, stockReceiptBorrow, householdNeedsBorrow) { context ->
+            platform.key, gate, true, platform, mode, fault, admissionFault, runtimeBorrow, workspaceBorrow, financeBorrow, combinedPurchaseBorrow, kitchenMenuBorrow, stockReceiptBorrow, householdNeedsBorrow, planningBorrow) { context ->
             var material: BetaGenesisMaterialPin.Outcome? = null
             execute(context, platform.key, recovery = true, fixtureFault = {}, finalMaterial = { material = it })
             checkNotNull(material)

@@ -14,6 +14,8 @@ import ar.com.faro.v5.control.search.CanonicalSearchCoordinator.MatchField
 import ar.com.faro.v5.kernel.contracts.*
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.owner.finance.api.*
+import ar.com.faro.v5.owner.objectives.api.*
+import ar.com.faro.v5.owner.matters.api.*
 import ar.com.faro.v5.workspace.*
 import java.util.UUID
 import org.junit.Assert.*
@@ -222,6 +224,75 @@ class FaroV5BetaAndroidFederatedSearchApi35Test {
             assertEquals(BetaGenesisReadResult.Denied,c.finance())
             confirm(s,c,*searchScopes.toTypedArray())
             assertEquals(BetaGenesisReadResult.Denied,c.federatedSearchForTest("cafe") { s.onActivity { c.revoke(fin) } })
+        }
+        assertEquals(before,f.counts())
+    }
+
+    @Test fun s05FourPopulatedOwnersAuthenticAndRevocable() {
+        val f=Fixture()
+        val finance=f.financeEntry(f.create("Café conversación").currentRevision)
+        val oi=BetaPlanningCreateIntent.Objective("search-objective", chat,
+            ObjectiveEditIntent(0L,300L,ObjectiveReviewedEdit(ObjectiveId.of("secret-obj-search"),
+                ObjectiveTitle.of("Café objetivo"),ObjectiveDetail.of("detalle privado"))))
+        val mi=BetaPlanningCreateIntent.Matter("search-matter",chat,
+            MatterReviewIntent(MatterId.of("secret-matter-search"),0L,301L,MatterReviewChange.Create(
+                MatterReviewForm(MatterTitle.of("Café asunto"),MatterDetail.of("detalle privado")))))
+        val receipts=BetaGenesisPlanningCreateDev.openAndroidDev(f.proof(),f.gate).use { owner ->
+            owner.foregroundEnteredDev()
+            fun run(a:BetaPlanningAction):BetaPlanningDisplay {
+                owner.confirmWorkspaceGestureDev(a)
+                if(a.requiresOwner) {
+                    if(a.intent is BetaPlanningCreateIntent.Objective)owner.confirmObjectiveGestureDev(a)
+                    else owner.confirmMatterGestureDev(a)
+                }
+                val r=owner.execute(a);assertTrue(r is BetaPlanningResult.Observed)
+                return (r as BetaPlanningResult.Observed).display
+            }
+            fun create(i:BetaPlanningCreateIntent,rev:Long):BetaPlanningDisplay {
+                val p=run(BetaPlanningAction(i,BetaPlanningGesture.OPEN_REVIEW,rev))
+                val a=run(BetaPlanningAction(i,BetaPlanningGesture.APPROVE,p.workspaceRevision,p.context))
+                return run(BetaPlanningAction(i,BetaPlanningGesture.APPLY,a.workspaceRevision,a.context)).also {
+                    assertEquals(ConversationPlanReviewState.COMMITTED,it.state);assertNotNull(it.receipt)
+                }
+            }
+            val o=create(oi,finance.workspaceRevision)
+            val m=create(mi,o.workspaceRevision)
+            listOf(o.receipt,m.receipt)
+        }
+        assertNotEquals(receipts[0],receipts[1])
+        assertEquals(1L,f.count("reality.db","SELECT count(*) FROM objective_record"))
+        assertEquals(1L,f.count("reality.db","SELECT count(*) FROM matter_record"))
+        val before=f.counts()
+        ActivityScenario.launch(FaroV5V2CoreDevActivity::class.java).use { scenario ->
+            val c=f.controller(scenario)
+            confirm(scenario,c,*searchScopes.toTypedArray())
+            val result=value(c.federatedSearch("cafe"))
+            val on=FaroV5ObjectivesSearchReadSource.NAMESPACE
+            val mn=FaroV5MattersSearchReadSource.NAMESPACE
+            assertEquals(Coverage.COMPLETE,result.coverage)
+            assertEquals(setOf(namespace,financeNamespace,on,mn),result.hits.map { it.key.namespace }.toSet())
+            assertEquals(4,result.hits.size)
+            assertTrue(result.hits.any { it.key.namespace==on && it.title=="Café objetivo" &&
+                it.key.documentId.matches(Regex("o:[a-f0-9]{64}")) && it.ownerRevision==1L })
+            assertTrue(result.hits.any { it.key.namespace==mn && it.title=="Café asunto" &&
+                it.key.documentId.matches(Regex("m:[a-f0-9]{64}")) && it.ownerRevision==1L })
+            for(scope in listOf(obj,mat)) {
+                confirm(scenario,c,*searchScopes.toTypedArray());scenario.onActivity { c.revoke(scope) }
+                val partial=value(c.federatedSearch("cafe"))
+                val denied=if(scope==obj)on else mn
+                assertEquals(Coverage.PARTIAL,partial.coverage)
+                assertEquals(Coverage.UNAVAILABLE,partial.coverageBySource[denied])
+                assertTrue(partial.hits.none { it.key.namespace==denied })
+                assertEquals(3,partial.hits.size)
+            }
+            confirm(scenario,c,*searchScopes.toTypedArray())
+            assertTrue(value(c.federatedSearch("secret-obj-search")).hits.isEmpty())
+            confirm(scenario,c,*searchScopes.toTypedArray())
+            assertTrue(value(c.federatedSearch("secret-matter-search")).hits.isEmpty())
+            confirm(scenario,c,*searchScopes.toTypedArray())
+            assertEquals(BetaGenesisReadResult.Denied,c.federatedSearchForTest("cafe") {
+                scenario.onActivity { c.revoke(mat) }
+            })
         }
         assertEquals(before,f.counts())
     }

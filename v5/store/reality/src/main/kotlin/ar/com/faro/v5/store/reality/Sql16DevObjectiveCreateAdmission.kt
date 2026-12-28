@@ -11,6 +11,7 @@ class Sql16DevObjectiveCreateAdmission private constructor(
     private val current: () -> Boolean,
     private val onQuarantine: (Throwable) -> Unit,
     private val product: Product?,
+    private val beta: Beta? = null,
 ) {
     constructor(form: ObjectiveReviewedEdit, current: () -> Boolean, onQuarantine: (Throwable) -> Unit) :
         this(form, current, onQuarantine, null)
@@ -19,10 +20,24 @@ class Sql16DevObjectiveCreateAdmission private constructor(
         val gate: SingleProcessMaterialWriteGate, val generation: String, val sequence: Long,
         val intent: ProductIntent?, val fence: ProductChatCommitFence?,
         val witness: ((ExecutionReceipt, String) -> Unit)?, val before: ObjectiveSnapshot)
+    private class Beta(val physical: FileDevRootLease.BetaRealityWitness,
+        val gate: SingleProcessMaterialWriteGate, val generation: String, val sequence: Long,
+        val intent: ObjectiveEditIntent, val fence: ProductChatCommitFence,
+        val witness: (ExecutionReceipt, String) -> Unit) {
+        var before: ObjectiveSnapshot? = null
+        var committed = false
+        fun expected(snapshot: ObjectiveSnapshot): ObjectiveRecord {
+            check(snapshot.revision == intent.expectedRevision && snapshot.objectives.none { it.id == intent.form.id })
+            return ObjectiveRecord(intent.form.id, intent.form.title, intent.form.detail, ObjectiveStatus.PLANNED, intent.editedAtEpochMillis, ObjectiveDetails(target = intent.form.target, dueDate = intent.form.dueDate, priority = intent.form.priority))
+        }
+    }
+    internal val isScoped get() = product != null || beta != null
     internal val isProduct get() = product != null
     internal val writable get() = product == null || product.intent != null
     init {
-        if (product == null) require(checkNotNull(form).id.value == "w10-objective-fixed-dev" && form.target == null && form.dueDate == null)
+        if (beta != null) {
+            require(product == null && beta.sequence == 1L && beta.intent.expectedRevision in 0L until Long.MAX_VALUE)
+        } else if (product == null) require(checkNotNull(form).id.value == "w10-objective-fixed-dev" && form.target == null && form.dueDate == null)
         else {
             require(product.generation == "objetivos-m4b1-sql16" && product.sequence == 32L)
             require((product.intent == null) == (product.fence == null) && (product.intent == null) == (product.witness == null))
@@ -88,9 +103,23 @@ class Sql16DevObjectiveCreateAdmission private constructor(
     }
 
     internal fun requireFile(file: Path, actualGate: Any?) {
+        beta?.let { check(it.gate === actualGate && it.physical.requireRealityFile(it.gate, it.generation, it.sequence) == file) }
         product?.let { check(it.gate === actualGate && it.physical.requireRealityFile(it.gate, it.generation, it.sequence) == file) }
     }
     internal fun commitProduct(receipt: ExecutionReceipt, digest: String, action: () -> Unit) {
+        beta?.let { b ->
+            checkLive()
+            check(!b.committed)
+            b.witness(receipt, digest)
+            b.fence.commitWhileCurrent {
+                check(!b.committed)
+                checkLive()
+                action()
+                b.committed = true
+            }
+            check(b.committed)
+            return
+        }
         val p = checkNotNull(product)
         checkLive()
         checkNotNull(p.witness)(receipt, digest)
@@ -104,6 +133,13 @@ class Sql16DevObjectiveCreateAdmission private constructor(
         check(committed)
     }
     companion object {
+        fun betaCreate(physical: FileDevRootLease.BetaRealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: String, sequence: Long, intent: ObjectiveEditIntent, current: () -> Unit,
+            quarantine: (Throwable) -> Unit, fence: ProductChatCommitFence,
+            witness: (ExecutionReceipt, String) -> Unit): Sql16DevObjectiveCreateAdmission =
+            Sql16DevObjectiveCreateAdmission(intent.form, { current(); true }, quarantine, null,
+                Beta(physical, gate, generation, sequence, intent, fence, witness))
+
         const val PRODUCT_TARGET = "objetivos-m4b1-created-dev"
         fun productCreate(physical: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
             generation: String, sequence: Long, intent: ObjectiveEditIntent?, current: () -> Unit,
@@ -129,6 +165,7 @@ class Sql16DevObjectiveCreateAdmission private constructor(
     }
     internal fun checkLive() {
         check(current()) { "SQL16 Objective authority is no longer current" }
+        beta?.let { it.physical.requireRealityFile(it.gate, it.generation, it.sequence) }
         product?.let { it.physical.requireRealityFile(it.gate, it.generation, it.sequence) }
     }
     internal fun checkPlan(plan: PreparedPlanView): Long {
@@ -137,6 +174,11 @@ class Sql16DevObjectiveCreateAdmission private constructor(
         val prepared = node.preparedOperation
         check(node.dependsOn.isEmpty() && prepared.dependencyStamps == DependencyStampSet.empty() &&
             ObjectiveHistoryOperations.allows(prepared.contract))
+        beta?.let {
+            check(prepared.contract.operationId == ObjectiveReviewOperations.CREATE &&
+                ObjectiveEditPayload.decode(prepared.payload) == it.intent)
+            return it.intent.editedAtEpochMillis
+        }
         if (product != null) {
             val intent = checkNotNull(ProductIntent.decode(prepared.payload))
             check(intent == checkNotNull(product.intent) && intent.operation == prepared.contract.operationId &&
@@ -150,6 +192,10 @@ class Sql16DevObjectiveCreateAdmission private constructor(
     }
     internal fun checkEffect(record: ObjectiveRecord, editedAt: Long) {
         checkLive()
+        beta?.let {
+            check(record == it.expected(checkNotNull(it.before)) && editedAt == it.intent.editedAtEpochMillis)
+            return
+        }
         if (product != null) {
             val intent = checkNotNull(product.intent)
             check(record == intent.applyOn(product.before) && record.updatedAtEpochMillis == editedAt && intent.at == editedAt)
@@ -162,11 +208,28 @@ class Sql16DevObjectiveCreateAdmission private constructor(
     }
     internal fun checkBefore(snapshot: ObjectiveSnapshot) {
         checkLive()
+        beta?.let {
+            it.expected(snapshot)
+            val before = it.before
+            if (before == null) it.before = snapshot.copy(objectives = snapshot.objectives.toList())
+            else check(snapshot == before)
+            return
+        }
         check(snapshot == checkNotNull(product).before)
     }
 
     internal fun checkAfter(snapshot: ObjectiveSnapshot, editedAt: Long) {
         checkLive()
+        beta?.let {
+            val before = checkNotNull(it.before)
+            val expected = it.expected(before)
+            check(snapshot.revision == Math.addExact(before.revision, 1L))
+            check(snapshot.objectives.size == before.objectives.size + 1)
+            check(snapshot.objectives.singleOrNull { r -> r.id == expected.id } == expected)
+            check(snapshot.objectives.filter { r -> r.id != expected.id } == before.objectives)
+            checkEffect(expected, editedAt)
+            return
+        }
         check(snapshot.revision == Math.addExact(checkNotNull(product).before.revision, 1L))
         checkEffect(snapshot.objectives.single(), editedAt)
     }

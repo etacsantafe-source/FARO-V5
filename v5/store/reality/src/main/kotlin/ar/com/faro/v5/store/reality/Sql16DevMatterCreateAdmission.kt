@@ -23,6 +23,7 @@ class Sql16DevMatterCreateAdmission private constructor(
     private val current: () -> Boolean,
     private val onQuarantine: (Throwable) -> Unit,
     private val product: Product? = null,
+    private val beta: Beta? = null,
 ) {
     constructor(target: MatterId, form: MatterReviewForm, current: () -> Boolean, onQuarantine: (Throwable) -> Unit) :
         this(target, form, current, onQuarantine, null)
@@ -31,10 +32,25 @@ class Sql16DevMatterCreateAdmission private constructor(
         val gate: SingleProcessMaterialWriteGate, val generation: String, val sequence: Long,
         val intent: MatterReviewIntent?, val fence: ProductChatCommitFence?,
         val witness: ((ExecutionReceipt, String) -> Unit)?, val before: MatterSnapshot)
+    private class Beta(val physical: FileDevRootLease.BetaRealityWitness,
+        val gate: SingleProcessMaterialWriteGate, val generation: String, val sequence: Long,
+        val intent: MatterReviewIntent, val fence: ProductChatCommitFence,
+        val witness: (ExecutionReceipt, String) -> Unit) {
+        var before: MatterSnapshot? = null
+        var committed = false
+        fun expected(snapshot: MatterSnapshot): MatterRecord {
+            check(snapshot.revision == intent.expectedRevision && snapshot.matters.none { it.id == intent.id })
+            return checkNotNull(intent.applyOn(snapshot))
+        }
+    }
+    internal val isScoped get() = product != null || beta != null
     internal val isProduct get() = product != null
     internal val writable get() = product == null || product.intent != null
     init {
-        if (product == null) require(target.value == "w10-matter-fixed-dev" &&
+        if (beta != null) {
+            require(product == null && beta.sequence == 1L && beta.intent.expectedRevision in 0L until Long.MAX_VALUE)
+            require(beta.intent.change is MatterReviewChange.Create && beta.intent.undoOfSequence == null)
+        } else if (product == null) require(target.value == "w10-matter-fixed-dev" &&
             checkNotNull(form).dueAtEpochMillis == null && form.reviewDate == null)
         else {
             require(target.value == PRODUCT_TARGET && product.generation == "asuntos-m4b1-create-sql16" && product.sequence == 32L)
@@ -49,9 +65,23 @@ class Sql16DevMatterCreateAdmission private constructor(
         }
     }
     internal fun requireFile(file: Path, actualGate: Any?) {
+        beta?.let { check(it.gate === actualGate && it.physical.requireRealityFile(it.gate, it.generation, it.sequence) == file) }
         product?.let { check(it.gate === actualGate && it.physical.requireRealityFile(it.gate, it.generation, it.sequence) == file) }
     }
     internal fun commitProduct(receipt: ExecutionReceipt, digest: String, action: () -> Unit) {
+        beta?.let { b ->
+            checkLive()
+            check(!b.committed)
+            b.witness(receipt, digest)
+            b.fence.commitWhileCurrent {
+                check(!b.committed)
+                checkLive()
+                action()
+                b.committed = true
+            }
+            check(b.committed)
+            return
+        }
         val p = checkNotNull(product)
         checkLive()
         checkNotNull(p.witness)(receipt, digest)
@@ -65,6 +95,13 @@ class Sql16DevMatterCreateAdmission private constructor(
         check(committed)
     }
     companion object {
+        fun betaCreate(physical: FileDevRootLease.BetaRealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: String, sequence: Long, intent: MatterReviewIntent, current: () -> Unit,
+            quarantine: (Throwable) -> Unit, fence: ProductChatCommitFence,
+            witness: (ExecutionReceipt, String) -> Unit): Sql16DevMatterCreateAdmission =
+            Sql16DevMatterCreateAdmission(intent.id, (intent.change as MatterReviewChange.Create).form, { current(); true }, quarantine, null,
+                Beta(physical, gate, generation, sequence, intent, fence, witness))
+
         const val PRODUCT_TARGET = "asuntos-m4b1-created-dev"
         fun productCreate(physical: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
             generation: String, sequence: Long, intent: MatterReviewIntent?, current: () -> Unit,
@@ -85,6 +122,7 @@ class Sql16DevMatterCreateAdmission private constructor(
 
     internal fun checkLive() {
         check(current()) { "SQL16 Matter authority is no longer current" }
+        beta?.let { it.physical.requireRealityFile(it.gate, it.generation, it.sequence) }
         product?.let { it.physical.requireRealityFile(it.gate, it.generation, it.sequence) }
     }
 
@@ -94,6 +132,11 @@ class Sql16DevMatterCreateAdmission private constructor(
         val prepared = node.preparedOperation
         check(node.dependsOn.isEmpty() && prepared.dependencyStamps == DependencyStampSet.empty() &&
             MatterReviewOperations.allows(prepared.contract))
+        beta?.let {
+            check(prepared.contract.operationId == MatterReviewOperations.CREATE &&
+                MatterReviewPayload.decode(prepared.payload) == it.intent)
+            return it.intent.recordedAtEpochMillis
+        }
         val intent = checkNotNull(MatterReviewPayload.decode(prepared.payload))
         check(intent.operation == prepared.contract.operationId && intent.id == target)
         if (product != null) check(intent == checkNotNull(product.intent))
@@ -104,6 +147,10 @@ class Sql16DevMatterCreateAdmission private constructor(
 
     internal fun checkEffect(record: MatterRecord, recordedAt: Long) {
         checkLive()
+        beta?.let {
+            check(record == it.expected(checkNotNull(it.before)) && recordedAt == it.intent.recordedAtEpochMillis)
+            return
+        }
         if (product != null) {
             val intent = checkNotNull(product.intent)
             check(intent.recordedAtEpochMillis == recordedAt && record == intent.applyOn(product.before))
@@ -118,11 +165,28 @@ class Sql16DevMatterCreateAdmission private constructor(
 
     internal fun checkBefore(snapshot: MatterSnapshot) {
         checkLive()
+        beta?.let {
+            it.expected(snapshot)
+            val before = it.before
+            if (before == null) it.before = snapshot.copy(matters = snapshot.matters.toList())
+            else check(snapshot == before)
+            return
+        }
         check(snapshot == checkNotNull(product).before)
     }
 
     internal fun checkAfter(snapshot: MatterSnapshot, recordedAt: Long) {
         checkLive()
+        beta?.let {
+            val before = checkNotNull(it.before)
+            val expected = it.expected(before)
+            check(snapshot.revision == Math.addExact(before.revision, 1L))
+            check(snapshot.matters.size == before.matters.size + 1)
+            check(snapshot.matters.singleOrNull { r -> r.id == expected.id } == expected)
+            check(snapshot.matters.filter { r -> r.id != expected.id } == before.matters)
+            checkEffect(expected, recordedAt)
+            return
+        }
         check(snapshot.revision == Math.addExact(checkNotNull(product).before.revision, 1L))
         checkEffect(snapshot.matters.single(), recordedAt)
     }
