@@ -1,17 +1,30 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV",
-  "reviewed_head": "56620fc4dd553e7c22a647e9f401d85fe8c6d8d8",
-  "pre_audit_head": "56620fc4dd553e7c22a647e9f401d85fe8c6d8d8",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlanningCreateDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFederatedSearchApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
+  "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
+  "pre_audit_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
           "marker": "## B1"
         }
       ]
@@ -20,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
           "marker": "## B2"
         }
       ]
@@ -30,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
           "marker": "## B3"
         }
       ]
@@ -40,8 +53,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
           "marker": "## B4"
         }
       ]
@@ -50,14 +63,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "d5c18fc023f220651912ac93baaabe8fd5b689cc",
@@ -72,12 +85,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Autorizo Sentinel_dd57f87d9c8881918f7e992ea94ef5b5 (answer to exact10 proposal Sentinel_e7708eb3f088819191b19afc0f8ad01d)",
+  "authorization": "USER_EXPLICIT Autorizo Objetivos+Asuntos exact12 y encadenamiento Sentinel_4d879d745fc88191b990969ea43c6c5c (reply Sentinel_1562e3e017ec8191af6cd8d9e109a887)",
   "unit_scoped_restrictions": [
-    "CANONICAL_SEARCH_READ_ONLY_4_EXPLICIT_SEPARATE_SCOPES",
-    "NO_PRODUCT_UI_NAVIGATION_NO_RAW_IDS_IN_HITS_NO_WRITES_NO_INDEX",
-    "OBJECTIVE_MATTER_POPULATED_NATIVE_ORACLES_NOT_RUN_DEPENDENCY_SEARCH_QUERY_PARTIAL"
+    "CREATE_OBJECTIVE_AND_MATTER_ONLY",
+    "CANONICAL_BETA_SYNTHETIC_ROOT_AND_INDEPENDENT_GRANTS",
+    "POPULATED_SEARCH_PROOF",
+    "NO_PRODUCT_UI_PRODUCTION_G15_SQL17"
   ],
-  "pre_audit_guard_run_id": 52324566031,
-  "next": "Planning Objective/Matter CREATE plus populated search exact12 candidate NO READY; separate human approval."
+  "pre_audit_guard_run_id": 52328936683,
+  "next": "B6 exact12, directed CI, originals and B7"
 }
