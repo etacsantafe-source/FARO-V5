@@ -45,7 +45,7 @@ jobs:
       - name: Test real SQLite Reminder receipts and local Notice candidate isolation
         working-directory: v5
         run: |
-          ./gradlew --no-daemon --max-workers=2 --no-parallel --no-configuration-cache \
+          ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache -Pkotlin.compiler.execution.strategy=in-process '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
             :app:testDebugUnitTest \
             --tests ar.com.faro.v5.app.S4W03ReminderReviewHostTest \
             --tests ar.com.faro.v5.app.S4W03ReminderLocalNoticeProjectionTest
