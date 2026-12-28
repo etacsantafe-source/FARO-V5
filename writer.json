@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-finance-kitchen-b7-next-search",
+  "token_hash": "b122dc2561217720a70823ec5a774134f4c711a5034524ded501e1c6bb2be6cd",
   "target_head": "57b7357702911538c2f9e46413f56467c5d56f78",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5582,
-  "timestamp": 1798466857
+  "epoch": 5583,
+  "timestamp": 1798469393
 }
