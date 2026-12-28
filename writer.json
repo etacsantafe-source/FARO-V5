@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-finance-kitchen-red-fix-b6",
-  "token_hash": "0d99281d85297c8023267111474d9406e9271585d44b3673bf623ed35d1b2dfa",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
   "target_head": "2a73abd44b9d70c4cc902354791a7e2b2458bdee",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5569,
-  "timestamp": 1798464831
+  "epoch": 5570,
+  "timestamp": 1798464845
 }
