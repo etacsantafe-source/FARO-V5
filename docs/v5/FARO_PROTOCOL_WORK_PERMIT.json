@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_DEV",
-  "reviewed_head": "8b857124091da841d32dcc44221c134ff98baf82",
-  "pre_audit_head": "8b857124091da841d32dcc44221c134ff98baf82",
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-s4-w03-d1-reminder-core.yml"
+  ],
+  "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_DEV",
+  "reviewed_head": "0096a2ada3089cc8f282206ac789da27d844aa27",
+  "pre_audit_head": "0096a2ada3089cc8f282206ac789da27d844aa27",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "db80c234c22907aac564e8c661680d9fb1548323",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
+          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "db80c234c22907aac564e8c661680d9fb1548323",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
+          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "db80c234c22907aac564e8c661680d9fb1548323",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
+          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "db80c234c22907aac564e8c661680d9fb1548323",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
+          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_EXACT11_NO_READY_20261227.md",
-          "blob_sha": "db80c234c22907aac564e8c661680d9fb1548323",
+          "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_EXACT1_NO_READY_20261228.md",
+          "blob_sha": "092305adc7f12acbb8321ad39d131c00a00459ad",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "6c3be5942a16dfdb09ce51067f4e76757032a9ec",
@@ -72,13 +74,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT SmartCompra exact11 y encadenamiento Sentinel_7090574e31408191a9ebe07e9316df47",
+  "authorization": "USER_EXPLICIT exact7, exact1 y exact2 encadenados Sentinel_dc1bd909d97081919fb7946f1ab4f7bc",
   "unit_scoped_restrictions": [
-    "CANONICAL_SQL16_BETA_N033_NEEDS_CRUD_ONLY",
-    "SEPARATE_WORKSPACE_HOUSEHOLD_AUTHORITY_AND_ORIGINAL_NATIVE_RECEIPTS",
-    "NO_STOCK_FINANCE_SCHEDULE_PREFERENCES_COMMERCIAL_UNDO_SCHEMA_OR_NEW_OWNER",
-    "NO_EGRESS_G15_AUTO_NOCHE_PRODUCTION"
+    "HISTORICAL_W03_D1_WORKFLOW_GRADLE_INVOCATION_ONLY",
+    "PRESERVE_EXACT_9_XML_CASES",
+    "NO_PRODUCT_SOURCE_G15_PRODUCTION"
   ],
-  "pre_audit_guard_run_id": 52211449791,
-  "next": "SmartCompra product read exact7 and independent CI exact1/S3 diagnostic exact2, NO READY until explicit approvals; two historical items remain OPEN, no global beta."
+  "pre_audit_guard_run_id": 52220414496,
+  "next": "Implement exact1 W03 memory configuration; preserve original tests."
 }
