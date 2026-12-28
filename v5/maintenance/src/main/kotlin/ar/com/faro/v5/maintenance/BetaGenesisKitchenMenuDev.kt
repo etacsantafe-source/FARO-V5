@@ -6,10 +6,14 @@ import ar.com.faro.v5.store.reality.BetaKitchenMenuGate
 import java.nio.file.Path
 import java.util.UUID
 
-/** Typed local declaration. Recipe/menu and exact preparation only; no general stock, Finance, food use or Undo. */
+/** Typed local declaration. Recipe/menu, preparation and measured food only; no general stock, Finance or Undo. */
 sealed interface BetaKitchenMenuCommand {
     data class Save(val recipe: HouseholdRecipe) : BetaKitchenMenuCommand
     data class Change(val change: HouseholdKitchenLifecycleChange) : BetaKitchenMenuCommand
+    data class FoodMeasure(val prepRef: String, val prepTransactionRef: String, val expectedRevision: Long,
+        val unit: HouseholdNeedUnit, val thousandths: Int) : BetaKitchenMenuCommand
+    data class FoodUse(val prepRef: String, val prepTransactionRef: String, val expectedRevision: Long,
+        val unit: HouseholdNeedUnit, val thousandths: Int, val sourceRef: String) : BetaKitchenMenuCommand
     /** Immutable lot allocation declaration, copied before issuing either grant. */
     class Prepare(val recipe: HouseholdRecipeId, val recipeRevision: Long, val servings: Int,
         val mealRef: String?, val mealRevision: Long?, val ledgerRevision: Long,
@@ -109,6 +113,18 @@ internal class BetaGenesisKitchenMenuMaterialScope(
                     command.recipe,command.recipeRevision,command.servings,command.mealRef,command.mealRevision,
                     command.ledgerRevision,command.allocations).payload
             }
+            is BetaKitchenMenuCommand.FoodMeasure -> {
+                val r=HouseholdPreparedFoodReview(HouseholdPreparedFoodAction.CONFIRM_LEFTOVER,
+                    principal,a.chat.value,generation,epoch,command.prepRef,command.prepTransactionRef,
+                    command.expectedRevision,command.unit,command.thousandths)
+                operation=r.action.operation;payload=r.payload
+            }
+            is BetaKitchenMenuCommand.FoodUse -> {
+                val r=HouseholdPreparedFoodReview(HouseholdPreparedFoodAction.USE,
+                    principal,a.chat.value,generation,epoch,command.prepRef,command.prepTransactionRef,
+                    command.expectedRevision,command.unit,command.thousandths,command.sourceRef)
+                operation=r.action.operation;payload=r.payload
+            }
         }
         val writable = a.gesture == BetaKitchenMenuGesture.APPLY
         val realityGate = BetaKitchenMenuGate(operation, payload, writable,
@@ -119,9 +135,12 @@ internal class BetaGenesisKitchenMenuMaterialScope(
             { op, ref -> current(); op==operation && when(command) {
                 is BetaKitchenMenuCommand.Change -> ref==command.change.ref
                 is BetaKitchenMenuCommand.Prepare -> ref==command.recipe.value
+                is BetaKitchenMenuCommand.FoodUse -> ref==command.prepRef
                 else -> false
             } },
-            afterBatchLineFixture = afterLine, betaMenu = review)
+            afterBatchLineFixture = afterLine,
+            mayMeasureLeftover = { ref -> current(); command is BetaKitchenMenuCommand.FoodMeasure && ref==command.prepRef },
+            betaMenu = review)
         return useSql16DevRecipeSaveHost(directory,pointer,gate,actor,{ physicalCurrent(); current() },quarantine,
             afterCommit) { host -> host.executeBetaMenu(a) }.also { requireLive(); current() }
     }

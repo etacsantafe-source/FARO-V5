@@ -85,6 +85,31 @@ internal class RealityHousehold16PreparedFoodApplyPort(private val db: SQLiteCon
         return true
     }
 
+    /** Historical typed proof is independent of the current balance. A later consumption
+     * never invalidates the original measurement receipt or authorizes replay. */
+    fun provesExactFood(r: HouseholdPreparedFoodReview, transaction: TransactionId): Boolean {
+        val v=view(r.prepRef,r.principal) ?: return false
+        if(v.prep.transactionRef!=r.prepTransactionRef)return false
+        val kitchen=RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(db)
+        val row=kitchen.preparedFood.singleOrNull { it.transactionRef==transaction.value } ?: return false
+        val event="kitchen-food-"+CanonicalHashBuilder.domain("w05.kitchen.prepared.food.event.v1")
+            .string("transaction",transaction.value).sha256Hex()
+        val kind=if(r.action==HouseholdPreparedFoodAction.CONFIRM_LEFTOVER) KitchenFoodChange.CONFIRM_LEFTOVER else KitchenFoodChange.USE
+        if(row!=KitchenPreparedFoodRow(event,r.prepRef,r.principal,kind,r.sourceRef,r.unit,
+                r.thousandths,Math.addExact(r.expectedRevision,1L),transaction.value) ||
+            kitchen.recipes.any { it.transactionRef==transaction.value } ||
+            kitchen.meals.any { it.transactionRef==transaction.value } ||
+            kitchen.preparations.any { it.transactionRef==transaction.value })return false
+        val prior=v.rows.filter { it.revision < row.revision }
+        if((prior.lastOrNull()?.revision ?: 0L)!=r.expectedRevision)return false
+        val b=projectHousehold16PreparedBalance(prior)
+        return when(r.action) {
+            HouseholdPreparedFoodAction.CONFIRM_LEFTOVER -> b.lot==null
+            HouseholdPreparedFoodAction.USE -> b.lot?.eventRef==r.sourceRef && b.lot?.unit==r.unit &&
+                b.remaining>=r.thousandths
+        }
+    }
+
     fun isFoodOrigin(undo: HouseholdKitchenUndoReview): Boolean =
         view(undo.target, undo.principal)?.rows?.any { it.transactionRef == undo.receipt.transactionId.value } == true
 

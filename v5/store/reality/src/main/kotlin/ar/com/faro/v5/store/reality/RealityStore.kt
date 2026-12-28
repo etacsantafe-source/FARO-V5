@@ -2043,6 +2043,30 @@ class RealityStore(
         check(kitchen.consumptionLinks.all { link -> kitchen.preparations.any { it.eventRef==link.preparationEventRef } })
     }
 
+    /** Validate the complete existing prepared-food history before a new exact beta
+     * operation or recovery. The original preparation and each food event must have
+     * a canonical COMMITTED journal/receipt, not merely a matching row. */
+    private fun requireCanonicalBetaPreparedFoodHistory(principal: String) {
+        requireCanonicalBetaConsumptionHistory(RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection),principal)
+        val k=RealityHousehold16KitchenRowsPort.captureConnectionForActiveReadOnly(connection)
+        for ((prepRef,rows) in k.preparedFood.groupBy { it.preparationEventRef }) {
+            val parent=checkNotNull(k.preparations.singleOrNull { it.eventRef==prepRef &&
+                it.principal==principal && it.type==KitchenPreparationChange.PREPARED })
+            check(k.preparations.none { it.originRef==parent.eventRef })
+            check(rows.map { it.transactionRef }.distinct().size==rows.size)
+            for(row in rows) {
+                val tx=TransactionId(row.transactionRef)
+                val attempt=checkNotNull(findAttempt(tx));val receipt=checkNotNull(findReceipt(tx))
+                val expected="kitchen-food-"+CanonicalHashBuilder.domain("w05.kitchen.prepared.food.event.v1")
+                    .string("transaction",tx.value).sha256Hex()
+                check(row.eventRef==expected && row.principal==principal && row.type!=KitchenFoodChange.UNDO &&
+                    attempt.state==ApplyAttemptJournalState.COMMITTED && receipt.transactionId==tx &&
+                    receipt.planFingerprint==attempt.planFingerprint)
+            }
+            projectHousehold16PreparedBalance(rows.sortedBy { it.revision })
+        }
+    }
+
     private fun smartCompraLedger() = smartCompraHistory().historical
 
     private fun smartUndoWriter(command: Sql16DevSmartCompraCommand.Undo) =
@@ -2330,6 +2354,7 @@ class RealityStore(
         val receipt=findReceipt(tx) ?: return@synchronized null
         if(attempt.state!=ApplyAttemptJournalState.COMMITTED || attempt.planFingerprint!=fingerprint || receipt.planFingerprint!=fingerprint ||
             !RealityHousehold16RecipeSave(connection).provesExactMenuEffect(beta,tx)) return@synchronized null
+        if(HouseholdPreparedFoodReview.decode(beta.payload)!=null) requireCanonicalBetaPreparedFoodHistory(admission.principal)
         admission.checkLive();receipt
     } }
 
@@ -2447,7 +2472,10 @@ class RealityStore(
         checkOpen()
         val admission = checkNotNull(householdRecipeSaveWriteDev)
         admission.checkLive()
-        if(admission.betaMenu!=null)return false
+        admission.betaMenu?.let { beta ->
+            if(beta.operation!=review.action.operation || beta.payload!=review.payload)return false
+            requireCanonicalBetaPreparedFoodHistory(admission.principal)
+        }
         return review.principal == admission.principal && review.generation == admission.generation &&
             review.epoch == admission.epoch
     }
@@ -4154,7 +4182,10 @@ class RealityStore(
         activeApplyScope = scope
 
         try {
-            val betaStockFinanceBefore = if (smartCompraSql16Dev?.beta == true ||
+            val betaFood=householdRecipeSaveWriteDev?.betaMenu?.let { HouseholdPreparedFoodReview.decode(it.payload) }
+            val betaFoodStockBefore=if(betaFood!=null)
+                RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection) else null
+            val betaStockFinanceBefore = if (smartCompraSql16Dev?.beta == true || betaFood!=null ||
                 householdRecipeSaveWriteDev?.betaMenu?.operation==HouseholdKitchenPreparationReview.OPERATION) readFinance() else null
             when (val decision = block(scope)) {
                 is AtomicApplyTransactionDecision.Commit -> {
@@ -4298,7 +4329,11 @@ class RealityStore(
                         beta.beforeCommit()
                         checkNotNull(beta.commitFence).commitWhileCurrent {
                             admission.checkLive()
-                            if(beta.operation==HouseholdKitchenPreparationReview.OPERATION) {
+                            if(betaFood!=null) {
+                                check(betaStockFinanceBefore==readFinance() && betaFoodStockBefore==
+                                    RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection))
+                                requireCanonicalBetaPreparedFoodHistory(admission.principal)
+                            } else if(beta.operation==HouseholdKitchenPreparationReview.OPERATION) {
                                 check(betaStockFinanceBefore==readFinance())
                                 requireCanonicalBetaConsumptionHistory(
                                     RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection),admission.principal)

@@ -187,6 +187,10 @@ private class RecipeHost(
             val label=decoded.save?.let { "Guardar receta: "+it.recipe.name }
                 ?: decoded.preparation?.let { "Preparar "+it.recipe.value+" · "+it.servings+" porciones · "+
                     it.allocations.size+" lotes · consumo confirmado y sin movimiento financiero" }
+                ?: decoded.food?.let {
+                    val title=if(it.action==HouseholdPreparedFoodAction.CONFIRM_LEFTOVER) "Confirmar sobrante medido" else "Usar preparado"
+                    title+" · "+it.thousandths+" milésimas "+it.unit.name+" · preparación "+it.prepRef
+                }
                 ?: checkNotNull(decoded.lifecycle).change.let {
                 when(it.action) {
                     HouseholdKitchenLifecycleAction.DELETE_RECIPE -> "Eliminar receta: "
