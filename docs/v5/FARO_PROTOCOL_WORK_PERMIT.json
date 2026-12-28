@@ -1,18 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReadAuthority.kt",
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5WorkspaceSearchReadSource.kt",
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5FinanceSearchReadSource.kt",
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5ObjectivesSearchReadSource.kt",
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5MattersSearchReadSource.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFederatedSearchApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3-chat-federated-search-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV",
   "reviewed_head": "bc870f543d2024ed45b8316f889366e0acd47372",
   "pre_audit_head": "bc870f543d2024ed45b8316f889366e0acd47372",
@@ -92,7 +81,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -115,5 +104,5 @@
     "OBJECTIVE_MATTER_POPULATED_NATIVE_ORACLES_NOT_RUN_DEPENDENCY_SEARCH_QUERY_PARTIAL"
   ],
   "pre_audit_guard_run_id": 52320562745,
-  "next": "Exact10 preflight, B6, directed XML/B7; no new routes."
+  "next": "CI52322201430 + guard52322201026; verify 34 JVM +4 Android originals. Objective/Matter populated NOT_RUN dependency; search.query remains partial."
 }
