@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-planning-create-b6",
-  "token_hash": "aeb2802d8ca7d8bef9fc6e33033887116debde46821c20a5e47b8f1f17c2ce42",
-  "target_head": "46b339cca2151ee10616ea7eb880ea6986f36b40",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "68daed2c159a4f1e2845fd2cfaaa4ee0eac28d58",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5607,
-  "timestamp": 1798475209
+  "epoch": 5608,
+  "timestamp": 1798475239
 }
