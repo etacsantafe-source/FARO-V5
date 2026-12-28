@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "Dot-beta-bookmarks-b7",
-  "token_hash": "e2e4e5d1dd7acf6faabfc63732cc1df4ad5584356d1fa77262a6d207282cedc4",
-  "target_head": "8cde08e210f366769cac2c95071e2a9759913ec5",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "c694974fd2e236696182ae89fd9878d3e6ddb7a8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5663,
-  "timestamp": 1798498590
+  "epoch": 5664,
+  "timestamp": 1798498618
 }
