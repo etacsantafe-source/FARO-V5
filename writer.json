@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-planning-wal-test-b6",
+  "token_hash": "a75b9882a9bfe8a0a34c3e7fc19a77791f4d9911bf3a2cc680b0f6ca39fd917a",
   "target_head": "d8d93a108b2d75727589724307f6aefe6bf052fc",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5624,
-  "timestamp": 1798478909
+  "epoch": 5625,
+  "timestamp": 1798479016
 }
