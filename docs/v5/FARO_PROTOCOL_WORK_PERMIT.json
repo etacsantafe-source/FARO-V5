@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
   "reviewed_head": "16941d5418411cc9122ff6deaa3820254cd52e09",
   "pre_audit_head": "16941d5418411cc9122ff6deaa3820254cd52e09",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +81,5 @@
     "K02_PENDING_VERIFY"
   ],
   "pre_audit_guard_run_id": 52353036494,
-  "next": "Run p01 duplicate identity corrected test only, independently of still-running kitchen k02. Preserve all 42 JVM and four PASS Android original evidence. No B7 until k02 original PASS separately verified (if red affected correction required). No product change."
+  "next": "CI52354832769 targeted p01; code guard52354832639; prior CI52348172779 kitchen k02 still independently pending, four PASS original and 42 JVM originals reused. No B7 before k02 and p01 exact originals."
 }

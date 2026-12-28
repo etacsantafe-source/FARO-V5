@@ -21366,7 +21366,7 @@
     "b7_blob": "216485abf590d7bb5765f776a8f796fdd25d0cfa"
   },
   "product_recovery_beta_r3_planning_create_search_candidate_20261228": {
-    "status": "RED_FIX3_READY",
+    "status": "WAIT_CI_RED_FIX3",
     "unit": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
     "blob": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
@@ -21386,7 +21386,7 @@
     ],
     "base": "d69dcfe78f90b9aec057138828da5a358184bc25",
     "writer_epoch": 5602,
-    "next": "Run p01 duplicate identity corrected test only, independently of still-running kitchen k02. Preserve all 42 JVM and four PASS Android original evidence. No B7 until k02 original PASS separately verified (if red affected correction required). No product change.",
+    "next": "CI52354832769 targeted p01; code guard52354832639; prior CI52348172779 kitchen k02 still independently pending, four PASS original and 42 JVM originals reused. No B7 before k02 and p01 exact originals.",
     "authorization": "USER_EXPLICIT Autorizo Objetivos+Asuntos exact12 y encadenamiento Sentinel_4d879d745fc88191b990969ea43c6c5c (reply Sentinel_1562e3e017ec8191af6cd8d9e109a887)",
     "guard": 52328936683,
     "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
@@ -21439,6 +21439,11 @@
     ],
     "red_fix3_original_red": 18071299677,
     "red_fix3_initial_ci": 52348172779,
-    "red_fix3_guard": 52353036494
+    "red_fix3_guard": 52353036494,
+    "red_fix3_ready": "850785122f2467acf8a61766077340846cb34155",
+    "red_fix3_ready_guard": 52353879759,
+    "red_fix3_source": "d194020202453cf24d11e4a0178ae0340ca846fa",
+    "red_fix3_code_guard": 52354832639,
+    "red_fix3_ci": 52354832769
   }
 }
