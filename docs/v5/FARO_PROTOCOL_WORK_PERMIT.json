@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceProductReadApi35Test.kt"
+  ],
   "unit_id": "S4_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_DEV",
-  "reviewed_head": "535d0dff5cf0aa6eeaa32b0b413cc087314964a4",
-  "pre_audit_head": "535d0dff5cf0aa6eeaa32b0b413cc087314964a4",
+  "reviewed_head": "ae4bdbf750162de6a79d69dfbaa00a65f2d4d850",
+  "pre_audit_head": "ae4bdbf750162de6a79d69dfbaa00a65f2d4d850",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "9778841f166660727f9e4674ca81306dcf7b70ff",
+          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "9778841f166660727f9e4674ca81306dcf7b70ff",
+          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "9778841f166660727f9e4674ca81306dcf7b70ff",
+          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "9778841f166660727f9e4674ca81306dcf7b70ff",
+          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_RED_FIX_EXACT1_20261228.md",
-          "blob_sha": "9778841f166660727f9e4674ca81306dcf7b70ff",
+          "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
+          "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "374074b2225d0ccb57f1eb2a1e8bb28453c03097",
@@ -78,6 +80,6 @@
     "CURRENCY_BOUND_FINANCE_GRANT_INDEPENDENT_KITCHEN_GRANT",
     "NO_NEW_OWNER_NO_PRODUCTFIRST_GATE_CHANGE_NO_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
-  "pre_audit_guard_run_id": 52304987999,
-  "next": "Finance fixture exact1 RED_FIX after guard; preserve 35 passing and 1 red XML, no B7 PASS"
+  "pre_audit_guard_run_id": 52310572769,
+  "next": "Finance fixture exact1 RED_FIX within original exact7 authorization; preflight then B6"
 }
