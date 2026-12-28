@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt",
-    ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
   "reviewed_head": "3ec6f8331f8153ec7d082cdce00176a9aad0a1ac",
   "pre_audit_head": "3ec6f8331f8153ec7d082cdce00176a9aad0a1ac",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,5 +80,5 @@
     "REUSE_20_UNCHANGED_JVM"
   ],
   "pre_audit_guard_run_id": 52347334446,
-  "next": "RED_FIX2 exact2 already authorized subset; guard then separate READY"
+  "next": "CI52348172779 and source guard52348172777; new original 22 JVM and six Android, reuse 20 unchanged originals (10 model CI52336776061, 10 genesis CI52343745365)."
 }
