@@ -238,7 +238,33 @@ class FaroV5BetaCleanGenesisStageTest {
             val pristine = BetaGenesisEmptyStoreReadback.verifyMaterialSchemaDev(directory, true, lease::requireLive)
             assertEquals(pristine, BetaGenesisEmptyStoreReadback.verifyMaterialSchemaDev(directory, false, lease::requireLive))
             assertNull(FileActiveGenerationPointer(r).read())
-            assertEquals(sealed, snapshot(directory))
+            // WAL-visible read-only SQLite may create coordination sidecars on an
+            // otherwise closed stage. This is NOT a second pristine-seal check.
+            // Preserve every original byte, refuse unknown members and any WAL frame.
+            val after = snapshot(directory)
+            assertEquals(after.keys, Files.list(directory).use { entries ->
+                entries.map { it.fileName.toString() }.toList().toSet()
+            })
+            for ((name, bytes) in sealed) {
+                assertTrue(after[name] == bytes, "Original genesis member changed: $name")
+            }
+            val extras = after.keys - sealed.keys
+            val allowed = GenerationStoreFiles.WORKSPACE_V2.flatMap { listOf("$it-wal", "$it-shm") }.toSet()
+            assertTrue(extras.all { it in allowed }, "Unknown members after WAL-visible read: $extras")
+            for (name in GenerationStoreFiles.WORKSPACE_V2) {
+                val wal = "$name-wal"
+                val shm = "$name-shm"
+                assertEquals(wal in extras, shm in extras, "Unpaired coordination sidecar for $name")
+                if (wal in extras) {
+                    assertTrue(after.getValue(wal).isEmpty(), "WAL frames appeared during read: $wal")
+                    val bytes = after.getValue(shm).size
+                    assertTrue(bytes in 32768..131072 && bytes % 32768 == 0, "Invalid SHM size: $shm")
+                    for (part in listOf(wal, shm)) {
+                        assertTrue(Files.isRegularFile(directory.resolve(part), java.nio.file.LinkOption.NOFOLLOW_LINKS))
+                        assertFalse(Files.isSymbolicLink(directory.resolve(part)))
+                    }
+                }
+            }
         }
     }
 }
