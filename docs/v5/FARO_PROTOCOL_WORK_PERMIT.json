@@ -1,17 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidHistoryAuthority.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidHistoryApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3-history-receipt-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3_HISTORY_RECEIPT_DEV",
-  "reviewed_head": "c694974fd2e236696182ae89fd9878d3e6ddb7a8",
-  "pre_audit_head": "c694974fd2e236696182ae89fd9878d3e6ddb7a8",
+  "reviewed_head": "c160c7c439252dc0ef0bdca00cfbef07f15bbdc8",
+  "pre_audit_head": "c160c7c439252dc0ef0bdca00cfbef07f15bbdc8",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
-          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_RED_FIX_EXACT4_20261228.md",
+          "blob_sha": "17456aa12364fba74de0965b83e7f968f57145c5",
           "marker": "## B1"
         }
       ]
@@ -20,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
-          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_RED_FIX_EXACT4_20261228.md",
+          "blob_sha": "17456aa12364fba74de0965b83e7f968f57145c5",
           "marker": "## B2"
         }
       ]
@@ -30,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
-          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_RED_FIX_EXACT4_20261228.md",
+          "blob_sha": "17456aa12364fba74de0965b83e7f968f57145c5",
           "marker": "## B3"
         }
       ]
@@ -40,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
-          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_RED_FIX_EXACT4_20261228.md",
+          "blob_sha": "17456aa12364fba74de0965b83e7f968f57145c5",
           "marker": "## B4"
         }
       ]
@@ -50,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
-          "blob_sha": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
+          "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_RED_FIX_EXACT4_20261228.md",
+          "blob_sha": "17456aa12364fba74de0965b83e7f968f57145c5",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "dc002644f6268e45bbaef0dad1bf5ca3c550f7d5",
@@ -72,7 +77,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Autorizo Actividad exact7 y encadenamiento Sentinel_5f76dc4be7348191b9af98df5d83378c following Sentinel_5bb2147d10b88191b74b6c41b7dbfec8",
+  "authorization": "Same-unit RED_FIX exact4 literal subset of USER_EXPLICIT Actividad exact7 y encadenamiento Sentinel_5f76dc4be7348191b9af98df5d83378c",
   "unit_scoped_restrictions": [
     "AUTHENTIC_FRESH_BETA_DEV_ONLY",
     "REUSE_CANONICAL_FEDERATED_HISTORY",
@@ -80,6 +85,6 @@
     "NO_UI_PRODUCTION_G15_SQL17",
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
-  "pre_audit_guard_run_id": 52403654351,
-  "next": "History RED_FIX exact4 subset of prior exact7; guard then separate READY, preflight, local build and CI 7 affected selectors; reuse original h08."
+  "pre_audit_guard_run_id": 52409779745,
+  "next": "History RED_FIX exact4 READY; guard SUCCESS then preflight, same unit B6, local compiler/tests and directed H01-H07; reuse H08 original."
 }
