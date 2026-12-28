@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "Dot-CHAT-RED-FIX2-PREAUDIT",
-  "token_hash": "8fe88092e19d4245b0f4235c33bba16ed0734a5fcad8f990c6f087e39f0d5cdc",
-  "target_head": "40fd2d2391a44127127d661b20be08e27fb1c81d",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "aafb69bd78d7e41e0d653bedac50dba48d096afc",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5517,
-  "timestamp": 1798424719
+  "epoch": 5518,
+  "timestamp": 1798424743
 }
