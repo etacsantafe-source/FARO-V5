@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-finance-fixture-red-fix-b6",
-  "token_hash": "6aff8b5e90c79845852ca9752f67a5757a800627d895ab4d09a819b4dac63941",
-  "target_head": "aaaa680ae26b53152ef68e046a723a71b8051f6d",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "b81954c9ffa41dea3baea0b5821de449122bb79b",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5579,
-  "timestamp": 1798466757
+  "epoch": 5580,
+  "timestamp": 1798466779
 }
