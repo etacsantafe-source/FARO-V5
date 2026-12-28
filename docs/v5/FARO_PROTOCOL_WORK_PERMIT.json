@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-s4-w03-d1-reminder-core.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_DEV",
   "reviewed_head": "0096a2ada3089cc8f282206ac789da27d844aa27",
   "pre_audit_head": "0096a2ada3089cc8f282206ac789da27d844aa27",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "NO_PRODUCT_SOURCE_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52220414496,
-  "next": "Implement exact1 W03 memory configuration; preserve original tests."
+  "next": "W03 CI 52284657159, source guard 52284657348; verify 9 original XML before B7. Then S3 exact2 and SmartCompra read exact7 already authorized."
 }
