@@ -144,6 +144,13 @@ data class RealityHousehold16PlanningSnapshot(
     val stock: RealityHousehold15ConsumptionRows,
 )
 
+/** Inert immutable typed SQL16 read cut. Not an Apply admission or a Kitchen grant. */
+data class RealitySmartCompraReadSnapshot(
+    val needs: HouseholdNeedsSnapshot,
+    val stock: RealityHousehold15ConsumptionRows,
+    val asOfMs: Long,
+)
+
 class RealityStore(
     fileName: String,
     driver: SQLiteDriver = BundledSQLiteDriver(),
@@ -2685,6 +2692,44 @@ class RealityStore(
                     .captureConnectionForActiveReadOnly(connection)
                 check(fence()) { "SQL16 ACTIVE-compatible reader lost its full-pointer lease" }
                 snapshot
+            } finally {
+                connection.execSQL("ROLLBACK TRANSACTION")
+            }
+        } }
+
+    /** SmartCompra needs, purchase and stock history from ONE canonical WAL read.
+     * No Kitchen rows, direct SQL handle or mutation admission leaves this store. */
+    fun snapshotActiveSmartCompra16ForTrustedHost(): RealitySmartCompraReadSnapshot =
+        withMaterialAdmission { synchronized(lock) {
+            checkOpen()
+            check(activeApplyScope == null && householdRecipeSaveWriteDev == null &&
+                w06AtomicDev == null && objectiveCreateSql16Dev == null && matterCreateSql16Dev == null &&
+                financeBudgetSql16Dev == null && financeAccountSql16Dev == null &&
+                financeExpenseSql16Dev == null && financeTransferSql16Dev == null &&
+                financeIncomeSql16Dev == null && smartCompraSql16Dev == null &&
+                householdNeedsSql16Dev == null && financeCommitmentSql16Dev == null &&
+                financeCommitmentPaymentSql16Dev == null && !householdNeedsWritableDev &&
+                !household12WritableDev && !householdStockCompensationWritableDev &&
+                !householdStockReservationWritableDev && !householdStockReservation15WritableDev &&
+                !householdStockConsumptionWritableDev && !householdStockConsumptionUndoWritableDev)
+            val fence = checkNotNull(householdActive16DevReadOnly)
+            check(fence())
+            connection.execSQL("BEGIN DEFERRED TRANSACTION")
+            try {
+                val needs = betaHouseholdNeedsRows()
+                val history = RealityHousehold15ConsumptionRowsPort.captureConnectionOnSixteen(connection)
+                // Copy and freeze every nested list before leaving the read lease.
+                fun <T> frozen(rows:List<T>):List<T> = java.util.Collections.unmodifiableList(ArrayList(rows))
+                val r14 = history.historical
+                val r13 = r14.historical
+                val r12 = r13.historical
+                val immutable = history.copy(consumptions=frozen(history.consumptions),
+                    historical=r14.copy(reservations=frozen(r14.reservations),
+                        historical=r13.copy(compensations=frozen(r13.compensations),
+                            historical=r12.copy(purchases=frozen(r12.purchases),
+                                receipts=r12.receipts.copy(receipts=frozen(r12.receipts.receipts))))))
+                RealitySmartCompraReadSnapshot(needs.copy(needs=frozen(needs.needs)), immutable,
+                    System.currentTimeMillis()).also { check(fence()) }
             } finally {
                 connection.execSQL("ROLLBACK TRANSACTION")
             }

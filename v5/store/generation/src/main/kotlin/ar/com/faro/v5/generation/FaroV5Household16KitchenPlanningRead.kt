@@ -10,6 +10,7 @@ import ar.com.faro.v5.store.reality.projectHousehold16PreparedBalance
 import ar.com.faro.v5.store.reality.KitchenMealChange
 import ar.com.faro.v5.store.reality.KitchenRecipeChange
 import ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot
+import ar.com.faro.v5.store.reality.RealityHousehold15ConsumptionRows
 
 data class KitchenMenuPreview(val mealRef: String, val day: Long, val title: String, val servings: Int)
 
@@ -172,10 +173,22 @@ data class SmartCompraHistory(
 fun projectSmartCompraHistory(
     rows: RealityHousehold16PlanningSnapshot, principal: String, pointer: ActiveGenerationPointer, ms: Long,
 ): SmartCompraHistory? {
-    val verified = FaroV5Household15StockPositionProjection.fromVerifiedHistory(rows.stock, principal, pointer, ms)
+    return projectSmartCompraStockAndHistory(rows.stock, principal, pointer, ms)?.history
+}
+
+/** Pure typed product projection: stock and purchase history use the SAME verified
+ * native ledger cut, not a fabricated empty Kitchen snapshot. */
+data class SmartCompraStockAndHistory internal constructor(
+    val ledgerRevision: Long, val positions: List<FaroV5StockPosition>, val history: SmartCompraHistory,
+)
+
+fun projectSmartCompraStockAndHistory(
+    rows: RealityHousehold15ConsumptionRows, principal: String, pointer: ActiveGenerationPointer, ms: Long,
+): SmartCompraStockAndHistory? {
+    val verified = FaroV5Household15StockPositionProjection.fromVerifiedHistory(rows, principal, pointer, ms)
         as? FaroV5StockReadResult.Verified ?: return null
     return try {
-        val physical = rows.stock.historical.historical
+        val physical = rows.historical.historical
         val purchases = physical.historical
         val movements = verified.history.sortedByDescending { it.revision }
         val byId = movements.associateBy { it.eventId }
@@ -199,7 +212,10 @@ fun projectSmartCompraHistory(
                 SmartCompraPurchaseHistory(purchase.purchaseRef, purchase.stockItemRef, purchase.unit,
                     bought, net, bought - net, purchase.confirmedAtMs, events)
             }
-        SmartCompraHistory(ms, own, movements)
+        SmartCompraStockAndHistory(verified.ledgerRevision, verified.positions,
+            SmartCompraHistory(ms, java.util.Collections.unmodifiableList(own.map {
+                it.copy(events=java.util.Collections.unmodifiableList(ArrayList(it.events)))
+            }), java.util.Collections.unmodifiableList(ArrayList(movements))))
     } catch (_: RuntimeException) { null }
 }
 

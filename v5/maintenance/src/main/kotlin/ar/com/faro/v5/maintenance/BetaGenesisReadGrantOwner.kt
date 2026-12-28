@@ -1,6 +1,8 @@
 package ar.com.faro.v5.maintenance
 
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
+import ar.com.faro.v5.kernel.contracts.CanonicalHashBuilder
+import ar.com.faro.v5.store.reality.RealitySmartCompraReadSnapshot
 import ar.com.faro.v5.store.reality.RealityHousehold16PlanningSnapshot
 import ar.com.faro.v5.owner.finance.api.FinanceSnapshot
 import ar.com.faro.v5.owner.objectives.api.ObjectiveSnapshot
@@ -9,6 +11,16 @@ import ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot
 import ar.com.faro.v5.workspace.BetaWorkspaceSelectedReadback
 import ar.com.faro.v5.kernel.contracts.ConversationId
 import java.util.UUID
+
+/** Read-scoped, inert frozen cut. The internal stamp can only be checked by
+ * its original owner; it does not authorize another read or any write. */
+class BetaGenesisSmartCompraReadCut internal constructor(
+    val rows: RealitySmartCompraReadSnapshot,
+    val pointer: ActiveGenerationPointer,
+    val principal: String,
+    internal val phase: BetaGenesisMaterialAdmission.Evidence,
+    internal val stamp: UUID,
+)
 
 /** Scoped in-memory local decisions for one authenticated Android installation.
  * All grants die on foreground loss, session close, or expiry. No persisted grant,
@@ -27,6 +39,10 @@ class BetaGenesisReadGrantOwner private constructor(
         val nonce: UUID, val issuedNanos: Long, val lifetimeNanos: Long)
     private val grants = mutableMapOf<BetaGenesisReadScope, Grant>()
     private val principal = phase.material.platformIdentitySha256
+    private val smartCompraPrincipal = CanonicalHashBuilder.domain("faro.beta.w06.principal.v1")
+        .string("installation", phase.material.request.installationId)
+        .string("platform", phase.material.platformIdentitySha256)
+        .string("phase", phase.phaseSha256).sha256Hex()
 
     /** Only the isolated trusted Android controller calls these lifecycle entries.
      * Resume never restores previously approved grants. */
@@ -58,8 +74,9 @@ class BetaGenesisReadGrantOwner private constructor(
     }
     private class Revoked : IllegalStateException("Local read authority denied")
     private fun <T> read(scope: BetaGenesisReadScope, select: (BetaGenesisCanonicalReadGraph.Readers) -> T,
-        fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit = {}): BetaGenesisReadResult<T> {
-        val grant = synchronized(mutex) { grants[scope] } ?: return BetaGenesisReadResult.Denied
+        fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit = {},
+        expectedGrant: Grant? = null): BetaGenesisReadResult<T> {
+        val grant = expectedGrant ?: synchronized(mutex) { grants[scope] } ?: return BetaGenesisReadResult.Denied
         fun requireAuthorized() { if (!admitted(scope, grant)) throw Revoked() }
         if (!admitted(scope, grant)) return BetaGenesisReadResult.Denied
         var result: BetaGenesisReadResult<T> = BetaGenesisReadResult.Unavailable
@@ -105,6 +122,35 @@ class BetaGenesisReadGrantOwner private constructor(
     fun household(): BetaGenesisReadResult<RealityHousehold16PlanningSnapshot> = read(BetaGenesisReadScope.HOUSEHOLD_PLANNING_READ, { it.household() })
     fun objectives(): BetaGenesisReadResult<ObjectiveSnapshot> = read(BetaGenesisReadScope.OBJECTIVE_READ, { it.objectives() })
     fun matters(): BetaGenesisReadResult<MatterSnapshot> = read(BetaGenesisReadScope.MATTER_READ, { it.matters() })
+
+    fun smartCompraCut(): BetaGenesisReadResult<BetaGenesisSmartCompraReadCut> = smartCompraCutImpl {}
+    private fun smartCompraCutImpl(fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit):
+        BetaGenesisReadResult<BetaGenesisSmartCompraReadCut> {
+        val scope = BetaGenesisReadScope.SMARTCOMPRA_PRODUCT_READ
+        val grant = synchronized(mutex) { grants[scope] } ?: return BetaGenesisReadResult.Denied
+        return read(scope, { readers -> BetaGenesisSmartCompraReadCut(readers.smartCompra(),
+            phase.material.pointer, smartCompraPrincipal, phase, grant.nonce) }, fault, grant)
+    }
+
+    /** After pure projection, confirm the original grant/session/root again.
+     * A foreign or stale stamp is denied before any material access. */
+    fun validateSmartCompraProjection(cut: BetaGenesisSmartCompraReadCut): BetaGenesisReadResult<Unit> {
+        val scope = BetaGenesisReadScope.SMARTCOMPRA_PRODUCT_READ
+        val grant = synchronized(mutex) { grants[scope] } ?: return BetaGenesisReadResult.Denied
+        if (cut.stamp != grant.nonce || cut.phase != phase || cut.pointer != phase.material.pointer ||
+            cut.principal != smartCompraPrincipal || !admitted(scope,grant)) return BetaGenesisReadResult.Denied
+        return try {
+            if (BetaGenesisMaterialAdmission.inspectAndroidDev(platform,gate) != phase) {
+                foregroundLostDev(); BetaGenesisReadResult.Unavailable
+            } else if (!admitted(scope,grant)) BetaGenesisReadResult.Denied
+            else BetaGenesisReadResult.Available(Unit)
+        } catch (_: Exception) {
+            foregroundLostDev(); BetaGenesisReadResult.Unavailable
+        }
+    }
+
+    internal fun smartCompraCutForTest(fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit) =
+        smartCompraCutImpl(fault)
 
     internal fun workspaceForTest(fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit) =
         read(BetaGenesisReadScope.WORKSPACE_READ, { it.workspace() }, fault)
