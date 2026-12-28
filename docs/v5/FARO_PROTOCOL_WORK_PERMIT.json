@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidKitchenProductReadApi35Test.kt"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_DEV",
   "reviewed_head": "535d0dff5cf0aa6eeaa32b0b413cc087314964a4",
   "pre_audit_head": "535d0dff5cf0aa6eeaa32b0b413cc087314964a4",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "NO_NEW_OWNER_NO_PRODUCTFIRST_GATE_CHANGE_NO_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52304987999,
-  "next": "Exact1 compiler-only RED_FIX; original user exact7 subset; preflight before B6"
+  "next": "CI52306038480 (RED_FIX source 374074b2225d0ccb57f1eb2a1e8bb28453c03097), guard52306038452; validate 30 JVM + 6 API35 originals"
 }
