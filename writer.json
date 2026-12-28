@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "S4_BETA_R3_REMINDER_NOTICE_PREAUDIT_DOC",
-  "token_hash": "7e53f668d40f4fb947b520508a2d0913a999b28083cd7d95cc0efbdf6db0e7cd",
-  "target_head": "a161f18e3696e1e33c6e2121c195021b2358d008",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "41eedb269a67f8e658e655d1a19547b4828f2c47",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5671,
-  "timestamp": 1798500266
+  "epoch": 5672,
+  "timestamp": 1798500295
 }
