@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          count=2
+          count=1
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
           test "${#changed[@]}" -gt 0
@@ -129,7 +129,7 @@ jobs:
               '5ff6009b2a58ce18802890a3b95e20fd68a4c44d86f26ab094d36c71ef1a62ff':3,
               '54d1217691ae7ab50a9ff110ad55732c7dcbff0b2b54a42e4919cf884e83e152':6,
               'f8f60081b595dae1f920a47b463b3f42c42ed8ebeb9bdb12d2b70dc8267a5b27':4,
-              '4e56c7b6fc571b7b14a91605cc4af9a560dca854cfdeb8ba59':8}
+              '4e56c7b6fc571b7b14a91605cc4af9a560dca854cfdeb8ba10f9d65d2de68b59':8}
           actual={}
           for p in Path('original-jvm').rglob('TEST-*.xml'):
               raw=p.read_bytes(); root=E.fromstring(raw)
@@ -246,7 +246,7 @@ jobs:
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          count=2
+          count=1
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
           test "${#changed[@]}" -gt 0
