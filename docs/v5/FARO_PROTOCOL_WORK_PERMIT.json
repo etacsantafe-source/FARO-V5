@@ -82,17 +82,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "b81954c9ffa41dea3baea0b5821de449122bb79b",
-    "unit_id": "S4_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_DEV",
-    "result": "PASS",
-    "scope": "AUTHENTIC_FINANCE_KITCHEN_READ_4_OPERATIONS_36_ORIGINALS_UI_PENDING",
+    "sha": "a2c81261647eaa4dd39e8482efba59bdb4da0e66",
+    "unit_id": "S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV",
+    "result": "RED_FIX",
+    "scope": "ANDROID_PERMIT_LITERAL_AND_ORIGINAL_SEALED_REUSE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_B7_PASS_SCOPED_20261228.md",
-        "blob_sha": "f4b889fe2ad3864bf95306c43053b85577755d58",
+        "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
+        "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
         "marker": "## B7"
       }
     ]
@@ -104,5 +104,5 @@
     "OBJECTIVE_MATTER_POPULATED_NATIVE_ORACLES_NOT_RUN_DEPENDENCY_SEARCH_QUERY_PARTIAL"
   ],
   "pre_audit_guard_run_id": 52320562745,
-  "next": "CI52322201430 + guard52322201026; verify 34 JVM +4 Android originals. Objective/Matter populated NOT_RUN dependency; search.query remains partial."
+  "next": "Workflow-only exact1 recovery from verified original APK pair; exact READY after guard."
 }

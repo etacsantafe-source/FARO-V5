@@ -1,0 +1,13 @@
+# Chat federated search · CI exact1 RED_FIX with sealed producer reuse
+## B7
+RED_FIX not PASS: source a2c81261647eaa4dd39e8482efba59bdb4da0e66 guard52322201026 SUCCESS; WAIT guard52322386002 SUCCESS. CI52322201430 producer161819537876 SUCCESS, independently verified original 34/34 JVM XML ZIP18060184119 SHA256 e0844a5ded556cde942d20936063b7ce19f6d93abcf3135a6addf200ac9300bd (13 coordinator, 21 four-source adapters); sealed ZIP18061497187 SHA256 242c3a4ad25e012f8d75008f88a95dd33153ef14b435492e62fe7ac15699b974, exact manifest/source/variant, CRC and nested tar APK bytes app016c2162da1c2d6fe28f44b4391be26b18ae37dc77c255d1f1ce720f1de8d0d9, test78cc7adcedc7819900f8e7a259c915f246744136af27dd62c4616bc96b42ae77. Four Android shards failed at Validate exact permit before SDK/boot: jobs 161824140829, 161824140876, 161824140911, 161824140927. Original log proves second copied gate still count=7; first producer gate correctly count=10, all exact10 path preflights passed. No Android original XML, no product defect established. Preserve logs.
+## B1
+Prior B1–B5 exact10 and exact guard unchanged. Actual valid exact10 original producer compiled and tested. Second copied guard literal incorrect.
+## B2
+Correct second literal 7->10, preserve literal parent scope check and preflight for changed paths in both jobs. Workflow-only recovery: fixed original source/run/attempt/artifact identity, assert ancestor and entire delta contains only this workflow plus D0 continuity docs, validate original exact10 and original workflow hashes/source guard evidence, download same sealed original pair/UTP cache. Skip producer compile/JVM on this harness-only marker, use original JVM XML. Execute all four previously unexecuted Android selectors exactly once; same final aggregate gate against executable source not harness.
+## B3
+Git tree diff and content-hash provenance + existing split-producer pattern; don't rebuild a passing original. Original source and bundle immutable, no bypass of manifest, APK on-device+stream+pull checks or UTP XML. No retries until new guard, READY and exact preflight.
+## B4
+Exactly one route already authorized: .github/workflows/faro-v5-beta-r3-chat-federated-search-directed.yml; same unit S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV. No source code change.
+## B5
+Check that original source is ancestor and code tree unchanged; no new APK compilation, no duplicate JVM runs, no weakening. Preserve four pretest reds; new run must yield exact original four AND old exact34 independent original evidence. Objective/Matter populated dependency remains NOT_RUN, search.query remains pending partial. No new scope.
