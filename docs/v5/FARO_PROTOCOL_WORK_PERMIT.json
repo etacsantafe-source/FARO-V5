@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
   "reviewed_head": "d0ea3ce7a78f8cd8669d4d1d7fc8836e7d2ba6f9",
   "pre_audit_head": "d0ea3ce7a78f8cd8669d4d1d7fc8836e7d2ba6f9",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,5 +80,5 @@
     "REUSE_42_JVM_AND_5_ANDROID"
   ],
   "pre_audit_guard_run_id": 52355530875,
-  "next": "Exact XML digest derived from ZIP, local original 22 XML verifier PASS; CI only, p01 test unchanged."
+  "next": "CI52356692134 p01 only; code guard52356692050. 42 prior JVM and five Android original PASS independently verified; B7 only on new p01 original and guards."
 }

@@ -21366,7 +21366,7 @@
     "b7_blob": "216485abf590d7bb5765f776a8f796fdd25d0cfa"
   },
   "product_recovery_beta_r3_planning_create_search_candidate_20261228": {
-    "status": "RED_FIX4_READY",
+    "status": "WAIT_CI_RED_FIX4",
     "unit": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
     "blob": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
@@ -21386,7 +21386,7 @@
     ],
     "base": "d69dcfe78f90b9aec057138828da5a358184bc25",
     "writer_epoch": 5602,
-    "next": "Exact XML digest derived from ZIP, local original 22 XML verifier PASS; CI only, p01 test unchanged.",
+    "next": "CI52356692134 p01 only; code guard52356692050. 42 prior JVM and five Android original PASS independently verified; B7 only on new p01 original and guards.",
     "authorization": "USER_EXPLICIT Autorizo Objetivos+Asuntos exact12 y encadenamiento Sentinel_4d879d745fc88191b990969ea43c6c5c (reply Sentinel_1562e3e017ec8191af6cd8d9e109a887)",
     "guard": 52328936683,
     "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
@@ -21452,6 +21452,11 @@
     ],
     "red_fix4_original_ci": 52354832769,
     "kitchen_original_pass": 18074557486,
-    "red_fix4_guard": 52355530875
+    "red_fix4_guard": 52355530875,
+    "red_fix4_ready": "2c86be6c2e150444a042621675da499811253783",
+    "red_fix4_ready_guard": 52356111285,
+    "red_fix4_source": "33a00f567f667ee507e76440319817b1d836c798",
+    "red_fix4_code_guard": 52356692050,
+    "red_fix4_ci": 52356692134
   }
 }
