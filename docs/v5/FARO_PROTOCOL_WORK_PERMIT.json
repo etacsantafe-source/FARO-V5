@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisKitchenMenuDev.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16RecipeSave.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16PreparedFoodApplyPort.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPreparedFoodApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3c4g2c-prepared-food-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_DEV",
   "reviewed_head": "e149aca2bc0db02db7dfe227016b66448293cabb",
   "pre_audit_head": "e149aca2bc0db02db7dfe227016b66448293cabb",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +80,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52191799438,
-  "next": "C4G2C READY exact7; await guard and exact preflight before B6"
+  "next": "C4G2C WAIT_CI exact7 consumed; verify 2 API35 + 13 directed JVM originals"
 }
