@@ -21366,7 +21366,7 @@
     "b7_blob": "216485abf590d7bb5765f776a8f796fdd25d0cfa"
   },
   "product_recovery_beta_r3_planning_create_search_candidate_20261228": {
-    "status": "WAIT_CI_RED_FIX4",
+    "status": "B7_PASS_SCOPED_BACKEND_UI_PENDING",
     "unit": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
     "blob": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
@@ -21386,7 +21386,7 @@
     ],
     "base": "d69dcfe78f90b9aec057138828da5a358184bc25",
     "writer_epoch": 5602,
-    "next": "CI52356692134 p01 only; code guard52356692050. 42 prior JVM and five Android original PASS independently verified; B7 only on new p01 original and guards.",
+    "next": "Objective/Matter grouped five mutations exact6 NO READY; human exact-route authorization, doc guard, separate READY.",
     "authorization": "USER_EXPLICIT Autorizo Objetivos+Asuntos exact12 y encadenamiento Sentinel_4d879d745fc88191b990969ea43c6c5c (reply Sentinel_1562e3e017ec8191af6cd8d9e109a887)",
     "guard": 52328936683,
     "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
@@ -21410,7 +21410,7 @@
       "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt",
       ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
     ],
-    "originals": "31 JVM PASS, 1 Android PASS, 4 Android FAIL; acceptance skipped",
+    "originals": "42 JVM + 6 Android PASS via differential lineage",
     "red_fix_authorization": "USER_EXPLICIT Autorizo RED_FIX exact10 y encadenamiento Sentinel_c49b982c39548191afe7ef394b6d5f55 (reply Sentinel_b8dbca37af7081918b77b5f95f209cec)",
     "red_fix_guard": 52341505809,
     "red_fix_source": "1043f725e688dffa0cfbe45114337af6f5318b7b",
@@ -21457,6 +21457,35 @@
     "red_fix4_ready_guard": 52356111285,
     "red_fix4_source": "33a00f567f667ee507e76440319817b1d836c798",
     "red_fix4_code_guard": 52356692050,
-    "red_fix4_ci": 52356692134
+    "red_fix4_ci": 52356692134,
+    "b7_doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_B7_PASS_SCOPED_20261228.md",
+    "b7_blob": "2be84fda7adaa930733618346e78e00790633224",
+    "b7_code_sha": "33a00f567f667ee507e76440319817b1d836c798",
+    "b7_ci": 52356692134,
+    "b7_source_guard": 52356692050,
+    "beta_backend_scoped_count": 45
+  },
+  "product_recovery_beta_r3_planning_mutation_candidate_20261228": {
+    "status": "PREAUDITED_NO_READY",
+    "unit": "S4_BETA_R3_PLANNING_MUTATION_DEV",
+    "doc": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
+    "blob": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
+    "paths": [
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlanningCreateDev.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
+      "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+      "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningMutationApi35Test.kt",
+      ".github/workflows/faro-v5-beta-r3-planning-mutation-directed.yml"
+    ],
+    "base": "2e3b271613f5ab6540c6874412599cb5a65798b6",
+    "operations": [
+      "objective.update",
+      "objective.lifecycle.set",
+      "matter.update",
+      "matter.lifecycle.set",
+      "matter.snooze"
+    ],
+    "next": "Exact6 human approval after documentary guard; no code permission."
   }
 }

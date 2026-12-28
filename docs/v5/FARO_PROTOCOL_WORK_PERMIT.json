@@ -57,18 +57,18 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "d194020202453cf24d11e4a0178ae0340ca846fa",
+    "sha": "33a00f567f667ee507e76440319817b1d836c798",
     "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
-    "result": "RED_FIX",
-    "scope": "CI original MatterReview XML SHA transcription only",
+    "result": "PASS",
+    "scope": "AUTHENTIC_BETA_DEV_BACKEND_SCOPED_OBJECTIVE_CREATE_MATTER_CREATE_SEARCH_QUERY_48_ORIGINALS_UI_PENDING",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_XML_HASH_CI_RED_FIX_EXACT1_20261228.md",
-        "blob_sha": "4e4ff6fc10c9f556089ebb01f7c2ac501b1ad7fa",
-        "marker": "## B7 RED_FIX evidence"
+        "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_B7_PASS_SCOPED_20261228.md",
+        "blob_sha": "2be84fda7adaa930733618346e78e00790633224",
+        "marker": "## B7"
       }
     ]
   },
@@ -80,5 +80,5 @@
     "REUSE_42_JVM_AND_5_ANDROID"
   ],
   "pre_audit_guard_run_id": 52355530875,
-  "next": "CI52356692134 p01 only; code guard52356692050. 42 prior JVM and five Android original PASS independently verified; B7 only on new p01 original and guards."
+  "next": "Objective/Matter grouped five mutations exact6 NO READY; human exact-route authorization, doc guard, separate READY."
 }
