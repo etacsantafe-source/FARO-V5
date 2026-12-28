@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceProductReadApi35Test.kt"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_DEV",
   "reviewed_head": "ae4bdbf750162de6a79d69dfbaa00a65f2d4d850",
   "pre_audit_head": "ae4bdbf750162de6a79d69dfbaa00a65f2d4d850",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "NO_NEW_OWNER_NO_PRODUCTFIRST_GATE_CHANGE_NO_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52310572769,
-  "next": "Finance fixture exact1 RED_FIX within original exact7 authorization; preflight then B6"
+  "next": "CI52311359013, source guard52311359035; validate 30 JVM + 6 API35 exact-pair originals. Prior 35 originals passing, one red preserved."
 }
