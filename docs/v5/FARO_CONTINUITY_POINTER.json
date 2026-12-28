@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5670
+    "epoch": 5672
   },
   "automation": {
     "activation_authorized": false,
@@ -21586,5 +21586,49 @@
       "local_jvm": "12/12 actual existing federator and Workspace history PASS, XML SHA256 bee8fb8614b4846a866dfc5c9abc05776f094e91eceec8ee36e65dc071e14bbf",
       "workflow": "strict YAML exact paths and 8 selectors, 15 shell blocks and 3 Python blocks PASS; git diff --check and exact tree verified"
     }
+  },
+  "product_recovery_beta_r3_reminder_notice_candidate_20261228": {
+    "status": "PREAUDITED_NO_READY",
+    "unit": "S4_BETA_R3_REMINDER_NOTICE_DEV",
+    "doc": "docs/v5/FARO_BETA_R3_REMINDER_NOTICE_EXACT16_NO_READY_20261228.md",
+    "blob": "75b90bc1da4010425271b2167082e2cf2d7815ba",
+    "paths": [
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+      "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevReminderAdmission.kt",
+      "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlanningCreateDev.kt",
+      "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateAuthority.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+      "v5/store/auxiliary/src/main/kotlin/ar/com/faro/v5/store/auxiliary/AuxiliaryDeliveryStore.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/ReminderLocalNoticeReconcileCore.kt",
+      "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W03ReminderLocalNoticeProjection.kt",
+      "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W03ReminderNoticeReconcileHost.kt",
+      "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReminderNoticeDev.kt",
+      "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReminderNoticeAuthority.kt",
+      "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReminderNoticeApi35Test.kt",
+      ".github/workflows/faro-v5-beta-r3-reminder-notice-directed.yml"
+    ],
+    "base": "a161f18e3696e1e33c6e2121c195021b2358d008",
+    "operations": [
+      "reminder.create",
+      "reminder.update",
+      "reminder.cancel",
+      "reminder.attend",
+      "reminder.read",
+      "notice.read",
+      "notice.seen.set",
+      "notice.dismiss",
+      "notice.route",
+      "notice.resolve"
+    ],
+    "donor_originals": 30,
+    "local_existing_pass": 17,
+    "local_new_red_reproducers": 3,
+    "local_originals": "docs/v5/FARO_BETA_R3_REMINDER_NOTICE_LOCAL_PRECHECK_ORIGINALS_20261228.json",
+    "local_originals_blob": "e083760aeedd88042e9f35b5a1ff3840a4efcd18",
+    "android_plan": "One sealed build, three groups max if measured safe, exact original XML selectors, preserve unaffected greens",
+    "next": "ONLY after ongoing History B7 and candidate documentary guard SUCCESS and explicit exact16 approval; separate READY. Three real pre-existing donor bounded projection/false complete/starvation defects included in candidate."
   }
 }
