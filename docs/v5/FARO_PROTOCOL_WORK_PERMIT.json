@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/s3IntegratedAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5S3IntegratedHostUiTest.kt",
-    ".github/workflows/faro-v5-s3-final-integrated-host-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_S3_TIMELINE_DIAGNOSTIC_DEV",
   "reviewed_head": "e93fff2052dae4793f6a8dbc1bf71f72f13cbc98",
   "pre_audit_head": "e93fff2052dae4793f6a8dbc1bf71f72f13cbc98",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,5 +79,5 @@
     "NO_RESEND_NO_PRODUCT_SOURCE_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52285907684,
-  "next": "Implement exact bounded same-chat canonical read diagnostic and single selected API35 original case."
+  "next": "S3 CI 52287177269, source guard 52287177416; verify exact native original XML and identity; historical Home notice 52287177305 automatically triggered. Then SmartCompra read exact7 already authorized."
 }
