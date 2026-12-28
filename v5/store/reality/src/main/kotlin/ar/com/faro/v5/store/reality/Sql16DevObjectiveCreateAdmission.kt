@@ -31,6 +31,7 @@ class Sql16DevObjectiveCreateAdmission private constructor(
             return ObjectiveRecord(intent.form.id, intent.form.title, intent.form.detail, ObjectiveStatus.PLANNED, intent.editedAtEpochMillis, ObjectiveDetails(target = intent.form.target, dueDate = intent.form.dueDate, priority = intent.form.priority))
         }
     }
+    internal val isBeta get() = beta != null
     internal val isScoped get() = product != null || beta != null
     internal val isProduct get() = product != null
     internal val writable get() = product == null || product.intent != null

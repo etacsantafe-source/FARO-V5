@@ -105,6 +105,12 @@ internal class RealityMatterDetails(private val connection: SQLiteConnection) {
         count == 2L
     }
 
+    /** Fresh beta stage only; existing/partial extension schema is not adopted. */
+    internal fun installFreshBetaGenesis() {
+        check(!installed())
+        install()
+    }
+
     private fun install() {
         if (installed()) return
         connection.execSQL("""

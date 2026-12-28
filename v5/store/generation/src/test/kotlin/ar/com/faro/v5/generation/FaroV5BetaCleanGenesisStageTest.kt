@@ -6,6 +6,7 @@ import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.maintenance.*
 import ar.com.faro.v5.store.reality.BetaGenesisEmptyStoreReadback
+import ar.com.faro.v5.store.reality.RealityBetaPlanningGenesisSchemaDev
 import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -209,5 +210,35 @@ class FaroV5BetaCleanGenesisStageTest {
         assertThrows(IllegalStateException::class.java) { held.close() }
         assertThrows(OverlappingFileLockException::class.java) { FileDevRootLease.acquireExisting(r, SingleProcessMaterialWriteGate()) }
         assertNull(FileActiveGenerationPointer(r).read())
+    }
+
+    @Test fun g11PlanningDefinitionsPresentBeforeSealAndNoSecondInstallation() {
+        val r = root("g11")
+        FileDevRootLease.acquire(r, gate).use { lease ->
+            val result = build(r, lease)
+            val directory = result.staged.directory
+            val dbFile = directory.resolve("reality.db")
+            val tables = setOf("objective_details", "objective_measurement", "objective_history",
+                "objective_plan", "matter_details", "matter_history")
+            BundledSQLiteDriver().open(dbFile.toString()).use { db ->
+                val actual = db.prepare("SELECT name FROM sqlite_schema WHERE type='table'").use { st ->
+                    buildSet { while (st.step()) add(st.getText(0)) }
+                }
+                assertTrue(actual.containsAll(tables))
+                for (table in tables) db.prepare("SELECT count(*) FROM $table").use { st ->
+                    assertTrue(st.step()); assertEquals(0L, st.getLong(0))
+                }
+            }
+            val sealed = snapshot(directory)
+            assertThrows(IllegalStateException::class.java) {
+                RealityBetaPlanningGenesisSchemaDev.prepareFreshStagedSixteen(dbFile, lease::requireLive)
+            }
+            assertEquals(sealed, snapshot(directory))
+            assertEquals(result.storeVersions, read(result, lease))
+            val pristine = BetaGenesisEmptyStoreReadback.verifyMaterialSchemaDev(directory, true, lease::requireLive)
+            assertEquals(pristine, BetaGenesisEmptyStoreReadback.verifyMaterialSchemaDev(directory, false, lease::requireLive))
+            assertNull(FileActiveGenerationPointer(r).read())
+            assertEquals(sealed, snapshot(directory))
+        }
     }
 }

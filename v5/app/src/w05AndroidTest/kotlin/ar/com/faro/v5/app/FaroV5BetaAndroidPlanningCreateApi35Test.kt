@@ -86,11 +86,11 @@ class FaroV5BetaAndroidPlanningCreateApi35Test {
         fun snapshot():Triple<Long,ObjectiveSnapshot,MatterSnapshot> =
             BetaGenesisReadGrantOwner.openAndroidDev(proof(),gate).use { reader ->
                 reader.foregroundEnteredDev()
-                reader.confirmLocalReadDev(BetaGenesisReadScope.WORKSPACE_READ,120_000L)
+                reader.confirmLocalReadDev(BetaGenesisReadScope.WORKSPACE_READ,60_000L)
                 val w=(reader.workspace() as BetaGenesisReadResult.Available<WorkspaceRevisionSnapshot>).value
-                reader.confirmLocalReadDev(BetaGenesisReadScope.OBJECTIVE_READ,120_000L)
+                reader.confirmLocalReadDev(BetaGenesisReadScope.OBJECTIVE_READ,60_000L)
                 val o=(reader.objectives() as BetaGenesisReadResult.Available<ObjectiveSnapshot>).value
-                reader.confirmLocalReadDev(BetaGenesisReadScope.MATTER_READ,120_000L)
+                reader.confirmLocalReadDev(BetaGenesisReadScope.MATTER_READ,60_000L)
                 val m=(reader.matters() as BetaGenesisReadResult.Available<MatterSnapshot>).value
                 Triple(w.revision,o,m)
             }
@@ -114,6 +114,9 @@ class FaroV5BetaAndroidPlanningCreateApi35Test {
     }
     @Test fun p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged() {
         val f=Fixture();val unaffected=f.unaffected();val receipts=mutableSetOf<ExecutionReceipt>()
+        val schema=BetaGenesisMaterialAdmission.inspectAndroidDev(f.proof(),f.gate).schemaFingerprints
+        for(table in listOf("objective_details","objective_history","objective_measurement","objective_plan",
+            "matter_details","matter_history")) assertEquals(0L,f.count("SELECT count(*) FROM $table"))
         var rev=f.revision
         f.owner().use { o ->
             val intents=listOf(objective("one",0L),matter("one",0L),objective("two",1L),matter("two",1L))
@@ -142,6 +145,7 @@ class FaroV5BetaAndroidPlanningCreateApi35Test {
         assertEquals(4L,f.count("SELECT count(*) FROM apply_attempt"))
         assertEquals(0L,f.count("SELECT count(*) FROM finance_account"))
         assertEquals(unaffected,f.unaffected())
+        assertEquals(schema,BetaGenesisMaterialAdmission.inspectAndroidDev(f.proof(),f.gate).schemaFingerprints)
         f.owner().use { o ->
             assertEquals(BetaPlanningResult.Denied,o.perform(BetaPlanningAction(objective("one",2L),
                 BetaPlanningGesture.OPEN_REVIEW,rev)))

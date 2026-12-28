@@ -43,6 +43,7 @@ class Sql16DevMatterCreateAdmission private constructor(
             return checkNotNull(intent.applyOn(snapshot))
         }
     }
+    internal val isBeta get() = beta != null
     internal val isScoped get() = product != null || beta != null
     internal val isProduct get() = product != null
     internal val writable get() = product == null || product.intent != null

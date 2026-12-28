@@ -2015,6 +2015,8 @@ class RealityStore(
                             } else if (exactWriteSql16) {
                                 checkExactWriteSql16Live()
                                 validateExistingFinanceLayout(16)
+                                if (objectiveCreateSql16Dev?.isBeta == true || matterCreateSql16Dev?.isBeta == true)
+                                    RealityBetaPlanningGenesisSchemaDev.requireDefinitions(connection)
                                 configure(fileName)
                                 checkExactWriteSql16Live()
                             } else if (householdRecipeSaveWriteDev == null || householdRecipeSaveWriteDev.betaMenu?.writable == false) connection.execSQL("PRAGMA query_only = ON")

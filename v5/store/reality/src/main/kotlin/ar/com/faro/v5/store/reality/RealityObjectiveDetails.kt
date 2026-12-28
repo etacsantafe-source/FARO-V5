@@ -143,14 +143,7 @@ internal class RealityObjectiveDetails(private val connection: SQLiteConnection)
             }
             return
         }
-        if (!hasPlanTable()) {
-            connection.execSQL("""
-                CREATE TABLE objective_plan (
-                    objective_id TEXT NOT NULL PRIMARY KEY REFERENCES objective_details(objective_id),
-                    plan_blob BLOB NOT NULL CHECK(length(plan_blob) BETWEEN 1 AND 40000)
-                )
-            """.trimIndent())
-        }
+        installPlanTable()
         connection.prepare("""
             INSERT INTO objective_plan(objective_id, plan_blob) VALUES (?, ?)
             ON CONFLICT(objective_id) DO UPDATE SET plan_blob = excluded.plan_blob
@@ -158,6 +151,17 @@ internal class RealityObjectiveDetails(private val connection: SQLiteConnection)
             st.bindText(1, id.value)
             st.bindBlob(2, ObjectivePlanCodec.encode(plan))
             st.step()
+        }
+    }
+
+    private fun installPlanTable() {
+        if (!hasPlanTable()) {
+            connection.execSQL("""
+                CREATE TABLE objective_plan (
+                    objective_id TEXT NOT NULL PRIMARY KEY REFERENCES objective_details(objective_id),
+                    plan_blob BLOB NOT NULL CHECK(length(plan_blob) BETWEEN 1 AND 40000)
+                )
+            """.trimIndent())
         }
     }
 
@@ -183,16 +187,7 @@ internal class RealityObjectiveDetails(private val connection: SQLiteConnection)
 
     private fun appendHistory(id: ObjectiveId, previousSize: Int, history: List<ObjectiveHistoryEntry>) {
         if (previousSize == history.size) return
-        if (!hasHistoryTable()) {
-            connection.execSQL("""
-                CREATE TABLE objective_history (
-                    objective_id TEXT NOT NULL REFERENCES objective_details(objective_id),
-                    sequence INTEGER NOT NULL CHECK(sequence BETWEEN 1 AND 100000),
-                    event_blob BLOB NOT NULL CHECK(length(event_blob) BETWEEN 1 AND 8192),
-                    PRIMARY KEY(objective_id, sequence)
-                )
-            """.trimIndent())
-        }
+        installHistoryTable()
         connection.prepare("""
             INSERT INTO objective_history(objective_id, sequence, event_blob) VALUES (?, ?, ?)
         """.trimIndent()).use { st ->
@@ -204,6 +199,19 @@ internal class RealityObjectiveDetails(private val connection: SQLiteConnection)
                 st.step()
                 st.reset()
             }
+        }
+    }
+
+    private fun installHistoryTable() {
+        if (!hasHistoryTable()) {
+            connection.execSQL("""
+                CREATE TABLE objective_history (
+                    objective_id TEXT NOT NULL REFERENCES objective_details(objective_id),
+                    sequence INTEGER NOT NULL CHECK(sequence BETWEEN 1 AND 100000),
+                    event_blob BLOB NOT NULL CHECK(length(event_blob) BETWEEN 1 AND 8192),
+                    PRIMARY KEY(objective_id, sequence)
+                )
+            """.trimIndent())
         }
     }
 
@@ -219,6 +227,15 @@ internal class RealityObjectiveDetails(private val connection: SQLiteConnection)
         val count = st.getLong(0)
         check(count == 0L || count == 2L) { "Incomplete Objective extension schema" }
         count == 2L
+    }
+
+    /** Fresh beta stage only: materialize the original planning schema before sealing.
+     * No record or extension row is fabricated. Existing/lazy/partial states are not adopted. */
+    internal fun installFreshBetaGenesis() {
+        check(!installed() && !hasHistoryTable() && !hasPlanTable())
+        install()
+        installHistoryTable()
+        installPlanTable()
     }
 
     private fun install() {

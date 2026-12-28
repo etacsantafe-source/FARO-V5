@@ -15,6 +15,11 @@ on:
       - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt'
       - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt'
       - 'v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt'
+      - 'v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt'
+      - 'v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityBetaPlanningGenesisSchemaDev.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityMatterDetails.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityObjectiveDetails.kt'
 permissions:
   contents: read
   actions: read
@@ -38,8 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          count=12
-          if git log -1 --format=%B | grep -Fxq RED_FIX_PLANNING_CREATE; then count="$(git show HEAD^:$permit | jq '.paths | length')"; fi
+          count=10
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
           test "${#changed[@]}" -gt 0
@@ -57,7 +61,7 @@ jobs:
           echo "original_run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
           echo "original_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           echo "reuse=false" >> "$GITHUB_OUTPUT"
-          echo 'matrix={"include":[{"shard":"creation","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged"},{"shard":"grants","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p02ExactIndependentGrantsWrongRootChatRevisionAndReplay"},{"shard":"recovery","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p03AckLossReopenAndRecoverActualReceiptWithoutSecondApply"},{"shard":"lifecycle","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p04RevokedBeforeCommitAndAndroidLifecycle"},{"shard":"search","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s05FourPopulatedOwnersAuthenticAndRevocable"}]}' >> "$GITHUB_OUTPUT"
+          echo 'matrix={"include":[{"shard":"creation","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged"},{"shard":"grants","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p02ExactIndependentGrantsWrongRootChatRevisionAndReplay"},{"shard":"recovery","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p03AckLossReopenAndRecoverActualReceiptWithoutSecondApply"},{"shard":"lifecycle","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p04RevokedBeforeCommitAndAndroidLifecycle"},{"shard":"search","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s05FourPopulatedOwnersAuthenticAndRevocable"},{"shard":"kitchen-root","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidKitchenProductReadApi35Test#k02NativePlanKnownShortageReceiptPreparationCancelNoReadWrites"}]}' >> "$GITHUB_OUTPUT"
           mkdir -p read-evidence
       - uses: actions/setup-java@v4
         if: steps.identity.outputs.reuse != 'true'
@@ -109,8 +113,7 @@ jobs:
           -Pkotlin.compiler.execution.strategy=in-process
           "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
           -PfaroW05AndroidTest=true -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false
-          :owner:objectives:test --tests 'ar.com.faro.v5.owner.objectives.ObjectiveModelTest'
-          :owner:matters:test --tests 'ar.com.faro.v5.owner.matters.MatterModelTest'
+          :store:generation:test --tests 'ar.com.faro.v5.generation.FaroV5BetaCleanGenesisStageTest'
           :store:reality:test --tests 'ar.com.faro.v5.store.reality.RealityObjectiveDetailsTest' --tests 'ar.com.faro.v5.store.reality.RealityPlanningOwnerSpiT2Test'
           :app:testV2CoreDevUnitTest --tests 'ar.com.faro.v5.app.S4W02ObjectiveReviewHostTest' --tests 'ar.com.faro.v5.app.S4W03MatterReviewHostTest'
       - name: Verify exact original JVM XML counts
@@ -118,12 +121,12 @@ jobs:
           python3 - <<'PYXML'
           from pathlib import Path
           from xml.etree import ElementTree as E
-          expected={"owner/objectives/build/test-results/test/TEST-ar.com.faro.v5.owner.objectives.ObjectiveModelTest.xml": 4, "owner/matters/build/test-results/test/TEST-ar.com.faro.v5.owner.matters.MatterModelTest.xml": 6, "store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityObjectiveDetailsTest.xml": 3, "store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityPlanningOwnerSpiT2Test.xml": 6, "app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W02ObjectiveReviewHostTest.xml": 4, "app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W03MatterReviewHostTest.xml": 8}
+          expected={"store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityObjectiveDetailsTest.xml": 3, "store/reality/build/test-results/test/TEST-ar.com.faro.v5.store.reality.RealityPlanningOwnerSpiT2Test.xml": 6, "app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W02ObjectiveReviewHostTest.xml": 4, "app/build/test-results/testV2CoreDevUnitTest/TEST-ar.com.faro.v5.app.S4W03MatterReviewHostTest.xml": 8, "store/generation/build/test-results/test/TEST-ar.com.faro.v5.generation.FaroV5BetaCleanGenesisStageTest.xml": 11}
           for path,n in expected.items():
               t=E.parse(Path('v5')/path).getroot()
               assert tuple(int(t.attrib[k]) for k in ('tests','failures','errors','skipped'))==(n,0,0,0),path
               assert len(t.findall('testcase'))==n
-          assert sum(expected.values())==31
+          assert sum(expected.values())==32
           PYXML
       - uses: actions/upload-artifact@v4
         if: always()
@@ -131,8 +134,7 @@ jobs:
           name: faro-beta-planning-create-jvm-original-xml
           if-no-files-found: warn
           path: |
-            v5/owner/objectives/build/test-results/test/TEST-*.xml
-            v5/owner/matters/build/test-results/test/TEST-*.xml
+            v5/store/generation/build/test-results/test/TEST-*.xml
             v5/store/reality/build/test-results/test/TEST-*.xml
             v5/app/build/test-results/testV2CoreDevUnitTest/TEST-*.xml
       - name: Prepare original AGP UTP runtime for independent offline runners
@@ -231,8 +233,7 @@ jobs:
         run: |
           set -euo pipefail
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
-          count=12
-          if git log -1 --format=%B | grep -Fxq RED_FIX_PLANNING_CREATE; then count="$(git show HEAD^:$permit | jq '.paths | length')"; fi
+          count=10
           test "$(git show HEAD^:$permit | jq '.paths | length')" -eq "$count"
           mapfile -t changed < <(git diff --name-only HEAD^ HEAD)
           test "${#changed[@]}" -gt 0
@@ -538,7 +539,7 @@ jobs:
           from pathlib import Path
           from xml.etree import ElementTree as E
           root=Path("originals")
-          expected=set(["ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p02ExactIndependentGrantsWrongRootChatRevisionAndReplay", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p03AckLossReopenAndRecoverActualReceiptWithoutSecondApply", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p04RevokedBeforeCommitAndAndroidLifecycle", "ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s05FourPopulatedOwnersAuthenticAndRevocable"])
+          expected=set(["ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p01TwoCreatesEachActualReceiptAndOtherOwnersUnchanged", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p02ExactIndependentGrantsWrongRootChatRevisionAndReplay", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p03AckLossReopenAndRecoverActualReceiptWithoutSecondApply", "ar.com.faro.v5.app.FaroV5BetaAndroidPlanningCreateApi35Test#p04RevokedBeforeCommitAndAndroidLifecycle", "ar.com.faro.v5.app.FaroV5BetaAndroidFederatedSearchApi35Test#s05FourPopulatedOwnersAuthenticAndRevocable", "ar.com.faro.v5.app.FaroV5BetaAndroidKitchenProductReadApi35Test#k02NativePlanKnownShortageReceiptPreparationCancelNoReadWrites"])
           import os
           source=os.environ['APK_SOURCE']
           def latest(name):
@@ -569,7 +570,7 @@ jobs:
               for name,package,original in [("app","ar.com.faro.alpha.v2coredev",before[0]),("test","ar.com.faro.alpha.v2coredev.test",before[1])]:
                   text=one(lane,"after-"+name+".txt").read_text().strip()
                   assert text==original or text.startswith("FARO_DEVICE_APK_ABSENT_AFTER_UTP "+package+" pm-list-success pm-path-rc="),(name,text)
-          lanes=[latest("creation"),latest("grants"),latest("recovery"),latest("lifecycle"),latest("search")]
+          lanes=[latest("creation"),latest("grants"),latest("recovery"),latest("lifecycle"),latest("search"),latest("kitchen-root")]
           exact(cases(lanes),expected)
           pairs=[verify_before(lane) for lane in lanes]
           assert len(set(pairs))==1

@@ -175,6 +175,9 @@ internal class FaroV5BetaCleanGenesisStage(
             step("household14") { RealityHousehold14StagedFilePort.migrateTrustedStagedThirteen(db, ::fence) }
             step("household15") { RealityHousehold15StagedFilePort.migrateTrustedStagedFourteen(db, ::fence) }
             step("household16") { RealityHousehold16StagedFilePort.migrateOrVerifyTrustedStagedSixteen(db, ::fence) }
+            // Materialize canonical planning extension definitions only in a new, no-pointer
+            // genesis before the authentic original seal binds sqlite_master.
+            step("planning16-schema") { RealityBetaPlanningGenesisSchemaDev.prepareFreshStagedSixteen(db, ::fence) }
             sealed()
             val before = FaroV5Household13Evidence2DevJournaledCutover.fingerprint(staged, false)
             FaroV5GenerationStoreGraph.requireSealedHousehold16ArchiveStage(staged, evidence2 = true)
