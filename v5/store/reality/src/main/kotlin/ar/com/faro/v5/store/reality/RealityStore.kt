@@ -5078,6 +5078,40 @@ class RealityStore(
         )
     }
 
+    /** Canonical receipt cut identity, not a row count or a connection-local data_version.
+     * Stream all committed identities (including legacy undated receipts) without retaining rows.
+     * Only the physically read-only SQL16 owner profile may use this Beta projection. */
+    fun betaHistoryReceiptCutIdentity(requireAuthorized: () -> Unit): String = synchronized(lock) {
+        checkOpen()
+        val fence = checkNotNull(householdActive16DevReadOnly)
+        check(activeTransactionId == null && readSchemaVersion() == 16)
+        fun admitted() { check(fence()); requireAuthorized() }
+        admitted()
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        fun field(value: String) {
+            val bytes = value.toByteArray(Charsets.UTF_8)
+            digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array())
+            digest.update(bytes)
+        }
+        field("faro.beta.history.receipt.cut.v1")
+        connection.prepare("""
+            SELECT r.transaction_id, r.receipt_id, r.plan_fingerprint, r.commit_recorded_at_epoch_millis
+            FROM execution_receipt r JOIN apply_attempt a
+              ON a.transaction_id = r.transaction_id AND a.plan_fingerprint = r.plan_fingerprint
+            WHERE a.state = 'COMMITTED' ORDER BY r.transaction_id ASC
+        """.trimIndent()).use { statement ->
+            while (statement.step()) {
+                admitted()
+                field(statement.getText(0)); field(statement.getText(1)); field(statement.getText(2))
+                if (statement.isNull(3)) field("absent") else {
+                    field("present"); field(statement.getLong(3).toString())
+                }
+            }
+        }
+        admitted()
+        java.util.HexFormat.of().formatHex(digest.digest())
+    }
+
     /** Receipt times are observed within the same COMMITTED Reality transaction. */
     private fun queryTimedReceipts(
         query: RealityTimedReceiptQuery,

@@ -14,6 +14,12 @@ import ar.com.faro.v5.owner.matters.api.MatterSnapshot
 import ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot
 import ar.com.faro.v5.workspace.BetaWorkspaceSelectedReadback
 import ar.com.faro.v5.kernel.contracts.ConversationId
+import ar.com.faro.v5.kernel.contracts.TransactionId
+import ar.com.faro.v5.kernel.contracts.ExecutionReceipt
+import ar.com.faro.v5.store.reality.RealityTimedReceiptQuery
+import ar.com.faro.v5.store.reality.RealityTimedReceiptPage
+import ar.com.faro.v5.workspace.WorkspaceHistoryQuery
+import ar.com.faro.v5.workspace.WorkspaceHistoryPage
 import java.util.UUID
 
 /** Read-scoped, inert frozen cut. The internal stamp can only be checked by
@@ -50,6 +56,22 @@ class BetaGenesisSearchCut internal constructor(
     val aclEpoch:String get()=nonce.toString()
 }
 
+/** Inert two-source snapshot, tied to the exact owner session and canonical cut. */
+class BetaGenesisHistoryCut internal constructor(
+    val pointer: ActiveGenerationPointer,
+    val workspace: WorkspaceHistoryPage,
+    val reality: RealityTimedReceiptPage,
+    val workspaceQuery: WorkspaceHistoryQuery,
+    val realityQuery: RealityTimedReceiptQuery,
+    val realityIdentity: String,
+    internal val phase: BetaGenesisMaterialAdmission.Evidence,
+    internal val workspaceNonce: UUID,
+    internal val realityNonce: UUID,
+) {
+    val workspaceEpoch get() = workspaceNonce.toString()
+    val realityEpoch get() = realityNonce.toString()
+}
+
 /** Scoped in-memory local decisions for one authenticated Android installation.
  * All grants die on foreground loss, session close, or expiry. No persisted grant,
  * no transferable bearer, and no authority to Apply or to select another root. */
@@ -65,7 +87,8 @@ class BetaGenesisReadGrantOwner private constructor(
     private data class Grant(val scope: BetaGenesisReadScope, val session: UUID,
         val phase: BetaGenesisMaterialAdmission.Evidence, val principal: String,
         val nonce: UUID, val issuedNanos: Long, val lifetimeNanos: Long,
-        val currency: FinanceCurrencyCode? = null, val zone: ZoneId? = null)
+        val currency: FinanceCurrencyCode? = null, val zone: ZoneId? = null,
+        val transaction: TransactionId? = null)
     private val grants = mutableMapOf<BetaGenesisReadScope, Grant>()
     private val principal = phase.material.platformIdentitySha256
     private val smartCompraPrincipal = CanonicalHashBuilder.domain("faro.beta.w06.principal.v1")
@@ -87,6 +110,7 @@ class BetaGenesisReadGrantOwner private constructor(
         check(!closed && foreground)
         require(validForMillis in 1..60_000L)
         require(scope != BetaGenesisReadScope.FINANCE_PRODUCT_READ) { "Finance product confirmation must bind currency and zone" }
+        require(scope != BetaGenesisReadScope.HISTORY_RECEIPT) { "Receipt confirmation must bind exact transaction" }
         grants[scope] = Grant(scope, session, phase, principal, UUID.randomUUID(), System.nanoTime(), validForMillis * 1_000_000L)
     }
     fun confirmFinanceProductReadDev(currency:FinanceCurrencyCode,zone:ZoneId,validForMillis:Long=30_000L):Unit = synchronized(mutex) {
@@ -95,6 +119,14 @@ class BetaGenesisReadGrantOwner private constructor(
         val scope=BetaGenesisReadScope.FINANCE_PRODUCT_READ
         grants[scope]=Grant(scope,session,phase,principal,UUID.randomUUID(),System.nanoTime(),validForMillis*1_000_000L,currency,zone)
     }
+    fun confirmReceiptReadDev(transaction: TransactionId, validForMillis: Long = 30_000L): Unit = synchronized(mutex) {
+        check(!closed && foreground)
+        require(validForMillis in 1..60_000L)
+        val scope = BetaGenesisReadScope.HISTORY_RECEIPT
+        grants[scope] = Grant(scope, session, phase, principal, UUID.randomUUID(), System.nanoTime(),
+            validForMillis * 1_000_000L, transaction=transaction)
+    }
+
     fun revokeDev(scope: BetaGenesisReadScope) = synchronized(mutex) { grants.remove(scope); Unit }
     override fun close() = synchronized(mutex) {
         closed = true; foreground = false; grants.clear(); session = UUID.randomUUID()
@@ -309,6 +341,74 @@ class BetaGenesisReadGrantOwner private constructor(
 
     internal fun searchCutsForTest(scopes:Set<BetaGenesisReadScope>,fault:(BetaGenesisCanonicalReadGraph.Edge)->Unit) =
         searchCutsImpl(scopes,fault)
+
+    fun exactHistoryReceipt(transaction: TransactionId): BetaGenesisReadResult<ExecutionReceipt?> {
+        val scope = BetaGenesisReadScope.HISTORY_RECEIPT
+        val grant = synchronized(mutex) { grants[scope] } ?: return BetaGenesisReadResult.Denied
+        if (grant.transaction != transaction) return BetaGenesisReadResult.Denied
+        return read(scope, { it.exactHistoryReceipt(transaction) }, expectedGrant=grant)
+    }
+
+    private fun <T> historyRead(expected: BetaGenesisHistoryCut? = null,
+        fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit = {},
+        block: (BetaGenesisCanonicalReadGraph.Readers, UUID, UUID) -> T): BetaGenesisReadResult<T> {
+        val ws = BetaGenesisReadScope.WORKSPACE_HISTORY
+        val rs = BetaGenesisReadScope.REALITY_HISTORY
+        val selected = synchronized(mutex) {
+            val w = grants[ws] ?: return BetaGenesisReadResult.Denied
+            val r = grants[rs] ?: return BetaGenesisReadResult.Denied
+            if (expected != null && (expected.phase != phase || expected.pointer != phase.material.pointer ||
+                expected.workspaceNonce != w.nonce || expected.realityNonce != r.nonce)) return BetaGenesisReadResult.Denied
+            w to r
+        }
+        fun current() = synchronized(mutex) {
+            if (!admitted(ws, selected.first) || !admitted(rs, selected.second)) throw Revoked()
+        }
+        return try {
+            current()
+            var result: BetaGenesisReadResult<T> = BetaGenesisReadResult.Unavailable
+            BetaGenesisMaterialAdmission.borrowAndroidDev(platform,gate) { material ->
+                current(); check(material.evidence == phase)
+                val value = BetaGenesisCanonicalReadGraph.readHistory(material, ::current, fault) { readers ->
+                    block(readers, selected.first.nonce, selected.second.nonce)
+                }
+                current()
+                result = BetaGenesisReadResult.Available(value)
+            }
+            current()
+            result
+        } catch (_: Revoked) { BetaGenesisReadResult.Denied }
+        catch (_: Exception) { foregroundLostDev(); BetaGenesisReadResult.Unavailable }
+    }
+
+    fun historyCut(workspaceQuery: WorkspaceHistoryQuery, realityQuery: RealityTimedReceiptQuery): BetaGenesisReadResult<BetaGenesisHistoryCut> =
+        historyCutImpl(workspaceQuery, realityQuery) {}
+
+    private fun historyCutImpl(workspaceQuery: WorkspaceHistoryQuery, realityQuery: RealityTimedReceiptQuery,
+        fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit): BetaGenesisReadResult<BetaGenesisHistoryCut> =
+        historyRead(fault=fault) { readers, wNonce, rNonce ->
+            val w = readers.workspaceHistory(workspaceQuery)
+            val r = readers.realityHistory(realityQuery)
+            val identity = readers.realityHistoryIdentity()
+            BetaGenesisHistoryCut(phase.material.pointer,
+                w.copy(events=java.util.Collections.unmodifiableList(ArrayList(w.events))),
+                r.copy(receipts=java.util.Collections.unmodifiableList(ArrayList(r.receipts))),
+                workspaceQuery, realityQuery, identity, phase, wNonce, rNonce)
+        }
+
+    fun validateHistoryCut(cut: BetaGenesisHistoryCut): BetaGenesisReadResult<Unit> =
+        when (val same = historyRead(cut) { readers, _, _ ->
+            readers.workspaceHistoryRevision() == cut.workspace.ownerRevision &&
+                readers.realityHistoryIdentity() == cut.realityIdentity
+        }) {
+            is BetaGenesisReadResult.Available -> if (same.value) BetaGenesisReadResult.Available(Unit)
+                else BetaGenesisReadResult.Unavailable
+            BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
+        }
+
+    internal fun historyCutForTest(workspaceQuery: WorkspaceHistoryQuery, realityQuery: RealityTimedReceiptQuery,
+        fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit) = historyCutImpl(workspaceQuery,realityQuery,fault)
 
     internal fun workspaceForTest(fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit) =
         read(BetaGenesisReadScope.WORKSPACE_READ, { it.workspace() }, fault)

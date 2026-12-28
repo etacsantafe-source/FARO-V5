@@ -21,6 +21,13 @@ import ar.com.faro.v5.owner.finance.api.FinanceEntrySnapshot
 import ar.com.faro.v5.owner.objectives.api.ObjectiveRecord
 import ar.com.faro.v5.owner.matters.api.MatterRecord
 import ar.com.faro.v5.kernel.contracts.ConversationId
+import ar.com.faro.v5.kernel.contracts.TransactionId
+import ar.com.faro.v5.kernel.contracts.ExecutionReceipt
+import ar.com.faro.v5.kernel.contracts.ApplyAttemptJournalState
+import ar.com.faro.v5.store.reality.RealityTimedReceiptQuery
+import ar.com.faro.v5.store.reality.RealityTimedReceiptPage
+import ar.com.faro.v5.workspace.WorkspaceHistoryQuery
+import ar.com.faro.v5.workspace.WorkspaceHistoryPage
 import java.nio.file.Path
 
 /** Only the original material custodian can construct this lease-local borrow.
@@ -42,7 +49,8 @@ internal class BetaGenesisReadMaterialScope(
 
 enum class BetaGenesisReadScope {
     WORKSPACE_READ, FINANCE_LEDGER_READ, HOUSEHOLD_PLANNING_READ, OBJECTIVE_READ, MATTER_READ, SMARTCOMPRA_PRODUCT_READ, FINANCE_PRODUCT_READ, KITCHEN_PRODUCT_READ,
-    WORKSPACE_SEARCH, FINANCE_SEARCH, OBJECTIVE_SEARCH, MATTER_SEARCH
+    WORKSPACE_SEARCH, FINANCE_SEARCH, OBJECTIVE_SEARCH, MATTER_SEARCH,
+    WORKSPACE_HISTORY, REALITY_HISTORY, HISTORY_RECEIPT
 }
 
 /** Inert purpose-minimal search rows, no ledger amounts, account IDs or live owner handles.
@@ -104,7 +112,12 @@ internal object BetaGenesisCanonicalReadGraph {
         val financeProduct: (RealityBetaFinanceProductQuery) -> RealityBetaFinanceProductReadSnapshot,
         val kitchenProduct: () -> RealityHousehold16PlanningSnapshot,
         val searchRows:(BetaGenesisReadScope)->BetaGenesisSearchRows,
-        val searchRevision:(BetaGenesisReadScope)->Long)
+        val searchRevision:(BetaGenesisReadScope)->Long,
+        val workspaceHistory:(WorkspaceHistoryQuery)->WorkspaceHistoryPage,
+        val workspaceHistoryRevision:()->Long,
+        val realityHistory:(RealityTimedReceiptQuery)->RealityTimedReceiptPage,
+        val realityHistoryIdentity:()->String,
+        val exactHistoryReceipt:(TransactionId)->ExecutionReceipt?)
 
     internal fun <T> read(material: BetaGenesisReadMaterialScope, scope: BetaGenesisReadScope, requireAuthorized: () -> Unit,
         fault: (Edge) -> Unit = {}, block: (Readers) -> T): T =
@@ -119,6 +132,11 @@ internal object BetaGenesisCanonicalReadGraph {
     }
     internal val searchScopes=setOf(BetaGenesisReadScope.WORKSPACE_SEARCH,BetaGenesisReadScope.FINANCE_SEARCH,
         BetaGenesisReadScope.OBJECTIVE_SEARCH,BetaGenesisReadScope.MATTER_SEARCH)
+
+    internal val historyScopes = setOf(BetaGenesisReadScope.WORKSPACE_HISTORY, BetaGenesisReadScope.REALITY_HISTORY)
+    internal fun <T> readHistory(material: BetaGenesisReadMaterialScope, requireAuthorized: () -> Unit,
+        fault: (Edge) -> Unit = {}, block: (Readers) -> T): T =
+        readGraph(material, historyScopes, requireAuthorized, fault, block)
 
     private fun <T> readGraph(material:BetaGenesisReadMaterialScope,scopes:Set<BetaGenesisReadScope>,
         requireAuthorized:()->Unit,fault:(Edge)->Unit,block:(Readers)->T):T {
@@ -207,7 +225,24 @@ internal object BetaGenesisCanonicalReadGraph {
                     BetaGenesisReadScope.OBJECTIVE_SEARCH -> reality.objectivePersistence.read().revision
                     BetaGenesisReadScope.MATTER_SEARCH -> reality.matterPersistence.read().revision
                     else -> error("Not a search scope")
-                } } }))
+                } } },
+                { request -> query(BetaGenesisReadScope.WORKSPACE_HISTORY) { workspace.historyPage(request) } },
+                { query(BetaGenesisReadScope.WORKSPACE_HISTORY) {
+                    workspace.historyPage(WorkspaceHistoryQuery(limit=1)).ownerRevision
+                } },
+                { request -> query(BetaGenesisReadScope.REALITY_HISTORY) { reality.timedReceiptHistory.query(request) } },
+                { query(BetaGenesisReadScope.REALITY_HISTORY) { reality.betaHistoryReceiptCutIdentity(::authorized) } },
+                { tx -> query(BetaGenesisReadScope.HISTORY_RECEIPT) {
+                    val attempt = reality.applyAttemptLookup.find(tx)
+                    if (attempt == null || attempt.state != ApplyAttemptJournalState.COMMITTED ||
+                        attempt.transactionId != tx) null
+                    else {
+                        val receipt = reality.executionReceiptLookup.find(tx)
+                        check(receipt != null && receipt.transactionId == tx && receipt.planFingerprint == attempt.planFingerprint)
+                        check(reality.applyAttemptLookup.find(tx) == attempt)
+                        receipt
+                    }
+                } }))
             authorized()
             fault(Edge.BEFORE_CLOSE)
             return result

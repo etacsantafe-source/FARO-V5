@@ -2586,6 +2586,7 @@ class ConversationWorkspaceStore private constructor(
             fun snapshot(): WorkspaceRevisionSnapshot
             fun selectedReadback(target: ConversationId, expectedRevision: Long): BetaWorkspaceSelectedReadback?
             fun searchSnapshot(maxDocuments:Int):WorkspaceSearchSnapshot
+            fun historyPage(query: WorkspaceHistoryQuery): WorkspaceHistoryPage
             fun bookmarkAdmission(conversation: ConversationId?, message: ConversationMessageId?): WorkspaceBookmarkReadAdmission
         }
 
@@ -2597,6 +2598,10 @@ class ConversationWorkspaceStore private constructor(
                 override fun selectedReadback(target: ConversationId, expectedRevision: Long) =
                     store.betaSelectedReadback(target,expectedRevision)
                 override fun searchSnapshot(maxDocuments:Int)=store.searchSnapshot(maxDocuments)
+                override fun historyPage(query: WorkspaceHistoryQuery): WorkspaceHistoryPage {
+                    requireBound()
+                    return store.readHistoryPage(query).also { requireBound() }
+                }
                 override fun bookmarkAdmission(conversation: ConversationId?, message: ConversationMessageId?) =
                     store.bookmarkReadAdmission(conversation, message).also { requireBound() }
                 override fun close() = store.close()
