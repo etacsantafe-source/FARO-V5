@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-beta-chat-search-wait-ci",
-  "token_hash": "085839e57cb8a412efe4399c3edc5ce1d198c842fddd1f7564c4fd24460864b7",
-  "target_head": "a2c81261647eaa4dd39e8482efba59bdb4da0e66",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "0b0d05d646bbb5915b6fb943c582d8dc821f3dd7",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5591,
-  "timestamp": 1798470456
+  "epoch": 5592,
+  "timestamp": 1798470481
 }
