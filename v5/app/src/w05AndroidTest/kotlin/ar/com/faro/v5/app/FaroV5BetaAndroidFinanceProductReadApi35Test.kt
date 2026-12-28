@@ -304,7 +304,12 @@ class FaroV5BetaAndroidFinanceProductReadApi35Test {
     @Test fun f02RealCurrencyHorizonBudgetZeroAndPendingCalendar() {
         val f=Fixture()
         val a=f.createAccount(account)
-        val b=f.createAccount(destination.copy(currency=usd),1L,a.workspaceRevision)
+        // The actual beta account mutation contract admits only ARS CASH. Never manufacture USD authority.
+        val beforeRejectedUsd=f.counts()
+        assertTrue(runCatching { BetaFinanceAccountIntent("create:rejected-usd",chat,
+            destination.copy(currency=usd),1L) }.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(beforeRejectedUsd,f.counts())
+        val b=f.createAccount(destination,1L,a.workspaceRevision)
         val income=f.entryOwner().use { it.commit(entry("product-income",amount=8000L,financeRevision=2L),b.workspaceRevision) }
         val budgetIntent=budget("product-zero",3L,0L,"beta-dev",month.toString())
         val set=BetaGenesisFinanceBudgetDev.openAndroidDev(f.proof(),f.gate).use { o ->
@@ -334,7 +339,10 @@ class FaroV5BetaAndroidFinanceProductReadApi35Test {
             assertEquals(0L,complete.budget?.estimatedAvailableMinor)
             assertNull(observe(query(category="no-budget")).budget?.limitMinor)
             val dollar=observe(query(usd))
-            assertEquals(usd,dollar.dashboard.currency);assertEquals(0L,dollar.point().balance.minor)
+            assertEquals(usd,dollar.dashboard.currency)
+            assertEquals(W.Coverage.NO_DATA,dollar.point().balance.coverage)
+            assertNull(dollar.point().balance.minor);assertNull(dollar.point().free.minor)
+            assertTrue(dollar.calendar.items.isEmpty() && dollar.calendar.schedules.isEmpty() && dollar.calendar.debts.isEmpty())
             assertTrue(dollar.dashboard.activity.page().page.entries.isEmpty())
             assertNull(dollar.budget?.limitMinor)
             val schedule=FinanceCommitmentCreate.Schedule(FinanceCommitmentId("product-schedule"),null,ars,
