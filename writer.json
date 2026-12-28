@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "Dot-CHAT-READBACK-READY",
+  "token_hash": "573b6a75c8f4843ebe3d73c3cf5df2b1754b1f5a5bc3c2cf21c4e749614d85b4",
   "target_head": "19d93463da6b4198224ceb6ac6df92aca4a43b91",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5502,
-  "timestamp": 1798421198
+  "epoch": 5503,
+  "timestamp": 1798421384
 }
