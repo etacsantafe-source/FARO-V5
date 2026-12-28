@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-beta-chat-workspace-readback-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_CHAT_WORKSPACE_READBACK_DEV",
   "reviewed_head": "aafb69bd78d7e41e0d653bedac50dba48d096afc",
   "pre_audit_head": "aafb69bd78d7e41e0d653bedac50dba48d096afc",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -82,5 +80,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52209393128,
-  "next": "Chat RED_FIX2 exact1 READY; guard and preflight. Preserve 59 originals, verify post-device lifecycle."
+  "next": "Chat RED_FIX2 WAIT_CI exact1 consumed; verify 1 post lifecycle probe and 59 originals from prior runs, no recompile/repeat"
 }
