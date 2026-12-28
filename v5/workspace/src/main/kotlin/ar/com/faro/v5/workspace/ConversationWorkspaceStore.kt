@@ -1316,10 +1316,24 @@ class ConversationWorkspaceStore private constructor(
         return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
     }
 
+    fun advanceBetaObjectiveMutation(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("beta-objective-mutation:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
     fun advanceBetaMatterCreate(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
         attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
         expectedRevision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
         require(intent.context.reviewId.matches(Regex("beta-matter-create:[a-f0-9]{64}")))
+        return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
+    }
+
+    fun advanceBetaMatterMutation(intent: ConversationPlanReviewIntent, key: IdempotencyKey,
+        attempts: ApplyAttemptLookupPort, receipts: ExecutionReceiptLookupPort,
+        expectedRevision: Long, fence: ProductChatCommitFence): ConversationReviewDecision {
+        require(intent.context.reviewId.matches(Regex("beta-matter-mutation:[a-f0-9]{64}")))
         return advanceExact(intent, key, attempts, receipts, expectedRevision, fence)
     }
 
@@ -2644,11 +2658,25 @@ class ConversationWorkspaceStore private constructor(
             return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId, expectedFingerprint, BetaFinanceReviewKind.OBJECTIVE_CREATE)
         }
 
+        fun openBetaObjectiveMutationReviewExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
+            expectedReviewId: String, expectedFingerprint: ar.com.faro.v5.kernel.contracts.PlanFingerprint): BetaFinanceReviewHandle {
+            check(expectedReviewId.matches(Regex("beta-objective-mutation:[a-f0-9]{64}")))
+            return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId, expectedFingerprint, BetaFinanceReviewKind.OBJECTIVE_MUTATION)
+        }
+
         fun openBetaMatterCreateReviewExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
             gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
             expectedReviewId: String, expectedFingerprint: ar.com.faro.v5.kernel.contracts.PlanFingerprint): BetaFinanceReviewHandle {
             check(expectedReviewId.matches(Regex("beta-matter-create:[a-f0-9]{64}")))
             return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId, expectedFingerprint, BetaFinanceReviewKind.MATTER_CREATE)
+        }
+
+        fun openBetaMatterMutationReviewExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
+            gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
+            expectedReviewId: String, expectedFingerprint: ar.com.faro.v5.kernel.contracts.PlanFingerprint): BetaFinanceReviewHandle {
+            check(expectedReviewId.matches(Regex("beta-matter-mutation:[a-f0-9]{64}")))
+            return openExactBetaFinanceReview(fileName, verifier, gate, requireBound, expectedChat, expectedReviewId, expectedFingerprint, BetaFinanceReviewKind.MATTER_MUTATION)
         }
 
         fun openBetaFinanceEntryReviewExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
@@ -2702,7 +2730,7 @@ class ConversationWorkspaceStore private constructor(
                 expectedFingerprint, BetaFinanceReviewKind.W07_CREDIT)
         }
 
-        private enum class BetaFinanceReviewKind { ACCOUNT, ENTRY, TRANSFER, BUDGET, COMMITMENT, COMMITMENT_PAYMENT, COMBINED_PURCHASE, W07_CREDIT, OBJECTIVE_CREATE, MATTER_CREATE }
+        private enum class BetaFinanceReviewKind { ACCOUNT, ENTRY, TRANSFER, BUDGET, COMMITMENT, COMMITMENT_PAYMENT, COMBINED_PURCHASE, W07_CREDIT, OBJECTIVE_CREATE, MATTER_CREATE, OBJECTIVE_MUTATION, MATTER_MUTATION }
 
         private fun openExactBetaFinanceReview(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
             gate: MaterialWriteGate, requireBound: () -> Unit, expectedChat: ConversationId,
@@ -2741,7 +2769,9 @@ class ConversationWorkspaceStore private constructor(
                     return when (kind) {
                         BetaFinanceReviewKind.ACCOUNT -> store.advanceBetaFinanceAccount(intent, key, attempts, receipts, revision, fence)
                         BetaFinanceReviewKind.OBJECTIVE_CREATE -> store.advanceBetaObjectiveCreate(intent, key, attempts, receipts, revision, fence)
+                        BetaFinanceReviewKind.OBJECTIVE_MUTATION -> store.advanceBetaObjectiveMutation(intent, key, attempts, receipts, revision, fence)
                         BetaFinanceReviewKind.MATTER_CREATE -> store.advanceBetaMatterCreate(intent, key, attempts, receipts, revision, fence)
+                        BetaFinanceReviewKind.MATTER_MUTATION -> store.advanceBetaMatterMutation(intent, key, attempts, receipts, revision, fence)
                         BetaFinanceReviewKind.ENTRY -> store.advanceBetaFinanceEntry(intent, key, attempts, receipts, revision, fence)
                         BetaFinanceReviewKind.TRANSFER -> store.advanceBetaFinanceTransfer(intent, key, attempts, receipts, revision, fence)
                         BetaFinanceReviewKind.BUDGET -> store.advanceBetaFinanceBudget(intent, key, attempts, receipts, revision, fence)

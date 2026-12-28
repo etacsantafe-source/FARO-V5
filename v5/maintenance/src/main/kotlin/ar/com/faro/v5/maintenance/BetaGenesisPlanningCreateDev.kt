@@ -24,6 +24,24 @@ sealed interface BetaPlanningCreateIntent {
     val operation: OperationId
     val payload: CanonicalPayload
     val expectedRevision: Long
+    val isObjective get() = this is Objective || this is ObjectiveMutation
+    val isMutation get() = this is ObjectiveMutation || this is MatterMutation
+    data class ObjectiveMutation(override val requestId: String, override val chat: ConversationId,
+        val intent: Sql16DevObjectiveCreateAdmission.BetaMutationIntent) : BetaPlanningCreateIntent {
+        override val operation get() = intent.operation
+        override val payload get() = intent.payload
+        override val expectedRevision get() = intent.expectedRevision
+    }
+    data class MatterMutation(override val requestId: String, override val chat: ConversationId,
+        val intent: MatterReviewIntent) : BetaPlanningCreateIntent {
+        override val operation get() = intent.operation
+        override val payload get() = MatterReviewPayload.encode(intent)
+        override val expectedRevision get() = intent.expectedRevision
+        init {
+            require(expectedRevision in 1L until Long.MAX_VALUE && intent.change !is MatterReviewChange.Create &&
+                intent.undoOfSequence == null)
+        }
+    }
     data class Objective(override val requestId: String, override val chat: ConversationId,
         val intent: ObjectiveEditIntent) : BetaPlanningCreateIntent {
         override val operation get() = ObjectiveReviewOperations.CREATE
@@ -86,6 +104,60 @@ internal class BetaGenesisPlanningMaterialScope(
 
     private val catalog = BuiltInContractCatalog.create()
 
+    private fun matchesMatterMutation(intent: MatterReviewIntent, record: MatterRecord): Boolean {
+        if (record.id != intent.id || record.updatedAtEpochMillis != intent.recordedAtEpochMillis ||
+            intent.undoOfSequence != null) return false
+        val event = record.details.history.lastOrNull() ?: return false
+        if (event.recordedAtEpochMillis != intent.recordedAtEpochMillis || event.resultingStatus != record.status) return false
+        return when (val change = intent.change) {
+            is MatterReviewChange.Create -> false
+            is MatterReviewChange.Edit -> event.kind == MatterHistoryKind.EDITED && event.reason == change.reason &&
+                record.title == change.form.title && record.detail == change.form.detail &&
+                record.details.priority == change.form.priority && record.details.reviewDate == change.form.reviewDate &&
+                record.dueAtEpochMillis == change.form.dueAtEpochMillis
+            is MatterReviewChange.Transition -> event.kind == MatterHistoryKind.STATUS_CHANGED && event.reason == change.reason &&
+                record.status == change.after &&
+                record.details.history.getOrNull(record.details.history.size - 2)?.resultingStatus == change.before
+            is MatterReviewChange.Snooze -> event.kind == MatterHistoryKind.EDITED && event.reason == change.reason &&
+                record.dueAtEpochMillis == change.dueAtEpochMillis
+        }
+    }
+
+    private fun describeObjectiveMutation(intent: Sql16DevObjectiveCreateAdmission.BetaMutationIntent): String {
+        fun report(value: ObjectiveProgressReport): String =
+            "Fecha: ${value.localDate}\nInforme: ${value.explanation}\nMedición: " +
+                (value.reading?.let { "${it.value} ${it.unit.label} (${it.unit.kind})" } ?: "sin medición")
+        val change = when (intent) {
+            is Sql16DevObjectiveCreateAdmission.BetaMutationIntent.Edit -> intent.value.form.let { f ->
+                "Editar objetivo: ${f.title.value}\nDetalle: ${f.detail.value}\nPrioridad: ${f.priority}\nFecha: ${f.dueDate ?: "sin fecha"}\nMeta: " +
+                    (f.target?.let { "${it.value} ${it.unit.label} (${it.unit.kind})" } ?: "sin meta")
+            }
+            is Sql16DevObjectiveCreateAdmission.BetaMutationIntent.History -> when (val event = intent.value.entry.change) {
+                is ObjectiveHistoryChange.Progress -> "Registrar progreso\n" + report(event.report)
+                is ObjectiveHistoryChange.Correction -> "Corregir progreso #${event.originalSequence}\nMotivo: ${event.explanation}\n" + report(event.replacement)
+                is ObjectiveHistoryChange.Lifecycle -> "Cambiar estado: ${event.before} → ${event.after}\nMotivo: ${event.explanation}"
+            }
+            is Sql16DevObjectiveCreateAdmission.BetaMutationIntent.Plan -> when (val step = intent.value.change) {
+                is ObjectivePlanChange.PutStep -> "Guardar paso ${step.step.id}: ${step.step.title}\nFecha: ${step.step.dueDate ?: "sin fecha"}\nCompletado: ${step.step.done}"
+                is ObjectivePlanChange.RemoveStep -> "Quitar paso ${step.id}"
+                is ObjectivePlanChange.SetLink -> error("Links outside exact beta mutation scope")
+            }
+        }
+        return "Objetivo ${intent.id.value}\n" + change
+    }
+
+    private fun describeMatterMutation(intent: MatterReviewIntent): String {
+        val change = when (val action = intent.change) {
+            is MatterReviewChange.Create -> error("CREATE uses separate review")
+            is MatterReviewChange.Edit -> action.form.let { f ->
+                "Editar asunto: ${f.title.value}\nDetalle: ${f.detail.value}\nPrioridad: ${f.priority}\nRevisión: ${f.reviewDate ?: "sin fecha"}\nVencimiento: ${f.dueAtEpochMillis ?: "sin fecha"}\nMotivo: ${action.reason}"
+            }
+            is MatterReviewChange.Transition -> "Cambiar estado: ${action.before} → ${action.after}\nMotivo: ${action.reason}"
+            is MatterReviewChange.Snooze -> "Posponer vencimiento: ${action.dueAtEpochMillis ?: "sin fecha"}\nMotivo: ${action.reason}"
+        }
+        return "Asunto ${intent.id.value}\n" + change
+    }
+
     internal fun execute(action: BetaPlanningAction, grantCurrent: () -> Unit,
         workspaceFence: ProductChatCommitFence, realityFence: ProductChatCommitFence,
         onAttempt: () -> Unit, afterBegin: () -> Unit, afterCommitBeforeAck: () -> Unit,
@@ -94,12 +166,23 @@ internal class BetaGenesisPlanningMaterialScope(
         grantCurrent()
         val requested = action.intent
         val objective = (requested as? BetaPlanningCreateIntent.Objective)?.intent
-        val matter = (requested as? BetaPlanningCreateIntent.Matter)?.intent
+        val objectiveMutation = (requested as? BetaPlanningCreateIntent.ObjectiveMutation)?.intent
+        val matter = when (requested) {
+            is BetaPlanningCreateIntent.Matter -> requested.intent
+            is BetaPlanningCreateIntent.MatterMutation -> requested.intent
+            else -> null
+        }
         val op = requested.operation
         val contract = checkNotNull(catalog.current(op))
-        check(if (objective != null) ObjectiveReviewOperations.allows(contract) else MatterReviewOperations.allows(contract))
-        val prefix = if (objective != null) "beta-objective-create" else "beta-matter-create"
-        val id = prefix + ":" + CanonicalHashBuilder.domain("faro.beta.planning.create.review.v1")
+        check(if (requested.isObjective) ObjectiveHistoryOperations.allows(contract) else MatterReviewOperations.allows(contract))
+        val prefix = when (requested) {
+            is BetaPlanningCreateIntent.Objective -> "beta-objective-create"
+            is BetaPlanningCreateIntent.Matter -> "beta-matter-create"
+            is BetaPlanningCreateIntent.ObjectiveMutation -> "beta-objective-mutation"
+            is BetaPlanningCreateIntent.MatterMutation -> "beta-matter-mutation"
+        }
+        val domain = if (requested.isMutation) "faro.beta.planning.mutation" else "faro.beta.planning.create"
+        val id = prefix + ":" + CanonicalHashBuilder.domain("$domain.review.v1")
             .string("installation", evidence.material.request.installationId)
             .string("operation", evidence.material.request.operation.value)
             .string("phase", evidence.phaseSha256)
@@ -109,7 +192,7 @@ internal class BetaGenesisPlanningMaterialScope(
             .string("owner-operation", op.value)
             .string("chat", requested.chat.value)
             .string("request", requested.requestId).sha256Hex()
-        val key = id + ":" + CanonicalHashBuilder.domain("faro.beta.planning.create.intent.v1")
+        val key = id + ":" + CanonicalHashBuilder.domain("$domain.intent.v1")
             .bytes("payload", requested.payload.copyBytes()).sha256Hex()
         val plan = PreparedPlan.of(ApplyPlanNode(PlanNodeId(prefix),
             PreparedOperation(contract, requested.payload, DependencyStampSet.empty(), IdempotencyKey(key)), emptySet()))
@@ -152,10 +235,16 @@ internal class BetaGenesisPlanningMaterialScope(
         try {
             val workspace = opened {
                 val file = directory.resolve(GenerationStoreFiles.WORKSPACE).toString()
-                if (objective != null) ConversationWorkspaceStore.openBetaObjectiveCreateReviewExistingDev(
-                    file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
-                else ConversationWorkspaceStore.openBetaMatterCreateReviewExistingDev(
-                    file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
+                when (requested) {
+                    is BetaPlanningCreateIntent.Objective -> ConversationWorkspaceStore.openBetaObjectiveCreateReviewExistingDev(
+                        file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
+                    is BetaPlanningCreateIntent.Matter -> ConversationWorkspaceStore.openBetaMatterCreateReviewExistingDev(
+                        file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
+                    is BetaPlanningCreateIntent.ObjectiveMutation -> ConversationWorkspaceStore.openBetaObjectiveMutationReviewExistingDev(
+                        file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
+                    is BetaPlanningCreateIntent.MatterMutation -> ConversationWorkspaceStore.openBetaMatterMutationReviewExistingDev(
+                        file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
+                }
             }
             // Open the writable Reality profile only for a fresh exact APPLY. A genuine
             // recovery, an approval or a review is physically read-only on Reality.
@@ -176,12 +265,22 @@ internal class BetaGenesisPlanningMaterialScope(
                 fullCurrent()
                 check(receipt.planFingerprint == plan.planFingerprint && digest.matches(Regex("[a-f0-9]{64}")))
             }
-            val objectiveAdmission = if (writable && objective != null) Sql16DevObjectiveCreateAdmission.betaCreate(
-                physical, gate, pointer.generationId.value, pointer.sequence, objective, ::current, quarantine,
-                realityFence, ::witness) else null
-            val matterAdmission = if (writable && matter != null) Sql16DevMatterCreateAdmission.betaCreate(
-                physical, gate, pointer.generationId.value, pointer.sequence, matter, ::current, quarantine,
-                realityFence, ::witness) else null
+            val objectiveAdmission = if (!writable) null else when {
+                objective != null -> Sql16DevObjectiveCreateAdmission.betaCreate(
+                    physical, gate, pointer.generationId.value, pointer.sequence, objective, ::current, quarantine,
+                    realityFence, ::witness)
+                objectiveMutation != null -> Sql16DevObjectiveCreateAdmission.betaMutation(
+                    physical, gate, pointer.generationId.value, pointer.sequence, objectiveMutation, ::current, quarantine,
+                    realityFence, ::witness)
+                else -> null
+            }
+            val matterAdmission = if (!writable || matter == null) null else
+                if (requested.isMutation) Sql16DevMatterCreateAdmission.betaMutation(
+                    physical, gate, pointer.generationId.value, pointer.sequence, matter, ::current, quarantine,
+                    realityFence, ::witness)
+                else Sql16DevMatterCreateAdmission.betaCreate(
+                    physical, gate, pointer.generationId.value, pointer.sequence, matter, ::current, quarantine,
+                    realityFence, ::witness)
             val reality = opened {
                 RealityStore(directory.resolve(GenerationStoreFiles.REALITY).toString(),
                     planningStage8 = true, materialWriteGate = gate,
@@ -205,12 +304,18 @@ internal class BetaGenesisPlanningMaterialScope(
                         objective.editedAtEpochMillis, ObjectiveDetails(target = f.target, dueDate = f.dueDate, priority = f.priority))
                     snapshot.revision >= Math.addExact(objective.expectedRevision, 1L) &&
                         snapshot.objectives.singleOrNull { it.id == f.id } == expected
+                } else if (objectiveMutation != null) {
+                    val snapshot = reality.objectivePersistence.read()
+                    snapshot.revision >= Math.addExact(objectiveMutation.expectedRevision, 1L) &&
+                        snapshot.objectives.singleOrNull { it.id == objectiveMutation.id }?.let(objectiveMutation::matches) == true
                 } else {
                     val m = checkNotNull(matter)
                     val snapshot = reality.matterPersistence.read()
                     snapshot.revision >= Math.addExact(m.expectedRevision, 1L) &&
-                        snapshot.matters.singleOrNull { it.id == m.id } ==
-                            checkNotNull(m.applyOn(MatterSnapshot(m.expectedRevision, emptyList())))
+                        (if (requested.isMutation) snapshot.matters.singleOrNull { it.id == m.id }?.let {
+                            matchesMatterMutation(m, it)
+                        } == true else snapshot.matters.singleOrNull { it.id == m.id } ==
+                            checkNotNull(m.applyOn(MatterSnapshot(m.expectedRevision, emptyList()))))
                 }
                 return effectMatches && row.transactionId == receipt.transactionId &&
                     receipt.planFingerprint == plan.planFingerprint && attempt.state == ApplyAttemptJournalState.COMMITTED &&
@@ -220,7 +325,8 @@ internal class BetaGenesisPlanningMaterialScope(
             fun canApply(): Boolean = if (objective != null) {
                 val snapshot = reality.objectivePersistence.read()
                 snapshot.revision == objective.expectedRevision && snapshot.objectives.none { it.id == objective.form.id }
-            } else checkNotNull(matter).applyOn(reality.matterPersistence.read()) != null
+            } else if (objectiveMutation != null) objectiveMutation.applyOn(reality.objectivePersistence.read()) != null
+            else checkNotNull(matter).applyOn(reality.matterPersistence.read()) != null
             if (action.gesture == BetaPlanningGesture.OPEN_REVIEW) {
                 if (prior != null) {
                     // Do not manufacture a committed receipt in the Review lane.
@@ -232,13 +338,16 @@ internal class BetaGenesisPlanningMaterialScope(
                     "Crear objetivo local: " + f.title.value + "\nDetalle: " + f.detail.value +
                         "\nPrioridad: " + f.priority + "\nFecha: " + (f.dueDate ?: "sin fecha") +
                         "\nMeta: " + (f.target?.let { t -> "${t.value} ${t.unit.label} (${t.unit.kind})" } ?: "sin meta")
-                } else (checkNotNull(matter).change as MatterReviewChange.Create).form.let { f ->
+                } else if (objectiveMutation != null) describeObjectiveMutation(objectiveMutation)
+                else if (requested.isMutation) describeMatterMutation(checkNotNull(matter))
+                else (checkNotNull(matter).change as MatterReviewChange.Create).form.let { f ->
                     "Crear asunto local: " + f.title.value + "\nDetalle: " + f.detail.value +
                         "\nPrioridad: " + f.priority + "\nRevisión: " + (f.reviewDate ?: "sin fecha") +
                         "\nVencimiento: " + (f.dueAtEpochMillis ?: "sin fecha")
                 }
-                if (description.length > 4000 || description.any { it.code < 32 && it != '\n' && it != '\t' })
-                    return BetaPlanningResult.Denied
+                if (description.length > 4000 || description.any {
+                        (it.code < 32 || (requested.isMutation && it.isISOControl())) && it != '\n' && it != '\t'
+                    }) return BetaPlanningResult.Denied
                 val created = workspace.create(WorkspacePlanReviewCreateRequest(
                     requested.chat, id, token, action.expectedWorkspaceRevision, plan.planFingerprint,
                     description,
@@ -284,7 +393,7 @@ internal class BetaGenesisPlanningMaterialScope(
                 workspace.load(context)?.envelope()?.contentEquals(envelope) != true)
                 return BetaPlanningResult.Unknown
             if (!canApply()) return BetaPlanningResult.Denied
-            val binding: OperationBindingPort = if (objective != null)
+            val binding: OperationBindingPort = if (requested.isObjective)
                 ObjectiveReviewedEditBinding(op, reality.objectivePersistence, catalog)
             else MatterReviewBinding(op, reality.matterPersistence, catalog)
             val revalidator = object : OperationRevalidationPort {
@@ -354,7 +463,7 @@ internal class BetaGenesisPlanningMaterialScope(
                     applying.planFingerprint == plan.planFingerprint && applying.state == ConversationPlanReviewState.APPLYING &&
                     workspace.selected(requested.chat, id, revision)?.second == applying
                 if (ok) {
-                    if (objective != null) reality.promoteSql16ObjectiveCreateDevOnly(identity)
+                    if (requested.isObjective) reality.promoteSql16ObjectiveCreateDevOnly(identity)
                     else reality.promoteSql16MatterCreateDevOnly(identity)
                     promoted = identity
                 }
@@ -415,12 +524,12 @@ class BetaGenesisPlanningCreateDev private constructor(
         synchronized(mutex) { workspaceGrant = newGrant(action, validForMillis) }
     fun confirmObjectiveGestureDev(action: BetaPlanningAction, validForMillis: Long = 120_000L): Unit =
         synchronized(mutex) {
-            require(action.intent is BetaPlanningCreateIntent.Objective && action.requiresOwner)
+            require(action.intent.isObjective && action.requiresOwner)
             ownerGrant = newGrant(action, validForMillis)
         }
     fun confirmMatterGestureDev(action: BetaPlanningAction, validForMillis: Long = 120_000L): Unit =
         synchronized(mutex) {
-            require(action.intent is BetaPlanningCreateIntent.Matter && action.requiresOwner)
+            require(!action.intent.isObjective && action.requiresOwner)
             ownerGrant = newGrant(action, validForMillis)
         }
     fun revokeWorkspaceDev(): Unit = synchronized(mutex) { workspaceGrant = null }

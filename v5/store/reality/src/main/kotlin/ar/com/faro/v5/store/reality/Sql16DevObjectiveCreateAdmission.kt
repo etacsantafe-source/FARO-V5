@@ -22,13 +22,22 @@ class Sql16DevObjectiveCreateAdmission private constructor(
         val witness: ((ExecutionReceipt, String) -> Unit)?, val before: ObjectiveSnapshot)
     private class Beta(val physical: FileDevRootLease.BetaRealityWitness,
         val gate: SingleProcessMaterialWriteGate, val generation: String, val sequence: Long,
-        val intent: ObjectiveEditIntent, val fence: ProductChatCommitFence,
+        val intent: ObjectiveEditIntent?, val mutation: BetaMutationIntent?, val fence: ProductChatCommitFence,
         val witness: (ExecutionReceipt, String) -> Unit) {
         var before: ObjectiveSnapshot? = null
         var committed = false
+        init { require((intent == null) != (mutation == null)) }
+        val creation get() = intent != null
+        val expectedRevision get() = intent?.expectedRevision ?: checkNotNull(mutation).expectedRevision
+        val at get() = intent?.editedAtEpochMillis ?: checkNotNull(mutation).at
+        val operation get() = if (creation) ObjectiveReviewOperations.CREATE else checkNotNull(mutation).operation
+        val payload get() = intent?.let(ObjectiveEditPayload::encode) ?: checkNotNull(mutation).payload
         fun expected(snapshot: ObjectiveSnapshot): ObjectiveRecord {
-            check(snapshot.revision == intent.expectedRevision && snapshot.objectives.none { it.id == intent.form.id })
-            return ObjectiveRecord(intent.form.id, intent.form.title, intent.form.detail, ObjectiveStatus.PLANNED, intent.editedAtEpochMillis, ObjectiveDetails(target = intent.form.target, dueDate = intent.form.dueDate, priority = intent.form.priority))
+            check(snapshot.revision == expectedRevision)
+            mutation?.let { return checkNotNull(it.applyOn(snapshot)) }
+            val create = checkNotNull(intent)
+            check(snapshot.objectives.none { it.id == create.form.id })
+            return ObjectiveRecord(create.form.id, create.form.title, create.form.detail, ObjectiveStatus.PLANNED, create.editedAtEpochMillis, ObjectiveDetails(target = create.form.target, dueDate = create.form.dueDate, priority = create.form.priority))
         }
     }
     internal val isBeta get() = beta != null
@@ -37,7 +46,7 @@ class Sql16DevObjectiveCreateAdmission private constructor(
     internal val writable get() = product == null || product.intent != null
     init {
         if (beta != null) {
-            require(product == null && beta.sequence == 1L && beta.intent.expectedRevision in 0L until Long.MAX_VALUE)
+            require(product == null && beta.sequence == 1L && beta.expectedRevision in 0L until Long.MAX_VALUE)
         } else if (product == null) require(checkNotNull(form).id.value == "w10-objective-fixed-dev" && form.target == null && form.dueDate == null)
         else {
             require(product.generation == "objetivos-m4b1-sql16" && product.sequence == 32L)
@@ -50,6 +59,68 @@ class Sql16DevObjectiveCreateAdmission private constructor(
             }
         }
     }
+    /** Exact mutation admission for the authenticated, fresh beta root, independent of ProductFirst. */
+    sealed interface BetaMutationIntent {
+        val id: ObjectiveId
+        val expectedRevision: Long
+        val at: Long
+        val operation: OperationId
+        val payload: CanonicalPayload
+        fun applyOn(snapshot: ObjectiveSnapshot): ObjectiveRecord?
+        fun matches(record: ObjectiveRecord): Boolean
+
+        data class Edit(val value: ObjectiveEditIntent) : BetaMutationIntent {
+            override val id get() = value.form.id
+            override val expectedRevision get() = value.expectedRevision
+            override val at get() = value.editedAtEpochMillis
+            override val operation get() = ObjectiveReviewOperations.UPDATE
+            override val payload get() = ObjectiveEditPayload.encode(value)
+            init { require(expectedRevision in 1L until Long.MAX_VALUE) }
+            override fun applyOn(snapshot: ObjectiveSnapshot): ObjectiveRecord? {
+                if (snapshot.revision != expectedRevision) return null
+                val old = snapshot.objectives.singleOrNull { it.id == id && at > it.updatedAtEpochMillis } ?: return null
+                val f = value.form
+                val next = old.copy(title = f.title, detail = f.detail, updatedAtEpochMillis = at,
+                    details = old.details.copy(target = f.target, dueDate = f.dueDate, priority = f.priority))
+                return next.takeIf { it.copy(updatedAtEpochMillis = old.updatedAtEpochMillis) != old }
+            }
+            override fun matches(record: ObjectiveRecord): Boolean {
+                val f = value.form
+                return record.id == id && record.updatedAtEpochMillis == at && record.title == f.title &&
+                    record.detail == f.detail && record.details.target == f.target &&
+                    record.details.dueDate == f.dueDate && record.details.priority == f.priority
+            }
+        }
+        data class History(val value: ObjectiveHistoryIntent) : BetaMutationIntent {
+            override val id get() = value.objectiveId
+            override val expectedRevision get() = value.expectedRevision
+            override val at get() = value.entry.recordedAtEpochMillis
+            override val operation get() = value.operation
+            override val payload get() = ObjectiveHistoryPayload.encode(value)
+            init { require(expectedRevision in 1L until Long.MAX_VALUE) }
+            override fun applyOn(snapshot: ObjectiveSnapshot): ObjectiveRecord? =
+                snapshot.objectives.singleOrNull { it.id == id && snapshot.revision == expectedRevision }?.let(value::applyOn)
+            override fun matches(record: ObjectiveRecord): Boolean =
+                record.id == id && record.updatedAtEpochMillis == at && record.details.history.lastOrNull() == value.entry &&
+                    ((value.entry.change as? ObjectiveHistoryChange.Lifecycle)?.after?.let { record.status == it } ?: true)
+        }
+        data class Plan(val value: ObjectivePlanIntent) : BetaMutationIntent {
+            override val id get() = value.objectiveId
+            override val expectedRevision get() = value.expectedRevision
+            override val at get() = value.editedAtEpochMillis
+            override val operation get() = ObjectiveReviewOperations.UPDATE
+            override val payload get() = ObjectivePlanCodec.encodeIntent(value)
+            init { require(expectedRevision in 1L until Long.MAX_VALUE && value.change !is ObjectivePlanChange.SetLink) }
+            override fun applyOn(snapshot: ObjectiveSnapshot): ObjectiveRecord? = value.applyOn(snapshot)
+            override fun matches(record: ObjectiveRecord): Boolean =
+                record.id == id && record.updatedAtEpochMillis == at && when (val change = value.change) {
+                    is ObjectivePlanChange.PutStep -> record.details.plan.steps.singleOrNull { it.id == change.step.id } == change.step
+                    is ObjectivePlanChange.RemoveStep -> record.details.plan.steps.none { it.id == change.id }
+                    is ObjectivePlanChange.SetLink -> false
+                }
+        }
+    }
+
     /** Product-scoped wrapper over the canonical N030 payloads; no new owner operations. */
     sealed interface ProductIntent {
         val id: ObjectiveId
@@ -139,7 +210,14 @@ class Sql16DevObjectiveCreateAdmission private constructor(
             quarantine: (Throwable) -> Unit, fence: ProductChatCommitFence,
             witness: (ExecutionReceipt, String) -> Unit): Sql16DevObjectiveCreateAdmission =
             Sql16DevObjectiveCreateAdmission(intent.form, { current(); true }, quarantine, null,
-                Beta(physical, gate, generation, sequence, intent, fence, witness))
+                Beta(physical, gate, generation, sequence, intent, null, fence, witness))
+
+        fun betaMutation(physical: FileDevRootLease.BetaRealityWitness, gate: SingleProcessMaterialWriteGate,
+            generation: String, sequence: Long, mutation: BetaMutationIntent, current: () -> Unit,
+            quarantine: (Throwable) -> Unit, fence: ProductChatCommitFence,
+            witness: (ExecutionReceipt, String) -> Unit): Sql16DevObjectiveCreateAdmission =
+            Sql16DevObjectiveCreateAdmission(null, { current(); true }, quarantine, null,
+                Beta(physical, gate, generation, sequence, null, mutation, fence, witness))
 
         const val PRODUCT_TARGET = "objetivos-m4b1-created-dev"
         fun productCreate(physical: FileDevRootLease.W06RealityWitness, gate: SingleProcessMaterialWriteGate,
@@ -176,9 +254,9 @@ class Sql16DevObjectiveCreateAdmission private constructor(
         check(node.dependsOn.isEmpty() && prepared.dependencyStamps == DependencyStampSet.empty() &&
             ObjectiveHistoryOperations.allows(prepared.contract))
         beta?.let {
-            check(prepared.contract.operationId == ObjectiveReviewOperations.CREATE &&
-                ObjectiveEditPayload.decode(prepared.payload) == it.intent)
-            return it.intent.editedAtEpochMillis
+            check(prepared.contract.operationId == it.operation &&
+                prepared.payload == it.payload)
+            return it.at
         }
         if (product != null) {
             val intent = checkNotNull(ProductIntent.decode(prepared.payload))
@@ -194,7 +272,7 @@ class Sql16DevObjectiveCreateAdmission private constructor(
     internal fun checkEffect(record: ObjectiveRecord, editedAt: Long) {
         checkLive()
         beta?.let {
-            check(record == it.expected(checkNotNull(it.before)) && editedAt == it.intent.editedAtEpochMillis)
+            check(record == it.expected(checkNotNull(it.before)) && editedAt == it.at)
             return
         }
         if (product != null) {
@@ -225,9 +303,9 @@ class Sql16DevObjectiveCreateAdmission private constructor(
             val before = checkNotNull(it.before)
             val expected = it.expected(before)
             check(snapshot.revision == Math.addExact(before.revision, 1L))
-            check(snapshot.objectives.size == before.objectives.size + 1)
+            check(snapshot.objectives.size == before.objectives.size + (if (it.creation) 1 else 0))
             check(snapshot.objectives.singleOrNull { r -> r.id == expected.id } == expected)
-            check(snapshot.objectives.filter { r -> r.id != expected.id } == before.objectives)
+            check(snapshot.objectives.filter { r -> r.id != expected.id } == before.objectives.filter { r -> r.id != expected.id })
             checkEffect(expected, editedAt)
             return
         }
