@@ -1,17 +1,26 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_DEV",
-  "reviewed_head": "e149aca2bc0db02db7dfe227016b66448293cabb",
-  "pre_audit_head": "e149aca2bc0db02db7dfe227016b66448293cabb",
+  "status": "READY",
+  "paths": [
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReadAuthority.kt",
+    "v5/workspace/src/test/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStoreT2Test.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidCanonicalReadGraphApi35Test.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidWorkspaceMutationApi35Test.kt",
+    ".github/workflows/faro-v5-beta-chat-workspace-readback-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3_CHAT_WORKSPACE_READBACK_DEV",
+  "reviewed_head": "19d93463da6b4198224ceb6ac6df92aca4a43b91",
+  "pre_audit_head": "19d93463da6b4198224ceb6ac6df92aca4a43b91",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "14a3c9dc3f4ab7fbd2c6774604a70e4ce809d001",
           "marker": "## B1"
         }
       ]
@@ -20,8 +29,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "14a3c9dc3f4ab7fbd2c6774604a70e4ce809d001",
           "marker": "## B2"
         }
       ]
@@ -30,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "14a3c9dc3f4ab7fbd2c6774604a70e4ce809d001",
           "marker": "## B3"
         }
       ]
@@ -40,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "14a3c9dc3f4ab7fbd2c6774604a70e4ce809d001",
           "marker": "## B4"
         }
       ]
@@ -50,14 +59,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
-          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_EXACT8_NO_READY_20261227.md",
+          "blob_sha": "14a3c9dc3f4ab7fbd2c6774604a70e4ce809d001",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "c616ca8b23b43da3f78f0f66b638a65d33b5206c",
@@ -72,13 +81,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT C4G2C exact7 y encadenamiento Sentinel_d1327139d8dc8191a377f1b6a2e73346",
+  "authorization": "USER_EXPLICIT Chat exact8 y encadenamiento Sentinel_b287b4f7a4788191867fc9f5bcd11238",
   "unit_scoped_restrictions": [
-    "SQL16_BETA_AUTHENTIC_LOCAL_SYNTHETIC_PREPARED_FOOD_ONLY",
-    "MEASURE_AND_USE_EXACT_RECEIPT_AND_REVIEW_ONLY",
-    "NO_INGREDIENT_DOUBLE_DEBIT_OR_UNDO_OR_FINANCE_OR_PRODUCTION",
+    "CANONICAL_SQL16_BETA_WORKSPACE_RO_SELECTED_READBACK_AND_EXISTING_TRANSITIONS_ONLY",
+    "INDEPENDENT_WORKSPACE_GRANTS_AND_ORIGINAL_RECEIPTS_ONLY",
+    "NO_DELETE_IA_REMOTE_SEARCH_BOOKMARKS_OTHER_OWNERS_OR_PRODUCTION",
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52191799438,
-  "next": "R3 Chat canonical Workspace readback and lifecycle exact8 candidate NO READY; guard and human exact authorization before READY. SmartCompra needs/read projection separate scope."
+  "pre_audit_guard_run_id": 52202260639,
+  "next": "Chat Workspace READBACK READY exact8; await guard and exact preflight before B6"
 }
