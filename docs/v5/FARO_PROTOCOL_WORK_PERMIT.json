@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "a33a1c70b437b003a5e389ceace69ebf1f5f078f",
-    "unit_id": "S4_BETA_R3_SMARTCOMPRA_PRODUCT_READ_DEV",
-    "result": "PASS",
-    "scope": "AUTHENTIC_BETA_SMARTCOMPRA_READ_3_OPERATIONS_25_ORIGINALS",
+    "sha": "188aca991478eb974b3e2d958887d5940c315661",
+    "unit_id": "S4_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_DEV",
+    "result": "RED_FIX",
+    "scope": "KITCHEN_TEST_COMPILER_EXACT1",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_PRODUCT_READ_B7_PASS_SCOPED_20261228.md",
-        "blob_sha": "5a8d6a53e2e93e6c2d81b8271b710842a873eb7e",
+        "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_RED_FIX_EXACT1_20261228.md",
+        "blob_sha": "9778841f166660727f9e4674ca81306dcf7b70ff",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_NEW_OWNER_NO_PRODUCTFIRST_GATE_CHANGE_NO_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52298179165,
-  "next": "Finance Cocina CI52301050791, source guard52301048369; validate 30 JVM + 6 API35 originals. No UI/global beta."
+  "next": "RED_FIX exact1 after documentary guard SUCCESS; existing authorization subset; no B7 PASS"
 }
