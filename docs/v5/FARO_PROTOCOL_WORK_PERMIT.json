@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReadAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFinanceProductReadApi35Test.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidKitchenProductReadApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3-finance-kitchen-product-read-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_DEV",
   "reviewed_head": "d99f179c56269285905fcad56f47b1efc61fa096",
   "pre_audit_head": "d99f179c56269285905fcad56f47b1efc61fa096",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,5 +79,5 @@
     "NO_NEW_OWNER_NO_PRODUCTFIRST_GATE_CHANGE_NO_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52298179165,
-  "next": "Implement exact7 native finance and kitchen projections, only affected tests and original CI."
+  "next": "Finance Cocina CI52301050791, source guard52301048369; validate 30 JVM + 6 API35 originals. No UI/global beta."
 }
