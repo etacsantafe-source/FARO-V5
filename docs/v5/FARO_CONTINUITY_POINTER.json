@@ -21366,7 +21366,7 @@
     "b7_blob": "216485abf590d7bb5765f776a8f796fdd25d0cfa"
   },
   "product_recovery_beta_r3_planning_create_search_candidate_20261228": {
-    "status": "RED_FIX4_PREAUDITED_BLOCKED",
+    "status": "RED_FIX4_READY",
     "unit": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
     "blob": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
@@ -21386,7 +21386,7 @@
     ],
     "base": "d69dcfe78f90b9aec057138828da5a358184bc25",
     "writer_epoch": 5602,
-    "next": "Guard document, separate READY exact1, verify actual extracted ZIP and retry p01 only.",
+    "next": "Exact XML digest derived from ZIP, local original 22 XML verifier PASS; CI only, p01 test unchanged.",
     "authorization": "USER_EXPLICIT Autorizo Objetivos+Asuntos exact12 y encadenamiento Sentinel_4d879d745fc88191b990969ea43c6c5c (reply Sentinel_1562e3e017ec8191af6cd8d9e109a887)",
     "guard": 52328936683,
     "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
@@ -21451,6 +21451,7 @@
       ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
     ],
     "red_fix4_original_ci": 52354832769,
-    "kitchen_original_pass": 18074557486
+    "kitchen_original_pass": 18074557486,
+    "red_fix4_guard": 52355530875
   }
 }

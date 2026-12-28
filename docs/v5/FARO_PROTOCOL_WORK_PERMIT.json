@@ -1,10 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
-  "reviewed_head": "16941d5418411cc9122ff6deaa3820254cd52e09",
-  "pre_audit_head": "16941d5418411cc9122ff6deaa3820254cd52e09",
+  "reviewed_head": "d0ea3ce7a78f8cd8669d4d1d7fc8836e7d2ba6f9",
+  "pre_audit_head": "d0ea3ce7a78f8cd8669d4d1d7fc8836e7d2ba6f9",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +58,8 @@
         }
       ]
     },
-    "B6": "PENDING_READY",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "d194020202453cf24d11e4a0178ae0340ca846fa",
@@ -79,6 +81,6 @@
     "KEEP_ALL_ORIGINAL_EVIDENCE",
     "REUSE_42_JVM_AND_5_ANDROID"
   ],
-  "pre_audit_guard_run_id": 52353036494,
-  "next": "Guard document, separate READY exact1, verify actual extracted ZIP and retry p01 only."
+  "pre_audit_guard_run_id": 52355530875,
+  "next": "Exact XML digest derived from ZIP, local original 22 XML verifier PASS; CI only, p01 test unchanged."
 }
