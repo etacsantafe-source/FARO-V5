@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "Dot-SMARTCOMPRA-READ-WAIT",
+  "token_hash": "bbd6bb4e337c93e980fd1b7cddb228213c76d8a5ec555f698ffd5d5947c2ab54",
   "target_head": "a33a1c70b437b003a5e389ceace69ebf1f5f078f",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5554,
-  "timestamp": 1798459392
+  "epoch": 5555,
+  "timestamp": 1798459423
 }
