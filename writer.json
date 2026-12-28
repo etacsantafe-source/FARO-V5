@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "Dot-FINANCE-KITCHEN-READ-B6",
+  "token_hash": "f839d52179b63b146243a93c54e751c997d7839d2d8c289e2acef752c900ca49",
   "target_head": "a8f978534ca6569b011938c7c9b14c029456a114",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5560,
-  "timestamp": 1798462517
+  "epoch": 5561,
+  "timestamp": 1798463111
 }
