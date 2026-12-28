@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "Dot-S3-TIMELINE-B6",
+  "token_hash": "100a8822b5a747bb2184cb6e979d8fd4239669580675d0a61afe168168feffdf",
   "target_head": "6bd73fd1fc76dda4fc9db5e8cb20f29a6aebb03c",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5544,
-  "timestamp": 1798457723
+  "epoch": 5545,
+  "timestamp": 1798457932
 }
