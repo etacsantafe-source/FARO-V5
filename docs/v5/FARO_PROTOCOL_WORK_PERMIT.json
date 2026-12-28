@@ -1,19 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisHouseholdNeedsDev.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevHouseholdNeedsHost.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevHouseholdNeedsAdmission.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidHouseholdNeedsAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidHouseholdNeedsApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3c4-household-needs-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_DEV",
   "reviewed_head": "8b857124091da841d32dcc44221c134ff98baf82",
   "pre_audit_head": "8b857124091da841d32dcc44221c134ff98baf82",
@@ -68,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -92,5 +80,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52211449791,
-  "next": "After READY guard SUCCESS and exact preflight, implement grouped SmartCompra N033 needs CRUD; verify directed original XML and B7."
+  "next": "CI 52216082272 and guard 52216081527; verify original XML from JVM 35 and Android 5 selectors; B7 only after success or same-unit RED_FIX."
 }
