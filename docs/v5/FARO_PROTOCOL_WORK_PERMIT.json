@@ -1,17 +1,28 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityObjectiveDetails.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityMatterDetails.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityBetaPlanningGenesisSchemaDev.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/store/generation/src/test/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStageTest.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
-  "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
-  "pre_audit_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
+  "reviewed_head": "92a59b48c4a3c46633a310b3af7de6e97f70f145",
+  "pre_audit_head": "92a59b48c4a3c46633a310b3af7de6e97f70f145",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
           "marker": "## B1"
         }
       ]
@@ -20,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
           "marker": "## B2"
         }
       ]
@@ -30,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
           "marker": "## B3"
         }
       ]
@@ -40,8 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
           "marker": "## B4"
         }
       ]
@@ -50,14 +61,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
-          "blob_sha": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
+          "path": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SCHEMA_RED_FIX_EXACT10_NO_READY_20261228.md",
+          "blob_sha": "a4625649f2727743ee1c806c5b7062f5d2886ece",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "68daed2c159a4f1e2845fd2cfaaa4ee0eac28d58",
@@ -72,13 +83,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Autorizo Objetivos+Asuntos exact12 y encadenamiento Sentinel_4d879d745fc88191b990969ea43c6c5c (reply Sentinel_1562e3e017ec8191af6cd8d9e109a887)",
+  "authorization": "USER_EXPLICIT Autorizo RED_FIX exact10 y encadenamiento Sentinel_c49b982c39548191afe7ef394b6d5f55 (reply Sentinel_b8dbca37af7081918b77b5f95f209cec)",
   "unit_scoped_restrictions": [
-    "CREATE_OBJECTIVE_AND_MATTER_ONLY",
-    "CANONICAL_BETA_SYNTHETIC_ROOT_AND_INDEPENDENT_GRANTS",
-    "POPULATED_SEARCH_PROOF",
-    "NO_PRODUCT_UI_PRODUCTION_G15_SQL17"
+    "FRESH_DEV_GENESIS_ONLY_PLANNING_EMPTY_TABLES_BEFORE_SEAL",
+    "NO_RUNTIME_DDL_NO_EXISTING_ROOT_MIGRATION",
+    "READ_GRANT_TTL_TEST_ONLY",
+    "NO_G15_PROD_MAIN_SQL17_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52328936683,
-  "next": "Human exact10 RED_FIX fresh genesis planning schema, new routes, no existing root migration"
+  "pre_audit_guard_run_id": 52341505809,
+  "next": "B6 exact10 fresh genesis planning tables, original red retained, directed CI"
 }
