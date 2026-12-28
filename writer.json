@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-planning-redfix3-ready",
-  "token_hash": "46cba98e283249b2d916ddbd1ebdbeb4ac044766afa8cb2f1b25cdf166ac4cc6",
-  "target_head": "16941d5418411cc9122ff6deaa3820254cd52e09",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "850785122f2467acf8a61766077340846cb34155",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5631,
-  "timestamp": 1798481007
+  "epoch": 5632,
+  "timestamp": 1798481029
 }
