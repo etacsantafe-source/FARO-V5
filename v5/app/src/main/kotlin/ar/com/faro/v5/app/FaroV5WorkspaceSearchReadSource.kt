@@ -5,6 +5,7 @@ import ar.com.faro.v5.control.search.SearchCanonicalDocument
 import ar.com.faro.v5.control.search.SearchCanonicalReadPort
 import ar.com.faro.v5.control.search.SearchCanonicalSnapshot
 import ar.com.faro.v5.control.search.SearchProjectionKey
+import ar.com.faro.v5.maintenance.BetaGenesisSearchRows
 import ar.com.faro.v5.kernel.contracts.ConversationId
 import ar.com.faro.v5.kernel.contracts.ConversationMessageId
 import ar.com.faro.v5.surface.FaroV5InChatSearchPolicy
@@ -48,45 +49,12 @@ class FaroV5WorkspaceSearchReadSource(
         val before = checkNotNull(authorityStamp()) {
             "Workspace read authority unavailable"
         }
-        val state = store.snapshot()
-        check(state.revision == before.ownerRevision) {
-            "Workspace changed during authorized read"
-        }
-        // The true owner decides what exists. Archived is not deleted and
-        // remains searchable; navigation must revalidate at the point of open.
-        val ordered = state.workspace.conversations.sortedWith(
-            compareByDescending<ar.com.faro.v5.kernel.contracts.ConversationWorkspaceEntry> {
-                it.lastActivityEpochMillis
-            }.thenBy { it.id.value }
-        )
-        // Fixed on-device budget; a partial content scan is explicitly PARTIAL,
-        // never a definitive 'no results'. No disposable index supplies text.
-        var remainingTextChars = 64_000
-        var allContentCovered = true
-        val documents = ordered.take(maxDocuments).map { conversation ->
-            val cap = minOf(4_096, remainingTextChars)
-            val body = if (cap > 0)
-                store.readSearchableConversationText(conversation.id, cap) else null
-            if (body == null || !body.complete) allContentCovered = false
-            if (body != null) remainingTextChars -= body.text.length
-            SearchCanonicalDocument(
-                SearchProjectionKey(NAMESPACE, opaqueKey(conversation.id)),
-                SearchCanonicalDocument.Kind.CONVERSATION,
-                conversation.title,
-                body?.text.orEmpty(),
-                sha256(
-                    selectedGenerationId + ":" + state.revision + ":" +
-                        conversation.id.value + ":" + conversation.lastActivityEpochMillis
-                ),
-                conversation.lastActivityEpochMillis,
-            )
-        }
-        check(before == authorityStamp()) {
-            "Workspace generation, ACL or revision changed during read"
-        }
-        return SearchCanonicalSnapshot(
-            before, documents, ordered.size <= maxDocuments && allContentCovered,
-        )
+        val state=store.searchSnapshot(maxDocuments)
+        check(state.revision==before.ownerRevision) { "Workspace changed during authorized read" }
+        val result=projectSearchRows(NAMESPACE,"c:",SearchCanonicalDocument.Kind.CONVERSATION,before,
+            BetaGenesisSearchRows.workspace(state))
+        check(before==authorityStamp()) { "Workspace generation, ACL or revision changed during read" }
+        return result
     }
 
     /**
@@ -132,4 +100,18 @@ class FaroV5WorkspaceSearchReadSource(
     companion object {
         const val NAMESPACE: String = "workspace.conversations"
     }
+}
+
+/** Shared pure projection; no caller may create access by constructing these rows.
+ * Preserve legacy opaque locator/stamp algorithm and title/body bounds. */
+internal fun projectSearchRows(namespace:String,prefix:String,kind:SearchCanonicalDocument.Kind,
+    authority:SearchAuthorityStamp,rows:BetaGenesisSearchRows):SearchCanonicalSnapshot {
+    require(rows.revision==authority.ownerRevision && rows.rows.size<=500)
+    fun hash(value:String)=MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+    val documents=rows.rows.map { row ->
+        SearchCanonicalDocument(SearchProjectionKey(namespace,prefix+hash(row.id)),kind,row.title,row.body,
+            hash(authority.generationId+":"+rows.revision+":"+row.id+":"+row.atMillis),row.atMillis)
+    }
+    return SearchCanonicalSnapshot(authority,documents,rows.complete)
 }

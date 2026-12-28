@@ -8,6 +8,7 @@ import ar.com.faro.v5.control.search.SearchCanonicalSnapshot
 import ar.com.faro.v5.control.search.SearchProjectionKey
 import ar.com.faro.v5.owner.finance.api.FinanceEntrySnapshot
 import ar.com.faro.v5.owner.finance.api.FinanceSnapshotReadApi
+import ar.com.faro.v5.maintenance.BetaGenesisSearchRows
 import java.security.MessageDigest
 
 /**
@@ -51,31 +52,10 @@ class FaroV5FinanceSearchReadSource(
         check(snapshot.revision == before.ownerRevision) {
             "Finance owner revision changed before canonical read"
         }
-        val ordered = snapshot.entries.sortedWith(
-            compareByDescending<FinanceEntrySnapshot> { it.recordedAtEpochMillis }
-                .thenBy { it.entryId.value },
-        )
-        val valid = ordered.filter { it.recordedAtEpochMillis >= 0L }
-        val documents = valid.take(maxDocuments).map { entry ->
-            SearchCanonicalDocument(
-                SearchProjectionKey(NAMESPACE, "f:" + sha256(entry.entryId.value)),
-                SearchCanonicalDocument.Kind.FINANCE_ENTRY,
-                entry.concept.value,
-                entry.category.value,
-                sha256(
-                    selectedGenerationId + ":" + snapshot.revision + ":" +
-                        entry.entryId.value + ":" + entry.recordedAtEpochMillis,
-                ),
-                entry.recordedAtEpochMillis,
-            )
-        }
-        check(before == authorityStamp()) {
-            "Finance generation, ACL or revision changed during read"
-        }
-        return SearchCanonicalSnapshot(
-            before, documents,
-            valid.size == ordered.size && valid.size <= maxDocuments,
-        )
+        val result=projectSearchRows(NAMESPACE,"f:",SearchCanonicalDocument.Kind.FINANCE_ENTRY,before,
+            BetaGenesisSearchRows.finance(snapshot,maxDocuments))
+        check(before==authorityStamp()) { "Owner authority changed mid-query" }
+        return result
     }
 
     /**

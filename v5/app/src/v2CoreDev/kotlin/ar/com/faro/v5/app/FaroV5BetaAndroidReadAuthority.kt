@@ -27,6 +27,22 @@ import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
 import ar.com.faro.v5.store.reality.RealityBetaFinanceProductQuery
 import ar.com.faro.v5.store.reality.RealityBetaFinanceProductReadSnapshot
 import java.time.ZoneId
+import ar.com.faro.v5.maintenance.BetaGenesisSearchCut
+import ar.com.faro.v5.control.search.CanonicalSearchCoordinator
+import ar.com.faro.v5.control.search.FederatedCanonicalSearchCoordinator
+import ar.com.faro.v5.control.search.SearchAuthorityStamp
+import ar.com.faro.v5.control.search.SearchCanonicalDocument
+import ar.com.faro.v5.control.search.SearchCanonicalReadPort
+import ar.com.faro.v5.control.search.SearchCanonicalSnapshot
+import ar.com.faro.v5.control.search.SearchProjectionKey
+
+/** Safe display metadata only: no owner ID, body, native store, grant or navigation capability. */
+internal data class FaroV5BetaSearchHit(val key:SearchProjectionKey,val title:String,
+    val kind:SearchCanonicalDocument.Kind,val ownerRevision:Long,val sourceStamp:String,
+    val asOfMs:Long,val match:CanonicalSearchCoordinator.MatchField)
+internal data class FaroV5BetaSearchRead(val hits:List<FaroV5BetaSearchHit>,
+    val coverage:CanonicalSearchCoordinator.Coverage,
+    val coverageBySource:Map<String,CanonicalSearchCoordinator.Coverage>)
 
 /** Inert kitchen projection, not the raw workspace/Reality store or a stock write grant. */
 internal data class FaroV5BetaKitchenProductRead(
@@ -149,6 +165,63 @@ internal class FaroV5BetaAndroidReadAuthority private constructor(
         financeProductImpl(query,beforePublication)
     internal fun kitchenProductForTest(from:Long,through:Long,afterProjection:()->Unit) =
         kitchenProductImpl(from,through,afterProjection)
+    private data class SearchKind(val scope:BetaGenesisReadScope,val namespace:String,val prefix:String,
+        val kind:SearchCanonicalDocument.Kind)
+    private val searchKinds get()=listOf(
+        SearchKind(BetaGenesisReadScope.WORKSPACE_SEARCH,FaroV5WorkspaceSearchReadSource.NAMESPACE,"c:",SearchCanonicalDocument.Kind.CONVERSATION),
+        SearchKind(BetaGenesisReadScope.FINANCE_SEARCH,FaroV5FinanceSearchReadSource.NAMESPACE,"f:",SearchCanonicalDocument.Kind.FINANCE_ENTRY),
+        SearchKind(BetaGenesisReadScope.OBJECTIVE_SEARCH,FaroV5ObjectivesSearchReadSource.NAMESPACE,"o:",SearchCanonicalDocument.Kind.OBJECTIVE),
+        SearchKind(BetaGenesisReadScope.MATTER_SEARCH,FaroV5MattersSearchReadSource.NAMESPACE,"m:",SearchCanonicalDocument.Kind.MATTER))
+
+    fun conversationSearch(query:String,limit:Int=20):BetaGenesisReadResult<FaroV5BetaSearchRead> =
+        searchImpl(query,limit,searchKinds.take(1)) {}
+    fun federatedSearch(query:String,limit:Int=20):BetaGenesisReadResult<FaroV5BetaSearchRead> =
+        searchImpl(query,limit,searchKinds) {}
+
+    private fun searchImpl(query:String,limit:Int,kinds:List<SearchKind>,beforePublication:()->Unit):
+        BetaGenesisReadResult<FaroV5BetaSearchRead> {
+        if(query.isBlank() || query.trim().length>256 || limit !in 1..50) return BetaGenesisReadResult.Unavailable
+        val cuts=when(val r=owner.searchCuts(kinds.map { it.scope }.toSet())) {
+            is BetaGenesisReadResult.Available -> r.value
+            BetaGenesisReadResult.Denied -> return BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Unavailable -> return BetaGenesisReadResult.Unavailable
+        }
+        val byScope=cuts.associateBy { it.scope }
+        val sources=kinds.map { k ->
+            val cut=byScope[k.scope]
+            val snapshot=if(cut==null) null else runCatching {
+                projectSearchRows(k.namespace,k.prefix,k.kind,
+                    SearchAuthorityStamp(cut.pointer.generationId.value,cut.aclEpoch,cut.rows.revision),cut.rows)
+            }.getOrNull()
+            // Immutable in-memory port for the coordinator. No live owner/ACL is delegated.
+            // All contributing cuts are revalidated as one native revision/grant group below.
+            val port=object:SearchCanonicalReadPort {
+                override fun authorityStamp():SearchAuthorityStamp?=snapshot?.authority
+                override fun readAuthorized(namespace:String,maxDocuments:Int):SearchCanonicalSnapshot {
+                    check(namespace==k.namespace && maxDocuments==500)
+                    return checkNotNull(snapshot)
+                }
+            }
+            FederatedCanonicalSearchCoordinator.Source(k.namespace,port,null)
+        }
+        val response=FederatedCanonicalSearchCoordinator(sources).search(query,limit)
+        val revisions=kinds.mapNotNull { k -> byScope[k.scope]?.let { k.namespace to it.rows.revision } }.toMap()
+        val result=FaroV5BetaSearchRead(
+            java.util.Collections.unmodifiableList(response.hits.map { h ->
+                FaroV5BetaSearchHit(h.key,h.title,h.kind,checkNotNull(revisions[h.key.namespace]),h.sourceStamp,h.asOfEpochMillis,h.matchField)
+            }),response.coverage,java.util.Collections.unmodifiableMap(LinkedHashMap(response.coverageBySource)))
+        beforePublication()
+        return when(owner.validateSearchCuts(cuts)) {
+            is BetaGenesisReadResult.Available -> BetaGenesisReadResult.Available(result)
+            BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
+        }
+    }
+    internal fun federatedSearchForTest(query:String,limit:Int=20,beforePublication:()->Unit) =
+        searchImpl(query,limit,searchKinds,beforePublication)
+    internal fun conversationSearchForTest(query:String,limit:Int=20,beforePublication:()->Unit) =
+        searchImpl(query,limit,searchKinds.take(1),beforePublication)
+
     override fun close() {
         mainThread()
         if (!closed) { closed = true; owner.close(); activity.lifecycle.removeObserver(this) }

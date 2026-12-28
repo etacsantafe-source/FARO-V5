@@ -9,6 +9,7 @@ import ar.com.faro.v5.control.search.SearchProjectionKey
 import ar.com.faro.v5.owner.objectives.api.ObjectiveId
 import ar.com.faro.v5.owner.objectives.api.ObjectiveRecord
 import ar.com.faro.v5.owner.objectives.spi.ObjectivePersistencePort
+import ar.com.faro.v5.maintenance.BetaGenesisSearchRows
 import java.security.MessageDigest
 
 /**
@@ -39,22 +40,10 @@ class FaroV5ObjectivesSearchReadSource(
         val before = checkNotNull(authorityStamp()) { "Objective search authority unavailable" }
         val snapshot = objectives.read()
         check(snapshot.revision == before.ownerRevision) { "Objective revision changed" }
-        val ordered = snapshot.objectives.sortedWith(
-            compareByDescending<ObjectiveRecord> { it.updatedAtEpochMillis }.thenBy { it.id.value },
-        )
-        val documents = ordered.take(maxDocuments).map { record ->
-            SearchCanonicalDocument(
-                SearchProjectionKey(NAMESPACE, "o:" + hash(record.id.value)),
-                SearchCanonicalDocument.Kind.OBJECTIVE,
-                record.title.value,
-                record.detail.value + " " + record.status.name,
-                hash(selectedGenerationId + ":" + snapshot.revision + ":" +
-                    record.id.value + ":" + record.updatedAtEpochMillis),
-                record.updatedAtEpochMillis,
-            )
-        }
-        check(before == authorityStamp()) { "Objective authority changed mid-query" }
-        return SearchCanonicalSnapshot(before, documents, ordered.size <= maxDocuments)
+        val result=projectSearchRows(NAMESPACE,"o:",SearchCanonicalDocument.Kind.OBJECTIVE,before,
+            BetaGenesisSearchRows.objectives(snapshot,maxDocuments))
+        check(before==authorityStamp()) { "Owner authority changed mid-query" }
+        return result
     }
 
     /** Owner ID only. Caller must independently validate hit issuance and navigation. */

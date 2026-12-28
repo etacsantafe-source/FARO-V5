@@ -110,6 +110,10 @@ private const val MAX_CANONICAL_SEARCH_MESSAGES_PER_CONVERSATION = 250
 
 data class WorkspaceSearchText(val text: String, val complete: Boolean)
 
+/** Bounded inert metadata and eligible text from one owner revision, not an ACL grant. */
+data class WorkspaceSearchRow(val id:ConversationId,val title:String,val lastActivityEpochMillis:Long,val text:String)
+data class WorkspaceSearchSnapshot(val revision:Long,val rows:List<WorkspaceSearchRow>,val complete:Boolean)
+
 /**
  * N015 read-only Workspace-origin history. Message creation time is caller-declared,
  * NOT an Apply or assistant-completion timestamp. This source grants no host ACL.
@@ -484,6 +488,29 @@ class ConversationWorkspaceStore private constructor(
             }
             WorkspaceSearchText(body.toString(), complete)
         }
+
+    /** Keep the existing canonical search limits and text policy in one owner cut.
+     * The material lease / Workspace mutex prevents a mixed revision; no draft is read. */
+    fun searchSnapshot(maxDocuments:Int):WorkspaceSearchSnapshot = synchronized(mutex) {
+        require(maxDocuments in 1..500)
+        checkOpen(); betaReadFence?.invoke()
+        val before=readCurrent()
+        val ordered=before.workspace.conversations.sortedWith(
+            compareByDescending<ConversationWorkspaceEntry> { it.lastActivityEpochMillis }.thenBy { it.id.value })
+        var remaining=64_000
+        var complete=ordered.size<=maxDocuments
+        val rows=ordered.take(maxDocuments).map { conversation ->
+            betaReadFence?.invoke()
+            val cap=minOf(4_096,remaining)
+            val body=if(cap>0) readSearchableConversationText(conversation.id,cap) else null
+            if(body==null || !body.complete) complete=false
+            if(body!=null) remaining-=body.text.length
+            WorkspaceSearchRow(conversation.id,conversation.title,conversation.lastActivityEpochMillis,body?.text.orEmpty())
+        }
+        check(readCurrent().revision==before.revision)
+        betaReadFence?.invoke()
+        WorkspaceSearchSnapshot(before.revision,java.util.Collections.unmodifiableList(ArrayList(rows)),complete)
+    }
 
     override suspend fun readTimeline(
         conversationId: ConversationId,
@@ -2530,6 +2557,7 @@ class ConversationWorkspaceStore private constructor(
         interface BetaReadHandle : AutoCloseable {
             fun snapshot(): WorkspaceRevisionSnapshot
             fun selectedReadback(target: ConversationId, expectedRevision: Long): BetaWorkspaceSelectedReadback?
+            fun searchSnapshot(maxDocuments:Int):WorkspaceSearchSnapshot
         }
 
         fun openBetaReadOnlyExistingDev(fileName: String, requireBound: () -> Unit): BetaReadHandle {
@@ -2539,6 +2567,7 @@ class ConversationWorkspaceStore private constructor(
                 override fun snapshot() = store.snapshot()
                 override fun selectedReadback(target: ConversationId, expectedRevision: Long) =
                     store.betaSelectedReadback(target,expectedRevision)
+                override fun searchSnapshot(maxDocuments:Int)=store.searchSnapshot(maxDocuments)
                 override fun close() = store.close()
             }
         }

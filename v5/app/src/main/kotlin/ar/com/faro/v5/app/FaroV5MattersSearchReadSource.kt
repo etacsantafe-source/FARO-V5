@@ -9,6 +9,7 @@ import ar.com.faro.v5.control.search.SearchProjectionKey
 import ar.com.faro.v5.owner.matters.api.MatterId
 import ar.com.faro.v5.owner.matters.api.MatterRecord
 import ar.com.faro.v5.owner.matters.spi.MatterPersistencePort
+import ar.com.faro.v5.maintenance.BetaGenesisSearchRows
 import java.security.MessageDigest
 
 /**
@@ -39,22 +40,10 @@ class FaroV5MattersSearchReadSource(
         val before = checkNotNull(authorityStamp()) { "Matters search authority unavailable" }
         val snapshot = matters.read()
         check(snapshot.revision == before.ownerRevision) { "Matters revision changed" }
-        val ordered = snapshot.matters.sortedWith(
-            compareByDescending<MatterRecord> { it.updatedAtEpochMillis }.thenBy { it.id.value },
-        )
-        val documents = ordered.take(maxDocuments).map { record ->
-            SearchCanonicalDocument(
-                SearchProjectionKey(NAMESPACE, "m:" + hash(record.id.value)),
-                SearchCanonicalDocument.Kind.MATTER,
-                record.title.value,
-                record.detail.value + " " + record.status.name,
-                hash(selectedGenerationId + ":" + snapshot.revision + ":" +
-                    record.id.value + ":" + record.updatedAtEpochMillis),
-                record.updatedAtEpochMillis,
-            )
-        }
-        check(before == authorityStamp()) { "Matters authority changed mid-query" }
-        return SearchCanonicalSnapshot(before, documents, ordered.size <= maxDocuments)
+        val result=projectSearchRows(NAMESPACE,"m:",SearchCanonicalDocument.Kind.MATTER,before,
+            BetaGenesisSearchRows.matters(snapshot,maxDocuments))
+        check(before==authorityStamp()) { "Owner authority changed mid-query" }
+        return result
     }
 
     /** Owner ID only; neither a UI route nor cross-owner mutation authority. */

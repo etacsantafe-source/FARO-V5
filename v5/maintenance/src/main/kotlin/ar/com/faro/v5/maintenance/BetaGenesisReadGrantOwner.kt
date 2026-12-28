@@ -42,6 +42,14 @@ class BetaGenesisKitchenProductReadCut internal constructor(
     internal val stamp:UUID,
 )
 
+/** Opaque grant identity is bound to original scope and root, not transferable authority. */
+class BetaGenesisSearchCut internal constructor(
+    val scope:BetaGenesisReadScope,val rows:BetaGenesisSearchRows,val pointer:ActiveGenerationPointer,
+    internal val phase:BetaGenesisMaterialAdmission.Evidence,internal val nonce:UUID,
+) {
+    val aclEpoch:String get()=nonce.toString()
+}
+
 /** Scoped in-memory local decisions for one authenticated Android installation.
  * All grants die on foreground loss, session close, or expiry. No persisted grant,
  * no transferable bearer, and no authority to Apply or to select another root. */
@@ -235,6 +243,72 @@ class BetaGenesisReadGrantOwner private constructor(
     internal fun financeProductCutForTest(query:RealityBetaFinanceProductQuery,fault:(BetaGenesisCanonicalReadGraph.Edge)->Unit) =
         financeProductCutImpl(query,fault)
     internal fun kitchenProductCutForTest(fault:(BetaGenesisCanonicalReadGraph.Edge)->Unit) = kitchenProductCutImpl(fault)
+
+    /** Only explicitly granted search scopes are consulted. Missing scopes stay absent;
+     * a revoked grant mid-cut fails the whole cut closed, not an apparent empty result. */
+    fun searchCuts(scopes:Set<BetaGenesisReadScope>):BetaGenesisReadResult<List<BetaGenesisSearchCut>> =
+        searchCutsImpl(scopes) {}
+
+    private fun searchCutsImpl(scopes:Set<BetaGenesisReadScope>,fault:(BetaGenesisCanonicalReadGraph.Edge)->Unit):
+        BetaGenesisReadResult<List<BetaGenesisSearchCut>> {
+        val wanted=scopes.toSet()
+        if(wanted.isEmpty() || !wanted.all { it in BetaGenesisCanonicalReadGraph.searchScopes }) return BetaGenesisReadResult.Denied
+        val selected=synchronized(mutex) {
+            wanted.sortedBy { it.ordinal }.mapNotNull { scope ->
+                grants[scope]?.takeIf { admitted(scope,it) }?.let { scope to it }
+            }.toMap()
+        }
+        if(selected.isEmpty()) return BetaGenesisReadResult.Denied
+        fun current() = synchronized(mutex) { if(!selected.all { (scope,g) -> admitted(scope,g) }) throw Revoked() }
+        return try {
+            current()
+            var cuts:List<BetaGenesisSearchCut>?=null
+            BetaGenesisMaterialAdmission.borrowAndroidDev(platform,gate) { material ->
+                current();check(material.evidence==phase)
+                cuts=BetaGenesisCanonicalReadGraph.readSearch(material,selected.keys,::current,fault) { readers ->
+                    selected.map { (scope,g) ->
+                        BetaGenesisSearchCut(scope,readers.searchRows(scope),phase.material.pointer,phase,g.nonce)
+                    }
+                }
+                current()
+            }
+            current()
+            BetaGenesisReadResult.Available(java.util.Collections.unmodifiableList(ArrayList(checkNotNull(cuts))))
+        } catch(_:Revoked) { BetaGenesisReadResult.Denied }
+        catch(_:Exception) { foregroundLostDev();BetaGenesisReadResult.Unavailable }
+    }
+
+    /** Re-read all original native revisions together under the authenticated lease,
+     * with a group fence before/after and final atomic check of the original grant nonces. */
+    fun validateSearchCuts(original:List<BetaGenesisSearchCut>):BetaGenesisReadResult<Unit> {
+        val cuts=original.toList()
+        if(cuts.isEmpty() || cuts.size>4 || cuts.map { it.scope }.distinct().size!=cuts.size ||
+            cuts.any { it.scope !in BetaGenesisCanonicalReadGraph.searchScopes ||
+                it.pointer!=phase.material.pointer || it.phase!=phase }) return BetaGenesisReadResult.Denied
+        val selected=synchronized(mutex) {
+            cuts.mapNotNull { c -> grants[c.scope]?.takeIf { it.nonce==c.nonce && admitted(c.scope,it) }
+                ?.let { c.scope to it } }.toMap()
+        }
+        if(selected.size!=cuts.size) return BetaGenesisReadResult.Denied
+        fun current() = synchronized(mutex) { if(!selected.all { (scope,g) -> admitted(scope,g) }) throw Revoked() }
+        return try {
+            current()
+            var same=false
+            BetaGenesisMaterialAdmission.borrowAndroidDev(platform,gate) { material ->
+                current();check(material.evidence==phase)
+                same=BetaGenesisCanonicalReadGraph.readSearch(material,selected.keys,::current) { readers ->
+                    cuts.map { c -> readers.searchRevision(c.scope)==c.rows.revision }.all { it }
+                }
+                current()
+            }
+            current()
+            if(same) BetaGenesisReadResult.Available(Unit) else BetaGenesisReadResult.Unavailable
+        } catch(_:Revoked) { BetaGenesisReadResult.Denied }
+        catch(_:Exception) { foregroundLostDev();BetaGenesisReadResult.Unavailable }
+    }
+
+    internal fun searchCutsForTest(scopes:Set<BetaGenesisReadScope>,fault:(BetaGenesisCanonicalReadGraph.Edge)->Unit) =
+        searchCutsImpl(scopes,fault)
 
     internal fun workspaceForTest(fault: (BetaGenesisCanonicalReadGraph.Edge) -> Unit) =
         read(BetaGenesisReadScope.WORKSPACE_READ, { it.workspace() }, fault)
