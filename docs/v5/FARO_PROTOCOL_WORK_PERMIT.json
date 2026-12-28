@@ -1,17 +1,30 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3_PLANNING_MUTATION_DEV",
-  "reviewed_head": "3141d201d1abf40e1f8c398f332584f74b81795b",
-  "pre_audit_head": "3141d201d1abf40e1f8c398f332584f74b81795b",
+  "status": "READY",
+  "paths": [
+    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisBookmarkDev.kt",
+    "v5/store/auxiliary/src/main/kotlin/ar/com/faro/v5/store/auxiliary/AuxiliaryDeliveryStore.kt",
+    "v5/store/auxiliary/src/main/kotlin/ar/com/faro/v5/store/auxiliary/AuxiliaryBookmarkStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidBookmarkAuthority.kt",
+    "v5/store/auxiliary/src/test/kotlin/ar/com/faro/v5/store/auxiliary/AuxiliaryBookmarkBetaScopedTest.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidBookmarksApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3-bookmarks-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3_BOOKMARKS_DEV",
+  "reviewed_head": "9a962e6b842ea86c75a90196fbc8eab4e33b3570",
+  "pre_audit_head": "9a962e6b842ea86c75a90196fbc8eab4e33b3570",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
-          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
+          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
           "marker": "## B1"
         }
       ]
@@ -20,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
-          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
+          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
           "marker": "## B2"
         }
       ]
@@ -30,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
-          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
+          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
           "marker": "## B3"
         }
       ]
@@ -40,8 +53,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
-          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
+          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
           "marker": "## B4"
         }
       ]
@@ -50,14 +63,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_EXACT6_NO_READY_20261228.md",
-          "blob_sha": "96e67309638ef4fdfc3ad554e5475a916c4b2396",
+          "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_EXACT12_NO_READY_20261228.md",
+          "blob_sha": "78e4ff0b58d8152851271fa6622b2dce4f7d2d89",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "e7f793f412d8ce3e174d2d0908fc2b3620fcba57",
@@ -72,14 +85,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Autorizo exact6 y encadenamiento Sentinel_eb0e51e32440819191c7e4b77c195b54 (reply Sentinel_04249648effc8191856348706f632dc6)",
+  "authorization": "USER_EXPLICIT Autorizo Sentinel_7872f0ba1a4481918aa2db2fddc2dc68 following exact12 Guardados question Sentinel_054de1e2adb08191af34ac37321767a9",
   "unit_scoped_restrictions": [
     "AUTHENTIC_FRESH_BETA_DEV_ONLY",
-    "REUSE_CANONICAL_OWNER_ENGINES",
-    "NO_NEW_OWNER_OR_SCHEMA",
-    "NO_LINK_UNDO_PRODUCTION_G15_SQL17",
+    "REUSE_CANONICAL_AUXILIARY_AND_WORKSPACE",
+    "NO_NEW_OWNER_SCHEMA_GENERIC_GRANT_OR_UNDO",
+    "NO_UI_PRODUCTION_G15_SQL17",
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
-  "pre_audit_guard_run_id": 52360415861,
-  "next": "Guardados native Beta exact12 PREAUDITED_NO_READY; verify final guard and explicit human exact12 approval, then separate READY."
+  "pre_audit_guard_run_id": 52388884868,
+  "next": "Wait READY guard SUCCESS; exact12 preflight and B6 native bookmarks with verified local prepublication checks, JVM and original Android API35 XML, B7."
 }
