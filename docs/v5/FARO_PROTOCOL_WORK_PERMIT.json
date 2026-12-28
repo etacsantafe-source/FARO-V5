@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "374074b2225d0ccb57f1eb2a1e8bb28453c03097",
+    "sha": "b81954c9ffa41dea3baea0b5821de449122bb79b",
     "unit_id": "S4_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_DEV",
-    "result": "RED_FIX",
-    "scope": "FINANCE_NATIVE_ARS_ONLY_FIXTURE_EXACT1",
+    "result": "PASS",
+    "scope": "AUTHENTIC_FINANCE_KITCHEN_READ_4_OPERATIONS_36_ORIGINALS_UI_PENDING",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_FINANCE_FIXTURE_RED_FIX_EXACT1_20261228.md",
-        "blob_sha": "2cf4298cfe8a2b7f3bc320dec50f5ddb5db90994",
+        "path": "docs/v5/FARO_BETA_R3_FINANCE_KITCHEN_PRODUCT_READ_B7_PASS_SCOPED_20261228.md",
+        "blob_sha": "f4b889fe2ad3864bf95306c43053b85577755d58",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_NEW_OWNER_NO_PRODUCTFIRST_GATE_CHANGE_NO_UI_MOUNT_EGRESS_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52310572769,
-  "next": "CI52311359013, source guard52311359035; validate 30 JVM + 6 API35 exact-pair originals. Prior 35 originals passing, one red preserved."
+  "next": "Chat/federated search exact10 candidate NO READY; separate human exact approval after guard."
 }
