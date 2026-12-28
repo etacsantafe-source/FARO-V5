@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "e7f793f412d8ce3e174d2d0908fc2b3620fcba57",
-    "unit_id": "S4_BETA_R3_PLANNING_MUTATION_DEV",
+    "sha": "020a46eb3758d411e2bbbc17cb4a2ab31dcdcadc",
+    "unit_id": "S4_BETA_R3_BOOKMARKS_DEV",
     "result": "PASS",
-    "scope": "AUTHENTIC_BETA_DEV_BACKEND_SCOPED_FIVE_PLANNING_MUTATIONS_9_ORIGINAL_ANDROID_UI_PENDING",
+    "scope": "AUTHENTIC_BETA_DEV_BACKEND_SCOPED_EIGHT_BOOKMARK_OPERATIONS_17_ORIGINALS_UI_PENDING",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_PLANNING_MUTATION_B7_PASS_SCOPED_20261228.md",
-        "blob_sha": "a9a5b9f79b4da928ec713d3b813a3de793e078bb",
+        "path": "docs/v5/FARO_BETA_R3_BOOKMARKS_B7_PASS_SCOPED_20261228.md",
+        "blob_sha": "eea8f364fef6e1e59c0aa402e0d7cf302ccc1d81",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
   "pre_audit_guard_run_id": 52388884868,
-  "next": "CI52399352139 directed Guardados 8 Android + 9 JVM originals, code guard52399351310; verify original artifacts and B7, triage historical triggered workflows; no other code until disposition."
+  "next": "History and exact receipt native Beta exact7 PREAUDITED_NO_READY; final guard then explicit human exact7 authorization and separate READY."
 }
