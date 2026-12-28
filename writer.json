@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "Dot-beta-bookmarks-b6",
+  "token_hash": "a358fd570b7450c0a4670dcf58b803c18b0649389f81730576d84609cf9aad8c",
   "target_head": "d3f5385b003adf9ec3b92525fc6644b152ce6c22",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5658,
-  "timestamp": 1798496260
+  "epoch": 5659,
+  "timestamp": 1798496412
 }
