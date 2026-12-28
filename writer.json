@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "Dot-SMARTCOMPRA-READ-B7",
-  "token_hash": "d74f160bf51e6b78f14c92a71305d20e6656357536f7d40b25dcba2689319021",
-  "target_head": "38fe7e3ec6a8f4bf7ea9ac5c1fbc64c38138a0b6",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "d99f179c56269285905fcad56f47b1efc61fa096",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5557,
-  "timestamp": 1798462051
+  "epoch": 5558,
+  "timestamp": 1798462077
 }
