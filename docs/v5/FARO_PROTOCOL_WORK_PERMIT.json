@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-beta-chat-workspace-readback-directed.yml"
+  ],
   "unit_id": "S4_BETA_R3_CHAT_WORKSPACE_READBACK_DEV",
-  "reviewed_head": "64a3de48e8ee85566605b30b68b98d864e87d457",
-  "pre_audit_head": "64a3de48e8ee85566605b30b68b98d864e87d457",
+  "reviewed_head": "aafb69bd78d7e41e0d653bedac50dba48d096afc",
+  "pre_audit_head": "aafb69bd78d7e41e0d653bedac50dba48d096afc",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "ce983d8e9a346701d4bb6691d626e9b9d238a5fe",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_POST_VERIFY_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "0e0506bb7a6fbecdb6ea26dee7ad6b663cda401d",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "ce983d8e9a346701d4bb6691d626e9b9d238a5fe",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_POST_VERIFY_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "0e0506bb7a6fbecdb6ea26dee7ad6b663cda401d",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "ce983d8e9a346701d4bb6691d626e9b9d238a5fe",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_POST_VERIFY_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "0e0506bb7a6fbecdb6ea26dee7ad6b663cda401d",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "ce983d8e9a346701d4bb6691d626e9b9d238a5fe",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_POST_VERIFY_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "0e0506bb7a6fbecdb6ea26dee7ad6b663cda401d",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md",
-          "blob_sha": "ce983d8e9a346701d4bb6691d626e9b9d238a5fe",
+          "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_POST_VERIFY_RED_FIX_EXACT1_20261227.md",
+          "blob_sha": "0e0506bb7a6fbecdb6ea26dee7ad6b663cda401d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "c4ec0ce41e3a278f4ba76708c2911f334bc1f7a9",
@@ -72,13 +74,13 @@
       }
     ]
   },
-  "authorization": "Same-unit RED_FIX exact1 subset of USER_EXPLICIT Chat exact8 y encadenamiento Sentinel_b287b4f7a4788191867fc9f5bcd11238",
+  "authorization": "Same-unit RED_FIX2 exact1 subset of USER_EXPLICIT Chat exact8 y encadenamiento Sentinel_b287b4f7a4788191867fc9f5bcd11238",
   "unit_scoped_restrictions": [
     "CANONICAL_SQL16_BETA_WORKSPACE_RO_SELECTED_READBACK_AND_EXISTING_TRANSITIONS_ONLY",
     "INDEPENDENT_WORKSPACE_GRANTS_AND_ORIGINAL_RECEIPTS_ONLY",
     "NO_DELETE_IA_REMOTE_SEARCH_BOOKMARKS_OTHER_OWNERS_OR_PRODUCTION",
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52205751501,
-  "next": "Chat RED_FIX2 exact1 NO READY, post-device proof only; retain 59 original cases; guard then READY and smoke/aggregate"
+  "pre_audit_guard_run_id": 52209393128,
+  "next": "Chat RED_FIX2 exact1 READY; guard and preflight. Preserve 59 originals, verify post-device lifecycle."
 }
