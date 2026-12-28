@@ -1,20 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlanningCreateDev.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevObjectiveCreateAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevMatterCreateAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateApi35Test.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidFederatedSearchApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3-planning-create-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
   "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
   "pre_audit_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
@@ -69,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -93,5 +80,5 @@
     "NO_PRODUCT_UI_PRODUCTION_G15_SQL17"
   ],
   "pre_audit_guard_run_id": 52328936683,
-  "next": "B6 exact12, directed CI, originals and B7"
+  "next": "CI 52336776061; code guard 52336778581 pending; verify 31 JVM and five Android original XML, exact APK checks, B7."
 }

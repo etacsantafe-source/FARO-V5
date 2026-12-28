@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5564
+    "epoch": 5610
   },
   "automation": {
     "activation_authorized": false,
@@ -848,7 +848,7 @@
     "status": "completed",
     "conclusion": "success"
   },
-  "last_writer_epoch_observed": 5564,
+  "last_writer_epoch_observed": 5610,
   "protocol_guard": {
     "status": "A1C3_CODE_GUARD_SUCCESS_B7_CHECKPOINT_GUARD_BY_SHA",
     "guard_workflow": ".github/workflows/faro-v5-protocol-guard.yml",
@@ -2555,7 +2555,7 @@
   "block_status": "B7_PASS_REVIEW_CANONICAL_ONLY_5_OF_5",
   "expected_head": "684e338b3ee6dc407faae93ad7720e1d65cd9998",
   "blocker": null,
-  "writer_release_epoch": 5564,
+  "writer_release_epoch": 5610,
   "last_observed_at": "2026-12-04T10:24:03.178Z",
   "work_m03": {
     "status": "DONE_VERIFIED",
@@ -21366,7 +21366,7 @@
     "b7_blob": "216485abf590d7bb5765f776a8f796fdd25d0cfa"
   },
   "product_recovery_beta_r3_planning_create_search_candidate_20261228": {
-    "status": "READY",
+    "status": "WAIT_CI",
     "unit": "S4_BETA_R3_PLANNING_CREATE_SEARCH_DEV",
     "doc": "docs/v5/FARO_BETA_R3_PLANNING_CREATE_SEARCH_EXACT12_NO_READY_20261228.md",
     "blob": "e99a4af7a675e2d16ef0563a2edaf28a54b6e7fc",
@@ -21386,9 +21386,15 @@
     ],
     "base": "d69dcfe78f90b9aec057138828da5a358184bc25",
     "writer_epoch": 5602,
-    "next": "Human exact12 approval after guard; separate READY, preflight, B6, CI/B7. CREATE only, no UI mount.",
+    "next": "Review source guard and directed CI originals before B7; no new operations counted yet",
     "authorization": "USER_EXPLICIT Autorizo Objetivos+Asuntos exact12 y encadenamiento Sentinel_4d879d745fc88191b990969ea43c6c5c (reply Sentinel_1562e3e017ec8191af6cd8d9e109a887)",
     "guard": 52328936683,
-    "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c"
+    "reviewed_head": "4bc790bcbc193ae2acc3277a3b611de99cc7db8c",
+    "source": "68daed2c159a4f1e2845fd2cfaaa4ee0eac28d58",
+    "code_guard": 52336778581,
+    "ci": 52336776061,
+    "ready": "46b339cca2151ee10616ea7eb880ea6986f36b40",
+    "ready_guard": 52335271828,
+    "scope": "CREATE objective/matter; populated search, no UI mount"
   }
 }
