@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "a2c81261647eaa4dd39e8482efba59bdb4da0e66",
+    "sha": "d5c18fc023f220651912ac93baaabe8fd5b689cc",
     "unit_id": "S4_BETA_R3_CHAT_FEDERATED_SEARCH_READ_DEV",
-    "result": "RED_FIX",
-    "scope": "ANDROID_PERMIT_LITERAL_AND_ORIGINAL_SEALED_REUSE",
+    "result": "PASS",
+    "scope": "CANONICAL_CONVERSATION_SEARCH_B7_SCOPED_FEDERATED_QUERY_PARTIAL_38_ORIGINALS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_CI_REUSE_RED_FIX_EXACT1_20261228.md",
-        "blob_sha": "59b01f9ac77792b4fcddc149bb6e3b587bb43f51",
+        "path": "docs/v5/FARO_BETA_R3_CHAT_FEDERATED_SEARCH_B7_PASS_SCOPED_20261228.md",
+        "blob_sha": "216485abf590d7bb5765f776a8f796fdd25d0cfa",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "OBJECTIVE_MATTER_POPULATED_NATIVE_ORACLES_NOT_RUN_DEPENDENCY_SEARCH_QUERY_PARTIAL"
   ],
   "pre_audit_guard_run_id": 52324566031,
-  "next": "CI52325329572, guard52325329555; original executable a2c81261647eaa4dd39e8482efba59bdb4da0e66 (no recompilation), verify four API35 originals + original 34 JVM."
+  "next": "Planning Objective/Matter CREATE plus populated search exact12 candidate NO READY; separate human approval."
 }
