@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_DEV",
-  "reviewed_head": "2438ab534008088822d5916ee5184697a16d7f6e",
-  "pre_audit_head": "2438ab534008088822d5916ee5184697a16d7f6e",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisKitchenMenuDev.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/Sql16DevRecipeSaveHost.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16RecipeSave.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityHousehold16PreparedFoodApplyPort.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPreparedFoodApi35Test.kt",
+    ".github/workflows/faro-v5-beta-r3c4g2c-prepared-food-directed.yml"
+  ],
+  "unit_id": "S4_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_DEV",
+  "reviewed_head": "e149aca2bc0db02db7dfe227016b66448293cabb",
+  "pre_audit_head": "e149aca2bc0db02db7dfe227016b66448293cabb",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
+          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
           "marker": "## B1"
         }
       ]
@@ -20,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
+          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
           "marker": "## B2"
         }
       ]
@@ -30,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
+          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
           "marker": "## B3"
         }
       ]
@@ -40,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
+          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
           "marker": "## B4"
         }
       ]
@@ -50,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_EXACT8_NO_READY_20261227.md",
-          "blob_sha": "ef8ff9e24fed5817e63c0de5b54e477536b9ead1",
+          "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_EXACT7_NO_READY_20261227.md",
+          "blob_sha": "2987ce008d7a042a4e65ac3159962d12e7eb889d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "98b7066035c21ba659a8762da4e2aa53e52bcdc2",
@@ -72,13 +80,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT C4G2B exact8 y encadenados Sentinel_646792fd4ab481919a451ee1e1f8b6a3; dependent on Home B7 and revalidation",
+  "authorization": "USER_EXPLICIT C4G2C exact7 y encadenamiento Sentinel_d1327139d8dc8191a377f1b6a2e73346",
   "unit_scoped_restrictions": [
-    "SQL16_BETA_AUTHENTIC_LOCAL_SYNTHETIC_PREPARATION_AND_BATCH_CONSUMPTION_ONLY",
-    "N035_RECEIPT_GLOBAL_REVISION_AND_ORIGINAL_PROOF_ONLY",
-    "NO_STOCK_RESERVE_OR_UNDO_OR_FOOD_USE_OR_FINANCE_OR_PRODUCTION",
+    "SQL16_BETA_AUTHENTIC_LOCAL_SYNTHETIC_PREPARED_FOOD_ONLY",
+    "MEASURE_AND_USE_EXACT_RECEIPT_AND_REVIEW_ONLY",
+    "NO_INGREDIENT_DOUBLE_DEBIT_OR_UNDO_OR_FINANCE_OR_PRODUCTION",
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
-  "pre_audit_guard_run_id": 52183442989,
-  "next": "C4G2C canonical prepared food exact7 candidate NO READY; await exact human authorization after checkpoint guard; then READY/preflight/CI. Chat/SmartCompra/Guardados independent prep READ_ONLY"
+  "pre_audit_guard_run_id": 52191799438,
+  "next": "C4G2C READY exact7; await guard and exact preflight before B6"
 }
