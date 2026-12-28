@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "98b7066035c21ba659a8762da4e2aa53e52bcdc2",
-    "unit_id": "S4_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_DEV",
+    "sha": "c616ca8b23b43da3f78f0f66b638a65d33b5206c",
+    "unit_id": "S4_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_DEV",
     "result": "PASS",
-    "scope": "CANONICAL_SQL16_BETA_PREPARATION_NESTED_CONSUMPTION_AND_RECEIVE_REVISION_SCOPED_DEV_27_ORIGINAL_XML",
+    "scope": "CANONICAL_SQL16_BETA_MEASURED_LEFTOVER_AND_PREPARED_FOOD_USE_SCOPED_DEV_15_ORIGINAL_XML",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3C4G2B_CANONICAL_KITCHEN_PREPARATION_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "28b9984708056c651d7e1d1f596bc0a96ed46e5a",
+        "path": "docs/v5/FARO_BETA_R3C4G2C_CANONICAL_PREPARED_FOOD_B7_PASS_SCOPED_20261227.md",
+        "blob_sha": "1f2ca1a585337a7058b135233b1112117990edf4",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52191799438,
-  "next": "C4G2C WAIT_CI exact7 consumed; verify 2 API35 + 13 directed JVM originals"
+  "next": "R3 Chat canonical Workspace readback and lifecycle exact8 candidate NO READY; guard and human exact authorization before READY. SmartCompra needs/read projection separate scope."
 }
