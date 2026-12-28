@@ -359,7 +359,11 @@ class FaroV5BetaAndroidKitchenProductReadApi35Test {
             assertTrue(final.menus.none { it.mealRef=="product-cancelled" })
             assertEquals(prepared.prepared,final.prepared)
             assertEquals(prepared.stock,final.stock)
-            assertEquals(6,listOf(recipe,plan,receipt,prep,second,cancelled).map{it.receipt}.toSet().size)
+            val receiptIds = listOf(
+                checkNotNull(recipe.receipt).receiptId, checkNotNull(plan.receipt).receiptId,
+                checkNotNull(receipt.receipt).receiptId, checkNotNull(prep.receipt).receiptId,
+                checkNotNull(second.receipt).receiptId, checkNotNull(cancelled.receipt).receiptId)
+            assertEquals(6, receiptIds.toSet().size)
             assertEquals(0L,f.prepared());assertEquals(1L,f.preps())
         }
     }
