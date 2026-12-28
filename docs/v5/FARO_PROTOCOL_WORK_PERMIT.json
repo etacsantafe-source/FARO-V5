@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisCanonicalReadGraph.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidHistoryAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidHistoryApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3-history-receipt-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_HISTORY_RECEIPT_DEV",
   "reviewed_head": "c694974fd2e236696182ae89fd9878d3e6ddb7a8",
   "pre_audit_head": "c694974fd2e236696182ae89fd9878d3e6ddb7a8",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -89,5 +81,5 @@
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
   "pre_audit_guard_run_id": 52403654351,
-  "next": "Wait READY guard SUCCESS; exact7 preflight, B6 history and exact receipt native Beta DEV, real compiler and original API35 CI then B7."
+  "next": "WAIT_CI 52405658907: verify sealed original API35 XML exact8, code guard 52405659186, then B7 with matrix delta two operations. Additional independent preparation: group Recordatorios/Avisos only within owner authority boundaries and max20 routes."
 }
