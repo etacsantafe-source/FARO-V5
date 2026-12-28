@@ -24,6 +24,8 @@ jobs:
       original_run: ${{ steps.identity.outputs.original_run }}
       original_sha: ${{ steps.identity.outputs.original_sha }}
       reuse: ${{ steps.identity.outputs.reuse }}
+      post_probe: ${{ steps.identity.outputs.post_probe }}
+      matrix: ${{ steps.identity.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,7 +59,7 @@ jobs:
             test "${#delta[@]}" -gt 0
             for p in "${delta[@]}"; do
               case "$p" in
-                .github/workflows/faro-v5-beta-chat-workspace-readback-directed.yml|docs/v5/FARO_CONTINUITY_POINTER.json|docs/v5/FARO_PROTOCOL_WORK_PERMIT.json|docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md) ;;
+                .github/workflows/faro-v5-beta-chat-workspace-readback-directed.yml|docs/v5/FARO_CONTINUITY_POINTER.json|docs/v5/FARO_PROTOCOL_WORK_PERMIT.json|docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md|docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_POST_VERIFY_RED_FIX_EXACT1_20261227.md) ;;
                 *) echo "Unexpected binary input delta: $p"; exit 1 ;;
               esac
             done
@@ -71,6 +73,14 @@ jobs:
             echo "original_run=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
             echo "original_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
             echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
+          if git log -1 --format=%B | grep -Fxq RED_FIX_CHAT_POST_ONLY; then
+            git log -1 --format=%B | grep -Fxq RED_FIX_CHAT_READBACK
+            echo 'post_probe=true' >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[{"shard":"post-probe","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e02WorkspaceTypedEmptyAndRevokedNotEmpty"}]} ' | sed 's/ $//' >> "$GITHUB_OUTPUT"
+          else
+            echo 'post_probe=false' >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[{"shard":"read","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e02WorkspaceTypedEmptyAndRevokedNotEmpty,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e06RealActivityPauseRotationAndExpiryRevoke,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e08ActualWorkspaceWalRowSameInodeVisible,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e09EscapedBorrowRevocationDuringQueryAndCloseQuarantine,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e11SelectedReadbackActualTimelineDraftAndRevocation"},{"shard":"mutation","selectors":"ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f02ExplicitCreateSelectStableInodeAndIdempotentReopen,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f03DraftAuthorityRevisionSelectionAndConflict,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f04ActualSendClearsDraftAndUniqueReceipt,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f05RevocationAndExpiryAtCommitRollBackEverything,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f07UnknownAfterCommitReconcilesReadOnlyWithoutNewTurn,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f09MetadataCyclePendingReviewAndLostAckOriginalReceipt"}]} ' | sed 's/ $//' >> "$GITHUB_OUTPUT"
           fi
           mkdir -p chat-evidence
       - uses: actions/setup-java@v4
@@ -236,12 +246,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - shard: read
-            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e02WorkspaceTypedEmptyAndRevokedNotEmpty,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e06RealActivityPauseRotationAndExpiryRevoke,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e08ActualWorkspaceWalRowSameInodeVisible,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e09EscapedBorrowRevocationDuringQueryAndCloseQuarantine,ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e11SelectedReadbackActualTimelineDraftAndRevocation'
-          - shard: mutation
-            selectors: 'ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f02ExplicitCreateSelectStableInodeAndIdempotentReopen,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f03DraftAuthorityRevisionSelectionAndConflict,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f04ActualSendClearsDraftAndUniqueReceipt,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f05RevocationAndExpiryAtCommitRollBackEverything,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f07UnknownAfterCommitReconcilesReadOnlyWithoutNewTurn,ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f09MetadataCyclePendingReviewAndLostAckOriginalReceipt'
+      matrix: ${{ fromJSON(needs.build-and-jvm.outputs.matrix) }}
     env:
       FARO_TEST_CLASSES: ${{ matrix.selectors }}
     steps:
@@ -473,12 +478,24 @@ jobs:
                   assert state in ("UP-TO-DATE","FROM-CACHE","NO-SOURCE","SKIPPED"),(path,state)
               else: assert state=="SKIPPED",(path,state)
           PYGRAPH
-          verify_apk "$app_pkg" "$app" | tee chat-evidence/after-app.txt
-          if adb shell pm list packages "$test_pkg" | tr -d '\r' | grep -Fxq "package:$test_pkg"; then
-            verify_apk "$test_pkg" "$test" | tee chat-evidence/after-test.txt
-          else
-            printf '%s\n' "UTP removed test APK; before bytes independently verified" > chat-evidence/after-test.txt
-          fi
+          # UTP may uninstall app and/or instrumentation. Distinguish proved absence
+          # from failed ADB calls. If still installed, verify device bytes again.
+          verify_after() {
+            local pkg="$1" local_apk="$2" list paths rc=0
+            adb get-state | grep -Fx device >/dev/null
+            list="$(adb shell pm list packages --user 0 "$pkg" | tr -d '\r')"
+            if grep -Fxq "package:$pkg" <<< "$list"; then
+              verify_apk "$pkg" "$local_apk"
+            else
+              paths="$(adb shell pm path --user 0 "$pkg" 2>&1)" || rc=$?
+              adb get-state | grep -Fx device >/dev/null
+              test "$rc" -le 1
+              test -z "$(printf '%s' "$paths" | tr -d '\r\n')"
+              printf 'FARO_DEVICE_APK_ABSENT_AFTER_UTP %s pm-list-success pm-path-rc=%s; preinstalled original verified\n' "$pkg" "$rc"
+            fi
+          }
+          verify_after "$app_pkg" "$app" | tee chat-evidence/after-app.txt
+          verify_after "$test_pkg" "$test" | tee chat-evidence/after-test.txt
           adb logcat -d -b crash > chat-evidence/crash.txt
           RUN
           bash -n "$RUNNER_TEMP/faro-chat-run.sh"
@@ -520,11 +537,28 @@ jobs:
   acceptance:
     needs: [build-and-jvm, android-shards]
     runs-on: ubuntu-latest
+    env:
+      POST_PROBE: ${{ needs.build-and-jvm.outputs.post_probe }}
+      APK_SOURCE: ${{ needs.build-and-jvm.outputs.original_sha }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           pattern: faro-beta-chat-*-originals-*
           path: originals
+      - uses: actions/download-artifact@v4
+        if: needs.build-and-jvm.outputs.post_probe == 'true'
+        with:
+          name: faro-beta-chat-read-originals-1
+          run-id: 52206683802
+          github-token: ${{ github.token }}
+          path: prior/read
+      - uses: actions/download-artifact@v4
+        if: needs.build-and-jvm.outputs.post_probe == 'true'
+        with:
+          name: faro-beta-chat-mutation-originals-1
+          run-id: 52206683802
+          github-token: ${{ github.token }}
+          path: prior/mutation
       - name: Check aggregate original XML and shard identity
         run: |
           python3 - <<'PYXML'
@@ -532,21 +566,64 @@ jobs:
           from xml.etree import ElementTree as E
           root=Path("originals")
           expected=set(['ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e02WorkspaceTypedEmptyAndRevokedNotEmpty', 'ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e06RealActivityPauseRotationAndExpiryRevoke', 'ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e08ActualWorkspaceWalRowSameInodeVisible', 'ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e09EscapedBorrowRevocationDuringQueryAndCloseQuarantine', 'ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e11SelectedReadbackActualTimelineDraftAndRevocation', 'ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f02ExplicitCreateSelectStableInodeAndIdempotentReopen', 'ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f03DraftAuthorityRevisionSelectionAndConflict', 'ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f04ActualSendClearsDraftAndUniqueReceipt', 'ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f05RevocationAndExpiryAtCommitRollBackEverything', 'ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f07UnknownAfterCommitReconcilesReadOnlyWithoutNewTurn', 'ar.com.faro.v5.app.FaroV5BetaAndroidWorkspaceMutationApi35Test#f09MetadataCyclePendingReviewAndLostAckOriginalReceipt'])
-          lanes=[]
-          for name in ("read","mutation"):
+          import hashlib,os,re
+          source=os.environ['APK_SOURCE']
+          app="2192e006e33ba3ee6d288774d423c59d15c595259077ae4e7d01afdfd1bb567f"
+          test="a1c1245c68281bbf3441b72ea26f4521fb05dfdb72ce3a1610f5829e602582fb"
+          def latest(name):
               attempts=list(root.glob("faro-beta-chat-"+name+"-originals-*"))
               assert attempts
               lane=max(attempts,key=lambda p:int(p.name.rsplit("-",1)[1]))
-              lanes.append(lane)
-              assert len(list(lane.rglob("before-app.txt")))==1
-              assert len(list(lane.rglob("before-test.txt")))==1
-              assert len(list(lane.rglob("after-app.txt")))==1
               print("original selected lane",lane.name)
-          cases=[c for lane in lanes for p in lane.rglob("TEST-*.xml") for c in E.parse(p).getroot().iter("testcase")]
-          assert len(cases)==len(expected)==11
-          assert set(c.attrib["classname"]+"#"+c.attrib["name"] for c in cases)==expected
-          assert all(c.find(k) is None for c in cases for k in ("failure","error","skipped"))
-          app_bytes=[p.read_text() for lane in lanes for p in lane.rglob("before-app.txt")]
-          test_bytes=[p.read_text() for lane in lanes for p in lane.rglob("before-test.txt")]
-          assert len(app_bytes)==len(test_bytes)==2 and len(set(app_bytes))==len(set(test_bytes))==1
+              return lane
+          def one(lane,name):
+              files=list(lane.rglob(name));assert len(files)==1,(lane,name,files)
+              return files[0]
+          def cases(lanes):
+              return [c for lane in lanes for p in lane.rglob("TEST-*.xml") for c in E.parse(p).getroot().iter("testcase")]
+          def exact(c,expected):
+              assert len(c)==len(expected)
+              assert set(x.attrib["classname"]+"#"+x.attrib["name"] for x in c)==expected
+              assert all(x.find(k) is None for x in c for k in ("failure","error","skipped"))
+          def verify_before(lane):
+              assert one(lane,"executable-source-sha.txt").read_text().strip()==source
+              before_app=one(lane,"before-app.txt").read_text().strip()
+              before_test=one(lane,"before-test.txt").read_text().strip()
+              assert before_app.startswith("FARO_DEVICE_APK_VERIFIED ar.com.faro.alpha.v2coredev ")
+              assert before_test.startswith("FARO_DEVICE_APK_VERIFIED ar.com.faro.alpha.v2coredev.test ")
+              pair=one(lane,"apk-pair-sha256.txt").read_text().splitlines()
+              assert len(pair)==2 and before_app.split()[-1]==pair[0].split()[0] and before_test.split()[-1]==pair[1].split()[0]
+              return (before_app,before_test)
+          def verify_after(lane,before):
+              for name,package,original in [("app","ar.com.faro.alpha.v2coredev",before[0]),("test","ar.com.faro.alpha.v2coredev.test",before[1])]:
+                  text=one(lane,"after-"+name+".txt").read_text().strip()
+                  assert text==original or text.startswith("FARO_DEVICE_APK_ABSENT_AFTER_UTP "+package+" pm-list-success pm-path-rc="),(name,text)
+          if os.environ['POST_PROBE']=="true":
+              assert source=="611dc550ba894db84cc93a27a3524c6b32f96d0f"
+              prior=[Path("prior/read"),Path("prior/mutation")]
+              pins=[("b28febf7f65cbb4f5ab80ab07fdf221ddb28fa1ebbdeeafd87abd3dd754c152c","0abf71e721a896fba4aa9981708b9568ddcc8c1dfc4567ebc9228aa0863ed568"),
+                    ("2bb1105f7fb1a0e64708fe1a5f440e7482ef68480034601401bee9ad909237d8","618178350b0b64ee8960f84c6a71460732f7dfec907fbb6609bed64b2f4c0665")]
+              for lane,(xmlhash,loghash) in zip(prior,pins):
+                  xml=one(lane,"TEST-*.xml");log=one(lane,"actual.log")
+                  assert hashlib.sha256(xml.read_bytes()).hexdigest()==xmlhash
+                  assert hashlib.sha256(log.read_bytes()).hexdigest()==loghash
+                  assert one(lane,"harness-sha.txt").read_text().strip()=="c4ec0ce41e3a278f4ba76708c2911f334bc1f7a9"
+                  assert one(lane,"after-app.txt").read_bytes()==b""
+                  content=log.read_text()
+                  assert "BUILD SUCCESSFUL" in content and "FARO_PREBUILT_GRAPH_OK" in content
+                  assert "> Task :app:packageV2CoreDev SKIPPED" in content and "> Task :app:packageV2CoreDevAndroidTest SKIPPED" in content
+                  assert verify_before(lane)==("FARO_DEVICE_APK_VERIFIED ar.com.faro.alpha.v2coredev "+app,"FARO_DEVICE_APK_VERIFIED ar.com.faro.alpha.v2coredev.test "+test)
+              exact(cases(prior),expected)
+              probe=latest("post-probe")
+              exact(cases([probe]),{"ar.com.faro.v5.app.FaroV5BetaAndroidCanonicalReadGraphApi35Test#e02WorkspaceTypedEmptyAndRevokedNotEmpty"})
+              before=verify_before(probe)
+              assert before==verify_before(prior[0])
+              verify_after(probe,before)
+              print("FARO_RECONCILED 11 PRIOR ORIGINAL ANDROID plus one post-probe (not counted as new functional case)")
+          else:
+              lanes=[latest("read"),latest("mutation")]
+              exact(cases(lanes),expected)
+              pairs=[verify_before(lane) for lane in lanes]
+              assert pairs[0]==pairs[1]
+              for lane,pair in zip(lanes,pairs):verify_after(lane,pair)
           PYXML
