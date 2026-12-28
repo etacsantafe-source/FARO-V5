@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "Dot-CHAT-B7-SMARTCOMPRA-PREAUDIT",
+  "token_hash": "60221f2fd2ae5e1f3bce41be54fd66d0d5e59c565272ee79ac31cd76c11a3add",
   "target_head": "3203a9fab9f3da75a9482c2bdb6df10e941f58cd",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5524,
-  "timestamp": 1798425230
+  "epoch": 5525,
+  "timestamp": 1798425725
 }
