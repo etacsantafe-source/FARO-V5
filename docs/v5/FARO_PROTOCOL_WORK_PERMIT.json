@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "6c3be5942a16dfdb09ce51067f4e76757032a9ec",
-    "unit_id": "S4_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_DEV",
+    "sha": "6ba41223d91127281b67ef475f9d642ca1478321",
+    "unit_id": "S4_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_DEV",
     "result": "PASS",
-    "scope": "BETA_AUTHENTIC_SQL16_NEEDS_CRUD_N033_35_JVM_5_API35_ORIGINALS",
+    "scope": "HISTORICAL_W03_D1_CI_MEMORY_ONLY_9_ORIGINAL_XML",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_B7_PASS_SCOPED_20261228.md",
-        "blob_sha": "1f9b71a9da6ccd02d94a9f376d09330389a2618b",
+        "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_HISTORICAL_W03D1_OOM_B7_PASS_20261228.md",
+        "blob_sha": "bddae52ad97affb136ba5da9f0ae0cf4f72a83eb",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_PRODUCT_SOURCE_G15_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52220414496,
-  "next": "W03 CI 52284657159, source guard 52284657348; verify 9 original XML before B7. Then S3 exact2 and SmartCompra read exact7 already authorized."
+  "next": "S3 timeline diagnostic exact2 authorized, then SmartCompra product read exact7 authorized; separate READY after guard."
 }
