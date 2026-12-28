@@ -1,0 +1,21 @@
+# R3 Chat · post UTP package observation correction · RED_FIX2 exact1
+
+## B7
+RED_FIX, not PASS. CI52206683802 exact harness c4ec0ce41e3a278f4ba76708c2911f334bc1f7a9 guard52206683771 SUCCESS, READY e475b0c406447f989d396aabe718542ee7c80d3f guard52206057080 SUCCESS, WAIT 40fd2d2391a44127127d661b20be08e27fb1c81d guard52206782472 SUCCESS. Producer skipped compile/JVM and reused authentic source611dc550ba894db84cc93a27a3524c6b32f96d0f per original manifest. The prior focus defect is resolved in both shards; both proved app/test installed and pulled equal original bytes before connected, identical UTP dependency hashes, graph connected-only, package producers SKIPPED, BUILD SUCCESSFUL, 5 and 6 actual Android tests finished. Both failed AFTER test and host APK hash recheck at post-device app verifier; after-app.txt empty; subsequent XML verifier skipped. Likely AGP/UTP removal of app, not independently observed in that run, so do not claim post-device hash/absence was verified. No repeat of same failing focus cause, no functional test failure.
+
+## B1
+Preserve 48/48 JVM originals from CI52203592441, ZIP18013951858 digest36855b47b249c362c19498e9fbda0f8268b7a6cf7a8128866180be4b4a09b9cc; original sealed ZIP18014281074 digestc84ca103a5d388e39d32693af8a28b66a1e07cad4cf24e37ffb7a70a5d85192f, app 2192e006e33ba3ee6d288774d423c59d15c595259077ae4e7d01afdfd1bb567f test a1c1245c68281bbf3441b72ea26f4521fb05dfdb72ce3a1610f5829e602582fb. RED_FIX1 read job161440883078 ZIP18013843934 76751c854a8a37e5d799e7d160a4640601001f10a4608a50d6f7bc749b1f8089, XML b28febf7f65cbb4f5ab80ab07fdf221ddb28fa1ebbdeeafd87abd3dd754c152c, exact5 PASS original E02/E06/E08/E09/E11. Mutation job161440883083 ZIP18016040599 90ebe800fe211fd4707fcb679ddee8d1bc0d16034bfacce28666615e45309e72, XML 2bb1105f7fb1a0e64708fe1a5f440e7482ef68480034601401bee9ad909237d8, exact6 PASS original F02/F03/F04/F05/F07/F09. Both ZIPs downloaded, CRC/metadata/digests exact, XML selectors and zero failure/error/skipped checked; authentic executable source and harness explicitly in each. actual.log read 0abf71e721a896fba4aa9981708b9568ddcc8c1dfc4567ebc9228aa0863ed568 mutation 618178350b0b64ee8960f84c6a71460732f7dfec907fbb6609bed64b2f4c0665; pre-app 3f6a48630a975332d1bf9292b84334869319dfd34e15cfc8feec62681d432edf and pre-test dfe7099e4c2e7d39d1d2893ce74d185a7926b7bf85732a5eb280ce6c99ebd6eb same both. Post-app empty, not claimed.
+
+## B2
+Correct post-run observation: require online adb, successful pm list package query; if package present verify actual installed and pulled bytes again. If confirmed absent, record explicit removal state and no claimed post hash, retain pre-install and unchanged host bytes/connected-only evidence. Verify actual smoke one existing E02 on original pair only to exercise corrected harness lifecycle, not repeating 11 successful functionality cases or 48 JVM; independent final acceptance downloads the prior two original result ZIP artifacts by run + name, verifies pinned XML/log/identity hashes, exact selectors and no test failures, new smoke and post state, same exact sealed binaries. Distinguish prior CI red from actual XML green. No inferred historical post state.
+
+## B3
+Existing donor uses explicit UTP test-package absent handling; extend same fail-closed check to app package, only after actual connected success. GitHub Actions artifact read-only exact source/manifest/digests; no new service. Native device query and binary hash must actually pass; no catch-all ignoring errors.
+
+## B4
+Same unit S4_BETA_R3_CHAT_WORKSPACE_READBACK_DEV exact1 previously authorized path (Sentinel_b287b4f7a4788191867fc9f5bcd11238):
+- .github/workflows/faro-v5-beta-chat-workspace-readback-directed.yml
+No Kotlin/test changes, no altered coverage, no recompilation, no new permissions.
+
+## B5
+Check only authorized workflow and named D0 docs diff since original source; reuse sealed archive exact manifest, UTP runtime offline. Verify positive pre and post state on one real API35 smoke, native bytes if installed otherwise verified absence, no producer actions. Aggregate 11 previously successful original XMLs with same APK proof + 48 prior JVM originals; smoke is separate harness regression, don't double-count E02 as new functionality. STOP if missing artifact/test/identity or unexpected data.

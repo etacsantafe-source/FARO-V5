@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "611dc550ba894db84cc93a27a3524c6b32f96d0f",
+    "sha": "c4ec0ce41e3a278f4ba76708c2911f334bc1f7a9",
     "unit_id": "S4_BETA_R3_CHAT_WORKSPACE_READBACK_DEV",
     "result": "RED_FIX",
-    "scope": "CI_ONLY_PREINSTRUMENTATION_FOCUS_ORACLE_NO_ANDROID_EXECUTION",
+    "scope": "CI_ONLY_POST_UTP_OBSERVATION_11_ANDROID_XML_ALREADY_PASS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_RED_FIX_EXACT1_20261227.md",
-        "blob_sha": "ce983d8e9a346701d4bb6691d626e9b9d238a5fe",
+        "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_CI_POST_VERIFY_RED_FIX_EXACT1_20261227.md",
+        "blob_sha": "0e0506bb7a6fbecdb6ea26dee7ad6b663cda401d",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE"
   ],
   "pre_audit_guard_run_id": 52205751501,
-  "next": "Chat RED_FIX WAIT_CI exact1 consumed; verify 11 API35 originals on original sealed APK pair, preserve 48 JVM originals"
+  "next": "Chat RED_FIX2 exact1 NO READY, post-device proof only; retain 59 original cases; guard then READY and smoke/aggregate"
 }
