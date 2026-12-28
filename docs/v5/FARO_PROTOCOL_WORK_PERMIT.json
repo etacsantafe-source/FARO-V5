@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "f6c81890207bb811e73dfae8bfb3fd8f736dc748",
-    "unit_id": "S4_BETA_R3_CHAT_WORKSPACE_READBACK_DEV",
+    "sha": "6c3be5942a16dfdb09ce51067f4e76757032a9ec",
+    "unit_id": "S4_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_DEV",
     "result": "PASS",
-    "scope": "AUTHENTIC_CANONICAL_WORKSPACE_CHAT_READBACK_METADATA_59_ORIGINAL_XML_1_HARNESS_PROBE_FINAL_CI_SUCCESS",
+    "scope": "BETA_AUTHENTIC_SQL16_NEEDS_CRUD_N033_35_JVM_5_API35_ORIGINALS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_CHAT_WORKSPACE_READBACK_B7_PASS_SCOPED_20261227.md",
-        "blob_sha": "a247ad375665c588ae126072d2f27b846ff10e69",
+        "path": "docs/v5/FARO_BETA_R3_SMARTCOMPRA_NEEDS_CRUD_B7_PASS_SCOPED_20261228.md",
+        "blob_sha": "1f9b71a9da6ccd02d94a9f376d09330389a2618b",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "NO_EGRESS_G15_AUTO_NOCHE_PRODUCTION"
   ],
   "pre_audit_guard_run_id": 52211449791,
-  "next": "CI 52216082272 and guard 52216081527; verify original XML from JVM 35 and Android 5 selectors; B7 only after success or same-unit RED_FIX."
+  "next": "SmartCompra product read exact7 and independent CI exact1/S3 diagnostic exact2, NO READY until explicit approvals; two historical items remain OPEN, no global beta."
 }
