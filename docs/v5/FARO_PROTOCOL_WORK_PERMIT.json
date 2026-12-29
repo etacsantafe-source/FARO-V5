@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "82abe1bf56f5a4646ed0d308cc70cf6af1d0036b",
-    "unit_id": "S4_PRIVATE_ALPHA_F2B_NAMED_EXPECTED_INCOME",
+    "sha": "24be80acd8f778b096e67f86f621249aff4d6980",
+    "unit_id": "S4_PRIVATE_ALPHA_F3A_GROUPED_DEBT_PAYMENTS",
     "result": "PASS",
-    "scope": "ALPHA_F2B_NAMED_INCOME_NATIVE_4_OF_4_COMPLETES_F2_NINE_OPS",
+    "scope": "ALPHA_F3A_NATIVE_DEBT_AND_LINKED_PAYMENT_4_OF_4",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F2B_NAMED_EXPECTED_INCOME_B7_PASS_20261229.md",
-        "blob_sha": "b52b8e8c66149660d8abd14d40fe83182346ea25",
+        "path": "docs/v5/FARO_ALPHA_F3A_GROUPED_DEBT_PAYMENTS_B7_PASS_20261229.md",
+        "blob_sha": "811c1399879fe658576614e86865c2b2625132d2",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "NO_RELEASE_NO_REAL_USER_DATA"
   ],
   "pre_audit_guard_run_id": 52529250146,
-  "next": "F3A directed run52530492983 native evidence and guard, no release."
+  "next": "F4 grouped differential preaudit; F3 credit line/financed purchase/FX remain unverified; no READY."
 }
