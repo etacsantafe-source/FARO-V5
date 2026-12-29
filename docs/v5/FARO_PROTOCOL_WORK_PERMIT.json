@@ -60,14 +60,14 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "24be80acd8f778b096e67f86f621249aff4d6980",
-    "unit_id": "S4_PRIVATE_ALPHA_F3A_GROUPED_DEBT_PAYMENTS",
-    "result": "PASS",
-    "scope": "ALPHA_F3A_NATIVE_DEBT_AND_LINKED_PAYMENT_4_OF_4",
+    "sha": "57a1c9ca84022533115aaf7c35a5edc7fd34ecf0",
+    "unit_id": "S4_PRIVATE_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION",
+    "result": "RED_FIX",
+    "scope": "NATIVE_GESTURE_PRE_ACTIVATION_FAILURE_1_FAIL_3_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F3A_GROUPED_DEBT_PAYMENTS_B7_PASS_20261229.md",
-        "blob_sha": "811c1399879fe658576614e86865c2b2625132d2",
+        "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
+        "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_SCHEMA_CHANGE_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4A directed run52545872793 native originals B7; no release."
+  "next": "F4A same-unit exact2 RED_FIX guard and READY using approved paths only"
 }
