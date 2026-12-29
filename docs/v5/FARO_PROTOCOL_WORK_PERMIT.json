@@ -1,14 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisWorkspaceMutationDev.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaManualFinanceApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-f1b-manual-ledger-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_F1B_GROUPED_MANUAL_LEDGER",
   "reviewed_head": "e4a14384dffea3619ee2d070342b46b122111612",
   "pre_audit_head": "e4a14384dffea3619ee2d070342b46b122111612",
@@ -63,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -87,5 +80,5 @@
     "EXPLICIT_FOREGROUND_RECEIPTS_NO_NEW_PUBLICATION_NO_G15"
   ],
   "pre_audit_guard_run_id": 52485096812,
-  "next": "Preflight exact6, bounded activation diagnostics/UI, run original three cases once; no new APK."
+  "next": "CI 52485751952 pending; inspect exact activation, original grouped journey, restart and negative; no release."
 }
