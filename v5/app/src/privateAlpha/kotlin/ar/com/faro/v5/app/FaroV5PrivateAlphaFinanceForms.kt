@@ -113,6 +113,15 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     }.apply { tag="alpha-plan-consult" }
     private val planForecast=d25.note("Proyección no disponible.").apply { tag="alpha-plan-forecast" }
     private val planRows=column().apply { tag="alpha-plan-rows" }
+    private val budgetCategory=field("Categoría del presupuesto","alpha-budget-category")
+    private val budgetLimit=field("Límite ARS (0 es un límite explícito)","alpha-budget-limit",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val budgetResult=d25.note("Consultá una categoría.").apply{tag="alpha-budget-result"}
+    private val reconciliationRows=column().apply{tag="alpha-reconciliation-rows"}
+    private val reconciliationStatus=d25.note("Conciliación no disponible.").apply{tag="alpha-reconciliation-status"}
+    private fun budgetKey():FinanceBudgetKey=FinanceBudgetKey(selectedMonth(),FinanceEntryCategory.of(budgetCategory.text.toString().trim()),FinanceCurrencyCode.of("ARS"))
+    private val budgetRead=d25.action("Consultar presupuesto"){planInput{controller.consultPlan(YearMonth.parse(planMonth.text.toString()),budgetCategory.text.toString().trim())}}.apply{tag="alpha-budget-read"}
+    private val budgetSet=d25.action("Revisar límite"){planInput{controller.prepare(AlphaFinanceDraft.Budget(budgetKey(),parseMinor(budgetLimit.text.toString(),true)))}}.apply{tag="alpha-budget-set"}
+    private val budgetClear=d25.action("Quitar límite"){planInput{controller.prepare(AlphaFinanceDraft.Budget(budgetKey(),null))}}.apply{tag="alpha-budget-clear"}
     private val schedules=spinner("alpha-schedule-selection",emptyList())
     private val items=spinner("alpha-plan-selection",emptyList())
     private val payAccount=spinner("alpha-plan-payment-account",emptyList())
@@ -212,6 +221,10 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         tag="alpha-manual-plan"
         addView(d25.note("Calendario de ingresos y gastos previstos. Lo esperado no es saldo real."))
         addView(planMonth);addView(planRead);addView(planStatus);addView(planForecast);addView(planRows)
+        addView(d25.note("Presupuesto por categoría y mes"))
+        addView(budgetCategory);addView(budgetLimit);addView(budgetRead);addView(budgetSet);addView(budgetClear);addView(budgetResult)
+        addView(d25.note("Conciliación: previstos y realizados"))
+        addView(reconciliationStatus);addView(reconciliationRows)
         addView(d25.note("Deudas locales. Declarar capital no mueve dinero; registrá las cuotas aparte."))
         addView(debtTitle);addView(debtCreditor);addView(debtPrincipal);addView(debtCreate)
         addView(d25.note("Vincular una deuda existente al nuevo calendario o vencimiento (opcional)."))
@@ -257,6 +270,27 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         if(payAccounts!=newAccounts){payAccounts=newAccounts;setChoices(payAccount,payAccounts.map{it.displayName.value})}
         val enabled=!state.busy && state.preview==null && product!=null && state.snapshot!=null
         planRead.isEnabled=!state.busy
+        budgetRead.isEnabled=!state.busy
+        budgetSet.isEnabled=enabled;budgetClear.isEnabled=enabled
+        val budget=product?.budget
+        budgetResult.text=if(budget==null) "Consultá una categoría." else
+            "${product?.query?.from} · ${product?.query?.budgetKey?.category?.value} · límite "+(budget.limitMinor?.let(::money)?:"Sin límite")+
+            " · gasto "+money(budget.actualSpentMinor)+" · gastos previstos sin categoría "+money(budget.uncategorizedCommitmentsMinor)+
+            " · disponible presupuestario "+money(budget.estimatedAvailableMinor)+" · "+budget.coverage.name
+        reconciliationRows.removeAllViews()
+        val reconciliation=product?.reconciliation
+        reconciliationStatus.text=if(reconciliation==null)"Conciliación no disponible." else
+            "${reconciliation.month} · "+(if(reconciliation.complete)"Completa" else "Parcial")+
+            " · ${reconciliation.rows.size} previsiones · ${reconciliation.unlinkedActual.size} movimientos sin vínculo"
+        reconciliation?.rows?.forEach { row ->
+            reconciliationRows.addView(d25.note((row.title?:row.identity)+" · "+kindText(row.direction)+
+                " · previsto "+money(row.expectedMinor)+" · confirmado "+money(row.confirmedMinor)+
+                " · pendiente "+money(row.outstandingMinor)+" · vínculos "+row.linkedEntryIds.size+
+                if(row.materialized)"" else " · calendario sin fecha exacta"))
+        }
+        reconciliation?.unlinkedActual?.forEach { row ->
+            reconciliationRows.addView(d25.note("Sin vínculo · "+row.concept.value+" · "+money(row.amountMinor)+" · "+row.kind.name))
+        }
         listOf(debtCreate,scheduleCreate,planCreate).forEach{it.isEnabled=enabled}
         debtSelection.isEnabled=enabled
         listOf(scheduleEdit,scheduleActive,scheduleRetire,planMaterialize).forEach{it.isEnabled=enabled&&scheduleRows.isNotEmpty()}

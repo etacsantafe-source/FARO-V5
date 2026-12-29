@@ -100,11 +100,13 @@ data class BetaFinanceTransferAction(val intent: BetaFinanceTransferIntent, val 
 
 /** Nonmonetary local ARS budget, null clears and zero is explicit. */
 data class BetaFinanceBudgetIntent(val requestId: String, val chat: ConversationId,
-    val command: FinanceBudgetChange) {
+    val command: FinanceBudgetChange, val lane: BetaFinanceInputLane = BetaFinanceInputLane.DEV_SYNTHETIC) {
     val expectedFinanceRevision get() = command.expectedFinanceRevision
     init {
         require(requestId.matches(Regex("[A-Za-z0-9:_-]{1,90}")))
         require(expectedFinanceRevision in 0L until Long.MAX_VALUE && command.key.currency == FinanceCurrencyCode.of("ARS"))
+        if (lane == BetaFinanceInputLane.ALPHA_MANUAL) require(chat == ALPHA_FINANCE_WORKSPACE &&
+            command.key.category.value.isNotBlank() && command.key.category.value.length <= 160)
     }
 }
 data class BetaFinanceBudgetAction(val intent: BetaFinanceBudgetIntent, val gesture: BetaFinanceGesture,
@@ -354,10 +356,9 @@ internal class BetaGenesisFinanceMaterialScope(
         val budgetIntent = (requested as? BetaFinanceExactIntent.Budget)?.value
         val commitmentIntent = (requested as? BetaFinanceExactIntent.Commitment)?.value
         val paymentIntent = (requested as? BetaFinanceExactIntent.CommitmentPayment)?.value
-        val requestedLane = accountIntent?.lane ?: entryIntent?.lane ?: transferIntent?.lane ?: commitmentIntent?.lane ?: paymentIntent?.lane
+        val requestedLane = accountIntent?.lane ?: entryIntent?.lane ?: transferIntent?.lane ?: budgetIntent?.lane ?: commitmentIntent?.lane ?: paymentIntent?.lane
         if (physical.isAlphaFinance) {
             if (requestedLane != BetaFinanceInputLane.ALPHA_MANUAL || requested.chat != ALPHA_FINANCE_WORKSPACE ||
-                budgetIntent != null ||
                 (commitmentIntent!=null && commitmentIntent.command.operation in setOf(FinanceOperations.SCHEDULE_CREATE,FinanceOperations.SCHEDULE_UPDATE,FinanceOperations.PLAN_ITEM_CREATE) && !commitmentIntent.command.payload.formatId.endsWith(".v2")) ||
                 (paymentIntent != null && paymentIntent.command.operation !=
                     (if(paymentIntent.command.value.debtId==null) FinanceOperations.PLAN_ITEM_EXECUTE else FinanceOperations.DEBT_PAYMENT_RECORD))) return BetaFinanceResult.Denied
@@ -1002,6 +1003,12 @@ class BetaGenesisAlphaFinanceLedger private constructor(private val owner: BetaG
     fun execute(action: BetaFinanceAction): BetaFinanceResult = owner.executeExact(action.exact()) {}
     fun execute(action: BetaFinanceEntryAction): BetaFinanceResult = owner.executeExact(action.exact()) {}
     fun execute(action: BetaFinanceTransferAction): BetaFinanceResult = owner.executeExact(action.exact()) {}
+    fun confirm(action: BetaFinanceBudgetAction) {
+        check(action.intent.lane == BetaFinanceInputLane.ALPHA_MANUAL && action.intent.chat == ALPHA_FINANCE_WORKSPACE)
+        owner.confirmWorkspaceExact(action.exact(), 120_000L)
+        if (action.requiresFinance) owner.confirmFinanceExact(action.exact(), 120_000L)
+    }
+    fun execute(action: BetaFinanceBudgetAction): BetaFinanceResult = owner.executeExact(action.exact()) {}
     fun confirm(action: BetaFinanceCommitmentAction) {
         check(action.intent.lane == BetaFinanceInputLane.ALPHA_MANUAL && action.intent.chat == ALPHA_FINANCE_WORKSPACE)
         owner.confirmWorkspaceExact(action.exact(), 120_000L)

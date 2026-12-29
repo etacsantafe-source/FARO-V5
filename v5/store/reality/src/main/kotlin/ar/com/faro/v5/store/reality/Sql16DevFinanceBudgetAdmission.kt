@@ -98,6 +98,10 @@ class Sql16DevFinanceBudgetAdmission private constructor(
                 contract.operationId == (if (command.limitMinor == null) FinanceOperations.BUDGET_CLEAR else FinanceOperations.BUDGET_SET) &&
                 contract.capabilityId == CapabilityId("N-029") && contract.canonicalExecutor == FinanceOperations.EXECUTOR_ID &&
                 contract.executionProfile == ExecutionProfile.REALITY_MUTATION && contract.exposure == ContractExposure.BINDABLE)
+            if (physical.isAlphaFinance) {
+                require(command.key.category.value.isNotBlank() && command.key.category.value.length <= 160 &&
+                    command.recordedAtEpochMillis <= System.currentTimeMillis())
+            }
             return Sql16DevFinanceBudgetAdmission(fence != null, { current(); true }, quarantine, fence, witness,
                 BetaScope(physical, gate, generation, sequence, contract, command))
         }

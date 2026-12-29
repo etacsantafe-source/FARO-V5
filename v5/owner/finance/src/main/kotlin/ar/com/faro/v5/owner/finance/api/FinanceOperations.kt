@@ -10,6 +10,7 @@ object FinanceOperations {
     val BUDGET_READ = OperationId("finance.budget.read")
     val BUDGET_SET = OperationId("finance.budget.set")
     val BUDGET_CLEAR = OperationId("finance.budget.clear")
+    val RECONCILIATION_READ = OperationId("finance.reconciliation.read")
     val SNAPSHOT_READ = OperationId("finance.snapshot.read")
     val ACCOUNT_CREATE = OperationId("finance.account.create")
     val ENTRY_RECORD = OperationId("finance.entry.record")

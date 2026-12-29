@@ -475,7 +475,18 @@ class BetaGenesisAlphaFinanceRead private constructor(private val owner: BetaGen
     }
     /** Explicit month/currency/zone grant; returned data remains from the authentic single native cut. */
     fun financeProduct(query: RealityBetaFinanceProductQuery): BetaGenesisReadResult<RealityBetaFinanceProductReadSnapshot> {
-        require(query.currency.value == "ARS" && query.budgetKey == null && query.includeMonthClose && query.from == query.through)
+        require(query.currency.value == "ARS" && query.includeMonthClose && query.from == query.through)
+        val offset = java.time.temporal.ChronoUnit.MONTHS.between(java.time.YearMonth.now(query.zone),query.from)
+        require(offset in 0L..12L)
+        query.budgetKey?.let { require(it.period==query.from && it.currency==query.currency &&
+            it.category.value.isNotBlank() && it.category.value.length<=160) }
+        val catalog=ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create()
+        for(op in listOf(ar.com.faro.v5.owner.finance.api.FinanceOperations.BUDGET_READ,
+            ar.com.faro.v5.owner.finance.api.FinanceOperations.RECONCILIATION_READ)) {
+            val d=checkNotNull(catalog.current(op))
+            check(d.capabilityId.value=="N-029" && d.canonicalExecutor.value=="finance" &&
+                d.executionProfile==ar.com.faro.v5.kernel.contracts.ExecutionProfile.READ_ONLY)
+        }
         owner.confirmFinanceProductReadDev(query.currency, query.zone, 60_000L)
         return when (val r = owner.financeProductCut(query)) {
             is BetaGenesisReadResult.Available -> if (owner.validateFinanceProduct(r.value) is BetaGenesisReadResult.Available)

@@ -179,6 +179,18 @@ data class RealityBetaFinanceProductReadSnapshot(
     val calendar: FinanceCommitmentCalendar,
     val budget: FinanceBudgetObservation?,
     val monthClose: ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Point? = null,
+    val reconciliation: RealityAlphaFinanceReconciliation? = null,
+)
+
+/** Inert actual-versus-expected read, exact links only, never payment authority. */
+data class RealityAlphaFinanceReconciliationRow(
+    val identity:String,val title:String?,val direction:FinanceEntryKind,
+    val expectedMinor:Long,val confirmedMinor:Long,val outstandingMinor:Long,
+    val linkedEntryIds:List<FinanceEntryId>,val materialized:Boolean,
+)
+data class RealityAlphaFinanceReconciliation(
+    val month:YearMonth,val revision:Long,val complete:Boolean,
+    val rows:List<RealityAlphaFinanceReconciliationRow>,val unlinkedActual:List<FinanceEntrySnapshot>,
 )
 
 class RealityStore(
@@ -1544,7 +1556,18 @@ class RealityStore(
                 calendar.schedules.all { it.definition.currency == query.currency })
             check(calendar.items.all { YearMonth.from(it.dueDate) in query.from..query.through })
             live()
+            val alpha = RealityAlphaFinanceCommitmentSchemaV2.isInstalled(connection)
+            val offset = java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(today),query.from)
+            val selection = ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Selection(query.currency)
+            val selectedInput = if(alpha && query.includeMonthClose) {
+                require(query.from==query.through && offset in 0L..12L)
+                RealityW08ProjectionSources(connection).projectionInput(generation,sequence,ledger,
+                    RealityW08ProjectionReadPort.Request(selection,query.zone,asOf,offset.toInt())).also {
+                    check(it.stamp.revision==ledger.revision && it.stamp.asOfMillis==asOf)
+                }
+            } else null
             val budget = query.budgetKey?.let { key ->
+                if(selectedInput!=null) return@let RealityFinance9Budget(connection).observeAlpha(FinanceBudgetQuery(key,query.zone),selectedInput)
                 val exact = RealityFinance9Budget(connection).observe(FinanceBudgetQuery(key,query.zone))
                 check(exact.sourceRevision == ledger.revision)
                 // The native dashboard observation has explicit asOf and source-coverage semantics.
@@ -1562,15 +1585,43 @@ class RealityStore(
                 val offset = java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(today), query.from)
                 require(query.from == query.through && offset in 0L..114L)
                 val selection = ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Selection(query.currency)
-                val input = RealityW08ProjectionSources(connection).projectionInput(generation,sequence,ledger,
+                val input = selectedInput ?: RealityW08ProjectionSources(connection).projectionInput(generation,sequence,ledger,
                     RealityW08ProjectionReadPort.Request(selection,query.zone,asOf,offset.toInt()))
                 check(input.stamp.revision == ledger.revision && input.stamp.asOfMillis == asOf)
                 ar.com.faro.v5.owner.finance.api.W08BalanceProjection.project(input,selection,offset.toInt())
                     .details.single { it.point.period == query.from }.point
             } else null
             fun <T> frozen(rows:List<T>):List<T> = java.util.Collections.unmodifiableList(ArrayList(rows))
+            val reconciliation=selectedInput?.let { input ->
+                val byId=ledger.entries.filter{it.currency==query.currency &&
+                    it.recordedAtEpochMillis<=asOf && it.effectiveAtEpochMillis<=asOf}.associateBy{it.entryId.value}
+                val rows=RealityFinance9CommitmentWriter(connection).betaRows()
+                val transfers=readBetaTransferLinks().flatMap{listOf(it.debit,it.credit)}.toSet()
+                val linked=rows.payments.map{it.entry}
+                check(linked.size==linked.toSet().size && linked.none{it in transfers})
+                val selected=calendar.items.filter{it.state!=ar.com.faro.v5.owner.finance.api.FinanceCommitmentState.CANCELLED}
+                val exact=selected.map { item ->
+                    val links=rows.payments.filter{it.item==item.id.value}
+                    val sum=links.fold(0L){total,link->
+                        val actual=checkNotNull(byId[link.entry])
+                        check(actual.kind==item.direction && actual.amountMinor==link.amount && actual.currency==query.currency)
+                        Math.addExact(total,link.amount)
+                    }
+                    check(sum==item.paidMinor && Math.subtractExact(item.expectedMinor,sum)==item.outstandingMinor)
+                    RealityAlphaFinanceReconciliationRow(item.id.value,item.title,item.direction,item.expectedMinor,
+                        sum,item.outstandingMinor,frozen(links.map{FinanceEntryId.of(it.entry)}),true)
+                }
+                val estimated=input.commitments.filter{!it.exactDueDay && YearMonth.from(it.due)==query.from}
+                    .map{ term->val amount=checkNotNull(term.minor);check(term.paidEntries.isEmpty())
+                        RealityAlphaFinanceReconciliationRow(term.id,null,term.kind,amount,0L,amount,emptyList(),false)}
+                val unlinked=byId.values.filter{it.entryId.value !in linked && it.entryId.value !in transfers &&
+                    YearMonth.from(java.time.Instant.ofEpochMilli(it.effectiveAtEpochMillis).atZone(query.zone))==query.from}
+                RealityAlphaFinanceReconciliation(query.from,ledger.revision,
+                    input.commitmentSource==ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Source.COMPLETE,
+                    frozen(exact+estimated),frozen(unlinked))
+            }
             RealityBetaFinanceProductReadSnapshot(query,dashboard,
-                calendar.copy(debts=frozen(calendar.debts),schedules=frozen(calendar.schedules),items=frozen(calendar.items)),budget,monthClose)
+                calendar.copy(debts=frozen(calendar.debts),schedules=frozen(calendar.schedules),items=frozen(calendar.items)),budget,monthClose,reconciliation)
                 .also { live(); check(readFinance().revision == ledger.revision) }
         } finally {
             connection.execSQL("ROLLBACK TRANSACTION")

@@ -88,6 +88,28 @@ internal class RealityFinance9Budget(private val connection: SQLiteConnection) {
         )
     }
 
+    /** Alpha selected month, same authenticated revision and clock used by the canonical projection. */
+    fun observeAlpha(query: FinanceBudgetQuery, input: W.Input): FinanceBudgetObservation {
+        check(financeRevision()==input.stamp.revision && input.zone==query.civilZone)
+        val row=connection.prepare("SELECT limit_minor,revision,updated_at_ms FROM finance_budget_limit "+
+            "WHERE period=? AND category=? AND currency_code=?").use { st ->
+            st.bindKey(query.key)
+            if(st.step()) Triple(st.getLong(0),st.getLong(1),st.getLong(2)) else null
+        }
+        val known=row==null || (row.second<=input.stamp.revision && row.third<=input.stamp.asOfMillis)
+        val actual=actualSpent(query,input.stamp.asOfMillis)
+        val projection=W.dashboard(input,query.key.currency)
+        val terms=projection.pending.filter { it.commitment.kind==FinanceEntryKind.EXPENSE &&
+            YearMonth.from(it.commitment.due)==query.key.period }
+        val pending=if(projection.commitmentSource!=W.Source.COMPLETE ||
+            projection.stamp!=input.stamp || terms.any{it.outstandingMinor==null}) null
+            else runCatching { terms.fold(0L){n,t->Math.addExact(n,checkNotNull(t.outstandingMinor))} }.getOrNull()
+        val limit=row?.first.takeIf{known}
+        val remaining=if(known && pending==0L) limit?.let{Math.subtractExact(it,actual)} else null
+        return FinanceBudgetObservation(if(!known || pending==null || pending>0L) FinanceBudgetCoverage.PARTIAL else FinanceBudgetCoverage.READY,
+            input.stamp.revision,row?.second.takeIf{known},limit,actual,pending,remaining)
+    }
+
     /** Same civil-month budget read, but admitted to a single D25 snapshot/cut. */
     fun dashboardRows(currency: FinanceCurrencyCode, zone: ZoneId, stamp: W.Stamp,
                       projection: W.Dashboard): List<RealityProductFinanceBudgetRow>? = runCatching {

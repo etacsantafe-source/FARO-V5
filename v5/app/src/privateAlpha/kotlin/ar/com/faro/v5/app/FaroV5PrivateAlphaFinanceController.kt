@@ -28,6 +28,7 @@ internal sealed interface AlphaFinanceDraft {
         val date: LocalDate, val concept: String, val category: String) : AlphaFinanceDraft
     data class Transfer(val from: FinanceAccountId, val to: FinanceAccountId, val amountMinor: Long,
         val date: LocalDate, val concept: String) : AlphaFinanceDraft
+    data class Budget(val key: FinanceBudgetKey,val limitMinor:Long?) : AlphaFinanceDraft
     data class Commitment(val value: BetaFinanceCommitmentCommand) : AlphaFinanceDraft
     data class Payment(val item: FinanceCalendarItem, val account: FinanceAccountId, val amountMinor: Long,
         val date: LocalDate, val concept: String, val category: String) : AlphaFinanceDraft
@@ -52,6 +53,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
     private var closed = false
     // Worker-only explicit selected month and authenticated read cut; never persisted as Reality.
     private var plannedMonth: YearMonth? = null
+    private var budgetKey: FinanceBudgetKey? = null
     private var product: RealityBetaFinanceProductReadSnapshot? = null
     // Fixed-code local diagnostics: never log exception messages, amounts, IDs or inputs.
     private fun diagnostic(stage: String, failure: Exception? = null) {
@@ -104,7 +106,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         val owner = BetaGenesisAlphaFinanceRead.open(platform, gate)
         return withAuthority(token, owner::close, owner::foregroundLost, owner::foregroundEntered) {
             val q = RealityBetaFinanceProductQuery(FinanceCurrencyCode.of("ARS"),ZoneId.systemDefault(),month,month,
-                includeMonthClose=true)
+                budgetKey=budgetKey?.takeIf{it.period==month},includeMonthClose=true)
             val result = owner.financeProduct(q) as? BetaGenesisReadResult.Available<RealityBetaFinanceProductReadSnapshot>
                 ?: error("Calendario no disponible")
             check(result.value.dashboard.stamp.revision == expectedRevision && result.value.query == q)
@@ -158,6 +160,8 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             override val payload get() = FinanceEntryRecordPayload.payload(value) }
         data class Transfer(val value: FinanceTransferRecord) : Command {
             override val payload get() = FinanceTransferRecordPayload.payload(value) }
+        data class Budget(val value: FinanceBudgetChange) : Command {
+            override val payload get()=FinanceBudgetChangePayload.payload(value) }
         data class Commitment(val value: BetaFinanceCommitmentCommand) : Command {
             override val payload get() = value.payload }
         data class Payment(val value: BetaFinanceCommitmentPaymentCommand) : Command {
@@ -187,6 +191,12 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                 Command.Transfer(FinanceTransferRecord(FinanceTransferId("alpha-transfer-" + id),
                     draft.from, draft.to, FinanceCurrencyCode.of("ARS"), draft.amountMinor,
                     time(draft.date), now, FinanceEntryConcept.of(draft.concept), false))
+            }
+            is AlphaFinanceDraft.Budget -> {
+                check(product?.dashboard?.stamp?.revision==cut.snapshot.revision && product?.query?.from==draft.key.period)
+                require(draft.key.currency.value=="ARS" && draft.key.category.value.isNotBlank() && draft.key.category.value.length<=160)
+                budgetKey=draft.key
+                Command.Budget(FinanceBudgetChange(draft.key,cut.snapshot.revision,draft.limitMinor,now))
             }
             is AlphaFinanceDraft.Commitment -> {
                 check(product?.dashboard?.stamp?.revision == cut.snapshot.revision)
@@ -219,6 +229,10 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             is Command.Account -> "Cuenta: ${cmd.value.displayName.value} · ${cmd.value.nature.name} · saldo inicial ${money(cmd.value.openingBalanceMinor)}"
             is Command.Entry -> "${if(cmd.value.kind == FinanceEntryKind.INCOME) "Ingreso" else "Gasto"} · ${name(cmd.value.accountId)} · ${money(cmd.value.amountMinor)} · ${cmd.value.concept.value} · ${cmd.value.category.value} · ${date(cmd.value.effectiveAtEpochMillis)}"
             is Command.Transfer -> "Transferencia: ${name(cmd.value.fromAccountId)} → ${name(cmd.value.toAccountId)} · ${money(cmd.value.amountMinor)} · ${cmd.value.concept.value} · ${date(cmd.value.effectiveAtEpochMillis)}"
+            is Command.Budget -> cmd.value.let { b ->
+                (b.limitMinor?.let { "Fijar presupuesto "+money(it) } ?: "Quitar presupuesto")+
+                    " · "+b.key.period+" · "+b.key.category.value+". No mueve dinero."
+            }
             is Command.Commitment -> when(val v = cmd.value) {
                 is BetaFinanceCommitmentCommand.Create -> when(val q=v.value) {
                     is FinanceCommitmentCreate.Schedule -> "Crear calendario ${q.title ?: q.id.value} · ${kind(q.direction)} · ${money(q.installmentMinor)} · desde ${q.startPeriod} · ${q.recurrence} · cuotas ${q.totalCount ?: "sin límite"} · deuda ${debtName(q.debtId)}"
@@ -262,6 +276,10 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                 FinanceAccountCreatePayload.FORMAT_ID -> Command.Account(checkNotNull(FinanceAccountCreatePayload.decode(payload)))
                 FinanceEntryRecordPayload.FORMAT_ID -> Command.Entry(checkNotNull(FinanceEntryRecordPayload.decode(payload)))
                 FinanceTransferRecordPayload.FORMAT_ID -> Command.Transfer(checkNotNull(FinanceTransferRecordPayload.decode(payload)))
+                "${FinanceOperations.BUDGET_SET.value}.v1", "${FinanceOperations.BUDGET_CLEAR.value}.v1" -> {
+                    val op=if(format.startsWith(FinanceOperations.BUDGET_SET.value+".")) FinanceOperations.BUDGET_SET else FinanceOperations.BUDGET_CLEAR
+                    Command.Budget(checkNotNull(FinanceBudgetChangePayload.decode(op,payload)))
+                }
                 "${FinanceOperations.DEBT_CREATE.value}.v1" -> Command.Commitment(BetaFinanceCommitmentCommand.Create(
                     checkNotNull(FinanceCommitmentCreatePayload.decode(FinanceOperations.DEBT_CREATE,payload))))
                 "${FinanceOperations.SCHEDULE_CREATE.value}.v1", "${FinanceOperations.PLAN_ITEM_CREATE.value}.v1",
@@ -314,6 +332,8 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                     FinanceCurrencyCode.of("ARS"),lane),gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Transfer -> BetaFinanceTransferAction(BetaFinanceTransferIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
+                is Command.Budget -> BetaFinanceBudgetAction(BetaFinanceBudgetIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,lane),
+                    gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Commitment -> BetaFinanceCommitmentAction(BetaFinanceCommitmentIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Payment -> BetaFinanceCommitmentPaymentAction(BetaFinanceCommitmentPaymentIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
@@ -347,19 +367,21 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         p?.let { preview(it,cut.snapshot) },status, product=product?.takeIf { it.dashboard.stamp.revision == cut.snapshot.revision })
 
     fun consult() = work { token ->
-        plannedMonth=null; product=null
+        plannedMonth=null; budgetKey=null; product=null
         val (platform, cut) = activate(token)
         val p = readPending()
         check(p == null || p.root == platform.identitySha256)
         state(cut,p, if(p == null) "Saldos locales actualizados." else "Hay un Review pendiente. Recuperá el original.")
     }
-    fun consultPlan(month: YearMonth) = work { token ->
+    fun consultPlan(month: YearMonth, category: String? = null) = work { token ->
         val distance = java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.now(), month)
         require(distance in 0L..12L)
         val (platform,cut) = activate(token)
         val pending = readPending()
         check(pending == null || pending.root == platform.identitySha256)
         plannedMonth=month; product=null
+        budgetKey=category?.let{require(it.isNotBlank() && it.length<=160)
+            FinanceBudgetKey(month,FinanceEntryCategory.of(it),FinanceCurrencyCode.of("ARS"))}
         product=readProduct(platform,token,month,cut.snapshot.revision)
         state(cut,pending,if(pending == null) "Calendario local actualizado." else "Hay un Review pendiente. Recuperá el original.")
     }
@@ -393,7 +415,8 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             BetaFinanceGesture.APPLY,p.context)
         if(result is BetaFinanceResult.Observed && result.display.state == ConversationPlanReviewState.COMMITTED && result.display.receipt != null) {
             cut = read(platform,token); clearPending()
-            if(p.command is Command.Commitment || p.command is Command.Payment) refreshProduct(platform,token,cut)
+            (p.command as? Command.Budget)?.value?.key?.let{plannedMonth=it.period;budgetKey=it}
+            refreshProduct(platform,token,cut)
             state(cut,null,"Registro guardado · recibo " + checkNotNull(result.display.receipt).receiptId.value.takeLast(12))
         } else {
             p = p.copy(state = ConversationPlanReviewState.RECOVERING_UNKNOWN)
@@ -409,7 +432,8 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             BetaFinanceGesture.RECOVER,p.context)
         if(observed is BetaFinanceResult.Observed && observed.display.state==ConversationPlanReviewState.COMMITTED && observed.display.receipt!=null) {
             cut=read(platform,token); clearPending()
-            if(p.command is Command.Commitment || p.command is Command.Payment) refreshProduct(platform,token,cut)
+            (p.command as? Command.Budget)?.value?.key?.let{plannedMonth=it.period;budgetKey=it}
+            refreshProduct(platform,token,cut)
             return@work state(cut,null,"Recibo recuperado. Sin duplicar.")
         }
         state(cut,p,"No se verificó un recibo. No se repetirá el Apply.")
