@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-private-alpha-a2-update-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER",
-  "reviewed_head": "446544378a8a73797fe165c2a8066bfcb8dee0f9",
-  "pre_audit_head": "446544378a8a73797fe165c2a8066bfcb8dee0f9",
+  "reviewed_head": "580bcc47aebc58d3fa2781e785e01c3aef9fe4da",
+  "pre_audit_head": "580bcc47aebc58d3fa2781e785e01c3aef9fe4da",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
-          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
-          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
-          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
-          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
           "marker": "## B4"
         }
       ]
@@ -50,13 +52,13 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
-          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -72,7 +74,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_bf70ec27605081918f37f4a18c0e9224: Autorizo A2 exact11 y firma; public channel Sentinel_cbb23ff423d08191a71a9463e225665f",
+  "authorization": "Same-unit literal subset of USER_EXPLICIT Sentinel_bf70ec27605081918f37f4a18c0e9224: Autorizo A2 exact11 y firma",
   "unit_scoped_restrictions": [
     "PRIVATE_ALPHA_ONLY_STABLE_SIGNER_SECURE_CUSTODY",
     "PUBLIC_SIGNED_APK_AND_MANIFEST_ONLY_NO_PERSONAL_DATA",
@@ -81,6 +83,6 @@
     "NO_REPEAT_ORIGINAL_8_GREEN_ONLY_TARGETED_200_AND_UPDATE",
     "NO_PUBLICATION_UNTIL_A2_B7"
   ],
-  "pre_audit_guard_run_id": 52440236814,
-  "next": "A2 post-replacement timeout exact1 RED_FIX preaudit; guard then separate READY; no release."
+  "pre_audit_guard_run_id": 52451800540,
+  "next": "READY exact1 only; verify guard and preflight, one workflow-only change; preserve original 4/5, no release until u03 B7."
 }
