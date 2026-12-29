@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5680
+    "epoch": 5682
   },
   "automation": {
     "activation_authorized": false,
@@ -21267,10 +21267,10 @@
   },
   "product_recovery_beta_r1_matrix_reconciliation_20261228": {
     "total": 180,
-    "backend_scoped_pass_ui_pending": 58,
-    "pending_clean_beta": 122,
-    "matrix_blob": "94fecb318829ab54af1c72f48cecd7529cd42472",
-    "scope": "Guardados 8 native backend scoped B7; no global or actual UI acceptance."
+    "backend_scoped_pass_ui_pending": 60,
+    "pending_clean_beta": 120,
+    "matrix_blob": "710e9ed4fd715e38c906e4b623096f192cb2c631",
+    "scope": "History and exact receipt 2 scoped backend operations added; no UI/global beta acceptance."
   },
   "product_recovery_beta_r3_finance_kitchen_product_read_candidate_20261228": {
     "status": "B7_PASS_SCOPED",
@@ -21554,7 +21554,7 @@
     "jvm_originals": 9
   },
   "product_recovery_beta_r3_history_receipt_candidate_20261228": {
-    "status": "RED_FIX_WAIT_CI",
+    "status": "B7_PASS_SCOPED_BACKEND_UI_PENDING",
     "unit": "S4_BETA_R3_HISTORY_RECEIPT_DEV",
     "doc": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_EXACT7_NO_READY_20261228.md",
     "blob": "9ecd5f80419a72239466a07b672b1f5de7a5c700",
@@ -21572,7 +21572,7 @@
       "history.query",
       "history.receipt.read"
     ],
-    "next": "WAIT_CI 52410945529 exact7 affected native H01-H07 on RED_FIX source; independent original H08 reuse, guard 52410945657 then B7 or STOP on repeated cause. Reminder/Avisos exact16 next with local 3-fix candidate (20/20 local), after B7.",
+    "next": "Independent audit of narrowed manual-only Finanzas private prebeta; preserve Reminder/Avisos exact16 candidate deferred, no READY or new code until scope reconciliation and exact authorization.",
     "reviewed_head": "c694974fd2e236696182ae89fd9878d3e6ddb7a8",
     "authorization": "USER_EXPLICIT Autorizo Actividad exact7 y encadenamiento Sentinel_5f76dc4be7348191b9af98df5d83378c following Sentinel_5bb2147d10b88191b74b6c41b7dbfec8",
     "pre_audit_guard": 52403654351,
@@ -21607,7 +21607,63 @@
     "red_fix_prepublication": {
       "compiler": "Actual Kotlin 2.4.21 maintenance and Android authority/test compile-only PASS; previous original 12 local JVM proof unaffected",
       "workflow": "Strict YAML exact4 permit, seven selectors, 15 shell/3 Python blocks, git diff --check and exact tree PASS"
-    }
+    },
+    "b7_doc": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_B7_PASS_SCOPED_20261228.md",
+    "b7_blob": "3f480b2314aa54d2b83049ceaf664ed00068b45f",
+    "android_fresh": 7,
+    "android_reused": 1,
+    "writer_epoch": 5682,
+    "ci_result": "SUCCESS",
+    "artifacts": [
+      {
+        "id": 18097934316,
+        "selector": "h06RevocationMidCutAndBeforePublication",
+        "zip_sha256": "bbe12f4b48991a67af3c4cc704644127e5f989f6b8a4467da693afce2638545c",
+        "xml_sha256": "681f7f216e1b7edd15e5d497184d19c271634c21edbf6405ea7d27d2af8c77f4"
+      },
+      {
+        "id": 18098228678,
+        "selector": "h04CursorStaleAfterWorkspaceMutation",
+        "zip_sha256": "7022fe258325917cc44208cf4b4f3690045d895744f10c99615e6b6ce513c88b",
+        "xml_sha256": "0f7e381722fea13cffc45bd1f0c897571e1a5d6b92c76b5ddb9ab08c8377788e"
+      },
+      {
+        "id": 18098514776,
+        "selector": "h02NativeReceiptsAndTiedMessagesPaginateWithoutLoss",
+        "zip_sha256": "b98b12f60f5c0df83b38cafd1e49f417898c6537f395ab907c89e6c1edf4d2f1",
+        "xml_sha256": "186231c7aa80b74e623e9dd6c6795fa1d23137d3391f6282bc1c588b7d057714"
+      },
+      {
+        "id": 18099297432,
+        "selector": "h07LifecycleForeignAndForgedCursorDenied",
+        "zip_sha256": "dcddc3a8da7118560a7abaa7ae2819fe51fafa3ed3048eba8e8e6f9f25862d90",
+        "xml_sha256": "d6d414c7ee7f6045f3bbb5cbc6b7d84a4a4c94c6baf275c690d8e4f88741ee11"
+      },
+      {
+        "id": 18099388096,
+        "selector": "h01EmptyAndIndependentGrants",
+        "zip_sha256": "d5763fa2815dfd77cfef9c96fb9cfbb9c87d39d07628a616a85a4707b062e905",
+        "xml_sha256": "b4a8af7d0211a2f18c43ab7c16948bccabdb442fa832bead6dfcae3db434feb0"
+      },
+      {
+        "id": 18099996629,
+        "selector": "h03ReceiptExactConsentAndOriginalIdentity",
+        "zip_sha256": "31a5c357048b055748d50add1c694883b97810aa50c1d0a111eb9b6bfaea2796",
+        "xml_sha256": "185548e41808129a5b08eaf56c5eb9735ee535da65b4894dedaaad2f2d33f37f"
+      },
+      {
+        "id": 18100570384,
+        "selector": "h05CutInvalidatedByNewActualReceipt",
+        "zip_sha256": "6d168a5c9a16fad31e0ef9c411141d9ca0361620dbab01ae9f9f0f394911e51b",
+        "xml_sha256": "accbef6173e506e9d10c2efeb3899745dfb3785c96072f549c248294544dc07d"
+      },
+      {
+        "id": 18096308889,
+        "selector": "h08UnknownBeforeCommitCannotProduceReceipt",
+        "zip_sha256": "161a7134eee8ce221fc3750a1485af8b0ae72cba690374f5d8b94da5d86cb9b1",
+        "xml_sha256": "f37db6b36defe81c6061c5fe8e5129d7c69a6f0dce30cddb19e891cabbc9227d"
+      }
+    ]
   },
   "product_recovery_beta_r3_reminder_notice_candidate_20261228": {
     "status": "PREAUDITED_NO_READY",
@@ -21651,10 +21707,10 @@
     "local_originals": "docs/v5/FARO_BETA_R3_REMINDER_NOTICE_LOCAL_PRECHECK_ORIGINALS_20261228.json",
     "local_originals_blob": "e083760aeedd88042e9f35b5a1ff3840a4efcd18",
     "android_plan": "One sealed build, three groups max if measured safe, exact original XML selectors, preserve unaffected greens",
-    "next": "ONLY after ongoing History B7 and candidate documentary guard SUCCESS and explicit exact16 approval; separate READY. Three real pre-existing donor bounded projection/false complete/starvation defects included in candidate."
+    "next": "Candidate retained, deferred until manual Finance scope audit; no READY."
   },
   "product_recovery_private_prebeta_scope_20261228": {
-    "status": "HUMAN_SCOPE_RATIFIED_PLAN_NO_READY",
+    "status": "SUPERSEDED_BY_MANUAL_FINANCE_ONLY_SCOPE_NO_READY",
     "doc": "docs/v5/FARO_PREBETA_CHAT_FINANZAS_PRIVATE_SCOPE_20261228.md",
     "blob": "55514c0bbc8fe25843e6e5260b0cce1415757543",
     "base": "5ffd17377f981cc901d349b2be13d4e10ddd6220",
@@ -21664,6 +21720,17 @@
       "Sentinel_b327ad684a008191a938f27dc635b5d8",
       "Sentinel_b2765c08b8d0819183ba6985542b6421"
     ],
-    "next": "After History and Reminder/Avisos B7, reconcile independent narrow audit and implement Chat + Finanzas prebeta with updater mandatory and optional PIN/biometric controls deferred; no broader approval."
+    "next": "Independent audit of narrowed manual-only Finanzas private prebeta; preserve Reminder/Avisos exact16 candidate deferred, no READY or new code until scope reconciliation and exact authorization."
+  },
+  "product_recovery_private_manual_finance_prebeta_20261228": {
+    "status": "HUMAN_SCOPE_RATIFIED_AUDIT_PENDING_NO_READY",
+    "source_messages": [
+      "Sentinel_57404559f61881919b3042f9fc399ad3",
+      "Sentinel_72d105af5d088191830d386912bfd0f7",
+      "Sentinel_053d0528747c8191bb00dbbc24e1f849",
+      "Sentinel_a5939792688c8191ba643323aa8cfa03"
+    ],
+    "evidence": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_B7_PASS_SCOPED_20261228.md",
+    "next": "Independent audit of narrowed manual-only Finanzas private prebeta; preserve Reminder/Avisos exact16 candidate deferred, no READY or new code until scope reconciliation and exact authorization."
   }
 }

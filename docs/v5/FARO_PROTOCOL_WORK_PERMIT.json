@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "dc002644f6268e45bbaef0dad1bf5ca3c550f7d5",
+    "sha": "5ffd17377f981cc901d349b2be13d4e10ddd6220",
     "unit_id": "S4_BETA_R3_HISTORY_RECEIPT_DEV",
-    "result": "RED_FIX",
-    "scope": "FOUR_AUTHORIZED_READ_DENIALS_SAME_UNIT_EXACT4_OPTIMIZE_BORROW_NO_TTL_CHANGE",
+    "result": "PASS",
+    "scope": "AUTHENTIC_BETA_DEV_SCOPED_HISTORY_RECEIPT_7_FRESH_1_UNAFFECTED_ORIGINAL_ANDROID_UI_PENDING",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_RED_FIX_EXACT4_20261228.md",
-        "blob_sha": "17456aa12364fba74de0965b83e7f968f57145c5",
+        "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_B7_PASS_SCOPED_20261228.md",
+        "blob_sha": "3f480b2314aa54d2b83049ceaf664ed00068b45f",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
   "pre_audit_guard_run_id": 52409779745,
-  "next": "WAIT_CI 52410945529 exact7 affected native H01-H07 on RED_FIX source; independent original H08 reuse, guard 52410945657 then B7 or STOP on repeated cause. Reminder/Avisos exact16 next with local 3-fix candidate (20/20 local), after B7."
+  "next": "Independent audit of narrowed manual-only Finanzas private prebeta; preserve Reminder/Avisos exact16 candidate deferred, no READY or new code until scope reconciliation and exact authorization."
 }
