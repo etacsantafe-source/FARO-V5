@@ -10,8 +10,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
-          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
+          "path": "docs/v5/FARO_ALPHA_F4A_LAUNCHER_ANR_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "ece72ba1eda01d05aa0cb04bbbf4c3cab1cd01b0",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
-          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
+          "path": "docs/v5/FARO_ALPHA_F4A_LAUNCHER_ANR_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "ece72ba1eda01d05aa0cb04bbbf4c3cab1cd01b0",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
-          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
+          "path": "docs/v5/FARO_ALPHA_F4A_LAUNCHER_ANR_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "ece72ba1eda01d05aa0cb04bbbf4c3cab1cd01b0",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
-          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
+          "path": "docs/v5/FARO_ALPHA_F4A_LAUNCHER_ANR_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "ece72ba1eda01d05aa0cb04bbbf4c3cab1cd01b0",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
-          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
+          "path": "docs/v5/FARO_ALPHA_F4A_LAUNCHER_ANR_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "ece72ba1eda01d05aa0cb04bbbf4c3cab1cd01b0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "NOT_STARTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "57a1c9ca84022533115aaf7c35a5edc7fd34ecf0",
+    "sha": "66eb962504fd659f1444a431c3f27718331f3d76",
     "unit_id": "S4_PRIVATE_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION",
     "result": "RED_FIX",
-    "scope": "NATIVE_GESTURE_PRE_ACTIVATION_FAILURE_1_FAIL_3_NOT_RUN",
+    "scope": "CONFIRMED_EMULATOR_NEXUSLAUNCHER_ANR_4_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
-        "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
+        "path": "docs/v5/FARO_ALPHA_F4A_LAUNCHER_ANR_RED_FIX_EXACT1_20261229.md",
+        "blob_sha": "ece72ba1eda01d05aa0cb04bbbf4c3cab1cd01b0",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_SCHEMA_CHANGE_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4A RED_FIX directed CI52554191367 originals; no release."
+  "next": "F4A launcher RED_FIX exact1 preaudit guard then READY; no product change."
 }
