@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "VERIFIED"
   },
   "last_code_review": {
-    "sha": "edfc5dadcac979c00ffa29eff77568bf11b593be",
+    "sha": "9f33c5e16ce4d1cf696cca3d7e631e31472d7241",
     "unit_id": "S4_PRIVATE_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION",
-    "result": "RED_FIX",
-    "scope": "NATIVE_TEST_STALE_STATUS_READ_RACE_1_FAIL_3_NOT_RUN",
+    "result": "PASS",
+    "scope": "ALPHA_F4A_FOUR_CATALOGUE_OPERATIONS_NATIVE_4_OF_4",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F4A_READ_IDLE_RED_FIX_EXACT1_20261229.md",
-        "blob_sha": "45e53bfcda646f10e9bfa6ce7a31a0cc5181acc0",
+        "path": "docs/v5/FARO_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION_B7_PASS_20261229.md",
+        "blob_sha": "7a7d2fb297ae6222c546a21a56a14cae53dc0e61",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_SCHEMA_CHANGE_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4A read idle RED_FIX directed CI52567245421 originals; no release."
+  "next": "F4B grouped savings floor, reservation and safe capacity READ_ONLY differential audit, 19/29 Finance scoped verified; no new READY or release."
 }
