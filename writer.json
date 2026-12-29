@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_PRIVATE_ALPHA_A2_POST_REPLACEMENT_RED_FIX",
+  "token_hash": "8bf192e753b236ef7aade343492617756097a78d216ff4d365c94f41e0ec46a4",
   "target_head": "b92d3fb958af13fb2726742090dca50dbe40f3ba",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5762,
-  "timestamp": 1798522703
+  "epoch": 5763,
+  "timestamp": 1798522816
 }
