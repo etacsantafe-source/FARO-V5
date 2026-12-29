@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "d534e45ede04767bbc09c286d57ce82d07f1affc",
-    "unit_id": "S4_PRIVATE_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON",
+    "sha": "82abe1bf56f5a4646ed0d308cc70cf6af1d0036b",
+    "unit_id": "S4_PRIVATE_ALPHA_F2B_NAMED_EXPECTED_INCOME",
     "result": "PASS",
-    "scope": "ALPHA_F2A_EXPENSE_SIDE_NATIVE_4_OF_4_NINE_CATALOGUE_OPERATIONS",
+    "scope": "ALPHA_F2B_NAMED_INCOME_NATIVE_4_OF_4_COMPLETES_F2_NINE_OPS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON_B7_PASS_20261229.md",
-        "blob_sha": "3218ab5b3117a97ca7c1154df6bcb624869b09fd",
+        "path": "docs/v5/FARO_ALPHA_F2B_NAMED_EXPECTED_INCOME_B7_PASS_20261229.md",
+        "blob_sha": "b52b8e8c66149660d8abd14d40fe83182346ea25",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "NO_DEBT_NO_SCOPE_EXPANSION_NO_PUBLIC_APK_NO_EXTERNAL_MONEY"
   ],
   "pre_audit_guard_run_id": 52500944138,
-  "next": "F2B directed CI 52503163679 exact native grouped results; no release."
+  "next": "F3 grouped debt/credit/financed purchase/manual FX literal preaudit; no READY."
 }
