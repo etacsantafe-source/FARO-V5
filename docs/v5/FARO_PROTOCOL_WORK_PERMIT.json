@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B7": "PASS_SCOPED"
   },
   "last_code_review": {
     "sha": "f9726f3516fc2ef7cd80e0db6850729c51daccca",
     "unit_id": "S4_PRIVATE_ALPHA_A1_VISUAL_ONLY",
-    "result": "RED_FIX",
-    "scope": "PARTIAL_8_GREEN_AND_V03_100_PERCENT_CAPTURES_200_PENDING",
+    "result": "PASS",
+    "scope": "HUMAN_NARROWED_A1_100_PERCENT_NAV_ISOLATION_RECREATE_ONLY_200_TRANSFERRED_A2",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_PARTIAL_B7_THEME_200_PENDING_20261229.md",
-        "blob_sha": "81443f913347d7dfe126bd27255f27c667c9252f",
+        "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_B7_PASS_SCOPED_100_A2_HANDOFF_20261229.md",
+        "blob_sha": "ac7b0cd50939afcb7dad88cb70ae6d21b8d5ba6d",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "LOCAL_PREPUBLISH_VALIDATION_AND_GROUPED_ORIGINAL_XML"
   ],
   "pre_audit_guard_run_id": 52436649333,
-  "next": "Partial A1: 8/9 green; v03 partial 100% verified; 200% transition and cold restart pending. Human scope decision before A2, no repeat 100%."
+  "next": "A1 closed scoped at 100%; A2 candidate signing/update, labels, cold restart and only outstanding 200% case; no full recertification, no new authority until explicit READY."
 }
