@@ -6,6 +6,7 @@ import ar.com.faro.v5.kernel.contracts.MaterialWriteGate
 import ar.com.faro.v5.kernel.contracts.OperationId
 import ar.com.faro.v5.maintenance.ActiveGenerationPointer
 import ar.com.faro.v5.maintenance.ActiveGenerationPointerPort
+import ar.com.faro.v5.maintenance.ReminderLocalNoticeReconcileCore
 import ar.com.faro.v5.owner.reminders.api.ReminderOccurrenceStatus
 import ar.com.faro.v5.owner.reminders.api.ReminderSnapshot
 import ar.com.faro.v5.store.auxiliary.AuxiliaryDeliveryStore
@@ -103,7 +104,6 @@ internal class S4W03ReminderNoticeReconcileHost(
             val linkEpochs = linked.associateWith { id ->
                 grants.grantAfterTrustedPolicyCheck(matterScope(id))
             }
-            val omitted = linkEpochs.count { it.value == null }
 
             // Only session policy reads in this callback; never Reality or Workspace.
             val admitted: () -> Boolean = {
@@ -115,72 +115,24 @@ internal class S4W03ReminderNoticeReconcileHost(
                     }
             }
             if (!admitted()) return@withMaterialWrite S4W03NoticeReconcileResult.Denied
-            val eligible = runCatching {
-                S4W03ReminderLocalNoticeProjection.candidates(
-                    original, fromEpochMillis, untilEpochMillis, maxCandidates,
-                ) { id ->
-                    val nonce = linkEpochs[id]
-                    nonce != null && grants.epochOrNull(matterScope(id), pinned) == nonce
-                }
-            }.getOrNull() ?: return@withMaterialWrite S4W03NoticeReconcileResult.Denied
-
-            var created = 0
-            var resolved = 0
-            for (candidate in eligible) {
-                if (!admitted() || sourceSnapshotOrNull() != original) {
-                    return@withMaterialWrite S4W03NoticeReconcileResult.Partial(
-                        created, resolved, "source_or_grant_changed",
-                    )
-                }
-                val outcome = runCatching {
-                    auxiliary.routeReminderLocalOnly(candidate, admitted)
-                }.getOrNull() ?: return@withMaterialWrite S4W03NoticeReconcileResult.Partial(
-                    created, resolved, "auxiliary_route_denied_or_failed",
-                )
-                if (outcome.created) created++
+            val linkedVisible: (String) -> Boolean = { id ->
+                val nonce = linkEpochs[id]
+                nonce != null && grants.epochOrNull(matterScope(id), pinned) == nonce
             }
-
-            // Only explicitly acknowledged/cancelled occurrences or disabled
-            // source rules permit resolution. Window absence is NOT evidence.
-            val stored = runCatching { auxiliary.readNotices() }.getOrNull()
-                ?: return@withMaterialWrite S4W03NoticeReconcileResult.Partial(
-                    created, resolved, "auxiliary_read_failed",
-                )
-            for (notice in stored) {
-                if (notice.relevance != NoticeRelevance.OPEN ||
-                    !notice.sourceRef.value.startsWith("reminder:") ||
-                    notice.destinationRef.value != "faro:avisos.local"
-                ) continue
-                val id = notice.sourceRef.value.removePrefix("reminder:")
-                val rule = original.rules.singleOrNull { it.id.value == id } ?: continue
-                val link = rule.linkedMatterId
-                if (link != null && linkEpochs[link] == null) continue
-                val attendance = original.occurrences.singleOrNull {
-                    it.id.value == notice.occurrenceRef.value && it.ruleId == rule.id
-                }
-                val resolvedBySource = !rule.enabled ||
-                    attendance?.status == ReminderOccurrenceStatus.ACKNOWLEDGED ||
-                    attendance?.status == ReminderOccurrenceStatus.CANCELLED
-                if (!resolvedBySource) continue
-                if (!admitted() || sourceSnapshotOrNull() != original)
-                    return@withMaterialWrite S4W03NoticeReconcileResult.Partial(
-                        created, resolved, "source_or_grant_changed",
-                    )
-                val outcome = runCatching {
-                    auxiliary.resolveReminderLocalOnly(notice.noticeId, admitted)
-                }.getOrNull() ?: return@withMaterialWrite S4W03NoticeReconcileResult.Partial(
-                    created, resolved, "auxiliary_resolve_denied_or_failed",
-                )
-                if (outcome is ar.com.faro.v5.delivery.api.NoticeResolveResult.Resolved)
-                    resolved++
+            when (val result = ReminderLocalNoticeReconcileCore.reconcile(
+                original,fromEpochMillis,untilEpochMillis,maxCandidates,linkedVisible,admitted,
+                { sourceSnapshotOrNull() == original },
+                { candidate -> auxiliary.reminderLocalRouteCurrent(candidate,admitted) },
+                { candidate -> auxiliary.routeReminderLocalOnly(candidate,admitted) },
+                { auxiliary.readNotices() },
+                { id -> auxiliary.resolveReminderLocalOnly(id,admitted) },
+            )) {
+                ReminderLocalNoticeReconcileCore.Result.Denied -> S4W03NoticeReconcileResult.Denied
+                is ReminderLocalNoticeReconcileCore.Result.Saved -> S4W03NoticeReconcileResult.Saved(
+                    result.created,result.resolved,result.omitted,result.sourceRevision,result.complete)
+                is ReminderLocalNoticeReconcileCore.Result.Partial -> S4W03NoticeReconcileResult.Partial(
+                    result.created,result.resolved,result.reason)
             }
-            if (!admitted() || sourceSnapshotOrNull() != original)
-                return@withMaterialWrite S4W03NoticeReconcileResult.Partial(
-                    created, resolved, "source_changed_after_auxiliary_commit",
-                )
-            S4W03NoticeReconcileResult.Saved(
-                created, resolved, omitted, original.revision, complete = omitted == 0,
-            )
         } finally {
             grants.revokeAll()
         }

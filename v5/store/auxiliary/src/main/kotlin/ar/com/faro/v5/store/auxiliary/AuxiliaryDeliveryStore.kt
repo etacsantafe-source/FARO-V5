@@ -100,6 +100,8 @@ class AuxiliaryDeliveryStore private constructor(
     private val stagedReceiptOwner: Boolean = false,
     private val betaBookmarkOnly: Boolean = false,
     private val betaBookmarkReadOnly: Boolean = false,
+    private val betaNoticeOnly: Boolean = false,
+    private val betaNoticeReadOnly: Boolean = false,
 ) : DeliveryPersistencePort,
     DeliveryDispatchPersistencePort,
     DeliveryProjectionPersistencePort,
@@ -262,9 +264,9 @@ class AuxiliaryDeliveryStore private constructor(
                         check(fence()) { "Auxiliary4 owner lost generation authority" }
                         if (!stagedReceiptOwner) validateSchema4ReceiptTable()
                     }
-                    if (betaBookmarkOnly) {
+                    if (betaBookmarkOnly || betaNoticeOnly) {
                         checkNotNull(receiptAuthorityFence)
-                        if (betaBookmarkReadOnly) connection.execSQL("PRAGMA query_only = ON")
+                        if (betaBookmarkReadOnly || betaNoticeReadOnly) connection.execSQL("PRAGMA query_only = ON")
                         else {
                             connection.execSQL("PRAGMA foreign_keys = ON")
                             connection.execSQL("PRAGMA synchronous = FULL")
@@ -699,6 +701,38 @@ class AuxiliaryDeliveryStore private constructor(
         } }
         if (result is NoticeResolveResult.Resolved) publishNoticeCommit()
         return result
+    }
+
+    /** Pure probe of an exact local Reminder projection. Missing or stale
+     * projections are not skipped; the canonical route path can repair them.
+     * A restored missing intent must never be created by this read. */
+    fun reminderLocalRouteCurrent(candidate: NoticeCandidate, admitted: () -> Boolean): Boolean = synchronized(lock) {
+        checkOpen()
+        check(admitted() && receiptAuthorityFence?.invoke() != false)
+        require(candidate.noticeKey.value.startsWith("reminder:") &&
+            candidate.sourceRef.value.startsWith("reminder:") &&
+            candidate.destinationRef.value == "faro:avisos.local" &&
+            candidate.materiality == NoticeMateriality.NOTICE)
+        val expected = reminderLocalIds(candidate.noticeKey,candidate.occurrenceRef)
+        val prior = readRoute(candidate.noticeKey,candidate.occurrenceRef)
+        if (prior == null) {
+            check(admitted() && receiptAuthorityFence?.invoke() != false)
+            return@synchronized false
+        }
+        val n = prior.notice
+        val i = prior.intent
+        check(n.noticeId == expected.noticeId && i.deliveryIntentId == expected.deliveryIntentId &&
+            i.effectId == expected.effectId && i.noticeId == n.noticeId &&
+            n.sourceRef == candidate.sourceRef && n.destinationRef == candidate.destinationRef &&
+            i.sink == DeliverySink.ANDROID_NOTIFICATION && i.state == DeliveryEffectState.SUPPRESSED_POLICY)
+        val desired = if (n.relevance == NoticeRelevance.RESOLVED)
+            DeliveryDesiredAction.CANCEL else DeliveryDesiredAction.UPSERT
+        check(i.desiredAction == desired)
+        val terminal = n.relevance == NoticeRelevance.RESOLVED || n.attention == NoticeAttention.DISMISSED
+        val current = terminal || (n.materiality == candidate.materiality &&
+            n.sensitivity == candidate.sensitivity && n.summary == candidate.summary)
+        check(admitted() && receiptAuthorityFence?.invoke() != false)
+        current
     }
 
     private fun reminderLocalIds(key: NoticeKey, occurrence: OccurrenceRef): NoticeMaterializationIds {
@@ -1906,6 +1940,71 @@ class AuxiliaryDeliveryStore private constructor(
     )
 
     companion object {
+        /** Purpose-limited local reminder notice handle; no dispatch, owner or generic store escape. */
+        interface BetaNoticeHandle : AutoCloseable {
+            fun read(): List<NoticeSnapshot>
+            fun current(candidate: NoticeCandidate): Boolean
+            fun route(candidate: NoticeCandidate): NoticeRouteResult.Materialized
+            fun resolve(id: NoticeId): NoticeResolveResult
+            fun attention(key: String, id: NoticeId, revision: Long, target: NoticeAttention): S4W03NoticeAttentionReceiptV4Result
+        }
+
+        enum class BetaNoticePurpose { READ, RECONCILE_LOCAL, ATTENTION }
+        data class BetaNoticeAttentionRequest(val key: String,val id: NoticeId,val revision: Long,val target: NoticeAttention)
+        fun openBetaNoticeExistingDev(witness: FileDevRootLease.BetaAuxiliaryWitness,
+            gate: SingleProcessMaterialWriteGate, generation: String, sequence: Long,
+            purpose: BetaNoticePurpose, exactAttention: BetaNoticeAttentionRequest?, admitted: () -> Boolean): BetaNoticeHandle {
+            check((purpose == BetaNoticePurpose.ATTENTION) == (exactAttention != null))
+            val readOnly = purpose == BetaNoticePurpose.READ
+            val file = witness.requireAuxiliaryFile(gate, generation, sequence)
+            fun bound(): Boolean = witness.requireAuxiliaryFile(gate, generation, sequence) == file && admitted()
+            val driver = object : SQLiteDriver {
+                override fun open(fileName: String): SQLiteConnection {
+                    check(bound() && fileName == file.toString())
+                    val flags = if (readOnly) SQLITE_OPEN_READONLY else SQLITE_OPEN_READWRITE
+                    return BundledSQLiteDriver().open(fileName, flags or SQLITE_OPEN_NOFOLLOW).trackBundledResources()
+                }
+            }
+            val store = AuxiliaryDeliveryStore(file.toString(), driver, {}, gate, null, ::bound,
+                betaNoticeOnly = true, betaNoticeReadOnly = readOnly)
+            return object : BetaNoticeHandle {
+                override fun read(): List<NoticeSnapshot> = synchronized(store.lock) {
+                    check(bound())
+                    val local = store.readNotices().filter { it.sourceRef.value.startsWith("reminder:") &&
+                        it.destinationRef.value == "faro:avisos.local" }
+                    for (n in local) {
+                        val ids = store.reminderLocalIds(n.noticeKey,n.occurrenceRef)
+                        check(n.noticeId == ids.noticeId && n.noticeKey.value == "reminder:" + n.occurrenceRef.value)
+                        store.readRouteByNoticeId(n.noticeId)?.let { r ->
+                            check(r.intent.state == DeliveryEffectState.SUPPRESSED_POLICY &&
+                                r.intent.deliveryIntentId == ids.deliveryIntentId && r.intent.effectId == ids.effectId &&
+                                r.intent.sink == DeliverySink.ANDROID_NOTIFICATION &&
+                                r.intent.desiredAction == if(n.relevance == NoticeRelevance.OPEN)
+                                    DeliveryDesiredAction.UPSERT else DeliveryDesiredAction.CANCEL)
+                        }
+                    }
+                    check(bound()); local
+                }
+                override fun current(candidate: NoticeCandidate): Boolean {
+                    check(purpose == BetaNoticePurpose.RECONCILE_LOCAL && bound())
+                    return store.reminderLocalRouteCurrent(candidate,::bound)
+                }
+                override fun route(candidate: NoticeCandidate): NoticeRouteResult.Materialized {
+                    check(purpose == BetaNoticePurpose.RECONCILE_LOCAL && bound())
+                    return store.routeReminderLocalOnly(candidate,::bound)
+                }
+                override fun resolve(id: NoticeId): NoticeResolveResult {
+                    check(purpose == BetaNoticePurpose.RECONCILE_LOCAL && bound())
+                    return store.resolveReminderLocalOnly(id,::bound)
+                }
+                override fun attention(key: String, id: NoticeId, revision: Long, target: NoticeAttention): S4W03NoticeAttentionReceiptV4Result {
+                    check(purpose == BetaNoticePurpose.ATTENTION && exactAttention == BetaNoticeAttentionRequest(key,id,revision,target) && bound())
+                    return store.mutateReminderNoticeAttentionWithReceipt(key,id,revision,target,::bound)
+                }
+                override fun close() = store.close()
+            }
+        }
+
         // Exact authenticated Auxiliary4 borrow; no generic writable store escapes.
         interface BetaBookmarkHandle : AutoCloseable {
             fun read(request: BookmarkReadRequest): Pair<BookmarkReadResult, Long>

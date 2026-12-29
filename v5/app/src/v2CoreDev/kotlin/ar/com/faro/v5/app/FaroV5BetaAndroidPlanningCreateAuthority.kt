@@ -37,6 +37,13 @@ internal class FaroV5BetaAndroidPlanningCreateAuthority private constructor(
     fun confirmMatterGesture(action: BetaPlanningAction, validForMillis: Long = 120_000L) {
         requireForeground(); planning.confirmMatterGestureDev(action, validForMillis)
     }
+    fun confirmReminderGesture(action: BetaPlanningAction, validForMillis: Long = 120_000L) {
+        requireForeground(); planning.confirmReminderGestureDev(action, validForMillis)
+    }
+    fun confirmReminderMatterLink(action: BetaPlanningAction, matter: String, validForMillis: Long = 120_000L) {
+        requireForeground(); planning.confirmReminderMatterLinkDev(action, matter, validForMillis)
+    }
+    fun revokeReminderMatterLinks() { mainThread(); planning.revokeReminderMatterLinksDev() }
     fun execute(action: BetaPlanningAction) = planning.execute(action)
     fun revokeWorkspace() { mainThread(); planning.revokeWorkspaceDev() }
     fun revokeOwner() { mainThread(); planning.revokeOwnerDev() }

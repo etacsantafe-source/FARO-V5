@@ -8,6 +8,8 @@ import ar.com.faro.v5.kernel.runtime.PreparedPlan
 import ar.com.faro.v5.kernel.runtime.PreparedPlanEnvelopeCodec
 import ar.com.faro.v5.owner.objectives.api.*
 import ar.com.faro.v5.owner.matters.api.*
+import ar.com.faro.v5.owner.reminders.api.*
+import ar.com.faro.v5.store.reality.Sql16DevReminderAdmission
 import ar.com.faro.v5.store.reality.RealityStore
 import ar.com.faro.v5.store.reality.Sql16DevObjectiveCreateAdmission
 import ar.com.faro.v5.store.reality.Sql16DevMatterCreateAdmission
@@ -25,7 +27,14 @@ sealed interface BetaPlanningCreateIntent {
     val payload: CanonicalPayload
     val expectedRevision: Long
     val isObjective get() = this is Objective || this is ObjectiveMutation
-    val isMutation get() = this is ObjectiveMutation || this is MatterMutation
+    val isMatter get() = this is Matter || this is MatterMutation
+    val isMutation get() = this is ObjectiveMutation || this is MatterMutation || this is Reminder
+    data class Reminder(override val requestId: String, override val chat: ConversationId,
+        val intent: S4W03ReminderIntent) : BetaPlanningCreateIntent {
+        override val operation get() = intent.operation
+        override val payload get() = S4W03ReminderMutationPayload.encode(intent)
+        override val expectedRevision get() = intent.expectedRevision
+    }
     data class ObjectiveMutation(override val requestId: String, override val chat: ConversationId,
         val intent: Sql16DevObjectiveCreateAdmission.BetaMutationIntent) : BetaPlanningCreateIntent {
         override val operation get() = intent.operation
@@ -158,7 +167,19 @@ internal class BetaGenesisPlanningMaterialScope(
         return "Asunto ${intent.id.value}\n" + change
     }
 
-    internal fun execute(action: BetaPlanningAction, grantCurrent: () -> Unit,
+    private fun describeReminder(intent: S4W03ReminderIntent): String {
+        fun rule(r: ReminderRule) = r.id.value + " — " + r.title + "\n" + r.anchorLocalDate + " " + r.anchorLocalTime + " " + r.zoneId +
+            "\n" + r.recurrence + "; activo=" + r.enabled + "; asunto=" + (r.linkedMatterId ?: "sin vínculo")
+        return when(val c = intent.change) {
+            is S4W03ReminderChange.Create -> "Crear recordatorio\n"+rule(c.rule)
+            is S4W03ReminderChange.Update -> "Editar recordatorio\nAnterior: "+rule(c.original)+"\nNuevo: "+rule(c.revised)
+            is S4W03ReminderChange.Cancel -> "Cancelar recordatorio\n"+rule(c.original)
+            is S4W03ReminderChange.Attend -> "Atender recordatorio "+c.acknowledged.ruleId.value+"\nOcurrencia: "+c.acknowledged.id.value+
+                "\nVence: "+c.acknowledged.dueAtEpochMillis+"\nAtendido: "+c.acknowledged.acknowledgedAtEpochMillis
+        }
+    }
+
+    internal fun execute(action: BetaPlanningAction, grantCurrent: () -> Unit, linkGranted: (String) -> Boolean,
         workspaceFence: ProductChatCommitFence, realityFence: ProductChatCommitFence,
         onAttempt: () -> Unit, afterBegin: () -> Unit, afterCommitBeforeAck: () -> Unit,
         beforeClose: () -> Unit): BetaPlanningResult {
@@ -172,14 +193,21 @@ internal class BetaGenesisPlanningMaterialScope(
             is BetaPlanningCreateIntent.MatterMutation -> requested.intent
             else -> null
         }
+        val reminder = (requested as? BetaPlanningCreateIntent.Reminder)?.intent
         val op = requested.operation
         val contract = checkNotNull(catalog.current(op))
-        check(if (requested.isObjective) ObjectiveHistoryOperations.allows(contract) else MatterReviewOperations.allows(contract))
+        check(when {
+            requested.isObjective -> ObjectiveHistoryOperations.allows(contract)
+            requested.isMatter -> MatterReviewOperations.allows(contract)
+            reminder != null -> S4W03ReminderOperations.allows(contract)
+            else -> false
+        })
         val prefix = when (requested) {
             is BetaPlanningCreateIntent.Objective -> "beta-objective-create"
             is BetaPlanningCreateIntent.Matter -> "beta-matter-create"
             is BetaPlanningCreateIntent.ObjectiveMutation -> "beta-objective-mutation"
             is BetaPlanningCreateIntent.MatterMutation -> "beta-matter-mutation"
+            is BetaPlanningCreateIntent.Reminder -> "beta-reminder"
         }
         val domain = if (requested.isMutation) "faro.beta.planning.mutation" else "faro.beta.planning.create"
         val id = prefix + ":" + CanonicalHashBuilder.domain("$domain.review.v1")
@@ -242,6 +270,8 @@ internal class BetaGenesisPlanningMaterialScope(
                         file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
                     is BetaPlanningCreateIntent.ObjectiveMutation -> ConversationWorkspaceStore.openBetaObjectiveMutationReviewExistingDev(
                         file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
+                    is BetaPlanningCreateIntent.Reminder -> ConversationWorkspaceStore.openBetaReminderReviewExistingDev(
+                        file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
                     is BetaPlanningCreateIntent.MatterMutation -> ConversationWorkspaceStore.openBetaMatterMutationReviewExistingDev(
                         file, verifier, gate, ::requirePhysical, requested.chat, id, plan.planFingerprint)
                 }
@@ -281,15 +311,23 @@ internal class BetaGenesisPlanningMaterialScope(
                 else Sql16DevMatterCreateAdmission.betaCreate(
                     physical, gate, pointer.generationId.value, pointer.sequence, matter, ::current, quarantine,
                     realityFence, ::witness)
+            val reminderAdmission = if (!writable || reminder == null) null else
+                Sql16DevReminderAdmission(physical, gate, pointer.generationId.value, pointer.sequence,
+                    reminder, ::current, quarantine, realityFence, ::witness, linkGranted)
             val reality = opened {
                 RealityStore(directory.resolve(GenerationStoreFiles.REALITY).toString(),
                     planningStage8 = true, materialWriteGate = gate,
                     householdActive16DevReadOnly = { requirePhysical(); true },
-                    objectiveCreateSql16Dev = objectiveAdmission, matterCreateSql16Dev = matterAdmission)
+                    objectiveCreateSql16Dev = objectiveAdmission, matterCreateSql16Dev = matterAdmission, reminderSql16Dev = reminderAdmission)
             }
             val inspection = reality.maintenance.inspect()
             check(inspection.schemaVersion == 16 && inspection.integrityHealthy && inspection.foreignKeysHealthy)
             fullCurrent()
+            fun reminderSnapshot() = reality.planningDueReadOwnersForTrustedHost().reminders.read()
+            fun linkedAllowed(snapshot: ReminderSnapshot): Boolean = reminder == null ||
+                reminder.linkedMatterIds(snapshot).all { linkGranted(it) &&
+                    reality.matterPersistence.read().matters.any { matter -> matter.id.value == it } }
+            if (reminder != null && !linkedAllowed(reminderSnapshot())) return BetaPlanningResult.Denied
             fun observed(row: ConversationPlanReviewSnapshot, receipt: ExecutionReceipt? = null): BetaPlanningResult {
                 fullCurrent()
                 return BetaPlanningResult.Observed(BetaPlanningDisplay(row.context(), workspace.snapshot().revision, row.state, receipt))
@@ -308,6 +346,16 @@ internal class BetaGenesisPlanningMaterialScope(
                     val snapshot = reality.objectivePersistence.read()
                     snapshot.revision >= Math.addExact(objectiveMutation.expectedRevision, 1L) &&
                         snapshot.objectives.singleOrNull { it.id == objectiveMutation.id }?.let(objectiveMutation::matches) == true
+                } else if (reminder != null) {
+                    val snapshot = reminderSnapshot()
+                    linkedAllowed(snapshot) && snapshot.revision == Math.addExact(reminder.expectedRevision, 1L) &&
+                        when (val c = reminder.change) {
+                            is S4W03ReminderChange.Create -> snapshot.rules.singleOrNull { it.id == c.rule.id } == c.rule
+                            is S4W03ReminderChange.Update -> snapshot.rules.singleOrNull { it.id == c.revised.id } == c.revised
+                            is S4W03ReminderChange.Cancel -> snapshot.rules.singleOrNull { it.id == c.original.id } ==
+                                c.original.copy(enabled = false, updatedAtEpochMillis = c.atEpochMillis)
+                            is S4W03ReminderChange.Attend -> snapshot.occurrences.singleOrNull { it.id == c.acknowledged.id } == c.acknowledged
+                        }
                 } else {
                     val m = checkNotNull(matter)
                     val snapshot = reality.matterPersistence.read()
@@ -326,6 +374,7 @@ internal class BetaGenesisPlanningMaterialScope(
                 val snapshot = reality.objectivePersistence.read()
                 snapshot.revision == objective.expectedRevision && snapshot.objectives.none { it.id == objective.form.id }
             } else if (objectiveMutation != null) objectiveMutation.applyOn(reality.objectivePersistence.read()) != null
+            else if (reminder != null) reminderSnapshot().let { reminder.validOn(it) && linkedAllowed(it) }
             else checkNotNull(matter).applyOn(reality.matterPersistence.read()) != null
             if (action.gesture == BetaPlanningGesture.OPEN_REVIEW) {
                 if (prior != null) {
@@ -339,6 +388,7 @@ internal class BetaGenesisPlanningMaterialScope(
                         "\nPrioridad: " + f.priority + "\nFecha: " + (f.dueDate ?: "sin fecha") +
                         "\nMeta: " + (f.target?.let { t -> "${t.value} ${t.unit.label} (${t.unit.kind})" } ?: "sin meta")
                 } else if (objectiveMutation != null) describeObjectiveMutation(objectiveMutation)
+                else if (reminder != null) describeReminder(reminder)
                 else if (requested.isMutation) describeMatterMutation(checkNotNull(matter))
                 else (checkNotNull(matter).change as MatterReviewChange.Create).form.let { f ->
                     "Crear asunto local: " + f.title.value + "\nDetalle: " + f.detail.value +
@@ -395,6 +445,8 @@ internal class BetaGenesisPlanningMaterialScope(
             if (!canApply()) return BetaPlanningResult.Denied
             val binding: OperationBindingPort = if (requested.isObjective)
                 ObjectiveReviewedEditBinding(op, reality.objectivePersistence, catalog)
+            else if (reminder != null) reality.reminderMutationBindingsForTrustedHost(catalog) { linkGranted(it) }
+                .single { it.operationId == op }
             else MatterReviewBinding(op, reality.matterPersistence, catalog)
             val revalidator = object : OperationRevalidationPort {
                 override val operationId = op
@@ -464,7 +516,8 @@ internal class BetaGenesisPlanningMaterialScope(
                     workspace.selected(requested.chat, id, revision)?.second == applying
                 if (ok) {
                     if (requested.isObjective) reality.promoteSql16ObjectiveCreateDevOnly(identity)
-                    else reality.promoteSql16MatterCreateDevOnly(identity)
+                    else if (requested.isMatter) reality.promoteSql16MatterCreateDevOnly(identity)
+                    else reality.promoteSql16ReminderDevOnly(identity)
                     promoted = identity
                 }
                 ok
@@ -503,6 +556,7 @@ class BetaGenesisPlanningCreateDev private constructor(
         val phase: BetaGenesisMaterialAdmission.Evidence, val issued: Long, val lifetime: Long)
     private var workspaceGrant: Grant? = null
     private var ownerGrant: Grant? = null
+    private val linkGrants = mutableMapOf<String, Grant>()
     private var running = false
     private class Revoked : IllegalStateException("Exact local Planning owner or Workspace grant revoked")
     internal enum class Edge { AFTER_BEGIN, BEFORE_REALITY_COMMIT, AFTER_REALITY_COMMIT, BEFORE_CLOSE }
@@ -515,10 +569,10 @@ class BetaGenesisPlanningCreateDev private constructor(
     }
     fun foregroundEnteredDev(): Unit = synchronized(mutex) {
         check(!closed)
-        if (!foreground) { foreground = true; session = UUID.randomUUID(); workspaceGrant = null; ownerGrant = null }
+        if (!foreground) { foreground = true; session = UUID.randomUUID(); workspaceGrant = null; ownerGrant = null; linkGrants.clear() }
     }
     fun foregroundLostDev(): Unit = synchronized(mutex) {
-        foreground = false; session = UUID.randomUUID(); workspaceGrant = null; ownerGrant = null
+        foreground = false; session = UUID.randomUUID(); workspaceGrant = null; ownerGrant = null; linkGrants.clear()
     }
     fun confirmWorkspaceGestureDev(action: BetaPlanningAction, validForMillis: Long = 120_000L): Unit =
         synchronized(mutex) { workspaceGrant = newGrant(action, validForMillis) }
@@ -529,13 +583,25 @@ class BetaGenesisPlanningCreateDev private constructor(
         }
     fun confirmMatterGestureDev(action: BetaPlanningAction, validForMillis: Long = 120_000L): Unit =
         synchronized(mutex) {
-            require(!action.intent.isObjective && action.requiresOwner)
+            require(action.intent.isMatter && action.requiresOwner)
             ownerGrant = newGrant(action, validForMillis)
         }
+    fun confirmReminderGestureDev(action: BetaPlanningAction, validForMillis: Long = 120_000L): Unit =
+        synchronized(mutex) {
+            require(action.intent is BetaPlanningCreateIntent.Reminder && action.requiresOwner)
+            ownerGrant = newGrant(action, validForMillis)
+        }
+    fun confirmReminderMatterLinkDev(action: BetaPlanningAction, matter: String, validForMillis: Long = 120_000L): Unit =
+        synchronized(mutex) {
+            require(action.intent is BetaPlanningCreateIntent.Reminder)
+            MatterId.of(matter)
+            linkGrants[matter] = newGrant(action, validForMillis)
+        }
+    fun revokeReminderMatterLinksDev(): Unit = synchronized(mutex) { linkGrants.clear() }
     fun revokeWorkspaceDev(): Unit = synchronized(mutex) { workspaceGrant = null }
     fun revokeOwnerDev(): Unit = synchronized(mutex) { ownerGrant = null }
     override fun close(): Unit = synchronized(mutex) {
-        closed = true; foreground = false; session = UUID.randomUUID(); workspaceGrant = null; ownerGrant = null
+        closed = true; foreground = false; session = UUID.randomUUID(); workspaceGrant = null; ownerGrant = null; linkGrants.clear()
     }
     private fun valid(g: Grant, action: BetaPlanningAction): Boolean {
         val age = System.nanoTime() - g.issued
@@ -551,7 +617,7 @@ class BetaGenesisPlanningCreateDev private constructor(
             val f = if (action.requiresOwner) ownerGrant ?: return BetaPlanningResult.Denied else null
             if (!valid(w, action) || (f != null && !valid(f, action))) return BetaPlanningResult.Denied
             running = true
-            w to f
+            Triple(w, f, if(action.intent is BetaPlanningCreateIntent.Reminder) linkGrants.filterValues { valid(it,action) } else emptyMap())
         }
         var started = false
         var workspaceCommitAttempted = false
@@ -562,7 +628,14 @@ class BetaGenesisPlanningCreateDev private constructor(
                 (grants.second != null && (ownerGrant !== grants.second || !valid(checkNotNull(grants.second), action))))
                 throw Revoked()
         }
-        fun current() = synchronized(mutex) { checkCurrent() }
+        fun current() = synchronized(mutex) {
+            checkCurrent()
+            if (grants.third.any { (id, g) -> linkGrants[id] !== g || !valid(g, action) }) throw Revoked()
+        }
+        fun linkGranted(id: String): Boolean = synchronized(mutex) {
+            checkCurrent()
+            grants.third[id]?.let { linkGrants[id] === it && valid(it, action) } == true
+        }
         var result: BetaPlanningResult = BetaPlanningResult.Unavailable
         return try {
             current()
@@ -571,19 +644,19 @@ class BetaGenesisPlanningCreateDev private constructor(
                 current()
                 val workspaceFence = ProductChatCommitFence { commit ->
                     synchronized(mutex) {
-                        checkCurrent(); material.requireLive(); checkCurrent(); workspaceCommitAttempted = true; commit()
+                        current(); material.requireLive(); current(); workspaceCommitAttempted = true; commit()
                     }
                 }
                 val realityFence = ProductChatCommitFence { commit ->
                     fault(Edge.BEFORE_REALITY_COMMIT)
                     synchronized(mutex) {
                         check(action.gesture == BetaPlanningGesture.APPLY && !realityCommitAttempted)
-                        checkCurrent(); material.requireLive(); checkCurrent()
+                        current(); material.requireLive(); current()
                         realityCommitAttempted = true
                         commit()
                     }
                 }
-                result = material.execute(action, ::current, workspaceFence, realityFence,
+                result = material.execute(action, ::current, ::linkGranted, workspaceFence, realityFence,
                     { started = true }, { fault(Edge.AFTER_BEGIN) }, {
                         check(realityCommitAttempted)
                         try { fault(Edge.AFTER_REALITY_COMMIT) } catch (failure: Throwable) {
@@ -603,6 +676,7 @@ class BetaGenesisPlanningCreateDev private constructor(
             synchronized(mutex) {
                 if (workspaceGrant === grants.first) workspaceGrant = null
                 if (ownerGrant === grants.second) ownerGrant = null
+                grants.third.forEach { (id,g) -> if (linkGrants[id] === g) linkGrants.remove(id) }
                 running = false
             }
         }
