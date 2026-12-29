@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "0e77c37d15e704e06502a1c0fcad217def0ffd64",
-    "unit_id": "S4_PRIVATE_ALPHA_F1B_GROUPED_MANUAL_LEDGER",
+    "sha": "d534e45ede04767bbc09c286d57ce82d07f1affc",
+    "unit_id": "S4_PRIVATE_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON",
     "result": "PASS",
-    "scope": "PRIVATE_ALPHA_FINANCE_F1B_NATIVE_3_OF_3_4_CATALOGUE_OPERATIONS",
+    "scope": "ALPHA_F2A_EXPENSE_SIDE_NATIVE_4_OF_4_NINE_CATALOGUE_OPERATIONS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F1B_GROUPED_MANUAL_LEDGER_B7_PASS_20261229.md",
-        "blob_sha": "826c4ee0729668788f116d2c621f398d9c5ed010",
+        "path": "docs/v5/FARO_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON_B7_PASS_20261229.md",
+        "blob_sha": "3218ab5b3117a97ca7c1154df6bcb624869b09fd",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "NO_PUBLIC_APK_NO_REAL_USER_DATA_NO_EXTERNAL_MONEY"
   ],
   "pre_audit_guard_run_id": 52489145795,
-  "next": "F2A directed CI 52490171893 original four grouped scenarios; B7 pending, F2B no READY."
+  "next": "F2B expected-income and durable meaningful names contract differential NO READY."
 }
