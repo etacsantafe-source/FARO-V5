@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-a1-visual-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_A1_VISUAL_ONLY",
   "reviewed_head": "862ddffde6f8ddf98571b94740d3e3537a01b881",
   "pre_audit_head": "862ddffde6f8ddf98571b94740d3e3537a01b881",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +81,5 @@
     "LOCAL_PREPUBLISH_VALIDATION_AND_GROUPED_ORIGINAL_XML"
   ],
   "pre_audit_guard_run_id": 52436649333,
-  "next": "READY theme test exact2; rerun v03/v04 only, preserve v01/v02 and donor."
+  "next": "WAIT_CI alpha 52437186342 two theme cases; guard52437186418. Retain 7 originals; correct inherited alpha labels before delivery."
 }
