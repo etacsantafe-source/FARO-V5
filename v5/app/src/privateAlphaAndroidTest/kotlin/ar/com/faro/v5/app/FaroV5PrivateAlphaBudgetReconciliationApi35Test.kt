@@ -100,17 +100,30 @@ class FaroV5PrivateAlphaBudgetReconciliationApi35Test {
     }
     private fun awaitText(tag:String,part:String) {
         var observed: String? = null
+        var idle = false
+        // The controller keeps its previous status while busy; a text match alone
+        // must never authorize a direct material read before the worker closes.
+        val idleTag = when(tag) {
+            "alpha-plan-status", "alpha-reconciliation-status", "alpha-budget-result" -> "alpha-plan-consult"
+            "alpha-plan-pending-text" -> "alpha-plan-pending-confirm"
+            "alpha-account-pending-text" -> "alpha-account-pending-confirm"
+            "alpha-entry-pending-text" -> "alpha-entry-pending-confirm"
+            "alpha-account-status" -> "alpha-account-review"
+            "alpha-entry-status" -> "alpha-entry-review"
+            else -> null
+        }
         try {
             rule.waitUntil(150_000) {
                 rule.activityRule.scenario.onActivity { a ->
                     observed=a.window.decorView.findViewWithTag<TextView>(tag)?.text?.toString()
+                    idle=idleTag==null || a.window.decorView.findViewWithTag<View>(idleTag)?.let { it.isShown && it.isEnabled }==true
                 }
                 check(observed?.startsWith("Operación no disponible") != true) { "FARO Finance reported unavailable at $tag" }
-                observed?.contains(part)==true
+                idle && observed?.contains(part)==true
             }
         } catch (failure: Exception) {
             // All strings in this test are synthetic; record the actual UI condition before teardown.
-            throw AssertionError("Expected $part at $tag; observed=$observed", failure)
+            throw AssertionError("Expected $part at $tag; observed=$observed idle=$idle idleTag=$idleTag", failure)
         }
     }
     private fun openFinance() {
@@ -168,6 +181,7 @@ class FaroV5PrivateAlphaBudgetReconciliationApi35Test {
     private fun budgetRead(period:YearMonth=month) {
         set("alpha-plan-month",period.toString());set("alpha-budget-category","Alimentos")
         tap("alpha-budget-read");awaitText("alpha-plan-status","Calendario local actualizado")
+        awaitText("alpha-budget-result","$period · Alimentos · límite")
     }
     private fun budgetSet(value:String) {
         set("alpha-budget-limit",value);save("alpha-budget-set","Fijar presupuesto")
@@ -186,8 +200,9 @@ class FaroV5PrivateAlphaBudgetReconciliationApi35Test {
         budgetRead();assertNull(product().budget!!.limitMinor)
         budgetSet("500");val before=ledger()
         assertEquals(2L,before.revision);assertTrue(before.entries.isEmpty())
-        assertEquals(50000L,checkNotNull(product().budget!!.limitMinor))
-        assertEquals(50000L,checkNotNull(product().budget!!.estimatedAvailableMinor))
+        val setBudget=checkNotNull(product().budget)
+        assertEquals(50000L,checkNotNull(setBudget.limitMinor))
+        assertEquals(50000L,checkNotNull(setBudget.estimatedAvailableMinor))
         // Navigate through the actual Finance home, not a synthetic review fixture.
         tapLabel("Volver a Finanzas");expense()
         tapLabel("Volver a Finanzas");tapLabel("Plan");consultPlan();budgetRead()
@@ -249,7 +264,8 @@ class FaroV5PrivateAlphaBudgetReconciliationApi35Test {
         assertNotEquals(prior[1].toInt(),android.os.Process.myPid())
         val snap=ledger();assertEquals(11L,snap.revision);assertEquals(3,snap.entries.size)
         assertEquals(105000L,snap.ledgerMinor(snap.accounts.single().accountId))
-        assertNull(product().budget!!.limitMinor);assertEquals(2,product().reconciliation!!.rows.size)
+        val current=product()
+        assertNull(current.budget!!.limitMinor);assertEquals(2,current.reconciliation!!.rows.size)
         assertEquals(50000L,checkNotNull(product(month.plusMonths(3)).budget!!.limitMinor))
         val proof=FaroV5PrivateAlphaFinanceRoot.financePlatform(ctx)
         val key=FinanceBudgetKey(month,FinanceEntryCategory.of("Alimentos"),FinanceCurrencyCode.of("ARS"))
