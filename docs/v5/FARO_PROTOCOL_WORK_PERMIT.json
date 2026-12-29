@@ -82,5 +82,5 @@
     "NO_PUBLICATION_UNTIL_A2_B7"
   ],
   "pre_audit_guard_run_id": 52440236814,
-  "next": "A2 B6 code published; wait source guard and stable signer custody, directed CI 52441898671. No emulator if custody missing; no release."
+  "next": "A2 stable signing configured by owner; CI 52441898671 attempt2 only; compare exact public cert 341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282; no release yet."
 }
