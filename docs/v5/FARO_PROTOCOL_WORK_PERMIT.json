@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-private-alpha-a2-update-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER",
   "reviewed_head": "580bcc47aebc58d3fa2781e785e01c3aef9fe4da",
   "pre_audit_head": "580bcc47aebc58d3fa2781e785e01c3aef9fe4da",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +82,5 @@
     "NO_PUBLICATION_UNTIL_A2_B7"
   ],
   "pre_audit_guard_run_id": 52451800540,
-  "next": "READY exact1 only; verify guard and preflight, one workflow-only change; preserve original 4/5, no release until u03 B7."
+  "next": "A2 run52452613012 directed u02 prerequisite + u03 only; inspect native original evidence, no release before B7 and guard."
 }
