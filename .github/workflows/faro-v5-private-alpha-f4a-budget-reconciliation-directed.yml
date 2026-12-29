@@ -34,8 +34,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 10
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 10
+          test "${#changed[@]}" -eq 2
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 2
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
@@ -135,9 +135,11 @@ jobs:
           set -Eeuo pipefail
           cd "$GITHUB_WORKSPACE"
           diagnostics() {
-            timeout 15s adb shell dumpsys activity instrumentation > alpha-f4a-evidence/instrumentation-state.txt 2>&1 || true
-            timeout 15s adb logcat -d -t 2000 > alpha-f4a-evidence/diagnostic-logcat.txt 2>&1 || true
-            timeout 15s adb logcat -d -s FAROAlphaFinance:I System.err:W TestRunner:E > alpha-f4a-evidence/finance-diagnostics.txt 2>&1 || true
+            timeout 15s adb shell dumpsys activity activities > alpha-f4a-evidence/activity-state.txt 2>&1 || true
+            timeout 15s adb shell dumpsys window > alpha-f4a-evidence/window-state.txt 2>&1 || true
+            timeout 15s adb shell dumpsys power > alpha-f4a-evidence/power-state.txt 2>&1 || true
+            timeout 30s adb logcat -d > alpha-f4a-evidence/diagnostic-logcat.txt 2>&1 || true
+            timeout 15s adb logcat -d -s FAROAlphaFinance:I FAROAlphaFinanceTest:I System.err:W TestRunner:E > alpha-f4a-evidence/finance-diagnostics.txt 2>&1 || true
           }
           trap diagnostics ERR
           sha256sum -c alpha-f4a-evidence/apk-sha256.txt
@@ -162,8 +164,35 @@ jobs:
           verify_device "$APP_PACKAGE.test" alpha-f4a-apks/test.apk
           runner="$APP_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
           test_class=ar.com.faro.v5.app.FaroV5PrivateAlphaBudgetReconciliationApi35Test
+          prepare_focus() {
+            local method="$1" attempt
+            for attempt in 1 2 3; do
+              {
+                echo "PRE-INSTRUMENT $method attempt=$attempt"
+                adb get-state
+                adb shell getprop sys.boot_completed
+                adb shell input keyevent KEYCODE_WAKEUP
+                adb shell wm dismiss-keyguard
+                timeout 45s adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" || true
+                sleep 2
+                timeout 15s adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mShowingLockscreen' || true
+                timeout 15s adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' || true
+                timeout 15s adb shell dumpsys power | grep -E 'mWakefulness=|Display Power:' || true
+              } > "alpha-f4a-evidence/preflight-$method-$attempt.txt" 2>&1
+              cat "alpha-f4a-evidence/preflight-$method-$attempt.txt"
+              if test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 &&
+                 timeout 15s adb shell dumpsys window | grep -E "mCurrentFocus.*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" &&
+                 timeout 15s adb shell dumpsys activity activities | grep -E "(topResumedActivity|mResumedActivity).*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity"; then
+                return 0
+              fi
+              sleep 3
+            done
+            echo "BLOCKED_INFRA_PRE_INSTRUMENT_FOCUS $method"
+            return 1
+          }
           instrument() {
             local method="$1" file="$2"
+            prepare_focus "$method"
             echo "START $method"
             timeout --kill-after=10s 900s adb shell am instrument -w -r -e class "$test_class#$method" "$runner" | tee "alpha-f4a-evidence/$file"
             grep -F 'OK (1 test)' "alpha-f4a-evidence/$file"

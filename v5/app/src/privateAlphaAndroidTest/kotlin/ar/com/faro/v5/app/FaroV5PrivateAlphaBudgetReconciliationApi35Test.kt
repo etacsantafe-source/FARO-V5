@@ -54,19 +54,32 @@ class FaroV5PrivateAlphaBudgetReconciliationApi35Test {
         native<View>(tag) { v -> assertTrue(tag,v.isEnabled); v.requestRectangleOnScreen(Rect(0,0,v.width,v.height),true) }
         rule.waitForIdle()
         var x=0f; var y=0f
-        rule.waitUntil(15_000) {
-            var seen=false
-            rule.activityRule.scenario.onActivity { a ->
-                val v=a.window.decorView.findViewWithTag<View>(tag)
-                if(v!=null && v.isShown && v.isEnabled && a.hasWindowFocus()) {
-                    val rect=Rect()
-                    if(v.getLocalVisibleRect(rect) && rect.width()>10 && rect.height()>10) {
-                        val location=IntArray(2); v.getLocationOnScreen(location)
-                        x=location[0]+rect.exactCenterX(); y=location[1]+rect.exactCenterY(); seen=true
-                    }
-                }
-            };seen
+        var last="not inspected"
+        try {
+            rule.waitUntil(15_000) {
+                var seen=false
+                rule.activityRule.scenario.onActivity { a ->
+                    val v=a.window.decorView.findViewWithTag<View>(tag)
+                    if(v!=null) {
+                        val rect=Rect();val visible=v.getLocalVisibleRect(rect)
+                        val loc=IntArray(2);v.getLocationOnScreen(loc)
+                        last="tag=$tag focus=${a.hasWindowFocus()} shown=${v.isShown} enabled=${v.isEnabled} size=${v.width}x${v.height} visible=$visible rect=$rect screen=${loc.contentToString()}"
+                        if(v.isShown && v.isEnabled && a.hasWindowFocus() && visible && rect.width()>10 && rect.height()>10) {
+                            x=loc[0]+rect.exactCenterX();y=loc[1]+rect.exactCenterY();seen=true
+                        } else if(v.isShown && v.isEnabled && v.width>10 && v.height>10 &&
+                            (!visible || rect.width()<=10 || rect.height()<=10)) {
+                            // Layout/scroll may not have settled at the first request. Repeat only
+                            // before dispatch; require the actual visible rectangle and real focus.
+                            v.requestRectangleOnScreen(Rect(0,0,v.width,v.height),true)
+                        }
+                    } else last="tag=$tag absent focus=${a.hasWindowFocus()}"
+                };seen
+            }
+        } catch(failure:Exception) {
+            android.util.Log.e("FAROAlphaFinanceTest","Pre-dispatch unavailable: $last")
+            throw AssertionError("Pre-dispatch unavailable: $last",failure)
         }
+        android.util.Log.i("FAROAlphaFinanceTest","Dispatch ready: $last")
         val t=SystemClock.uptimeMillis()
         MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,x,y,0).also { instr.sendPointerSync(it); it.recycle() }
         MotionEvent.obtain(t,SystemClock.uptimeMillis(),MotionEvent.ACTION_UP,x,y,0).also { instr.sendPointerSync(it); it.recycle() }
