@@ -60,14 +60,14 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "f9726f3516fc2ef7cd80e0db6850729c51daccca",
-    "unit_id": "S4_PRIVATE_ALPHA_A1_VISUAL_ONLY",
-    "result": "PASS",
-    "scope": "HUMAN_NARROWED_A1_100_PERCENT_NAV_ISOLATION_RECREATE_ONLY_200_TRANSFERRED_A2",
+    "sha": "165f1df9efd84846a97a7abb4be1da5dea5c8fa1",
+    "unit_id": "S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER",
+    "result": "RED_FIX",
+    "scope": "POST_REPLACEMENT_INSTRUMENTATION_TIMEOUT_ORIGINAL_4_PASS_PRESERVED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_B7_PASS_SCOPED_100_A2_HANDOFF_20261229.md",
-        "blob_sha": "ac7b0cd50939afcb7dad88cb70ae6d21b8d5ba6d",
+        "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
+        "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
         "marker": "## B7"
       }
     ]
@@ -82,5 +82,5 @@
     "NO_PUBLICATION_UNTIL_A2_B7"
   ],
   "pre_audit_guard_run_id": 52440236814,
-  "next": "A2 stable signing configured by owner; CI 52441898671 attempt2 only; compare exact public cert 341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282; no release yet."
+  "next": "A2 post-replacement timeout exact1 RED_FIX preaudit; guard then separate READY; no release."
 }
