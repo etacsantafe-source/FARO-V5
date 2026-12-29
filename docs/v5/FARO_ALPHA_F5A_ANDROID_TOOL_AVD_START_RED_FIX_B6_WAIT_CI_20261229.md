@@ -1,0 +1,6 @@
+# F5A Android tools and AVD start RED_FIX B6 WAIT CI
+Corrected exact1 source 8280fabab8b91833c5912f80b2862afdfca6668b tree 6d700e3657dd62210260930d94f97dab9d00c6e2; READY 280acaf3d00471e786b3472e42f3f216fe494c81 guard52640230745 SUCCESS, original FARO_PROTOCOL_PREFLIGHT_PASS S4_PRIVATE_ALPHA_F5A_GROUPED_CREDIT_FINANCING 280acaf3d00471e786b3472e42f3f216fe494c81. Preaudit ddfe123f21a19061f66b8ee4b3fec998330e7a98 guard52639626151 SUCCESS. Original run52629872027 failed infra ADB PATH and unknown emulator AVD; all four cases not run, original artifact18189619868 intact.
+## B6
+- .github/workflows/faro-v5-private-alpha-f5a-credit-directed.yml ba70129cfdc82f0a06cc51008f7dde845479cfad
+Local YAML/bash syntax and mocked runner path/AVD/one init PASS (not real emulator); exact same original test source, case artifacts, signing and code. Explicit ANDROID_SDK_HOME/USER_HOME/EMULATOR_HOME/AVD_HOME, persistent PATH with verified adb path, explicit AVD config/ini and emulator list, serial, bounded boot with PID failure detection, cleanup absolute path. No code change or release.
+Directed CI52640713171, source guard52640713193. B7 pending real Android originals. 26/29. Writer released/permit BLOCKED; no new READY. STOP if same infra failure repeats.

@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-private-alpha-f5a-credit-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_F5A_GROUPED_CREDIT_FINANCING",
   "reviewed_head": "ddfe123f21a19061f66b8ee4b3fec998330e7a98",
   "pre_audit_head": "ddfe123f21a19061f66b8ee4b3fec998330e7a98",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "NO_EXISTING_ROOT_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK_NO_FX"
   ],
-  "next": "F5A Android tools and AVD startup fix exact1 after READY guard; no product code/release."
+  "next": "F5A corrected CI52640713171 originals per case and source guard52640713193; no release."
 }
