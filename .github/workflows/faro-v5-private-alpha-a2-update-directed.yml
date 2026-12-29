@@ -1,0 +1,281 @@
+name: FARO private alpha A2 signed updater directed
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - 'v5/app/build.gradle.kts'
+      - 'v5/app/src/privateAlpha/AndroidManifest.xml'
+      - 'v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaActivity.kt'
+      - 'v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApplication.kt'
+      - 'v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateController.kt'
+      - 'v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt'
+      - 'v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt'
+      - 'v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApi35Test.kt'
+      - 'v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateApi35Test.kt'
+      - '.github/workflows/faro-v5-private-alpha-a2-update-directed.yml'
+      - '.github/workflows/faro-v5-private-alpha-a2-release.yml'
+permissions:
+  contents: read
+jobs:
+  android:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER')
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      APP_PACKAGE: ar.com.faro.alpha.productbeta
+      SOURCE_VERSION: '67'
+      TARGET_VERSION: '68'
+      SELECTORS: ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v01CleanPrivateHostAndManifest,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v05TargetedThemeTransition200,ar.com.faro.v5.app.FaroV5PrivateAlphaUpdateApi35Test#u01AlphaLabelsAndUpdateControls
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact A2 source and permit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#changed[@]}" -eq 11
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 11
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER "${args[@]}"
+          mkdir -p alpha-a2-evidence
+          git rev-parse HEAD > alpha-a2-evidence/source-sha.txt
+          printf '%s\n' "$SELECTORS" > alpha-a2-evidence/selectors.txt
+      - name: Verify signing custody configured
+        id: custody
+        env:
+          KEY_B64: ${{ secrets.FARO_ALPHA_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.FARO_ALPHA_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.FARO_ALPHA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEY_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "BLOCKED_STABLE_SIGNER_NOT_CONFIGURED; no compile/emulator/publication" > alpha-a2-evidence/custody.txt
+            echo "::notice::Stable signing custody is not yet configured; no tests were run."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "STABLE_SIGNING_INPUTS_PRESENT" > alpha-a2-evidence/custody.txt
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.custody.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare compile SDK
+        if: steps.custody.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+      - name: Build signed B and A/test pair once, then destroy runner signing copy
+        if: steps.custody.outputs.ready == 'true'
+        env:
+          KEY_B64: ${{ secrets.FARO_ALPHA_KEYSTORE_B64 }}
+          FARO_ALPHA_KEYSTORE_PASSWORD: ${{ secrets.FARO_ALPHA_KEYSTORE_PASSWORD }}
+          FARO_ALPHA_KEY_PASSWORD: ${{ secrets.FARO_ALPHA_KEY_PASSWORD }}
+          FARO_ALPHA_KEY_ALIAS: faro-alpha
+        run: |
+          set -euo pipefail
+          umask 077
+          export FARO_ALPHA_KEYSTORE_FILE="$RUNNER_TEMP/faro-alpha-stable.p12"
+          trap 'rm -f "$FARO_ALPHA_KEYSTORE_FILE" "$RUNNER_TEMP/faro-alpha-wrong.p12"' EXIT
+          printf '%s' "$KEY_B64" | base64 -d > "$FARO_ALPHA_KEYSTORE_FILE"
+          unset KEY_B64
+          test -s "$FARO_ALPHA_KEYSTORE_FILE"
+          mkdir -p alpha-a2-apks alpha-a2-evidence v5/app/src/privateAlphaAndroidTest/assets
+          build() {
+            local ver="$1"; shift
+            (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroPrivateAlphaAndroidTest=true -PfaroPrivateAlphaStableSigning=true "-PfaroPrivateAlphaVersionCode=$ver" "-PfaroPrivateAlphaVersionName=5.0.0-alpha.$ver" "$@")
+          }
+          build "$TARGET_VERSION" :app:assemblePrivateAlpha 2>&1 | tee alpha-a2-evidence/build-b.log
+          cp v5/app/build/outputs/apk/privateAlpha/app-privateAlpha.apk "alpha-a2-apks/FARO-alpha-$TARGET_VERSION.apk"
+          cp "alpha-a2-apks/FARO-alpha-$TARGET_VERSION.apk" v5/app/src/privateAlphaAndroidTest/assets/faro-alpha-update-b.apk
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/faro-alpha-wrong.p12" -storepass ephemeral-test-only -keypass ephemeral-test-only -alias wrong -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Wrong test only" >/dev/null 2>&1
+          sign="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$sign" sign --ks "$RUNNER_TEMP/faro-alpha-wrong.p12" --ks-pass pass:ephemeral-test-only --ks-key-alias wrong --out v5/app/src/privateAlphaAndroidTest/assets/faro-alpha-wrong-signer.apk "alpha-a2-apks/FARO-alpha-$TARGET_VERSION.apk"
+          build "$SOURCE_VERSION" :app:assemblePrivateAlpha :app:assemblePrivateAlphaAndroidTest 2>&1 | tee alpha-a2-evidence/build-a.log
+          cp v5/app/build/outputs/apk/privateAlpha/app-privateAlpha.apk "alpha-a2-apks/FARO-alpha-$SOURCE_VERSION.apk"
+          cp v5/app/build/outputs/apk/androidTest/privateAlpha/app-privateAlpha-androidTest.apk alpha-a2-apks/instrumentation.apk
+          for f in alpha-a2-apks/*.apk; do
+            "$sign" verify --print-certs "$f" > "alpha-a2-evidence/$(basename "$f").cert.txt"
+          done
+          # Android refuses nonmatching instrumentation on a nondebug host.
+          getcert() { sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "alpha-a2-evidence/$1.cert.txt"; }
+          cert="$(getcert FARO-alpha-$SOURCE_VERSION.apk)"
+          test "${#cert}" -eq 64
+          test "$cert" = "$(getcert FARO-alpha-$TARGET_VERSION.apk)"
+          test "$cert" = "$(getcert instrumentation.apk)"
+          printf '%s\n' "$cert" > alpha-a2-evidence/stable-cert-sha256.txt
+          sha256sum alpha-a2-apks/*.apk > alpha-a2-evidence/apk-pair-sha256.txt
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          apkanalyzer="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name apkanalyzer -print -quit)"
+          for v in "$SOURCE_VERSION" "$TARGET_VERSION"; do
+            "$aapt" dump badging "alpha-a2-apks/FARO-alpha-$v.apk" > "alpha-a2-evidence/badging-$v.txt"
+            grep -F "package: name='$APP_PACKAGE' versionCode='$v'" "alpha-a2-evidence/badging-$v.txt"
+            "$apkanalyzer" manifest print "alpha-a2-apks/FARO-alpha-$v.apk" > "alpha-a2-evidence/manifest-$v.xml"
+          done
+          python3 - <<'PY'
+          import os,xml.etree.ElementTree as ET,zipfile
+          ns='{http://schemas.android.com/apk/res/android}'
+          for v in (os.environ['SOURCE_VERSION'],os.environ['TARGET_VERSION']):
+              root=ET.parse(f'alpha-a2-evidence/manifest-{v}.xml').getroot()
+              assert root.get('package')==os.environ['APP_PACKAGE']
+              a=root.find('application')
+              assert a.get(ns+'name')=='ar.com.faro.v5.app.FaroV5PrivateAlphaApplication'
+              assert a.get(ns+'debuggable','false')=='false' and a.get(ns+'allowBackup')=='false'
+              assert {x.get(ns+'name') for x in root if x.tag.startswith('uses-permission')}=={'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.REQUEST_INSTALL_PACKAGES'}
+              assert not [x for x in a if x.tag in ('provider','service','activity-alias')]
+              receivers=a.findall('receiver')
+              assert len(receivers)==1 and receivers[0].get(ns+'name')=='ar.com.faro.v5.platform.android.update.FaroUpdateInstallStatusReceiver' and receivers[0].get(ns+'exported')=='false'
+              acts=a.findall('activity')
+              assert len(acts)==1 and acts[0].get(ns+'name')=='ar.com.faro.v5.app.FaroV5PrivateAlphaActivity' and acts[0].get(ns+'exported')=='true'
+              with zipfile.ZipFile(f'alpha-a2-apks/FARO-alpha-{v}.apk') as z:
+                  assert not any(n.startswith('assets/faro-') or (n.startswith('assets/') and 'synthetic' in n.lower()) for n in z.namelist())
+          PY
+      - name: Prepare one grouped emulator session
+        if: steps.custody.outputs.ready == 'true'
+        run: |
+          cat > "$RUNNER_TEMP/faro-alpha-a2.sh" <<'SCRIPT'
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          sha256sum -c alpha-a2-evidence/apk-pair-sha256.txt
+          adb get-state | grep -Fx device
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell wm size 1080x2340
+          adb shell wm density 480
+          adb shell settings put system font_scale 1.0
+          adb shell cmd uimode night no
+          adb shell logcat -b crash -c
+          verify_device() {
+            local pkg="$1" file="$2" dest="$3" path hash expected
+            path="$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p' | head -1)"
+            test -n "$path"
+            hash="$(adb shell sha256sum "$path" | tr -d '\r' | cut -d' ' -f1)"
+            expected="$(sha256sum "$file" | cut -d' ' -f1)"
+            test "$hash" = "$expected"
+            printf '%s %s\n' "$pkg" "$hash" > "alpha-a2-evidence/$dest"
+          }
+          a="alpha-a2-apks/FARO-alpha-$SOURCE_VERSION.apk"
+          b="alpha-a2-apks/FARO-alpha-$TARGET_VERSION.apk"
+          t="alpha-a2-apks/instrumentation.apk"
+          adb install -r -t "$a"
+          adb install -r -t "$t"
+          verify_device "$APP_PACKAGE" "$a" precheck-app.txt
+          verify_device "$APP_PACKAGE.test" "$t" precheck-test.txt
+          # Run exact changed-manifest, transferred theme transition, labels/controls with actual AndroidJUnitRunner.
+          # Raw original Android instrumentation status retained; no synthetic XML or fake success.
+          runner="$APP_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
+          instrument() {
+            local selector="$1" file="$2"
+            adb shell am instrument -w -r -e class "$selector" "$runner" | tee "alpha-a2-evidence/$file"
+            grep -Eq 'OK \([123] tests?\)' "alpha-a2-evidence/$file"
+            ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "alpha-a2-evidence/$file"
+          }
+          instrument "$SELECTORS" precheck-original.txt
+          grep -F 'OK (3 tests)' alpha-a2-evidence/precheck-original.txt
+          adb shell appops set "$APP_PACKAGE" REQUEST_INSTALL_PACKAGES allow
+          adb shell pm grant "$APP_PACKAGE" android.permission.POST_NOTIFICATIONS
+          adb shell settings put system font_scale 1.0
+          verify_device "$APP_PACKAGE" "$a" before-update-app.txt
+          adb shell dumpsys package "$APP_PACKAGE" > alpha-a2-evidence/before-package.txt
+          instrument ar.com.faro.v5.app.FaroV5PrivateAlphaUpdateApi35Test#u02StageRejectAndCommitWithAndroidConsent prepare-update-original.txt
+          adb logcat -d -s FARO_A2:I > alpha-a2-evidence/pending-callback.txt
+          grep -F AWAITING_USER_ACTION alpha-a2-evidence/pending-callback.txt
+          # Only click the OS package installer confirmation in the API35 emulator.
+          found=0
+          for attempt in $(seq 1 15); do
+            adb shell uiautomator dump /data/local/tmp/faro-a2-consent.xml >/dev/null 2>&1 || true
+            adb exec-out cat /data/local/tmp/faro-a2-consent.xml > alpha-a2-evidence/os-consent.xml || true
+            point="$(python3 - <<'PY'
+          import re,xml.etree.ElementTree as E
+          try:
+              root=E.parse('alpha-a2-evidence/os-consent.xml').getroot()
+              for n in root.iter('node'):
+                  if n.get('package') not in ('com.android.packageinstaller','com.google.android.packageinstaller','com.android.permissioncontroller','com.google.android.permissioncontroller'): continue
+                  if n.get('text','').strip().lower() not in ('update','install'): continue
+                  if n.get('enabled')!='true': continue
+                  b=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+                  if len(b)==4: print((b[0]+b[2])//2,(b[1]+b[3])//2); break
+          except (E.ParseError,OSError): pass
+          PY
+          )"
+            if [ -n "$point" ]; then
+              adb exec-out screencap -p > alpha-a2-evidence/os-consent.png
+              read -r x y <<< "$point"
+              adb shell input tap "$x" "$y"
+              found=1
+              break
+            fi
+            sleep 2
+          done
+          test "$found" -eq 1
+          for attempt in $(seq 1 30); do
+            if adb shell dumpsys package "$APP_PACKAGE" | grep -Fq "versionCode=$TARGET_VERSION "; then break; fi
+            sleep 2
+          done
+          adb shell dumpsys package "$APP_PACKAGE" | grep -F "versionCode=$TARGET_VERSION "
+          verify_device "$APP_PACKAGE" "$b" after-update-app.txt
+          adb shell dumpsys package "$APP_PACKAGE" > alpha-a2-evidence/after-package.txt
+          adb shell am force-stop "$APP_PACKAGE"
+          adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" > alpha-a2-evidence/restart.txt
+          grep -F 'Status: ok' alpha-a2-evidence/restart.txt
+          instrument ar.com.faro.v5.app.FaroV5PrivateAlphaUpdateApi35Test#u03VerifyAfterReplacementAndColdRestart verify-update-original.txt
+          adb logcat -d -s FARO_A2:I > alpha-a2-evidence/installed-callback.txt
+          grep -F "version=$TARGET_VERSION preference=DARK" alpha-a2-evidence/installed-callback.txt
+          adb logcat -b crash -d > alpha-a2-evidence/crash.txt
+          for f in $(adb shell 'ls /data/local/tmp/faro-alpha-a2*.png /data/local/tmp/faro-alpha-diagnostic*.png 2>/dev/null' | tr -d '\r'); do
+            adb pull "$f" alpha-a2-evidence/ >/dev/null
+          done
+          printf '%s\n' "FARO_A2_NATIVE_PASS" > alpha-a2-evidence/result.txt
+          SCRIPT
+          bash -n "$RUNNER_TEMP/faro-alpha-a2.sh"
+      - name: Enable emulator KVM
+        if: steps.custody.outputs.ready == 'true'
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Grouped Android API35 update and transferred case
+        if: steps.custody.outputs.ready == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash "$RUNNER_TEMP/faro-alpha-a2.sh"
+      - name: Retain original evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-a2-originals-${{ github.run_attempt }}
+          path: alpha-a2-evidence
+          if-no-files-found: error
+      - name: Seal accepted signed candidate only after successful native session
+        if: success() && steps.custody.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-a2-signed-candidate-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            alpha-a2-apks/FARO-alpha-68.apk
+            alpha-a2-evidence
+          if-no-files-found: error
+          retention-days: 30

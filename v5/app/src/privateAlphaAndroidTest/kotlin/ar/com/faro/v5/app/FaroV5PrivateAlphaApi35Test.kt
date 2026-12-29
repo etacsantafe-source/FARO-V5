@@ -91,7 +91,8 @@ class FaroV5PrivateAlphaApi35Test {
         }.toList()
         assertTrue("Unexpected owner state: ${forbidden.map { it.name }}", forbidden.isEmpty())
         assertFalse(ctx.noBackupFilesDir.listFiles().orEmpty().any {
-            it.name.startsWith("faro-") && !it.name.startsWith("faro-product-presentation.preferences_pb")
+            it.name.startsWith("faro-") && !it.name.startsWith("faro-product-presentation.preferences_pb") &&
+                it.name !in setOf("faro-alpha-update-control", "faro-v5-update-staging")
         })
         assertTrue(ctx.assets.list("").orEmpty().none { it.startsWith("faro-product-") || it.contains("synthetic", true) })
     }
@@ -101,14 +102,17 @@ class FaroV5PrivateAlphaApi35Test {
         assertEquals(FaroV5PrivateAlphaActivity.PACKAGE_ID, ctx.packageName)
         assertEquals(0, ctx.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE)
         assertEquals(0, ctx.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
-        assertEquals(PackageManager.PERMISSION_DENIED, ctx.checkSelfPermission(Manifest.permission.INTERNET))
+        assertEquals(PackageManager.PERMISSION_GRANTED, ctx.checkSelfPermission(Manifest.permission.INTERNET))
         val flags = PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS or
             PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS
         val info = ctx.packageManager.getPackageInfo(ctx.packageName, flags)
         assertEquals(listOf(FaroV5PrivateAlphaActivity::class.java.name), info.activities.orEmpty().map { it.name })
         assertTrue(info.activities.orEmpty().single().exported)
-        assertTrue(info.services.orEmpty().isEmpty() && info.receivers.orEmpty().isEmpty() && info.providers.orEmpty().isEmpty())
-        assertTrue(info.requestedPermissions.orEmpty().isEmpty())
+        assertTrue(info.services.orEmpty().isEmpty() && info.providers.orEmpty().isEmpty())
+        assertEquals(listOf("ar.com.faro.v5.platform.android.update.FaroUpdateInstallStatusReceiver"), info.receivers.orEmpty().map { it.name })
+        assertFalse(info.receivers.orEmpty().single().exported)
+        assertEquals(setOf(Manifest.permission.INTERNET, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.REQUEST_INSTALL_PACKAGES),
+            info.requestedPermissions.orEmpty().toSet())
         assertEquals(1, ctx.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER).setPackage(ctx.packageName), 0).size)
         rule.onNodeWithContentDescription("Empezar una conversación").assertIsNotEnabled()
@@ -169,11 +173,26 @@ class FaroV5PrivateAlphaApi35Test {
             throw failure
         }
     }
+    private fun foreground() {
+        rule.waitUntil(45_000) {
+            var live = false
+            runCatching { rule.activityRule.scenario.onActivity {
+                live = it.hasWindowFocus() && it.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+            } }
+            live
+        }
+        rule.waitForIdle()
+    }
     private fun chooseTheme(index: Int, dark: Boolean, scale: Float) {
+        foreground()
         click(nav("CHAT")); expect(title("FARO")); drawer("Ajustes")
         val choice = hasTestTag("ajustes-theme-choice-$index"); expect(choice)
         if (rule.onAllNodes(choice and isSelected()).fetchSemanticsNodes().isEmpty()) {
-            click(choice,true)
+            val node = rule.onNode(choice)
+            if (!node.isDisplayed()) node.performScrollTo()
+            foreground()
+            node.assertIsDisplayed().performTouchInput { click(center) }
+            rule.waitForIdle()
         }
         // Theme recreation may restore the saveable Ajustes root or return to Chat.
         // Verify actual configuration and persisted choice; never infer success from navigation alone.
@@ -200,6 +219,24 @@ class FaroV5PrivateAlphaApi35Test {
                     shell("input keyevent KEYCODE_BACK"); expect(nav("CHAT"))
                 }
             }
+            assertNoOwnerState()
+        } finally {
+            val value = original.toFloatOrNull()
+            if (value != null && value in .5f..3f) shell("settings put system font_scale $value")
+            else shell("settings delete system font_scale")
+        }
+    }
+    // A2 runs only the previously red transition, not v03's 100% or general matrix.
+    @Test fun v05TargetedThemeTransition200() {
+        val original = shell("settings get system font_scale").trim()
+        try {
+            shell("settings put system font_scale 2.0"); awaitConfig(2f); foreground()
+            chooseTheme(2,true,2f)
+            chooseTheme(1,false,2f)
+            click(nav("FINANZAS")); native("p003a-finance") {
+                assertFalse(FaroV5ProductNativeStyle(it.context).dark)
+            }
+            capture("a2-targeted-light-200")
             assertNoOwnerState()
         } finally {
             val value = original.toFloatOrNull()

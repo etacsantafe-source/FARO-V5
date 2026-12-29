@@ -50,7 +50,27 @@ sealed interface FaroV5AjustesThemeState {
     data class Saving(val previous: Ready) : FaroV5AjustesThemeState
     data object Unavailable : FaroV5AjustesThemeState
 }
+enum class FaroV5AlphaUpdatePhase {
+    IDLE, CHECKING, CURRENT, AVAILABLE, VERIFYING, VERIFIED, INSTALLING, WAITING_ANDROID, BLOCKED, ERROR
+}
+data class FaroV5AlphaUpdateUi(
+    val phase: FaroV5AlphaUpdatePhase = FaroV5AlphaUpdatePhase.IDLE,
+    val message: String = "Sin comprobación",
+    val version: String? = null,
+    val canInstall: Boolean = false,
+    val installPermissionRequired: Boolean = false,
+    val notificationsRequired: Boolean = false,
+)
+interface FaroV5AlphaUpdatePort {
+    val state: StateFlow<FaroV5AlphaUpdateUi>
+    fun check()
+    fun verifyDownload()
+    fun install()
+    fun openInstallPermission()
+    fun openNotificationPermission()
+}
 interface FaroV5AjustesPort {
+    val alphaUpdate: FaroV5AlphaUpdatePort? get() = null
     val state: StateFlow<FaroV5AjustesThemeState>
     val appliedTheme: FaroV5AjustesTheme
     fun requestTheme(mode: FaroV5AjustesTheme, expectedRevision: Long)
@@ -71,7 +91,7 @@ private fun AjustesPresentation(preview: FaroV5AjustesPreview?) {
         else LocalFaroV5ProductThemeOverride.current ?: isSystemInDarkTheme()
     FaroV5PresentationTheme(productVisual = true, darkTheme = selectedDark) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            AjustesContent(preview, mode, state) { next ->
+            AjustesContent(preview, mode, state, if (LocalFaroV5PrivateAlphaVisual.current) port?.alphaUpdate else null) { next ->
                 if (preview != null) previewMode = next
                 else if (state is FaroV5AjustesThemeState.Ready) port?.requestTheme(next, state.revision)
             }
@@ -81,9 +101,10 @@ private fun AjustesPresentation(preview: FaroV5AjustesPreview?) {
 
 @Composable
 private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTheme,
-    state: FaroV5AjustesThemeState, setMode: (FaroV5AjustesTheme) -> Unit) {
+    state: FaroV5AjustesThemeState, update: FaroV5AlphaUpdatePort?, setMode: (FaroV5AjustesTheme) -> Unit) {
     val context = LocalContext.current
     val alpha = LocalFaroV5PrivateAlphaVisual.current
+    val updateState = update?.state?.collectAsState()?.value
     val font = LocalDensity.current.fontScale
     val packageInfo = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
@@ -135,7 +156,7 @@ private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTh
                 }
                 Text(when (state) {
                     FaroV5AjustesThemeState.Loading -> "Leyendo preferencia…"
-                    is FaroV5AjustesThemeState.Saving -> "Guardando… Se volverá a abrir Chat."
+                    is FaroV5AjustesThemeState.Saving -> if (alpha) "Guardando… Se actualizará la apariencia." else "Guardando… Se volverá a abrir Chat."
                     else -> "Preferencia no disponible. Volvé a abrir FARO."
                 }, Modifier.testTag("ajustes-theme-status"), color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall)
@@ -149,8 +170,9 @@ private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTh
         }
         FaroV5ProductSectionTitle("Privacidad y datos")
         FaroV5ProductCard(Modifier.testTag("ajustes-privacy")) {
-            AjustesRow(Icons.Default.Lock, "Datos de prueba", "Entorno DEV aislado", "ajustes-data")
-            FaroV5ProductStatusLabel(if(noInternet) "LOCAL · Internet no autorizado" else "Conectividad disponible · no consultada",
+            AjustesRow(Icons.Default.Lock, if (alpha) "Datos locales" else "Datos de prueba",
+                if (alpha) "Alfa visual · sin operaciones habilitadas" else "Entorno DEV aislado", "ajustes-data")
+            FaroV5ProductStatusLabel(if(alpha && !noInternet) "Internet solo para actualizaciones" else if(noInternet) "LOCAL · Internet no autorizado" else "Conectividad disponible · no consultada",
                 if(noInternet) FaroV5ProductIndicatorTone.NEUTRAL else FaroV5ProductIndicatorTone.UNAVAILABLE)
             HorizontalDivider()
             AjustesRow(Icons.Default.Lock, "Fuentes y permisos", "Autorización por cada módulo", "ajustes-permissions")
@@ -179,17 +201,33 @@ private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTh
             }
             HorizontalDivider()
             AjustesRow(Icons.Default.Refresh, "Buscar actualizaciones",
-                if(preview==FaroV5AjustesPreview.NEW_VERSION_EXAMPLE) "Ejemplo · versión nueva" else if (alpha) "Actualizador pendiente" else "Sin comprobación · DEV aislado", "ajustes-update")
+                if(preview==FaroV5AjustesPreview.NEW_VERSION_EXAMPLE) "Ejemplo · versión nueva" else if (alpha) updateState?.message ?: "Actualizador no disponible" else "Sin comprobación · DEV aislado", "ajustes-update")
             if(preview==FaroV5AjustesPreview.NEW_VERSION_EXAMPLE)
                 FaroV5ProductStatusLabel("Nueva versión · ejemplo",FaroV5ProductIndicatorTone.NEUTRAL,Modifier.testTag("ajustes-update-example"))
             FaroV5ProductDetailLink(if(detail=="update") "Cerrar detalle" else "Ver actualización", { toggle("update") },
                 Modifier.testTag("ajustes-update-detail"))
             if(detail=="update") Column(Modifier.testTag("ajustes-update-open"),verticalArrangement=Arrangement.spacedBy(FaroV5Spacing.compact)) {
-                Text(if(preview==FaroV5AjustesPreview.NEW_VERSION_EXAMPLE)
-                    "Ejemplo de aviso confirmado · no hay descarga real." else if (alpha) "El actualizador aún no está habilitado en este alfa." else "Actualización no disponible en este DEV aislado.")
-                Text("Una versión futura deberá comprobar paquete, firma, versión y hash antes de ofrecer la instalación. Android puede pedir confirmación.",
-                    color=colors.onSurfaceVariant)
-                FaroV5ProductAction("Actualizar", {},Modifier.fillMaxWidth().testTag("ajustes-install-disabled"),primary=true,enabled=false)
+                if (alpha && update != null && updateState != null) {
+                    Text(updateState.message, Modifier.testTag("alpha-update-status"))
+                    updateState.version?.let { Text("Versión: $it") }
+                    val busy = updateState.phase in setOf(FaroV5AlphaUpdatePhase.CHECKING, FaroV5AlphaUpdatePhase.VERIFYING, FaroV5AlphaUpdatePhase.INSTALLING, FaroV5AlphaUpdatePhase.WAITING_ANDROID)
+                    FaroV5ProductAction("Comprobar", update::check, Modifier.fillMaxWidth().testTag("alpha-update-check"), enabled=!busy && !updateState.canInstall)
+                    if (updateState.phase == FaroV5AlphaUpdatePhase.AVAILABLE) {
+                        FaroV5ProductAction("Descargar y verificar", update::verifyDownload, Modifier.fillMaxWidth().testTag("alpha-update-verify"),primary=true)
+                    }
+                    if (updateState.installPermissionRequired) FaroV5ProductAction("Permitir instalación",update::openInstallPermission,Modifier.fillMaxWidth().testTag("alpha-update-install-permission"))
+                    if (updateState.notificationsRequired) FaroV5ProductAction("Permitir avisos de instalación",update::openNotificationPermission,Modifier.fillMaxWidth().testTag("alpha-update-notification-permission"))
+                    if(updateState.canInstall) {
+                        Text("Se comprobó firma, paquete, versión y hash. Android solicitará tu confirmación.")
+                        FaroV5ProductAction("Instalar actualización",update::install,Modifier.fillMaxWidth().testTag("alpha-update-install"),primary=true)
+                    }
+                } else {
+                    Text(if(preview==FaroV5AjustesPreview.NEW_VERSION_EXAMPLE)
+                        "Ejemplo de aviso confirmado · no hay descarga real." else if (alpha) "El actualizador aún no está habilitado en este alfa." else "Actualización no disponible en este DEV aislado.")
+                    Text("Una versión futura deberá comprobar paquete, firma, versión y hash antes de ofrecer la instalación. Android puede pedir confirmación.",
+                        color=colors.onSurfaceVariant)
+                    FaroV5ProductAction("Actualizar", {},Modifier.fillMaxWidth().testTag("ajustes-install-disabled"),primary=true,enabled=false)
+                }
             }
         }
     }

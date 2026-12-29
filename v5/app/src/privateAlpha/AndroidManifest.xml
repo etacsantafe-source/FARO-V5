@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Private alpha A1: isolated offline visual application. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
+    <!-- Private alpha A2: update-only network and OS install callback. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- M4 RED_FIX: suppress manifest-merged permissions in offline local DEV only. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
     <uses-permission android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" tools:node="remove" />
     <application
-        android:name="android.app.Application"
+        android:name="ar.com.faro.v5.app.FaroV5PrivateAlphaApplication"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         tools:replace="android:name">
@@ -33,6 +33,8 @@
         <!-- No background execution, certification providers or OS dispatch in this UID. -->
         <provider tools:node="removeAll" />
         <receiver tools:node="removeAll" />
+        <receiver android:name="ar.com.faro.v5.platform.android.update.FaroUpdateInstallStatusReceiver"
+            android:exported="false" />
         <service tools:node="removeAll" />
         <activity-alias tools:node="removeAll" />
 

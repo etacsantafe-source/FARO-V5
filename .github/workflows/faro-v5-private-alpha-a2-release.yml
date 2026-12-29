@@ -1,0 +1,122 @@
+name: FARO private alpha publish accepted release
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths: [docs/v5/FARO_PRIVATE_ALPHA_RELEASE_REQUEST.json]
+permissions:
+  contents: read
+concurrency:
+  group: faro-private-alpha-public-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: contains(github.event.head_commit.message, 'FARO-ALPHA-RELEASE-APPROVED')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact accepted source and previous guard
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          req=docs/v5/FARO_PRIVATE_ALPHA_RELEASE_REQUEST.json
+          test "$(git diff --name-only HEAD^ HEAD)" = "$req"
+          source="$(jq -er '.source' "$req")"
+          run="$(jq -er '.run_id' "$req")"
+          attempt="$(jq -er '.run_attempt' "$req")"
+          guard="$(jq -er '.b7_guard_run_id' "$req")"
+          closed="$(jq -er '.b7_checkpoint' "$req")"
+          version="$(jq -er '.version_code' "$req")"
+          hash="$(jq -er '.apk_sha256' "$req")"
+          cert="$(jq -er '.cert_sha256' "$req")"
+          [[ "$source" =~ ^[a-f0-9]{40}$ && "$closed" =~ ^[a-f0-9]{40}$ && "$hash" =~ ^[a-f0-9]{64}$ && "$cert" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$run" =~ ^[0-9]+$ && "$attempt" =~ ^[0-9]+$ && "$guard" =~ ^[0-9]+$ && "$version" =~ ^[0-9]+$ ]]
+          test "$version" -ge 68
+          jq -e '.approval=="PUBLIC_APK_ONLY" and .package=="ar.com.faro.alpha.productbeta" and .channel=="faro-alpha"' "$req" >/dev/null
+          git merge-base --is-ancestor "$closed" HEAD
+          git merge-base --is-ancestor "$source" "$closed"
+          git show "$closed:docs/v5/FARO_PROTOCOL_WORK_PERMIT.json" | jq -e --arg s "$source" '.status=="BLOCKED" and .last_code_review.result=="PASS" and .last_code_review.unit_id=="S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER" and .last_code_review.sha==$s' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg s "$source" --argjson a "$attempt" '.head_sha==$s and .conclusion=="success" and .run_attempt==$a and .event=="push" and .head_branch=="work/s3-night-20261102" and (.path|split("@")[0])==".github/workflows/faro-v5-private-alpha-a2-update-directed.yml"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$guard" | jq -e --arg s "$closed" '.head_sha==$s and .conclusion=="success" and (.path|split("@")[0])==".github/workflows/faro-v5-protocol-guard.yml"' >/dev/null
+          printf 'source=%s\nrun=%s\nattempt=%s\nversion=%s\nhash=%s\ncert=%s\n' "$source" "$run" "$attempt" "$version" "$hash" "$cert" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: faro-alpha-a2-signed-candidate-${{ steps.release.outputs.source }}-${{ steps.release.outputs.attempt }}
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.release.outputs.run }}
+          path: candidate
+      - name: Check signed APK and create release manifest
+        env:
+          SOURCE: ${{ steps.release.outputs.source }}
+          VERSION: ${{ steps.release.outputs.version }}
+          HASH: ${{ steps.release.outputs.hash }}
+          CERT: ${{ steps.release.outputs.cert }}
+        run: |
+          set -euo pipefail
+          file="candidate/alpha-a2-apks/FARO-alpha-$VERSION.apk"
+          test -s "$file"
+          test "$(cat candidate/alpha-a2-evidence/source-sha.txt)" = "$SOURCE"
+          grep -Fx FARO_A2_NATIVE_PASS candidate/alpha-a2-evidence/result.txt
+          test "$(sha256sum "$file" | cut -d' ' -f1)" = "$HASH"
+          test "$(cat candidate/alpha-a2-evidence/stable-cert-sha256.txt)" = "$CERT"
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "build-tools;36.0.0"
+          sign="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$sign" verify --print-certs "$file" > signer-check.txt
+          test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' signer-check.txt)" = "$CERT"
+          ! grep -Fi 'CN=Android Debug' signer-check.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$file" | grep -F "package: name='ar.com.faro.alpha.productbeta' versionCode='$VERSION'" > badging.txt
+          name="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" badging.txt | head -1)"
+          test -n "$name"
+          mkdir -p distribution
+          cp "$file" distribution/
+          cat > distribution/manifest.properties <<EOF
+          schema=1
+          channel=faro-alpha
+          packageName=ar.com.faro.alpha.productbeta
+          versionCode=$VERSION
+          versionName=$name
+          minimumSourceVersionCode=67
+          apkUrl=https://github.com/etacsantafe-source/FARO-V5/releases/download/faro-alpha-channel/FARO-alpha-$VERSION.apk
+          sha256=$HASH
+          sizeBytes=$(stat -c %s "$file")
+          signingCertificateSha256=$CERT
+          EOF
+      - name: Publish only accepted publicly approved binary, manifest last
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ steps.release.outputs.source }}
+          VERSION: ${{ steps.release.outputs.version }}
+          HASH: ${{ steps.release.outputs.hash }}
+          CERT: ${{ steps.release.outputs.cert }}
+        run: |
+          set -euo pipefail
+          tag=faro-alpha-channel
+          file="distribution/FARO-alpha-$VERSION.apk"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern manifest.properties --dir previous
+            old="$(sed -n 's/^versionCode=//p' previous/manifest.properties)"
+            previous_cert="$(sed -n 's/^signingCertificateSha256=//p' previous/manifest.properties)"
+            [[ "$old" =~ ^[0-9]+$ ]]
+            test "$VERSION" -gt "$old"
+            test "$previous_cert" = "$CERT"
+            gh release upload "$tag" "$file" --repo "$GITHUB_REPOSITORY"
+            gh release upload "$tag" distribution/manifest.properties --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SOURCE" --draft --prerelease --title "FARO V5 Alfa" --notes "Canal alfa. APK de alcance limitado, sin datos personales incluidos."
+            gh release upload "$tag" "$file" distribution/manifest.properties --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --draft=false --repo "$GITHUB_REPOSITORY"
+          fi
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag"
+          curl --fail --silent --show-error --location --max-redirs 5 "$url/manifest.properties" -o manifest-live.properties
+          cmp distribution/manifest.properties manifest-live.properties
+          curl --fail --silent --show-error --location --max-redirs 5 "$url/FARO-alpha-$VERSION.apk" -o apk-live
+          test "$(sha256sum apk-live | cut -d' ' -f1)" = "$HASH"
+          echo "FARO_ALPHA_PUBLIC_RELEASE_VERIFIED version=$VERSION"

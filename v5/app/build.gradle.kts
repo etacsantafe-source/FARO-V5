@@ -19,6 +19,21 @@ val s1A6PhysicalApplicationId =
 val w11G15Companion = providers.gradleProperty("faroW11G15Companion").orNull == "true"
 
 val privateAlphaAndroidTest = providers.gradleProperty("faroPrivateAlphaAndroidTest").orNull == "true"
+val privateAlphaStableSigning = providers.gradleProperty("faroPrivateAlphaStableSigning").orNull == "true"
+val privateAlphaVersionCode = providers.gradleProperty("faroPrivateAlphaVersionCode").orNull?.toInt()
+val privateAlphaVersionName = providers.gradleProperty("faroPrivateAlphaVersionName").orNull
+check((privateAlphaVersionCode == null) == (privateAlphaVersionName == null))
+if (privateAlphaVersionCode != null) {
+    check(privateAlphaVersionCode >= 67 && privateAlphaVersionName!!.matches(Regex("[0-9A-Za-z._-]{1,64}")))
+}
+if (privateAlphaStableSigning) {
+    check(privateAlphaVersionCode != null && !w11G15Companion &&
+        listOfNotNull(p5PhysicalApplicationId, p5PhysicalVersionCode, p5PhysicalVersionName,
+            p6PhysicalApplicationId, s0PhysicalApplicationId, s1A5PhysicalApplicationId,
+            s1A6PhysicalApplicationId).isEmpty())
+    listOf("FARO_ALPHA_KEYSTORE_FILE", "FARO_ALPHA_KEYSTORE_PASSWORD", "FARO_ALPHA_KEY_ALIAS",
+        "FARO_ALPHA_KEY_PASSWORD").forEach { check(!System.getenv(it).isNullOrBlank()) { "Missing private alpha signing input" } }
+}
 if (privateAlphaAndroidTest) {
     check(!w11G15Companion && listOf("faroProductFirstG0AndroidTest", "faroG5AndroidTestV2CoreDev",
         "faroX03AndroidTest", "faroS3IntegratedAndroidTest", "faroW01AndroidTest", "faroW02AndroidTest",
@@ -233,7 +248,16 @@ android {
     }
     // Reuse audited local Workspace/lease runtime without inheriting the technical launcher manifest.
     sourceSets.getByName("productFirstDev").kotlin.srcDir("src/v2CoreDev/kotlin")
-    // A1 only. Temporary test signing is explicitly opt-in; unsigned by default.
+    if (privateAlphaStableSigning) {
+        signingConfigs.create("privateAlphaStable") {
+            storeFile = file(requireNotNull(System.getenv("FARO_ALPHA_KEYSTORE_FILE")))
+            storePassword = requireNotNull(System.getenv("FARO_ALPHA_KEYSTORE_PASSWORD"))
+            keyAlias = requireNotNull(System.getenv("FARO_ALPHA_KEY_ALIAS"))
+            keyPassword = requireNotNull(System.getenv("FARO_ALPHA_KEY_PASSWORD"))
+            storeType = "PKCS12"
+        }
+    }
+    // Actual privateAlpha signing requires the explicit stable key; test-only fallback is never a release.
     buildTypes.create("privateAlpha") {
         initWith(buildTypes.getByName("release"))
         isDebuggable = false
@@ -241,7 +265,11 @@ android {
         versionNameSuffix = "-alpha"
         matchingFallbacks += listOf("release", "debug")
         manifestPlaceholders["faroAppLabel"] = "FARO Alfa"
-        signingConfig = if (privateAlphaAndroidTest) signingConfigs.getByName("debug") else null
+        signingConfig = when {
+            privateAlphaStableSigning -> signingConfigs.getByName("privateAlphaStable")
+            privateAlphaAndroidTest -> signingConfigs.getByName("debug")
+            else -> null
+        }
     }
     // Source only, not the DEV manifest/assets.
     sourceSets.getByName("privateAlpha").kotlin.srcDirs("src/productFirstDev/kotlin", "src/v2CoreDev/kotlin")
@@ -310,6 +338,12 @@ android {
 }
 
 androidComponents {
+    onVariants(selector().withBuildType("privateAlpha")) { variant ->
+        if (privateAlphaVersionCode != null) variant.outputs.forEach { output ->
+            output.versionCode.set(privateAlphaVersionCode)
+            output.versionName.set(requireNotNull(privateAlphaVersionName))
+        }
+    }
     beforeVariants(selector().withBuildType("privateAlpha")) { variant ->
         if (w11G15Companion || listOfNotNull(p5PhysicalApplicationId, p5PhysicalVersionCode,
                 p5PhysicalVersionName, p6PhysicalApplicationId, s0PhysicalApplicationId,

@@ -1,6 +1,19 @@
 package ar.com.faro.v5.app
 
 import android.content.Context
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import ar.com.faro.v5.surface.FaroV5AjustesPort
+import ar.com.faro.v5.surface.FaroV5AlphaUpdatePort
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.widget.TextView
@@ -40,6 +53,14 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
             foregroundGesture = ::foreground, resolved = ::reconcileTheme)
         controller = preference
         preference.load()
+        val updates = (application as FaroV5PrivateAlphaApplication).updates
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                updates.state.collect {
+                    if (foreground()) announceUpdate(updates)
+                }
+            }
+        }
     }
     private fun foreground(): Boolean = authorized && !destroyed && topResumed &&
         hasWindowFocus() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
@@ -55,7 +76,7 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
                 activity = this, s4NavigationMode = true,
                 assistantRequestMode = FaroV5AssistantRequestMode.EXPLICIT_CONSULT,
                 reviewDisclosureMode = FaroV5ReviewDisclosureMode.EXPLICIT_OPEN,
-                showRadarWithoutSources = true, ajustesPort = checkNotNull(controller),
+                showRadarWithoutSources = true, ajustesPort = ajustesPort(checkNotNull(controller)),
                 syntheticFinanceViewFactory = { destination ->
                     FaroV5ProductFinanceReadView(this, reviewSession = null, reviewCommitMonitor = Any(),
                         visibleDestination = { authorized && !destroyed && destination() },
@@ -70,9 +91,46 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
             )
         }
     }
+    private fun ajustesPort(preference: FaroV5ProductAjustesController): FaroV5AjustesPort {
+        val updates = (application as FaroV5PrivateAlphaApplication).updates
+        val port = object : FaroV5AlphaUpdatePort {
+            override val state = updates.state
+            override fun check() { if (foreground()) updates.check() }
+            override fun verifyDownload() { if (foreground()) updates.verifyDownload() }
+            override fun install() { if (foreground()) updates.install(::foreground) }
+            override fun openInstallPermission() {
+                if (foreground()) startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            }
+            override fun openNotificationPermission() {
+                if (!foreground()) return
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 702)
+                } else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            }
+        }
+        return object : FaroV5AjustesPort by preference {
+            override val alphaUpdate = port
+        }
+    }
+    private fun announceUpdate(updates: FaroV5PrivateAlphaUpdateController) {
+        updates.takeNotice()?.let {
+            Toast.makeText(this, "Nueva versión $it disponible. Abrí Ajustes para verificarla.", Toast.LENGTH_LONG).show()
+        }
+    }
+    private fun checkUpdatesIfForeground() {
+        if (!foreground()) return
+        val updates = (application as FaroV5PrivateAlphaApplication).updates
+        updates.checkOnce()
+        announceUpdate(updates)
+    }
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) checkUpdatesIfForeground()
+    }
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
         topResumed = isTopResumedActivity
+        if (topResumed) checkUpdatesIfForeground()
     }
     override fun onDestroy() {
         destroyed = true

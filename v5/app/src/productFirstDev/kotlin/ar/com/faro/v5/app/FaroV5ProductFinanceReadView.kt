@@ -196,7 +196,13 @@ internal class FaroV5ProductFinanceReadView(
         contents.addView(back)
         contents.addView(detailContext)
         pages.forEach { page -> contents.addView(page); page.visibility=if(page===home) View.VISIBLE else View.GONE }
-        home.addView(d25.header { jump(shortcuts) })
+        home.addView(d25.header { jump(shortcuts) }.apply {
+            if (visualOnly) {
+                requireNotNull(findViewWithTag<TextView>("d25-dev-badge")).text = "FARO Alfa"
+                requireNotNull(findViewWithTag<TextView>("d25-dev-disclosure")).text =
+                    "Sin datos cargados. La carga manual se habilitará en una próxima actualización."
+            }
+        })
         if(!visualOnly && FaroV5ProductFinanceSyntheticRead.dashboardIsOffered(app)) {
             fun queryButton(code:String)=d25.action("Consultar panel DEV $code"){consultDashboard(code)}.apply {
                 if(resources.configuration.fontScale<1.5f) {
