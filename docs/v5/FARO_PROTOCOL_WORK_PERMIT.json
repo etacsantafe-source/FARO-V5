@@ -1,26 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/kernel/contracts/src/main/kotlin/ar/com/faro/v5/maintenance/FileDevRootLease.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlatform.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisWorkspaceMutationDev.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceAccountCreateAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceIncomeAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceExpenseAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceTransferAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceRoot.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaActivity.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceForms.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaManualFinanceApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-f1b-manual-ledger-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_F1B_GROUPED_MANUAL_LEDGER",
   "reviewed_head": "c9f6709f23bdc471766600162ed752851d05e2b3",
   "pre_audit_head": "c9f6709f23bdc471766600162ed752851d05e2b3",
@@ -75,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -99,5 +80,5 @@
     "EXPLICIT_FOREGROUND_RECEIPTS_NO_NEW_PUBLICATION_NO_G15"
   ],
   "pre_audit_guard_run_id": 52479424247,
-  "next": "F1B exact18 READY guard/preflight then grouped account entry transfer snapshot native test."
+  "next": "F1B directed run52481079144 original grouped ledger/renewed process/negative; B7 pending, no publication."
 }
