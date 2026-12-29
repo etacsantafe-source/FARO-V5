@@ -339,6 +339,8 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     // M1B dormant AndroidKeyStore CryptoObject host; no Activity integration.
     implementation(libs.androidx.biometric)
+    // A1 RED_FIX: align the existing transitive Fragment only in the nondebug alpha.
+    add("privateAlphaImplementation", "androidx.fragment:fragment:1.9.1")
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
 

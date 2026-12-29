@@ -1,4 +1,4 @@
-name: FARO private alpha A1 (test only)
+name: FARO private alpha A1 lint dependency RED_FIX (test only)
 on:
   push:
     branches: [work/s3-night-20261102]
@@ -31,12 +31,6 @@ jobs:
             property: faroPrivateAlphaAndroidTest
             package: ar.com.faro.alpha.productbeta
             selectors: ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v01CleanPrivateHostAndManifest,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v02AllThirteenDestinationsAndD25EmptyPanels,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v03ThemeFontAndRealCaptures,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v04RecreateAndNoHiddenState
-          - lane: donor
-            variant: productFirstDev
-            task: ProductFirstDev
-            property: faroProductFirstG0AndroidTest
-            package: ar.com.faro.alpha.productfirstdev
-            selectors: ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n01FourPrimaryAccessesAndCanonicalDestinations,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n04FinanceRevokesAndDoesNotRedisclose,ar.com.faro.v5.app.S4FinanceD25ConnectedJourneysAndroidTest#s02CompactAccountsAndOriginalThemes,ar.com.faro.v5.app.S4AjustesM4M5ProductAndroidTest#t01OrdinaryHostUnavailableAndNavigation,ar.com.faro.v5.app.S4AjustesM4M5ProductAndroidTest#t04NativeFinanceTheme
     env:
       LANE: ${{ matrix.lane }}
       VARIANT: ${{ matrix.variant }}
@@ -49,14 +43,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate exact11 permit and source
+      - name: Validate exact2 RED_FIX permit and source
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 11
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 11
+          test "${#changed[@]}" -eq 2
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 2
+          git show HEAD^:$permit | jq -e '.last_code_review.result=="RED_FIX" and .last_code_review.sha=="698bc27ac1c2c1ce75199ebfdfc531e8ec92e7ae" and .last_code_review.unit_id=="S4_PRIVATE_ALPHA_A1_VISUAL_ONLY"' >/dev/null
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
@@ -283,7 +278,7 @@ jobs:
           import os,pathlib,xml.etree.ElementTree as ET
           root=pathlib.Path('originals')
           counts={}
-          for name,n in [('alpha',4),('donor',5)]:
+          for name,n in [('alpha',4)]:
               lane=next(root.glob(f'faro-alpha-a1-{name}-originals-*'))
               ev=lane/'alpha-evidence'
               assert (ev/'source-sha.txt').read_text().strip()==os.environ['GITHUB_SHA']
@@ -297,5 +292,5 @@ jobs:
               assert all((ev/p).read_text().startswith(('FARO_DEVICE_APK_VERIFIED ','FARO_DEVICE_APK_ABSENT_AFTER_UTP ')) for p in ('after-app.txt','after-test.txt'))
               print('ORIGINAL_PASS',name,actual)
               counts[name]=n
-          print('FARO_PRIVATE_ALPHA_A1_API35_PASS 4/4 alpha + 5/5 donor',counts)
+          print('FARO_PRIVATE_ALPHA_A1_API35_PASS 4/4 alpha only; original donor disposition separately',counts)
           PY
