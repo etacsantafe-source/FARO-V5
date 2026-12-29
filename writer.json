@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "dot-alpha-a1-redfix-preaudit",
-  "token_hash": "650876ec16d578ce814ab19cc086d48814b478ec735b11aaabd24734671ac5ee",
-  "target_head": "e243788578f0f4bb3d514ce6904aaff44de22074",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "79e13785c89b2e16c834df08c15af5ac19f41319",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5701,
-  "timestamp": 1798510442
+  "epoch": 5702,
+  "timestamp": 1798510457
 }
