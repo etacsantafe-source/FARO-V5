@@ -66,14 +66,21 @@ internal fun d25BalanceIconState(value: W.DailyValue): D25IconState {
 
 /** Navigation to existing reads; Review remains separately authorized. */
 internal class FaroV5ProductFinanceReadView(
-    activity: FaroV5ProductFirstDevActivity,
-    reviewSession: FaroV5V2CoreDevAuthority.Session,
+    activity: androidx.activity.ComponentActivity,
+    reviewSession: FaroV5V2CoreDevAuthority.Session?,
     reviewCommitMonitor: Any,
     private val visibleDestination: () -> Boolean,  // Main only
     private val verifyForegroundOnGesture: () -> Boolean, // Main only
     private val hostLive: () -> Boolean, // Published by the Activity for workers
 ) : ScrollView(activity) {
     private val app = activity.applicationContext
+    private val visualOnly = reviewSession == null
+    init {
+        require(if (visualOnly) app.packageName == "ar.com.faro.alpha.productbeta" &&
+            activity.javaClass.name == "ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" &&
+            (app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0
+            else activity is FaroV5ProductFirstDevActivity) { "Unexpected Finance presentation host" }
+    }
     // Presentation-only colors: the owner, Finance9, review and lifecycle stay unchanged.
     private val style = FinanceProductStyle(context)
     private val pageInk = style.ink
@@ -107,7 +114,7 @@ internal class FaroV5ProductFinanceReadView(
     private val back=d25.rowAction("Volver a Finanzas", "next") { jump(home) }.apply {
         tag="d25-back"; visibility=View.GONE
     }
-    private val detailContext=d25.note("Vista previa DEV · Datos sintéticos.").apply {
+    private val detailContext=d25.note(if (visualOnly) "Alfa visual · datos no disponibles." else "Vista previa DEV · Datos sintéticos.").apply {
         tag="d25-detail-context"; visibility=View.GONE
     }
     private val homeInventoryHost=page("d25-home-inventory-host").apply { visibility=View.VISIBLE }
@@ -138,35 +145,37 @@ internal class FaroV5ProductFinanceReadView(
         clearInventory()
         return verifyForegroundOnGesture()
     }
-    private val statusLine = label(IDLE).apply { tag = "p003a-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
+    private val statusLine = label(if (visualOnly) "Cuentas todavía no habilitadas." else IDLE).apply { tag = "p003a-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val current = AtomicReference<Attempt?>(null)
     private var scope: CoroutineScope? = null
     private var pending: Job? = null
     private var freshness: Job? = null
     private var obligationJob: Job? = null
     private var obligationResult: Sql16DevSyntheticEnrollment.ProductObligationObservation? = null
-    private val budget = FaroV5ProductBudgetReviewControls(activity, reviewSession, reviewCommitMonitor,
-        visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
-
-    private val account = if (FaroV5ProductFinanceSyntheticRead.accountIsOffered(app))
-        FaroV5ProductAccountReviewControls(activity, reviewSession, reviewCommitMonitor,
+    private val budget = reviewSession?.let { session ->
+        FaroV5ProductBudgetReviewControls(activity, session, reviewCommitMonitor,
             visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
-        else null
+    }
 
-    private val expense = if (FaroV5ProductFinanceSyntheticRead.expenseIsOffered(app))
-        FaroV5ProductExpenseReviewControls(activity, reviewSession, reviewCommitMonitor,
+    private val account = reviewSession?.takeIf { FaroV5ProductFinanceSyntheticRead.accountIsOffered(app) }?.let { session ->
+        FaroV5ProductAccountReviewControls(activity, session, reviewCommitMonitor,
             visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
-        else null
+    }
 
-    private val income = if (FaroV5ProductFinanceSyntheticRead.incomeIsOffered(app))
-        FaroV5ProductIncomeReviewControls(activity, reviewSession, reviewCommitMonitor,
+    private val expense = reviewSession?.takeIf { FaroV5ProductFinanceSyntheticRead.expenseIsOffered(app) }?.let { session ->
+        FaroV5ProductExpenseReviewControls(activity, session, reviewCommitMonitor,
             visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
-        else null
+    }
 
-    private val transfer = if (FaroV5ProductFinanceSyntheticRead.transferIsOffered(app))
-        FaroV5ProductTransferReviewControls(activity, reviewSession, reviewCommitMonitor,
+    private val income = reviewSession?.takeIf { FaroV5ProductFinanceSyntheticRead.incomeIsOffered(app) }?.let { session ->
+        FaroV5ProductIncomeReviewControls(activity, session, reviewCommitMonitor,
             visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
-        else null
+    }
+
+    private val transfer = reviewSession?.takeIf { FaroV5ProductFinanceSyntheticRead.transferIsOffered(app) }?.let { session ->
+        FaroV5ProductTransferReviewControls(activity, session, reviewCommitMonitor,
+            visible = { visibleNow() }, foregroundGesture = ::reviewForeground, hostLive = hostLive)
+    }
 
     private data class Attempt(
         val account: ProductFinanceAccount, val window: ProductFinanceWindow,
@@ -188,7 +197,7 @@ internal class FaroV5ProductFinanceReadView(
         contents.addView(detailContext)
         pages.forEach { page -> contents.addView(page); page.visibility=if(page===home) View.VISIBLE else View.GONE }
         home.addView(d25.header { jump(shortcuts) })
-        if(FaroV5ProductFinanceSyntheticRead.dashboardIsOffered(app)) {
+        if(!visualOnly && FaroV5ProductFinanceSyntheticRead.dashboardIsOffered(app)) {
             fun queryButton(code:String)=d25.action("Consultar panel DEV $code"){consultDashboard(code)}.apply {
                 if(resources.configuration.fontScale<1.5f) {
                     textSize=12f
@@ -220,15 +229,15 @@ internal class FaroV5ProductFinanceReadView(
             addView(dashboardRecent)
         })
         val analysisAction = d25.action("Ver análisis") {
-            jump(if(dashboardModel!=null || analysisReady()) analysis else accounts)
+            jump(if(visualOnly || dashboardModel!=null || analysisReady()) analysis else accounts)
         }
         val planAction = d25.action("Plan") { jump(plan) }
         val offeredMovement: View? = expense ?: income ?: transfer
 
         val loadAction = d25.action("Cargar movimiento") {
-            offeredMovement?.let { jump(load) }
+            if (visualOnly || offeredMovement != null) jump(load)
         }.apply {
-            isEnabled = offeredMovement != null
+            isEnabled = visualOnly || offeredMovement != null
             if (!isEnabled) contentDescription = "Cargar movimiento: no disponible"
         }
         if (resources.configuration.screenWidthDp >= 360 && resources.configuration.fontScale < 1.5f) {
@@ -245,9 +254,9 @@ internal class FaroV5ProductFinanceReadView(
         home.addView(shortcuts)
         accounts.addView(accountInventoryHost)
         // Independent legacy inventory remains an explicitly requested read.
-        accounts.addView(d25.action("Consultar saldo y cuentas") { consultInventory() }.apply { tag = "m4b-query" })
+        accounts.addView(d25.action("Consultar saldo y cuentas") { consultInventory() }.apply { tag = "m4b-query"; isEnabled = !visualOnly })
 
-        ProductFinanceAccount.entries.forEach { account ->
+        if (!visualOnly) ProductFinanceAccount.entries.forEach { account ->
             accounts.addView(d25.rowAction("Consultar cuenta demo ${account.currency}", "wallet") {
                 consult(account, ProductFinanceWindow.CURRENT)
             })
@@ -257,24 +266,29 @@ internal class FaroV5ProductFinanceReadView(
         accounts.addView(statusLine)
         accounts.addView(selectedAccountPanel)
         accounts.addView(d25.rowAction("Ver análisis anual por cuenta", "chart") {
-            if (analysisReady()) jump(analysis) else jump(accounts)
+            if (visualOnly || analysisReady()) jump(analysis) else jump(accounts)
         })
         accounts.addView(d25.rowAction("Volver a saldo y cuentas", "bank") { jump(home) })
         account?.let { accounts.addView(it) }
 
         movements.addView(d25.note("Historial de movimientos: No disponible.").apply { tag="d25-dashboard-movements-empty" })
         movements.addView(dashboardMovements)
-        if (offeredMovement!=null) movements.addView(d25.action("Cargar movimiento") { jump(load) })
+        if (visualOnly || offeredMovement!=null) movements.addView(d25.action("Cargar movimiento") { jump(load) })
+        if (visualOnly) {
+            load.addView(d25.note("La carga manual llegará en una próxima actualización."))
+            load.addView(d25.action("Guardar movimiento") {}.apply { isEnabled = false })
+        }
         expense?.let { load.addView(it) }
         income?.let { load.addView(it) }
         transfer?.let { load.addView(it) }
 
         plan.addView(d25.note("Calendario global y dinero comprometido: No disponible.").apply { tag="d25-dashboard-plan-empty" })
         plan.addView(dashboardPlan)
-        budget.let { plan.addView(it) }
+        budget?.let { plan.addView(it) }
         plan.addView(d25.action("Ver ventanas y obligaciones por cuenta") {
             clearDashboard()
-            if (analysisReady()) {
+            if (visualOnly) jump(analysis)
+            else if (analysisReady()) {
                 preferAccountObligations = true
                 orderAccountAnalysis(true)
                 jump(analysis)
@@ -325,7 +339,7 @@ internal class FaroV5ProductFinanceReadView(
 
     private fun syncDashboardHosts() {
         moveTo(inventoryPanel,if(activePage===accounts) accountInventoryHost else homeInventoryHost)
-        val expanded=activePage===analysis && dashboardModel!=null
+        val expanded=activePage===analysis && (visualOnly || dashboardModel!=null)
         moveTo(evolutionCard,if(expanded) analysisEvolutionHost else homeEvolutionHost)
         dashboardDaily.findViewWithTag<View>("d25-daily-more")?.visibility=if(expanded) View.VISIBLE else View.GONE
     }
@@ -337,7 +351,7 @@ internal class FaroV5ProductFinanceReadView(
         when(activePage) {
             accounts -> account?.revoke()
             load -> { expense?.revoke(); income?.revoke(); transfer?.revoke() }
-            plan -> budget.revoke()
+            plan -> budget?.revoke()
             analysis -> {
                 preferAccountObligations = false
                 orderAccountAnalysis(false)
@@ -415,7 +429,7 @@ internal class FaroV5ProductFinanceReadView(
         current.set(null)
         clearDashboard()
         clearInventory()
-        budget.revoke()
+        budget?.revoke()
         account?.revoke()
         expense?.revoke()
         income?.revoke()
@@ -429,7 +443,7 @@ internal class FaroV5ProductFinanceReadView(
         freshness = null
         rows.removeAllViews()
         d25.showSelectedAccount(selectedAccountPanel)
-        statusLine.text = IDLE
+        statusLine.text = if (visualOnly) "Cuentas todavía no habilitadas." else IDLE
     }
 
     private fun dashboardLive(attempt: DashboardAttempt): Boolean {
@@ -468,6 +482,7 @@ internal class FaroV5ProductFinanceReadView(
     }
 
     private fun consultDashboard(code: String) {
+        if (visualOnly) return
         if(Looper.myLooper()!=Looper.getMainLooper())return
         revoke()
         val active=scope ?: return
@@ -675,6 +690,7 @@ internal class FaroV5ProductFinanceReadView(
     }
 
     private fun consultInventory() {
+        if (visualOnly) return
         if (Looper.myLooper() != Looper.getMainLooper()) return
         revoke()
         val active = scope ?: return
@@ -750,6 +766,7 @@ internal class FaroV5ProductFinanceReadView(
     }
 
     private fun consult(account: ProductFinanceAccount, window: ProductFinanceWindow) {
+        if (visualOnly) return
         if (Looper.myLooper() != Looper.getMainLooper()) return
         revoke()
         val active = scope ?: return
@@ -942,9 +959,11 @@ internal class FaroV5ProductFinanceReadView(
     private fun obligationForeground(attempt: Attempt): Boolean =
         obligationStillVisible(attempt) && verifyForegroundOnGesture() && live(attempt)
 
-    private fun readObligation(attempt: Attempt, id: String?, provision: Boolean) =
-        FaroV5ProductFinanceSyntheticRead.readObligation(app, attempt.account, attempt.window,
+    private fun readObligation(attempt: Attempt, id: String?, provision: Boolean): Sql16DevSyntheticEnrollment.ProductObligationObservation? {
+        if (visualOnly) return null
+        return FaroV5ProductFinanceSyntheticRead.readObligation(app, attempt.account, attempt.window,
             attempt.zone, attempt.asOf, id, provision) { live(attempt) }
+    }
 
     private fun verifiedObligation(attempt: Attempt, prior: Sql16DevSyntheticEnrollment.ProductObligationObservation): Boolean =
         readObligation(attempt, prior.item?.id?.value, provision = false) == prior

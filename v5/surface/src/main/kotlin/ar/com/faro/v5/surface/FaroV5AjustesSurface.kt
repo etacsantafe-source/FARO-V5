@@ -83,6 +83,7 @@ private fun AjustesPresentation(preview: FaroV5AjustesPreview?) {
 private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTheme,
     state: FaroV5AjustesThemeState, setMode: (FaroV5AjustesTheme) -> Unit) {
     val context = LocalContext.current
+    val alpha = LocalFaroV5PrivateAlphaVisual.current
     val font = LocalDensity.current.fontScale
     val packageInfo = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
@@ -160,7 +161,7 @@ private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTh
         }
         FaroV5ProductSectionTitle("Inteligencia y automatización")
         FaroV5ProductCard(Modifier.testTag("ajustes-intelligence")) {
-            AjustesRow(Icons.Default.Star, "IA remota", "No disponible en esta versión DEV", "ajustes-ai")
+            AjustesRow(Icons.Default.Star, "IA remota", if (alpha) "No disponible en este alfa" else "No disponible en esta versión DEV", "ajustes-ai")
             FaroV5ProductStatusLabel("OFF · sin activación",FaroV5ProductIndicatorTone.UNAVAILABLE)
             HorizontalDivider()
             AjustesRow(Icons.Default.DateRange, "Automatización", "Sin ejecución en segundo plano", "ajustes-automation")
@@ -174,18 +175,18 @@ private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTh
             if(detail=="about") Column(Modifier.testTag("ajustes-about-open")) {
                 Text("Paquete: ${context.packageName}")
                 Text(packageInfo?.let { "Versión instalada: ${it.versionName} · código ${if(android.os.Build.VERSION.SDK_INT>=28) it.longVersionCode else it.versionCode.toLong()}" } ?: "No se pudo leer la versión instalada.")
-                Text("Compilación Producto DEV · no acredita una beta productiva.",color=colors.onSurfaceVariant)
+                Text(if (alpha) "Alfa visual privado · sin operaciones de datos habilitadas." else "Compilación Producto DEV · no acredita una beta productiva.",color=colors.onSurfaceVariant)
             }
             HorizontalDivider()
             AjustesRow(Icons.Default.Refresh, "Buscar actualizaciones",
-                if(preview==FaroV5AjustesPreview.NEW_VERSION_EXAMPLE) "Ejemplo · versión nueva" else "Sin comprobación · DEV aislado", "ajustes-update")
+                if(preview==FaroV5AjustesPreview.NEW_VERSION_EXAMPLE) "Ejemplo · versión nueva" else if (alpha) "Actualizador pendiente" else "Sin comprobación · DEV aislado", "ajustes-update")
             if(preview==FaroV5AjustesPreview.NEW_VERSION_EXAMPLE)
                 FaroV5ProductStatusLabel("Nueva versión · ejemplo",FaroV5ProductIndicatorTone.NEUTRAL,Modifier.testTag("ajustes-update-example"))
             FaroV5ProductDetailLink(if(detail=="update") "Cerrar detalle" else "Ver actualización", { toggle("update") },
                 Modifier.testTag("ajustes-update-detail"))
             if(detail=="update") Column(Modifier.testTag("ajustes-update-open"),verticalArrangement=Arrangement.spacedBy(FaroV5Spacing.compact)) {
                 Text(if(preview==FaroV5AjustesPreview.NEW_VERSION_EXAMPLE)
-                    "Ejemplo de aviso confirmado · no hay descarga real." else "Actualización no disponible en este DEV aislado.")
+                    "Ejemplo de aviso confirmado · no hay descarga real." else if (alpha) "El actualizador aún no está habilitado en este alfa." else "Actualización no disponible en este DEV aislado.")
                 Text("Una versión futura deberá comprobar paquete, firma, versión y hash antes de ofrecer la instalación. Android puede pedir confirmación.",
                     color=colors.onSurfaceVariant)
                 FaroV5ProductAction("Actualizar", {},Modifier.fillMaxWidth().testTag("ajustes-install-disabled"),primary=true,enabled=false)

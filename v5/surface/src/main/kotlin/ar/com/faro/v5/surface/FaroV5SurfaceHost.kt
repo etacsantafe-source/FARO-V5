@@ -41,6 +41,8 @@ private class FaroV5SyntheticReceiptMount(
     val create: (() -> Boolean) -> View,
 )
 
+internal val LocalFaroV5PrivateAlphaVisual = staticCompositionLocalOf { false }
+
 private val LocalFaroV5SyntheticReceiptMount = staticCompositionLocalOf<FaroV5SyntheticReceiptMount?> { null }
 
 @Composable
@@ -207,9 +209,36 @@ object FaroV5SurfaceHost {
         agendaReadPort: FaroV5AgendaReadPort? = null,
         ajustesPort: FaroV5AjustesPort? = null,
     ) {
-        val productAjustes = ajustesPort.takeIf { s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev" }
+        val alphaPackage = activity.packageName == "ar.com.faro.alpha.productbeta"
+        val privateAlphaVisual = alphaPackage &&
+            activity.javaClass.name == "ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" &&
+            (activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0
+        require(!alphaPackage || (privateAlphaVisual && s4NavigationMode)) { "Private alpha requires its dedicated visual host" }
+        if (privateAlphaVisual) {
+            // No owner/fixture data binding is permitted in the A1 presentation.
+            require(listOf<Any?>(
+                workspaceReadPort, timelineReadPort, composerPort, reviewPort, selectionPort,
+                applyRequestPort, assistantTurnPort, onOpenAiSettings, attachmentIngress,
+                homeReadPort, searchReadPort, avisosReadPort, activityReadPort, productActivityReadPort,
+                bookmarkChatActions, bookmarkSourceTarget, objectivesViewFactory, mattersViewFactory,
+                stockReadState, kitchenReadState, onOpenKitchen, kitchenOperatorState, kitchenActions,
+                kitchenPreparationState, kitchenPreparationActions, radarUiPort, onOpenOwnerRadar,
+                radarPortFactory, exactMatterRadar, syntheticKitchenViewFactory, syntheticObjectiveViewFactory,
+                syntheticMatterReviewViewFactory, syntheticReceiptPeekChatId, syntheticReceiptPeekFactory,
+                productExpenseChatStartFactory, productMatterHomeQuery, productMatterMount,
+                productKitchenPreview, productKitchenReadPort, productKitchenReviewPort, productSmartCompraSupplyPort,
+                productSmartCompraPreview, productSmartCompraReadPort, productSmartCompraWritePort,
+                productBookmarkRevocations, productBookmarkChatActionsFactory, onProductBookmarkChatLeave,
+                productMatterPreview, productMatterReadPort, productMatterCreatePort, productMatterChatRadarFactory,
+                productObjectivePreview, productObjectiveReadPort, productObjectiveCreatePort, productObjectiveChatRadarFactory,
+                agendaReadPort
+            ).all { it == null }) { "Private alpha cannot mount owner or fixture ports" }
+        }
+        val productVisual = s4NavigationMode && (privateAlphaVisual || activity.packageName == "ar.com.faro.alpha.productfirstdev")
+        val productAjustes = ajustesPort.takeIf { productVisual }
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
+                LocalFaroV5PrivateAlphaVisual provides privateAlphaVisual,
                 LocalFaroV5AjustesPort provides productAjustes,
                 LocalFaroV5ProductThemeOverride provides productAjustes?.appliedTheme?.darkOverride,
                 LocalFaroV5BookmarkChatActions provides bookmarkChatActions,
@@ -219,7 +248,7 @@ object FaroV5SurfaceHost {
                 LocalFaroV5ShowRadarWithoutSources provides showRadarWithoutSources,
             ) {
             FaroV5PresentationTheme(
-                productVisual = s4NavigationMode && activity.packageName == "ar.com.faro.alpha.productfirstdev",
+                productVisual = productVisual,
             ) {
                 val backStack = rememberFaroV5ShellBackStack(
                     if (stockReadState == null) FaroV5ShellDestination.CHAT else FaroV5ShellDestination.SMART_COMPRA,
@@ -391,8 +420,7 @@ object FaroV5SurfaceHost {
                             FaroV5PresentationTheme(productVisual = true) {
                                 FaroV5SmartCompraSupplySurface(productSmartCompraSupplyPort)
                             }
-                        } else if (destination == FaroV5ShellDestination.SMART_COMPRA && s4NavigationMode &&
-                            activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                        } else if (destination == FaroV5ShellDestination.SMART_COMPRA && productVisual &&
                             currentDestination == FaroV5ShellDestination.SMART_COMPRA &&
                             selectedSupply.value == null && stockReadState == null && syntheticKitchenViewFactory == null) {
                             FaroV5PresentationTheme(productVisual = true) {
@@ -468,8 +496,7 @@ object FaroV5SurfaceHost {
                                     }
                                 }, modifier = Modifier.fillMaxSize())
                             }
-                        } else if (destination == FaroV5ShellDestination.OBJETIVOS && s4NavigationMode &&
-                            activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                        } else if (destination == FaroV5ShellDestination.OBJETIVOS && productVisual &&
                             currentDestination == FaroV5ShellDestination.OBJETIVOS) {
                             FaroV5PresentationTheme(productVisual = true) {
                                 FaroV5ObjectiveProductSurface(productObjectivePreview, productObjectiveReadPort, productObjectiveCreatePort,
@@ -510,8 +537,7 @@ object FaroV5SurfaceHost {
                                 },
                                 modifier = Modifier.fillMaxSize(),
                             )
-                        } else if (destination == FaroV5ShellDestination.ASUNTOS && s4NavigationMode &&
-                            activity.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                        } else if (destination == FaroV5ShellDestination.ASUNTOS && productVisual &&
                             currentDestination == FaroV5ShellDestination.ASUNTOS && selectedMatter.value == null &&
                             exactMatterRadar == null && mattersViewFactory == null) {
                             FaroV5PresentationTheme(productVisual = true) {

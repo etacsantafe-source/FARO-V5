@@ -18,6 +18,16 @@ val s1A6PhysicalApplicationId =
     providers.gradleProperty("faroS1A6PhysicalApplicationId").orNull
 val w11G15Companion = providers.gradleProperty("faroW11G15Companion").orNull == "true"
 
+val privateAlphaAndroidTest = providers.gradleProperty("faroPrivateAlphaAndroidTest").orNull == "true"
+if (privateAlphaAndroidTest) {
+    check(!w11G15Companion && listOf("faroProductFirstG0AndroidTest", "faroG5AndroidTestV2CoreDev",
+        "faroX03AndroidTest", "faroS3IntegratedAndroidTest", "faroW01AndroidTest", "faroW02AndroidTest",
+        "faroW03AndroidTest", "faroW04AndroidTest", "faroW05AndroidTest").none {
+        providers.gradleProperty(it).orNull == "true"
+    } && listOfNotNull(p5PhysicalApplicationId, p5PhysicalVersionCode, p5PhysicalVersionName,
+        p6PhysicalApplicationId, s0PhysicalApplicationId, s1A5PhysicalApplicationId,
+        s1A6PhysicalApplicationId).isEmpty()) { "Private alpha instrumentation must be isolated" }
+}
 val productFirstG0AndroidTest = providers.gradleProperty("faroProductFirstG0AndroidTest").orNull == "true"
 if (productFirstG0AndroidTest) {
     val otherTestFlags = listOf(
@@ -48,6 +58,10 @@ android {
     namespace = "ar.com.faro.v5.app"
     compileSdk = 37
 
+    if (privateAlphaAndroidTest) {
+        testBuildType = "privateAlpha"
+        sourceSets.getByName("androidTest").setRoot("src/privateAlphaAndroidTest")
+    }
     // Product First G0: dedicated sandboxed Android test lane; never compile legacy androidTest.
     if (productFirstG0AndroidTest) {
         testBuildType = "productFirstDev"
@@ -219,6 +233,18 @@ android {
     }
     // Reuse audited local Workspace/lease runtime without inheriting the technical launcher manifest.
     sourceSets.getByName("productFirstDev").kotlin.srcDir("src/v2CoreDev/kotlin")
+    // A1 only. Temporary test signing is explicitly opt-in; unsigned by default.
+    buildTypes.create("privateAlpha") {
+        initWith(buildTypes.getByName("release"))
+        isDebuggable = false
+        applicationIdSuffix = ".productbeta"
+        versionNameSuffix = "-alpha"
+        matchingFallbacks += listOf("release", "debug")
+        manifestPlaceholders["faroAppLabel"] = "FARO Alfa"
+        signingConfig = if (privateAlphaAndroidTest) signingConfigs.getByName("debug") else null
+    }
+    // Source only, not the DEV manifest/assets.
+    sourceSets.getByName("privateAlpha").kotlin.srcDirs("src/productFirstDev/kotlin", "src/v2CoreDev/kotlin")
 
     // RED_FIX W01: separate offline DEV package. V2 Core remains zero-provider.
     buildTypes.create("w01FinanceDev") {
@@ -283,6 +309,15 @@ android {
     }
 }
 
+androidComponents {
+    beforeVariants(selector().withBuildType("privateAlpha")) { variant ->
+        if (w11G15Companion || listOfNotNull(p5PhysicalApplicationId, p5PhysicalVersionCode,
+                p5PhysicalVersionName, p6PhysicalApplicationId, s0PhysicalApplicationId,
+                s1A5PhysicalApplicationId, s1A6PhysicalApplicationId).isNotEmpty()) {
+            variant.enable = false
+        }
+    }
+}
 dependencies {
     implementation(project(":kernel:contracts"))
     implementation(project(":kernel:runtime"))

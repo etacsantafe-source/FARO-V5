@@ -96,9 +96,12 @@ internal class FaroV5ProductAjustesController(
         @Volatile private var cached = FaroV5AjustesTheme.SYSTEM
 
         private fun allowed(context: Context) =
-            context.packageName == "ar.com.faro.alpha.productfirstdev" &&
-                (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
-                !FaroV5HostCertification.V2_ACTIVE_ENABLED
+            !FaroV5HostCertification.V2_ACTIVE_ENABLED && (
+                (context.packageName == "ar.com.faro.alpha.productfirstdev" &&
+                    (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) ||
+                (context.packageName == "ar.com.faro.alpha.productbeta" &&
+                    (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0)
+            )
 
         // Called only under process-wide lock. DataStore must not be duplicated on recreation.
         private fun store(context: Context): PresentationPreferenceStore {

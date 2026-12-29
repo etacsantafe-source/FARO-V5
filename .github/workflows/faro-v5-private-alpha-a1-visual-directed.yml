@@ -1,0 +1,301 @@
+name: FARO private alpha A1 (test only)
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - 'v5/app/build.gradle.kts'
+      - 'v5/app/src/privateAlpha/AndroidManifest.xml'
+      - 'v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaActivity.kt'
+      - 'v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt'
+      - 'v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt'
+      - 'v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt'
+      - 'v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt'
+      - 'v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductAjustesController.kt'
+      - 'v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductBookmarksControls.kt'
+      - 'v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApi35Test.kt'
+      - '.github/workflows/faro-v5-private-alpha-a1-visual-directed.yml'
+permissions:
+  contents: read
+jobs:
+  android:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRIVATE_ALPHA_A1_VISUAL_ONLY')
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: alpha
+            variant: privateAlpha
+            task: PrivateAlpha
+            property: faroPrivateAlphaAndroidTest
+            package: ar.com.faro.alpha.productbeta
+            selectors: ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v01CleanPrivateHostAndManifest,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v02AllThirteenDestinationsAndD25EmptyPanels,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v03ThemeFontAndRealCaptures,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v04RecreateAndNoHiddenState
+          - lane: donor
+            variant: productFirstDev
+            task: ProductFirstDev
+            property: faroProductFirstG0AndroidTest
+            package: ar.com.faro.alpha.productfirstdev
+            selectors: ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n01FourPrimaryAccessesAndCanonicalDestinations,ar.com.faro.v5.app.S4UXD14GlobalNavigationAndroidTest#n04FinanceRevokesAndDoesNotRedisclose,ar.com.faro.v5.app.S4FinanceD25ConnectedJourneysAndroidTest#s02CompactAccountsAndOriginalThemes,ar.com.faro.v5.app.S4AjustesM4M5ProductAndroidTest#t01OrdinaryHostUnavailableAndNavigation,ar.com.faro.v5.app.S4AjustesM4M5ProductAndroidTest#t04NativeFinanceTheme
+    env:
+      LANE: ${{ matrix.lane }}
+      VARIANT: ${{ matrix.variant }}
+      TASK_SUFFIX: ${{ matrix.task }}
+      TEST_PROPERTY: ${{ matrix.property }}
+      APP_PACKAGE: ${{ matrix.package }}
+      SELECTORS: ${{ matrix.selectors }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate exact11 permit and source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#changed[@]}" -eq 11
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 11
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_PRIVATE_ALPHA_A1_VISUAL_ONLY "${args[@]}"
+          mkdir -p alpha-evidence
+          git rev-parse HEAD > alpha-evidence/source-sha.txt
+          printf '%s\n' "$SELECTORS" > alpha-evidence/selectors.txt
+          printf '%s\n' "$LANE" > alpha-evidence/lane.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare compile SDK and donor-only inputs
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          if [ "$LANE" = donor ]; then
+            "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "ndk;28.2.13676358"
+            bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+            for abi in x86_64 arm64-v8a; do
+              case "$abi" in x86_64) triple=x86_64-linux-android;; arm64-v8a) triple=aarch64-linux-android;; esac
+              out="v5/app/src/productFirstDev/jniLibs/$abi"; mkdir -p "$out"
+              "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+                v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+              test -s "$out/libfaro_sql16_android_noreplace.so"
+            done
+            export FARO_PRODUCT_OBJECTIVE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+            export FARO_PRODUCT_MATTER_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+            export FARO_PRODUCT_FINANCE_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+            (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+              -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              :maintenance:exportProductObjectiveSyntheticEnrollment :maintenance:exportProductMatterEnrollment :maintenance:exportProductFinanceSyntheticEnrollment)
+            for n in objective matter finance; do
+              test -s "$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS/faro-product-$n-enrollment.zip"
+              test -s "$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS/faro-product-$n-enrollment.properties"
+            done
+          fi
+      - name: Compile each APK pair once before boot
+        run: |
+          set -euo pipefail
+          if [ "$LANE" = donor ]; then
+            export FARO_PRODUCT_OBJECTIVE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+            export FARO_PRODUCT_MATTER_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+            export FARO_PRODUCT_FINANCE_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+          fi
+          (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            "-P$TEST_PROPERTY=true" ":app:assemble$TASK_SUFFIX" ":app:assemble${TASK_SUFFIX}AndroidTest") 2>&1 | tee alpha-evidence/build.log
+          app="v5/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
+          test="v5/app/build/outputs/apk/androidTest/$VARIANT/app-$VARIANT-androidTest.apk"
+          test -s "$app" && test -s "$test"
+          sha256sum "$app" "$test" > alpha-evidence/apk-pair-sha256.txt
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$aapt" dump badging "$app" > alpha-evidence/package.txt
+          "$aapt" dump permissions "$app" > alpha-evidence/permissions.txt
+          grep -F "package: name='$APP_PACKAGE'" alpha-evidence/package.txt
+          apkanalyzer="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name apkanalyzer -print -quit)"
+          test -x "$apkanalyzer"
+          "$apkanalyzer" manifest print "$app" > alpha-evidence/merged-apk-manifest.xml
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$app" > alpha-evidence/signer.txt
+          python3 - "$app" "$LANE" <<'PYCODE'
+          import sys,zipfile,xml.etree.ElementTree as ET,hashlib
+          root=ET.parse('alpha-evidence/merged-apk-manifest.xml').getroot()
+          ns='{http://schemas.android.com/apk/res/android}'
+          a=root.find('application')
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              if sys.argv[2]=='alpha':
+                  assert root.attrib['package']=='ar.com.faro.alpha.productbeta'
+                  assert a.get(ns+'debuggable','false')=='false'
+                  assert a.get(ns+'allowBackup')=='false'
+                  assert not [x for x in root if x.tag.startswith('uses-permission')]
+                  assert not [x for x in a if x.tag in ('service','receiver','provider','activity-alias')]
+                  acts=a.findall('activity')
+                  assert len(acts)==1 and acts[0].get(ns+'name')=='ar.com.faro.v5.app.FaroV5PrivateAlphaActivity'
+                  assert acts[0].get(ns+'exported')=='true'
+                  assert not any(n.startswith('assets/faro-') or (n.startswith('assets/') and 'synthetic' in n.lower()) for n in z.namelist())
+              else:
+                  assert not any(x.get(ns+'name')=='android.permission.INTERNET' for x in root.findall('uses-permission'))
+                  for f in ('objective','matter','finance'):
+                      pref='assets/faro-product-'+f+'-enrollment'
+                      props=dict(x.split('=',1) for x in z.read(pref+'.properties').decode('ascii').splitlines() if x and not x.startswith('#'))
+                      assert hashlib.sha256(z.read(pref+'.zip')).hexdigest()==props['bundle']
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-a1-${{ matrix.lane }}-TEST-ONLY-NOT-FOR-DISTRIBUTION-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            v5/app/build/outputs/apk/${{ matrix.variant }}/app-${{ matrix.variant }}.apk
+            v5/app/build/outputs/apk/androidTest/${{ matrix.variant }}/app-${{ matrix.variant }}-androidTest.apk
+            alpha-evidence
+          if-no-files-found: error
+          retention-days: 7
+      - name: Prepare one emulator verification script
+        run: |
+          cat > "$RUNNER_TEMP/faro-alpha-a1.sh" <<'SCRIPT'
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          if [ "$LANE" = donor ]; then
+            export FARO_PRODUCT_OBJECTIVE_DEV_ASSETS="$GITHUB_WORKSPACE/v5/app/src/productFirstDev/assets"
+            export FARO_PRODUCT_MATTER_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+            export FARO_PRODUCT_FINANCE_DEV_ASSETS="$FARO_PRODUCT_OBJECTIVE_DEV_ASSETS"
+          fi
+          app="v5/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
+          test="v5/app/build/outputs/apk/androidTest/$VARIANT/app-$VARIANT-androidTest.apk"
+          sha256sum -c alpha-evidence/apk-pair-sha256.txt
+          adb get-state | grep -Fx device
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell wm size 1080x2340
+          adb shell wm density 480
+          adb shell settings put system font_scale 1.0
+          adb shell cmd uimode night no
+          adb shell svc wifi disable
+          adb shell input keyevent KEYCODE_HOME
+          adb logcat -b crash -c
+          adb shell dumpsys window policy > alpha-evidence/keyguard.txt
+          adb shell dumpsys power > alpha-evidence/power.txt
+          adb install -r -t "$app"
+          adb install -r -t "$test"
+          verify_device() {
+            local pkg="$1" f="$2" phase="$3" installed expected actual
+            installed="$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p' | head -1 || true)"
+            expected="$(sha256sum "$f" | cut -d' ' -f1)"
+            if [ -z "$installed" ]; then
+              test "$phase" = after
+              adb get-state | grep -Fx device >/dev/null
+              local packages
+              packages="$(adb shell pm list packages --user 0 "$pkg" | tr -d '\r')"
+              test -z "$(printf '%s\n' "$packages" | grep -Fx "package:$pkg" || true)"
+              echo "FARO_DEVICE_APK_ABSENT_AFTER_UTP $pkg preinstall verified"
+            else
+              actual="$(adb shell sha256sum "$installed" | tr -d '\r' | cut -d' ' -f1)"
+              test "$expected" = "$actual"
+              echo "FARO_DEVICE_APK_VERIFIED $pkg $actual"
+            fi
+          }
+          verify_device "$APP_PACKAGE" "$app" before > alpha-evidence/before-app.txt
+          verify_device "$APP_PACKAGE.test" "$test" before > alpha-evidence/before-test.txt
+          set +e
+          (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            "-P$TEST_PROPERTY=true" "-Pandroid.testInstrumentationRunnerArguments.class=$SELECTORS" \
+            -Pandroid.testInstrumentationRunnerArguments.expectedFont=1.0 ":app:connected${TASK_SUFFIX}AndroidTest") > alpha-evidence/actual.log 2>&1
+          result=$?
+          set -e
+          sha256sum -c alpha-evidence/apk-pair-sha256.txt
+          verify_device "$APP_PACKAGE" "$app" after > alpha-evidence/after-app.txt
+          verify_device "$APP_PACKAGE.test" "$test" after > alpha-evidence/after-test.txt
+          adb logcat -b crash -d > alpha-evidence/crash.txt
+          if [ "$LANE" = alpha ]; then
+            for f in $(adb shell 'ls /data/local/tmp/faro-alpha-*.png 2>/dev/null' | tr -d '\r'); do
+              adb pull "$f" alpha-evidence/ >/dev/null
+            done
+            if [ "$result" -eq 0 ]; then
+              for scale in 100 200; do for mode in light dark; do
+                test -s "alpha-evidence/faro-alpha-d25-$mode-$scale.png"
+                test -s "alpha-evidence/faro-alpha-drawer-$mode-$scale.png"
+              done; done
+              adb install -r -t "$app"
+              verify_device "$APP_PACKAGE" "$app" before > alpha-evidence/restart-apk.txt
+              adb shell am force-stop "$APP_PACKAGE"
+              adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" > alpha-evidence/restart.txt
+              grep -F 'Status: ok' alpha-evidence/restart.txt
+              for attempt in $(seq 1 20); do
+                adb shell uiautomator dump /data/local/tmp/faro-alpha-restart.xml >/dev/null 2>&1 || true
+                adb exec-out cat /data/local/tmp/faro-alpha-restart.xml > alpha-evidence/restart-ui.xml || true
+                if grep -Fq 'Chat todavía no está habilitado en este alfa.' alpha-evidence/restart-ui.xml; then break; fi
+                sleep 2
+              done
+              grep -F 'Chat todavía no está habilitado en este alfa.' alpha-evidence/restart-ui.xml >/dev/null
+              adb exec-out screencap -p > alpha-evidence/restart.png
+            fi
+          fi
+          if [ "$result" -ne 0 ]; then adb exec-out screencap -p > alpha-evidence/post-failure.png || true; fi
+          exit "$result"
+          SCRIPT
+          bash -n "$RUNNER_TEMP/faro-alpha-a1.sh"
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Grouped real Android API35 tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash "$RUNNER_TEMP/faro-alpha-a1.sh"
+      - name: Preserve original XML, screenshot and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-a1-${{ matrix.lane }}-originals-${{ github.run_attempt }}
+          path: |
+            alpha-evidence
+            v5/app/build/outputs/androidTest-results/connected/${{ matrix.variant }}/
+            v5/app/build/reports/androidTests/connected/${{ matrix.variant }}/
+          if-no-files-found: error
+  originals:
+    needs: android
+    if: always() && needs.android.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: faro-alpha-a1-*-originals-${{ github.run_attempt }}
+          path: originals
+      - name: Verify exact original native testcases
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,xml.etree.ElementTree as ET
+          root=pathlib.Path('originals')
+          counts={}
+          for name,n in [('alpha',4),('donor',5)]:
+              lane=next(root.glob(f'faro-alpha-a1-{name}-originals-*'))
+              ev=lane/'alpha-evidence'
+              assert (ev/'source-sha.txt').read_text().strip()==os.environ['GITHUB_SHA']
+              assert (ev/'lane.txt').read_text().strip()==name
+              expected=set((ev/'selectors.txt').read_text().strip().split(','))
+              cases=[c for x in lane.rglob('TEST-*.xml') for c in ET.parse(x).getroot().iter('testcase')]
+              actual=[c.attrib['classname']+'#'+c.attrib['name'] for c in cases]
+              assert len(cases)==n and set(actual)==expected,(name,actual,expected)
+              assert not any(c.find(tag) is not None for c in cases for tag in ('failure','error','skipped'))
+              assert all((ev/p).read_text().startswith('FARO_DEVICE_APK_VERIFIED ') for p in ('before-app.txt','before-test.txt'))
+              assert all((ev/p).read_text().startswith(('FARO_DEVICE_APK_VERIFIED ','FARO_DEVICE_APK_ABSENT_AFTER_UTP ')) for p in ('after-app.txt','after-test.txt'))
+              print('ORIGINAL_PASS',name,actual)
+              counts[name]=n
+          print('FARO_PRIVATE_ALPHA_A1_API35_PASS 4/4 alpha + 5/5 donor',counts)
+          PY

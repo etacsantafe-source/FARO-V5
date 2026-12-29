@@ -15,13 +15,19 @@ import kotlinx.coroutines.runBlocking
  * button admits the existing owner bindings, and each mutation requires review. */
 internal class FaroV5ProductBookmarksControls(
     private val activity: Activity,
-    private val session: FaroV5V2CoreDevAuthority.Session,
+    private val session: FaroV5V2CoreDevAuthority.Session?,
     private val executor: Executor,
     private val foregroundGesture: () -> Boolean,
     private val hostLive: () -> Boolean,
     private val destinationCurrent: () -> Boolean,
     private val onSource: (FaroV5BookmarkSourceTarget, () -> Boolean) -> Unit,
 ) : ScrollView(activity) {
+    private val visualOnly = session == null
+    init {
+        require(!visualOnly || (activity.packageName == "ar.com.faro.alpha.productbeta" &&
+            activity.javaClass.name == "ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" &&
+            (activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0))
+    }
     private val style = FaroV5ProductNativeStyle(activity)
     private val sequence = AtomicLong(0)
     @Volatile private var attached = false
@@ -34,7 +40,7 @@ internal class FaroV5ProductBookmarksControls(
         setPadding(padding,padding,padding,padding)
     }
     private val status = TextView(activity).apply {
-        text = "No se consultaron Guardados."
+        text = if (visualOnly) "Guardados todavía no está habilitado." else "No se consultaron Guardados."
         tag = "m4d-bookmarks-status"
         setTextColor(style.muted)
         textSize = 14f
@@ -46,6 +52,7 @@ internal class FaroV5ProductBookmarksControls(
         tag = "m4d-query"
         isAllCaps = false
         style.button(this, primaryAction = true)
+        isEnabled = !visualOnly
         setOnClickListener { consult() }
     }
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -91,14 +98,15 @@ internal class FaroV5ProductBookmarksControls(
         sequence.incrementAndGet()
         controls?.close()
         controls = null
-        reader?.let(session::revokeBookmarkReadingIfCurrent)
+        reader?.let { reader -> session?.revokeBookmarkReadingIfCurrent(reader) }
         reader = null
         rows.removeAllViews()
-        status.text = "No se consultaron Guardados."
-        query.isEnabled = true
+        status.text = if (visualOnly) "Guardados todavía no está habilitado." else "No se consultaron Guardados."
+        query.isEnabled = !visualOnly
     }
 
     private fun consult() {
+        val session = session ?: return
         if (!isShown || !foregroundGesture() || !hostLive() || !destinationCurrent()) return
         revoke()
         val ticket = sequence.incrementAndGet()

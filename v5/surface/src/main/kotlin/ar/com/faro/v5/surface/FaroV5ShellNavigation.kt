@@ -321,6 +321,7 @@ fun FaroV5ShellScaffold(
             ?.takeIf { it.kind == FaroV5ShellDestinationKind.ROOT }
             ?: FaroV5ShellDestination.CHAT
     val productVisual = LocalFaroV5ProductVisual.current
+    val privateAlphaVisual = LocalFaroV5PrivateAlphaVisual.current
     // D14 is isolated to the ProductFirst opt-in. Más is a catalog action,
     // not a second destination, owner or navigation stack.
     val productDrawerMode = if (productVisual) FaroV5DrawerMode.MODAL else drawerMode
@@ -751,6 +752,8 @@ fun FaroV5ShellScaffold(
                                     readPort = homeReadPort,
                                     onNavigate = { destination -> navigate(destination) },
                                 )
+                            } else if (key == FaroV5ShellDestination.CHAT && privateAlphaVisual) {
+                                FaroV5FirstConversationState(FaroV5WorkspaceReadState.Unbound, false, {})
                             } else if (key == FaroV5ShellDestination.CHAT && timelineReadPort != null) {
                                 if (sourceUncertainForEntry.value) {
                                     Text("No disponible. Volvé a consultar Guardados.")
@@ -1243,7 +1246,14 @@ private fun FaroV5FirstConversationState(
             }
             FaroV5WorkspaceReadState.Loading -> Text("Cargando conversaciones…")
             FaroV5WorkspaceReadState.Failed -> Text("No se pudieron cargar las conversaciones.")
-            FaroV5WorkspaceReadState.Unbound -> Text("Chat no disponible. Workspace no está conectado.")
+            FaroV5WorkspaceReadState.Unbound -> if (LocalFaroV5PrivateAlphaVisual.current) {
+                Text("Tu espacio para conversar con FARO", style = MaterialTheme.typography.headlineSmall)
+                Text("Chat todavía no está habilitado en este alfa.", modifier = Modifier.padding(vertical = FaroV5Spacing.large))
+                Button(onClick = {}, enabled = false, modifier = Modifier.heightIn(min = 48.dp).semantics {
+                    contentDescription = "Empezar una conversación"
+                    stateDescription = "No disponible en esta versión"
+                }) { Text("Empezar una conversación") }
+            } else Text("Chat no disponible. Workspace no está conectado.")
         }
     }
 }
