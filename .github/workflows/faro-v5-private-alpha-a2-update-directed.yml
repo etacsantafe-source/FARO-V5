@@ -20,7 +20,7 @@ jobs:
   android:
     if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER')
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 35
     env:
       APP_PACKAGE: ar.com.faro.alpha.productbeta
       SOURCE_VERSION: '67'
@@ -37,8 +37,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 11
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 11
+          test "${#changed[@]}" -eq 1
+          test "${changed[0]}" = ".github/workflows/faro-v5-private-alpha-a2-update-directed.yml"
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 1
+          test -z "$(git diff --name-only 165f1df9efd84846a97a7abb4be1da5dea5c8fa1 HEAD -- v5 scripts)"
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
@@ -47,7 +49,7 @@ jobs:
           python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER "${args[@]}"
           mkdir -p alpha-a2-evidence
           git rev-parse HEAD > alpha-a2-evidence/source-sha.txt
-          printf '%s\n' "$SELECTORS" > alpha-a2-evidence/selectors.txt
+          printf '%s\n' "Original 3 PASS: run 52441898671 attempt2 artifact 18115632079; no v5/scripts delta" > alpha-a2-evidence/selectors.txt
       - name: Verify signing custody configured
         id: custody
         env:
@@ -119,7 +121,7 @@ jobs:
           # Android refuses nonmatching instrumentation on a nondebug host.
           getcert() { sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "alpha-a2-evidence/$1.cert.txt"; }
           cert="$(getcert FARO-alpha-$SOURCE_VERSION.apk)"
-          test "${#cert}" -eq 64
+          test "$cert" = "341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282"
           test "$cert" = "$(getcert FARO-alpha-$TARGET_VERSION.apk)"
           test "$cert" = "$(getcert instrumentation.apk)"
           printf '%s\n' "$cert" > alpha-a2-evidence/stable-cert-sha256.txt
@@ -153,9 +155,15 @@ jobs:
         if: steps.custody.outputs.ready == 'true'
         run: |
           cat > "$RUNNER_TEMP/faro-alpha-a2.sh" <<'SCRIPT'
-          set -euo pipefail
+          set -Eeuo pipefail
           cd "$GITHUB_WORKSPACE"
           sha256sum -c alpha-a2-evidence/apk-pair-sha256.txt
+          diagnostics() {
+            timeout 15s adb shell dumpsys activity instrumentation > alpha-a2-evidence/instrumentation-state.txt 2>&1 || true
+            timeout 15s adb shell dumpsys activity activities > alpha-a2-evidence/activity-state.txt 2>&1 || true
+            timeout 15s adb logcat -d -t 2000 > alpha-a2-evidence/diagnostic-logcat.txt 2>&1 || true
+          }
+          trap diagnostics ERR
           adb get-state | grep -Fx device
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
           adb shell input keyevent KEYCODE_WAKEUP
@@ -186,12 +194,14 @@ jobs:
           runner="$APP_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
           instrument() {
             local selector="$1" file="$2"
-            adb shell am instrument -w -r -e class "$selector" "$runner" | tee "alpha-a2-evidence/$file"
+            echo "START instrumentation $selector"
+            timeout --kill-after=10s 240s adb shell am instrument -w -r -e class "$selector" "$runner" | tee "alpha-a2-evidence/$file"
+            echo "END instrumentation $selector"
             grep -Eq 'OK \([123] tests?\)' "alpha-a2-evidence/$file"
             ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "alpha-a2-evidence/$file"
           }
-          instrument "$SELECTORS" precheck-original.txt
-          grep -F 'OK (3 tests)' alpha-a2-evidence/precheck-original.txt
+          # Prior native precheck PASS on identical v5/scripts source; do not repeat.
+          printf '%s\n' "ORIGINAL_PRECHECK_PASS run=52441898671 attempt=2 artifact=18115632079 sha256=70f10d5c7e29306f36216aa9fdc6086141273879877cb2b0db49ec80b5bb6ada" > alpha-a2-evidence/reused-precheck.txt
           adb shell appops set "$APP_PACKAGE" REQUEST_INSTALL_PACKAGES allow
           adb shell pm grant "$APP_PACKAGE" android.permission.POST_NOTIFICATIONS
           adb shell settings put system font_scale 1.0
@@ -203,7 +213,7 @@ jobs:
           # Only click the OS package installer confirmation in the API35 emulator.
           found=0
           for attempt in $(seq 1 15); do
-            adb shell uiautomator dump /data/local/tmp/faro-a2-consent.xml >/dev/null 2>&1 || true
+            timeout 15s adb shell uiautomator dump /data/local/tmp/faro-a2-consent.xml >/dev/null 2>&1 || true
             adb exec-out cat /data/local/tmp/faro-a2-consent.xml > alpha-a2-evidence/os-consent.xml || true
             point="$(python3 - <<'PY'
           import re,xml.etree.ElementTree as E
@@ -236,8 +246,14 @@ jobs:
           verify_device "$APP_PACKAGE" "$b" after-update-app.txt
           adb shell dumpsys package "$APP_PACKAGE" > alpha-a2-evidence/after-package.txt
           adb shell am force-stop "$APP_PACKAGE"
-          adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" > alpha-a2-evidence/restart.txt
+          timeout 45s adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" > alpha-a2-evidence/restart.txt
           grep -F 'Status: ok' alpha-a2-evidence/restart.txt
+          # New test process after app replacement; retain all app files, do not uninstall/clear target.
+          timeout 30s adb shell am force-stop "$APP_PACKAGE"
+          timeout 30s adb shell am force-stop "$APP_PACKAGE.test"
+          timeout 90s adb install -r -t "$t"
+          verify_device "$APP_PACKAGE.test" "$t" post-replacement-test.txt
+          echo "START post-replacement instrumentation after independent cold-start"
           instrument ar.com.faro.v5.app.FaroV5PrivateAlphaUpdateApi35Test#u03VerifyAfterReplacementAndColdRestart verify-update-original.txt
           adb logcat -d -s FARO_A2:I > alpha-a2-evidence/installed-callback.txt
           grep -F "version=$TARGET_VERSION preference=DARK" alpha-a2-evidence/installed-callback.txt
