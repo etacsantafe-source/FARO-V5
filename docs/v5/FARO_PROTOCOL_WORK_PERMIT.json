@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "08632b704aa1ed6b93102a79ff0a124dd7c1c406",
-    "unit_id": "S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER",
+    "sha": "f503060b44449274ae58d946883d5c630c5bb722",
+    "unit_id": "S4_PRIVATE_ALPHA_F1A_AUTHENTIC_FINANCE_ROOT",
     "result": "PASS",
-    "scope": "A2_NATIVE_SIGNED_UPDATE_API35_5_DISTINCT_ORIGINAL_CASES",
+    "scope": "ALPHA_AUTHENTIC_FINANCE_ROOT_NATIVE_3_OF_3_NO_OWNER_WRITES",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_B7_PASS_SIGNED_NATIVE_UPDATE_20261229.md",
-        "blob_sha": "90320fc25d3cebd4afb5a5bd84a6b364b71c1ecc",
+        "path": "docs/v5/FARO_ALPHA_F1A_AUTHENTIC_FINANCE_ROOT_B7_PASS_20261229.md",
+        "blob_sha": "f4ee582c44cddc63acc2da0f8d6b1b2723d79f96",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "NO_OTHER_MODULES_CHAT_AI_V2_PRODUCTION_AUTONIGHT"
   ],
   "pre_audit_guard_run_id": 52457386104,
-  "next": "F1A directed run52458263557; B7 original Android root tests; F1B grouped accounts/entry/transfer/snapshot after exact scope."
+  "next": "F1A B7 PASS; F1B grouped all 4 finance ops differential preaudit and literal authorization."
 }
