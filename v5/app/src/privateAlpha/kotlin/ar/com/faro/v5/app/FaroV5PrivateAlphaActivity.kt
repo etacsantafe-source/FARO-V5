@@ -30,6 +30,7 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
     companion object { const val PACKAGE_ID = "ar.com.faro.alpha.productbeta" }
     private var theme = FaroV5AjustesTheme.SYSTEM
     private var controller: FaroV5ProductAjustesController? = null
+    private var financeController: FaroV5PrivateAlphaFinanceController? = null
     private var topResumed = false
     private var destroyed = false
     private var authorized = false
@@ -78,9 +79,12 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
                 reviewDisclosureMode = FaroV5ReviewDisclosureMode.EXPLICIT_OPEN,
                 showRadarWithoutSources = true, ajustesPort = ajustesPort(checkNotNull(controller)),
                 syntheticFinanceViewFactory = { destination ->
+                    financeController?.close()
+                    val finance = FaroV5PrivateAlphaFinanceController(this, ::foreground)
+                    financeController = finance
                     FaroV5ProductFinanceReadView(this, reviewSession = null, reviewCommitMonitor = Any(),
                         visibleDestination = { authorized && !destroyed && destination() },
-                        verifyForegroundOnGesture = { false }, hostLive = { false })
+                        verifyForegroundOnGesture = { false }, hostLive = { false }, alphaFinance = finance)
                 },
                 productBookmarksViewFactory = { current, _ ->
                     FaroV5ProductBookmarksControls(this, session = null,
@@ -125,15 +129,21 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) checkUpdatesIfForeground()
+        if (hasFocus) checkUpdatesIfForeground() else financeController?.revoke()
     }
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
         topResumed = isTopResumedActivity
-        if (topResumed) checkUpdatesIfForeground()
+        if (topResumed) checkUpdatesIfForeground() else financeController?.revoke()
+    }
+    override fun onPause() {
+        financeController?.revoke()
+        super.onPause()
     }
     override fun onDestroy() {
         destroyed = true
+        financeController?.close()
+        financeController = null
         controller?.close()
         controller = null
         super.onDestroy()

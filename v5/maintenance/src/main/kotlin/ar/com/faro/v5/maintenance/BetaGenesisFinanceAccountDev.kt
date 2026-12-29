@@ -24,14 +24,22 @@ import ar.com.faro.v5.workspace.WorkspacePlanReviewWriteResult
 import java.nio.file.Path
 import java.util.UUID
 
-/** One local zero-opening cash account. No actual movement of money. */
+/** Input profile is not authority; the live physical witness must agree. */
+enum class BetaFinanceInputLane { DEV_SYNTHETIC, ALPHA_MANUAL }
+val ALPHA_FINANCE_WORKSPACE = ConversationId("alpha-finance-manual-v1")
+private const val ALPHA_MANUAL_PROVENANCE = "alpha-local-manual"
+
+/** Local account declaration only. */
 data class BetaFinanceAccountIntent(val requestId: String, val chat: ConversationId,
-    val command: FinanceAccountCreate, val expectedFinanceRevision: Long) {
+    val command: FinanceAccountCreate, val expectedFinanceRevision: Long,
+    val lane: BetaFinanceInputLane = BetaFinanceInputLane.DEV_SYNTHETIC) {
     init {
         require(requestId.matches(Regex("[A-Za-z0-9:_-]{1,90}")))
         require(expectedFinanceRevision in 0L until Long.MAX_VALUE)
-        require(command.openingBalanceMinor == 0L && command.currency == FinanceCurrencyCode.of("ARS") &&
-            command.nature == FinanceAccountNature.CASH)
+        require(command.currency == FinanceCurrencyCode.of("ARS"))
+        if (lane == BetaFinanceInputLane.DEV_SYNTHETIC)
+            require(command.openingBalanceMinor == 0L && command.nature == FinanceAccountNature.CASH)
+        else require(chat == ALPHA_FINANCE_WORKSPACE && command.accountId.value.startsWith("alpha-account-"))
     }
 }
 enum class BetaFinanceGesture { OPEN_REVIEW, APPROVE, DISCARD, APPLY, RECOVER }
@@ -46,12 +54,15 @@ data class BetaFinanceAction(val intent: BetaFinanceAccountIntent, val gesture: 
 }
 /** One local synthetic ARS cash income or expense. Not external money. */
 data class BetaFinanceEntryIntent(val requestId: String, val chat: ConversationId,
-    val command: FinanceEntryRecord, val expectedFinanceRevision: Long, val currency: FinanceCurrencyCode) {
+    val command: FinanceEntryRecord, val expectedFinanceRevision: Long, val currency: FinanceCurrencyCode,
+    val lane: BetaFinanceInputLane = BetaFinanceInputLane.DEV_SYNTHETIC) {
     init {
         require(requestId.matches(Regex("[A-Za-z0-9:_-]{1,90}")))
         require(expectedFinanceRevision in 0L until Long.MAX_VALUE && currency == FinanceCurrencyCode.of("ARS"))
-        require(command.provenanceLabel == "beta-local-synthetic-dev" &&
-            command.amountMinor > 0L && command.effectiveAtEpochMillis >= 0L)
+        require(command.amountMinor > 0L && command.effectiveAtEpochMillis >= 0L)
+        if (lane == BetaFinanceInputLane.DEV_SYNTHETIC) require(command.provenanceLabel == "beta-local-synthetic-dev")
+        else require(chat == ALPHA_FINANCE_WORKSPACE && command.provenanceLabel == ALPHA_MANUAL_PROVENANCE &&
+            command.entryId.value.startsWith("alpha-entry-"))
     }
 }
 data class BetaFinanceEntryAction(val intent: BetaFinanceEntryIntent, val gesture: BetaFinanceGesture,
@@ -66,12 +77,15 @@ data class BetaFinanceEntryAction(val intent: BetaFinanceEntryIntent, val gestur
 
 /** Synthetic transfer inside one canonical root, never bank/payment or warning override. */
 data class BetaFinanceTransferIntent(val requestId: String, val chat: ConversationId,
-    val command: FinanceTransferRecord, val expectedFinanceRevision: Long) {
+    val command: FinanceTransferRecord, val expectedFinanceRevision: Long,
+    val lane: BetaFinanceInputLane = BetaFinanceInputLane.DEV_SYNTHETIC) {
     init {
         require(requestId.matches(Regex("[A-Za-z0-9:_-]{1,90}")))
         require(expectedFinanceRevision in 0L..(Long.MAX_VALUE - 2L) &&
             command.currency == FinanceCurrencyCode.of("ARS") && !command.balanceWarningAccepted &&
-            command.effectiveAtEpochMillis >= 0L && command.transferId.value.startsWith("beta-transfer-"))
+            command.effectiveAtEpochMillis >= 0L)
+        if (lane == BetaFinanceInputLane.DEV_SYNTHETIC) require(command.transferId.value.startsWith("beta-transfer-"))
+        else require(chat == ALPHA_FINANCE_WORKSPACE && command.transferId.value.startsWith("alpha-transfer-"))
     }
 }
 data class BetaFinanceTransferAction(val intent: BetaFinanceTransferIntent, val gesture: BetaFinanceGesture,
@@ -313,7 +327,7 @@ internal class BetaGenesisFinanceMaterialScope(
         val c = intent.command
         val account = ledger.accounts.singleOrNull { it.accountId == c.accountId } ?: return false
         if (ledger.revision != intent.expectedFinanceRevision || account.currency != intent.currency ||
-            account.nature != FinanceAccountNature.CASH || account.openingBalanceMinor != 0L ||
+            (!physical.isAlphaFinance && (account.nature != FinanceAccountNature.CASH || account.openingBalanceMinor != 0L)) ||
             ledger.entries.any { it.entryId == c.entryId }) return false
         return runCatching {
             val before = ledger.ledgerMinor(c.accountId)
@@ -338,6 +352,11 @@ internal class BetaGenesisFinanceMaterialScope(
         val budgetIntent = (requested as? BetaFinanceExactIntent.Budget)?.value
         val commitmentIntent = (requested as? BetaFinanceExactIntent.Commitment)?.value
         val paymentIntent = (requested as? BetaFinanceExactIntent.CommitmentPayment)?.value
+        val requestedLane = accountIntent?.lane ?: entryIntent?.lane ?: transferIntent?.lane
+        if (physical.isAlphaFinance) {
+            if (requestedLane != BetaFinanceInputLane.ALPHA_MANUAL || requested.chat != ALPHA_FINANCE_WORKSPACE ||
+                budgetIntent != null || commitmentIntent != null || paymentIntent != null) return BetaFinanceResult.Denied
+        } else if (requestedLane == BetaFinanceInputLane.ALPHA_MANUAL) return BetaFinanceResult.Denied
         val operation = when {
             accountIntent != null -> FinanceOperations.ACCOUNT_CREATE
             transferIntent != null -> FinanceOperations.TRANSFER_RECORD
@@ -505,7 +524,7 @@ internal class BetaGenesisFinanceMaterialScope(
                     val command = accountIntent.command
                     val account = currentLedger.accounts.singleOrNull { it.accountId == command.accountId } ?: return false
                     account.displayName == command.displayName && account.currency == command.currency &&
-                        account.nature == command.nature && account.openingBalanceMinor == 0L
+                        account.nature == command.nature && account.openingBalanceMinor == command.openingBalanceMinor
                 } else if (transferIntent != null) reality.provesBetaSql16FinanceTransferEffect(transferIntent.command)
                 else if (budgetIntent != null) reality.provesBetaSql16FinanceBudgetEffect(budgetIntent.command)
                 else if (commitmentIntent != null) reality.provesBetaSql16FinanceCommitmentEffect(commitmentIntent.command)
@@ -513,8 +532,8 @@ internal class BetaGenesisFinanceMaterialScope(
                 else {
                     val entry = checkNotNull(entryIntent)
                     val account = currentLedger.accounts.singleOrNull { it.accountId == entry.command.accountId } ?: return false
-                    account.currency == entry.currency && account.nature == FinanceAccountNature.CASH &&
-                        account.openingBalanceMinor == 0L &&
+                    account.currency == entry.currency && (physical.isAlphaFinance ||
+                        (account.nature == FinanceAccountNature.CASH && account.openingBalanceMinor == 0L)) &&
                         currentLedger.entries.singleOrNull { it.entryId == entry.command.entryId } == entrySnapshot(entry)
                 }
                 return row.transactionId == receipt.transactionId && receipt.planFingerprint == plan.planFingerprint &&
@@ -539,13 +558,18 @@ internal class BetaGenesisFinanceMaterialScope(
                 else canReviewEntry(checkNotNull(entryIntent), ledger)
                 if (!admitted) return BetaFinanceResult.Denied
                 val description = if (accountIntent != null)
-                    "Crear cuenta local " + accountIntent.command.displayName.value + " (ARS 0). Sin movimiento de dinero."
+                    if (physical.isAlphaFinance) {
+                        val a = accountIntent.command
+                        "Crear cuenta local " + a.displayName.value + " · " + a.nature.name +
+                            " · Saldo inicial ARS " + (a.openingBalanceMinor / 100L) + "." +
+                            (a.openingBalanceMinor % 100L).toString().padStart(2, '0') + ". Registro manual."
+                    } else "Crear cuenta local " + accountIntent.command.displayName.value + " (ARS 0). Sin movimiento de dinero."
                 else if (transferIntent != null) transferIntent.command.let { t ->
                     val from = ledger.accounts.single { it.accountId == t.fromAccountId }
                     val to = ledger.accounts.single { it.accountId == t.toAccountId }
-                    "Transferencia sintética DEV: ARS " + (t.amountMinor / 100L) + "." +
+                    (if (physical.isAlphaFinance) "Transferencia interna registrada: ARS " else "Transferencia sintética DEV: ARS ") + (t.amountMinor / 100L) + "." +
                         (t.amountMinor % 100L).toString().padStart(2, '0') + " · " + from.displayName.value +
-                        " → " + to.displayName.value + " · " + t.concept.value + ". Sin dinero real."
+                        " → " + to.displayName.value + " · " + t.concept.value + (if (physical.isAlphaFinance) ". No mueve dinero." else ". Sin dinero real.")
                 }
                 else if (budgetIntent != null) budgetIntent.command.let { b ->
                     val limit = b.limitMinor
@@ -558,8 +582,10 @@ internal class BetaGenesisFinanceMaterialScope(
                     val account = ledger.accounts.single { it.accountId == e.command.accountId }
                     val amount = e.command.amountMinor
                     val verb = if (e.command.kind == FinanceEntryKind.INCOME) "Ingreso" else "Gasto"
-                    "$verb sintético DEV: ARS " + (amount / 100L) + "." + (amount % 100L).toString().padStart(2, '0') +
-                        " · " + account.displayName.value + " · " + e.command.concept.value + ". Sin dinero real."
+                    (if (physical.isAlphaFinance) "$verb manual: ARS " else "$verb sintético DEV: ARS ") +
+                        (amount / 100L) + "." + (amount % 100L).toString().padStart(2, '0') +
+                        " · " + account.displayName.value + " · " + e.command.concept.value +
+                        (if (physical.isAlphaFinance) ". Registro local." else ". Sin dinero real.")
                 }
                 val created = workspace.create(WorkspacePlanReviewCreateRequest(
                     requested.chat, id, token, action.expectedWorkspaceRevision, plan.planFingerprint,
@@ -842,8 +868,14 @@ class BetaGenesisFinanceAccountDev private constructor(
     }
 
     companion object {
-        fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisFinanceAccountDev =
-            BetaGenesisFinanceAccountDev(platform, gate, BetaGenesisMaterialAdmission.inspectAndroidDev(platform, gate))
+        fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisFinanceAccountDev {
+            check(!platform.isAlphaFinance)
+            return BetaGenesisFinanceAccountDev(platform, gate, BetaGenesisMaterialAdmission.inspectAndroidDev(platform, gate))
+        }
+        internal fun openAlphaDelegate(platform: BetaGenesisAlphaFinancePlatform,
+            gate: SingleProcessMaterialWriteGate): BetaGenesisFinanceAccountDev =
+            BetaGenesisFinanceAccountDev(platform.protectedPlatform, gate,
+                BetaGenesisMaterialAdmission.inspectAndroidAlphaFinance(platform, gate))
     }
 }
 
@@ -946,5 +978,28 @@ class BetaGenesisFinanceCommitmentPaymentDev private constructor(private val del
     companion object {
         fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisFinanceCommitmentPaymentDev =
             BetaGenesisFinanceCommitmentPaymentDev(BetaGenesisFinanceAccountDev.openAndroidDev(platform, gate))
+    }
+}
+
+/** Exactly account, entry and transfer, not an arbitrary DEV owner. */
+class BetaGenesisAlphaFinanceLedger private constructor(private val owner: BetaGenesisFinanceAccountDev) : AutoCloseable {
+    fun foregroundEntered() = owner.foregroundEnteredDev()
+    fun foregroundLost() = owner.foregroundLostDev()
+    fun confirm(action: BetaFinanceAction) { check(action.intent.lane == BetaFinanceInputLane.ALPHA_MANUAL)
+        owner.confirmWorkspaceExact(action.exact(), 120_000L)
+        if (action.requiresFinance) owner.confirmFinanceExact(action.exact(), 120_000L) }
+    fun confirm(action: BetaFinanceEntryAction) { check(action.intent.lane == BetaFinanceInputLane.ALPHA_MANUAL)
+        owner.confirmWorkspaceExact(action.exact(), 120_000L)
+        if (action.requiresFinance) owner.confirmFinanceExact(action.exact(), 120_000L) }
+    fun confirm(action: BetaFinanceTransferAction) { check(action.intent.lane == BetaFinanceInputLane.ALPHA_MANUAL)
+        owner.confirmWorkspaceExact(action.exact(), 120_000L)
+        if (action.requiresFinance) owner.confirmFinanceExact(action.exact(), 120_000L) }
+    fun execute(action: BetaFinanceAction): BetaFinanceResult = owner.executeExact(action.exact()) {}
+    fun execute(action: BetaFinanceEntryAction): BetaFinanceResult = owner.executeExact(action.exact()) {}
+    fun execute(action: BetaFinanceTransferAction): BetaFinanceResult = owner.executeExact(action.exact()) {}
+    override fun close() = owner.close()
+    companion object {
+        fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =
+            BetaGenesisAlphaFinanceLedger(BetaGenesisFinanceAccountDev.openAlphaDelegate(platform, gate))
     }
 }

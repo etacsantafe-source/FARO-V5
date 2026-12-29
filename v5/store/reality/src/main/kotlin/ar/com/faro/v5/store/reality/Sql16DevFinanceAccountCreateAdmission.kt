@@ -24,8 +24,10 @@ class Sql16DevFinanceAccountCreateAdmission private constructor(
         expectedRevision: Long, current: () -> Unit, onQuarantine: (Throwable) -> Unit, write: Write? = null) :
         this(physical, null, gate, generation, sequence, contract, command, expectedRevision, current, onQuarantine, write)
 
+    internal val isAlphaManual get() = betaPhysical?.isAlphaFinance == true
     internal val openingProvenancePrefix: String
-        get() = if (betaPhysical == null) "p004d1a-review-receipt:" else "beta-finance-account-review-receipt:"
+        get() = if (isAlphaManual) "alpha-finance-account-review-receipt:" else
+            if (betaPhysical == null) "p004d1a-review-receipt:" else "beta-finance-account-review-receipt:"
 
     private fun requirePhysical(): Path = if (betaPhysical != null)
         betaPhysical.requireRealityFile(gate, generation, sequence)
@@ -38,8 +40,9 @@ class Sql16DevFinanceAccountCreateAdmission private constructor(
     internal val isBeta get() = betaPhysical != null
     internal val writable get() = write != null
     init {
-        require(command.openingBalanceMinor == 0L && command.currency == FinanceCurrencyCode.of("ARS") &&
-            command.nature == FinanceAccountNature.CASH &&
+        require(command.currency == FinanceCurrencyCode.of("ARS") &&
+            (if (isAlphaManual) command.accountId.value.startsWith("alpha-account-") else
+                command.openingBalanceMinor == 0L && command.nature == FinanceAccountNature.CASH) &&
             ((betaPhysical == null && physical != null && command.accountId.value.startsWith("p004d1a-")) ||
                 (betaPhysical != null && physical == null && sequence == 1L)) &&
             expectedRevision in 0L until Long.MAX_VALUE)

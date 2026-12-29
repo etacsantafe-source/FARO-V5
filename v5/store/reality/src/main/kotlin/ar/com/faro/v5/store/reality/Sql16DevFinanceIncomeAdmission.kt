@@ -25,7 +25,8 @@ class Sql16DevFinanceIncomeAdmission private constructor(
         this(physical, null, gate, generation, sequence, contract, command, expectedRevision, current, onQuarantine, write)
 
     internal val isBeta get() = betaPhysical != null
-    private val betaLedger = if (isBeta) BetaFinanceEntryLedger(command, expectedRevision) else null
+    internal val isAlphaManual get() = betaPhysical?.isAlphaFinance == true
+    private val betaLedger = if (isBeta) BetaFinanceEntryLedger(command, expectedRevision, isAlphaManual) else null
     internal fun betaBefore(before: FinanceSnapshot): Boolean = checkNotNull(betaLedger).checkBefore(before)
     internal fun betaAfter(after: FinanceSnapshot) = checkNotNull(betaLedger).checkAfter(after)
 
@@ -42,7 +43,8 @@ class Sql16DevFinanceIncomeAdmission private constructor(
     init {
         if (isBeta) {
             require(physical == null && sequence == 1L && expectedRevision in 0L until Long.MAX_VALUE &&
-                command.kind == FinanceEntryKind.INCOME && command.effectiveAtEpochMillis >= 0L && command.provenanceLabel == "beta-local-synthetic-dev")
+                command.kind == FinanceEntryKind.INCOME && command.effectiveAtEpochMillis >= 0L && command.provenanceLabel == (if (isAlphaManual) "alpha-local-manual" else "beta-local-synthetic-dev") &&
+                (!isAlphaManual || command.entryId.value.startsWith("alpha-entry-")))
         } else {
             require(physical != null)
             require(generation == "p0b-product-income-sql16" && sequence == 32L)
@@ -112,7 +114,8 @@ class Sql16DevFinanceIncomeAdmission private constructor(
 }
 
 /** Immutable admission image scoped to one authenticated beta entry. No fixture assumptions. */
-internal class BetaFinanceEntryLedger(private val command: FinanceEntryRecord, private val revision: Long) {
+internal class BetaFinanceEntryLedger(private val command: FinanceEntryRecord, private val revision: Long,
+    private val alphaManual: Boolean = false) {
     private var before: FinanceSnapshot? = null
     private var expectedBalance: Long? = null
 
@@ -121,9 +124,10 @@ internal class BetaFinanceEntryLedger(private val command: FinanceEntryRecord, p
         if (previous != null && previous != current) return false
         val account = current.accounts.singleOrNull { it.accountId == command.accountId } ?: return false
         if (current.revision != revision || current.entries.any { it.entryId == command.entryId } ||
-            account.currency != FinanceCurrencyCode.of("ARS") || account.nature != FinanceAccountNature.CASH ||
-            account.openingBalanceMinor != 0L || command.amountMinor <= 0L ||
-            command.provenanceLabel != "beta-local-synthetic-dev") return false
+            account.currency != FinanceCurrencyCode.of("ARS") ||
+            (!alphaManual && (account.nature != FinanceAccountNature.CASH || account.openingBalanceMinor != 0L)) ||
+            command.amountMinor <= 0L || command.provenanceLabel !=
+                (if (alphaManual) "alpha-local-manual" else "beta-local-synthetic-dev")) return false
         val balance = runCatching {
             val present = current.ledgerMinor(command.accountId)
             check(present >= 0)

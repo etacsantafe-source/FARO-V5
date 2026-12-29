@@ -25,7 +25,8 @@ class Sql16DevFinanceTransferAdmission private constructor(
         this(physical, null, gate, generation, sequence, contract, command, expectedRevision, current, onQuarantine, write)
 
     internal val isBeta get() = betaPhysical != null
-    private val betaLedger = if (isBeta) BetaTransferLedger(command, expectedRevision) else null
+    internal val isAlphaManual get() = betaPhysical?.isAlphaFinance == true
+    private val betaLedger = if (isBeta) BetaTransferLedger(command, expectedRevision, isAlphaManual) else null
 
     private fun requirePhysical(): Path = if (betaPhysical != null)
         betaPhysical.requireRealityFile(gate, generation, sequence)
@@ -48,7 +49,7 @@ class Sql16DevFinanceTransferAdmission private constructor(
         if (isBeta) {
             require(physical == null && sequence == 1L && expectedRevision in 0L..(Long.MAX_VALUE - 2L) &&
                 command.currency == FinanceCurrencyCode.of("ARS") && !command.balanceWarningAccepted &&
-                command.effectiveAtEpochMillis >= 0L && command.transferId.value.startsWith("beta-transfer-"))
+                command.effectiveAtEpochMillis >= 0L && command.transferId.value.startsWith(if (isAlphaManual) "alpha-transfer-" else "beta-transfer-"))
         } else {
             require(physical != null && generation == "p004d3-product-transfer-sql16" && sequence == 32L)
             require(command == exactCommand() && expectedRevision == SEED_REVISION)
@@ -124,7 +125,8 @@ internal data class BetaTransferLink(val id: String, val from: String, val to: S
     val effective: Long, val recorded: Long)
 
 /** Immutable before image and exact owner effect; no fixture balance or fallback. */
-internal class BetaTransferLedger(private val command: FinanceTransferRecord, private val revision: Long) {
+internal class BetaTransferLedger(private val command: FinanceTransferRecord, private val revision: Long,
+    private val alphaManual: Boolean = false) {
     private val legs = listOf(FinanceEntryKind.EXPENSE, FinanceEntryKind.INCOME).map { kind ->
         val leg = command.entry(kind)
         FinanceEntrySnapshot(leg.entryId, leg.accountId, leg.amountMinor, kind, command.currency,
@@ -139,7 +141,7 @@ internal class BetaTransferLedger(private val command: FinanceTransferRecord, pr
     private fun accountsMatch(snapshot: FinanceSnapshot): Boolean =
         command.matchesAccounts(snapshot) && listOf(command.fromAccountId, command.toAccountId).all { id ->
             snapshot.accounts.singleOrNull { it.accountId == id }?.let {
-                it.nature == FinanceAccountNature.CASH && it.openingBalanceMinor == 0L
+                alphaManual || (it.nature == FinanceAccountNature.CASH && it.openingBalanceMinor == 0L)
             } == true
         }
 

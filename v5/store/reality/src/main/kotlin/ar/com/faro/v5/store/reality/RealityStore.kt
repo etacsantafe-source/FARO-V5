@@ -1150,7 +1150,8 @@ class RealityStore(
         val admission = checkNotNull(financeExpenseSql16Dev)
         admission.checkLive()
         val before = readFinance()
-        if (admission.isBeta) return@synchronized admission.writable && command == admission.command && admission.betaBefore(before)
+        if (admission.isBeta) return@synchronized admission.writable && command == admission.command &&
+            (!admission.isAlphaManual || hasConfirmedFinanceOpening(command.accountId)) && admission.betaBefore(before)
         val account = before.accounts.singleOrNull()
         admission.writable && command == admission.command && before.revision == admission.expectedRevision &&
             account != null && account.accountId == command.accountId && account.currency == FinanceCurrencyCode.of("ARS") &&
@@ -1190,7 +1191,8 @@ class RealityStore(
         val admission = checkNotNull(financeIncomeSql16Dev)
         admission.checkLive()
         val before = readFinance()
-        if (admission.isBeta) return@synchronized admission.writable && command == admission.command && admission.betaBefore(before)
+        if (admission.isBeta) return@synchronized admission.writable && command == admission.command &&
+            (!admission.isAlphaManual || hasConfirmedFinanceOpening(command.accountId)) && admission.betaBefore(before)
         val account = before.accounts.singleOrNull()
         admission.writable && command == admission.command && before.revision == admission.expectedRevision &&
             account != null && account.accountId == command.accountId && account.currency == FinanceCurrencyCode.of("ARS") &&
@@ -4490,7 +4492,7 @@ class RealityStore(
                         val receipt = checkNotNull(findReceipt(transactionId))
                         check(accountCreatedInTransaction == transactionId &&
                             readFinance().revision == Math.addExact(account.expectedRevision, 1L))
-                        check(confirmFinance9Opening(account.command.accountId.value, 0L,
+                        check(confirmFinance9Opening(account.command.accountId.value, account.command.openingBalanceMinor,
                             receiptClockEpochMillis(), receipt, account.openingProvenancePrefix))
                         account.commit(receipt, exactProductDigest()) { connection.execSQL("COMMIT TRANSACTION") }
                     } else if (financeTransferSql16Dev != null) {

@@ -78,6 +78,7 @@ class BetaGenesisAndroidPlatform private constructor(
     private val alpha: Boolean,
 ) {
     val root: Path get() = parent.resolve(BetaGenesisNamespace.PREFIX + request.installationId)
+    internal val isAlphaFinance: Boolean get() = alpha
 
     private data class Physical(val identity: Sql16DevUnixIdentity, val fileKey: Any)
     private data class Record(val pins: List<Physical>, val bytes: ByteArray)

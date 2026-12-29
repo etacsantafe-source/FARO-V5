@@ -159,6 +159,17 @@ internal object FaroV5PrivateAlphaFinanceRoot {
     @Synchronized internal fun inspect(context: Context): Evidence =
         observe(context, readRequest(base(context)))
 
+    /** Existing authenticated binding only; no new root, no raw DEV proof. */
+    @Synchronized internal fun financePlatform(context: Context): BetaGenesisAlphaFinancePlatform {
+        val request = readRequest(base(context))
+        val platform = FaroV5BetaAndroidGenesisIdentity.platformAlphaFinance(context, request)
+        BetaGenesisMaterialAdmission.inspectAndroidAlphaFinance(platform, materialGate)
+        return platform
+    }
+
+    internal fun isEnrollmentPresent(context: Context): Boolean =
+        Files.exists(base(context).resolve(REQUEST), NOFOLLOW_LINKS)
+
     /** Recovery of an existing authenticated first-pointer intent only. Never reconstructs a missing root. */
     @Synchronized internal fun recoverSelectedPointer(context: Context): FileBetaGenesisFirstPointer.Evidence {
         val request = readRequest(base(context))

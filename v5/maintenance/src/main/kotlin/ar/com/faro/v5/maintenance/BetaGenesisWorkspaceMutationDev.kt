@@ -168,7 +168,34 @@ class BetaGenesisWorkspaceMutationDev private constructor(
     }
 
     companion object {
-        fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisWorkspaceMutationDev =
-            BetaGenesisWorkspaceMutationDev(platform, gate, BetaGenesisMaterialAdmission.inspectAndroidDev(platform, gate))
+        fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisWorkspaceMutationDev {
+            check(!platform.isAlphaFinance)
+            return BetaGenesisWorkspaceMutationDev(platform, gate, BetaGenesisMaterialAdmission.inspectAndroidDev(platform, gate))
+        }
+        internal fun openAlphaFinanceDelegate(platform: BetaGenesisAlphaFinancePlatform,
+            gate: SingleProcessMaterialWriteGate): BetaGenesisWorkspaceMutationDev =
+            BetaGenesisWorkspaceMutationDev(platform.protectedPlatform, gate,
+                BetaGenesisMaterialAdmission.inspectAndroidAlphaFinance(platform, gate))
+    }
+}
+
+/** Only a reserved local Finance review context may be created. Never general Chat mutation. */
+class BetaGenesisAlphaFinanceWorkspace private constructor(private val owner: BetaGenesisWorkspaceMutationDev) : AutoCloseable {
+    fun foregroundEntered() = owner.foregroundEnteredDev()
+    fun foregroundLost() = owner.foregroundLostDev()
+    fun confirmCreate(intent: BetaWorkspaceIntent.Create) {
+        check(intent.target == ALPHA_FINANCE_WORKSPACE && intent.context.revision == 0L &&
+            intent.context.selected == null && intent.key.value == "alpha-finance-workspace-create-v1")
+        owner.confirmLocalMutationDev(intent)
+    }
+    fun create(intent: BetaWorkspaceIntent.Create): BetaWorkspaceMutationResult {
+        check(intent.target == ALPHA_FINANCE_WORKSPACE && intent.context.revision == 0L &&
+            intent.context.selected == null && intent.key.value == "alpha-finance-workspace-create-v1")
+        return owner.execute(intent)
+    }
+    override fun close() = owner.close()
+    companion object {
+        fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =
+            BetaGenesisAlphaFinanceWorkspace(BetaGenesisWorkspaceMutationDev.openAlphaFinanceDelegate(platform, gate))
     }
 }

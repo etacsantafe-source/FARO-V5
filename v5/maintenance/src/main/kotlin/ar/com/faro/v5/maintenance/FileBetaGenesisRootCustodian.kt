@@ -460,7 +460,11 @@ class FileBetaGenesisRootCustodian private constructor(
                         }
                         if (financeBorrow != null) {
                             fence()
-                            val challenge = lease.prepareBetaRealityChallenge(gate, expected.installationId,
+                            val challenge = if (android.isAlphaFinance)
+                                lease.prepareAlphaFinanceRealityChallenge(gate, expected.installationId,
+                                    selected.pointer.generationId.value, selected.pointer.sequence, evidence.phaseSha256,
+                                    material.materialPinSha256)
+                            else lease.prepareBetaRealityChallenge(gate, expected.installationId,
                                 selected.pointer.generationId.value, selected.pointer.sequence, evidence.phaseSha256,
                                 material.materialPinSha256)
                             val signature = javax.crypto.Mac.getInstance("HmacSHA256").apply { init(android.key) }

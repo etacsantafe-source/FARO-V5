@@ -247,6 +247,7 @@ class FileDevRootLease private constructor(
         internal val phaseSha: String, internal val pinSha: String,
         internal val installation: String, internal val snapshot: BetaPhysical,
         internal val payload: ByteArray,
+        internal val alphaFinance: Boolean,
     ) {
         internal var used = false
         fun bytesToAuthenticate(): ByteArray = payload.clone()
@@ -257,11 +258,12 @@ class FileDevRootLease private constructor(
         private val challenge: BetaRealityChallenge,
         private val gate: SingleProcessMaterialWriteGate,
     ) {
+        val isAlphaFinance: Boolean get() = challenge.alphaFinance
         fun requireRealityFile(expectedGate: SingleProcessMaterialWriteGate,
             generation: String, sequence: Long): Path {
             check(expectedGate === gate && generation == challenge.generation && sequence == challenge.sequence)
             owner.requireBetaBorrow(challenge.stamp, expectedGate)
-            check(owner.betaPhysical(challenge.installation, generation, sequence) == challenge.snapshot) {
+            check(owner.betaPhysical(challenge.installation, generation, sequence, challenge.alphaFinance) == challenge.snapshot) {
                 "Original beta material identity changed"
             }
             owner.requireBetaBorrow(challenge.stamp, expectedGate)
@@ -280,9 +282,10 @@ class FileDevRootLease private constructor(
     private fun betaSha(bytes: ByteArray): String = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
     private fun betaStage(generation: String) = root.resolve("generations").resolve("generation-" + betaSha(generation.toByteArray(Charsets.UTF_8)))
     private fun betaAnchor() = root.parent.parent.resolve("independent-anchor")
-    private fun betaKey(installation: String): SecretKey {
+    private fun betaKey(installation: String, alphaFinance: Boolean = false): SecretKey {
         val storage = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val key = storage.getKey("faro_beta_android_dev_v1_" + installation, null) as? SecretKey
+        val prefix = if (alphaFinance) "faro_alpha_finance_v1_" else "faro_beta_android_dev_v1_"
+        val key = storage.getKey(prefix + installation, null) as? SecretKey
         check(key != null && key.encoded == null && key.algorithm.equals("HmacSHA256", true))
         return key
     }
@@ -290,11 +293,13 @@ class FileDevRootLease private constructor(
     private fun betaRead(path: Path): ByteArray =
         Files.newInputStream(path, READ, NOFOLLOW_LINKS).use { it.readNBytes(8193) }.also { check(it.size in 1..8192) }
 
-    private fun betaPhysical(installation: String, generation: String, sequence: Long): BetaPhysical {
+    private fun betaPhysical(installation: String, generation: String, sequence: Long,
+        alphaFinance: Boolean = false): BetaPhysical {
         check(UUID.fromString(installation).toString() == installation && generation.isNotBlank() && generation.length <= 256 && sequence == 1L)
         check(root.fileName.toString() == "faro-beta-genesis-" + installation &&
             root.parent.fileName.toString() == "root-parent" &&
-            root.parent.parent.fileName.toString() == "faro-beta-platform-dev-" + installation)
+            root.parent.parent.fileName.toString() ==
+                (if (alphaFinance) "faro-alpha-finance-platform-" else "faro-beta-platform-dev-") + installation)
         val stage = betaStage(generation)
         val anchor = betaAnchor()
         val dirs = linkedMapOf("root" to root, "bootstrap" to root.resolve("bootstrap"),
@@ -340,9 +345,9 @@ class FileDevRootLease private constructor(
     }
 
     private fun betaAuthenticateOriginal(installation: String, generation: String, sequence: Long,
-        observed: BetaPhysical, phaseSha: String, pinSha: String) {
+        observed: BetaPhysical, phaseSha: String, pinSha: String, alphaFinance: Boolean = false) {
         check(observed.hashes["phase"] == phaseSha && observed.hashes["pin"] == pinSha)
-        val key = betaKey(installation)
+        val key = betaKey(installation, alphaFinance)
         fun verified(name: String, path: Path): DataInputStream {
             val original = betaRead(path)
             check(betaSha(original) == observed.hashes.getValue(name) && original.size > 32)
@@ -362,6 +367,31 @@ class FileDevRootLease private constructor(
         var operation = ""
         var schema = ""
         var created = 0L
+        if (alphaFinance) {
+            verified("platform", root.parent.parent.resolve("beta-android-platform-identity-v1.bin")).use { d ->
+                check(d.readUTF() == "FARO_ALPHA_FINANCE_ANDROID_PLATFORM_IDENTITY_V1")
+                check(d.readUTF() == "ar.com.faro.alpha.productbeta")
+                val uid = d.readInt()
+                check(uid > 0)
+                check(d.readUTF() == "341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282")
+                check(d.readUTF() == installation)
+                val op = d.readUTF()
+                check(d.readUTF() == generation)
+                val schemaId = d.readUTF()
+                val creation = d.readLong()
+                check(d.readUTF() == "faro_alpha_finance_v1_" + installation)
+                val base = root.parent.parent.parent
+                val pin = Files.readAttributes(base, "unix:dev,ino,uid", NOFOLLOW_LINKS)
+                check(base.toRealPath() == base && (pin.getValue("uid") as Number).toInt() == uid)
+                check(d.readUTF() == "base" &&
+                    (d.readLong() to d.readLong()) == ((pin.getValue("dev") as Number).toLong() to (pin.getValue("ino") as Number).toLong()))
+                for (name in listOf("container", "parent", "anchor", "record")) {
+                    check(d.readUTF() == name)
+                    d.identity(if (name == "record") "platform" else name)
+                }
+                check(d.read() == -1 && op.isNotBlank() && schemaId.isNotBlank() && creation >= 0L)
+            }
+        }
         verified("pin", anchor.resolve("beta-genesis-material-pin-v1.bin")).use { d ->
             check(d.readUTF() == "FARO_BETA_MATERIAL_PIN_ANDROID_DEV_V1")
             check(d.readUTF() == observed.hashes.getValue("platform") && d.readUTF() == installation)
@@ -439,16 +469,25 @@ class FileDevRootLease private constructor(
     }
 
     fun prepareBetaRealityChallenge(expectedGate: SingleProcessMaterialWriteGate,
-        installation: String, generation: String, sequence: Long, phaseSha: String, pinSha: String): BetaRealityChallenge {
+        installation: String, generation: String, sequence: Long, phaseSha: String, pinSha: String): BetaRealityChallenge =
+        prepareRealityBound(expectedGate, installation, generation, sequence, phaseSha, pinSha, false)
+
+    fun prepareAlphaFinanceRealityChallenge(expectedGate: SingleProcessMaterialWriteGate,
+        installation: String, generation: String, sequence: Long, phaseSha: String, pinSha: String): BetaRealityChallenge =
+        prepareRealityBound(expectedGate, installation, generation, sequence, phaseSha, pinSha, true)
+
+    private fun prepareRealityBound(expectedGate: SingleProcessMaterialWriteGate,
+        installation: String, generation: String, sequence: Long, phaseSha: String, pinSha: String,
+        alphaFinance: Boolean): BetaRealityChallenge {
         val stamp = checkNotNull(borrowStamp)
         requireBetaBorrow(stamp, expectedGate)
         check(stamp.betaChallenge == null)
-        val observed = betaPhysical(installation, generation, sequence)
-        betaAuthenticateOriginal(installation, generation, sequence, observed, phaseSha, pinSha)
-        check(betaPhysical(installation, generation, sequence) == observed)
+        val observed = betaPhysical(installation, generation, sequence, alphaFinance)
+        betaAuthenticateOriginal(installation, generation, sequence, observed, phaseSha, pinSha, alphaFinance)
+        check(betaPhysical(installation, generation, sequence, alphaFinance) == observed)
         val bytes = ByteArrayOutputStream().use { b ->
             DataOutputStream(b).use { d ->
-                d.writeUTF("FARO_BETA_REALITY_LEASE_CHALLENGE_ANDROID_DEV_V1")
+                d.writeUTF(if (alphaFinance) "FARO_ALPHA_FINANCE_REALITY_LEASE_CHALLENGE_V1" else "FARO_BETA_REALITY_LEASE_CHALLENGE_ANDROID_DEV_V1")
                 d.writeUTF(stamp.betaNonce); d.writeUTF(root.toString()); d.writeUTF(installation)
                 d.writeUTF(generation); d.writeLong(sequence); d.writeUTF(phaseSha); d.writeUTF(pinSha)
                 d.writeInt(observed.ids.size)
@@ -457,7 +496,7 @@ class FileDevRootLease private constructor(
                 observed.hashes.toSortedMap().forEach { (name, digest) -> d.writeUTF(name); d.writeUTF(digest) }
             }; b.toByteArray()
         }
-        return BetaRealityChallenge(this, stamp, generation, sequence, phaseSha, pinSha, installation, observed, bytes)
+        return BetaRealityChallenge(this, stamp, generation, sequence, phaseSha, pinSha, installation, observed, bytes, alphaFinance)
             .also { stamp.betaChallenge = it }
     }
 
@@ -467,7 +506,7 @@ class FileDevRootLease private constructor(
         val stamp = checkNotNull(borrowStamp)
         check(challenge.lease === this && stamp.betaChallenge === challenge && !challenge.used)
         challenge.used = true
-        check(MessageDigest.isEqual(betaMac(betaKey(challenge.installation), challenge.payload), signature)) {
+        check(MessageDigest.isEqual(betaMac(betaKey(challenge.installation, challenge.alphaFinance), challenge.payload), signature)) {
             "Beta lease challenge MAC denied"
         }
         return BetaRealityWitness(this, challenge, expectedGate).also {

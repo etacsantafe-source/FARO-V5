@@ -72,10 +72,13 @@ internal class FaroV5ProductFinanceReadView(
     private val visibleDestination: () -> Boolean,  // Main only
     private val verifyForegroundOnGesture: () -> Boolean, // Main only
     private val hostLive: () -> Boolean, // Published by the Activity for workers
+    private val alphaFinance: FaroV5PrivateAlphaFinanceController? = null,
 ) : ScrollView(activity) {
     private val app = activity.applicationContext
     private val visualOnly = reviewSession == null
+    private val manualAlpha = alphaFinance != null
     init {
+        require(!manualAlpha || visualOnly)
         require(if (visualOnly) app.packageName == "ar.com.faro.alpha.productbeta" &&
             activity.javaClass.name == "ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" &&
             (app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0
@@ -89,6 +92,7 @@ internal class FaroV5ProductFinanceReadView(
     private val contents = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val rows = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; tag = "d25-account-analysis-rows" }
     private val d25 = FaroV5ProductFinanceD25Presentation(context)
+    private val manualForms = alphaFinance?.let { FaroV5PrivateAlphaFinanceForms(context, it, d25) }
     private val selectedAccountPanel = d25.selectedAccountPanel()
     private val balanceCards = d25.balances()
     private val inventoryPanel = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; tag = "m4b-inventory" }
@@ -114,7 +118,7 @@ internal class FaroV5ProductFinanceReadView(
     private val back=d25.rowAction("Volver a Finanzas", "next") { jump(home) }.apply {
         tag="d25-back"; visibility=View.GONE
     }
-    private val detailContext=d25.note(if (visualOnly) "Alfa visual · datos no disponibles." else "Vista previa DEV · Datos sintéticos.").apply {
+    private val detailContext=d25.note(if (manualAlpha) "Finanzas manuales · datos locales." else if (visualOnly) "Alfa visual · datos no disponibles." else "Vista previa DEV · Datos sintéticos.").apply {
         tag="d25-detail-context"; visibility=View.GONE
     }
     private val homeInventoryHost=page("d25-home-inventory-host").apply { visibility=View.VISIBLE }
@@ -145,7 +149,7 @@ internal class FaroV5ProductFinanceReadView(
         clearInventory()
         return verifyForegroundOnGesture()
     }
-    private val statusLine = label(if (visualOnly) "Cuentas todavía no habilitadas." else IDLE).apply { tag = "p003a-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
+    private val statusLine = label(if (manualAlpha) "Consultá Finanzas." else if (visualOnly) "Cuentas todavía no habilitadas." else IDLE).apply { tag = "p003a-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val current = AtomicReference<Attempt?>(null)
     private var scope: CoroutineScope? = null
     private var pending: Job? = null
@@ -200,7 +204,8 @@ internal class FaroV5ProductFinanceReadView(
             if (visualOnly) {
                 requireNotNull(findViewWithTag<TextView>("d25-dev-badge")).text = "FARO Alfa"
                 requireNotNull(findViewWithTag<TextView>("d25-dev-disclosure")).text =
-                    "Sin datos cargados. La carga manual se habilitará en una próxima actualización."
+                    if (manualAlpha) "Registro manual local. Los datos no salen de FARO." else
+                        "Sin datos cargados. La carga manual se habilitará en una próxima actualización."
             }
         })
         if(!visualOnly && FaroV5ProductFinanceSyntheticRead.dashboardIsOffered(app)) {
@@ -214,6 +219,8 @@ internal class FaroV5ProductFinanceReadView(
             home.addView(d25.actions(queryButton("ARS"),queryButton("USD")))
             home.addView(dashboardStatus)
         }
+        if (manualAlpha) home.addView(d25.action("Activar / consultar Finanzas") { alphaFinance?.consult() }
+            .apply { tag = "alpha-finance-activate" })
         home.addView(balanceCards)
         homeEvolutionHost.addView(evolutionCard)
         home.addView(homeEvolutionHost)
@@ -260,7 +267,9 @@ internal class FaroV5ProductFinanceReadView(
         home.addView(shortcuts)
         accounts.addView(accountInventoryHost)
         // Independent legacy inventory remains an explicitly requested read.
-        accounts.addView(d25.action("Consultar saldo y cuentas") { consultInventory() }.apply { tag = "m4b-query"; isEnabled = !visualOnly })
+        accounts.addView(d25.action("Consultar saldo y cuentas") {
+            if (manualAlpha) alphaFinance?.consult() else consultInventory()
+        }.apply { tag = "m4b-query"; isEnabled = manualAlpha || !visualOnly })
 
         if (!visualOnly) ProductFinanceAccount.entries.forEach { account ->
             accounts.addView(d25.rowAction("Consultar cuenta demo ${account.currency}", "wallet") {
@@ -276,17 +285,19 @@ internal class FaroV5ProductFinanceReadView(
         })
         accounts.addView(d25.rowAction("Volver a saldo y cuentas", "bank") { jump(home) })
         account?.let { accounts.addView(it) }
+        manualForms?.let { accounts.addView(it.accounts) }
 
         movements.addView(d25.note("Historial de movimientos: No disponible.").apply { tag="d25-dashboard-movements-empty" })
         movements.addView(dashboardMovements)
         if (visualOnly || offeredMovement!=null) movements.addView(d25.action("Cargar movimiento") { jump(load) })
-        if (visualOnly) {
+        if (visualOnly && !manualAlpha) {
             load.addView(d25.note("La carga manual llegará en una próxima actualización."))
             load.addView(d25.action("Guardar movimiento") {}.apply { isEnabled = false })
         }
         expense?.let { load.addView(it) }
         income?.let { load.addView(it) }
         transfer?.let { load.addView(it) }
+        manualForms?.let { load.addView(it.movements) }
 
         plan.addView(d25.note("Calendario global y dinero comprometido: No disponible.").apply { tag="d25-dashboard-plan-empty" })
         plan.addView(dashboardPlan)
@@ -421,6 +432,7 @@ internal class FaroV5ProductFinanceReadView(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        alphaFinance?.bind(::visibleNow, ::renderManualAlpha)
     }
 
     override fun onDetachedFromWindow() {
@@ -432,6 +444,7 @@ internal class FaroV5ProductFinanceReadView(
 
     fun revoke() {
         check(Looper.myLooper() == Looper.getMainLooper())
+        alphaFinance?.revoke()
         current.set(null)
         clearDashboard()
         clearInventory()
@@ -449,7 +462,40 @@ internal class FaroV5ProductFinanceReadView(
         freshness = null
         rows.removeAllViews()
         d25.showSelectedAccount(selectedAccountPanel)
-        statusLine.text = if (visualOnly) "Cuentas todavía no habilitadas." else IDLE
+        statusLine.text = if (manualAlpha) "Consultá Finanzas." else if (visualOnly) "Cuentas todavía no habilitadas." else IDLE
+    }
+
+    private fun renderManualAlpha(state: AlphaFinanceUiState) {
+        manualForms?.render(state)
+        statusLine.text = state.status
+        val snap = state.snapshot
+        val groups = snap?.let { ledger -> ledger.accounts.groupBy { it.currency.value }.map { (code, list) ->
+            val balances = list.map { ledger.ledgerMinor(it.accountId) }
+            val sum = runCatching { balances.fold(0L) { a,b -> Math.addExact(a,b) } }.getOrNull()
+            FaroV5ProductFinanceD25Presentation.InventoryCurrency(code, sum?.let { formatMinor(code,it) },
+                list.mapIndexed { i,a -> FaroV5ProductFinanceD25Presentation.InventoryRow(a.displayName.value,
+                    formatMinor(code,balances[i]),balances[i]) {
+                    d25.showSelectedAccount(selectedAccountPanel,a.displayName.value,formatMinor(code,balances[i]),"Saldo observado local")
+                    jump(selectedAccountPanel)
+                } }, sum!=null && balances.all { it>=0L })
+        } }
+        d25.showInventory(balanceCards,inventoryPanel,groups,status=state.status,canInteract={visibleNow() && !state.busy})
+        d25.showDashboardFree(balanceCards,null,false)
+        accountIcon(groups)
+        val entries=snap?.entries?.sortedByDescending { it.effectiveAtEpochMillis }.orEmpty()
+        fun renderEntries(panel: LinearLayout, limit: Int) {
+            panel.removeAllViews()
+            panel.visibility=if(snap!=null) View.VISIBLE else View.GONE
+            if(snap!=null && entries.isEmpty()) panel.addView(d25.note("Sin movimientos"))
+            entries.take(limit).forEach { e ->
+                val name=snap?.accounts?.singleOrNull { it.accountId==e.accountId }?.displayName?.value.orEmpty()
+                val sign=if(e.kind==FinanceEntryKind.INCOME) "+" else "−"
+                panel.addView(d25.note(name+" · "+e.concept.value+" · "+sign+formatMinor(e.currency.value,e.amountMinor)))
+            }
+        }
+        renderEntries(dashboardRecent,4); renderEntries(dashboardMovements,200)
+        home.findViewWithTag<View>("d25-dashboard-recent-empty")?.visibility=if(snap==null) View.VISIBLE else View.GONE
+        movements.findViewWithTag<View>("d25-dashboard-movements-empty")?.visibility=if(snap==null) View.VISIBLE else View.GONE
     }
 
     private fun dashboardLive(attempt: DashboardAttempt): Boolean {

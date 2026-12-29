@@ -443,7 +443,35 @@ class BetaGenesisReadGrantOwner private constructor(
 
     companion object {
         /** No new material admission, no auto-re-enrollment, Android DEV only. */
-        fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisReadGrantOwner =
-            BetaGenesisReadGrantOwner(platform, gate, BetaGenesisMaterialAdmission.inspectAndroidDev(platform, gate))
+        fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisReadGrantOwner {
+            check(!platform.isAlphaFinance)
+            return BetaGenesisReadGrantOwner(platform, gate, BetaGenesisMaterialAdmission.inspectAndroidDev(platform, gate))
+        }
+        internal fun openAlphaFinanceDelegate(platform: BetaGenesisAlphaFinancePlatform,
+            gate: SingleProcessMaterialWriteGate): BetaGenesisReadGrantOwner =
+            BetaGenesisReadGrantOwner(platform.protectedPlatform, gate,
+                BetaGenesisMaterialAdmission.inspectAndroidAlphaFinance(platform, gate))
+    }
+}
+
+/** No non-Finance read API is exported to the Alpha controller. */
+class BetaGenesisAlphaFinanceRead private constructor(private val owner: BetaGenesisReadGrantOwner) : AutoCloseable {
+    fun foregroundEntered() = owner.foregroundEnteredDev()
+    fun foregroundLost() = owner.foregroundLostDev()
+    fun confirm() {
+        owner.confirmLocalReadDev(BetaGenesisReadScope.WORKSPACE_READ)
+        owner.confirmLocalReadDev(BetaGenesisReadScope.FINANCE_LEDGER_READ)
+    }
+    fun finance(): BetaGenesisReadResult<FinanceSnapshot> = owner.finance()
+    fun financeWorkspace(): BetaGenesisReadResult<WorkspaceRevisionSnapshot> = when (val r = owner.workspace()) {
+        is BetaGenesisReadResult.Available -> if (r.value.workspace.conversations.all { it.id == ALPHA_FINANCE_WORKSPACE })
+            r else BetaGenesisReadResult.Denied
+        BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
+        BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
+    }
+    override fun close() = owner.close()
+    companion object {
+        fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =
+            BetaGenesisAlphaFinanceRead(BetaGenesisReadGrantOwner.openAlphaFinanceDelegate(platform, gate))
     }
 }
