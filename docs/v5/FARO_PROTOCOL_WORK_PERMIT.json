@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-a1-visual-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_A1_VISUAL_ONLY",
-  "reviewed_head": "79e13785c89b2e16c834df08c15af5ac19f41319",
-  "pre_audit_head": "79e13785c89b2e16c834df08c15af5ac19f41319",
+  "reviewed_head": "469c20ce6d318265298616958bea3860f5eb7664",
+  "pre_audit_head": "469c20ce6d318265298616958bea3860f5eb7664",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_NATIVE_TEST_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "2ed1d858dc2864dbfa924e6da22cb282c942ec35",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_NATIVE_TEST_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "2ed1d858dc2864dbfa924e6da22cb282c942ec35",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_NATIVE_TEST_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "2ed1d858dc2864dbfa924e6da22cb282c942ec35",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_NATIVE_TEST_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "2ed1d858dc2864dbfa924e6da22cb282c942ec35",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_NATIVE_TEST_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "2ed1d858dc2864dbfa924e6da22cb282c942ec35",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "e5e69ca46b5ae794263441d3a7cedc434d5f1c5a",
@@ -80,6 +83,6 @@
     "NO_SIGNING_KEY_OR_UPDATER_UNTIL_A2",
     "LOCAL_PREPUBLISH_VALIDATION_AND_GROUPED_ORIGINAL_XML"
   ],
-  "pre_audit_guard_run_id": 52431464010,
-  "next": "Native test RED_FIX exact2 preaudit; documentary guard then READY; v01 PASS, three failures pending."
+  "pre_audit_guard_run_id": 52434113560,
+  "next": "READY native test exact2; rerun v02/v03/v04 only, preserve original v01 and donor."
 }
