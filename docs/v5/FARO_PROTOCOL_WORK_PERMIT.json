@@ -1,17 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_A1_VISUAL_ONLY",
-  "reviewed_head": "862ddffde6f8ddf98571b94740d3e3537a01b881",
-  "pre_audit_head": "862ddffde6f8ddf98571b94740d3e3537a01b881",
+  "status": "READY",
+  "paths": [
+    "v5/app/build.gradle.kts",
+    "v5/app/src/privateAlpha/AndroidManifest.xml",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaActivity.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApplication.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateController.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApi35Test.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-a2-update-directed.yml",
+    ".github/workflows/faro-v5-private-alpha-a2-release.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER",
+  "reviewed_head": "446544378a8a73797fe165c2a8066bfcb8dee0f9",
+  "pre_audit_head": "446544378a8a73797fe165c2a8066bfcb8dee0f9",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_THEME_TEST_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "a02ab5fd361a9ae4c3297913edefc5333b8a5fc6",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
           "marker": "## B1"
         }
       ]
@@ -20,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_THEME_TEST_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "a02ab5fd361a9ae4c3297913edefc5333b8a5fc6",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
           "marker": "## B2"
         }
       ]
@@ -30,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_THEME_TEST_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "a02ab5fd361a9ae4c3297913edefc5333b8a5fc6",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
           "marker": "## B3"
         }
       ]
@@ -40,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_THEME_TEST_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "a02ab5fd361a9ae4c3297913edefc5333b8a5fc6",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
           "marker": "## B4"
         }
       ]
@@ -50,14 +62,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_THEME_TEST_RED_FIX_EXACT2_20261228.md",
-          "blob_sha": "a02ab5fd361a9ae4c3297913edefc5333b8a5fc6",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_SIGNED_UPDATER_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "e304dae73453bba973e59f741641b8d915194944",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS_SCOPED"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "f9726f3516fc2ef7cd80e0db6850729c51daccca",
@@ -72,14 +84,15 @@
       }
     ]
   },
-  "authorization": "Same-unit RED_FIX exact2 literal subset of USER_EXPLICIT Sentinel_d7f54943a6048191b384d6fb3c421ea4: Autorizo A1 exact11 y encadenamiento",
+  "authorization": "USER_EXPLICIT Sentinel_bf70ec27605081918f37f4a18c0e9224: Autorizo A2 exact11 y firma; public channel Sentinel_cbb23ff423d08191a71a9463e225665f",
   "unit_scoped_restrictions": [
-    "VISUAL_ONLY_PRIVATE_ALPHA_TEST_NOT_FOR_DISTRIBUTION",
-    "NO_OWNER_AUTHORITY_NO_SYNTHETIC_DATA_NO_EGRESS_NO_G15",
-    "PRESERVE_PRODUCTFIRST_DEV_AND_DESIGN",
-    "NO_SIGNING_KEY_OR_UPDATER_UNTIL_A2",
-    "LOCAL_PREPUBLISH_VALIDATION_AND_GROUPED_ORIGINAL_XML"
+    "PRIVATE_ALPHA_ONLY_STABLE_SIGNER_SECURE_CUSTODY",
+    "PUBLIC_SIGNED_APK_AND_MANIFEST_ONLY_NO_PERSONAL_DATA",
+    "ONLY_UPDATE_HTTPS_AND_ANDROID_INSTALL_CONSENT",
+    "NO_OWNER_AI_CHAT_OR_G15_PRODUCTION_AUTONIGHT",
+    "NO_REPEAT_ORIGINAL_8_GREEN_ONLY_TARGETED_200_AND_UPDATE",
+    "NO_PUBLICATION_UNTIL_A2_B7"
   ],
-  "pre_audit_guard_run_id": 52436649333,
-  "next": "A2 exact11 candidate, public APK approved; secure signer custody and scope authorization pending; no code/secret/release."
+  "pre_audit_guard_run_id": 52440236814,
+  "next": "A2 READY exact11 after preaudit guard; verify READY guard and actual sign custody, implement directed grouped CI."
 }
