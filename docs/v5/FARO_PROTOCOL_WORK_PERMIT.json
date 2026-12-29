@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-private-alpha-f5a-credit-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_F5A_GROUPED_CREDIT_FINANCING",
-  "reviewed_head": "bdefd1d43668b2a07ffbf85264d4c8bc3e0cc318",
-  "pre_audit_head": "bdefd1d43668b2a07ffbf85264d4c8bc3e0cc318",
+  "reviewed_head": "ddfe123f21a19061f66b8ee4b3fec998330e7a98",
+  "pre_audit_head": "ddfe123f21a19061f66b8ee4b3fec998330e7a98",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
-          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
+          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
           "marker": "## B1"
         }
       ]
@@ -20,8 +22,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
-          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
+          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
           "marker": "## B2"
         }
       ]
@@ -30,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
-          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
+          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
           "marker": "## B3"
         }
       ]
@@ -40,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
-          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
+          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
           "marker": "## B4"
         }
       ]
@@ -50,14 +52,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
-          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
+          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
+          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "5f32c8d0bb4ae80734eec5e0c4cc91b76870f382",
@@ -73,11 +75,11 @@
     ]
   },
   "authorization": "USER_EXPLICIT Sentinel_f0fcc7fbca2881919ed0bc1f407d909f replying Sentinel_e080f94c1930819181f813069c2472ec: Autorizo F5A exact20 y encadenamiento",
-  "pre_audit_guard_run_id": 52627413333,
+  "pre_audit_guard_run_id": 52639626151,
   "unit_scoped_restrictions": [
     "ALPHA_V4_CREDIT_LINE_AND_FINANCED_PURCHASE_LOCAL_ARS",
     "NO_EXISTING_ROOT_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK_NO_FX"
   ],
-  "next": "F5A Android tool/AVD startup RED_FIX exact1 within authorized exact20; wait document guard then READY, fix only workflow."
+  "next": "F5A Android tools and AVD startup fix exact1 after READY guard; no product code/release."
 }
