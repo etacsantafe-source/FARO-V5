@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaBudgetReconciliationApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-f4a-budget-reconciliation-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION",
-  "reviewed_head": "5caf0dd8a2fee5ca703add1c07f6da1c90d71aa9",
-  "pre_audit_head": "5caf0dd8a2fee5ca703add1c07f6da1c90d71aa9",
+  "reviewed_head": "58b4749004ad9f7811a8ee2fc29714b9f9f91d8e",
+  "pre_audit_head": "58b4749004ad9f7811a8ee2fc29714b9f9f91d8e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION_EXACT10_NO_READY_20261229.md",
-          "blob_sha": "6888b24735921ffa2dc1129ba8d63f4fbc3054e6",
+          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
+          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION_EXACT10_NO_READY_20261229.md",
-          "blob_sha": "6888b24735921ffa2dc1129ba8d63f4fbc3054e6",
+          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
+          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION_EXACT10_NO_READY_20261229.md",
-          "blob_sha": "6888b24735921ffa2dc1129ba8d63f4fbc3054e6",
+          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
+          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION_EXACT10_NO_READY_20261229.md",
-          "blob_sha": "6888b24735921ffa2dc1129ba8d63f4fbc3054e6",
+          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
+          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
           "marker": "## B4"
         }
       ]
@@ -50,13 +53,13 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION_EXACT10_NO_READY_20261229.md",
-          "blob_sha": "6888b24735921ffa2dc1129ba8d63f4fbc3054e6",
+          "path": "docs/v5/FARO_ALPHA_F4A_NATIVE_TAP_PREFLIGHT_RED_FIX_EXACT2_20261229.md",
+          "blob_sha": "308ce4c9aeea85ebc06e8d6a227e1d8b2c3a7c68",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -73,11 +76,11 @@
     ]
   },
   "authorization": "USER_EXPLICIT Sentinel_ca8eccd85564819193ac60f9a44c81a5 replying Sentinel_6da2ec5d7d2881918bdc07cbf4f10ae7: Autorizo F4A exact10 y encadenamiento",
-  "pre_audit_guard_run_id": 52544762859,
+  "pre_audit_guard_run_id": 52553269775,
   "unit_scoped_restrictions": [
     "ALPHA_BUDGET_SET_READ_CLEAR_AND_IDENTITY_RECONCILIATION_ONLY",
     "NO_SCHEMA_CHANGE_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4A same-unit exact2 RED_FIX guard and READY using approved paths only"
+  "next": "Same unit RED_FIX preflight and directed native tests, no new scope"
 }
