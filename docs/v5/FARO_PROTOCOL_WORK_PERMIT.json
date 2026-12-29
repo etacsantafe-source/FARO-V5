@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "5ffd17377f981cc901d349b2be13d4e10ddd6220",
-    "unit_id": "S4_BETA_R3_HISTORY_RECEIPT_DEV",
+    "sha": "cc3d4233633eb44f18ed0e9689eb0b6fd353ea4c",
+    "unit_id": "S4_BETA_R3_REMINDER_NOTICE_DEV",
     "result": "PASS",
-    "scope": "AUTHENTIC_BETA_DEV_SCOPED_HISTORY_RECEIPT_7_FRESH_1_UNAFFECTED_ORIGINAL_ANDROID_UI_PENDING",
+    "scope": "AUTHENTIC_BETA_DEV_SCOPED_REMINDER_NOTICE_7_ORIGINAL_ANDROID_UI_PENDING",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_B7_PASS_SCOPED_20261228.md",
-        "blob_sha": "3f480b2314aa54d2b83049ceaf664ed00068b45f",
+        "path": "docs/v5/FARO_BETA_R3_REMINDER_NOTICE_B7_PASS_SCOPED_20261228.md",
+        "blob_sha": "9cd20c375e18706eb8f91ccbde14ae2603f83b70",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
   "pre_audit_guard_run_id": 52407974456,
-  "next": "WAIT_CI 52417081851 and guard52417084332; B7 pending originals and red disposition. No functional permission."
+  "next": "Visible private alpha differential read-only; no functional permission."
 }
